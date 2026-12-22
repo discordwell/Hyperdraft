@@ -15,10 +15,11 @@ import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { BASIC, FIGHTS, NAMED, STARTER } from "../content/keys.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import { join as joinFloor } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { FallPayload } from "../mechanics/types.ts";
+import type { FallPayload, PelagicTuning } from "../mechanics/types.ts";
 import { parsePayload } from "../mechanics/types.ts";
 import { LOOK_COUNTS, ROUTES, SHAPES, SHAPE_DECKS, STARTER_SPELLS, deckKeys, lookDeck, routeDecks } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
@@ -80,12 +81,15 @@ describe("the job", () => {
 
 describe("the arms apply", () => {
   it("each arm's sets change exactly their paths on the tunings the pack states", () => {
+    // The fixture deals by F15's first-built draw (helpers/fixture.ts FIXTURE_DRAW); the pack states its own.
+    const t = fixture.content.tuning as PelagicTuning;
+    const stated: Game = { ...fixture, content: { ...fixture.content, tuning: { ...t, mech: { ...t.mech, fall: FALL_TUNING } } as PelagicTuning } };
     for (const f of forks)
       for (const a of f.arms) {
-        const g = armGame(f, a, fixture);
+        const g = armGame(f, a, stated);
         for (const [path, value] of Object.entries(a.sets)) {
           expect(contentAt(g.content, path), `${f.id} ${a.name} ${path}`).toEqual(value);
-          expect(contentAt(fixture.content, path), `${f.id} ${a.name} ${path}`).not.toEqual(value);
+          expect(contentAt(stated.content, path), `${f.id} ${a.name} ${path}`).not.toEqual(value);
         }
       }
   });

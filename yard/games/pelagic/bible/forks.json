@@ -291,11 +291,59 @@
           }
         }
       ]
+    },
+    {
+      "id": "draw",
+      "from": "the owner, 2026-12-21: \"The large initial hand + 1-card draw IMO *really* favors tiny decks\"; \"Mana screw (and mana flood) aren't fun in MTG. We can kind of force this by fixing the player's draw\"; or \"always show them the next 3 cards and then let them pick one\"",
+      "measure": "Runs won; turns with nothing to play in the first three, a fight; the share of fights with a turn of the first four short of sources; health a fight.",
+      "direction": "The sure form is kept while no arm is short of sources in fewer of its fights and none wins more runs by more than the noise; a form that asks a choice each turn must beat it by more than the noise.",
+      "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
+      "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
+      "arms": [
+        {
+          "name": "sure",
+          "sets": {}
+        },
+        {
+          "name": "as-built",
+          "sets": {
+            "tuning.mech.fall.draw.form": "redeal",
+            "tuning.mech.fall.hand.opening": 6,
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
+          }
+        },
+        {
+          "name": "even",
+          "sets": {
+            "tuning.mech.fall.draw.form": "even",
+            "tuning.mech.fall.hand.opening": 6,
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
+          }
+        },
+        {
+          "name": "even-more",
+          "sets": {
+            "tuning.mech.fall.draw.form": "even",
+            "tuning.mech.fall.draw.most": 99
+          }
+        },
+        {
+          "name": "pick",
+          "sets": {
+            "tuning.mech.fall.draw.form": "pick",
+            "tuning.mech.fall.hand.opening": 6,
+            "tuning.mech.fall.draw.perTurn": 1,
+            "tuning.mech.fall.draw.most": 99
+          }
+        }
+      ]
     }
   ],
   "job": {
-    "what": "pelagic's fall and ink forks on the real modules, each arm on its population for its fork's players (players/forks.ts). Priced by the T4 forks unit (2026-12-19) from one chunk of each population on 16 dev seeds and two whole chunks: about 760 thread-seconds a chunk of whole runs alone, up to about 3300 for colours' three runs a seed, 1400 on average; the 34 chunks about 13 thread-hours, about 3.2 h on four workers; 32 since F12 waits for the trunk's shop shelves (its `lacks`, the T4 fixer). 27 since Bold and Maren's Bite were removed with their forks F3 and F13 (the owner, 2026-12-21; the rules unit's measures); 28 with the ink's stronger forms. Timed before the census's lift table existed, with the reference player's run policy drafting",
-    "arms": 28,
+    "what": "pelagic's fall and ink forks on the real modules, each arm on its population for its fork's players (players/forks.ts). Priced by the T4 forks unit (2026-12-19) from one chunk of each population on 16 dev seeds and two whole chunks: about 760 thread-seconds a chunk of whole runs alone, up to about 3300 for colours' three runs a seed, 1400 on average; the 34 chunks about 13 thread-hours, about 3.2 h on four workers; 32 since F12 waits for the trunk's shop shelves (its `lacks`, the T4 fixer). 27 since Bold and Maren's Bite were removed with their forks F3 and F13 (the owner, 2026-12-21; the rules unit's measures); 33 with the ink's stronger forms and the draw's. Timed before the census's lift table existed, with the reference player's run policy drafting",
+    "arms": 33,
     "seeds": 200,
     "interval": "whole runs of 200 dev seeds, paired by seed across arms: two arms within about eight runs won of each other are not told apart; a share of turns read over the thousands a population plays, about 0.03 either way; the routes measure's readings on the pool's first 48 seeds",
     "chunkThreadSeconds": 1400,
@@ -933,6 +981,121 @@
           "keeps-place",
           "--arm",
           "free",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 200
+      },
+      {
+        "id": "draw-sure",
+        "cmd": [
+          "node",
+          "games/pelagic/players/forks.ts",
+          "--fork",
+          "draw",
+          "--arm",
+          "sure",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 200
+      },
+      {
+        "id": "draw-as-built",
+        "cmd": [
+          "node",
+          "games/pelagic/players/forks.ts",
+          "--fork",
+          "draw",
+          "--arm",
+          "as-built",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 200
+      },
+      {
+        "id": "draw-even",
+        "cmd": [
+          "node",
+          "games/pelagic/players/forks.ts",
+          "--fork",
+          "draw",
+          "--arm",
+          "even",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 200
+      },
+      {
+        "id": "draw-even-more",
+        "cmd": [
+          "node",
+          "games/pelagic/players/forks.ts",
+          "--fork",
+          "draw",
+          "--arm",
+          "even-more",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 200
+      },
+      {
+        "id": "draw-pick",
+        "cmd": [
+          "node",
+          "games/pelagic/players/forks.ts",
+          "--fork",
+          "draw",
+          "--arm",
+          "pick",
           "--pool",
           "dev",
           "--from",

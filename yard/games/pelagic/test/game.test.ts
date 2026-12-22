@@ -70,7 +70,8 @@ describe("the sim's players on the pack", () => {
         const result = s.run.lastEncounter?.result;
         expect([f.key, result === "victory" || result === "loss"]).toEqual([f.key, true]);
       }
-    });
+      // F15's two cards a turn hold a larger hand, which the searching player's turn takes longer to search (2026-12-21).
+    }, 240_000);
 });
 
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };

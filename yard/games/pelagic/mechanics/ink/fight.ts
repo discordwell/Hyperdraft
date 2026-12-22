@@ -17,6 +17,7 @@ import type { EncSim, EffectSource, Game, HitAnswer, IncomingHit, Json, MechFaul
 import { changeStacks, computeHit, dealHit, emitMech, hitFactors, loseHp, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { foeOf } from "../fall/data.ts";
+import { fallTuning } from "../fall/tuning.ts";
 import type { Bill, InkState, InkTuning } from "../types.ts";
 import { INK, INK_EV, parsePayload } from "../types.ts";
 import type { InkCut } from "./bill.ts";
@@ -26,10 +27,19 @@ import { inkTuning } from "./tuning.ts";
 /** The ink's own source: a loss it causes is named by its `cause` ("the ink's bill"). */
 export const INK_SOURCE: EffectSource = { src: "module", id: INK };
 
-/** A bill in words: "no draw, 2 health", "no draw", "3 health", "nothing". */
-export function billWords(b: Bill): string {
+/**
+ * Whether a bill's draw is one card of several: the fall draws more than one card a turn (F15 `perTurn`), and the bill
+ * takes one of them (`inkDraw`), so its words say "one card fewer" and not "no draw" (2026-12-21, the draw).
+ */
+export function billTakesOne(game: Game): boolean {
+  const d = fallTuning(game).draw;
+  return d.form !== "pick" && d.perTurn > 1;
+}
+
+/** A bill in words: "no draw, 2 health", "no draw", "3 health", "nothing"; "one card fewer" where the turn draws more than one. */
+export function billWords(b: Bill, one = false): string {
   if (billEmpty(b)) return "nothing";
-  const parts = [...(b.draw ? ["no draw"] : []), ...(b.health > 0 || !b.draw ? [`${b.health} health`] : [])];
+  const parts = [...(b.draw ? [one ? "one card fewer" : "no draw"] : []), ...(b.health > 0 || !b.draw ? [`${b.health} health`] : [])];
   return parts.join(", ");
 }
 
@@ -51,7 +61,7 @@ export function inkTurnStart(es: EncSim, s: InkState): void {
   // The bill is no hit (5): `loseHp` meets no module's `beforeBlock`, so no guard and no Away meets it, and it never
   // takes her below 1 health (promise 16).
   const health = Math.max(0, Math.min(owed.health, es.run.hp - 1));
-  emitMech(es, INK, INK_EV.bill, health, () => `The ink's bill: ${billWords({ draw: owed.draw, health })}.`);
+  emitMech(es, INK, INK_EV.bill, health, () => `The ink's bill: ${billWords({ draw: owed.draw, health }, billTakesOne(es.game))}.`);
   if (health > 0) loseHp(es, { unit: "player" }, health, INK_SOURCE);
   s.owed = owed.draw ? { draw: true, health: 0 } : null;
 }
@@ -91,7 +101,7 @@ export function inkTurnEnd(es: EncSim, s: InkState, end: TurnEnd): void {
   s.owed = billEmpty(owed) ? null : owed;
   markInked(es, s.inks);
   const inks = s.inks;
-  emitMech(es, INK, given ? INK_EV.given : INK_EV.ink, given ? 1 : inks, () => `${inkLine(es.game, given, inks)}${billEmpty(owed) ? " It bills nothing." : ` Next turn's bill: ${billWords(owed)}.`}`);
+  emitMech(es, INK, given ? INK_EV.given : INK_EV.ink, given ? 1 : inks, () => `${inkLine(es.game, given, inks)}${billEmpty(owed) ? " It bills nothing." : ` Next turn's bill: ${billWords(owed, billTakesOne(es.game))}.`}`);
   // Squirt (8.3): when she inks, each kin takes n for each ink this fight. A kin it kills sinks at the fall's next call.
   const each = squirtEach(es.game, es.run) * inks;
   const relic = squirtRelic(es.game, es.run.relics);

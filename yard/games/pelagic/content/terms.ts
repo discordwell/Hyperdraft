@@ -22,10 +22,11 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { grownWords, numberWord } from "../mechanics/fall/words.ts";
+import { grownWords, mostSaid, numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
 import { cutFor } from "../mechanics/ink/bill.ts";
+import { billTakesOne } from "../mechanics/ink/fight.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
-import type { Clause, FallAmount, FallCount, FallFace, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
+import type { Clause, FallAmount, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
 import { STATUS } from "./keys.ts";
 import { game } from "./index.ts";
@@ -92,6 +93,7 @@ export const TERM = {
   spent: "spent-pile",
   handLimit: "hand-limit",
   dealtAgain: "dealt-again",
+  draw: "the-draw",
   practised: "practised",
   catch: "catch",
   keepsake: "keepsake",
@@ -288,6 +290,53 @@ export const reading: RoleReading = {
 
 // ---- the rows (13) -------------------------------------------------------------------------------------------------------
 
+/** "two cards", "one card". */
+const cardsOf = (n: number): string => `${numberWord(n)} ${n === 1 ? "card" : "cards"}`;
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+/** The opening's size as the tuning plays it (F11 `seven` opens on seven). */
+const openingOf = (t: FallTuning): number => (t.opening === "seven" ? 7 : t.hand.opening);
+
+/** The draw's popout sentence (F15). */
+function drawShort(t: FallTuning): string {
+  if (t.draw.form === "pick") return `Each turn you see the top ${numberWord(t.draw.shown)} cards of your deck and take one; the others go to the bottom.`;
+  if (t.draw.form === "sure") return `${capital(cardsOf(t.draw.perTurn))} each turn, and you never start one without a source, or without a follower or a trick, while your deck still has one.`;
+  const deal = `${capital(numberWord(openingOf(t)))} cards to open, and ${cardsOf(t.draw.perTurn)} drawn each turn`;
+  return t.draw.form === "even" ? `${deal}; your sources are spread evenly through your deck.` : `${deal}.`;
+}
+
+/** The draw's page, one rule a sentence, each naming the draw (F15). */
+function drawPage(t: FallTuning): readonly string[] {
+  if (t.draw.form === "sure") {
+    return [
+      `The draw opens a fight on ${cardsOf(turnOneHand(t))}, ${sourcesDealt(t)} of them sources.`,
+      `The draw brings ${cardsOf(t.draw.perTurn)} as each later turn starts.`,
+      "If the draw would leave you with no source, the next source in your deck comes in place of its last card.",
+      "If the draw would leave you with no follower or trick, the next one in your deck comes in place of its last card.",
+      "A card the draw passes over stays on top of your deck for the next turn.",
+      "The draw takes the cards you left on top of your deck first, just as you left them.",
+      "If the draw is a single card and you hold neither, it brings the source.",
+      "The draw cannot bring what your deck has run out of.",
+      "The draw is the one your turn starts with: a card that tells you to draw takes the next cards as they lie.",
+    ];
+  }
+  const first = t.opening === "noDraw" ? "brings none as the first turn starts" : t.draw.form === "pick" ? "starts the first turn with a pick" : `brings ${t.draw.perTurn === 1 ? "one more" : `${numberWord(t.draw.perTurn)} more`} as the first turn starts`;
+  const opens = `The draw opens a fight on ${cardsOf(openingOf(t))}, and ${first}.`;
+  if (t.draw.form === "pick") {
+    return [
+      opens,
+      `The draw shows you the top ${numberWord(t.draw.shown)} cards of your deck as each turn starts, and you take one into your hand.`,
+      "The draw puts the cards you do not take at the bottom of your deck.",
+    ];
+  }
+  return [
+    opens,
+    `The draw brings ${cardsOf(t.draw.perTurn)} as each later turn starts.`,
+    ...(t.draw.form === "even" ? ["The draw spreads your sources evenly through your deck each time it is shuffled, so they come at a steady pace."] : []),
+  ];
+}
+
 /** The rows of section 13, worded from the game's tuning, with what makes and reads each read from its data. */
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
@@ -334,13 +383,15 @@ export function termsOf(g: Game): GameTerms {
       : "the hunt's strikes in its next turn are halved, rounded down, on Maren and her followers";
   const billHealth = it.bill === "health" || ((it.bill === "drawAndHealth" || it.bill === "rising") && it.step > 0);
   const billDraw = it.bill !== "health" && it.bill !== "rising";
+  // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
+  const draws = billTakesOne(g) ? "draws one card fewer" : "draws no card";
   const bill =
     it.bill === "drawAndHealth"
-      ? `At her next turn's start Maren draws no card and loses ${it.step} health for each earlier ink this fight; it is not a hit.`
+      ? `At her next turn's start Maren ${draws} and loses ${it.step} health for each earlier ink this fight; it is not a hit.`
       : it.bill === "draw"
-        ? "At her next turn's start Maren draws no card; it is not a hit."
+        ? `At her next turn's start Maren ${draws}; it is not a hit.`
         : it.bill === "alternate"
-          ? `After every other ink of a fight, the ${it.first === "free" ? "second" : "first"} included, Maren draws no card at her next turn's start; it is not a hit.`
+          ? `After every other ink of a fight, the ${it.first === "free" ? "second" : "first"} included, Maren ${draws} at her next turn's start; it is not a hit.`
           : it.bill === "rising"
             ? `At her next turn's start Maren loses ${it.step} health for each earlier ink this fight, so the first ink costs nothing; it is not a hit.`
             : "At her next turn's start Maren loses health for the ink and draws as before; it is not a hit.";
@@ -443,7 +494,7 @@ export function termsOf(g: Game): GameTerms {
     ], inkFirst(TERM.ink)),
     row(TERM.bill, "The bill", "term", ["bill", "bills"], bill, [
       ...(billHealth ? ["The bill takes health from Maren as her next turn starts."] : []),
-      ...(billDraw ? ["The bill takes Maren's draw as her next turn starts."] : []),
+      ...(billDraw ? [billTakesOne(g) ? "The bill takes one card of Maren's draw as her next turn starts." : "The bill takes Maren's draw as her next turn starts."] : []),
       ...(it.bill === "drawAndHealth" || it.bill === "rising" ? [`The bill takes ${it.step} health for each earlier ink this fight.`] : []),
       ...(billHealth ? ["The bill never takes Maren below 1 health."] : []),
       "The bill is no hit: no guard and no Away meets it.",
@@ -486,7 +537,10 @@ export function termsOf(g: Game): GameTerms {
       `The hand's limit is ${limit} cards${limit === late ? "" : `, and ${late} from act ${t.hand.lateAct}`}.`,
       "Above the hand's limit, the extra are spent at the end of your turn: the ones you pick, then the newest.",
     ], [f("hand-limit"), f("hand")]),
-    row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")]),
+    // F15, the draw (2026-12-21: the owner asked the game to fix the draw), as the tuning plays it.
+    row(TERM.draw, "The draw", "term", ["the draw"], drawShort(t), drawPage(t), [f("opening"), f("draw"), ...(t.draw.form === "even" ? [f("even")] : t.draw.form === "sure" ? [f("always-a-source"), f("left-on-top")] : [])]),
+    // `sure` fixes turn one's draw, so no opening is dealt again.
+    ...(t.draw.form === "sure" ? [] : [row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")])]),
     row(TERM.practised, "Practised", "term", ["practised", "practise"], "A card practised at a Rest does something more, said on its card.", ["A practised card does something its plain form does not.", "A practised card says what it does on its card."], []),
     // ---- between fights: the run's words (no rule of the fall's) ---------------------------------------------------------------
     row(TERM.catch, "catch", "term", null, "The run's money: fights pay it, and the cleaners take it.", ["Catch is paid by fights.", "Catch is spent at the cleaners."], []),
@@ -495,7 +549,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.cleanOut, "clean-out", "term", null, "At the cleaners, a card taken out of the deck; its price rises each time, and she may back out with nothing paid.", ["A clean-out takes a card out of the deck.", "A clean-out costs more each time.", "A clean-out can be backed out of with nothing paid."], []),
     row(TERM.deeds, "deeds", "term", ["deeds?"], "A fight's own aims beside the win; a deed done pays more when the fight ends.", ["A deed is an aim of a fight beside the win.", "A deed done pays more catch when the fight ends."], []),
     row(TERM.gang, "Gang page", "term", ["Gang page"], "Between fights: add or remove basic sources, and press the button.", ["The Gang page adds and removes basic sources between fights.", "The Gang page holds the button."], []),
-    row(TERM.button, "button", "term", null, "It sets the deck's basic sources to its spells and says why in a single line.", ["The button sets how many basic sources the deck holds, and of which colours.", "The button says its answer in a single line."], []),
+    row(TERM.button, "button", "term", null, "It sets the deck's basic sources to its spells and says why in a single line.", ["The button sets how many basic sources the deck holds, and of which colours.", "The button says its answer in a single line.", ...(mostSaid(t) ? [`The button asks for ${numberWord(t.draw.most)} sources at most: the draw brings one each turn while your deck has one.`] : [])], mostSaid(t) ? [f("most-sources")] : []),
     row(TERM.curve, "curve", "term", null, "The mean cost of the deck's spells; the bar beside the button's line shows them by cost.", ["The curve is the mean cost of the deck's spells."], []),
     row(TERM.rest, "Rest", "term", ["Rest"], "A stop on the map: heal, or practise a card.", ["A Rest heals Maren, or practises a card."], []),
     row(TERM.treasure, "Treasure", "term", ["Treasure"], "A stop on the map with a keepsake to take.", ["A Treasure holds a keepsake to take."], []),

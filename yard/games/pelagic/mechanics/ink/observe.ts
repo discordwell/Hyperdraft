@@ -11,7 +11,7 @@ import type { Bill, InkState, InkTuning } from "../types.ts";
 import { INK_EV } from "../types.ts";
 import type { InkCut } from "./bill.ts";
 import { billFor, cutFor, holdsOldShell, inkGiven, inkRefused, nextBill, nextCut } from "./bill.ts";
-import { billWords, markInked } from "./fight.ts";
+import { billTakesOne, billWords, markInked } from "./fight.ts";
 import { INK_TUNING, inkTuning } from "./tuning.ts";
 
 export type InkView = {
@@ -24,6 +24,8 @@ export type InkView = {
   readonly refused: string | null;
   /** What the next ink does to the hunt's strikes: on Maren alone or on her side, halved or stopped. */
   readonly cut: InkCut;
+  /** A bill's draw is one card of the turn's several (F15 `perTurn`; ink/fight.ts `billTakesOne`). */
+  readonly one: boolean;
 };
 
 /** What an ink does, in a rule's words: on Maren alone, or on her side; halved or stopped. */
@@ -36,14 +38,16 @@ function cutRule(cut: InkCut): string {
 const alternateInks = (t: InkTuning): string => (t.first === "free" ? "second, fourth and sixth" : "first, third and fifth");
 
 /** The ink's rules, one a sentence, as the tuning plays them (F2's arms say their own bill; the form says what an ink does). */
-export function inkRules(t: InkTuning): readonly MechRule[] {
+export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
+  // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
+  const draws = one ? "she draws one card fewer" : "she draws no card";
   const bill =
     t.bill === "drawAndHealth"
-      ? `An ink's bill comes as Maren's next turn starts: she draws no card, and she loses ${t.step} health for each ink before it this fight.`
+      ? `An ink's bill comes as Maren's next turn starts: ${draws}, and she loses ${t.step} health for each ink before it this fight.`
       : t.bill === "draw"
-        ? "An ink's bill comes as Maren's next turn starts: she draws no card."
+        ? `An ink's bill comes as Maren's next turn starts: ${draws}.`
         : t.bill === "alternate"
-          ? `An ink's bill comes as Maren's next turn starts: the ${alternateInks(t)} inks of a fight each take her draw, and the others take nothing.`
+          ? `An ink's bill comes as Maren's next turn starts: the ${alternateInks(t)} inks of a fight each take ${one ? "one card of her draw" : "her draw"}, and the others take nothing.`
           : t.bill === "rising"
             ? `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink before it this fight, and she draws as before.`
             : `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink this fight, that ink included, and she draws as before.`;
@@ -99,7 +103,7 @@ export function inkCounts(t: InkTuning = INK_TUNING): readonly CountDef<InkState
 }
 
 export function inkObserve(es: EncSim, s: InkState): Json {
-  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), refused: inkRefused(es.game, es), cut: nextCut(es.game, s) };
+  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), refused: inkRefused(es.game, es), cut: nextCut(es.game, s), one: billTakesOne(es.game) };
   return view;
 }
 
@@ -119,6 +123,7 @@ function viewOf(view: Json): InkView | null {
     given: v.given === true,
     refused: typeof v.refused === "string" ? v.refused : null,
     cut: isCut(v.cut) ? v.cut : { side: false, stop: false },
+    one: v.one === true,
   };
 }
 
@@ -132,10 +137,10 @@ export function inkNarrate(view: Json, _words: Words): readonly string[] {
   const v = viewOf(view);
   if (v === null) return [];
   const lines = [`Inks this fight: ${v.inks}.${v.inked ? " This round is inked." : ""}`];
-  if (v.owed !== null) lines.push(`The ink's bill as your next turn starts: ${billWords(v.owed)}.`);
-  if (v.given) lines.push(`As this turn ends the first ink is given. Its bill: ${billWords(v.next)}.`);
+  if (v.owed !== null) lines.push(`The ink's bill as your next turn starts: ${billWords(v.owed, v.one)}.`);
+  if (v.given) lines.push(`As this turn ends the first ink is given. Its bill: ${billWords(v.next, v.one)}.`);
   else if (v.refused !== null) lines.push(v.refused);
-  else lines.push(`Ink: ${inkDoes(v.cut)} this round. Its bill: ${billWords(v.next)}.`);
+  else lines.push(`Ink: ${inkDoes(v.cut)} this round. Its bill: ${billWords(v.next, v.one)}.`);
   return lines;
 }
 

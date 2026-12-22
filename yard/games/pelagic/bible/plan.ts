@@ -41,7 +41,8 @@ export const PROMISES = [
   "The nth ink of a fight costs 3 x (n - 1) health by `loseHp` as her next turn starts, and no draw, so the first is free; never below 1 health, shown on its button; an ink is refused when her health would not stay above its bill.",
   "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
   "The fall, every grown body and the inks are gone when the fight ends, and nothing pays for a fight's length.",
-  "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",
+  // F15 (2026-12-21, the owner asked the game to fix the draw: "Mana screw (and mana flood) aren't fun").
+  "The fight opens on six cards, two or three of them sources, then draws two a turn; the draw never leaves her without a source, or without a follower or a trick, while her deck holds one; cards a look left on top come first.",
   "The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes.",
   // The T4 fixer (2026-12-19), from 14.2's "every offer ... the shop always shows one card of a colour the deck lacks":
   // core's shop draws its cards unweighted until the trunk's shop shelves land (LN2068a), so the promise says the offers
@@ -96,8 +97,9 @@ export const plan: Plan = {
     // 14.6: the eleven cards that state a count, beside every Shoal follower by its keyword.
     scalers: 11,
     promises: PROMISES.length,
-    // 14.3's fourteen less F3 `bold` and F13 `bite-price`, dropped with Bold and Maren's Bite (the owner, 2026-12-21).
-    forks: 12,
+    // 14.3's fourteen less F3 `bold` and F13 `bite-price`, dropped with Bold and Maren's Bite (the owner, 2026-12-21),
+    // and F15 `draw`.
+    forks: 13,
     // 14.4: the counts on a fight's screen, beside the chassis's health and Block (Bold's dropped, 2026-12-21).
     counts: 5,
   },

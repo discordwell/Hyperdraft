@@ -224,6 +224,18 @@ const MEASURES: Readonly<Record<string, ForkMeasure>> = {
       "share of a fight's damage dealt by guards without them": guardShare(fights.filter((f) => !held(f))),
     };
   },
+  // F15 (2026-12-21): runs won; turns with nothing to play in the first three; fights short of sources in the first
+  // four; health a fight.
+  draw: (r) => {
+    const runs = runsTagged(r, "run");
+    const fights = fightsOf(runs);
+    return {
+      "runs won": share(runs.filter((x) => x.result === "won").length, runs.length),
+      "turns with nothing to play in the first three, a fight": mean(fights.map((f) => f.nothingEarly)),
+      "share of fights with a turn of the first four short of sources": share(fights.filter((f) => f.shortOfSources).length, fights.length),
+      "health lost a fight": mean(fights.map((f) => f.hpStart - f.hpEnd)),
+    };
+  },
 };
 
 export const MEASURED: readonly string[] = Object.keys(MEASURES);

@@ -136,11 +136,17 @@ export function fallParts(es: EncSim, s: FallState): FallParts {
   if (all.length > 0 || keepers.length > 0) fallPart += s.fall * fallWorth;
   if (es.enc.enemies.some((e) => e.hp > 0 && foeOf(game, e.enemy) !== null && eats(es, e.uid))) fallPart -= s.fall * FALL_FOE;
 
+  // A source held is a land drop to come: the first the next turn's, the second the turn after (each a laid source a
+  // turn further off, at DISC a turn), never less than HAND_SOURCE. So a turn's pick of a card (F15 `pick`) takes a
+  // source when she holds none, as a strong player does; laying one always beats holding it (2026-12-21, the draw).
   let hand = 0;
+  let held = 0;
   for (const h of es.enc.piles.hand) {
     const inst = es.run.deck[h.uid];
     const fc = inst === undefined ? null : cardOf(game, inst.card);
-    if (fc !== null) hand += fc.kind === "source" ? HAND_SOURCE : HAND_CARD;
+    if (fc === null) continue;
+    if (fc.kind !== "source") hand += HAND_CARD;
+    else hand += Math.max(HAND_SOURCE, SOURCE_LAID * DISC ** ++held);
   }
   return { hunter: hunterPart, kin: kinPart, followers, fall: fallPart, hand, sources: s.sources.length * SOURCE_LAID };
 }

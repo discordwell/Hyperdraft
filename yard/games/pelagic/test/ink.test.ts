@@ -399,10 +399,10 @@ describe("the ink's members", () => {
 
   it("observe and narrate: the inks, the round inked, the bill owed, and the next ink's bill or why it is refused", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
-    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, refused: null, cut: { side: false, stop: false } });
+    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, refused: null, cut: { side: false, stop: false }, one: false });
     expect(linesOf(game, s0)).toEqual(expect.arrayContaining(["Inks this fight: 0.", "As this turn ends the first ink is given. Its bill: no draw."]));
     const s1 = endTurn(game, s0).state;
-    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, refused: null, cut: { side: false, stop: false } });
+    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, refused: null, cut: { side: false, stop: false }, one: false });
     expect(linesOf(game, s1)).toEqual(expect.arrayContaining(["Inks this fight: 1.", "Ink: halve what reaches you this round. Its bill: no draw, 2 health."]));
     // Between her turn's end and the next start (the leaf), the round is inked and the bill is owed.
     const leaf = leafOf(game, s1, ";ink");

@@ -66,12 +66,35 @@ function choose(n: number, k: number): bigint {
   return r;
 }
 
-/** How a fight's draws stand: the opening's size, cards drawn by turn M beside it, and whether a bad opening is dealt again. */
-export type Draws = { readonly hand: number; readonly firstTurnDraw: boolean; readonly redeal: boolean };
+/** How a fight's draws stand: the opening's size, cards drawn by turn M beside it, whether a bad opening is dealt again, and F15's `sure` by its turn one's sources. */
+export type Draws = { readonly hand: number; readonly firstTurnDraw: boolean; readonly redeal: boolean; readonly perTurn?: number; readonly sure?: readonly [number, number] };
 
-/** The fight's draws under the game's tuning (promise 19, F11). */
+/** The fight's draws under the game's tuning (promise 19, F11; F15's `perTurn`, a pick read as one card). */
 export function drawsOf(game: Game): Draws {
-  return { hand: openingSize(game), firstTurnDraw: fallTuning(game).opening !== "noDraw", redeal: true };
+  const t = fallTuning(game);
+  const own = { hand: openingSize(game), firstTurnDraw: t.opening !== "noDraw", perTurn: t.draw.form === "pick" ? 1 : t.draw.perTurn };
+  return t.draw.form === "sure" ? { ...own, redeal: false, sure: t.draw.sources } : { ...own, redeal: true };
+}
+
+const factorial = (n: number): bigint => (n <= 1 ? 1n : BigInt(n) * factorial(n - 1));
+
+/**
+ * Under F15's `sure`, how many sources she has met by turn M at the least, each count with its whole-number weight:
+ * turn one's hand holds `sure[0]` to `sure[1]` of the deck's L where the deck allows it, and no later turn starts
+ * without one to lay while the deck holds one, so by turn M she has met M (hand.ts `sureDraw`). What more the later
+ * draws bring by chance is left out, so a need is met at least as often as the button says.
+ */
+export function sureMet(N: number, L: number, M: number, d: Draws & { readonly sure: readonly [number, number] }): ReadonlyMap<number, bigint> {
+  const h = Math.min(d.hand + (d.firstTurnDraw ? (d.perTurn ?? 1) : 0), N);
+  const spells = N - L;
+  const met = new Map<number, bigint>();
+  for (let c = Math.max(0, h - spells); c <= Math.min(L, h); c++) {
+    // The deck's spells cannot fill the hand to fewer than h - spells sources, nor its sources to more than L.
+    const first = Math.max(Math.min(c, Math.max(d.sure[1], h - spells)), Math.min(d.sure[0], L, h));
+    const j = Math.max(first, Math.min(M, L));
+    met.set(j, (met.get(j) ?? 0n) + choose(L, c) * choose(spells, h - c));
+  }
+  return met;
 }
 
 /**
@@ -81,9 +104,21 @@ export function drawsOf(game: Game): Draws {
  */
 export function consistency(N: number, L: number, K: number, M: number, P: number, d: Draws): { readonly num: bigint; readonly den: bigint } | null {
   const O = L - K;
+  if (d.sure !== undefined) {
+    // Which of her sources she has met is chance alone, so j of them hold the colour as any j of the L do.
+    let num = 0n;
+    let den = 0n;
+    for (const [j, w] of sureMet(N, L, M, { ...d, sure: d.sure })) {
+      if (j < M) continue;
+      const each = w * factorial(j) * factorial(L - j);
+      den += each * choose(L, j);
+      for (let x = P; x <= Math.min(K, j); x++) num += each * choose(K, x) * choose(O, j - x);
+    }
+    return den === 0n ? null : { num, den };
+  }
   const S = N - L;
   const h = Math.min(d.hand, N);
-  const draws = Math.min(M - 1 + (d.firstTurnDraw ? 1 : 0), N - h);
+  const draws = Math.min((M - 1 + (d.firstTurnDraw ? 1 : 0)) * (d.perTurn ?? 1), N - h);
   const H = choose(N, h);
   // The opening's hands, by sources of the colour, other sources and spells, each with its count of ways.
   const hands: { c: number; o: number; s: number; w: bigint }[] = [];
@@ -192,7 +227,7 @@ export function buttonAnswer(game: Game, deck: ButtonDeck): ButtonAnswer {
   const n = spells.length;
   const T = spells.reduce((sum, x) => sum + mvOf(x.cost), 0);
   const cheap = spells.filter((x) => isCheapDraw(x.data, x.cost)).length;
-  const S = sourceCount(n, T, cheap);
+  const S = Math.min(sourceCount(n, T, cheap), t.draw.most);
   const N = n + S;
   const needs: Partial<Record<Colour, ColourNeed>> = {};
   const pips: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };

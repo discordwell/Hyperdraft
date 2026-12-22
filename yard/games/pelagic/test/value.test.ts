@@ -19,7 +19,7 @@ import { STARTER, STATUS } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import { fallAmountNow } from "../mechanics/fall/observe.ts";
-import { FOE_HP, HUNTER_GROWN, HUNTER_PRICE, KIN_POWER, fallCardWorth, fallParts, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "../mechanics/fall/value.ts";
+import { DISC, FOE_HP, HUNTER_GROWN, HUNTER_PRICE, KIN_POWER, SOURCE_LAID, fallCardWorth, fallParts, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "../mechanics/fall/value.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState, Follower } from "../mechanics/types.ts";
 import { act, edit, fightOf, inHand, read } from "./helpers/fight.ts";
@@ -195,8 +195,11 @@ describe("the fall's worth at a leaf, in health: what the chassis's leaf does no
     // The plain hunter never eats.
     const plain = deal(game, testKey("plain"), DECK, { hp: 60 });
     expect(partsOf(game, fall4(plain)).fall).toBe(0);
-    // A hand of a source and a Rockfish; a source laid.
-    expect(partsOf(game, alone).hand).toBeCloseTo(0.3 + 1, 9);
+    // A hand of a source and a Rockfish: the source is next turn's land drop, a laid source a turn off (F15, the draw);
+    // a source laid.
+    expect(partsOf(game, alone).hand).toBeCloseTo(SOURCE_LAID * DISC + 1, 9);
+    const two = deal(game, HUNT.alone, [...DECK, "source-glow"], { hp: 60 });
+    expect(partsOf(game, two).hand).toBeCloseTo(SOURCE_LAID * DISC + SOURCE_LAID * DISC ** 2 + 1, 9);
     const laid = act(game, alone, `play:${inHand(game, alone, idOf("source-drift"))[0]}`).state;
     expect([partsOf(game, laid).hand, partsOf(game, laid).sources]).toEqual([1, 2]);
   });

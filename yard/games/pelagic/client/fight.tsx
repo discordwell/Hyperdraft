@@ -15,7 +15,8 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
 import { modulesOf, rulesOf } from "../../../packages/core/src/index.ts";
-import { numberWord } from "../mechanics/fall/words.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
+import { deckSaid, numberWord } from "../mechanics/fall/words.ts";
 import type { ActionKey, Input, Legal, PlateModel, Point, Rect, StatusChip, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -280,7 +281,7 @@ export const TERM = {
   guard: "guard",
   glowing: "glowing",
   kit: "kit",
-  dealtAgain: "dealt-again",
+  draw: "the-draw",
   spent: "spent-pile",
   handLimit: "hand-limit",
   round: "round",
@@ -609,7 +610,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   const said = (part: OutcomeMark["part"], n: number): string => {
     switch (part) {
       case "bill":
-        return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? ", and you draw no card" : ""}.`;
+        return `The ink's bill comes as your next turn starts: ${n} health${ink?.next.draw === true ? (ink.one ? ", and you draw one card fewer" : ", and you draw no card") : ""}.`;
       case "dies": {
         const who = o.dies.followers.map(names);
         return `${namesSaid(who)} ${who.length === 1 ? "dies" : "die"}.`;
@@ -628,7 +629,7 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   const reach = o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
   const marks = outcomeMarks(t, ink);
   // A bill of no health still costs the next turn's card: said, with no mark.
-  const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? ["The ink's bill comes as your next turn starts: you draw no card."] : [];
+  const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? [`The ink's bill comes as your next turn starts: you draw ${ink.one ? "one card fewer" : "no card"}.`] : [];
   // A Beckon strike nobody guards pulls a follower in front of it: said by name (T7 r2's looker-rules 12).
   const pulled = o.pulled.length === 0 ? [] : [`A Beckon strike pulls ${namesSaid(o.pulled.map(names))} in front of it.`];
   return [`The hunter loses ${o.hunter}.`, reach, ...pulled, ...marks.map((m) => said(m.part, m.n)), ...card, ...(o.maren.unknown ? ["Some of the hunt's turn cannot be known yet."] : [])].join(" ");
@@ -744,6 +745,59 @@ function ScryPanel(props: { readonly scry: Scry; readonly at: ScryView | null; r
       )}
     </div>
   );
+}
+
+/**
+ * The turn's pick (F15 `pick`, 2026-12-21: the owner asked to "always show them the next 3 cards and then let them pick
+ * one"): the top cards of her pile, each over a press that takes it into the hand; the others go to the bottom. It is
+ * the one panel drawn for the pick: the shell's shared look is not drawn for it (index.tsx `sort`), so LN2100's two
+ * panels are not copied. Drawn over the stage, never over the hand.
+ */
+function TakePanel(props: { readonly scry: Scry; readonly at: ScryView | null; readonly legal: readonly Legal<Shape>[]; readonly rect: Rect; readonly phone: boolean }) {
+  const cards = [...props.scry.window, ...props.scry.revealed].filter((c, i, all) => all.findIndex((x) => x.uid === c.uid) === i);
+  const keyOf = (uid: unknown): ActionKey | null => props.legal.find((l) => (l.key as string) === `scryPlace:${String(uid)}`)?.key ?? null;
+  const card = takeCard(props.rect, cards.length, props.phone);
+  const rest = cards.length - 1;
+  return (
+    <div data-region="choice" className="col" style={{ ...at(props.rect), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", alignItems: "center", justifyContent: "center", gap: TAKE.gap, padding: TAKE.pad, boxSizing: "border-box", flexWrap: "nowrap", zIndex: 13 }}>
+      <span data-words="prompt" className="display" style={{ fontSize: props.phone ? 14 : SCRY.prompt, lineHeight: 1.2, textAlign: "center" }}>
+        {rest <= 0 ? "Take this card." : `Take one card. The ${rest === 1 ? "other goes" : `other ${numberWord(rest)} go`} to the bottom of your pile.`}
+      </span>
+      <div className="row" style={{ gap: TAKE.gap, flexWrap: "nowrap", alignItems: "flex-start" }}>
+        {cards.map((c) => (
+          <div key={c.uid as number} className={props.phone ? "row" : "col"} style={{ gap: TAKE.gap, alignItems: "center", flexWrap: "nowrap", width: card.w + (props.phone ? TAKE.gap + TAKE.beside : 0) }}>
+            <Card face={faceOf(c, c.uid as number)} w={card.w} h={card.h} zone="scry" kindWord={false} tips={!props.phone} />
+            <TakeAnswer actionKey={keyOf(c.uid)} name={c.name} rest={rest} attrs={(() => { const k = keyOf(c.uid); return k === null ? undefined : scryAttrs(k, props.at); })()} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TakeAnswer(props: { readonly actionKey: ActionKey | null; readonly name: string; readonly rest: number; readonly attrs: Readonly<Record<string, string>> | undefined }) {
+  const tip = useTip({ title: "Take", line: `${props.name} goes into your hand${props.rest > 0 ? "; the others go to the bottom of your pile" : ""}.` });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} attrs={props.attrs} style={{ minHeight: PHONE.tap, minWidth: PHONE.tap, flex: "1 1 0", alignSelf: "stretch", padding: 0 }}>
+      TAKE
+    </ActionButton>
+  );
+}
+
+/** A pick panel's parts, in px: its padding, the gaps, a press's height, and a press's width where it stands beside its card. */
+export const TAKE = { pad: 6, gap: 6, press: PHONE.tap, beside: 64 } as const;
+
+/**
+ * A pick's card: as tall as the panel leaves under its prompt and narrow enough that `n` fit across. On a desk its press
+ * stands under it; on a phone, beside it, since a card over its press was too short to hold its words.
+ */
+export function takeCard(panel: Rect, n: number, phone: boolean): { readonly w: number; readonly h: number } {
+  // The prompt is one line on a phone, two at most on a desk.
+  const prompt = Math.ceil(phone ? 14 * 1.2 : SCRY.prompt * 1.2 * 2);
+  const byH = panel.h - 2 * TAKE.pad - prompt - (phone ? TAKE.gap : TAKE.press + 2 * TAKE.gap) - 4;
+  const byW = (panel.w - 2 * TAKE.pad - (Math.max(1, n) - 1) * TAKE.gap) / Math.max(1, n) - (phone ? TAKE.gap + TAKE.beside : 0);
+  const h = Math.max(0, Math.floor(Math.min(SCRY.card.h, byH, byW / 0.71)));
+  return { w: Math.max(PHONE.tap, Math.floor(h * 0.71)), h };
 }
 
 function ScryAnswer(props: { readonly actionKey: ActionKey; readonly label: string; readonly line: string; readonly attrs: Readonly<Record<string, string>> | undefined; readonly phone: boolean }) {
@@ -1185,7 +1239,7 @@ export function Fight(props: Props) {
   const pileSize = phone ? 16 : 20;
   const piles = (
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(phone ? {} : at({ x: 12, y: l.bandTop + 16, w: z.left - 24, h: z.band - 32 })), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      <Pile kind="unseen" zone={ZONE.draw} n={held.draw} title="Still to draw" line="The cards you have not drawn yet, face down." size={pileSize} />
+      <Pile kind="unseen" zone={ZONE.draw} n={held.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} />
       <Pile kind="spent" zone={ZONE.discard} n={held.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
@@ -1319,7 +1373,8 @@ export function Fight(props: Props) {
         />
       )}
       </div>
-      {scry !== null && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? scryCard(scryRect(l.stage, phone)) : scryDeskCard(scryRect(l.stage, phone))} rect={scryRect(l.stage, phone)} />}
+      {scry !== null && scry.take === 1 && <TakePanel scry={scry} at={o.scry} legal={m.legal} phone={phone} rect={scryRect(l.stage, phone)} />}
+      {scry !== null && scry.take !== 1 && <ScryPanel scry={scry} at={o.scry} legal={m.legal} phone={phone} card={phone ? scryCard(scryRect(l.stage, phone)) : scryDeskCard(scryRect(l.stage, phone))} rect={scryRect(l.stage, phone)} />}
       {choice !== null && (
         <span data-region="choice" data-words="prompt" className="display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "6px 12px", fontSize: "var(--fs-lg)" }}>
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>

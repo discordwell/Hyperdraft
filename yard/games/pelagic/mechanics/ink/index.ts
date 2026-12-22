@@ -8,7 +8,7 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { InkState } from "../types.ts";
 import { INK } from "../types.ts";
-import { inkBeforeBlock, inkCheck, inkDraw, inkInit, inkTurnEnd, inkTurnStart } from "./fight.ts";
+import { billTakesOne, inkBeforeBlock, inkCheck, inkDraw, inkInit, inkTurnEnd, inkTurnStart } from "./fight.ts";
 import { inkCounts, inkNarrate, inkObserve, inkRules, inkTell } from "./observe.ts";
 import { INK_TUNING, inkTuning } from "./tuning.ts";
 import { inkRelicWorth, inkValue, inkWonValue } from "./value.ts";
@@ -21,7 +21,7 @@ export const ink: Mechanic<InkState> = {
   writes: [INK, "statuses", "hp", "enemies"],
   tuning: INK_TUNING,
   rules: inkRules(INK_TUNING),
-  rulesAt: (game) => inkRules(inkTuning(game)),
+  rulesAt: (game) => inkRules(inkTuning(game), billTakesOne(game)),
   check: inkCheck,
   init: (es) => inkInit(es),
   hooks: { turnStart: inkTurnStart, turnEnd: inkTurnEnd },

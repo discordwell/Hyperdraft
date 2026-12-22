@@ -217,10 +217,15 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [INK]: { ...t.mech[INK], ...change } as unknown as Json } } as PelagicTuning } };
 }
 
-// Section 9's page traces the ink T4 built (its first ink given, its bills taking turns 2's and 3's draws), so the
-// example plays on that arm, which stays a switch (`INK_AS_BUILT`); the standing ink is test/ink-form.test.ts's (the
-// ink's designer, 2026-12-21).
-const asBuilt = withInk(game, INK_AS_BUILT);
+// Section 9's page traces the ink T4 built (its first ink given, its bills taking turns 2's and 3's draws) and its draw
+// (six to open and one a turn, F15's first-built form), so the example plays on those arms, which stay switches; the
+// standing ink is test/ink-form.test.ts's and the standing draw test/draw.test.ts's (2026-12-21).
+function asPage(g: Game): Game {
+  const t = g.content.tuning as PelagicTuning;
+  const fall = { ...t.mech[FALL], hand: { ...t.mech[FALL].hand, opening: 6 }, draw: { ...t.mech[FALL].draw, form: "redeal", perTurn: 1 } } as const;
+  return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [FALL]: fall } } as PelagicTuning } };
+}
+const asBuilt = asPage(withInk(game, INK_AS_BUILT));
 
 describe("section 9's example fight: the Blue Shark", () => {
   it("plays turn by turn as the page traces it, and is won on turn 9 at 38 health", () => {
