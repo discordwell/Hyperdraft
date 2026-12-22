@@ -27,11 +27,11 @@
 // from the step's first observation where the step felled it.
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { Beat, Block, CueTable, FigureId, LogEntry, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
+import type { Sound } from "./audio.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, troubleOf } from "./shape.tsx";
 
@@ -168,7 +168,7 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const cars = carsBeside(b, within);
   // One with nothing to do nods and is passed over.
   const idle = b.children.length <= 1;
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, idle ? { ...pose, quick: true } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
@@ -176,7 +176,7 @@ function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const kind = card === null ? null : kindOf(card, at);
   const shot = shotAt(FIG.hero, foesHit(flat(b, BLOCK.car)));
   // A card that runs the whole train from the hand (Open Her Up): the whistle blows as it is played.
-  if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
+  if (kind !== null && runsTrain(kind)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, heard("whistle.short"), ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
   return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
 }
 
@@ -197,14 +197,17 @@ const BURN_UP_MS = 280;
 /** How long a fight won on a burning train is held on it before the page turns. */
 const WON_MS = 900;
 
-/** One of the shell's nine sounds (audio/patches.ts), played lower or higher: this game makes none of its own. */
-const heard = (sound: SharedSound, how: Omit<SoundAsk, "sound">): Beat => ({ beat: "sound", sound, ...how });
-/** Iron on iron, as the lever passes a notch or strikes its stop. */
-const clack = (after: number, gain: number, rate = 0.62): Beat => heard("hit.blocked", { rate, gain, after });
-/** Fire taking hold: a breath drawn in, `nth` of a run of them a little higher than the one before. */
-const catching = (nth: number): Beat => heard("card.draw", { rate: 0.46 + 0.045 * nth, gain: -5 });
+/** One of the game's sounds, played as it must be here (client/audio.ts). */
+const heard = (sound: Sound, how: Omit<SoundAsk, "sound"> = {}): Beat => ({ beat: "sound", sound, ...how });
+/** When the arm passes a notch on its way, and when it lands, ms from the pull (lever.tsx `PULL`). */
+const NOTCH_MS = { highball: [90], wide: [230, 420] } as const;
+const LANDS_MS = { end: 130, highball: 185 } as const;
+/** When a card flown onto its carriage is there: the engine has pulled by then, and the slack runs out. */
+const COUPLES_MS = 170;
+/** Fire taking hold, `nth` of a run of them a little higher than the one before, and all but the first under it: a train catching is one breath. The music stays down while the lever's fire goes along it. */
+const catching = (nth: number, wide: boolean): Beat => heard("fire.catch", { rate: 0.9 + 0.05 * nth, gain: nth === 0 ? 0 : -2, ...(wide ? { dip: 9 } : {}) });
 /** Hooves on a deck. */
-const hooves = (after: number): Beat => heard("status.bleed", { rate: 0.5, gain: -3, after });
+const hooves = (after: number): Beat => heard("cow.hooves", { after });
 /** How long a cow is in the air: up from beside the line, and from a carriage that goes (rail/cows.ts). */
 const CLIMB_MS = 500;
 const THROWN_MS = 430;
@@ -213,9 +216,9 @@ const THROWN_MS = 430;
 function endBeats(b: Block<LtEvent>): readonly Beat[] {
   const told = flat(b).filter(isTrain);
   const light: Beat = { beat: "turn", who: FIG.engine };
-  if (told.some((e) => e.ev === "wide")) return [light, { beat: "hold", ms: WIDE_STOP_MS }, clack(230, -9), clack(420, -6, 0.56)];
-  if (told.some((e) => e.ev === "highball")) return [light, { beat: "scenery", cue: "highball", ms: WHISTLE_MS }, clack(60, -10), clack(170, -8), heard("card.slide", { rate: 0.4, gain: -2, after: 190 })];
-  return [light, clack(80, -10)];
+  if (told.some((e) => e.ev === "wide")) return [light, { beat: "hold", ms: WIDE_STOP_MS }, ...NOTCH_MS.wide.map((after, i) => heard("lever.notch", { after, rate: 1 - 0.08 * i, gain: 2 * i })), heard("lever.stop", { after: WIDE_STOP_MS, gain: 2, dip: 9 })];
+  if (told.some((e) => e.ev === "highball")) return [light, { beat: "scenery", cue: "highball", ms: WHISTLE_MS }, heard("lever.notch", { after: NOTCH_MS.highball[0] }), heard("lever.drop", { after: LANDS_MS.highball }), heard("whistle.short", { after: LANDS_MS.highball })];
+  return [light, heard("lever.drop", { after: LANDS_MS.end })];
 }
 
 /** A fight won with fire on the train: the page is held on it, whatever burned up in the winning. */
@@ -282,27 +285,31 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
   const who = n === null ? {} : { who: FIG.car(n) };
   switch (e.ev) {
     case "wide":
-      // The stop, and the roar of the firebox behind it.
-      return [STEADY, { beat: "scenery", cue: "wide", n: e.n, ms: WIDE_MS }, clack(0, 0, 0.42), heard("hit.attack", { rate: 0.42, gain: -2, dip: 5 }), heard("card.slide", { rate: 0.24, gain: 2, after: 110 })];
+      // The whistle, and the firebox opening under it as its door is seen to (rail/wide.ts).
+      return [STEADY, { beat: "scenery", cue: "wide", n: e.n, ms: WIDE_MS }, heard("whistle.long", { after: 40, gain: 3, dip: 9 }), heard("firebox.open", { after: 110, gain: 3 })];
     case "light": {
       const { before } = beside(e, parent);
       const nth = before.findIndex((x) => !(isTrain(x) && x.ev === "light"));
       const first = before[nth];
-      return [{ beat: "scenery", cue: "light", ...who, ms: first !== undefined && isTrain(first) && first.ev === "wide" ? CATCHES_MS : LIGHT_MS }, catching(Math.max(0, nth))];
+      const wide = first !== undefined && isTrain(first) && first.ev === "wide";
+      return [{ beat: "scenery", cue: "light", ...who, ms: wide ? CATCHES_MS : LIGHT_MS }, catching(Math.max(0, nth), wide)];
     }
     case "burnUp": {
       const { before, after } = beside(e, parent);
       const end = after.findIndex((x) => !ofBurnUp(x));
       const hits = after.slice(0, end < 0 ? after.length : end).filter((x): x is Extract<GameEvent, { e: "hit" }> => x.e === "hit");
       const card = e.about?.card as number | undefined;
-      // Each blast is a little higher than the one before, and the last of them low and long.
+      // Each is a little higher than the one before and under the first of them, and the last of a train is the largest.
       const nth = before.filter(isBurnUp).length;
       const last = !after.some(isBurnUp);
-      const blast = heard("hit.attack", last ? { rate: 0.38, gain: 2, dip: 7 } : { rate: 0.5 + 0.03 * nth, gain: 0, dip: 4 });
+      const going = last && nth > 0 ? heard("fire.last", { gain: 2, dip: 7 }) : heard("fire.burst", { rate: 0.94 + 0.03 * nth, gain: nth === 0 ? 0 : -3, dip: 4 });
       // Its cows leap for the carriage the rules send them to as it goes under them.
       const cows = after.slice(0, end < 0 ? after.length : end).find((x) => isTrain(x) && x.ev === "cows") as Mech | undefined;
       const next = cows === undefined ? null : flatcarOf(cows);
-      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), blast, heard("card.slide", { rate: last ? 0.26 : 0.36, gain: last ? 3 : 0, after: 50 })];
+      // The first cows thrown in a turn say so, and no others: it is funny once.
+      const throws = (x: LtEvent): boolean => isTrain(x) && (x.ev === "cows" || x.ev === "cab") && inBurnUp(x, parent);
+      const moo = after.slice(0, end < 0 ? after.length : end).some(throws) && !before.some(throws) ? [heard("cow.moo", { after: 150 })] : [];
+      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), going, heard("hit.attack", { gain: -8 }), ...moo];
     }
     // Cows thrown from a carriage that burned up are in the air already.
     case "cows":
@@ -321,7 +328,7 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
     case "couple":
-      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }];
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }, heard("train.couple", { after: COUPLES_MS })];
     case "loose":
     case "uncouple":
     case "pull": {
@@ -337,7 +344,7 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
       return [{ beat: "status", who: FIG.engine, glyph: "heat", delta: e.n }];
     // A Cinder put on the fire takes with a small breath of it, and is gone from the hand.
     case "burned":
-      return [heard("card.draw", { rate: 0.62, gain: -7 }), { beat: "hold", ms: 150 }];
+      return [heard("fire.catch", { rate: 1.45, gain: -5 }), { beat: "hold", ms: 150 }];
     case "board":
     case "swap":
     case "run":
