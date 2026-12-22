@@ -20,18 +20,19 @@ function hoop(j: Joint, color: string, y: number, r: number, thick: number) {
 }
 
 // A row of comb plates splits white light: each plate is one colour of it.
-const prism = [p.lure, p.heat, p.light, p.hunt]
+const prism = [p.lure, p.heat, p.light, p.drift]
 /** A comb row along `at` (0 to 1), and its lit plates on the joints of the beat they flash in. */
 function comb(j: Joint, at: (u: number) => V, plates: number, r: number, finish: number, beat?: readonly Joint[]) {
   for (let i = 0; i < plates; i++) {
-    const [a, b, c] = [.06, .5, .94].map(u => at((i + u) / plates)) as [V, V, V]
-    j.tube(prism[i % 4]!, [[...a, r * .8], [...b, r], [...c, r * .8]], finish, undefined, 2)
-    beat?.[i % beat.length]!.tube(p.foam, [[...a, r * .9], [...b, r * 1.5], [...c, r * .9]], 1, undefined, 2)
+    const [a, b, c, d] = [.06, .34, .66, .94].map(u => at((i + u) / plates)) as [V, V, V, V]
+    j.tube(prism[i % 4]!, [[...a, r * .8], [...b, r], [...d, r * .8]], finish, undefined, 2)
+    beat?.[i % beat.length]!.tube(p.foam, [[...a, r * .6], [...b, r * 1.45], [...c, r * 1.45], [...d, r * .6]], 1, undefined, 2)
   }
 }
 
 function combJelly({ body, moves }: Rig) {
-  // Eight glass ribs from the tail to the mouth, a row of combs along the crest of each.
+  // Glass ribs from the tail to the mouth, a row of combs along the crest of each. Of its eight rows the far three are
+  // never seen, and left out.
   const egg = body.joint(14, 8)
   for (let i = -3; i <= 3; i++) {
     const a = i * PI / 4 + .2
@@ -42,10 +43,11 @@ function combJelly({ body, moves }: Rig) {
   for (let i = -2; i <= 2; i++) {
     const a = i * PI / 4 + .2
     comb(egg, u => {
-      const th = .42 + 2.3 * u, r = 7 + 15.9 * sin(th)
+      const th = .42 + 2.3 * u, r = 7 + 16.4 * sin(th)
       return [-30 * cos(th), r * sin(a), r * cos(a)]
-    }, 8, 1.7, 1, beat)
+    }, 9, 1.4, 1, beat)
   }
+  egg.tube(p.foam, [[-15, 12, 16.5, .1], [-4, 14, 18, 1.6], [9, 13.4, 17, .1]], 1)
   // Two fishing lines, fringed along one side, paid out behind it.
   const lines = [-1, 1].map(s => {
     const line = body.joint(6 + s * 10, -4 - s * 5, s * 8)
@@ -58,7 +60,7 @@ function combJelly({ body, moves }: Rig) {
     return line
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
-    beat.forEach((b, k) => { b.scale.setScalar(.92 + .11 * (1 - sink) * max(0, cos(t * 3.4 - k * PI / 2))) })
+    beat.forEach((b, k) => { b.scale.setScalar(.88 + .14 * (1 - sink) * max(0, cos(t * 3.4 - k * PI / 2))) })
     egg.rotation.z = .95 + .05 * breath + .3 * coil - .3 * strike
     egg.scale.set(1 + .05 * breath - .12 * coil + .13 * strike - .3 * sink, 1 - .05 * breath + .12 * coil - .1 * strike, 1)
     lines.forEach((line, i) => {
@@ -66,6 +68,7 @@ function combJelly({ body, moves }: Rig) {
       line.rotation.z = .07 * sin(t * 1.6 + i * 2) + s * .13 + (3.25 - i * .4) * strike - .35 * coil + .4 * sink
       line.scale.setScalar(1 - .5 * coil - .68 * recoil + .2 * strike - .8 * leave)
     })
+    body.position.y += 34 * leave
   })
 }
 
@@ -76,9 +79,9 @@ function immortalJelly({ body, moves }: Rig) {
   // The red stomach, seen through the bell.
   const heart = bell.joint(0, 10, 17)
   heart.oval(p.boss, 0, 0, 1, 14, 15.5, 5)
-  heart.tube(p.red, [[0, 6, 4, 9.5, 5], [0, 0, 4, 9.6, 5], [0, -6, 4, 6, 4], [0, -12, 3, 2, 2], [0, -14, 3, .2]], 0, p.cloak)
-  for (const s of [-1, 1]) heart.oval(p.red, 5.6 * s, 6.5, 4, 6.8, 7.6, 5.4, -.35 * s)
-  heart.tube(p.foam, [[-13.5, -2, 5, .1], [-13, 8, 4, 1.5], [-9, 15, 1, .1]], 1)
+  heart.tube(p.red, [[0, 8, 3, 8, 3], [0, 4, 3, 11, 5], [0, -1, 3, 10, 5], [0, -7, 3, 5.6, 4], [0, -12, 3, 1, 1]], 0, p.red, 7)
+  for (const s of [-1, 1]) heart.oval(p.red, 5.2 * s, 5.8, 3, 6.6, 7.6, 5.3, -.3 * s)
+  bell.tube(p.foam, [[-16.5, 4, 14.5, .1], [-16, 15, 13, 1.5], [-11, 25, 10.5, .1]], 1)
   const fringe = Array.from({ length: 7 }, (_, k) => {
     const joint = bell.joint(0, -13)
     for (let i = 0; i < 4; i++) {
@@ -114,16 +117,16 @@ function bloodyBelly({ body, moves }: Rig) {
   }, n, 1.5, 2)
   const lobes = [-1, 1].map(s => {
     const lobe = whole.joint(4, 9 * s)
-    lobe.oval(p.boss, 18, 7 * s, 0, 25, 15.5, 18, .2 * s, 0, p.pink)
-    lobe.oval(p.red, 11, 4 * s, 8, 20, 10, 13, .2 * s, 0, p.cloak)
+    lobe.oval(p.boss, 18, 6 * s, 0, 25, 16, 18, .14 * s, 0, p.pink)
+    lobe.oval(p.red, 11, 3.5 * s, 8, 21, 10.5, 13, .14 * s, 0, p.cloak)
     const frill: Knot[] = []
     for (let i = 0; i <= 10; i++) {
       const a = -1.15 + i * .26, r = 1 + (i % 2 ? .05 : -.07)
       const x = 25.5 * cos(a) * r, y = 16 * sin(a) * r
-      frill.push([18 + x * cos(.2) - y * sin(.2), s * (7 + x * sin(.2) + y * cos(.2)), 4 * cos(i * PI), i % 10 ? 3 : 1])
+      frill.push([18 + x * cos(.14) - y * sin(.14), s * (6 + x * sin(.14) + y * cos(.14)), 4 * cos(i * PI), i % 10 ? 3 : 1])
     }
     lobe.tube(p.pearl, frill, 0, p.pink, 7)
-    row(lobe, [11, 4 * s, 8], [20, 10, 13.4], .5 * s, 6)
+    row(lobe, [11, 3.5 * s, 8], [21, 10.5, 13.4], .5 * s, 6)
     return lobe
   })
   const belly = whole.joint(-6, 0, 7)
@@ -143,14 +146,13 @@ function bloodyBelly({ body, moves }: Rig) {
     })
     belly.scale.setScalar(1 + .04 * breath + .06 * recoil)
     lamp.scale.set(max(.01, recoil, leave), max(.01, recoil, leave), 1)
+    body.position.y += 34 * leave
   })
 }
 
 function salp({ body, moves }: Rig) {
   const puff = body.joint(-40, -14)
-  for (let i = 0; i < 3; i++) {
-    puff.paint(new T.TorusGeometry(5 + i * 3, 1.5, 5, 12).rotateY(1.05).translate(-12 * i, 0, 0), p.foam, 1)
-  }
+  for (const s of [-1, 0, 1]) puff.tube(p.foam, [[0, 3 * s, 0, .3], [-12 - 3 * s, 5 * s, 0, 1.9], [-34 - 6 * s * s, 9 * s, 0, .1]], 1)
   const chain = [[24, 9, 1, -1.05], [-10, 3, .8, -1.5], [-35, -9, .64, -2]] as const
   const buds = chain.map(([x, y, k, turn], n) => {
     const bud = body.joint(x, y, -4 * n)
@@ -172,38 +174,39 @@ function salp({ body, moves }: Rig) {
     }
     puff.visible = strike > .02
     puff.scale.setScalar(strike)
-    puff.position.x = -36 - 18 * strike
+    puff.position.set(-38 - 12 * strike, -14 + 9 * strike, -8)
     body.position.y += 30 * leave
   })
 }
 
 function larvacean({ body, moves }: Rig) {
   // The house: two pleated fans of mucus, joined down the middle, where the animal hangs.
-  const house = body.joint(-2, 0, -6)
-  const reach = (a: number) => 27 + 9 * cos(a - 2.5)
+  const house = body.joint(2, 0, -6)
+  const reach = (a: number) => 27 + 10 * cos(a - 2.6)
   const fans = [-1, 1].map(s => {
-    const fan = house.joint(6, 2 * s)
+    const fan = house.joint(6, s)
     const net: Knot[][] = [[], []]
-    for (let i = 0; i < 7; i++) {
-      const a = .3 + i * .42, len = reach(a), x = cos(a) * len, y = sin(a) * len * .82
+    for (let i = 0; i < 6; i++) {
+      const a = .74 + i * .4, len = reach(a), x = cos(a) * len, y = sin(a) * len * .74
       const roll = Math.atan2(y, x)
-      fan.oval(i % 2 ? p.pearl : p.drift, x, y * s, -i % 2, len, 14.5, 9, roll * s)
-      fan.tube(p.lure, [[x * .3, y * .3 * s, 9, .3], [x, y * s, 10, 1.1], [x * 1.55, y * 1.55 * s, 8, .9], [x * 1.86, y * 1.86 * s, 4, .1]])
-      net.forEach((line, k) => line.push([x * (1.05 + .48 * k), y * (1.05 + .48 * k) * s, 10 - 2 * k, .8]))
+      fan.oval(p.drift, x, y * s, -i % 2, len, 14.5, 9, roll * s, 0, p.opal)
+      fan.tube(p.lure, [[x * .3, y * .3 * s, 9, .3], [x, y * s, 10, 1.3], [x * 1.55, y * 1.55 * s, 8, 1.1], [x * 1.86, y * 1.86 * s, 4, .1]])
+      net.forEach((line, k) => line.push([x * (1.05 + .48 * k), y * (1.05 + .48 * k) * s, 10 - 2 * k, .95]))
     }
     for (const line of net) fan.tube(p.lure, line, 0, undefined, 2)
     return fan
   })
-  const self = body.joint(20, 0, 14)
+  const self = body.joint(34, 0, 14)
   self.oval(p.wine, 4, 0, 0, 14, 11.5, 10, 0, 0, p.cloak)
   self.oval(p.heat, -2, -1, 8, 5, 4.8, 3.5)
   self.oval(p.foam, 11, 4, 6, 2, 2, 1.6, 0, 1)
   const tail: Joint[] = []
   let from = self
-  for (const [x, a, mid, b] of [[-2, 5, 9, 10], [-17, 10, 9.5, 7.5], [-17, 7.5, 5, .3]] as const) {
+  for (const [x, a, mid, b] of [[-2, 5, 9.5, 10.5], [-21, 10.5, 10, 8], [-21, 8, 5, .3]] as const) {
     const part = from.joint(x)
-    part.tube(p.wine, [[2, 0, 0, a, 3], [-8, 0, 0, mid, 3], [-18, 0, 0, b, 2]], 0, p.cloak)
-    part.tube(p.lure, [[2, 0, 3, 1.8], [-8, 0, 3, 1.8], [-18, 0, 2, 1.4]])
+    part.tube(p.wine, [[2, 0, 0, a, 3], [-10, 0, 0, mid, 3], [-22, 0, 0, b, 2]], 0, p.cloak)
+    part.oval(p.wine, 0, 0, 0, a, a, 3, 0, 0, p.cloak)
+    part.tube(p.lure, [[2, 0, 3, 1.9], [-10, 0, 3, 1.9], [-22, 0, 2, 1.5]])
     tail.push(part)
     from = part
   }
@@ -212,14 +215,14 @@ function larvacean({ body, moves }: Rig) {
     tail.forEach((part, i) => {
       part.rotation.z = (i ? .5 : .28) * sin(t * 4.4 - i * 1.2 + .8) * (1 - sink) + .3 * strike - .25 * recoil
     })
-    self.position.set(20 + 8 * strike + 12 * recoil + 26 * leave, 34 * leave + 8 * recoil, 14)
+    self.position.set(34 - 10 * strike + 8 * recoil + 20 * leave, 34 * leave + 8 * recoil, 14)
     self.rotation.z = .12 * breath + .5 * leave
     fans.forEach((fan, i) => {
       const s = i * 2 - 1
-      fan.rotation.z = s * (.06 * sin(t * 2.2) + .35 * coil - 1.35 * strike + .25 * recoil + .5 * gone)
+      fan.rotation.z = s * (.06 * sin(t * 2.2) + .35 * coil - .85 * strike + .25 * recoil + .5 * gone)
       fan.scale.set(1 + .035 * breath + .22 * strike - .24 * recoil - .3 * gone, 1 + .05 * sin(t * 2.2) - .3 * recoil - .5 * gone, 1)
     })
-    house.position.set(-2 - 12 * leave, -26 * leave, -6)
+    house.position.set(2 + 24 * strike - 12 * leave, -26 * leave, -6)
   })
 }
 
@@ -227,7 +230,7 @@ function herring(j: Joint, r: number, y: number, a: number, k: number, slope: nu
   const at = (u: number, v: number, w: number): V => [
     r * sin(a) + u * cos(a) + w * sin(a), y + v + u * slope, r * cos(a) - u * sin(a) + w * cos(a)]
   if (deep) {
-    j.tube(p.lilac, [[...at(-13 * k, 0, 0), 2.6 * k], [...at(-8 * k, 0, 0), .7 * k], [...at(1 * k, 0, 0), 3 * k], [...at(9 * k, 0, 0), .2]], 0, p.shark, 2)
+    j.tube(p.shark, [[...at(-13 * k, 0, 0), 2.6 * k], [...at(-8 * k, 0, 0), .7 * k], [...at(1 * k, 0, 0), 3 * k], [...at(9 * k, 0, 0), .2]], 0, p.dusk, 2)
     return
   }
   j.tube(p.pearl, [[...at(-8 * k, 0, 0), .6 * k], [...at(-3 * k, .3, .4), 2.4 * k], [...at(3 * k, .3, .4), 2.9 * k], [...at(9 * k, 0, 0), .2]], 0, p.foam)
@@ -259,7 +262,7 @@ function herringBall({ body, moves }: Rig) {
     dark.scale.setScalar(1 - .97 * burst)
     rings.forEach((ring, i) => {
       ring.rotation.y = t * (.62 + .05 * (i % 3)) + 2.2 * strike
-      ring.position.y = (i - 2.5) * (6.5 * recoil + 6 * sink)
+      ring.position.y = (i - 2.5) * (5 * recoil + 6 * sink)
       ring.scale.setScalar(1 + .16 * burst)
     })
   })
