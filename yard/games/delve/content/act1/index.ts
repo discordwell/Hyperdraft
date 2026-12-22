@@ -170,9 +170,11 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [own("bear")], row: ROW.second },
   // The vein rings: its seam holds more bluesilver than the meadow's, and digging it out wakes the hill (the noise).
   { id: IDS.vein, scene: "a1.vein", role: "pool", foes: [own("pebble"), own("pebble")], seam: { metal: 2, ore: 6 }, row: ROW.second },
-  { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), own("pebble")], row: ROW.third, follows: IDS.rock },
-  // The tinker sits up his tree behind the night's things.
-  { id: IDS.tinker, scene: "a1.tinker", role: "pool", foes: [kept("wolf"), kept("wolf"), own("pebble")], people: [at(TINKER, { x: 0.86, lift: 0.3 })], row: ROW.third },
+  // Two roll on the first turn, as in the vein, and the third settles (2026-12-22: with three at once, 7 openings of 40 lost
+  // health whatever she laid).
+  { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), opensOn("pebble", "Settle")], row: ROW.third, follows: IDS.rock },
+  // The tinker sits up his tree behind the night's things. The rock settles while the wolves come first.
+  { id: IDS.tinker, scene: "a1.tinker", role: "pool", foes: [kept("wolf"), kept("wolf"), opensOn("pebble", "Settle")], people: [at(TINKER, { x: 0.86, lift: 0.3 })], row: ROW.third },
   { id: IDS.down, scene: "a1.down", role: "pool", foes: [own("dam"), kept("wolf")], row: ROW.third },
   // Two Diggers dug the hollow toward the house (the probe pack's Under the Floor: client/facts.tsx reads its two
   // Diggers, the front one read and the one behind unread).
