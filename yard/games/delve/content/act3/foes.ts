@@ -48,7 +48,7 @@ type Part =
   /** Guard on every foe of a kind (core gainBlock `named`): the Hall Miners close ranks round the King. */
   | { readonly k: "guardFor"; readonly n: Num; readonly foe: Act3Key }
   | { readonly k: "rise"; readonly n: Num }
-  /** One foe called in, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
+  /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
   | { readonly k: "call"; readonly foe: Act3Key; readonly upTo: number }
   /** A part one way while the kit holds `piece`, the other way while it does not. */
   | { readonly k: "kit"; readonly piece: Piece; readonly held: readonly Part[]; readonly not: readonly Part[] };
@@ -139,8 +139,9 @@ const FOES = {
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
   hornblower: {
-    name: "Horn-blower", hp: 70, role: "regular", acts: [2, 3],
-    moves: [move("Sound the Horn", null, call("household", 2)), move("Jab", "club", hit(9))],
+    // 2026-12-22 (the foes' round): the noise of her Work says which of the two he makes (mechanics/course/foes/hornblower.ts).
+    name: "Horn-blower", hp: [70, 78], role: "regular", acts: [2, 3],
+    moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
   // New, an elite (story a3.thief). It steals past walls: its Snatch reaches through them three times, its Cosh breaks
   // them, and as it slips behind its own Guard it still strikes.
@@ -201,7 +202,7 @@ function ops(parts: readonly Part[], on: Difficulty): Op[] {
         // A Rise of nothing is no part: the Miner's Close Ranks raises him on Hard alone.
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
-        return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo }];
+        return [{ op: "summon", enemy: act3FoeId(p.foe), count: 1, upTo: p.upTo, before: true }];
       case "kit":
         return [{ op: "if", cond: holds(p.piece), then: ops(p.held, on), else: ops(p.not, on) }];
     }

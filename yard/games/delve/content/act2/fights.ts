@@ -82,10 +82,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
   { key: "a2.moss", id: own("moss"), slot: "pool", foes: ["crawler", "crawler"], then: ["crawler", "crawler"], sends: "crawler" },
-  // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower alone on the stair,
-  // calling his miners up one at a time (act three's Horn Hall puts one in front of him); fell him and the horn is Wren's,
-  // and fewer come when the King calls.
-  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["hornblower"], sends: "crawler", gives: "song" },
+  // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower, with a Stair Watch in
+  // front of him (2026-12-22, the foes' round: to be loud she digs, and on turn 1 his friend's lamp is on the face). He
+  // calls a miner after a quiet Work; fell him and the horn is Wren's, and fewer come when the King calls.
+  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], sends: "crawler", gives: "song" },
   // In order: two climb out, then two more.
   { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], sends: "crawler" },
   // The story's "Dig the whole bed": a seam of half as much ore again. In order: what heard the pick, then an eel.
