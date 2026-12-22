@@ -286,3 +286,17 @@ def test_what_they_do_to_a_card_of_yours_is_told_from_your_side():
     f = table(["Fox"], ["Fox"], hand=["Forced Sale"])
     play = next(a for a in PORT.legal(f, PORT.decision(f)) if a.kind == "play" and a.targets == (at(f, "Fox", 1).id,))
     assert "their Fox" in play.label and "your Fox" in table_game("finance").heard(f, play)
+
+
+def test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first():
+    """Hard laid a second Compound Interest that could never do anything; the same held for a second Too Big to Fail."""
+    f = table(["Too Big to Fail", "Fox"], ["Hedgehog"], ["Too Big to Fail"], cash=2)
+    f.seats[0].fixtures[0].new = False
+    for level in ("regular", "hard"):
+        for seed in range(3):
+            bot, g = table_game("finance").bot(SEATS[0], "Bull Run", level, seed), f.copied()
+            bot.clock = None
+            while C.to_move(g) == 0:
+                a = bot.decide(g, PORT.decision(g), PORT)
+                assert a.kind != "play", (level, seed)
+                assert PORT.apply(g, a).ok

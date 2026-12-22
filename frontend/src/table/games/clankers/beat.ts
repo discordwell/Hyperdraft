@@ -40,6 +40,7 @@ const name = (board: Clankers, id: string | undefined): string => {
   const card = id ? board.cards[id] : undefined;
   return (card as Robot | undefined)?.called ?? card?.name ?? 'a robot';
 };
+const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
 const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
@@ -73,7 +74,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const lost = off.length ? `; ${off.map((p) => name(board, p)).join(', ')} ${off.length > 1 ? 'come' : 'comes'} off` : '';
       return {
         kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
-        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into the workshop` : ''}`,
+        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
       };
     }
     case 'workshop': {
@@ -82,7 +83,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const by = e.by && board.cards[e.by] ? e.by : null;
       return {
         kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: 1.25, side: e.side, through: e.amount,
-        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off the workshop`,
+        says: by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
     case 'hit': {

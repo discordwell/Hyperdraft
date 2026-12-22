@@ -1038,7 +1038,7 @@ def counter_unless_paid(
     target = state.objects.get(spell_id)
     return create_choice_and_resolve(
         state, choice_type="counter_unless_paid", player_id=payer,
-        prompt=f"Pay {price}, or {target.name if target else 'your spell'} is countered?",
+        prompt=f"Pay {price}? Otherwise {target.name if target else 'your spell'} is countered",
         options=[{"id": "pay", "label": f"Pay {price}"}, {"id": "decline", "label": "Don't pay"}],
         source_id=source_id, handler=answered,
         heuristic_pick=["pay" if player.life > life or not life else "decline"],
@@ -1234,6 +1234,7 @@ def make_shockland_setup(*, life_cost: int = 2):
                 player_id=pc_player,
                 prompt=f"Pay {cost} life to keep this land untapped?",
                 options=[True, False],
+                says=(f"Pay {cost} life", "Tapped"),
                 source_id=source_id,
                 min_choices=1,
                 max_choices=1,

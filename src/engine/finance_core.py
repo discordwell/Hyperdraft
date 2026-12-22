@@ -77,6 +77,7 @@ class Card:
     keywords: frozenset = frozenset()
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
     may_miss: bool = False                             # it can be played with nothing to aim at
+    single: bool = False                               # a fixture that does nothing more beside another of its name
     price: Optional[Callable] = None                   # (floor, seat) -> its cost now, where it varies
     # the moments
     play: Optional[Callable] = None                    # (floor, me, aims) an order does this; a Trader or fixture, as it comes

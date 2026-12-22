@@ -6,7 +6,7 @@ import random
 import pytest
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.yugioh import bot
+from src.ai.yugioh import bot, win
 from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
@@ -63,6 +63,21 @@ def test_a_summon_closes_the_battle_and_a_quick_card_does_not():
     assert s.can("attack", "Spear Dragon")
     s.do("summon", "Mystic Tomato")
     assert not s.moves("attack")
+
+
+def test_the_table_says_which_moves_end_the_battle_for_monsters_that_could_still_attack():
+    """Snatch Steal after the first of three attacks took the other two, and nothing had said so (2026-12-22)."""
+    s = Scene(mine=["Sangan", "Luster Dragon"], theirs=["Spirit Reaper/def", "Kuriboh"], hand=["Snatch Steal", "Book of Moon", "Kuriboh"])
+
+    def ends() -> list[str]:
+        return GAME.board(DuelGame(s.d), "p1")["ends_battle"]
+    assert ends() == []  # no battle is on
+    s.do("attack", "Luster Dragon", "their Kuriboh")
+    said = ends()
+    assert "play:Snatch Steal:their Spirit Reaper" in said and "summon:Kuriboh:" in said
+    assert not any(m.startswith(("play:Book of Moon", "attack", "end", "turn:Sangan")) for m in said)
+    s.do("attack", "Sangan", "their Spirit Reaper")
+    assert ends() == []  # nobody is left to attack
 
 
 @pytest.mark.parametrize("decks", [("goat", "warrior"), ("burn", "monarch"), ("dragon", "goat")])
@@ -160,6 +175,41 @@ def test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner():
     s.d.summoned = True
     assert s.can("use", "Cannon Soldier", "Cannon Soldier")
     assert [bot.think(s.d, 0, random.Random(n), bot.HARD)[0] for n in range(3)] == ["end"] * 3
+
+
+def turn_of_hard(s: Scene, seed: int, mind: bot.Mind = bot.HARD) -> Y.Duel:
+    """The duel at the end of this turn: Hard has played it, and the other side let everything happen."""
+    d, rng = s.d.copy(), random.Random(seed)
+    while d.over is None and d.turn == s.d.turn and d.ask.seat == 0:
+        Y.take(d, bot.think(d, 0, rng, mind))
+        while d.over is None and d.turn == s.d.turn and d.ask.seat == 1:
+            Y.take(d, next((m for m in Y.moves(d) if m == Y.PASS), Y.moves(d)[0]))
+    return d
+
+
+def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way():
+    """Raiza would have won, but she struck the Serpent herself and nobody was left to strike the player (seen in a match, 2026-12-22)."""
+    s = Scene(mine=["Raiza the Storm Monarch", "Treeborn Frog/def"], hand=["Spirit Reaper", "Torrential Tribute"], backs=["Brain Control"],
+              theirs=["Sinister Serpent/set"], life=(8500, 2400), their_grave=["Man-Eater Bug", "Chaos Sorcerer"], plain=False)
+    s.d.known = frozenset(["their Sinister Serpent"])
+    assert [turn_of_hard(s, n).over for n in range(8)] == [(0, "life")] * 8
+
+
+def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
+    """The Cannon had a charge and would have two: 2000 of its 1700 life, with Heavy Storm in hand (seen in a match, 2026-12-22)."""
+    s = Scene(mine=["Lava Golem", "Ojama Token/def", "Ojama Token/def", "Ojama Token/def", "Elemental HERO Wildheart"], up=["The A. Forces", "their Wave-Motion Cannon"],
+              hand=["Marauding Captain", "Marauding Captain", "Warrior Lady of the Wasteland", "Heavy Storm", "D.D. Warrior Lady", "Ring of Destruction"],
+              theirs=["Spirit Reaper/def", "Giant Germ/set"], their_hand=["Stealth Bird"], their_deck=["Giant Germ", "Giant Germ", "Solar Flare Dragon"],
+              grave=["Exiled Force", "Command Knight"], their_grave=["Des Koala", "Des Koala", "Marshmallon"], life=(1700, 6500), plain=False)
+    s.d.spell("their Wave-Motion Cannon").mark = 1
+    assert ["their Wave-Motion Cannon" in turn_of_hard(s, n).grave[1] for n in range(4)] == [True] * 4
+
+
+@pytest.mark.parametrize("lies, elsewhere, sure", [("Trade-In", "Pot of Greed", True), ("Trade-In", "Mirror Force", False), ("Mirror Force", "Trade-In", False)])
+def test_a_win_is_sure_only_when_no_card_of_their_deck_could_stop_it(lies, elsewhere, sure):
+    """And what truly lies face-down makes no difference: nobody has seen it."""
+    s = Scene(mine=["Luster Dragon"], their_backs=[lies], their_deck=[elsewhere], life=(8000, 1900), plain=False)
+    assert (win.winning(s.d, 2000)[0] is not None) is sure
 
 
 def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():

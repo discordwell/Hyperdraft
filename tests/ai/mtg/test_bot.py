@@ -198,3 +198,77 @@ def test_at_one_life_it_keeps_its_blockers_home():
         while (d := PORT.decision(game)).kind != "attack":
             PORT.apply(game, PORT.legal(game, d)[0])
         assert Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label == "No attack"
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_land_that_becomes_any_type_becomes_one_its_deck_uses(level):
+    """Multiversal Passage in black and green: it named Island (2026-12-22), the second of the numbered options, since 1 == True."""
+    game, you, _foe = lay({"hand": ["Multiversal Passage", "Llanowar Elves", "Shoot the Sheriff"], "board": ["Swamp", "Swamp", "Forest", "Forest"],
+                           "library": ["Shoot the Sheriff"] * 10 + ["Llanowar Elves"] * 10}, {})
+    bot = Bot(you, level, random.Random(2))
+    assert PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "land")).ok
+    asked = PORT.decision(game)
+    assert asked.kind == "choice"
+    assert bot.decide(game, asked, PORT).label in ("Swamp", "Forest")
+
+
+def test_regular_does_not_keep_removal_it_would_never_use():
+    """It gave itself credit for an instant kept for your turn, where it uses none, and died with two in hand."""
+    game, me, _ = lay({"hand": ["Requiting Hex"], "board": ["Swamp"] * 2}, {"board": ["Burnout Bashtronaut"]})
+    assert Bot(me, "regular", random.Random(1)).decide(game, PORT.decision(game), PORT).label.startswith("Cast Requiting Hex")
+
+
+def test_regular_kills_what_would_kill_it():
+    """It passed its own turn with the removal in hand and the mana for it, and died of the attack it did not look at (2026-12-22)."""
+    _, _, did = _plays({"life": 1, "hand": ["Requiting Hex"], "board": ["Swamp"]}, {"board": ["Hired Claw"]}, "regular")
+    assert did and did[0].startswith("Cast Requiting Hex")
+
+
+def _whole_turn(you, foe, level="hard"):
+    """(the game, the bot's seat, what it did) with its turn over; the other side lets everything happen and does not block."""
+    game, me, _ = lay(you, foe)
+    bot, did = Bot(me, level, random.Random(1)), []
+    while (d := PORT.decision(game)) is not None and game.state.active_player == me:
+        if d.seat != me:
+            move = next(a for a in PORT.legal(game, d) if a.id == "pass" or a.label in ("No block", "No blocks"))
+        else:
+            move = bot.decide(game, d, PORT)
+            did.append(move.label)
+        assert PORT.apply(game, move).ok
+    return game, me, did
+
+
+JESKAI_LANDS = ["Hallowed Fountain", "Steam Vents", "Elegant Parlor", "Floodfarm Verge", "Riverpyre Verge"]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_it_takes_the_win_that_lies_in_its_hand(level):
+    """Their life at three, twelve lands, Jeskai Revelation in hand (four damage to any target): it kept it for their end step."""
+    board = JESKAI_LANDS + JESKAI_LANDS[1:3] + ["Hallowed Fountain", "Steam Vents", "Floodfarm Verge", "Floodfarm Verge", "Mountain"]
+    you = {"life": 24, "board": board, "hand": ["Jeskai Revelation", "Get Lost", "Get Lost", "The Unagi of Kyoshi Island", "Consult the Star Charts"]}
+    game, me, _ = _whole_turn(you, {"life": 3, "board": ["Demolition Field", "Hallowed Fountain", "Seam Rip"]}, level)
+    assert game.is_game_over() and game.get_winner() == me
+
+
+def test_it_counts_what_two_cards_do_together():
+    """Five life: the flyer deals three, and Unholy Annex takes two at the end step beside a Demon. Neither card does it alone."""
+    lands = ["Blooming Marsh", "Blooming Marsh", "Forest", "Forest", "Swamp"]
+    hand = ["Bitter Triumph", "Unholy Annex", "Requiting Hex", "Unholy Annex", "Requiting Hex", "Demon Wall", "Ouroboroid"]
+    game, me, did = _whole_turn({"board": [*lands, "Qarsi Revenant"], "hand": hand},
+                                {"life": 5, "board": [("Harvester of Misery", {"sick": True})]})
+    assert game.is_game_over() and game.get_winner() == me, did
+
+
+def test_it_kills_what_would_kill_it_with_two_cards_when_one_is_not_enough():
+    """Six life against a flyer with six power: neither spell kills it alone, so both looked worthless, and it levelled its Talent."""
+    you = {"life": 6, "hand": ["Firebending Lesson", "Iroh's Demonstration", "Iroh's Demonstration", "Island"],
+           "board": ["Agna Qel'a", "Artist's Talent", "Island", "Island", "Mountain", "Steam Vents", "Steam Vents", "Stormchaser's Talent"]}
+    game, _, did = _whole_turn(you, {"life": 11, "board": ["Doomsday Excruciator"] + ["Swamp"] * 6, "hand": ["Swamp"] * 3})
+    assert not any(o.name == "Doomsday Excruciator" for o in map(game.state.objects.get, game.state.zones["battlefield"].objects)), did
+
+
+def test_it_sees_what_their_mana_adds_to_the_next_attack():
+    """Three life: Burnout Bashtronaut grows by one for every two lands, and only one of the two spells was cast."""
+    you = {"life": 3, "hand": ["Shoot the Sheriff", "Shoot the Sheriff", "Soulstone Sanctuary"], "board": ["Blooming Marsh", "Forest", "Overgrown Tomb", "Swamp", "Swamp"]}
+    _, _, did = _whole_turn(you, {"board": ["Burnout Bashtronaut", "Nova Hellkite"] + ["Mountain"] * 5})
+    assert sum("Shoot the Sheriff" in move for move in did) == 2

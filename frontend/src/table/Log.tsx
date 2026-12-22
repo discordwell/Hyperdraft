@@ -28,11 +28,11 @@ export function toYou(said: string): string {
   });
 }
 
-/** "Your", "Warrior's"; where both play the same deck, "Their". */
+/** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */
 export function whose(page: Omit<Page, 'steps'>, who: Who): string {
   const name = nameOf(page, who);
   if (name === 'You') return 'Your';
-  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}${name.endsWith('s') ? "'" : "'s"}`;
 }
 
 /** Who won, as the page says it. */
