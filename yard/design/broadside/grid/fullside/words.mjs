@@ -1,11 +1,22 @@
 // The words of Full Side: ../names/fullside.json as the lead gave them (2026-12-22), and here only where a rule of ours says something else.
 // A foe's timer stands beside it as `in 2`, `in 1`, `now`, because its size is the only bare number it has: so the texts say now and not 0.
 import given from '../names/fullside.json' with { type: 'json' }
+import { SEAT } from './core.mjs'
+import { seat } from './seat.mjs'
 
 const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VIOLET = '#6a58a6'
 const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, ...more } }
 const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; return { name, text, piece, ...more } }
 const { turn } = given
+
+/** Asked for on 2026-12-22: a part names the guns it is for. ("I chose half blind": the page did not say which guns are beside it, or across the passage.) */
+const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
+const SITS = {
+  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her, not sideways.`,
+  passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
+  deck: `Small ships come home to your hand. ${guns('deck').replace('p', 'P')} hold no cards.`,
+  magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
+}
 
 const LEE = 'Hides behind a Freighter on its side, and does not shoot from there.'
 export const PEOPLE = given.said
@@ -29,7 +40,8 @@ export const WORDS = {
     fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { text: "Next turn, hit a foe in no gun's row for 1 plus your small ships out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side' }),
     torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 for each gun ready on the side it left.', goes: 'Out past a gun of a side that is ready' }),
   },
-  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: given.parts[was].text }])),
+  parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: SITS[id] ?? given.parts[was].text }])),
+  seat,
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
     toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat'), pilot: foe('chaser'), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),

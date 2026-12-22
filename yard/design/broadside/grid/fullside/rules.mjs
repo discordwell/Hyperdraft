@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, gunCell, hides, lay, listen, newFight, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, gunCell, hides, lay, listen, newFight, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -28,7 +28,6 @@ export const DECKS = {
   anvil: more('grudge', 'grudge', 'trap', 'trap', 'shutter'),
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, null, 'passage', 'anchor'] }
-const AT = { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 } // the row where each stands on a voyage
 const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
@@ -37,7 +36,7 @@ const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, 
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
   const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? [...on.foes, ...(on.hard ?? [])] : on.foes, hull = HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
-  const parts = []; for (const id of deck.parts ?? []) parts[AT[id]] = id
+  const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
   const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard }); s.hull = deck.lights ?? hull; return s
 }
 export const over = (s) => s.over

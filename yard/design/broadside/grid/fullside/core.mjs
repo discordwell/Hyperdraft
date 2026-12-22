@@ -28,6 +28,8 @@ export const CARDS = {
 }
 /** Seven Charges, two Shutters, and three that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent. (The lead, 2026-12-22: "a first deck that a card player would call a deck".) */
 export const START = [...Array(7).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters']
+/** Where each part sits on a voyage: its row, 0 at the bow. guns: it is for the two guns of that row; over: those fire over that end of her. */
+export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, magazine: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4, guns: 1 } }
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
