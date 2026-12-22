@@ -3,7 +3,7 @@
 //
 // - the gods' moments said over the stage: the owner's line when a feat lets a debt go (rules 1, first-timer 2), a
 //   Bailiff come in, by his god (first-timer 7), clear of every intent and plate;
-// - the sticker: "End turn" always (rules 4), "Fight over" while the last landing replays (first-timer 14), and the
+// - the sticker: "Ride on" always, "Fight over" while the last landing replays (first-timer 14), and the
 //   ride's whole price in the line's words (first-timer 1; LN502);
 // - a foe's intent: a plain hit headed "Hit" (first-timer 4), a Bailiff's god's mark on his plate (LN624), a foe just in
 //   marked as waiting (10), the Sisters' bell for the penance alone (12);
