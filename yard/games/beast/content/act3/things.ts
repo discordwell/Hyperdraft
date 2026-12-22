@@ -169,8 +169,8 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // Drain Hands' build (10/4; 3x2, 7): 4 twice, then 9.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 17, push: 7, cls: "euclid", moves: [move("Snap", "bite", 4, 2), move("Lunge", "bite", 9)] },
+  // 5 twice, then 11. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 8, cls: "euclid", moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
   // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
   crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
   // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).

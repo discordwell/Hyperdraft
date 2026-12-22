@@ -361,7 +361,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
   }
-  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
+  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, n, loud, landed, big: isBig });
   return landed;
 }
 

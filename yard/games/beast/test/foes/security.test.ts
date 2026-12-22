@@ -28,7 +28,7 @@ describe("Office Security", () => {
   });
 
   it("run in, his net opens at once", () => {
-    const f = foeFight([near, "kennel_dog"], ["found_you", "duck", "surprise", "bump", "put_up_bars"]);
+    const f = foeFight([near, "monitor"], ["found_you", "duck", "surprise", "bump", "put_up_bars"]);
     const after = playIn(f, 0, 0);
     expect([[...handOf(after)].sort(), netOf(after)]).toEqual([f.hand.slice(1), []]);
     expect(signs(after)).toEqual([["givesBack", 1]]);

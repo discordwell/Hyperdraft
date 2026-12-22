@@ -22,6 +22,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
+  barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

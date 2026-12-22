@@ -9,19 +9,19 @@ const walker: ThingPut = { key: "fence_walker", in: true };
 
 describe("the Fence Walker", () => {
   it.each([[false, 15, false], [false, 16, true], [true, 19, false], [true, 20, true]] as const)("steps over a wall under 16, 20 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
-    const turn = asShown(foeFight([walker, "kennel_dog"], [], { hard, bars }));
+    const turn = asShown(foeFight([walker, "monitor"], [], { hard, bars }));
     expect([turn.heads, turn.signs.map((s) => s.kind)]).toEqual(held ? [1, []] : [0, ["stepsOver"]]);
   });
 
   it("steps over a door he holds, and a door a card shuts", () => {
-    expect(asShown(foeFight([walker, "kennel_dog"], [], { bars: 8 }), "hold").heads).toBe(0);
-    const slam = playIn(foeFight([walker, "kennel_dog"], ["slam"], { bars: 15 }), 0);
+    expect(asShown(foeFight([walker, "monitor"], [], { bars: 8 }), "hold").heads).toBe(0);
+    const slam = playIn(foeFight([walker, "monitor"], ["slam"], { bars: 15 }), 0);
     const cage = cageIn(slam.s, slam.game);
     expect([slam.signs.map((s) => s.kind), cage.cells, cage.bars]).toEqual([["stepsOver"], [], 0]);
   });
 
   it("beside a crawler on Hard, both are held by at least 20 bars with no more than 4 to spare", () => {
-    const heads = (bars: number): number => asShown(foeFight([walker, { key: "crawler", in: true }, "kennel_dog"], [], { hard: true, bars })).heads;
+    const heads = (bars: number): number => asShown(foeFight([walker, { key: "crawler", in: true }, "monitor"], [], { hard: true, bars })).heads;
     expect([19, 20, 21].map(heads)).toEqual([1, 2, 1]);
   });
 });

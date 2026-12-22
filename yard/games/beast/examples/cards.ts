@@ -408,8 +408,9 @@ const bigNoiseTwice: ModuleExample = {
   teaches: [],
   // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
   // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
-  // would run in, so the two Office Security of the Offices' cold open (nerve 21) stand in it.
-  setup: room("a2_nets", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Sec1: 1, Sec2: 2 }, { act: 2 }),
+  // would run in, so the two Office Security of the Offices' cold open (nerve 21) stand in it. The first one's net takes the
+  // fifth card, and with no quiet Block card in the deck that is Surprise! (cage/foes/security.ts; 2026-12-22).
+  setup: room("a2_nets", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), S(1), S(2), B(1), B(2), S(3)], { Sec1: 1, Sec2: 2 }, { act: 2 }),
   script: [
     play("Jump", "Sec1"),
     expect(shown("noise", loudOf("jump_scare")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE), left("Sec2", SECURITY - JUMP_BESIDE)),

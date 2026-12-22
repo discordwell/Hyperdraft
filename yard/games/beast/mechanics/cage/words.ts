@@ -404,9 +404,14 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `stops` where its Fright stops, said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; stops?: string };
-/** A card's Loud as its last sentence says it: its place on the face, whether a count makes it, and what the run's trophies make of a number. */
-type LoudSaid = { readonly text: string; readonly op: number; readonly counted: boolean; readonly lift: (n: number) => number };
+/** A card's Loud as its last sentence says it: its place on the face, and what the run's trophies make of a number. */
+type LoudSaid = { readonly text: string; readonly op: number; readonly lift: (n: number) => number };
 
+/** The Loud a card has now, where its own count or a thing on the board makes it more than its words say; null where neither does. */
+function loudIn(loud: LoudSaid, read: ReturnType<typeof amountsNow>): AmountNow | null {
+  const own = read({ op: loud.op, floor: null });
+  return own === null || own.louder !== undefined ? own : { ...own, n: loud.lift(own.n) };
+}
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
@@ -476,7 +481,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       const lifted = lift(k);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : lifted === 1 && said.held.has("indoor") ? "quiet" : words("loud", lifted);
-      loud = { text, op: i, counted: by !== null, lift };
+      loud = { text, op: i, lift };
       continue;
     }
     if (LOUD_BY.has(op.ev)) {
@@ -635,8 +640,8 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Not played, it stays in your hand as your turn ends.");
   if (loud !== null) {
-    const own = loud.counted ? (read?.({ op: loud.op, floor: null }) ?? null) : null;
-    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.lift(own.n)} now)`));
+    const own = read === null ? null : loudIn(loud, read);
+    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.text === "quiet" ? "Loud " : ""}${own.n} now)`));
   }
   return sentences.join(" ");
 }
@@ -649,8 +654,8 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
   const { loud } = said;
-  const own = loud?.counted === true ? read({ op: loud.op, floor: null }) : null;
-  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [{ ...own, n: loud!.lift(own.n) }])];
+  const own = loud === null ? null : loudIn(loud, read);
+  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [own])];
 }
 
 /** What a found card says under Same Again Porridge, in place of "Used up.". */
