@@ -47,7 +47,7 @@ function allEffects(): Located[] {
   for (const card of Object.values(content.cards)) {
     if (card.type === "junk") continue;
     for (const [level, f] of [["base", card.base], ["upgraded", card.upgraded]] as const) {
-      out.push({ where: `card ${card.id} ${level}`, slot: "card", effect: f.effect });
+      out.push({ where: `card ${card.id} ${level}`, slot: card.favor === true ? "favor" : "card", effect: f.effect });
       if (f.spent !== undefined) out.push({ where: `card ${card.id} ${level} spent`, slot: "spent", effect: f.spent });
       if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: triggerSlot(t), effect: t.effect });
     }
@@ -561,7 +561,10 @@ describe("authoring lints (part 1 section 5)", () => {
    */
   const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {};
   const awaitsTheStoryBuild = (write: string): boolean => write in UNREAD_UNTIL_THE_STORY_BUILD;
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write);
+  /** Read by every ordinary case of its act (`ActDef.joins`), not by one the run model can name. */
+  const joins = new Set<string>(content.acts.flatMap((a) => (a.joins === undefined ? [] : [a.joins.flag])));
+  const joined = (write: string): boolean => joins.has(write.split(" @ ")[0]!);
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -619,7 +622,7 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site))).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
     expect(unwritten.map(([site]) => site)).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
@@ -782,11 +785,10 @@ describe("section 6.4: seven enemies", () => {
     expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
-  // Hymnal 11 since Her Mark 5's whole run (2026-12-12): Act 3's hits a quarter more (act3-staged.md section 2.1 had 9).
-  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (11) and Hold the Note", () => {
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (14) and Hold the Note", () => {
     expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
     expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
-    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 11, times: 1 }]);
+    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 14, times: 1 }]);
   });
 });
 

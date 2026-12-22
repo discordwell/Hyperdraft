@@ -68,6 +68,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   triggered: null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
+  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `BAD HAND +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),

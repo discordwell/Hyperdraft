@@ -9,6 +9,7 @@ import { noir } from "@yard/content-noir";
 import { Screen } from "../../src/shared/app/App.tsx";
 import { CutscenePlayer } from "../../src/run/Seam.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
+import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
@@ -17,6 +18,9 @@ import type { Speed } from "../../src/shared/timeline/durations.ts";
 import { cellarSession } from "../../src/shared/hooks/fixtures.ts";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { testStore } from "../shared/store-runs.ts";
+
+// A screen rendered to markup waits for nothing: the page's later parts are here before any is.
+await BETWEEN.load();
 
 export function frameAt(w: number, h: number): Frame {
   const f = frameFor({ w, h });

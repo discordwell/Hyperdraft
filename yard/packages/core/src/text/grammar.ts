@@ -2,8 +2,8 @@
 // phrases every operation's text shares: amounts, counts and units.
 // Unit: operations and text (U2).
 
-import type { Amount, Count, Sel } from "../ops.ts";
 import type { EnemyDef } from "../content.ts";
+import type { Amount, Count, Sel } from "../ops.ts";
 import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
@@ -118,7 +118,7 @@ export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
 }
 
 /**
- * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * A named selector as a noun: one of a kind reads by name ("the Ragman", "Big Sal"), any
  * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {

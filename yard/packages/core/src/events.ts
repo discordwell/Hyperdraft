@@ -82,6 +82,8 @@ export type GameEvent =
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
+  /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. */
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),

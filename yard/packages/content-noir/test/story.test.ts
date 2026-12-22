@@ -400,6 +400,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     // Ragman's last words.
     // The new Act 2 fights' own people.
     Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
+    Miss: inAct(2), Vera: inAct(2), Toole: inAct(2), Agnes: inAct(2), Bloor: inAct(2), Lonnie: inAct(2), Pike: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };
@@ -416,7 +417,7 @@ const KNOWN = new Set(`
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
-  Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door
+  Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
   All And Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 

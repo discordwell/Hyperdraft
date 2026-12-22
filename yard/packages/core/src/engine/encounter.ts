@@ -15,7 +15,7 @@ import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollFrom } from "../rng.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
-import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
+import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed } from "./zones.ts";
@@ -449,6 +449,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
   if (how === "killed" && !staysDown(es, gone!)) {
     es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
     return;
@@ -486,7 +487,8 @@ export function staysAtZero(game: Game): boolean {
  */
 export function aimable(es: EncSim, card: CardUid): EnemyState[] {
   if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid, card) === true);
-  return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
+  const open = touchable(es);
+  return staysAtZero(es.game) ? open.filter((e) => e.hp > 0) : open;
 }
 
 /** The people this card can be thrown at now: whoever it may take away (engine/favors.ts), or anyone a card can aim at. */

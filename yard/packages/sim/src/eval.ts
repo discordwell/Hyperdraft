@@ -779,9 +779,11 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
   // in the winning Work is carried out. 0 for the first game, whose modules state none.
   const owed = OWED * (enc.rack?.length ?? 0);
+  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
   const mech = mechValue(es) + owed;
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
-  let v = w.hp * hp + caseValue(es, w) + mech;
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
+  let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
@@ -826,7 +828,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed);
+  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */
@@ -849,6 +851,8 @@ function paysNothing(es: EncSim): boolean {
   const way = wayPaid(es);
   return way !== null && !pays(way) && caseDef(es.game.content, es.enc.caseId).pays!.some(pays);
 }
+/** What an elite's relic is worth, in health: lost with whoever the case says to spare. */
+const RELIC = 15;
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */
 const OPEN_BEND = 50;

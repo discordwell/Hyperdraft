@@ -55,7 +55,7 @@ const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { c
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
 export const HYMNAL = action("hymnal", "Hymnal", [attack(14)], "club");
 const stands = action("stands", "Just Stands There", []);
-const showYouOut = action("show_you_out", "Show You Out", [attack(14), apply("grit", 1, self)], "club");
+const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("grit", 1, self)], "club");
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
@@ -71,7 +71,7 @@ export const act3Enemies: readonly EnemyDef[] = [
   // and the hardest he hits.
   {
     id: USHER, name: "Usher", acts: [3], role: "bruiser", hp: 46, getsUp: GETS_UP,
-    pattern: cycle([showYouOut, action("hush", "Hush", [attack(18)], "club")], [showYouOut]),
+    pattern: cycle([showYouOut, action("hush", "Hush", [attack(21)], "club")], [showYouOut]),
     triggers: [],
   },
   // Grows: every enemy +1 Grit every other turn (act3-staged.md section 2.1: 40 HP, Hymnal 9; the committed sample was 34 and 6).

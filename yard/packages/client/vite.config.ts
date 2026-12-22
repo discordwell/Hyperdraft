@@ -15,6 +15,7 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
+import { madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -102,10 +103,26 @@ function homeScreen(): Plugin {
   };
 }
 
+/** The face the title is set in, asked for beside the first script: the title waits for both, and a stylesheet names a face only to text on the page. */
+function titleFace(): Plugin {
+  return {
+    name: "yard-title-face",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => {
+        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-latin-400-normal[^/]*\.woff2$/.test(f));
+        if (face === undefined) throw new Error("the build has no League Gothic for the title");
+        return [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: `./${face}` }, injectTo: "head" as const }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), runlogInDev(), homeScreen()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
+  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), runlogInDev(), homeScreen(), titleFace()],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: { outDir: "dist", target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },

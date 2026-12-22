@@ -10,6 +10,7 @@ import { fileAt } from "./carried.ts";
 import { artIdOf } from "./catalog.ts";
 import { faceFigure } from "./heads.ts";
 import { catalogRow, isReal, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { MADE } from "../../stage/made.ts";
 
 /** What of the page's state decides what comes next (shared/app/store.ts `Snapshot`). */
 export type Here = {
@@ -40,6 +41,12 @@ function stands(kind: "char" | "person", id: string): string[] {
   return [key, kind === "person" ? `relief/person.${id}` : `relief/char.${artIdOf(id)}.idle`];
 }
 
+/** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
+function bodies(id: string, idle: boolean): string[] {
+  const of = artIdOf(id);
+  return MADE.filter((f) => f.startsWith(`char.${of}.`) && f.endsWith(".idle") === idle).flatMap((f) => [`bodies/${f}.bin`, `bodies/${f}.webp`, `relief/${f}`]);
+}
+
 /** A case's scene as it opens: its place, who stands in it, and their faces; then what its later beats and waves bring. */
 export function sceneKeys(content: Content, id: string): { readonly opens: readonly string[]; readonly later: readonly string[] } {
   const c: CaseDef | undefined = content.cases[id as CaseId];
@@ -48,8 +55,8 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   const foes = (l: CaseDef["enemies"]) => l.flatMap((e) => face(e.enemy));
   const waits = c.waves.filter((w) => w.waits !== undefined || w.via !== undefined).flatMap((w) => w.enemies.flatMap((e) => stands("char", e.enemy)));
   return {
-    opens: [c.place.plate, ...people(c.people), ...foes(c.enemies), ...waits],
-    later: [...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => foes(w.enemies))],
+    opens: [c.place.plate, ...people(c.people), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
+    later: [...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
   };
 }
 
@@ -95,8 +102,8 @@ export function nextFrom(game: Game, here: Here): Next {
 export function filesOf(keys: readonly string[], act: number): string[] {
   const out = new Set<string>();
   for (const k of keys) {
-    if (k.startsWith("relief/")) {
-      out.add(fileAt(`${k}.webp`));
+    if (k.startsWith("relief/") || k.startsWith("bodies/")) {
+      out.add(fileAt(k.startsWith("relief/") ? `${k}.webp` : k));
       continue;
     }
     // A place a case names without a row of its own is its act's (resolve.ts `plateKeyOf`).
