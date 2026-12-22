@@ -196,7 +196,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "sword", says: "A guard that lives through his sword keeps it, and he frenzies." },
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(9), light(2)], [sword(11), light(2)], [sword(13), light(2)]],
     frenzy: [[sword(15), light(3)]],
-    turned: { turns: [[light(2), light(1), light(1)]], frenzy: true } },
+    turned: { turns: [[light(2), light(2), light(1)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,
