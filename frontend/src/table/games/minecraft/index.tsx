@@ -97,11 +97,12 @@ export default defineGame<McBoard>({
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  reminder: 'Monsters come where it is dark and empty',
+  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
+  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there. They are after your Bed: it is your second life.', picture: <Night /> },
+    { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
   tell,
