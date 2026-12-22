@@ -50,7 +50,7 @@ const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(c
 // ---------------------------------------------------------------- she herself
 export function make(kind, { side = 'you', square = S } = {}) {
   const p = new T.Group(), b = build({ fine: !phone && !without('town') }); p.sway = new T.Group(); p.sway.name = 'her'; p.add(p.sway); p.sway.add(b.all); p.rotation.order = 'YXZ'
-  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, gaze: 0, gazeV: 0, rate: 0, lit: new Float32Array(LIGHTS).fill(1), dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, side, square, u: square / S, body: b, queue: Promise.resolve(), bolted: [], blows: [], fired: [], heel: 0, heelV: 0, gaze: 0, gazeV: 0, spin: 0, lit: new Float32Array(LIGHTS).fill(1), dark: [], house: [1, 1], lamp: 1, slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.air = air; p.scale.setScalar(p.u); fill(p, { port: Array(7).fill(1), starboard: Array(7).fill(1) }); she = p; return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
@@ -146,12 +146,12 @@ function live(p, dt) {
 }
 /** What is heavy goes on by itself: she leans into a side and out of a swing and comes back when it is long over, and her lamp looks past the place where she stops */
 function sway(p, by, dt) {
-  const rate = dt > 0 && Math.abs(by) < 0.4 ? by / dt : 0; p.rate += (rate - p.rate) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.rate * 0.050, -0.045, 0.045)
+  const rate = dt > 0 && Math.abs(by) < 0.4 ? by / dt : 0; p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.050, -0.045, 0.045)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.gazeV += (15 * (p.look - p.gaze) - 4.2 * p.gazeV) * h; p.gaze += p.gazeV * h }
-  p.sway.rotation.x += p.heel; air.swing?.(p, p.rate, dt)
+  p.sway.rotation.x += p.heel; air.swing?.(p, p.spin, dt)
 }
 /** While she swings her lamps draw lines: each as long as the way it has come in a third of a second */
-function trail(p, x, y, z, w, k) { if (Math.abs(p.rate) < 0.10 || p.dawn || phone) return; const a = -p.rate * 0.34, c = Math.cos(a), n = Math.sin(a), at = (u, v) => p.sway.localToWorld(V(u, y, v)); light.streak(at(x * c - z * n, x * n + z * c), at(x, z), w, WARM, k * clamp(Math.abs(p.rate)), 1) }
+function trail(p, x, y, z, w, k) { if (Math.abs(p.spin) < 0.10 || p.dawn || phone) return; const a = -p.spin * 0.34, c = Math.cos(a), n = Math.sin(a), at = (u, v) => p.sway.localToWorld(V(u, y, v)); light.streak(at(x * c - z * n, x * n + z * c), at(x, z), w, WARM, k * clamp(Math.abs(p.spin)), 1) }
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
 function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), m = p.dawn, a = m ? U.uCrook.value : 0, w = m ? at(148 + (LAMP[0] - 148) * 1.6 * Math.cos(a), 26 + (LAMP[1] - 26) * 1.6, (148 - LAMP[0]) * 1.6 * Math.sin(a)) : at(LAMP[0], LAMP[1], 0), small = m ? 0.5 : 1 - 0.6 * (p.close ?? 0); const tone = m ? COLD : WARM, k0 = p.lamp * (m ? 1 - 0.8 * m.day(LAMP[0]) : 1); light.glow(w, 46 * small, tone, 0.75 * k0, { halo: 0.7, core: 0 }); light.glow(w, 15 * small, m ? '#e6f0ff' : '#ffe2b4', Math.min(1, k0))
