@@ -59,7 +59,7 @@ function markupOf(s: GameState, w: number, h: number): string {
 
 /**
  * The most cards a hand of this game is drawn with, read here: he draws five a turn, a card that draws mostly replaces
- * itself, and those that add read a count of a few (synthesis 2.2: Head Count, Check the Locks, Previously On), so a hand
+ * itself, and those that add read a count of a few (synthesis 2.2: Head Count, Check the Locks), so a hand
  * stays well under it; the frames draw nine. The template reads the content's `economy.handCap`, which this game sets at
  * 40 as "a cap no hand reaches" (content/index.ts), and no row holds forty: 16 is the most the row holds with every
  * spine's glyph in sight at 1024 by 768.

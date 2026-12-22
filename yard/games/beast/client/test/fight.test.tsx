@@ -2,7 +2,7 @@
 // layout holds three loose things, three in the cage, the cells shut and nine cards at every size of the grid with
 // nothing over another and the tallest figure at least half the figure band; every legal action of the worked example's
 // first turn (synthesis 11) has a gesture whose target is on the page; a thing in the cage is no drop target; a thing
-// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Read Me the Rules' put-back
+// that runs in is laid in the cage on the next scene; a reload draws the shut things down; Give It Away's put-back
 // is drawn in the ends' place and never as the turn's end. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/fight.test.tsx
 
@@ -752,9 +752,9 @@ describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
-  it("is picked up by a click and played by the next, and Enter plays it at once", () => {
+  it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
-    expect(cardClick({ ...click, picked: true })).toBe("pass");
+    expect(cardClick({ ...click, picked: true })).toBe("drop");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
   // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
@@ -763,14 +763,14 @@ describe("a card with one play", () => {
   it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
-    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Click it twice, or drag it onto Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click it again to play it.");
+    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
+    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
+    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();
@@ -810,12 +810,31 @@ describe("a card played this turn", () => {
   });
 });
 
-// ---- Read Me the Rules' put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
+describe("a card in the Cardboard Box", () => {
+  it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
+    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const uid = cardIn(s, "duck");
+    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const o = engine.observe(s) as BeastObs;
+    expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted]]).toEqual([1, 0]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
+      expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
+      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+    }
+  });
+});
+
+// ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
   it("is asked where the ends stand, says where the card goes, and never looks like the turn's end", () => {
-    let s = fightOf("moths", [...STARTER, "read_rules"], ["read_rules", "surprise", "put_up_bars", "duck", "hello"]);
-    s = play(s, "read_rules");
+    let s = fightOf("moths", [...STARTER, "give_away"], ["give_away", "surprise", "put_up_bars", "duck", "hello"]);
+    s = play(s, "give_away");
+    s = press(s, engine.legal(engine.observe(s)).find((l) => l.action.t === "chooseCard")!.key);
     const o = engine.observe(s);
     const enc = o.screen.view === "encounter" ? o.screen : null;
     expect(enc?.pending?.choice).toBe("topdeck");
