@@ -92,15 +92,22 @@ const number = (n: number): string => NUMBER[n] ?? String(n);
 
 /** Each kind of deck, forced, and how many of them win. */
 function deckLine(d: Decks): string {
-  const each = `Each kind of deck forced, its cards always taken and the other kinds' never: ${list(d.tried.map((t) => `${t.name} ${cameTo(d.by, t)}`))}; the player's own choice of deck ${cameTo(d.by, d.own)}.`;
-  if (d.by === "far") return `${each} Hardly any run is won with any, so none can be said to win.`;
+  const each = `Each kind of deck forced, its cards always taken and the other kinds' never: ${list(d.tried.map((t) => `${t.name} ${share(t)}`))}; the player's own choice of deck ${share(d.own)}.`;
+  if (d.own.won + d.tried.reduce((s, t) => s + t.won, 0) === 0) return `${each} So no kind wins yet; the bar is ${number(BAR)}.`;
+  /** Where few runs are won, how far a deck got is what says it does better or worse. */
+  const few = d.by === "far";
+  const which = (ts: readonly DeckFacts[]): string => {
+    const names = list(ts.map((t) => `${t.name} (${few ? `${t.fights}, ` : ""}${sureOf(t.p)})`));
+    return few ? ` By fights won in a run, ${names}` : ` ${capital(names)}`;
+  };
+  const its = few ? `the ${d.own.fights} of its own choice` : "the player's own choice";
   const are = (s: Stands): DeckFacts[] => d.tried.filter((t) => t.stands === s);
   const [win, short, unclear, better] = [[...are("better"), ...are("wins")], are("short"), are("unclear"), are("better")];
   const said = `${capital(number(win.length))} of ${number(d.tried.length)} ${win.length === 1 ? "wins" : "win"} about as often as that or more; the bar is ${number(BAR)}.`;
-  const than = better.length === 0 ? "" : ` ${capital(list(better.map((t) => `${t.name} (${sureOf(t.p)})`)))} ${better.length === 1 ? "does" : "do"} better than the player's own choice.`;
-  const falls = short.length === 0 ? "" : ` ${capital(list(short.map((t) => `${t.name} (${sureOf(t.p)})`)))} ${short.length === 1 ? "falls" : "fall"} short.`;
+  const than = better.length === 0 ? "" : `${which(better)} ${better.length === 1 ? "does" : "do"} better than ${its}.`;
+  const falls = short.length === 0 ? "" : `${which(short)} ${short.length === 1 ? "falls" : "fall"} short${few ? ` of ${its}` : ""}.`;
   const may = unclear.length === 0 ? "" : ` ${capital(list(unclear.map((t) => t.name)))} may fall short, too few runs to tell.`;
-  return `${each} ${said}${than}${falls}${may}`;
+  return `${each} ${said}${than}${falls}${may}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
 }
 
 /** What the player's own picks are worth beside cards drawn at random. */
@@ -171,10 +178,10 @@ const whole = (ps: readonly PlayerFacts[]): number | null => ps.reduce((n: numbe
  * and the fights that end them. Both builds were played on the same seeds by the same players.
  */
 export function changes(now: Facts, was: Before): string[] {
-  const both = now.players.flatMap((p) => was.players.filter((q) => q.who === p.who && Math.min(p.runs, q.runs) >= FEW).map((q) => ({ p, q })));
-  const since = `the build before (${short(was.commit)}, of ${dayOf(was.built)})`;
+  const both = (was.drawn ?? now.players).flatMap((p) => was.players.filter((q) => q.who === p.who && Math.min(p.runs, q.runs) >= FEW).map((q) => ({ p, q })));
+  const since = `the build before (${short(was.commit)}, of ${dayOf(was.built)})${was.drawn === null ? "" : ", with cards drawn at random in both, because the game's own list of what its cards are worth to a test player changed too, and one that wins more may only be choosing better"}`;
   if (both.length === 0) return [];
-  const [long, longThen] = [whole(now.players), whole(was.players)];
+  const [long, longThen] = [whole(was.drawn ?? now.players), whole(was.players)];
   const grown = long !== null && longThen !== null && long !== longThen ? `a whole run is ${long} acts now, and was ${longThen}` : "";
   /** In an act only one of the builds has, nobody could die in the other. */
   const acted = grown === "" ? Infinity : Math.min(long!, longThen!);

@@ -121,12 +121,12 @@ describe("what a page says", () => {
     const broken = ["a", "b", "c"].map((why, seed) => ({ arm: PLAIN, seed, why }));
     const name = (id: string): string => `Card ${id.slice(3)}`;
     const known = knownFrom(read(plain("strongest", 5, 95)), { kit: "k1", quick: false }, 40);
-    const text = page(read(played, { failed: broken, cardName: name, kinds: KINDS, before: { commit: "9".repeat(40), built: "2026-12-18", known } }));
+    const text = page(read(played, { failed: broken, cardName: name, kinds: KINDS, before: { commit: "9".repeat(40), built: "2026-12-18", known, otherList: false } }));
     const l = text.split("\n").filter((x) => x.startsWith("- "));
     expect(l.length).toBeLessThanOrEqual(MOST_LINES);
     expect(l.at(-1)).toMatch(/^- How: /);
     // With a line more at its foot, one less above.
-    const asks = lines(read(played, { failed: broken, cardName: name, kinds: KINDS, stated: false, before: { commit: "9".repeat(40), built: "2026-12-18", known } }));
+    const asks = lines(read(played, { failed: broken, cardName: name, kinds: KINDS, stated: false, before: { commit: "9".repeat(40), built: "2026-12-18", known, otherList: false } }));
     expect(asks.length).toBeLessThanOrEqual(MOST_LINES);
     expect(asks.at(-2)).toMatch(/^How: /);
     expect(asks.at(-1)).toMatch(/^For this game's lead: /);
@@ -198,9 +198,19 @@ describe("kinds of deck", () => {
     );
   });
 
-  it("where all are won every kind wins, and where hardly any run is won none is said to", () => {
+  it("where all are won every kind wins, and where none is won none does", () => {
     expect(deckLine([...plain("strongest", 40, 0), ...went("ember", 40), ...went("tide", 39)])).toContain("Two of two win about as often as that or more; the bar is three.");
-    expect(deckLine([...plain("strongest", 0, 40), ...went("ember", 1), ...went("tide", 0)])).toContain("Hardly any run is won with any, so none can be said to win.");
+    expect(deckLine([...plain("strongest", 0, 40), ...went("ember", 0), ...went("tide", 0)])).toMatch(/ember 0 of 40 and tide 0 of 40; the player's own choice of deck 0 of 40\. So no kind wins yet; the bar is three\.$/);
+  });
+
+  it("where few runs are won, a kind that wins as often as the own choice still wins, and one that gets less far falls short", () => {
+    /** Runs of one arm: so many won, the rest lost in this act. */
+    const went2 = (arm: Arm, won: number, n: number, act: number): Played[] => Array.from({ length: n }, (_, i) => ({ arm, row: { ...(i < won ? row() : lostTo(act, 2)), seed: i, fights: Array.from({ length: i < won ? 20 : 4 * act }, () => ({ ...lostTo(act, 2).fights[0]!, won: true })) } }));
+    const deck = (name: string, won: number, n: number, act: number): Played[] => went2({ ...PLAIN, arm: "deck", deck: name }, won, n, act);
+    const line = deckLine([...went2(PLAIN, 6, 53, 3), ...deck("guard", 5, 30, 3), ...deck("tide", 3, 20, 3), ...deck("glow", 2, 30, 3), ...deck("wing", 0, 20, 1)]);
+    expect(line).toBe(
+      "Each kind of deck forced, its cards always taken and the other kinds' never: guard 5 of 30, tide 3 of 20, glow 2 of 30 and wing 0 of 20; the player's own choice of deck 6 of 53. Two of four win about as often as that or more; the bar is three. By fights won in a run, wing (4, sure) falls short of the 12.9 of its own choice. Glow may fall short, too few runs to tell. So few runs are won that this is a first sign and no more.",
+    );
   });
 
   it("finds the kind that wins and the kind that never does", () => {
@@ -271,7 +281,7 @@ describe("kinds of deck", () => {
 });
 
 describe("what the last change did", () => {
-  const THEN = { commit: "9".repeat(40), built: "2026-12-18", known: null };
+  const THEN = { commit: "9".repeat(40), built: "2026-12-18", known: null, otherList: false };
   const then = (ps: readonly Played[]): Played[] => ps.map((p) => ({ ...p, arm: { ...p.arm, arm: "before" } as Arm }));
 
   it("two builds that play the same: nothing moved, with both counts", () => {
@@ -325,6 +335,28 @@ describe("what the last change did", () => {
     expect(lines(f)[0]).toMatch(/^Since the build before .*: the strongest test player wins more, \d+ of \d+ runs against 0 of 80 \(sure\)/);
   });
 
+  it("where the list of what the cards are worth changed too, both builds are played with cards drawn, and the players' own runs prove nothing", () => {
+    const w: World = { base: 0, habits: -1, rewards: 13, seconds: 1, cards: [...["a", "b", "c", "d"].map((id) => ({ id, worth: 0, kind: "ember" })), ...["e", "f", "g", "h"].map((id) => ({ id, worth: 0, kind: "tide" }))] };
+    const { played } = readWorld({ ...w, before: { ...w, base: -9 }, otherList: true }, 2500, seeds(5));
+    const its = (arm: string): Played[] => played.filter((p) => p.arm.arm === arm);
+    expect(its("before").length).toBe(SHAPE.beforeEach);
+    expect(its("before").every((p) => p.arm.arm === "before" && p.arm.take === SHAPE.take)).toBe(true);
+    const drawn = new Set(its("drawn").map((p) => p.row.seed));
+    expect(its("before").every((p) => drawn.has(p.row.seed))).toBe(true);
+    // The rest of the reading is as ever.
+    expect(its("plain").length).toBeGreaterThan(2 * SHAPE.plainLeast);
+    expect(its("deck").length).toBeGreaterThanOrEqual(2 * SHAPE.deckLeast);
+    expect(its("set").length).toBeGreaterThan(0);
+    const other = { ...THEN, otherList: true };
+    expect(lines(read(played, { before: other }))[0]).toMatch(/^Since the build before \(999999999, of 18 December 2026\), with cards drawn at random in both, because the game's own list .* only be choosing better: the strongest test player wins more, \d+ of \d+ runs against 0 of 80 \(sure\)/);
+
+    const drew = (arm: "drawn" | "before", won: number): Played[] => plain("strongest", won, 80 - won).map((p) => ({ ...p, arm: { ...PLAIN, arm, take: 0.75 } }));
+    const own = plain("strongest", 90, 10);
+    expect(lines(read([...own, ...drew("drawn", 22), ...drew("before", 20)], { before: other }))[0]).toMatch(/^Nothing moved enough to call since .*: the strongest test player won 22 of 80 runs, and 20 of 80 then\.$/);
+    // Runs of the build before by the player's own choosing, from before the reader knew the list had changed.
+    expect(lines(read([...own, ...drew("drawn", 22), ...then(plain("strongest", 10, 90))], { before: other }))[0]).toMatch(/^The strongest test player won 90 of 100/);
+  });
+
   it("its own reading stands in for playing it again, where the same players made it", () => {
     const last = read(plain("strongest", 80, 20));
     const known = knownFrom(last, { kit: "k1", quick: false }, 40)!;
@@ -375,7 +407,7 @@ describe("the same game under another commit", () => {
 
   it("is asked first, with a few quick runs of each build", () => {
     const given: Chunk[] = [];
-    const ask = () => next({ whos: ["strongest", "habits"], kinds: [], given, played: [], pilot: null, alike: true, before: false, design: null, gone: 0 }) as Chunk;
+    const ask = () => next({ whos: ["strongest", "habits"], kinds: [], given, played: [], pilot: null, alike: true, before: false, byDrawn: false, design: null, gone: 0 }) as Chunk;
     while (given.length < 2 * ALIKE) given.push(ask());
     const seedsOf = (arm: string): number[] => given.filter((c) => c.arm.arm === arm && c.arm.quick).map((c) => c.from);
     expect(seedsOf("before")).toEqual(Array.from({ length: ALIKE }, (_, i) => i));
@@ -409,8 +441,8 @@ describe("which runs are played", () => {
     expect(Math.abs(of("strongest") - of("habits"))).toBeLessThanOrEqual(SHAPE.chunkRuns);
     // Late or not, neither is left with a run or two.
     expect(readWorld({ ...w, seconds: 20 }, 400, seeds(7)).played.filter((p) => p.arm.arm !== "plain")).toEqual([]);
-    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
-    expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, design: null, gone: 0 })).toBeNull();
+    expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, byDrawn: false, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
+    expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, alike: false, before: false, byDrawn: false, design: null, gone: 0 })).toBeNull();
   });
 
   const slow = (worth: number): World => ({ base: 0, habits: 0, rewards: 13, seconds: 50, quick: { times: 12, worth }, cards: Array.from({ length: 24 }, (_, i) => ({ id: `x${i}`, worth: 0, kind: ["ember", "tide"][i % 2]! })) });

@@ -142,6 +142,8 @@ export type Ask = {
   readonly alike: boolean;
   /** The build before this one is to be played too: there is one, and no reading of it by the same players. */
   readonly before: boolean;
+  /** Where `before`: the two are to be compared with cards drawn at random, since what the player holds the cards worth changed between them. */
+  readonly byDrawn: boolean;
   /** The share of the time that is gone. */
   readonly gone: number;
 };
@@ -184,6 +186,14 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   };
   const least = <T>(xs: readonly T[], size: (x: T) => number): T => [...xs].sort((x, y) => size(x) - size(y))[0]!;
 
+  const thenDrawn = given("before").filter((c) => c.arm.arm === "before" && c.arm.take !== undefined);
+  const drawing = (arm: "drawn" | "before", quick: boolean, most: number): Chunk => {
+    const who = [...given("drawn"), ...thenDrawn][0]?.arm.who ?? nearestHalf(a.whos, a.played, quick);
+    const from = count(arm === "drawn" ? given("drawn") : thenDrawn);
+    const like = rows("drawn");
+    return { file: `${arm === "before" ? "before-" : ""}drawn-${from}`, arm: { arm, who, quick, take: SHAPE.take }, seeds: "dev", from, runs: Math.min(most - from, chunkSize(like.length > 0 ? like : rows("plain", who, quick))) };
+  };
+
   if (a.alike) {
     // By the quick player: one step that differs shows whoever plays.
     const arm = least(["before", "plain"] as const, (x) => count(given(x, "strongest", true)));
@@ -198,16 +208,21 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
   const { quick } = a.pilot;
 
-  if (a.design === null && given("drawn").length === 0) {
+  const early = a.design === null && (a.byDrawn || given("drawn").length === 0);
+  if (early) {
     const [fewest, fewestBefore] = [least(a.whos, (w) => count(given("plain", w, quick))), least(a.whos, (w) => count(given("before", w, quick)))];
     const [plain, before] = [count(given("plain", fewest, quick)), count(given("before", fewestBefore, quick))];
-    const early = a.gone < SHAPE.plainUntil;
+    const time = a.gone < SHAPE.plainUntil;
     if (plain < SHAPE.plainLeast) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-    if (a.before && before < Math.min(plain, SHAPE.beforeEach) && (early || before < SHAPE.plainLeast)) return asItIs("before", fewestBefore, quick, SHAPE.beforeEach);
-    if (early && plain < SHAPE.plainEach) return asItIs("plain", fewest, quick, SHAPE.plainEach);
+    if (a.before && !a.byDrawn && before < Math.min(plain, SHAPE.beforeEach) && (time || before < SHAPE.plainLeast)) return asItIs("before", fewestBefore, quick, SHAPE.beforeEach);
+    if (a.before && a.byDrawn) {
+      const [now, then] = [count(given("drawn")), count(thenDrawn)];
+      if (Math.min(now, then) < (time ? SHAPE.beforeEach : SHAPE.plainLeast)) return drawing(then <= now ? "before" : "drawn", quick, SHAPE.beforeEach);
+    }
+    if (time && plain < SHAPE.plainEach) return asItIs("plain", fewest, quick, SHAPE.plainEach);
   }
 
-  const [first] = a.kinds.length > 1 && a.design === null && given("drawn").length === 0 ? a.whos : [];
+  const [first] = a.kinds.length > 1 && early ? a.whos : [];
   if (first !== undefined) {
     const its = (k: DeckKind): Chunk[] => given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name);
     const kind = least(a.kinds, (k) => count(its(k)));
@@ -218,19 +233,15 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
 
   const drawn = count(given("drawn"));
-  if (a.design === null && drawn < SHAPE.drawn && (a.gone < SHAPE.drawnUntil || drawn === 0)) {
-    const who = given("drawn")[0]?.arm.who ?? nearestHalf(a.whos, a.played, quick);
-    const like = rows("drawn").length > 0 ? rows("drawn") : rows("plain", who, quick);
-    return { file: `drawn-${drawn}`, arm: { arm: "drawn", who, quick, take: SHAPE.take }, seeds: "dev", from: drawn, runs: Math.min(SHAPE.drawn - drawn, chunkSize(like)) };
-  }
+  if (a.design === null && drawn < SHAPE.drawn && (a.gone < SHAPE.drawnUntil || drawn === 0)) return drawing("drawn", quick, SHAPE.drawn);
 
   if (a.design === null) return "design";
-  const { who, cards, size } = a.design;
+  const { cards, size } = a.design;
   const set = given("set").length;
   if (cards.length === 0 || set * size >= SHAPE.set) return null;
   // Two mixes that follow one another are opposites, and are played on the same seeds.
   const table = mixes(cards);
-  return { file: `set-${set}`, arm: { arm: "set", who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
+  return { file: `set-${set}`, arm: { arm: "set", who: a.design.who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
 }
 
 // ---- how the runner is asked ---------------------------------------------------------------------------------------
@@ -250,9 +261,9 @@ export function forced(kinds: readonly DeckKind[], deck: string): readonly [read
  */
 export function flagsOf(arm: Arm, kinds: readonly DeckKind[]): string[] {
   const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" ")];
-  if (arm.arm === "plain" || arm.arm === "before") return player(arm.who);
+  if (arm.arm === "plain" || (arm.arm === "before" && arm.take === undefined)) return player(arm.who);
   const habits = arm.who === "habits" ? ["--habits", "bold"] : [];
-  if (arm.arm === "drawn") return [...player("strongest"), ...habits, "--draft", `random:${arm.take}`];
+  if (arm.arm === "drawn" || arm.arm === "before") return [...player("strongest"), ...habits, "--draft", `random:${arm.take}`];
   const [always, never] = arm.arm === "deck" ? forced(kinds, arm.deck) : [arm.always, arm.never];
   return [...player("strongest", ...always.map((c) => `--prefer ${c}`), ...never.map((c) => `--omit ${c}`)), ...habits];
 }

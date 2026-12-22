@@ -19,7 +19,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
-import { git } from "../../../harness/run/lanes.ts";
+import { git, gitTry } from "../../../harness/run/lanes.ts";
 import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
@@ -81,6 +81,12 @@ if (whose !== null && !tree && (whose.game !== game || whose.commit !== commit))
 const beforeAsked = whose?.before ?? args.get("before") ?? hostedBefore(REPO, HOSTED, game, commit) ?? "none";
 if (!beforeAsked.startsWith(args.get("before") ?? "")) console.error(`the rows there were begun beside ${beforeAsked.slice(0, 9)}, so the page says what changed since that one`);
 const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);
+/** What a test player holds this game's cards worth in a build, as far as the game says it itself; what is told about the list is no part of it. */
+function cardList(c: string): string {
+  const { code, out } = gitTry(REPO, ["show", `${c}:yard/games/${game}/players/run-policy.json`]);
+  return code === 0 ? JSON.stringify({ ...(JSON.parse(out) as object), about: null }) : "";
+}
+const otherList = before !== null && cardList(commit) !== cardList(before);
 const kept = tree ? { yard: YARD } : keptBuild({ repo: REPO, commit, yard: YARD });
 if ("why" in kept) throw new Error(kept.why);
 const at = (...path: string[]): string => join(kept.yard, ...path);
@@ -148,7 +154,7 @@ const lastFile = args.get("last") ?? join(to, `${game}.json`);
 const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
 if (last !== null && last.commit === before) writeWhole(file("last.json"), JSON.stringify(last));
 /** What the build before's own reading says, if the players of this one made it. */
-const known = (): Before | null => (last === null || last.commit !== before || pilot === null ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
+const known = (): Before | null => (last === null || last.commit !== before || otherList || pilot === null ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */
 let beforeCannot: string | null = readJson<string>("before-cannot.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
@@ -192,14 +198,14 @@ function longOnes(): Chunk | null {
   return c;
 }
 /** Null: not to be asked, or not known yet. A page that forced other kinds of deck than this build has cannot stand for it. */
-const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || JSON.stringify(last.kinds) !== JSON.stringify(kinds) || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
+const alike = (): boolean | null => (last === null || last.v !== 2 || last.commit !== before || otherList || JSON.stringify(last.kinds) !== JSON.stringify(kinds) || beforeCannot !== null || pilot?.runs === 0 ? false : sameGame(allPlayed()));
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
   if (alike() === true) return null;
   const long = longOnes();
   if (long !== null) return long;
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null && !(plainOnly && otherList), byDrawn: otherList, design: settled, gone: spent() / limit });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -344,7 +350,7 @@ const read = factsOf({
   failed: [...allFailed(), ...cutOff],
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
-  before: before === null ? null : { commit: before, built: builtOn(before), known: known() },
+  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList },
   paid,
   kinds,
   stated: stated.length > 0,
