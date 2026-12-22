@@ -111,7 +111,7 @@ const PANEL = { boxSizing: "border-box", zIndex: "var(--z-inspect)", alignItems:
 
 /** PEEK: hides the panel to show what it covers, and as BACK brings it again, in sight all the while. */
 function PeekButton(props: { readonly peeking: boolean; readonly onPress: () => void; readonly style?: CSSProperties }) {
-  const words = wordsOf(useStore().game);
+  const words = wordsOf(useStore().game, useSnap().obs);
   const tip = useTip(props.peeking ? words.backTip : words.peekTip, { focusOpens: false });
   return (
     <button type="button" {...tip} data-control={SORT.peek} aria-pressed={props.peeking} aria-label={words.peekTip.title} onClick={props.onPress} style={{ fontSize: "var(--fs-sm)", minWidth: 96, minHeight: 48, visibility: "visible", ...props.style }}>
@@ -147,7 +147,7 @@ export function takeLayout(box: Pick<DesignBox, "size" | "form">, n: number): { 
 export function TakePanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
   const store = useStore();
   const snap = useSnap();
-  const words = wordsOf(store.game);
+  const words = wordsOf(store.game, snap.obs);
   const [peeking, setPeeking] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const L = takeLayout(props.box, props.choice.cards.length);
@@ -173,7 +173,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
 
 /** One card of a look that takes one: its face over the word TAKE, the whole of it one press. It says that the card leaves the look (page.ts `Says`). */
 function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
-  const words = wordsOf(useStore().game);
+  const words = wordsOf(useStore().game, useSnap().obs);
   const key = sortKey([props.uid], new Set());
   const tip = useTip({ title: props.face.title, line: words.takeTip }, { focusOpens: false });
   return (
@@ -196,7 +196,7 @@ function TakeCard(props: { readonly uid: number; readonly face: CardFace; readon
 export function SortPanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
   const store = useStore();
   const snap = useSnap();
-  const words = wordsOf(store.game);
+  const words = wordsOf(store.game, snap.obs);
   const shown = props.choice.cards;
   const [order, setOrder] = useState<readonly number[]>(() => shown.map((c) => c.uid));
   const [out, setOut] = useState<ReadonlySet<number>>(() => new Set());
@@ -405,7 +405,7 @@ function SortSlot(props: {
   readonly onToggle: () => void;
 }) {
   const { uid, face, out, lifted, drag } = props;
-  const words = wordsOf(useStore().game);
+  const words = wordsOf(useStore().game, useSnap().obs);
   const tip = useTip({ title: face.title, line: words.cardLine }, { focusOpens: false });
   const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {

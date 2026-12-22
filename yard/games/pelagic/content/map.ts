@@ -42,4 +42,7 @@ export const MAP: MapRules = {
   counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE },
   // An act has three plain fights: none stands beside itself, or right after itself on a road.
   apart: true,
+  // A stop with one way on waits for a press, so the slope is seen after each stop: a Rest that led straight into the
+  // next fight showed nothing of the rest.
+  waits: ["rooms"],
 };
