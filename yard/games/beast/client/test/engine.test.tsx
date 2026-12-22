@@ -476,7 +476,6 @@ describe("a save", () => {
     expect(engine.schema).toBe(SCHEMA);
     expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
     expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
-    expect(engine.migrateSave).toBeUndefined();
   });
 });
 

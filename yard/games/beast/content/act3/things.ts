@@ -39,8 +39,9 @@
 //   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, every other turn from his second,
 //   a turn he hits nobody on: what the run walked past, then a guard and a walker of the yard
 //   (mechanics/cage/index.ts `open`). "All are one in me": what he let in is part of him, so shutting one of them in
-//   frightens him (`allOne`), and his nerve is in three parts, one a turn at most to his cards (`parts`). Shut that one in
-//   and it is over for good (mechanics/cage/gate.ts).
+//   frightens him (`allOne`). Each card put to work in either form hangs a key on his ring, and unlocked he turns one a
+//   turn, each worth more than the last (`ring`; mechanics/cage/ring.ts). Shut that one in and it is over for good
+//   (mechanics/cage/gate.ts).
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -69,6 +70,7 @@ import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { BEHIND, FIELD_BLOCK, LOST_THERE } from "../../mechanics/cage/room-words.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
+import { ringSays } from "../../mechanics/cage/ring.ts";
 import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -106,8 +108,8 @@ export type ActThreeThing = {
   readonly counts?: number;
   /** What it takes in Fright for each thing it let in that is shut in (mechanics/types.ts `ThingData.allOne`). */
   readonly allOne?: number;
-  /** The equal parts its nerve is in, one a turn at most (mechanics/types.ts `ThingData.parts`). */
-  readonly parts?: number;
+  /** How much harder each key it turns makes its hits than the key before (mechanics/types.ts `ThingData.ring`). */
+  readonly ring?: number;
   /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
   readonly bag?: number;
   /** Each burst lets it out with half as much nerve left as the burst before (mechanics/types.ts `ThingData.wanes`). */
@@ -158,14 +160,18 @@ export const ELITE_TURN = 250;
  */
 export const DOOR_SWINGS = 65;
 export const ALL_ONE = 75;
-/** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
-const DOORMAN_PARTS = 3;
+/**
+ * How much harder each key the Doorman Unlocked turns makes his hits than the key before (mechanics/cage/ring.ts): 4, 8, 12
+ * and so on. 2026-12-22, in the place of his nerve in three parts: 19 of 22 fights at 45 health or more were won without the
+ * parts and 17 with them, for about 3 health less, and nobody ran out of a part in one turn.
+ */
+export const KEY_STEP = 4;
 /**
  * What a burst does to him, in either form (2026-12-22; the coordinator: "each time he is out of a cage again he is worse,
  * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
  * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
  */
-const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and his hits land half again as hard for each time he has got out." };
+const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and hits half again as hard." };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -185,8 +191,8 @@ const HUNDRED = CARDS.hundred_days.name;
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
 export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
-  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back changed.` },
-  gate_two: { name: "No Key Left", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in. That ends his fight.` },
+  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back with a key for each card you have at work.` },
+  gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
 };
@@ -300,14 +306,15 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // guest's own hit beside it: "he must not get any easier", and shorter, "each turn different"): he and what he let in take
   // turns (`takeTurns`). That alone took a third of the fight's sting out, so his hits are 14 and 16 (9 and 11 before), what
   // he let in counts as high as he does, and Ring for Service lets the first in, so the turn between is theirs from the start.
+  // 2026-12-22, later: his ring of keys (`KEY_STEP`), in the place of his nerve in three parts.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS, wanes: true,
+    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
-      { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between, it does, and it counts as high as he does: each of its hits lands harder by his count." },
-      { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
+      { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between it does, harder by every turn he has counted." },
+      { name: "Ring of Keys", says: ringSays(KEY_STEP) },
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
       HUNDRED_DAYS_ON.gate_two,
@@ -391,7 +398,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.hides === true ? { hides: true as const } : {}),
     ...(t.counts === undefined ? {} : { counts: t.counts }),
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
-    ...(t.parts === undefined ? {} : { parts: t.parts }),
+    ...(t.ring === undefined ? {} : { ring: t.ring }),
     ...(t.bag === undefined ? {} : { bag: t.bag }),
     ...(t.wanes === undefined ? {} : { wanes: t.wanes }),
     ...(t.aside === true ? { aside: true as const } : {}),
