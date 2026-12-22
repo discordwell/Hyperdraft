@@ -1,17 +1,18 @@
 // What an action is said to do is what it does: random plays, Acts, inks and ends of the turn over whole fights, each
 // told ahead and then done by the engine's own step, the same events in the same order up to the first card nobody had
-// seen, and the same fight after where none was. And it is quick enough to run as she moves her hand.
+// seen, and the same fight after where none was. Past that card, what comes the same with any others on top of the deck
+// comes in the fight too, however its cards lie. And it is quick enough to run as she moves her hand.
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { legalActions, step } from "../../../packages/core/src/index.ts";
+import { inCommon, legalActions, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { Told, ToldOf } from "../mechanics/types.ts";
+import type { Ahead, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import { fallIn, fightOf, read } from "./helpers/fight.ts";
 import { eat, stage, strike, withHunt } from "./helpers/hunt.ts";
@@ -25,7 +26,7 @@ function dice(seed: number): (n: number) => number {
   };
 }
 
-/** The step's fall events in order, as `ahead` tells them, short of the next turn; and how many came before the first unseen card. */
+/** The step's fall events in order, as `ahead` tells them, short of the next turn and of a won fight's close (its deeds); and how many came before the first unseen card. */
 function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]; readonly from: number | null } {
   const told: Told[] = [];
   let from: number | null = null;
@@ -36,7 +37,7 @@ function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]
       if ("children" in x) walk(x.children);
       else if (x.e === "turnStarted") over = true;
       else if (x.e === "cardMoved" && x.from === "unseen") from ??= told.length;
-      else if (x.e === "mech" && x.by === FALL) told.push({ ...(x.about?.own as unknown as ToldOf), ev: x.ev as Told["ev"], n: x.n });
+      else if (x.e === "mech" && x.by === FALL && x.ev !== FALL_EV.deed) told.push({ ...(x.about?.own as unknown as ToldOf), ev: x.ev as Told["ev"], n: x.n });
     }
   };
   walk(events);
@@ -52,10 +53,13 @@ function fightAt(g: Game, s: GameState): unknown {
 
 const KEYS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true);
 
-/** Plays one random fight, every action told ahead first; `on` hears each. */
-function playOne(seed: number, on: (a: Action) => void): void {
+/** Those that draw a card or look at the deck, whatever else they do. */
+const DRAWING = KEYS.filter((k) => /\b(?:draw|look)\(/.test(JSON.stringify(cardOf(game, k))));
+
+/** Plays one random fight, every action told ahead first; `on` hears each. `from`: the cards its deck is made of, beside the sources. */
+function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: readonly Told[]) => void, from: readonly string[] = KEYS): void {
   const roll = dice(seed);
-  const deck = ["glow", "drift", "heat", "glow", "drift", "heat"].map((c) => `source_${c}`).concat(Array.from({ length: 14 }, () => KEYS[roll(KEYS.length)]!));
+  const deck = ["glow", "drift", "heat", "glow", "drift", "heat"].map((c) => `source_${c}`).concat(Array.from({ length: 14 }, (_, i) => (i % 2 === 0 ? from : KEYS)[roll((i % 2 === 0 ? from : KEYS).length)]!));
   const fight = FIGHTS[roll(FIGHTS.length)]!;
   let s = fightOf(game, fight.key.replaceAll("-", "_"), deck, { seed: seed + 1, act: fight.act });
   for (let i = 0; i < 60 && s.screen.screen === "encounter"; i++) {
@@ -82,7 +86,7 @@ function playOne(seed: number, on: (a: Action) => void): void {
       const end = endAhead(read(game, s), pick.action.payload);
       if (end !== null) expect(end.eats.map((e) => e.n).filter((n) => n > 0), pick.key).toEqual(did.told.filter((t) => t.ev === FALL_EV.huntEats && t.n > 0).map((t) => t.n));
     }
-    on(pick.action);
+    on(pick.action, said!, did.told);
     s = r.state;
   }
 }
@@ -94,6 +98,25 @@ describe("what an action is said to do", () => {
     expect(n["play"]).toBeGreaterThan(200);
     expect(n["endTurn"]).toBeGreaterThan(40);
     expect(n["mech"]).toBeGreaterThan(20);
+  }, 120_000);
+
+  it("is what it does past a card nobody has seen too, as far as that hangs on no card", () => {
+    const n = { drew: 0, past: 0, left: 0 };
+    for (let seed = 1; seed <= 60; seed++)
+      playOne(seed, (a, said, did) => {
+        if (said.unknown.from === null || said.blind.length > 0) return;
+        n.drew += 1;
+        // Which card is given up at the hand's limit is never told by its name, where nobody has seen it.
+        const says = (xs: readonly Told[]): string[] => xs.map((t) => (t.ev === FALL_EV.spend ? t.ev : JSON.stringify(t)));
+        const sure = inCommon([said, ...said.others].map((x) => says(x.told)));
+        const comes = says(did);
+        expect(inCommon([sure, comes]), `seed ${seed}: ${JSON.stringify(a)}`).toEqual(sure);
+        n.past += sure.length - said.unknown.from;
+        n.left += said.told.length - sure.length;
+      }, DRAWING);
+    expect(n.drew).toBeGreaterThan(150);
+    expect(n.past).toBeGreaterThan(200);
+    expect(n.left).toBeLessThan(n.past / 20);
   }, 120_000);
 
   it("is told well within a frame of the screen on a busy floor, and so is the whole view", () => {

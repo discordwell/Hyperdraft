@@ -50,8 +50,6 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
-  /** It comes so whatever cards nobody has seen are drawn before it, so what an action would do can say it past them. */
-  readonly sure?: true;
 };
 
 /**
