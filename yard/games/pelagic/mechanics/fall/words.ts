@@ -2,11 +2,13 @@
 // keepsake's stand on them (content/); here a number a card counts is said beside the words that count it. The rules'
 // numbers are the tuning's.
 
-import type { AmountNow, CardDef, CardUid, EncSim, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
-import type { Face, FallState, FallTuning, ManaCost } from "../types.ts";
+import type { AmountNow, CardDef, CardUid, EncSim, EnemyDef, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
+import { opsIn } from "../../../../packages/core/src/index.ts";
+import type { Face, FallState, FallTuning, FightDeed, ManaCost } from "../types.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
-import { cardOf, faceAt, keepsakeOf } from "./data.ts";
+import { cardOf, faceAt, foeOf, keepsakeOf } from "./data.ts";
 import { sourcesOf } from "./floor.ts";
+import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -129,6 +131,39 @@ export const EAT_GONE = "If the fall is empty when a foe goes to Eat, it eats no
 
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
+/** Each deed by its name in the story. What it asks is said where the engine tells it (say.ts `deedSaid`). */
+export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched", crowd: "Win in a crowd" };
+export const deedAsks = (g: Game, deed: FightDeed): string => `${DEED_NAME[deed]}: as you win, ${deedSaid(g, deed)}.`;
+
+/** What each kind of stop on the way down holds. Its word's page, the page of the run and the rules all read it here. */
+export function stopSaid(g: Game) {
+  const eco = g.content.economy;
+  const t = fallTuning(g);
+  return {
+    fight: `A Fight is a hunter to beat. It pays ${t.catch.normal} catch, and you take one of ${numberWord(eco.offerSize)} cards or pass.`,
+    hard: `A Hard fight is a stronger hunter. It pays ${t.catch.elite} catch and a keepsake, and none of its ${numberWord(eco.offerSize)} cards is common. Another way always leads past it.`,
+    unknown: "An Unknown is somebody or something on the way down, with two or three ways to go on. Each shows its price and what it gives.",
+    treasure: "A Treasure is three keepsakes, of which you take one. There is no fight.",
+    shop: `At a Shop the cleaners sell ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} keepsakes for catch${t.collection ? ", and practise a card of yours" : ", and take a card out of your deck"}.`,
+    rest: `At a Rest you heal ${eco.restHeal / 100}% of your most health or practise a card, and not both.`,
+  } as const;
+}
+
+/** Whether every strike a hunter makes in its frenzy goes Through (content/foes.ts names those turns `frenzy_1` and so on). */
+export function ragesThrough(hunter: EnemyDef): boolean {
+  const strikes = hunter.pattern.actions.filter((a) => a.id.startsWith("frenzy_")).flatMap((a) => opsIn(a.effect).filter((op) => op.op === "attack"));
+  return strikes.length > 0 && strikes.every((op) => op.flags?.includes("through") === true);
+}
+/** Whether that is so of every hunter, and so a rule. */
+export const frenzyIsThrough = (g: Game): boolean => Object.values(g.content.enemies).filter((d) => foeOf(g, d.id)?.role === "hunter").every(ragesThrough);
+
+/** The rules that need the whole pack and not the fall's tuning alone: what every hunter does, the stops, by its economy, and the deeds, by its creatures' names. */
+export const packRules = (g: Game): readonly MechRule[] => [
+  ...(frenzyIsThrough(g) ? [rule("frenzy-through", "Once the hunter frenzies, every strike of its has Through.")] : []),
+  ...Object.entries(stopSaid(g)).map(([id, text]) => rule(`stop-${id}`, text)),
+  rule("deeds", `A fight has deeds beside the win, and each one done pays ${fallTuning(g).deedPays} catch when you win. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(g, d)).join(" ")}`),
+];
+
 /** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const [first = 0, ...further] = t.through;
@@ -172,7 +207,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least."),
     rule("source-again", "A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile."),
-    rule("stones", "Mana stones count as sources and are not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them."),
+    rule("stones", `You have ${numberWord(t.stones[1] ?? 0)} mana stone in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3. Each counts as a source and gives one mana a turn, but it is not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them.`),
     rule("held", "A trick that lasts for the rest of the fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),
     // Strikes.
     rule("new", "A follower that joined this turn is new. It can guard and rise, but it cannot strike, eat or Act until your next turn, unless it is Quick."),
@@ -195,7 +230,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
     rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
-    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round is halved: Dazzle it twice, and its next two are."),
+    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round is halved, rounded down. Dazzle it twice, and its next two are."),
     // Ink.
     rule("ink", "Once a turn you can give Maren cards from your hand, and each does what its colour does. The first ink of a fight takes one card, the second two, and so on. The cards go to your spent pile, and it costs nothing else."),
     rule("ink-glow", "A Glow card in the ink flashes: every foe is Dazzled."),
@@ -216,7 +251,6 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
-    rule("deeds", `A fight has aims of its own beside the win. Each of these deeds pays ${t.deedPays} catch when you win.`),
     rule("win", "You win when the hunter's health is gone, and its kin flee."),
     // Between fights.
     ...(t.collection

@@ -16,6 +16,7 @@ export type { NamedCard } from "./pool/form.ts";
 export const STARTER_CARDS: Cards = {
   grouper: follower({
     name: "Bosun", animal: "grouper", rarity: "starter",
+    fact: "He is a grouper. Groupers shake their heads at a moray to ask it along on a hunt.",
     cost: cost(1, "drift"), body: [2, 3],
     plain: {
       text: "When you play a trick, he has +1 power this turn.",
@@ -29,6 +30,7 @@ export const STARTER_CARDS: Cards = {
 
   goatfish: follower({
     name: "Whisk", animal: "goatfish", rarity: "starter",
+    fact: "He is a goatfish, and finds his food by feeling for it in the sand with two whiskers under his chin.",
     cost: cost(0, "glow"), body: [1, 2],
     plain: {
       text: "When he joins, look at the top two cards of your deck and take one.",
@@ -42,6 +44,7 @@ export const STARTER_CARDS: Cards = {
 
   rockfish: follower({
     name: "Rockfish", animal: "rockfish", rarity: "starter",
+    fact: "Its spines are venomous, and some kinds live for two hundred years.",
     cost: cost(2), body: [2, 2],
     plain: {
       text: "A foe that hits it takes 1.",
@@ -55,6 +58,7 @@ export const STARTER_CARDS: Cards = {
 
   wreckfish: follower({
     name: "Wreckfish", animal: "wreckfish", rarity: "starter",
+    fact: "The young drift along under floating wreckage, and go down to the deep once they are big.",
     cost: cost(4), body: [4, 4], keywords: ["Young 3"],
     plain: {
       text: "Young 3. When it joins, drop 2 food.",
