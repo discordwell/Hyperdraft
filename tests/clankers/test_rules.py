@@ -397,12 +397,15 @@ def test_a_forge_cannon_shakes_the_outermost_other_part_off_with_each_attack(s):
     assert s.seats[1].life == C.WORKSHOP - hit and s.seats[0].bonus > 0
 
 
-def test_a_foundryman_comes_with_the_next_weapon_of_the_deck(s):
-    seat = s.seats[0]
-    guns = [x for x in seat.lib if s.names[x].kind == C.WEAPON]
-    new = give(s, 0, "Foundryman")
-    C.do(s, ("build", new))
-    assert [p.id for p in C.find(s, new)[1].parts] == guns[-1:] and guns[-1] not in seat.lib
+def test_a_foundryman_melts_what_comes_off_in_their_turn_and_not_in_yours(s):
+    stand(s, 0, "Foundryman")
+    first, second = (stand(s, 0, "Smelter Frame", "Buzzsaw Arm") for _ in range(2))
+    attack(s, first, stand(s, 1, "Counterweight Walker"))
+    assert names(s.yard) == ["Buzzsaw Arm"] and not s.seats[0].bonus
+    C.do(s, ("end",))
+    s.seats[1].hand.clear()
+    C.do(s, ("run", give(s, 1, "Scrap Salvo"), second.id))
+    assert names(s.yard) == ["Buzzsaw Arm"] and not second.parts and s.seats[0].bonus == 1
 
 
 def test_a_heavy_assembly_attacks_at_once_with_the_parts_it_took_over(s):

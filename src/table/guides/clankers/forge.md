@@ -18,7 +18,7 @@ Smelter Frame grows for each part welded on it, also for one from the yard, and 
 
 Salvager-7 makes the whole yard free, for all your robots, as long as it stands. Leave it at home.
 
-Foundryman brings the next weapon of your deck with it. The gun is outermost: weld a plate over it before they come.
+While Foundryman stands, what they knock off your robots does not fall into the yard for them: it is 1 more compute for you. Keep it at home.
 
 Heavy Assembly takes over all the parts of a damaged chassis and attacks at once. Do not attack with the old one first: there is one attack a turn.
 

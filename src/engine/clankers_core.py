@@ -453,8 +453,8 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
     ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
-    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``doubles``, ``twice``, ``cap``,
-    ``guards``."""
+    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``, ``doubles``, ``twice``,
+    ``cap``, ``guards``."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:
@@ -623,6 +623,8 @@ def settle(s: State) -> None:
                 to_hand(s, i, fresh(p))
             elif by is not None and flag_on(by[1], "takes_parts"):
                 to_hand(s, by[0], fresh(p))
+            elif p.card.keeps == "yard" and s.active != i and _read(s, i, "melts"):
+                s.seats[i].bonus += 1
             elif p.card.keeps == "yard":
                 to_yard(s, p)
             if p.id != r.id:

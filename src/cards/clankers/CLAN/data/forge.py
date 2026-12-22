@@ -109,15 +109,6 @@ def _more_next_turn(s, i, r, p, by):
     s.seats[i].bonus += 2
 
 
-def _next_weapon(s, i, r, p):
-    lib = s.seats[i].lib
-    x = next((x for x in reversed(lib) if s.names[x].kind == C.WEAPON), None)
-    if x is not None:
-        lib.remove(x)
-        s.seen[i] += 1
-        C.weld(s, i, r, C.Piece(x, s.names[x]))
-
-
 def _recoil(s, i, r, p):
     """What else is outermost comes off; the gun itself stays."""
     other = next((x for x in reversed(r.parts) if x is not p), None)
@@ -139,8 +130,8 @@ CARDS = (
             on={"welded_here": _grow}),
     chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
             on={"prices": _first_weld}),
-    chassis("Foundryman", 4, 2, 8, 3, "When you build it, the next weapon in your deck is welded on it.",
-            on={"build": _next_weapon}),
+    chassis("Foundryman", 4, 2, 8, 3, "What comes off your robots in their turn is melted: it does not fall into the yard, and "
+            "is 1 more compute next turn.", on={"melts": True}),
     chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours, and "
             "then attack at once.", on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
     chassis("Tungsten Walker", 7, 5, 12, 4, "Costs 1 less for each part in the yard.",
@@ -177,9 +168,9 @@ CARDS = (
 DECKS = (
     C.DeckList("forge", "Forge", "FORGE-Δ", "One tall robot with every gun you own on it.", "Heavy Assembly", (
         *["Carbon-Steel Drudge"] * 2, *["Salvager-7"] * 3, *["Smelter Frame"] * 3, *["Ironclad Foreman"] * 2,
-        *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Tungsten Walker", "Apex Hulk",
-        "Apex Hulk", "Buzzsaw Arm", *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2,
-        *["Forge-Cannon"] * 2, *["Apex Coilgun"] * 2, *["Sacrificial Plating"] * 2, "Tungsten Carapace",
-        "Tungsten Carapace", "Lugnut Cradle", "Reactor Shell", "Forge Stoke", "Hammer-On", "Big Swing",
+        *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Apex Hulk", "Buzzsaw Arm",
+        *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2, *["Forge-Cannon"] * 2,
+        *["Apex Coilgun"] * 2, *["Sacrificial Plating"] * 2, *["Tungsten Carapace"] * 2, *["Lugnut Cradle"] * 2,
+        "Reactor Shell", "Forge Stoke", "Hammer-On", *["Big Swing"] * 2,
         "Compounding Buttress")),
 )
