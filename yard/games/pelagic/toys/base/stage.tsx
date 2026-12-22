@@ -100,6 +100,10 @@ export function Stage(props: { readonly table: Table; readonly rect: Rect; reado
         // The whole page, in the stage's units from the stage's own corner.
         size(f.canvas, box.size.w, box.size.h, pen);
         clear(f);
+        // A frame that only clears is dropped by Chromium's software canvas, and what stood there before comes back: one
+        // speck nobody sees makes it a drawing.
+        f.fillStyle = "rgba(31,74,58,.02)";
+        f.fillRect(0, 0, 1, 1);
         f.setTransform(k, 0, 0, k, latest.current.rect.x * pen + dx * k, latest.current.rect.y * pen + dy * k);
         t.toy.front(f, s, t);
       }
