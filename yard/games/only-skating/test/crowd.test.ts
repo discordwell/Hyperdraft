@@ -26,15 +26,21 @@ const plays = (s: GameState, keys: readonly string[]): GameState => keys.reduce(
 const part = (s: GameState) => viewOf(s).times.parts.find((p) => p.what === "crowd");
 
 describe("the crowd at the Last Park", () => {
-  it("is asked before anything else is done: four calls, the deck's strongest first, and then the turn", () => {
+  it("is asked before a card is played: four calls, the deck's strongest first, and then the turn", () => {
     const s = asked();
-    expect(legalActions(game, s).map((l) => l.key)).toEqual(["flip", "spin", "grind", "hands"].map((k) => `mech:line:call:${k}`));
+    const keysOf = (x: GameState): readonly string[] => legalActions(game, x).map((l) => String(l.key));
+    expect(keysOf(s).filter((k) => k.startsWith("mech:line:"))).toEqual(["flip", "spin", "grind", "hands"].map((k) => `mech:line:call:${k}`));
+    expect(keysOf(s).some((k) => k.startsWith("play:"))).toBe(false);
     expect(viewOf(s).crowd!.asks!.map((x) => [x.kind, x.tricks])).toEqual([["flip", 3], ["spin", 2], ["grind", 0], ["hands", 0]]);
     const after = call(s, "spin");
     expect(viewOf(after).crowd).toMatchObject({ asks: null, called: "spin", n: 0, adds: 0 });
-    const keys = legalActions(game, after).map((l) => String(l.key));
+    const keys = keysOf(after);
     expect(keys.some((k) => k.startsWith("play:"))).toBe(true);
     expect(keys.some((k) => k.startsWith("mech:line:"))).toBe(false);
+  });
+
+  it("takes the kind her deck holds most of when she ends the turn without a word", () => {
+    expect(viewOf(endTurn(game, asked(), "ride").state).crowd).toMatchObject({ asks: null, called: "flip" });
   });
 
   it("is in no other fight", () => {

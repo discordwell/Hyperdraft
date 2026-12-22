@@ -3,8 +3,9 @@
 // more each time, with no limit), so a deck built on one kind pays out whole in the last fight and a heap of everything
 // gets a little. The Receiver's reach into a riding line takes the other kinds' tricks first (`foes.ts`, `pocket`).
 //
-// The call is one act of the turn (core `Acts`), and the last fight starts with it: until she has called, no card is played
-// and no turn ends, so nobody skates the fight without having been asked. It is undone like a card.
+// The call is one act of the turn (core `Acts`), and the last fight starts with it: until she has called, no card is
+// played, so nobody skates the fight without having been asked. A turn ended without a word is answered for her, with the
+// kind her deck holds most of. A call is undone like a card.
 
 import type { Acts, EncSim } from "../../../../packages/core/src/index.ts";
 import { capitalize, defOf, emitMech } from "../../../../packages/core/src/index.ts";
@@ -54,6 +55,17 @@ const callable = (es: EncSim): readonly { readonly kind: Kind; readonly tricks: 
   return KINDS.map((kind) => ({ kind, tricks: has[kind] })).sort((a, b) => b.tricks - a.tricks);
 };
 
+function callKind(es: EncSim, s: LineState, kind: Kind, says: string): void {
+  s.called = kind;
+  emitMech(es, LINE, LINE_EV.called, KINDS.indexOf(kind), () => says);
+}
+
+/** She ended the turn without a word: they take the kind her deck holds most of. */
+export function crowdPicks(es: EncSim, s: LineState): void {
+  const kind = callable(es)[0]!.kind;
+  callKind(es, s, kind, `You say nothing. The crowd picks ${KIND_WORD[kind].many}.`);
+}
+
 export const crowdActs: Acts<LineState> = {
   menu: (es, s) => (crowdAsks(es, s) ? callable(es).map((c) => `${PAYLOAD}${c.kind}`) : []),
   problem: (es, s, payload) => (callOf(payload) === null ? "The crowd knows four kinds: spins, grinds, Hands and flips." : crowdAsks(es, s) ? null : "The crowd isn't asking."),
@@ -66,8 +78,7 @@ export const crowdActs: Acts<LineState> = {
   },
   apply: (es, s, payload) => {
     const kind = callOf(payload)!;
-    s.called = kind;
-    emitMech(es, LINE, LINE_EV.called, KINDS.indexOf(kind), () => `${capitalize(KIND_WORD[kind].many)}, you tell them. The crowd wants ${KIND_WORD[kind].many}.`);
+    callKind(es, s, kind, `${capitalize(KIND_WORD[kind].many)}, you tell them. The crowd wants ${KIND_WORD[kind].many}.`);
   },
   play: true,
 };
