@@ -9,7 +9,8 @@ import { ruleWords } from "../../../harness/checks/wiki/rule-word.check.ts";
 import { termsShapeFaults } from "../../../packages/wiki/src/load-terms.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
-import { TERM, terms } from "../content/terms.ts";
+import { TERM, terms, termsOf } from "../content/terms.ts";
+import { collecting } from "./helpers/run.ts";
 
 const TITLE = "Pelagic";
 const compiled = compileTerms(terms, TITLE);
@@ -29,10 +30,13 @@ describe("the game's words", () => {
     expect(lost).toEqual([]);
   });
 
-  it("rest on rules the game has, and give no number those do not say", async () => {
-    const known = new Set(modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => r.id)));
-    expect(terms.terms.flatMap((t) => t.rules.filter((r) => !known.has(r)).map((r) => `${t.id}: ${r}`))).toEqual([]);
-    const { misses, unknown } = await figureMisses(game, terms, TITLE);
+  // The words between fights change with the collection's switch (mechanics/types.ts `FallTuning.collection`).
+  it.each([false, true])("rest on rules the game has, and give no number those do not say (cards kept at home: %s)", async (home) => {
+    const g = collecting(home);
+    const words = termsOf(g);
+    const known = new Set(modulesOf(g).flatMap((m) => rulesOf(g, m).map((r) => r.id)));
+    expect(words.terms.flatMap((t) => t.rules.filter((r) => !known.has(r)).map((r) => `${t.id}: ${r}`))).toEqual([]);
+    const { misses, unknown } = await figureMisses(g, words, TITLE);
     expect([misses, unknown]).toEqual([[], []]);
   });
 
