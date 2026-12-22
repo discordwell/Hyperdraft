@@ -39,6 +39,13 @@ For a toy with marks of its own: `options.marks(table, future)` is called at the
 (`'act'`) and of every hit, wreck and order as it lands; return true and the table does not show it itself. A `gun` event with `shot`, a strength, is one row of her side that fires alone; a side
 whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
 
+`words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
+and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
+
+**Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
+is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand
+on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
+
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
 that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers.
 
@@ -48,12 +55,5 @@ and `before(state)` who stands before which side; they become the rows beside th
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
 
 She is made in one place, `makeHer()` in `scene.js`.
-`words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
-and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
-
-**Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
-is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand
-on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
-
 A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
 while the pointer is on the row. A side named in a row and its three cells on her deck light up together. `words.calm` stands beside `first` on turn one when nobody is about to fire.

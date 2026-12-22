@@ -35,6 +35,7 @@ test('nobody stands on somebody, nobody leaves the board, and everything has its
   everyFight((s) => {
     const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.flatMap((q) => q.cells)].map(String)
     assert.equal(new Set(at).size, at.length); assert.ok(at.every((c) => c.split(',').every((n) => n >= 0 && n < v.size[0])))
+    for (const side of ['port', 'starboard']) { assert.equal(v.me.guns[side].length, 5); assert.equal(v.me.guns[side].includes('ready'), v.me.power[side] > 0 && s.guns[side === 'port' ? 'L' : 'R'].some((c) => c?.ready && c.card !== 'shutter'), 'her own guns burn when that side can fire') }
     for (const c of v.hand) assert.ok(WORDS.cards[c.id]?.text); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
   })
 })
