@@ -345,7 +345,7 @@ describe("the sight", () => {
         for (const chips of [1, 2]) {
           const l = trainLayout(boxOf(w, h), { flatcars: 5, cars: {}, foes: room.map((kind, i) => ({ uid: i + 1, kind, place: placeOf(kind) === "aboard" ? ({ at: "aboard", flatcar: 5 - i } as const) : ({ at: placeOf(kind) } as { at: "ahead" | "alongside" }) })) } as LayoutInput, aspectOf);
           const meant = l.foes.map((f) => chipsAt(f.intent, chips, CHIP_W));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) if (sightOver(f.plate, meant, f.art)) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
         }
     expect(faults).toEqual([]);
   });

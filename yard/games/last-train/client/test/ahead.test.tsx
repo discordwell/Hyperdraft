@@ -16,13 +16,15 @@ import { legalActions } from "../../../../packages/core/src/index.ts";
 import { fight as fightId, card, fitting } from "../../content/keys.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { ComesTable, SIGHT, countAfter, shownAhead, workLine } from "../ahead.tsx";
+import { ComesTable, SIGHT, comesPlace, countAfter, shownAhead, workLine } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
-import { DROP } from "../shape.tsx";
-import type { LtState, Shape } from "../shape.tsx";
+import { FLATCARS_MOST, groundTaken, meets, trainLayout } from "../layout.tsx";
+import { ART, DROP } from "../shape.tsx";
+import type { FoePlace, LtState, Shape } from "../shape.tsx";
 import { layoutOfModel } from "../table.tsx";
 
 /** Every element of a page's markup, by its attributes. */
@@ -200,6 +202,34 @@ describe("the turn the page shows", () => {
     const store = storeOf(start("a1_rustlers", ["headbutt"]));
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [row], least: 90, row: 24, px: 16 })));
     expect(/<span data-comes-car="3"[^>]*border:[^>]*>3<\/span>6</.test(markup), markup).toBe(true);
+    // One that goes on through the train: each carriage by what it takes, not all of it by the first.
+    const through = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [{ ...row, cars: [{ flatcar: 1, n: 4 }, { flatcar: 2, n: 2 }] }], least: 90, row: 24, px: 16 })));
+    expect(/data-comes-car="1"[^>]*>1<\/span>4<.*data-comes-car="2"[^>]*>2<\/span>2</.test(through), through).toBe(true);
+  });
+
+  // Regression (played, 2026-12-22): with the Company Town and its two models on the ground, at 1728 by 934 and at 1024
+  // by 768, the table of what comes at Daisy lay over the middle one.
+  it("stands what comes at Daisy clear of every foe, plate, sign, count and carriage, at every size", () => {
+    const stand: Readonly<Record<string, readonly (readonly [string, FoePlace])[]>> = {
+      town: [["company_town", { at: "alongside" }], ["town_model", { at: "ahead" }], ["town_model", { at: "ahead" }]],
+      heelers: [1, 2, 3].map(() => ["heeler", { at: "alongside" }]),
+      devil: [["devil", { at: "alongside" }], ["outrider", { at: "alongside" }], ["outrider", { at: "alongside" }]],
+      aboard: [1, 3].map((flatcar) => ["coyote", { at: "aboard", flatcar }]),
+      both: [["rustler", { at: "aboard", flatcar: 2 }], ["rustler", { at: "alongside" }], ["rustler", { at: "alongside" }]],
+    };
+    const over: string[] = [];
+    for (const [w, h] of [...SIZE_GRID, [1728, 934] as const])
+      for (const [name, foes] of Object.entries(stand))
+        for (const flatcars of [3, 6, FLATCARS_MOST])
+          for (const n of [1, 3, 4, 8]) {
+            const at = boxFor({ w, h }, "desk", true);
+            if (!at.ok) throw new Error(`${w}x${h} has no box`);
+            const l = trainLayout(at.box, { flatcars, cars: Object.fromEntries(Array.from({ length: flatcars }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: foes.map(([kind, place], i) => ({ uid: i + 1, kind, place })) }, aspectOf);
+            const rows = Array.from({ length: n }, (_, i) => ({ from: i === 0 ? "Company Town" : "Model Town", glyph: "hit", amount: 24, blocked: 12, cars: i % 2 === 0 ? [] : [{ flatcar: 1, n: 6 }], reached: 6 }));
+            const { rect: r } = comesPlace(l, rows)!;
+            if (groundTaken(l).some((t) => meets(r, t))) over.push(`${w}x${h} ${name}, ${flatcars} carriages, ${n} hits`);
+          }
+    expect(over).toEqual([]);
   });
 
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {

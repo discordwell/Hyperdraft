@@ -139,6 +139,16 @@ describe("the fight on a phone", () => {
     }
   });
 
+  // Regression (played by touch at 844 by 390, 2026-12-22): a card picked up covered the bar's UNDO with its sheet, so the
+  // last play could not be taken back until the card was put down.
+  it("has UNDO in the sheet of a card picked up", () => {
+    const { store, model, box } = onPhone("fight", PHONES[0]!, "touch");
+    const l = layoutOfModel(model, box, aspectOf);
+    if (l === null || !isPhoneLayout(l)) throw new Error("not a phone layout");
+    const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card: presentedHand(model)!.hand[0]!, held: true, why: null, close: () => {} });
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn)))).toContain('data-control="undo"');
+  });
+
   // Regression (last-train-phone, the touch play in Chromium at 844 by 390): with Headbutt picked up against two Heelers,
   // a tap on a Heeler's middle met its intent, which stood over the ring, and opened the intent's tooltip; the card was
   // not played. Each foe and flatcar a held card can go to now stands over the foes' intents.

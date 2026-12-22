@@ -101,6 +101,16 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   light: { svg: `${line("M2 20.5h20", 2.6)}${fill("M12.5 1.5c.6 3.4 5.8 5.6 5.8 11 0 3.3-2.6 5.5-6.3 5.5s-6.3-2.2-6.3-5.4c0-2.6 1.4-4 2.3-5.8.8.9 1.3 1.8 1.5 2.9C11.300 7.600 12.900 5 12.500 1.500Z")}`, title: "Sets alight" },
   // In the way: a figure before the line, its arm out.
   "in-the-way": { svg: `${line("M4 4v16M20 8v8")}${fill("M9 5h6v14H9Z")}${line("M4 12h3")}`, title: "In the way" },
+  // In the air: a wing.
+  air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
+  // Pricks: a barb on its wire.
+  pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
+  // Clings on: the marks of three claws.
+  clings: { svg: line("M4.5 3c0 7 1.5 12 5 17M11.5 2.5c0 7 1 12 3.5 17M18.5 3c0 6 .5 10 2 14", 2.6), title: "Clings on" },
+  // Goes mad: a jaw, its teeth out.
+  mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
+  // Fights on: a second heart behind the first.
+  then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
 
   // ---- the chart ----
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },

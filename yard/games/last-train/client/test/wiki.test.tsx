@@ -11,6 +11,7 @@ import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
+import { badgeOf } from "../table.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { bossName, stopSaid } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
@@ -122,7 +123,8 @@ describe("a thing's wiki page", () => {
   const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
-    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
+    // The last act's foes, and the badges of what they have of their own.
+    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name, badgeOf(id)?.signs.map((x) => x.title).join(", ") ?? d.name] : []));
     const lost = new Set<string>();
     for (const p of PAGES)
       for (const t of tipsOf(p.drawn.markup)) {

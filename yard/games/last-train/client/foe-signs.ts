@@ -6,7 +6,7 @@
 // what it lands for (foe-words/rows.ts `hit`). Regression (played, 2026-12-22): a foe about to kick a carriage off showed
 // the 48 it throws the brake for, which it does only from the front carriage.
 
-import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
+import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
 
 export type FoeSign = { readonly glyph: "drag" | "board" | "light" | "hook" | "pull" | "build" | "freeze" | "turn" | "hit" | "rob" | "halve" | "tip" | "cut" | "kick" | "arrive"; readonly number: boolean };
 
@@ -34,3 +34,17 @@ export const foeSign = (ev: string): FoeSign | null => (SIGNS as Readonly<Record
 
 /** The number that stands beside a word's sign, or null for none. */
 export const signNumber = (ev: string, n: number): number | null => (n > 0 && (foeSign(ev)?.number ?? true) ? n : null);
+
+/** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "clings" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+  inWay: { glyph: "in-the-way", title: "In the way" },
+  smoke: { glyph: "unread", title: "In the smoke" },
+  air: { glyph: "air", title: "In the air" },
+  pricks: { glyph: "pricks", title: "Pricks" },
+  clings: { glyph: "clings", title: "Clings on" },
+  mad: { glyph: "mad", title: "Goes mad" },
+  herd: { glyph: "cows", title: "Don't hurt them" },
+  calls: { glyph: "arrive", title: "Calls for help" },
+  then: { glyph: "then", title: "Fights on" },
+  keeps: { glyph: "hook", title: "Keeps carriages" },
+};
