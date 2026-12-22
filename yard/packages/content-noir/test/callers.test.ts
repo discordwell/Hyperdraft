@@ -110,6 +110,19 @@ describe("callers at the office", () => {
     expect(sentTo(answered(due(), "not_today").run, { tier: "boss" })).not.toBeNull();
   });
 
+  it("a piece for the kit is not promised where the kit has no room: it says the gold it pays instead", () => {
+    const s = morning("big_sal_on_the_landing", { act: 3 });
+    const said = (g: GameState): string => JSON.stringify(office(g)!.ways.find((w) => w.label.startsWith("Twenty")));
+    expect(said(s)).toContain("the bell off Big Sal's door");
+    expect(answered(s, "coat").run.kit).toHaveLength(1);
+    const full = structuredClone(s);
+    full.run.kit = (["candle", "chant", "chalk"] as const).map((kind) => ({ kind, name: kind, from: "caller" as const, elite: false }));
+    expect(said(full)).toContain("15 gold, for your kit is full");
+    const after = answered(full, "coat");
+    expect(after.run.kit).toEqual(full.run.kit);
+    expect(after.run.gold - full.run.gold).toBe(15 - 20);
+  });
+
   it("who called in the last run comes last in the next", () => {
     const first = dealFor(noir, { seed: seed(9), difficulty: "regular" })!.places[1]!.callers!;
     const s = morning(first[0]!, { called: first.slice(0, 2).map((id, i) => ({ id, way: "", act: 1 as const, day: 3 + 5 * i })) });

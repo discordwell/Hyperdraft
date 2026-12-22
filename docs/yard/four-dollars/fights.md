@@ -1128,10 +1128,10 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`
 
-*The dummies only move when you're not looking.*
+*The mannequins only move when you're not looking.*
 
 - **Says:** "They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all."
-- **Who:** three dummies in evening clothes, 80 each, *get up*, two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Who:** three mannequins in evening clothes, 80 each, *get up*, two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
@@ -1315,7 +1315,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The men of 1889 | Caps with candles, water running out of their sleeves | "Is it Friday?" |
 | The Sabos | Her in an apron with the bread knife; him, twice | "Joe takes sugar." |
 | Guy Merrill | Dinner jacket, wet face, both hands on the stand | "And this one goes out to Mr. Harold Beck." |
-| The dummies | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
+| The mannequins | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
 | Lt. Strand (he has a face; he needs a body) | Hat in one hand, cuffs in the other | "Make it easy on both of us, Augie." |
 | Caspar Lund | Evening clothes, very sunburned, one suitcase, empty | "I had a lovely time." |
 | The two in gray gloves | Tall, patient, the same coat | (they wait for him to finish his drink) |
