@@ -1,6 +1,6 @@
 # HOLD FAST
 
-The one page everybody builds from. The lead changes it; everybody else asks. What the fight is, in detail, is in `FIGHT.md` once a toy has won.
+The one page everybody builds from. The lead changes it; everybody else asks. The fight's exact rules: `yard/design/viviston/hands/RULES.md` (the toy that won) and `fight/HOOKS.md`.
 
 > You are a freighter made of four hundred people, and you have a delivery for a city under siege.
 
@@ -27,6 +27,21 @@ Three acts: **the Lanes** (home water, pickets and privateers), **the Ring** (th
 
 There is no gold. **Containers** are the money, and in a fight they are armour and things to throw. She sets out with 9.
 
+**The siege tightens.** At 30, 20, 10 and 0 lights every shot of theirs hits 1 harder: +1, +2, +3, +4. At 0 lights the city does not fire in the last fight, and each day costs her 3 blood. So days are never free, and the row of lights is the run's clock.
+
+## The fight, in ten lines
+
+1. **A card is one of her hands.** Its number is its grip: how strong it is, and how many turns it lasts.
+2. She has five places. Each turn the free ones are filled from her deck. A hand that holds on keeps its place, so one fewer comes.
+3. A hand does one thing a turn: grab, or throw. Letting go is free, but a hand that let go, threw or slipped is limp until the turn ends.
+4. It can take hold of anything: a ship, a wound, a container, a wreck, a shell, a plate, another hand.
+5. When the turn ends, everything held is worked: ships are squeezed for the grip on them, wounds bleed only what the grip leaves. Then every hand that holds tires by 1. At 0 it slips.
+6. A ship is **caught** when the grip on it reaches its pull. It does nothing, and can be put in front of a rib or thrown.
+7. A shot lands on a rib. What stands there takes it, a container or a caught ship; what gets through opens a wound, which bleeds from the next turn until it is held.
+8. A throw: both lose the smaller number. A ship that breaks in a hand leaves its wreck there; otherwise it drifts for two turns.
+9. Every number on the page is what will happen. UNDO goes back to the last thing revealed.
+10. From the ninth turn each turn puts out a light in Viviston. What she holds at the end is what the fight pays.
+
 ## What this game does instead of the usual
 
 | | |
@@ -37,7 +52,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 | **What growing and healing cost** | Days, in **quiet water**: heal, or further a part, or grow a new one. The first thing costs one day, the second two, the third three. She may lie there as long as she likes |
 | **What a shop is** | A **port**: a list of particular people who want so many containers for a particular thing (a part, a passage for somebody, a surgeon's work, blood). No two ports want the same. And once in each port somebody may **go home**: a card leaves for good, a rack comes free, and the person says goodbye |
 | **What treasure is** | A **graveyard**: old wrecks. She takes what she can hold: each thing there wants one to four of her hands, and she has as many as she has |
-| **What a boss pays** | Another **hand**: one of three kinds of arm, each odd in its own way. She sets out with four |
+| **What a boss pays** | Another **hand**: one of three kinds of arm, each odd in its own way. She sets out with five, and has six and then seven |
 | **What an upgrade is** | A part grows further, one of **two** ways: its own, or the metal's. Once |
 | **How the map is travelled** | A chart of the act with every stop and lane in sight. She goes where she likes, back too, and each lane takes 1 to 3 days. Spent stops are open water. She may go for the boss whenever she can reach it. So the question is never which of two doors, but how much of this can we afford |
 
@@ -54,7 +69,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 | `signal` | 2 to 3 | A short story with a choice: an event |
 | `boss` | 1 | |
 
-About 17 stops an act and days for nine to eleven of them. Blood comes back by half of what is missing between acts.
+About 17 stops an act and days for about eleven, ten and nine of them, the boss counted. A run is 60 to 90 minutes. Blood comes back by half of what is missing between acts.
 
 ## Who builds what
 

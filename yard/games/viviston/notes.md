@@ -19,10 +19,20 @@
 - 08:23 The rules walk: `content/game.ts` gives `run` (newRun, legal, step, ended, observe) with stand-in cards, people, foes, signals and names, and a stand-in fight (`rules/stand-in.ts`). Its `see` is `{ turn, blood, containers, guard, free, hands, hand, foes, ... }` and its keys come from `legal`: draw them as plain buttons until `fight/` comes.
 - A part's words, hands and look come from `tongue.card(id, way)` (`way` null, `own` or `metal`), a person's or an arm's from `tongue.personWords(id)`; names from `content/names.ts`. All of it in `content/game.ts`.
 - Aboard after a hard fight: the page shows them (`ask: "aboard"`), and they are hers with the press `on`.
-- 08:35 `No` has one more reason, `blood`: in quiet water with no quarter lit, a thing whose days would take all her blood cannot be done, nor a healing that costs more than it gives. (Without it she could lie there for ever at 1 blood and grow every part further for nothing.) `leave` is always there.
+- 08:32 `No` has one more reason, `blood`: in quiet water with no quarter lit, a thing whose days would take all her blood cannot be done, nor a healing that costs more than it gives. (Without it she could lie there for ever at 1 blood and grow every part further for nothing.) `leave` is always there.
 
-## Type-check, both halves (lead, 08:40)
+## Type-check, both halves (lead, 08:34)
 
 `tsc -p games/viviston` covers rules, content, players, test. It does NOT see the client. The client, ship/, wiki/ and story/
 have their own: `node_modules/.bin/tsc -p games/viviston/client` (under a second). Run both before you say a thing is finished.
 Errors in a file you do not own: tell its owner, or leave them if they are in the middle of an edit.
+- 08:35 THE SIEGE TIGHTENS (the lead's rule): at 30, 20, 10 and 0 lights every shot of every foe hits 1, 2, 3 and 4 harder. One table, `SIEGE` in `rules/siege.ts`, with `harderAt(lights)` and `nextAt(lights)`: the fight, the pages and the wiki all read it.
+  - `FightSetup.lights` is now the quarters lit in **every** fight; the fight adds `harderAt(setup.lights)` to each shot, the run does not. `FightSetup.city` is new: the quarters that fire with her each turn, all that are lit in the last fight and 0 in every other.
+  - `observe`: `siege: { harder, next }`, and `after` (on every stop of the chart, and in quiet water) has `harder` too, so a journey can show that it will tighten.
+  - At 0 lights the city does not fire in the last fight, and each day costs 3 blood (`numbers.dark`).
+- 08:41 She sets out with 5 arms (`numbers.start.arms`), 6 after the first boss, 7 after the second.  (`client/sound/index.ts` `grownOf` still counts from 4.)
+
+## The fight (`fight/`)
+- 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
+- The names of parts stand in their records (`name`), so that a part is in one place; `content/names.ts` will read them from there. Foes' and people's names stay in `names.ts`.
+- **hooks wanted** (one line each, with the part that wants it):
