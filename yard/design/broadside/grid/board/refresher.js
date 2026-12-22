@@ -51,7 +51,7 @@ export function pictures(table, title, list, leave) {
   const out = () => { run++; box.gone(); leave() }
   async function show(i) {
     const p = list[i], step = ++run, on = i + 1 < list.length
-    box.say(`${title}, ${i + 1} of ${list.length}`, p.title, p.text, [...(i ? [['Back', () => show(i - 1)]] : []), on ? ['Next', () => show(i + 1), 'on'] : ['To the fight', out, 'on'], ...(on ? [['Close', out, 'skip']] : [])])
+    box.say(`${title}, ${i + 1} of ${list.length}`, p.title, p.text, [on ? ['Next', () => show(i + 1), 'on'] : ['To the fight', out, 'on'] /* first, so that it stands in one place on every page */, ...(i ? [['Back', () => show(i - 1)]] : []), ...(on ? [['Close', out, 'skip']] : [])])
     while (step === run) for (const s of p.scenes) {
       if (step !== run) return
       table.begin(s.state, undefined, nobody); await wait(1100)

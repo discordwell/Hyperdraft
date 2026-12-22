@@ -93,6 +93,7 @@ Everything but the pages runs in node, so whole voyages can be counted: `sail`, 
 - `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
 - `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
+- `#without=sky,town`, beside others (`#dawn#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The first lamp knows `shadow`, `crowd`, `sky`, `ice`, `town` and `her` (`without.js`).
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
 which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn, in the first lamp (`sixsides#dawn`) and in the first look (`sixsides#look`).

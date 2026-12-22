@@ -23,7 +23,7 @@ export function begin(s, o = {}) { space = s; phone = !!o.phone; space.dir.set(-
 /** her body, with so many groups of guns to a side */
 function build(p, groups) { if (p.body) { p.body.traverse((o) => o.geometry?.dispose()); p.body.removeFromParent() } const b = p.body = body({ small: phone, guns: groups }); p.groups = groups; b.scale.setScalar(1 / 20); p.sway.add(b); p.guns = b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, leak: 0, want: LOOKS.shut, at: -1e9 })) }
 export function make(kind, { square = 50, guns = 5 } = {}) {
-  const p = new T.Group(), sway = new T.Group(); p.add(sway); p.sway = sway; build(p, guns)
+  const p = new T.Group(), sway = new T.Group(); p.add(sway); sway.name = 'her'; p.sway = sway; build(p, guns)
   Object.assign(p, { kind: 'her', side: 'you', square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
   p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
@@ -91,6 +91,7 @@ function follow(p, dt) {
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
 let drawn = '', due = 0
 function shadows() {
+  for (const p of all) if (p.dawn) return // the first lamp says itself when: ../pieces/dawn.js
   const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length, p.dawn ? 1 : 0)
   const now = l.map(Math.round).join(); if (now === drawn && clock < due) return; drawn = now; due = clock + 0.5; sun.shadow.needsUpdate = true
 }

@@ -40,7 +40,8 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## What was decided, and why
 
 - **A hit must have waited.** Any card that hits without having been loaded, aimed or held lets a player win who looks at this turn only. It was found in every toy: a torpedo, an anchor, fighters, a card for the wheel. The cure each time was the order before the need, or once a fight, never a smaller number.
-- **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 40 of 100 hard fights; now 1. Three turns ahead wins 88.
+- **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 41 of 100 hard fights; now 24, nearly all of them the two shorter ones (of the long two 2 and 0). Three turns ahead wins 88.
+- **A dull player must do what anybody does.** The first count said 1 of 100, because that player never turned when nobody was beside her and sat there until the time was up. Give it that one habit before you believe its number.
 - **Her Shadow has no edge.** With one, hiding in a corner won 23 of 100; without, 6.
 - **Passing a card pays nothing.** The owner: "adding a card that's kind of mid is a cost." The count for it: a deck half way through a run, real offers, and the middle card of each added. It should cost something in most offers. Six Sides stands at 55 to 65 of 100 offers, by a rough count.
 - **One deck of three may eat anything** (Give It Back). That is a character and not a fault.
@@ -51,8 +52,10 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## What is weak today
 
 - Six Sides: with a strong deck, this turn only still wins almost half of the hard fights. Two Sides wins far less than The Crowd.
-- Full Side and Her Shadow: the count of the middle card is not finished.
-- Nobody has listened to the sound, and no speed is measured on a real graphics card.
+- Full Side: the middle card of an offer costs One Great Side something in 76 of 100 offers, Give It Back in 52, The Boats in only 12; Roll Call is a bad pick in every deck. The counting tools are in `fullside/count/`.
+- Her Shadow: the count of the middle card is not finished.
+- Nobody has listened to the sound.
+- Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
 - The asleep ship's town is plainer than the instrument's.
 
 ## What comes next
@@ -61,6 +64,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 2. When the owner has picked, in this order: say so to the lead of the harness, who moves `yard/games/broadside/rules/` to `packages/run` with the ship's words taken out; nobody here touches that folder meanwhile. Then the new folder `yard/games/<id>/`, with `"rules": "own"` in its `game.json` and its colours in skin files.
 3. From its first day every pool, chance, price and count of stops of the new game stands in one table, which the game and `wiki/plan.ts` both read: the wiki a run is planned from (`docs/yard/BRIEF.md` 5.103, `docs/yard/coordinators.md` of 2026-12-22, 08:20 and 09:01). That page never says what goes well with what.
 4. Each kind of stop decides for itself whether you choose, are given or find, with the world's reason: a yard offers, a wreck gives what it had, a town asks. No "always one of three" by habit.
-5. A run: `run.md` holds what the closed game knew of its length, its coins and its aims.
+5. The title renders without a browser (nothing read from `window` or `document` while it renders, only in an effect), so that it stands after half a second: a still of her first, the 3D behind it.
+6. A run: `run.md` holds what the closed game knew of its length, its coins and its aims.
 
 The closed game before this one, Student Driver, is whole on `student-driver/main`. Nobody works on it.
