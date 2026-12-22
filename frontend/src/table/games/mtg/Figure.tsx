@@ -1,10 +1,10 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
-import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
 import { SignOf, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
 import { INK, seedOf, type Dye } from './cloth/dye';
-import { HANG, PAD } from './cloth/weave';
+import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
 import { Sheet, u, useGrain } from './Cloth';
 import { cutOf, paintingOf, sizeOf } from './cut';
 import type { Spot } from './layout';
@@ -19,6 +19,12 @@ export interface Fall {
 const CLOUD = 'M8 36C-2 30 4 17 16 20 14 7 32 3 38 12 44 0 64 0 68 11 76 0 98 1 100 13 108 4 126 7 126 19 142 13 160 24 152 36 140 46 120 40 114 38 100 47 80 44 74 39 60 47 42 44 38 38 28 45 14 42 8 36z';
 const Cloud = () => <svg className="ty-cloud" viewBox="0 0 160 46" aria-hidden><path d={CLOUD} fill="#e9ecdf" stroke={INK} strokeWidth="2" /><path d="M14 33c-3-5 2-10 9-7 0-9 12-13 18-5 6-9 20-9 25 0 8-9 24-8 28 1 7-6 18-4 20 5 12-4 24 1 24 7" fill="none" stroke="#7fa3ad" strokeWidth="3" /></svg>;
 
+/** The painting itself, cut out, for as long as it is not on the cloth. */
+function Unwoven({ art, cut }: { art: string; cut: Cut }) {
+  const id = useId().replace(/:/g, '');
+  return <svg className="ty-drawn" viewBox={cut.box!.join(' ')} preserveAspectRatio="none" aria-hidden><clipPath id={id}><path d={cut.d} clipRule="evenodd" /></clipPath><image href={`${art}?w=640`} width={SHEET_W} height={SHEET_W * 4} preserveAspectRatio="xMinYMin meet" clipPath={`url(#${id})`} /></svg>;
+}
+
 /** On and off the cloth, one over the other: which of the two is seen is the page's affair (`data-off`). */
 export const Body = memo(function Body({ card, dyes }: { card: Card; dyes: Dye[] }) {
   const grain = useGrain(), cut = cutOf(card), art = paintingOf(card);
@@ -30,7 +36,7 @@ export const Body = memo(function Body({ card, dyes }: { card: Card; dyes: Dye[]
     <>
       <Sheet of={got?.off} className="ty-off" style={{ left: `${-pad}%`, right: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${hang}%)`, top: `${-pad}%` }} />
       <Sheet of={got?.on} className="ty-on" style={{ left: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${pad * 2}%)`, top: `${-pad}%` }} />
-      {!got && cut.d && cut.box && <svg className="ty-drawn" viewBox={cut.box.join(' ')} preserveAspectRatio="none" aria-hidden><path d={cut.d} fillRule="evenodd" /></svg>}
+      {!got && (cut.d && cut.box ? <Unwoven art={art} cut={cut} /> : <span className="ty-round"><Painting art={drawn(card.art)} width={320} /></span>)}
       {tuft && <Sheet of={tuft.on} className="ty-tuft" style={{ width: u(foot), height: u(52) }} />}
     </>
   );

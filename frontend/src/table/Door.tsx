@@ -78,7 +78,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   return (
     <main className="t-door">
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
       <header className="t-door-head">
