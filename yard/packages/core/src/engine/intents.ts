@@ -7,11 +7,11 @@ import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
+import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { fixTold, tossCoins } from "./waves.ts";
-import { progressSteps } from "../query.ts";
+import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
 import { mechHidesIntent } from "../mechanic.ts";
 
@@ -206,4 +206,11 @@ export function patternOf(game: Game, es: EncSim, actor: IntentActor): PatternDe
  */
 export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
+}
+
+/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
+export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
+  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
+  return opsIn(action.effect).some((op) => op.op === "attack");
 }

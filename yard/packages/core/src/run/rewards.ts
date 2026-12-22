@@ -329,12 +329,16 @@ export function closeCase(es: EncSim): void {
     winRun(es);
     return;
   }
+  if (enc.lostDay !== undefined) healRun(es, enc.lostDay.heals);
   if (enc.unpaid === true) {
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
     const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false };
     es.state.screen = nothing;
-    return nextChoice(es, nothing);
+    nextChoice(es, nothing);
+    // The day he slept through: it brings what a day brings, and goes; never the act's last case's own day.
+    if (enc.lostDay !== undefined && onBoard(es.state) && run.day < game.content.economy.daysPerAct) endDay(es);
+    return;
   }
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
@@ -367,6 +371,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
   });
+  if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
@@ -492,6 +497,8 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   sim.state.screen = screen;
   nextChoice(sim, screen);
 }
+
+const onBoard = (s: GameState): boolean => s.screen.screen === "board";
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
 function finishRewards(sim: Sim): void {

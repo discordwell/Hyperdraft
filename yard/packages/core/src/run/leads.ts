@@ -11,6 +11,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
+import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
 import { goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
@@ -52,8 +53,9 @@ function joinDays(game: Game): number[] {
 
 /**
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
- * the optional step as nothing); ties go to the symbol named earliest along
- * the case, then rule 1's order. A step counts a symbol once, even when its
+ * the optional step as nothing); ties go to a symbol a step asks for over
+ * the boot of a Defeat step, then to the symbol named earliest along the
+ * case, then rule 1's order. A step counts a symbol once, even when its
  * Defeat way and its symbol way both name boot. Boot for a case that names none (`caseHint` says so).
  */
 export function hintSymbol(def: CaseDef): Sym {
@@ -67,11 +69,12 @@ export function hintSymbol(def: CaseDef): Sym {
 export function caseHint(def: CaseDef): Sym | null {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
+  const asked = new Set<Sym>();
   caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
       if (goal.goal === "defeat") named.add("boot");
-      if (goal.goal === "symbols") for (const s of goal.accepts) named.add(s);
+      if (goal.goal === "symbols") for (const s of goal.accepts) asked.add(s), named.add(s);
     }
     for (const s of named) {
       count[s] += 1;
@@ -81,7 +84,8 @@ export function caseHint(def: CaseDef): Sym | null {
   let best: Sym = SYMBOLS[0];
   for (const s of SYMBOLS) {
     if (count[s] === 0) continue;
-    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && first[s] < first[best]);
+    const tie = asked.has(s) === asked.has(best) ? first[s] < first[best] : asked.has(s);
+    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && tie);
     if (better) best = s;
   }
   return count[best] === 0 ? null : best;
@@ -636,6 +640,8 @@ export type LeadPay = {
   readonly relic: boolean;
   readonly card: boolean;
   readonly takes: readonly TakePay[];
+  /** Who owes you one for it, by name (content `PayWay.owes`). */
+  readonly owes?: string;
   /** Which way of ending the case this is the pay for, where it pays by how it ends (content `PayWay`): "Plumb standing". */
   readonly says?: string;
 };
@@ -682,7 +688,7 @@ const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: 
 /** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
 export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay[] {
   const pay = rewardOf(game, run, kase, soured);
-  return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, says: w.says }));
+  return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), says: w.says }));
 }
 
 const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;
@@ -725,7 +731,7 @@ export function payText(game: Game, pay: LeadPay, more: readonly string[] = []):
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
   const gold = pay.goldRange ?? pay.gold;
-  const parts = [...(pay.says !== undefined && gold === 0 ? [] : [`${goldText(gold)} ${moneyWord(w)}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [...(pay.says !== undefined && gold === 0 ? [] : [`${goldText(gold)} ${moneyWord(w)}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

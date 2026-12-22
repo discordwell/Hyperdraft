@@ -17,9 +17,9 @@ const PEOPLE: ReadonlySet<string> = new Set(MADE.map((f) => f.split(".")[1]!));
 export const hasBody = (id: string): boolean => PEOPLE.has(id);
 
 /** The joints, in the order bodies.py writes them; each turns with the one it hangs on. */
-export const JOINTS = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB"] as const;
+export const JOINTS = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB", "legA", "shinA", "legB", "shinB"] as const;
 export type Joint = (typeof JOINTS)[number];
-const HANGS: Readonly<Record<Joint, Joint | null>> = { root: null, hips: "root", chest: "hips", head: "chest", upA: "chest", loA: "upA", handA: "loA", upB: "chest", loB: "upB", handB: "loB", coatA: "chest", coatB: "chest" };
+const HANGS: Readonly<Record<Joint, Joint | null>> = { root: null, hips: "root", chest: "hips", head: "chest", upA: "chest", loA: "upA", handA: "loA", upB: "chest", loB: "upB", handB: "loB", coatA: "chest", coatB: "chest", legA: "hips", shinA: "legA", legB: "hips", shinB: "legB" };
 
 /** What a joint does: radians about x (nod), y (turn: positive turns the front to the screen's right) and z (positive leans left); the hips also go across and up, in the painting's pixels. */
 type Turn = { readonly x?: number; readonly y?: number; readonly z?: number; readonly across?: number; readonly up?: number };
@@ -39,6 +39,7 @@ type Head = {
   readonly tips: readonly (readonly [number, number])[];
   readonly holds: "A" | "B" | "";
   readonly arms: string;
+  readonly ankles: readonly (readonly [number, number] | null)[];
   readonly soles: readonly (readonly [number, number, number])[];
   readonly sheet: readonly [number, number];
   /** Each part's box in the painting, and its front (full size) and back (a quarter) on the sheet. */
@@ -60,6 +61,8 @@ export type Body = {
   readonly holds: "A" | "B" | "";
   /** The arms that are parts of their own ("AB"): one painted on his body is not moved, or its hand would leave its sleeve. */
   readonly arms: string;
+  /** The ankle of each leg that is a part of its own (A, B): his feet are planted by them, and he walks on them. */
+  readonly ankles: readonly (THREE.Vector3 | null)[];
   readonly tall: number;
   /** Where he stands: each foot's left, right and floor, from the feet's middle. */
   readonly soles: readonly { readonly left: number; readonly right: number; readonly up: number }[];
@@ -74,7 +77,7 @@ type Feet = { readonly x: number; readonly y: number };
 
 const read = new Map<string, Body | null>();
 const asked = new Map<string, Promise<Body | null>>();
-/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen. */
+/** Everyone's rest first: a blow's body waits until whoever stands in the room can be seen, and the hand is painted. */
 let rests: Promise<unknown> = Promise.resolve();
 
 export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
@@ -89,12 +92,14 @@ export function bodyState(file: string): "ready" | "coming" | "none" {
 export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
+    // Regression (the owner's line, 2026-12-22): Augie's fifteen other poses are 1.3 MB, and the opening and the hand's
+    // pictures waited for them.
     const get = () => ahead.hold(fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
     if (!made.has(file)) p = Promise.resolve(null);
     else if (file.endsWith(".idle")) {
       p = get();
       rests = Promise.all([rests, p]);
-    } else p = Promise.resolve().then(() => rests).then(get);
+    } else p = Promise.resolve().then(() => rests).then(() => ahead.settled()).then(get);
     p = p.then((b) => {
       read.set(file, b);
       return b;
@@ -216,6 +221,7 @@ function bodyFrom(head: Head, m: Mesh, sheet: THREE.Texture, feet: Feet): Body {
     },
     holds: head.holds,
     arms: head.arms,
+    ankles: head.ankles.map((p) => (p === null ? null : new THREE.Vector3(p[0] - feet.x, feet.y - p[1], 0))),
     tall: head.tall,
     soles: head.soles.map(([a, b, y]) => ({ left: a - feet.x, right: b - feet.x, up: feet.y - y })),
     strike: head.strike ?? null,
@@ -235,6 +241,8 @@ export type Move = {
   /** The body he had in the pose before this one, and how much of it is left (1 to 0) where the stage times the change itself. */
   readonly was: Body | null;
   readonly left: number | null;
+  /** Where he is in his walk: how many strides in, of how many. */
+  readonly stride: { readonly at: number; readonly of: number } | null;
   /** A turn of the whole figure beside what the blow gives him, radians. */
   readonly turn?: number;
 };
@@ -244,11 +252,91 @@ const ease = (u: number): number => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3;
 const settle = (t: number, rate: number, swing: number): number => Math.exp(-t * rate) * Math.cos(t * swing);
 const clamp = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
 
-/** How anyone strikes: his shoulders turned away with the arm drawn back, then through and a little past the painted blow. */
+/** How anyone strikes, as one who faces left: his shoulders turned away with the arm drawn back, then through and a little past the painted blow. */
 const BLOW: Required<Strike> = {
   wound: { root: { y: 0.1 }, chest: { y: 0.24 }, head: { y: -0.2 }, coatA: { z: -0.12 }, coatB: { z: 0.12 } },
   past: { root: { y: -0.05 }, chest: { y: -0.12 }, head: { y: 0.08 }, coatA: { z: 0.06 }, coatB: { z: 0.1 } },
 };
+
+/** The same movement by one who faces the other way. */
+const mirrored = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j.replace(/[AB]$/, (s) => (s === "A" ? "B" : "A")), { ...t, y: -(t.y ?? 0), z: -(t.z ?? 0), across: -(t.across ?? 0) }]));
+
+/** What a painted pose is, by its name: a blow, a blow taken, or a way of standing he goes over into and home from. */
+const BLOWS = /^(attack\d?|contact|boot|force)$/;
+const HURTS = /^(hit|hurt|stagger|defeat)$/;
+
+/** A stride: how far a foot goes forward and back and how high it is lifted as it comes (shares of his height), his arms against his legs and his coat after them (radians). */
+const STRIDE = { foot: 0.1, lift: 0.028, arm: 0.1, coat: 0.06 } as const;
+
+/** How far he is into and out of a walk: he comes out of standing into the first stride, and back into it at the last. */
+const under = (s: { readonly at: number; readonly of: number }): number => Math.min(1, s.at * 3, (s.of - s.at) * 3);
+
+/** What a walk does to him above his legs: his arms swing against them and his coat trails. */
+function walking(s: { readonly at: number; readonly of: number }, dir: 1 | -1): Pose {
+  // He comes out of standing into the first stride, and back into it at the last.
+  const k = under(s);
+  const swing = Math.sin(s.at * Math.PI);
+  return {
+    upA: { z: -dir * STRIDE.arm * swing * k },
+    upB: { z: dir * STRIDE.arm * swing * k },
+    chest: { y: 0.06 * swing * k },
+    coatA: { z: -dir * STRIDE.coat * k },
+    coatB: { z: -dir * STRIDE.coat * k },
+  };
+}
+
+/**
+ * His legs' turns, and his hips no higher than his legs reach: each foot stays where it is painted, or steps as he walks,
+ * whatever his hips do over it, and the knee takes up the rest (it bends the way it is painted, forward where it is
+ * painted straight).
+ */
+function planted(body: Body, hips: Turn, stride: Move["stride"], dir: 1 | -1): Pose {
+  const out: Partial<Record<Joint, Turn>> = {};
+  const lean = hips.z ?? 0;
+  const pelvis = body.joints[JOINTS.indexOf("hips")]!;
+  const legs: { side: "A" | "B"; hip: THREE.Vector3; knee: THREE.Vector3; ankle: THREE.Vector3; hx: number; hy: number; ax: number; ay: number; thigh: number; shin: number }[] = [];
+  let over = 0;
+  for (const [i, side] of (["A", "B"] as const).entries()) {
+    const ankle = body.ankles[i];
+    if (ankle === undefined || ankle === null) continue;
+    const hip = body.joints[JOINTS.indexOf(`leg${side}`)]!;
+    const knee = body.joints[JOINTS.indexOf(`shin${side}`)]!;
+    const x = hip.x - pelvis.x;
+    const y = hip.y - pelvis.y;
+    const hx = pelvis.x + (hips.across ?? 0) + x * Math.cos(lean) - y * Math.sin(lean);
+    const hy = pelvis.y + (hips.up ?? 0) + x * Math.sin(lean) + y * Math.cos(lean);
+    let ax = ankle.x;
+    let ay = ankle.y;
+    if (stride !== null) {
+      const u = (stride.at + i) * Math.PI;
+      ax += dir * STRIDE.foot * body.tall * Math.sin(u) * under(stride);
+      ay += STRIDE.lift * body.tall * Math.max(0, Math.cos(u)) * under(stride);
+    }
+    const thigh = Math.hypot(knee.x - hip.x, knee.y - hip.y);
+    const shin = Math.hypot(ankle.x - knee.x, ankle.y - knee.y);
+    const reach = thigh + shin - 0.01;
+    over = Math.max(over, hy - ay - Math.sqrt(Math.max(0, reach * reach - (ax - hx) ** 2)));
+    legs.push({ side, hip, knee, ankle, hx, hy, ax, ay, thigh, shin });
+  }
+  if (legs.length === 0) return out;
+  out.hips = { ...hips, up: (hips.up ?? 0) - over };
+  for (const { side, hip, knee, ankle, hx, hy: high, ax, ay, thigh, shin } of legs) {
+    const hy = high - over;
+    const far = Math.min(thigh + shin - 0.01, Math.max(Math.abs(thigh - shin) + 0.01, Math.hypot(ax - hx, ay - hy)));
+    const to = Math.atan2(ay - hy, ax - hx);
+    // Which side of the line from hip to ankle his knee is painted on.
+    const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
+    const bent = Math.abs(off) > 0.02 * body.tall * Math.hypot(ankle.x - hip.x, ankle.y - hip.y) ? Math.sign(off) : dir;
+    const at = to + bent * Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + far * far - shin * shin) / (2 * thigh * far))));
+    const kx = hx + thigh * Math.cos(at);
+    const ky = hy + thigh * Math.sin(at);
+    const upper = round(at - Math.atan2(knee.y - hip.y, knee.x - hip.x));
+    const lower = round(Math.atan2(hy + far * Math.sin(to) - ky, hx + far * Math.cos(to) - kx) - Math.atan2(ankle.y - knee.y, ankle.x - knee.x));
+    out[`leg${side}`] = { z: upper - lean };
+    out[`shin${side}`] = { z: lower - upper };
+  }
+  return out;
+}
 
 /** The most of him the joints turn away from the painter's view, his body and his head beside it: past it a face shows its unpainted side. */
 const MOST = { body: 0.32, head: 0.24 } as const;
@@ -260,7 +348,7 @@ const sum = (a: Pose, b: Pose, k = 1): Pose => Object.fromEntries(JOINTS.map((j)
 const round = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The furthest a limb is turned from where it is painted, at each joint: past it a sleeve shows where it was cut. A blow needs more of an arm than the way home does. */
-const BEND = { blow: { up: 1.3, lo: 1.3, hand: 0.7 }, home: { up: 0.5, lo: 0.6, hand: 0.3 } } as const;
+const BEND = { blow: { up: 1.3, lo: 1.3, hand: 0.7 }, home: { up: 0.4, lo: 0.55, hand: 0.3 } } as const;
 
 /**
  * What puts `to`'s limbs where `from`'s were: each turned to point the way his did, his hips where they stood. Into a blow
@@ -296,6 +384,9 @@ export function carriedOver(from: Body, to: Body, into: "blow" | "home"): Pose {
 /** Every joint's turn this frame. */
 export function turnsOf(body: Body, m: Move): Pose {
   const kind = m.file.split(".")[2] ?? "";
+  const blow = BLOWS.test(kind);
+  // Augie has paintings that face left (`char.augie.boot.left`); everyone else faces the way his side does.
+  const dir = m.file.endsWith(".left") ? -1 : m.side;
   const t = m.now;
   const s = Math.max(0, m.since);
   // At rest he shifts his weight, looks about a little behind it, and his arms and cloth follow late.
@@ -314,28 +405,30 @@ export function turnsOf(body: Body, m: Move): Pose {
     coatA: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean },
     coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean },
   };
-  const before = m.was === null ? null : carriedOver(m.was, body, kind.startsWith("attack") || kind === "contact" ? "blow" : "home");
-  if (kind === "idle" || kind === "recover") {
+  const before = m.was === null ? null : carriedOver(m.was, body, blow ? "blow" : "home");
+  if (!blow && !HURTS.test(kind)) {
     // Drawn back to strike, he winds up: his shoulders turn away and his arm lifts, his eyes stay on you.
-    const back = Math.max(-0.12, Math.min(0.3, -m.side * m.lean));
-    out = sum(out, { chest: { y: -m.side * back * 1.3 }, head: { y: m.side * back * 1.1 }, upA: { z: m.side * back * 0.7 }, loA: { z: m.side * back * 0.4 } });
+    const back = Math.max(-0.12, Math.min(0.3, -dir * m.lean));
+    out = sum(out, { chest: { y: -dir * back * 1.3 }, head: { y: dir * back * 1.1 }, upA: { z: dir * back * 0.7 }, loA: { z: dir * back * 0.4 } });
     // Out of a blow he comes home from where it left him, his arms a little after his body.
     const left = m.left ?? 1 - ease(s / 0.3);
-    if (before !== null && left > 0) out = sum(out, before, 0.7 * left);
-  } else if (kind.startsWith("attack") || kind === "contact") {
+    if (before !== null && left > 0) out = sum(out, before, (kind === "idle" ? 0.7 : 0.35) * left);
+    if (m.stride !== null) out = sum(out, walking(m.stride, dir));
+  } else if (blow) {
     // The stage cuts to a strike as it lands, so the arm comes through at once; a raise (one with a contact painting to
     // come) takes its time.
     const raise = kind !== "contact" && made.has(m.file.replace(/\w+$/, "contact"));
     const through = raise ? 0.16 : 0.07;
     const u = ease((s + 0.012) / through);
     const rest = 1 - ease((s - through - 0.03) / 0.3);
-    const wound = body.strike?.wound ?? BLOW.wound;
-    const past = body.strike?.past ?? BLOW.past;
+    const its = (p: "wound" | "past"): Pose => body.strike?.[p] ?? (dir === -1 ? BLOW[p] : mirrored(BLOW[p]));
+    const wound = its("wound");
+    const past = its("past");
     out = sum(sum(out, wound, 1 - u), past, u * rest);
     if (before !== null) out = sum(out, before, 0.62 * (1 - u));
-  } else if (kind === "hit" || kind === "stagger" || kind === "defeat") {
+  } else {
     // The blow turns him away from it: his body first, then his head, his arms and his coat, each swinging back to the painted flinch.
-    const a = -m.side;
+    const a = -dir;
     const f = 0.5 + 0.5 * settle(s, 5, 9);
     out = sum(out, {
       root: { y: a * 0.06 * f },
@@ -351,7 +444,7 @@ export function turnsOf(body: Body, m: Move): Pose {
       coatA: { y: -a * 0.12 * f, z: 0.1 * settle(s, 4, 8) },
       coatB: { y: -a * 0.12 * f, z: 0.1 * settle(s, 4, 8) },
     });
-    if (before !== null) out = sum(out, before, 0.62 * (1 - ease((s + 0.012) / (kind === "defeat" ? 0.28 : 0.09))));
+    if (before !== null) out = sum(out, before, 0.35 * (1 - ease((s + 0.012) / (kind === "defeat" ? 0.28 : 0.09))));
   }
   for (const arm of ["A", "B"] as const) if (!body.arms.includes(arm)) for (const j of ["up", "lo", "hand"] as const) out[`${j}${arm}`] = {};
   // Never past the views the paint holds.
@@ -361,6 +454,7 @@ export function turnsOf(body: Body, m: Move): Pose {
   const held: Partial<Record<Joint, Turn>> = { ...out };
   for (const j of ["root", "hips", "chest"] as const) held[j] = { ...out[j], y: y(j) * k };
   held.head = { ...out.head, y: clamp(y("head"), MOST.head) };
+  Object.assign(held, planted(body, held.hips ?? {}, blow || HURTS.test(kind) ? null : m.stride, dir));
   held.root = { ...held.root, y: (held.root?.y ?? 0) + (m.turn ?? 0) };
   return held;
 }

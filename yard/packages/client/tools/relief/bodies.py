@@ -5,7 +5,7 @@ How to make a person, step by step: src/stage/cast/README.md.
 The painting's own pixels stay on the front. The painting is cut into parts (head, arms, hands, what he holds, a coat's two
 halves, and the body, which is what is left); each part becomes one closed mesh: its front as deep as relief.py read it,
 carried on under whatever lies over it with cloth like its own (paintin.py), and a rounded back in the colours of its own
-outline. The parts hang on twelve joints. The stage (src/stage/body.ts) loads a body and moves its joints.
+outline. The parts hang on sixteen joints. The stage (src/stage/body.ts) loads a body and moves its joints.
 
 The cuts are SAM 2.1's (hiera small, Meta, Apache 2.0, as ONNX: vision_encoder.onnx and prompt_encoder_mask_decoder.onnx).
 
@@ -33,13 +33,13 @@ from relief import relief
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAST = os.environ.get("CAST") or os.path.join(HERE, "../../src/stage/cast")
 # body.ts JOINTS, in its order.
-BONES = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB"]
+BONES = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB", "legA", "shinA", "legB", "shinB"]
 BONE = {n: i for i, n in enumerate(BONES)}
 # How round a part is behind its outline (a share of its own half width), the most that may be, and how far it runs in under
 # its neighbours, in pixels.
 SHAPE = {
     "head": (1.05, 75, 26), "armA": (1.0, 60, 34), "armB": (1.0, 60, 34), "handA": (1.0, 40, 16), "handB": (1.0, 40, 16),
-    "propA": (0.9, 14, 40), "propB": (0.9, 14, 40), "coatA": (0.35, 30, 26), "coatB": (0.35, 30, 26), "body": (0.72, 125, 34),
+    "propA": (0.9, 14, 40), "propB": (0.9, 14, 40), "coatA": (0.35, 30, 26), "coatB": (0.35, 30, 26), "legA": (1.0, 60, 90), "legB": (1.0, 60, 90), "body": (0.72, 125, 34),
 }
 # A head or a hand is no deeper than this share of its width, however far the reading has a finger come forward.
 FLAT = (("head", 0.42), ("handA", 0.34), ("handB", 0.34))
@@ -60,7 +60,7 @@ def shrink(mask, r):
 
 
 def is_limb(part):
-    return part[:3] == "arm" or part[:4] in ("hand", "prop")
+    return part[:3] in ("arm", "leg") or part[:4] in ("hand", "prop")
 
 
 # ---- the cuts
@@ -155,6 +155,8 @@ def chain_of(part, j):
     """The line of joints a part lies along: an arm's or a hand's own, the neck and up through the head."""
     if part == "head":
         return [j["neck"], j.get("crown", [j["neck"][0], j["neck"][1] - 100])]
+    if part[:3] == "leg":
+        return j[part]
     side = part[-1]
     return j[side][:2] + j[side][1:] if part[:3] == "arm" else j[side][2:]
 
@@ -186,11 +188,11 @@ def cut(cutter, name, spec):
         for o in parts.values():
             m &= ~o
         parts[part] = m
-    # A fingertip, a ring or a link the cut left out, in a notch of what it belongs to.
+    # A fingertip, a ring, a link or a fold the cut left out, in a notch of what it belongs to.
     free = solid & ~(sum(parts.values(), np.zeros((H, W), int)) > 0)
     for part in parts:
         if is_limb(part):
-            g = (cv2.morphologyEx(parts[part].astype(np.uint8), cv2.MORPH_CLOSE, disc(6)) > 0) & free
+            g = (cv2.morphologyEx(parts[part].astype(np.uint8), cv2.MORPH_CLOSE, disc(14 if part[:3] == "leg" else 6)) > 0) & free
             parts[part] |= g
             free &= ~g
     rest = solid.copy()
@@ -401,6 +403,14 @@ def weigh(part, P, j, tall, foot):
         w[:, BONE[part]] += t
         return w
     side = part[-1]
+    if part[:3] == "leg":
+        # Hip, knee, ankle: his seat stays with him, his shin and shoe go together.
+        hip, knee, ankle = (np.array(q, float) for q in j[part])
+        up = np.hypot(*(P - hip).T)
+        bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
+        top = ramp(0.09 * tall, 0.02 * tall, up)
+        w[:, BONE["hips"]], w[:, BONE[part]], w[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
+        return w
     seg, t, long = along(P, j[side])
     r = 0.028 * tall
     b = [BONE["up" + side], BONE["lo" + side], BONE["hand" + side]]
@@ -466,6 +476,11 @@ def reaches(part, parts, m, z, over, j, tall):
     above = beside & np.where(over, (gap > -40) | (shut if part == "body" else False), gap > 25)
     cloth = sum((q for p, q in parts.items() if p == "body" or p[:4] == "coat"), np.zeros((H, W), bool)) > 0
     under = above & (cloth | (shoulder & grow(m, 14)) | shut | grow(m, 6))
+    if part[:3] == "leg":
+        # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows below the knee.
+        _, _, far = reach_of(j[part], H, W)
+        low = far[m & (yy > j[part][1][1])]
+        under = (under | (grown & cloth & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
     if part == "body":
         # The collar goes on round behind the neck, so a head that turns opens nothing.
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
@@ -687,10 +702,13 @@ def build(name, spec, cutter, readings, out):
             [float(j["hip"][0]), float(foot), 0.0], joint(j["hip"], 0.07), joint(j["chest"], 0.08), joint(j["neck"], 0.04),
             *[joint(p, 0.03) for p in j["A"][:3]], *[joint(p, 0.03) for p in j["B"][:3]],
             joint(j.get("coatA", j["neck"]), 0.02), joint(j.get("coatB", j["neck"]), 0.02),
+            *[joint(p, 0.04) for leg in ("legA", "legB") for p in j.get(leg, [j["hip"]] * 2)[:2]],
         ],
         # Where each hand (with what it holds) and the head point, and which hand holds his weapon.
         "tips": [[float(q) for q in j["A"][3]], [float(q) for q in j["B"][3]], [round(float(np.mean(xs)), 1), round(float(np.mean(ys)), 1)]],
         "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "clasp") if k in spec},
+        # Where each leg cut free of him has its ankle, or null.
+        "ankles": [[float(q) for q in j["leg" + side][2]] if parts.get("leg" + side) is not None and parts["leg" + side].any() else None for side in "AB"],
         # The arms that were cut free of him, and so can be moved.
         "arms": "".join(side for side in "AB" if parts.get("arm" + side) is not None and parts["arm" + side].any()),
         "soles": soles(visible, tall),
@@ -770,7 +788,7 @@ def lay(tiles, shadow):
 
 def show_cuts(folder, cutter, specs, names):
     """Each painting beside itself with its parts tinted and its joints drawn, on a grid of hundreds: <folder>/<name>.png."""
-    tints = {"head": (255, 90, 90), "armA": (90, 255, 90), "armB": (90, 150, 255), "handA": (30, 200, 30), "handB": (40, 90, 255), "propA": (255, 230, 60), "propB": (255, 160, 40), "coatA": (255, 90, 255), "coatB": (90, 255, 255)}
+    tints = {"head": (255, 90, 90), "armA": (90, 255, 90), "armB": (90, 150, 255), "handA": (30, 200, 30), "handB": (40, 90, 255), "propA": (255, 230, 60), "propB": (255, 160, 40), "coatA": (255, 90, 255), "coatB": (90, 255, 255), "legA": (160, 255, 200), "legB": (170, 170, 255)}
     os.makedirs(folder, exist_ok=True)
     for name in names:
         im = np.asarray(Image.open(os.path.join(cutter.art, name + ".webp")).convert("RGBA"))
@@ -789,7 +807,7 @@ def show_cuts(folder, cutter, specs, names):
                     v[m] = v[m] * 0.45 + np.array(tints.get(part, (255, 255, 255))) * 0.55
             v = v.astype(np.uint8).copy()
             j = specs[name]["joints"]
-            for line, c in ((j["A"], (0, 120, 0)), (j["B"], (0, 0, 160)), ([j["hip"], j["chest"], j["neck"]], (160, 0, 0))):
+            for line, c in ((j["A"], (0, 120, 0)), (j["B"], (0, 0, 160)), ([j["hip"], j["chest"], j["neck"]], (160, 0, 0)), *((j[q], (90, 0, 90)) for q in ("legA", "legB") if q in j)):
                 cv2.polylines(v, [np.array(line, np.int32)], False, c, 3)
                 for p in line:
                     cv2.circle(v, tuple(int(q) for q in p), 6, c, -1)

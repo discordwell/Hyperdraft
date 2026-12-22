@@ -2,18 +2,21 @@
 import * as THREE from "three";
 import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
+import "../src/shared/assets/drawings.ts";
 import { initAssets } from "../src/shared/assets/resolve.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
 import { loadPose, paintingFile } from "../src/stage/actors.ts";
+import { ahead } from "../src/shared/assets/ahead.ts";
 import { loadBody } from "../src/stage/body.ts";
 import { LIGHTS } from "../src/stage/cinema.ts";
 import { Standing } from "../src/stage/standing.ts";
 
 /**
  * One figure to draw: a pose, and its moment (seconds since the pose was cut to, and on the idles' clock), a turn and a
- * lean. `was` is the pose he had before, and `left` how much of the way back from it is left. `paint`: the painting itself.
+ * lean. `was` is the pose he had before, and `left` how much of the way back from it is left; `stride` where he is in a walk
+ * of four. `paint`: the painting itself.
  */
-export type Shot = { readonly pose: string; readonly since: number; readonly now?: number; readonly turn?: number; readonly lean?: number; readonly was?: string; readonly left?: number; readonly paint?: boolean };
+export type Shot = { readonly pose: string; readonly since: number; readonly now?: number; readonly turn?: number; readonly lean?: number; readonly was?: string; readonly left?: number; readonly stride?: number; readonly paint?: boolean };
 
 /** How large a sheet's cells are, in pixels: how high, and at least how wide (a cell widens to the widest painting). */
 export type Cells = { readonly high: number; readonly wide: number };
@@ -22,6 +25,8 @@ export type Cells = { readonly high: number; readonly wide: number };
 const TALL = 0.86;
 
 await initAssets(noir.content);
+// No scene stands here for a body to wait for.
+ahead.want([], []);
 
 async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide: least }: Cells): Promise<string> {
   const cols = Math.max(...rows.map((r) => r.length));
@@ -75,7 +80,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
         const f = new Standing();
         scene.add(f.root);
         const shown = { tint: null, toward: 0, drain: 0, value: 1, alpha: 1, rim: 0, rimColor: new THREE.Color(0), clip: null, lamp: 0, act: 1, side: id === "augie" ? 1 : -1, sway: 0, now: s.now ?? 0, turn: s.turn ?? 0 } as const;
-        const stance = (p: typeof one) => ({ id, ...p, x, y, ground: y, sx: k, sy: k, lean: s.lean ?? 0, turn: 0, body: null, from: s.left === undefined ? null : { left: s.left } });
+        const stance = (p: typeof one) => ({ id, ...p, x, y, ground: y, sx: k, sy: k, lean: s.lean ?? 0, turn: 0, body: null, from: s.left === undefined ? null : { left: s.left }, stride: s.stride === undefined ? null : { at: s.stride, of: 4 } });
         const show = (p: typeof one, time: number) => f.show(stance(p), { ...shown, time }, 1, 5 / high, wide / 2, high / 2);
         show(before, 0);
         show(one, 100);

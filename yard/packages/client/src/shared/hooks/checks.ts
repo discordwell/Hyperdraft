@@ -17,7 +17,7 @@ import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_CAPS } from "../../stage/resolution.ts";
-import { figureIn } from "../../stage/scene.ts";
+import { figureIn } from "../assets/figure-in.ts";
 import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };

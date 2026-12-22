@@ -98,11 +98,21 @@ def draft(net, name, art, readings):
         deep = np.median([z[int(p[1]), int(p[0])] for p in (sleeve[1:] + fist) or sleeve])
         trunk = np.median([z[int(p[1]), int(p[0])] for p in clicks([chest, (chest + hip) / 2, mid]) or [ints(chest)]])
         arms["arm" + side] = (deep - trunk, c)
+    # Two trouser legs that stand apart are his to walk on (his rest only: he walks in it).
+    legs = {}
+    if name.endswith(".idle") and min(sure[11:17]) > SURE and not on((P[15] + P[16]) / 2):
+        for side, (hp, kn, an) in {"A": (12, 14, 16), "B": (11, 13, 15)}.items():
+            top, knee, foot = P[hp], P[kn], P[an]
+            joints["leg" + side] = [ints(top), ints(knee), ints(foot)]
+            knee2, foot2 = (P[13], P[15]) if side == "A" else (P[14], P[16])
+            shoe = P[20:23].mean(0) if side == "A" else P[17:20].mean(0)
+            legs["leg" + side] = {"in": clicks([knee, (knee + foot) / 2, foot, top * 0.3 + knee * 0.7]), "more": [{"in": clicks([shoe, (shoe + foot) / 2]), "out": clicks([knee])}], "out": clicks([knee2, (knee2 + foot2) / 2]), "near": int(0.075 * tall)}
     order = sorted(arms, key=lambda a: -arms[a][0])
     for a in order:
         if arms[a][0] > -0.05 * tall:
             parts[a] = arms[a][1]
     parts["head"] = head
+    parts.update(legs)
     behind = [a for a in order if a not in parts]
     if behind:
         parts["body"] = {}

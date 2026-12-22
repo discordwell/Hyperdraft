@@ -4,6 +4,7 @@
 // the Pixi stage on it, so the stage can be driven and photographed with
 // `window.__yard` while the rest of the encounter screen is mid-change.
 
+import "../../shared/assets/drawings.ts";
 import { createRoot } from "react-dom/client";
 import { noir } from "@yard/content-noir";
 import { StoreContext, useSnap } from "../../shared/app/context.tsx";

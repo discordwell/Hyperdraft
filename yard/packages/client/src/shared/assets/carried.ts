@@ -17,6 +17,9 @@ export function fileAt(path: string): string {
   return hash === undefined ? path : hashed(path, hash);
 }
 
+/** Whether there is a file to ask for at `path`: a build knows, a checkout has to ask. */
+export const carries = (path: string): boolean => HASHES[path] !== undefined || Object.keys(HASHES).length === 0;
+
 /** Where the build puts the file of `path`. */
 export const hashed = (path: string, hash: string): string => `assets/${path.replace(/\.(\w+)$/, `-${hash}.$1`)}`;
 

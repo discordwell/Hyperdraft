@@ -27,6 +27,7 @@ import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
+import { grantText } from "./ops/reward.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -55,7 +56,7 @@ export type PartView =
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
-  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
+  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
@@ -84,6 +85,8 @@ export type PartView =
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
   | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
+  /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
+  | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
   | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
   /** Rules 138, 176: the next wave comes in now. */
@@ -93,7 +96,7 @@ export type PartView =
   /** The hot tip: the act's next elite lead tomorrow, for one day (`gold` null); or, with none left, `gold` at once. */
   | { readonly part: "tip"; readonly gold: number | null }
   /** Rule 43: a reward. */
-  | { readonly part: "reward"; readonly grant: RewardGrant }
+  | { readonly part: "reward"; readonly grant: RewardGrant; readonly says: string }
   | { readonly part: "heal"; readonly amount: number }
   /** An enemy's word to a game's module (X4b; ops.ts MechOp): the module's own, as it words it. */
   | { readonly part: "mech"; readonly by: string; readonly ev: string; readonly n: number; readonly text: string };
@@ -180,7 +183,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
       if (op.target.sel === "named") return { part: "block", amount, to: "named", enemy: op.target.enemy, name: op.target.cast ?? enemyDef(es.game.content, op.target.enemy).name };
-      return { part: "block", amount, to: op.target.sel === "self" ? "self" : "left" };
+      return { part: "block", amount, to: op.target.sel === "self" ? "self" : op.target.sel === "allEnemies" ? "all" : "left" };
     }
     case "mend": {
       // What lands at the state its actor comes to act in: each named enemy's mend, short of its max HP.
@@ -198,6 +201,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       const stacks = selectUnits(es, op.target, ctx).length === 0 ? 0 : Math.max(0, evalAmount(es, op.stacks, ctx));
       return { part: "status", status: op.status, stacks, on };
     }
+    case "cuff":
+      return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
       return { part: "arrives", arrivals: [arrival(es, op.enemy, arriving(es, op))] };
     case "flee": {
@@ -232,7 +237,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
-      return { part: "reward", grant: op.grant };
+      return { part: "reward", grant: op.grant, says: grantText(es.game.content, op.grant) };
     case "changeIntent":
       return { part: "hesitate" };
     case "tip":

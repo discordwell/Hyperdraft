@@ -1,5 +1,6 @@
 // The enemy turn. Unit: engine (U1).
 
+import { mechFoesKeepBlock } from "../mechanic.ts";
 import type { EncSim } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
@@ -45,8 +46,8 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const actor: IntentActor = { actor: "enemy", uid };
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
-    // Rule 52 / 72: its Block is removed when it acts.
-    if (e.block > 0) {
+    // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
+    if (e.block > 0 && !mechFoesKeepBlock(es)) {
       const removed = e.block;
       e.block = 0;
       log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
@@ -75,6 +76,13 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     watch?.(es, actor, "ran");
     log.close();
     if (enc.outcome !== null) return;
+  }
+
+  // Taken in (ops.ts CuffOp), once everybody else has had his swing: the case closes, and pays nothing.
+  if (enc.lostDay !== undefined) {
+    enc.unpaid = true;
+    enc.outcome = "victory";
+    return;
   }
 
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.

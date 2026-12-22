@@ -9,7 +9,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, player } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, perAttacker, player } from "../dsl.ts";
 
 const grit: Count = { count: "statusStacks", status: "grit", target: player };
 const perGrit = (per: number, base = 0): Amount => ({ base, per, of: grit });
@@ -77,8 +77,8 @@ export const bruiserCards: readonly CardDef[] = [
   },
   {
     id: cardId("knuckle_up"), name: "Knuckle Up", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["boot"],
-    base: face(1, [{ op: "gainGrit", n: 3 }], ["exhaust"]),
-    upgraded: face(1, [{ op: "gainGrit", n: 4 }]),
+    base: face(1, [{ op: "gainGrit", n: perAttacker(1, 1) }]),
+    upgraded: face(1, [{ op: "gainGrit", n: perAttacker(2, 1) }]),
   },
   {
     id: cardId("combination"), name: "Combination", rarity: "uncommon", archetype: "bruiser", type: "attack", symbols: ["boot"],

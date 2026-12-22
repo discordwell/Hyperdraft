@@ -1,8 +1,8 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, spendLimit, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -45,7 +45,10 @@ export function floorWilds(es: EncSim, spent: number): number {
   if (floor === null) return 0;
   const mods = staticsOf(es, "floorRule");
   // The spends an answer used were not taken off the limit by anything on the board, so they do not lower it here.
-  let minSpent = Math.min(floor.minSpent, spendLimit(es) + (es.enc.turnState.answered ?? 0));
+  const limit = spendLimit(es) + (es.enc.turnState.answered ?? 0);
+  // A room that takes no pitch at the turn's end has no bad hand to make up for.
+  if (limit < 1) return 0;
+  let minSpent = Math.min(floor.minSpent, limit);
   let wilds = floor.wilds;
   for (const m of mods) {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);
@@ -112,7 +115,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
-  for (const c of spent) toDiscard(es, c.uid);
+  for (const c of spent) putAway(es, c.uid);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
@@ -144,6 +147,26 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
   }
   if (block) log.close();
+}
+
+/**
+ * Pitches one card of the hand now, in the middle of a turn, as a room's rule has it: its symbols go on the case like a
+ * spend's and its Spent: text happens. It is no spend of the turn's end, so it counts for neither Hunch nor the Floor.
+ */
+export function pitchNow(es: EncSim, uid: CardUid): void {
+  const held = es.enc.piles.hand.find((h) => h.uid === uid);
+  if (held === undefined || es.enc.outcome !== null) return;
+  const shows: readonly CardSymbol[] = held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, uid);
+  es.log.open("spend", "spend");
+  es.log.emit({ e: "spent", cards: [uid], symbols: inSymbolOrder([...shows]) });
+  putAway(es, uid);
+  const symbols = shows.filter((s): s is Sym => s !== "wild");
+  if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false);
+  if (es.enc.outcome === null) {
+    runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
+    fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
+  }
+  es.log.close();
 }
 
 /**
@@ -237,16 +260,22 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       // The plan reaches the next beat only past fills, after which it is planned again.
       const s = openSteps(es.enc.progress).find((x) => x.key === p.key);
       if (s === undefined) break;
-      const n = takeSize(p.take);
-      s.placed += n;
+      const pays = s.def.payroll;
+      const take = pays === undefined ? p.take : oneOf(p.take);
+      const n = takeSize(take);
+      const worth = pays !== undefined && n > 0 && lying(es).some((d) => d.enemy.enemy === pays.enemy) ? pays.down : n;
+      const had = s.placed;
+      s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
-      rest = without(rest, p.take);
-      es.log.emit({ e: "placed", step: s.key, optional: false, n, after: s.placed });
+      rest = without(rest, take);
+      es.log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
       // Encounter v2 2.6: Augie stands at the step he last put symbols on.
       if (n > 0) workStep(es, s.key);
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
+      if (pays !== undefined) for (let due = paidBy(pays, s.placed) - paidBy(pays, had); due > 0; due--) payOff(es, pays);
       settle(es);
-      if (s.filled || es.enc.outcome !== null) {
+      // A payroll takes one symbol at a time: the next may be worth more, or less.
+      if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
         filledOne = true;
         break;
       }
@@ -291,6 +320,24 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   const lostN = lost.symbols.length + lost.wilds;
   if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
   return placed;
+}
+
+/** The first symbol of a take, or its first wild. */
+function oneOf(take: Take): Take {
+  return take.symbols.length > 0 ? { symbols: take.symbols.slice(0, 1), wilds: 0 } : { symbols: [], wilds: Math.min(1, take.wilds) };
+}
+
+/** How many a payroll has paid off with so many symbols on it. */
+const paidBy = (p: Payroll, placed: number): number => Math.floor(placed / p.each);
+
+/** Sends one of a payroll's people home for good, whoever lies beaten first, then the one at the front; the next in line steps up. */
+function payOff(es: EncSim, p: Payroll): void {
+  const down = lying(es).find((d) => d.enemy.enemy === p.enemy);
+  const up = es.enc.enemies.find((e) => e.enemy === p.enemy);
+  if (down !== undefined) takeAway(es, down.enemy.uid, "fled");
+  else if (up !== undefined) defeatEnemy(es, up.uid, "fled");
+  callWave(es);
+  settleFight(es);
 }
 
 function without(pool: Pool, take: Take): Pool {
