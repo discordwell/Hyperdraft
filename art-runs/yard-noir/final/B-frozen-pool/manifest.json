@@ -1299,6 +1299,24 @@
     0.1004
    ]
   },
+  "judge_birdsall": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4826,
+    0.1856,
+    0.0889
+   ]
+  },
   "judges_nephew_1": {
    "height": 0.4537,
    "canvas": [

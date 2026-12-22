@@ -162,7 +162,7 @@ export const SUMMARY_BUSTS = ["strand_statement"] as const;
  */
 export const SPEAKER_BUSTS = ["big_sal", "foreman", "fulton_kid", "graves", "harbor_cop", "night_man", "peacoat", "pit_miner", "pour_man", "ragman", "stevedore", "truck_driver", "vail", "yard_man"] as const;
 /** Who stands in the office of a morning with something to offer (content `Callers`) and is met nowhere else. */
-export const CALLER_BUSTS = ["carmine", "irma_krantz", "telegram_boy"] as const;
+export const CALLER_BUSTS = ["carmine", "company_doctor", "irma_krantz", "telegram_boy"] as const;
 /**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.

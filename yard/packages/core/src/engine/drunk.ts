@@ -63,7 +63,10 @@ export function rollMarks(es: EncSim, card: HandCard, place: number, chances: Dr
   const def = defOf(es.game, es.run, card.uid);
   if (def.type === "junk") return;
   const { key, turn } = es.enc;
-  if (def.type === "attack" && faceOf(es.game, es.run, card.uid)?.keywords.includes("steady") !== true && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
+  const face = faceOf(es.game, es.run, card.uid);
+  // An Attack card whose blow lands on a later turn has nothing to miss with now.
+  const strikes = def.type === "attack" && face !== null && !face.keywords.includes("steady") && (face.effect.length === 0 || face.effect.some((op) => op.op !== "delay"));
+  if (strikes && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
   if (lands(es, rngKeys.dead(key, turn, place), chances.dead)) card.dead = true;
 }
 
