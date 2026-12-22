@@ -16,6 +16,7 @@ import { bailiffDefs } from "../content/gods.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { FIGHTS, FOES, STARTER, fight, foe } from "../content/keys.ts";
 import { INTEREST, PARK, PARK_LEVEL, PARK_ROOM, act4 } from "../content/park.ts";
+import { halfTrait } from "../mechanics/line/habits.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { CaseLine, FoeLine } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE } from "../mechanics/types.ts";
@@ -87,7 +88,7 @@ describe("the Last Park's foes (2.10)", () => {
       expect(r.hardBaseHp, d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }
     for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
-    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears.", undefined]]);
+    expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], [halfTrait.says, undefined], ["Whatever Block you have left after it hits, it takes and wears.", undefined]]);
   });
 
   it("is harder on Hard than on Regular in every number of the Receiver's and its arm's", () => {

@@ -63,7 +63,7 @@ export const FOES3: readonly Foe[] = [
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
   {
-    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats", half: true },
     traits: [
       { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
       { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." },
@@ -74,7 +74,7 @@ export const FOES3: readonly Foe[] = [
   // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
   // floor, please" for 16 and 4 more each time.
   {
-    key: "lord", name: castName("boss-3"), hp: 150, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 } },
+    key: "lord", name: castName("boss-3"), hp: 150, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 }, half: true },
     traits: [{ id: "patience", name: "Patience", says: "Each time he says \"Off the floor, please\" it hits 4 more." }],
     cycle: [
       move("The Floor Heaves", "earth", [hit(9), block(10)]),

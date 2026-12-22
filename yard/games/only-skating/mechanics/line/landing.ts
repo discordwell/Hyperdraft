@@ -21,7 +21,7 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
-import { landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
+import { landedOnHabit, seenShare, shrugsOff, stopsAt } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -234,7 +234,7 @@ function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number
 
 /**
  * One foe's part of a landing of `left` (base, before its Block): what is dealt to it, whether it falls, and what goes
- * on. Velvet takes no more than takes her to her floor, and nothing goes on past her.
+ * on. Velvet takes no more than takes her to her floor, a foe that gets back up no more than takes it to half, and nothing goes on past either.
  */
 function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { readonly dealt: number; readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
@@ -242,8 +242,9 @@ function onFoe(es: EncSim, s: LineState, uid: EnemyUid, reaches: number): { read
   const left = floorOf(reaches / less);
   const amount = hitOn(es, uid, left);
   const through = amount - Math.min(e.block, amount);
-  if (isVelvet(es, uid)) {
-    const room = Math.max(0, e.hp - lineTuning(es.game).velvetFloor);
+  const floor = isVelvet(es, uid) ? lineTuning(es.game).velvetFloor : stopsAt(es.game, e);
+  if (floor > 0 && through >= e.hp - floor) {
+    const room = Math.max(0, e.hp - floor);
     return { dealt: through > room ? leastFor(es, uid, left, room + e.block) : left, fells: false, on: 0 };
   }
   if (shrugsOff(es, uid, left)) return { dealt: 0, fells: false, on: 0 };
@@ -262,7 +263,7 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   if (shrugsOff(es, uid, deals)) return e.hp;
   const amount = hitOn(es, uid, floorOf(deals / seenShare(es, s, uid, deals)));
   const through = amount - Math.min(e.block, amount);
-  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : 0;
+  const floor = isVelvet(es, uid) ? Math.min(e.hp, lineTuning(es.game).velvetFloor) : stopsAt(es.game, e);
   return Math.max(floor, e.hp - through);
 }
 

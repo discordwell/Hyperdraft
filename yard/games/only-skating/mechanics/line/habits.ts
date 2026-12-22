@@ -39,6 +39,15 @@ export function habitTrait(h: FoeHabit): TraitDef {
   }
 }
 
+/** What a foe that no one landing beats says of itself (`FoeLine.half`). */
+export const halfTrait: TraitDef = { id: "half", name: "Gets Back Up", says: "A landing that would take it past half its health stops at half." };
+
+/** The health a landing takes this foe down to and no further: half of its whole while it stands above that, or 0. */
+export function stopsAt(game: Game, e: EnemyState): number {
+  const half = Math.ceil(e.maxHp / 2);
+  return foeLineOf(game, e.enemy)?.half === true && e.hp > half ? half : 0;
+}
+
 const habitOf = (game: Game, enemy: EnemyId): FoeHabit | null => foeLineOf(game, enemy)?.habit ?? null;
 
 /** Every foe standing with this habit, and its number. */
@@ -152,5 +161,6 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
     fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),
+    half: es.enc.enemies.flatMap((e) => (e.hp > 0 && stopsAt(es.game, e) > 0 ? [{ uid: e.uid as number, at: stopsAt(es.game, e) }] : [])),
   };
 }

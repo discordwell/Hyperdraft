@@ -29,7 +29,7 @@ import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
-import { habitTrait } from "../mechanics/line/habits.ts";
+import { habitTrait, halfTrait } from "../mechanics/line/habits.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
@@ -101,8 +101,8 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   (f.other ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i}`), name: m.name, effect: effectOf(m), ...(m.how === undefined ? {} : { how: m.how }) })) as unknown as NonEmpty<ActionDef>;
   const role = more.role ?? (spec.kind === "boss" ? "boss" : undefined);
-  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }) };
-  const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.traits ?? [])];
+  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.half === true ? { half: true } : {}) };
+  const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.half === true ? [halfTrait] : []), ...(f.traits ?? [])];
   return {
     id: foe(key),
     name: f.name,

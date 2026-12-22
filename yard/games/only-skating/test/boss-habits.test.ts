@@ -45,15 +45,15 @@ describe("Suet's hot fat", () => {
   const hp = (points: number, block: number): number => land(lined(start("a2-boss"), points, block), "cook").run.hp;
 
   it("hits her for one in so many of the health a landing took, and the Land button says how much", () => {
-    const s = lined(start("a2-boss"), 10 * habitN("cook"));
+    const s = lined(start("a2-boss"), 4 * habitN("cook"));
     const back = Math.floor(landsFor(s, "cook") / habitN("cook"));
-    expect(back).toBeGreaterThan(5);
+    expect(back).toBeGreaterThan(3);
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    expect(hp(1, 0) - hp(10 * habitN("cook"), 0)).toBe(back);
+    expect(hp(1, 0) - hp(4 * habitN("cook"), 0)).toBe(back);
   });
 
   it("is stopped by Block, and a small landing spits nothing", () => {
-    expect(hp(1, 500)).toBe(hp(10 * habitN("cook"), 500));
+    expect(hp(1, 500)).toBe(hp(4 * habitN("cook"), 500));
     expect(told(lined(start("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
   });
 });
@@ -93,5 +93,28 @@ describe("who steps in once a room is cleared", () => {
       expect(foes(after).map((e) => [e.enemy, e.hp]), key).toEqual(wave.map((e) => [e.id, foes(after).find((x) => x.enemy === e.id)!.maxHp]));
       expect(next(after), key).toEqual([]);
     }
+  });
+});
+
+describe("a foe that gets back up", () => {
+  const HALF = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+
+  it("is each hard fight's and boss's of Acts 2 and 3: no landing beats it, the button says so, and the next one does", () => {
+    for (const [key, k] of HALF) {
+      const s = lined(start(key), 90_000, 5000);
+      const half = Math.ceil(boss(s, k).maxHp / 2);
+      expect([key, told(s, k).stands, landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number).fells]).toEqual([key, half, []]);
+      const once = land(s, k);
+      expect([key, boss(once, k).hp]).toEqual([key, half]);
+      expect(managementNow(read(game, once), lineIn(game, once)).half).toEqual([]);
+      expect([key, foes(land(lined(once, 190_000, 5000), k)).some((e) => e.enemy === foe(k))]).toEqual([key, false]);
+    }
+  });
+
+  it("loses what a smaller landing takes, above half and below it", () => {
+    const s = lined(start("a2-hunt"), 40);
+    const hp = boss(s, "huntsman").hp;
+    expect(boss(land(s, "huntsman"), "huntsman").hp).toBe(hp - landsFor(s, "huntsman"));
+    expect(managementNow(read(game, s), lineIn(game, s)).half).toEqual([{ uid: boss(s, "huntsman").uid as number, at: Math.ceil(hp / 2) }]);
   });
 });
