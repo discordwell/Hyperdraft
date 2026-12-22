@@ -33,6 +33,7 @@ IDLE_S = 3600.0  # a match nobody has asked about for an hour leaves memory; it 
 SEATED_MOST = 500  # matches in memory; beyond it those nobody has asked about for ``QUIET_S`` go too, the longest first
 QUIET_S = 90.0  # longer than any one request holds a match
 MAX_WAIT_S = 25.0
+LATER = "This cannot be read just now. Try again in a moment."  # said when the disk does not answer
 
 
 class Seated:
@@ -119,6 +120,9 @@ async def _at(match_id: str) -> Seated:
             seated = await asyncio.shield(opening)
         except Stale:
             raise HTTPException(status_code=410, detail="The game has changed too much for this match to go on.")
+        except OSError:
+            log.exception("match %s could not be read", match_id)
+            raise HTTPException(status_code=503, detail=LATER)
         if seated is None:
             raise HTTPException(status_code=404, detail="This match is over and gone.")
     seated.asked = time.monotonic()
@@ -356,6 +360,8 @@ async def again(match_id: str) -> dict[str, Any]:
         was = await asyncio.to_thread(store.setup_of, match_id)
     except Stale:
         was = None
+    except OSError:
+        raise HTTPException(status_code=503, detail=LATER)
     if was is None:
         raise HTTPException(status_code=404, detail="This match is over and gone.")
     if run := was.options.get("run"):  # its decks belong to a draft, which deals its matches itself

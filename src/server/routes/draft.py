@@ -57,6 +57,9 @@ def _load(run_id: str) -> Drafting:
             raise HTTPException(status_code=404, detail="This draft is over and gone.")
         try:
             drafting = Drafting(Run.of(json.loads(path.read_text())))
+        except OSError:
+            log.exception("draft %s could not be read", run_id)
+            raise HTTPException(status_code=503, detail=table.LATER)
         except Exception as why:    # cards that are gone, or a file that is empty or cut off
             log.warning("draft %s cannot be read: %r", run_id, why)
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
@@ -79,8 +82,10 @@ async def _settle(drafting: Drafting) -> None:
     if drafting.phase == "play":
         try:
             seated = await table._at(run.matches[-1]["match"])
-        except HTTPException:       # the match cannot be opened any more: it is dealt again
-            run.matches.pop()
+        except HTTPException as no:
+            if no.status_code not in (404, 410):    # not just now: the match is there
+                raise
+            run.matches.pop()       # it cannot be opened any more, and is dealt again
             await asyncio.to_thread(_save, run)
         else:
             over = seated.now.ended
