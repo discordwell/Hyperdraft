@@ -24,7 +24,7 @@ const gold = { min: 14, max: 20 };
 
 const diver: EnemyDef = {
   id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],
-  pattern: cycle([], [action("the_knife", "The Knife", [attack(13)], "knife"), action("lead_boots", "Lead Boots", [attack(8), gainBlock(8)], "fist")]),
+  pattern: cycle([], [action("the_knife", "The Knife", [attack(8)], "knife"), action("lead_boots", "Lead Boots", [attack(5), gainBlock(8)], "fist")]),
 };
 
 export const air: Fight = {
@@ -35,12 +35,12 @@ export const air: Fight = {
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
     enemies: [slot(PIER_DIVER)],
-    waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 4)],
+    waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 5)],
     scene: { name: "Under Pier Six", pattern: null },
     beats: inOrder(
       step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.24, pose: "look", subject: { thing: "the wheelhouse", at: 0.42 } }),
       step(HOLD, "The hold", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the hatch", at: 0.46 } }),
-      step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the hatch", at: 0.46 } }),
+      step(TRUNK, "What the divers came for", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the hatch", at: 0.46 } }),
     ),
     // Open once the first deck is done (mechanics case/rooms/act2/tank.ts).
     optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "mech", id: "case", ev: "goes_up", n: 1 }], does: "you go up with what you have", asked: true },

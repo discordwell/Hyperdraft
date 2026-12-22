@@ -1276,7 +1276,7 @@ function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const def = enemyDef(es.game.content, e.enemy);
   const until = progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after} turns, then stands with ${standingHealth(es, e)} health.${until}` }];
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after === 1 ? "turn" : `${def.getsUp!.after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
 }
 
 /**
