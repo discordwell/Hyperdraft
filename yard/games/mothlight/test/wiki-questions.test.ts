@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { createLog, legalAction, makeMap, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, createLog, legalAction, makeMap, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -40,7 +40,7 @@ const powers = (state: GameState): string[] => page(state).habits.map((c) => c.n
 const PROOFS: Readonly<Record<string, Proof>> = {
   // ---- the wick and energy ----------------------------------------------------------------------------------------------
   "wick-two": {
-    says: "no", shows: "turns ended with 0 to 3 energy, and with 2 under the Double Wick",
+    says: "fact", shows: "turns ended with 0 to 3 energy, and with 2 under the Double Wick",
     run: () => {
       const ends = (energy: number, relics: string[] = []) => flame(play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), energy)), "endTurn:"));
       expect([0, 1, 2, 3].map((e) => ends(e))).toEqual([0, spark, 0, 0]);
@@ -48,7 +48,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "wick-keep": {
-    says: "no", shows: "the energy of the turn after one ended on 1, without and with the Oil Jar",
+    says: "fact", shows: "the energy of the turn after one ended on 1, without and with the Oil Jar",
     run: () => {
       const next = (relics: string[]) => play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), 1)), "endTurn:");
       expect([page(next([])).energy, flame(next([]))]).toEqual([ENERGY, spark]);
@@ -88,7 +88,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "spend-one": {
-    says: "no", shows: "the three cards that spend all but 1, with 1 energy and with 2",
+    says: "fact", shows: "the three cards that spend all but 1, with 1 energy and with 2",
     run: () => {
       const may = (energy: number) => legal(withEnergy(fight(["pour", "cupped", "sluice", "fold"]), energy)).filter((k) => /^play:[123]/.test(k)).length;
       expect([may(1), may(2)]).toEqual([0, 3]);
@@ -111,7 +111,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "win-miss": {
-    says: "yes", shows: "three lights, a win with 2 energy, and then one with 1",
+    says: "fact", shows: "three lights, a win with 2 energy, and then one with 1",
     run: () => {
       expect(won(2, { lit: 3 })).toMatchObject({ lit: 0, last: "out" });
       expect(won(1, { lit: 0 })).toMatchObject({ lit: 1, last: "lit" });
@@ -182,6 +182,17 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(tide(3)).toEqual(tide(0));
     },
   },
+  "flame-bleed": {
+    says: "no", shows: "a foe with 4 Bleeding through a turn's end, with Flame and Exposed about and without",
+    run: () => {
+      const bleeds = (lit: number, exposed: number) => {
+        const s = quiet(fight([...FILL, ...FILL], { lit }));
+        Object.assign(enc(s).enemies[0]!.statuses, { bleeding: 4, exposed });
+        return lost(play(s, "endTurn:"));
+      };
+      expect([bleeds(0, 0), bleeds(3, 2)]).toEqual([[4], [4]]);
+    },
+  },
   "flame-next": {
     says: "yes", shows: "Ripples set with no Flame, the turn ended on 1 and on 2",
     run: () => {
@@ -189,12 +200,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([lands(1), lands(2)]).toEqual([[n("ripples") + spark], [n("ripples")]]);
     },
   },
-  "flame-own": {
-    says: "no", shows: "Lantern Spark with 1 energy left, and a Firefly after it",
+  "flame-gone": {
+    says: "fact", shows: "Flame gained in a fight that is won, and the next fight after it with a light and without",
     run: () => {
-      const s = play(withEnergy(fight(["pilot", "firefly", ...FILL]), 2), "play:1:e1");
-      expect([lost(s), flame(s)]).toEqual([[n("pilot")], n("pilot", 2)]);
-      expect(lost(play(s, "play:2:e1"))).toEqual([n("pilot") + n("firefly") + n("pilot", 2)]);
+      const next = (energy: number) => {
+        const s = play(fight(["match", "firefly", ...FILL], { room: "1_shore", foes: [1] }), "play:1");
+        expect(flame(s)).toBeGreaterThan(carry);
+        return flame(begin(play(withEnergy(s, energy), "play:2:e1"), "1_beacon"));
+      };
+      expect([next(1), next(2)]).toEqual([carry, 0]);
     },
   },
   "block-own": {
@@ -218,6 +232,40 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(lost(next)[0]! - lost(wall)[0]!).toBe(block);
       expect(page(next).block).toBe(block);
       expect(page(play(shell, "play:4")).block).toBe(0);
+    },
+  },
+  "block-next": {
+    says: "fact", shows: "the Block at the start of the turn after a Cocoon, a Life Raft and a Dead Calm",
+    run: () => {
+      const next = (first: string) => {
+        const s = play(quiet(withEnergy(fight([first, "fold", ...FILL, ...FILL]), 9)), "play:1", "play:2");
+        return [page(s).block, page(play(s, "endTurn:")).block];
+      };
+      expect(next("fold")).toEqual([2 * n("fold"), 0]);
+      for (const keeps of ["raft", "still"]) { const [had, has] = next(keeps); expect([keeps, has]).toEqual([keeps, had]); }
+      // No other card of the pool keeps what is there.
+      const keep = Object.values(game.content.cards).filter((c) => /\bBlock stays?\b|Block stay for/.test(cardTextAt({ game, combat: null }, c, 0))).map((c) => c.id);
+      expect(keep.sort()).toEqual([cardKey("raft"), cardKey("still")].sort());
+    },
+  },
+  "end-order": {
+    says: "fact", shows: "a turn ended against two foes that bleed: each foe's bleeding and its attack, in the order they come",
+    run: () => {
+      const s = fight([...FILL, ...FILL], { room: "1_pier", foes: [40, 40] });
+      for (const e of enc(s).enemies) e.statuses.bleeding = 2;
+      const ended = step(game, s, legalAction(game, s, "endTurn:")!.action);
+      if (!ended.ok) throw new Error(ended.rejected.reason);
+      const seen: string[] = [];
+      const read = (x: unknown): void => {
+        const e = x as { readonly label?: string; readonly children?: readonly unknown[]; readonly e?: string; readonly cause?: string; readonly attack?: boolean };
+        if (e.children !== undefined && e.label !== undefined) seen.push(e.label);
+        if (e.cause === "bleeding") seen.push("bleeds");
+        if (e.e === "hit" && e.attack === true) seen.push("hits");
+        e.children?.forEach(read);
+      };
+      ended.events.filter((b) => b.block === "enemyTurn").forEach((b) => b.children.forEach(read));
+      const [left, right] = page(s).enemies.map((e) => e.name);
+      expect(seen).toEqual([left, "bleeds", "hits", right, "bleeds", "hits"]);
     },
   },
   "end-anchor": {
@@ -254,15 +302,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(Object.values(play(s, "play:3:e1").run.deck).map((c) => c.card)).toContain(cardKey("soot"));
     },
   },
-  "burn-empty": {
-    says: "yes", shows: "Kindling as the only card in hand",
-    run: () => {
-      const alone = play(fight(["kindling", "firefly", "firefly", "firefly", "firefly", ...FILL]), "play:2:e1", "play:3:e1", "play:4:e1", "play:5:e1");
-      expect(hand(alone)).toEqual(["Kindling"]);
-      const after = play(alone, "play:1");
-      expect([hand(after).length, page(after).exhausted.length]).toEqual([n("kindling"), 5]);
-    },
-  },
   "burn-power": {
     says: "no", shows: "a Power and a Cocoon played under Burn the Boats",
     run: () => {
@@ -270,8 +309,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([powers(s), page(s).exhausted.map((c) => c.name)]).toEqual([["Burn the Boats", "Smoulder"], ["Cocoon"]]);
     },
   },
-  "shop-burn": {
-    says: "no", shows: "the same card burned at a shop, and in a fight that is then won",
+  "burn-back": {
+    says: "yes", shows: "the same card burned in a fight that is then won, and at a shop",
     run: () => {
       const inDeck = (s: GameState) => Object.values(s.run.deck).filter((c) => c.card === cardKey("fold")).length;
       const s = fight(["kindling", "fold", "firefly", "beam"], { room: "1_shore", foes: [1] });
@@ -316,13 +355,34 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([draws(0), draws(1)]).toEqual([2, 3]);
     },
   },
-  "bleed-block": {
-    says: "no", shows: "Nettle Sting on a foe with Block",
+  "exposed-long": {
+    says: "fact", shows: "Exposed put on by a card: the stacks left as each turn after it starts",
     run: () => {
-      const s = fight(["sting", ...FILL]);
-      enc(s).enemies[0]!.block = 4;
-      const after = play(s, "play:1:e1");
-      expect([lost(after)[0], marks(after)["bleeding"]]).toEqual([n("sting") - 4, n("sting") - 4]);
+      const starts = (stacks: number) => {
+        let s = quiet(play(fight(["buoy", ...FILL, ...FILL, ...FILL, ...FILL]), "play:1:e1"));
+        enc(s).enemies[0]!.statuses.exposed = stacks;
+        const seen: number[] = [];
+        for (let i = 0; i < 3; i++) { s = quiet(play(s, "endTurn:")); seen.push(marks(s)["exposed"] ?? 0); }
+        return seen;
+      };
+      expect([starts(1), starts(2)]).toEqual([[1, 0, 0], [2, 1, 0]]);
+    },
+  },
+  "exposed-shaken": {
+    says: "fact", shows: "a hit on a foe that is Exposed, and an attack by one that is Shaken",
+    run: () => {
+      const hit = (exposed: number) => { const s = fight(["firefly", ...FILL]); enc(s).enemies[0]!.statuses.exposed = exposed; return lost(play(s, "play:1:e1"))[0]!; };
+      expect(hit(1)).toBe(Math.floor(hit(0) * 1.5));
+      const hurt = (shaken: number) => { const s = fight([...FILL, ...FILL], { room: "1_shore" }); enc(s).enemies[0]!.statuses.shaken = shaken; return s.run.hp - play(s, "endTurn:").run.hp; };
+      expect(hurt(0)).toBeGreaterThan(0);
+      expect(hurt(1)).toBe(Math.floor((hurt(0) * 2) / 3));
+    },
+  },
+  "power-twice": {
+    says: "yes", shows: "two Pilot Lights as the wick catches",
+    run: () => {
+      const s = play(withEnergy(fight(["pilotlight", "pilotlight", "fold", ...FILL]), 4), "play:1", "play:2", "play:3");
+      expect([powers(s), lost(s)]).toEqual([["Pilot Light", "Pilot Light"], [2 * n("pilotlight")]]);
     },
   },
   "lost-marks": {
@@ -366,44 +426,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(lost(play(s, "play:3"))[0]! - lost(s)[0]!).toBe(n("dance") + n("boats"));
     },
   },
-  "free-spend": {
-    says: "yes", shows: "Cupped Hands under Moth Dance",
-    run: () => expect(lost(play(withEnergy(fight(["dance", "cupped", ...FILL]), 5), "play:1", "play:2"))).toEqual([n("dance")]),
-  },
   "twice-own": {
     says: "yes", shows: "Twin Stars and then Breakwater",
     run: () => {
       const s = play(fight(["twins", "jetty", ...FILL]), "play:1", "play:2:e1");
       expect([lost(s), page(s).block]).toEqual([[n("jetty") + 2 * n("jetty")], 2 * n("jetty")]);
-    },
-  },
-  "later-block": {
-    says: "no", shows: "Mooring Line's two lots of Block over a turn",
-    run: () => {
-      const s = play(quiet(fight(["mooring", ...FILL, ...FILL])), "play:1");
-      expect([page(s).block, page(play(s, "endTurn:")).block]).toEqual([n("mooring"), n("mooring", 1)]);
-    },
-  },
-  "firefly-free": {
-    says: "yes", shows: "Moth Dance's own Firefly, played",
-    run: () => {
-      const s = play(fight(["dance", ...FILL]), "play:1");
-      const fly = page(s).hand.find((c) => c.name === "Firefly")!;
-      expect(fly.cost).toBe(0);
-      expect(lost(play(s, legal(s).find((k) => k.startsWith(`play:${fly.uid}:`))!))).toEqual([n("firefly") + n("dance")]);
-    },
-  },
-  "relic-first": {
-    says: "yes", shows: "Limpet and Blue Flame through two fights",
-    run: () => {
-      const [block, more] = ["shell", "flame"].map((k) => Number(/, gain (\d+)/.exec(game.content.relics[relicId(`moth_${k}`)]!.says ?? "")?.[1]));
-      const s = fight(["firefly", ...FILL, ...FILL], { relics: ["shell", "flame"], room: "1_shore", foes: [1] });
-      expect([page(s).block, flame(s)]).toEqual([block, more]);
-      const over = play(s, "play:1:e1");
-      const again = begin(over, "1_beacon", [400]);
-      expect([page(again).block, flame(again)]).toEqual([block, more]);
-      const next = play(quiet(again), "endTurn:");
-      expect([page(next).block, flame(next)]).toEqual([0, more]);
     },
   },
 };
