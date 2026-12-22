@@ -100,8 +100,8 @@ type Fight = {
   readonly role: Role;
   /** Front first. */
   readonly foes: readonly [Foe, ...Foe[]];
-  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner. */
-  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way };
+  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
+  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way; readonly after?: true };
   readonly people?: readonly Person[];
   /** The fight's own seam, where the piece is about one (`mech.course.seam`); else the meadow's. */
   readonly seam?: { readonly metal: Tier; readonly ore: number };
@@ -155,8 +155,9 @@ const FIGHTS: readonly Fight[] = [
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
   { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
-  // The middle: the rock has Marl cornered at the back of his old tunnel, behind it.
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], people: [at(MARL, 0.9)] },
+  // The middle: the rock has Marl cornered at the back of his old tunnel, behind it. When it splits, what chewed the props
+  // comes up the tunnel at what she built against the rock (2026-12-22).
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true }, people: [at(MARL, 0.9)] },
 
   // The plain fights, from the second row.
   { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
@@ -231,7 +232,7 @@ function caseOf(f: Fight): CaseDef {
   const waves: WaveDef[] =
     f.wave === undefined
       ? []
-      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }) }];
+      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }), ...(f.wave.after === true ? { afterTurnEnd: true } : {}) }];
   const course: CourseCaseData = f.seam === undefined ? { place: PLACE } : { place: PLACE, seam: f.seam };
   const noise: NoiseCaseData = { sends: SENDS };
   return {

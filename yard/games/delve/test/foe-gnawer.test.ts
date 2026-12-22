@@ -1,9 +1,13 @@
 // The Root Gnawer's question (2026-12-22, the foes' round): what has stood longest on the course comes down each turn.
 
 import { describe, expect, it } from "vitest";
+import type { CardUid } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
-import { courseIn, read } from "./helpers/course-fixture.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
+import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn } from "./helpers/foe-fight.ts";
 
@@ -61,6 +65,25 @@ describe("the Root Gnawer", () => {
   it("a thing of a fight saved before the order was kept is the oldest", () => {
     const t = turn([{ stands: "wall" }, { stands: "cairn" }], [GNAWER]);
     expect(t.down).toEqual([[0, 0]]);
+  });
+
+  it("comes up in An Old Tunnel once the Work that split the rock is done: nothing in the row strikes it, and it sits that turn out", () => {
+    const cards = ["pick", "chisel", "chisel"] as const;
+    const s0 = encounterState(game, { caseId: fightId(2), difficulty: "hard", soured: false, deck: Array.from({ length: 9 }, (_, i) => ({ card: kindId(cards[i % 3]!), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 1);
+    const uids = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
+    const s = edit(
+      s0,
+      (es) => {
+        es.enc.enemies[0]!.hp = 1;
+        es.enc.piles.hand = uids.slice(0, 3).map((uid) => ({ uid, paired: false }));
+        es.enc.piles.unseen = uids.slice(3);
+      },
+      game,
+    );
+    // The first card sticks in the rock, the second fells it, and the third has nobody to strike.
+    const { state } = work(s, uids.slice(0, 3).map((uid, i) => `${uid}@${i}`).join(","), game);
+    const { enemies, turn: now, outcome } = read(state, game).enc;
+    expect([enemies.map((e) => [e.enemy, e.hp]), now, outcome, state.run.hp]).toEqual([[["delve_gnawer", 16]], 2, null, 70]);
   });
 
   it("says so", () => {
