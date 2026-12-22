@@ -1,8 +1,10 @@
 // Her Shadow on the table: what the shared table does not know, drawn over it. The rules say everything; nothing is worked out here.
 import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
+import { pictures, refresher } from '../board/refresher.js'
+import { lessons, where } from './lessons.mjs'
 import * as rules from './rules.mjs'
-import { WORDS } from './words.mjs'
+import { NOTES, WORDS } from './words.mjs'
 import CSS from './page.css'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
@@ -17,13 +19,14 @@ const from = (me, t, o) => { const [a, b] = me.facing; return [me.at[0] + t * a 
 const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 
 // ---------------------------------------------------------------- her shadow and her wake: under everything else
+/** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
   was = { me, then: after, chips: f.seen.me.bays }
   ice(t, me, after)
-  const { low } = t.scene, arrow = (q, size, color, text, cls, swings) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); t.tag(t.scene.flat(from(q, swings ? 4.1 : 2.4, 0)), 0, text, `${cls}${swings ? ' past' : ''}`) }
+  const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
-  const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', last.face !== after.face)
+  const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', true)
 }
 function ice(t, me, after) {
   const { low } = t.scene
@@ -51,7 +54,7 @@ function marks(t, future) {
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.1, o * 1.5)), 0, 'full side:<br>each counts double', 'fullside') }
   for (const q of now.foes) foe(t, q, future)
   due(t, v)
-  const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.turn < 4) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
+  const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
   fires(t, v)
 }
 /** One bay. Empty: its outline on her deck. Loaded: a mark beside her rail, and a line to where it lies. */
@@ -77,7 +80,7 @@ function foe(t, q, { turns: [next, later] }) {
 }
 function due(t, v) {
   const sc = t.scene
-  for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span>`, `needs comes ${x > v.size[0] / 2 ? 'west' : 'east'}`) }
+  for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span>`, `needs comes ${y >= 1 ? 'over' : x > v.size[0] / 2 ? 'west' : 'east'}`) }
 }
 /** The button says before it is pressed what it does: how many bays, and whom they wreck. */
 let read = null
@@ -105,5 +108,12 @@ function land(what, d, t) {
   if (what === 'gone' && d.why === 'crushed') { t.fly(d.at, 'crushed', 'crush'); return true }
   return false
 }
-const table = window.table = mountTable(root, rules, WORDS, { marks, land, ahead })
+
+// ---------------------------------------------------------------- before the first fight; afterwards it is in the menu
+const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
+/** Whatever fight stood there stands there again. */
+const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood) }) }
+const options = { marks, land, ahead, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
+const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
+if (!seen() && !location.hash.includes('fight')) options.refresher(table)

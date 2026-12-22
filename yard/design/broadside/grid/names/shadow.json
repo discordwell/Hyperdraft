@@ -71,5 +71,22 @@
     { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
     { "id": "under", "name": "Under Her", "text": "Hold them and push them to where she is about to be." },
     { "id": "boats", "name": "All Boats Away", "text": "Bombers and Fighters go where she is too slow to be." }
-  ]
+  ],
+  "lessons": [
+    { "over": "A Freighter is hooked. Where will she be?", "asks": "It cannot move for two turns. The wheel answers one turn late. Which way?", "answer": "To port. What cannot leave her shadow is crushed, whatever its size.", "wrong": "She swings away from it, and it fires into her." },
+    { "over": "It fires twice at port middle. Which card?", "asks": "The red lines end at her port middle bay, and each hit is 2 lights. What do you lay, and where?", "answer": "The Shutter, on port middle. A card takes the whole hit for its bay, and this one takes two.", "wrong": "A Charge takes one hit and is gone. An open bay takes none. The rest costs lights." },
+    { "over": "Two bays loaded. Fire, or lay the third?", "asks": "The Freighter is size 4, and a Charge counts 1. You have two orders.", "answer": "Port stern, then Fire. Three on one side are a full side, and each counts double. That is 4.", "wrong": "Two Charges bring 2. The Freighter is size 4, so nothing happens to it." },
+    { "over": "A torpedo comes astern. Where do Fighters go?", "asks": "There is no bay at her stern, so no card can take that hit. The Fighters go out once. At whom?", "answer": "At the torpedo. The Toll Boat only hits the Shutter.", "wrong": "The torpedo hits her stern: 3 lights." },
+    { "over": "She has just fired. No bay takes cards.", "asks": "Her bays are full of steam, and the Freighter fires twice at starboard middle. What can a card still do?", "answer": "Go out as a Tug beside that bay. It takes both hits.", "wrong": "That bay is open, and both hits go in: 4 lights." }
+  ],
+  "where": { "title": "Where to be, if you know cards", "paragraphs": [
+    { "title": "The wheel is a card that arrives next turn.", "text": "Don't ask where you want to be. Ask which side you want them on next turn." },
+    { "title": "Her shadow is removal.", "text": "It takes any size, and you announce it a turn ahead. It works on whoever cannot leave, so hold them there." },
+    { "title": "A foe she passes is a foe you play cards on.", "text": "A bay goes off at the first foe that comes past within four spaces. Where she goes chooses the target." },
+    { "title": "A side is a combo.", "text": "Two bays do nothing to a Freighter. The third makes all of them count double." },
+    { "title": "A loaded bay can still block.", "text": "Its card takes the next hit for her. Fire, and nothing is left there to take it." },
+    { "title": "Steam is the turn you're tapped out.", "text": "Before you fire, look at who fires at her next turn. Only a Tug can stand in the way then." },
+    { "title": "Load one side, show them the other.", "text": "Freighters come to the side with fewer cards. Meet them there with a Shutter while the far side fills." },
+    { "title": "Do not stay in your own wake.", "text": "A foe that fires from open water hits past any card. Go where the ice is whole." }
+  ] }
 }

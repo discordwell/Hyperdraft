@@ -46,6 +46,14 @@ async function hand(name, size, touch) {
     await page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 }); assert.equal(await guns(), 10)
   }
 
+  // A press shows the end of what is happening, and the picture stands there with her: a card goes into the gun it is held over. (22 December: the picture was still coming round for seconds, and cards landed in other guns.)
+  {
+    const gun = () => page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.me.loads[0].cell), t.scene.UP) })
+    await page.evaluate((s) => window.table.begin({ ...s, helm: { by: 1, in: 1 } }), board([['fireboat', 0, 4, 2]], {}))
+    await page.locator('.tb-end').click(); await page.waitForFunction(() => window.table.swings, null, { timeout: 40000 }); await press(size.width / 2, size.height / 2); assert.equal(await page.evaluate(() => window.table.busy), false)
+    const a = await gun(); await page.waitForTimeout(700); const b = await gun(); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1, `the picture went on by ${Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]))} pixels`)
+  }
+
   // Her number is the button that fires, and a fight that an order wins says so.
   await page.evaluate((s) => window.table.begin(s), where[0].scenes[0].state)
   // (22 December: pointing at a shot that wins the fight broke the drawing: there is no turn after it.)
