@@ -9,6 +9,7 @@ import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { game } from "../../content/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { families } from "../../mechanics/cage/ops/index.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
 import { goesOn } from "../engine.tsx";
@@ -59,5 +60,22 @@ describe("a run an earlier build saved", () => {
     };
     expect(goesOn(older(undefined))).toEqual(goesOn(fight));
     expect(goesOn(older(null))).toBeNull();
+  });
+
+  // Regression (the harness's reader, 2026-12-22): 127 of 144 runs of that morning's build lacked `fam.build.off`, which
+  // core does not fill, for it lies inside what the cage keeps. Every field of every family, one gone at a time.
+  it("goes on in a fight that lacks a field one of the cage's word families keeps now", () => {
+    const fight = { ...foeFight(["monitor", "monitor"], ["duck", "duck"], { bars: 4 }).s, contentHash: EARLIER } as GameState;
+    const fam = Object.fromEntries(families().map((f) => [f.id, f.fresh()])) as unknown as Record<string, Record<string, unknown>>;
+    const holding = (kept: object): GameState => {
+      const s = structuredClone(fight) as unknown as { screen: { enc: { mech: Record<string, { fam?: object }> } } };
+      s.screen.enc.mech[CAGE]!.fam = kept;
+      return s as unknown as GameState;
+    };
+    const whole = goesOn(holding(fam));
+    expect(whole).not.toBeNull();
+    const fields = Object.entries(fam).flatMap(([id, kept]) => Object.keys(kept ?? {}).map((k) => [id, k] as const));
+    expect(fields).toContainEqual(["build", "off"]);
+    for (const [id, k] of fields) expect(goesOn(holding({ ...fam, [id]: Object.fromEntries(Object.entries(fam[id]!).filter(([x]) => x !== k)) })), `${id}.${k}`).toEqual(whole);
   });
 });

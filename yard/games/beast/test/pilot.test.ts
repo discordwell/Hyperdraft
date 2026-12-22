@@ -364,10 +364,10 @@ both(
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
   {
-    what: "The Unboxing before Wait For It (Hype 2), at no Hype",
-    at: { fight: "eyes", hand: ["unboxing", "wait_for_it"], things: [{ fright: 0 }], bars: 20 },
+    what: "The Unboxing before Reaction Shot (Hype 2), at no Hype",
+    at: { fight: "eyes", hand: ["unboxing", "reaction_shot"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => {
-      if (kinds(t).includes("unboxing") && kinds(t).includes("wait_for_it")) expect(placeOf(t, "wait_for_it")).toBeLessThan(placeOf(t, "unboxing"));
+      if (kinds(t).includes("unboxing") && kinds(t).includes("reaction_shot")) expect(placeOf(t, "reaction_shot")).toBeLessThan(placeOf(t, "unboxing"));
     },
   },
 );

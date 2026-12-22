@@ -89,7 +89,7 @@ describe("three hits are seen as three", () => {
   // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
   it.each([
     ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
-    ["wait_for_it", [["hype", "2", null], ["hype", "2×", "deck"], ["box", "", null]], [["hype", "2", null], ["hype", "3×", "deck"], ["box", "", null]]],
+    ["wait_for_it", [["hype", "2×", "deck"], ["block", "3×", "deck"], ["box", "", null]], [["hype", "3×", "deck"], ["block", "4×", "deck"], ["box", "", null]]],
     ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
     ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
     ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],

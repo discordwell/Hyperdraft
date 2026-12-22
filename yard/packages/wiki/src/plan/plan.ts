@@ -49,11 +49,12 @@ export type Pool = {
   readonly holds: readonly Held[];
   /**
    * What does not come again: `owned`, a thing he already has; `seen`, a thing he has been offered, until the pool holds
-   * nothing else. Absent: everything may come again.
+   * nothing else; `left`, a thing he already has, and one he was offered in a choice and left, until the pool holds
+   * nothing else (a shop may still sell it). Absent: everything may come again.
    */
-  readonly leaves?: "owned" | "seen";
+  readonly leaves?: "owned" | "seen" | "left";
   /**
-   * In a pool that `leaves` what he has: a thing he has been shown, by any offer, does not come again in the same act
+   * In a pool that `leaves` what he has, `owned`: a thing he has been shown, by any offer, does not come again in the same act
    * while this many others are left as an offer is laid. Absent: it may (Only Skating, 2026-12-22: its parts, by core's
    * `offersRelics`, and the plan's chances were 2 to 10 points low).
    */
