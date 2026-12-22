@@ -181,6 +181,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         fires.burnUp(b.who, travel.clock);
         ride.kick(b.who, place(b.who) ?? 0, 9);
         ride.jolt(9, place(b.who) ?? 0);
+      } else if (b.cue === "won") {
+        travel.whistle();
+        fires.flare(travel.clock);
+        ride.jolt(-6);
+        const e = figure(FIG.engine);
+        if (e !== null) smoke.burst("whistle", e);
       }
     },
     snap() {

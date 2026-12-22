@@ -104,9 +104,10 @@ describe("the cue table on the train's whistle", () => {
     expect(hit.i).toBeGreaterThan(shot1.i);
     expect(pose2.i).toBeGreaterThan(hit.i);
     // The train's own motion hears the run begin at its first car, each car's turn, and the last one done.
-    expect(laid[pose1.i]!.beats.slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
+    const said = (i: number) => laid[i]!.beats.filter((b) => b.beat !== "pace");
+    expect(said(pose1.i).slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
     expect(laid.filter((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "ran")).map((c) => c.cue)[0]).toMatchObject({ t: "block", edge: "end", block: { block: "car", label: "2" } });
-    expect(laid[pose2.i]!.beats).toEqual([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    expect(said(pose2.i)).toEqual([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
     expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
     // Heat and Drag stamp their vehicles as the step's own log tells them, each on its own cue, by its own number (the
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
@@ -125,6 +126,36 @@ describe("the cue table on the train's whistle", () => {
     const tell = (ev: string, n: number): Cue<LtEvent> => ({ t: "event", event: { e: "mech", by: TRAIN, ev, n }, within: [] });
     expect(cues.beats(tell("heat", 3), at)).toEqual([{ beat: "status", who: FIG.engine, glyph: "heat", delta: 3 }]);
     expect(cues.beats(tell("drag", 2), at)).toEqual([{ beat: "status", who: FIG.caboose, glyph: "drag", delta: 2 }]);
+  });
+
+  // The design's words of 2026-12-22: "A second pass in a turn plays at twice the speed, a third at twice that, and a
+  // click ends it. Nothing the player must read is lost by it."
+  it("goes past twice as fast the second time a carriage activates in a turn and four times the third, a press ending it, and never hurries the blow that wins", () => {
+    const paces = (laid: readonly Laid<Shape>[]) => laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "car").map((c) => c.beats.find((b) => b.beat === "pace"));
+    const opened = steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    expect(paces(opened.laid).length).toBeGreaterThan(1);
+    for (const p of paces(opened.laid)) expect(p).toEqual({ beat: "pace", rate: 1 });
+    const wide = stepLaid(opened.state, "endTurn::wo");
+    // Each carriage goes twice in place. The front one has activated once this turn already, the other sat the start out.
+    expect(paces(wide.laid).slice(0, 4)).toEqual([{ beat: "pace", rate: 2, press: "ends" }, { beat: "pace", rate: 4, press: "ends" }, { beat: "pace", rate: 1 }, { beat: "pace", rate: 2, press: "ends" }]);
+    // What comes after the pass, the foes' turn first, is at the player's own speed, whatever a press ended.
+    const last = wide.laid.findLastIndex((c) => c.beats.some((b) => b.beat === "pace" && b.press === "ends"));
+    const next = wide.laid.slice(last + 1).flatMap((c) => c.beats).find((b) => b.beat === "pace" || b.beat === "attack" || b.beat === "turn");
+    expect(next).toEqual({ beat: "pace", rate: 1 });
+
+    // The same pull at a foe with as much health as three of its blows.
+    const weak = structuredClone(opened.state);
+    const dealt = beats(wide.laid).flatMap((x) => (x.b.beat === "hit" && x.b.who !== FIG.hero ? [x.b.amount] : []));
+    const enc = weak.inner.screen.screen === "encounter" ? weak.inner.screen.enc : null;
+    enc!.enemies[0]!.hp = 1 + dealt[0]!;
+    enc!.enemies[0]!.block = 0;
+    const won = stepLaid(weak, "endTurn::wo");
+    expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
+    // The page is held on the burning train before it turns.
+    const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
+    expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
+    expect(first(won.laid, (b) => b.beat === "cut").i).toBeGreaterThan(held.i);
+    expect(held.b).toMatchObject({ ms: 900 });
   });
 
   it("leaves a felled foe behind, at its weight, and the page cuts as the fight ends", () => {

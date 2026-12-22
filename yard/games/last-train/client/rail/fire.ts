@@ -21,6 +21,8 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a carriage takes to catch, and to go from its first fire to its last. */
 const CATCH_MS = 420;
 const WORSE_MS = 700;
+/** How long a fire stands up when it is fanned. */
+const FAN_MS = 850;
 /** How long a carriage's going lasts: the burst, the pieces in the air, and the smoke after them. */
 const GUST_MS = 300;
 const FLY_MS = 700;
@@ -46,6 +48,8 @@ type Fire = {
   /** When it caught on the motion's clock, and when it was last seen to have one turn end left. */
   readonly since: number;
   hot: number;
+  /** When it was last fanned (`flare`). */
+  fanned: number;
   art: string;
   readonly place: Place;
   readonly behind: Container;
@@ -235,7 +239,7 @@ export class Fires {
   private catches(l: Load, since: number): Fire {
     const behind = new Container();
     this.strips.addChild(behind);
-    return { card: l.card, who: l.who, left: l.alight, own: seed(l.card * 53 + 7), since, hot: l.alight <= 1 ? 1 : 0, art: "", place: { x: 0, y: 0, turn: 0, k: 0 }, behind, over: new Flames(this.kit), deck: new Flames(this.kit), scorch: null, lit: 0, flicker: 1 };
+    return { card: l.card, who: l.who, left: l.alight, own: seed(l.card * 53 + 7), since, hot: l.alight <= 1 ? 1 : 0, fanned: Number.NEGATIVE_INFINITY, art: "", place: { x: 0, y: 0, turn: 0, k: 0 }, behind, over: new Flames(this.kit), deck: new Flames(this.kit), scorch: null, lit: 0, flicker: 1 };
   }
 
   private out(f: Fire): void {
@@ -258,6 +262,11 @@ export class Fires {
       this.front.addChildAt(w.root, 0);
     }
     this.out(f);
+  }
+
+  /** Every fire on the train leaps, one after another down it: the fight is won, and she opens her up. */
+  flare(clock: number): void {
+    [...this.fires.values()].sort((a, b) => a.place.x - b.place.x).forEach((f, i) => (f.fanned = clock + 45 * i));
   }
 
   /** How many carriages are alight. */
@@ -347,7 +356,8 @@ export class Fires {
     const age = g.moving ? g.clock - f.since : Number.POSITIVE_INFINITY;
     // It catches with a gasp: up past its height, and back to it.
     const c = clamp(age / CATCH_MS);
-    const gasp = c < 1 ? Math.sin(c * Math.PI) * 0.7 : 0;
+    const fan = g.moving ? clamp((g.clock - f.fanned) / FAN_MS) : 1;
+    const gasp = c < 1 ? Math.sin(c * Math.PI) * 0.7 : fan < 1 ? Math.sin(Math.sqrt(fan) * Math.PI) * 0.85 : 0;
     const on = smooth(c * 1.7) + gasp * 0.35;
     const { long } = o;
     const { hot, own } = f;

@@ -24,8 +24,8 @@ const CREST_MS = 190;
 /** How long the crest takes to go one carriage's length on its own; with no next carriage lit it goes off the end. */
 const LENGTH_MS = 120;
 const SPENT_MS = 240;
-/** With no word that the pass is over, it is over this long after the lever was thrown. */
-const MOST_MS = 6500;
+/** With no word that the pass is over, it is over this long after the lever was thrown: longer than the longest train's pass. */
+const MOST_MS = 30_000;
 const SHUT_MS = 520;
 
 /** The engine's drawing (char.engine.idle), in its px from its box's corner: its stack's mouth, its firebox door, its cab. */

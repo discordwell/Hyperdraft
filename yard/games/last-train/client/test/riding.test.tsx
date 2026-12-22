@@ -71,4 +71,13 @@ describe("a train burning up", () => {
     }
     expect(ms).toBeLessThan(2500);
   });
+
+  // A Powder Car's own blast and its burning up are two hits of the rules and one blow on the page.
+  it("shows each foe one number for a carriage's going, all that it took", () => {
+    const hit = (uid: number, amount: number): LtEvent => ({ e: "hit", target: { unit: "enemy", uid }, amount, attack: false, absorbed: 0 }) as unknown as LtEvent;
+    const event = { e: "mech", by: "train", ev: "burnUp", n: 0, about: { card: 1, block: 1 } } as unknown as LtEvent;
+    const turn = { block: "endTurn", label: "", children: [event, hit(1, 15), hit(2, 15), hit(1, 3), hit(2, 3)] } as unknown as Block<LtEvent>;
+    const beats = cues.beats({ t: "event", event, within: [turn] } as never, { view: null, before: null, obs: null } as never);
+    expect(beats.flatMap((b) => (b.beat === "hit" ? [[b.who, b.amount]] : []))).toEqual([[FIG.foe(1), 18], [FIG.foe(2), 18]]);
+  });
 });
