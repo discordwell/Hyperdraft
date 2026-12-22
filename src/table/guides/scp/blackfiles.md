@@ -25,7 +25,7 @@ Good: the Observation Theatre and the Helpful Knife. The Amnestic Broadcast is f
 
 ## Against The Red Rite
 
-Your hardest match, two wins in five. They burn 34 cards a match, and their Bells, their Injuries and the Debt Chapel pay them for it. Seven in ten of your wins here are still burn-outs: count their hand, and lay the hot lie when they have walked through a door.
+Your hardest match, one win in three. They burn 34 cards a match, and their Bells, their Injuries and the Debt Chapel pay them for it. Seven in ten of your wins here are still burn-outs: count their hand, and lay the hot lie when they have walked through a door.
 
 ## Against The Serpent's Hand
 
