@@ -384,12 +384,12 @@ describe("doubled pool: 8.3 case and neutral relics", () => {
   });
 
   it("Sap Gloves: it reads your Block as the turn's end-of-turn effects happen, before the Block your spend gives (rule 21)", () => {
-    // Filing System in play and 8 Block; Index Cards (Spent: gain 2 Block) and a boot spent. Filing System gives 2 for
-    // each: 14 Block before the enemies act, all of it after Sap Gloves read 8.
-    const s = edit(play(G, begin("r_three", ["filing_system", "index_cards", "r_boot"], ["sap_gloves"]), 1), (c) => void (enc(c).player.block = 8));
+    // Filing System in play and 8 Block; Roundhouse (Spent: gain 4 Block) and a boot spent. Filing System gives 2 for
+    // each: 16 Block before the enemies act, all of it after Sap Gloves read 8.
+    const s = edit(play(G, begin("r_three", ["filing_system", "roundhouse", "r_boot"], ["sap_gloves"]), 1), (c) => void (enc(c).player.block = 8));
     const r = spendAll(s, [2, 3]);
     const mine = flatEvents(r.events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0);
-    expect(mine.map((e) => e["after"])).toEqual([10, 12, 14]);
+    expect(mine.map((e) => e["after"])).toEqual([12, 14, 16]);
     expect(hp(r.state)).toEqual([5, 5, 200]);
     // The same spend from 10 Block: Sap Gloves reads 10 and the Dummies fall.
     expect(hp(spendAll(edit(s, (c) => void (enc(c).player.block = 10)), [2, 3]).state)).toEqual([195]);

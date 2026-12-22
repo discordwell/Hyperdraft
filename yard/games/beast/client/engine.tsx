@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -158,8 +158,8 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
-    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares }]),
-    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus" })),
+    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
+    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
@@ -238,7 +238,7 @@ export const engine: Engine<Shape> = {
       return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
+    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
     afterRun: (profile, state) => profileAfterRun(profile, state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is

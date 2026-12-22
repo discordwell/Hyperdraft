@@ -524,7 +524,7 @@ const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid:
 
 /** How a move's chip says it when pointed at. */
 export function moveLine(m: BookMove): string {
-  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): Cut the Bars said "It hits for 9." and not the two bars it
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): a move that cuts the bars said "It hits for 9." and not the bars it
   // cuts off the cage, which the fight's own intent says.
   const does = m.does ?? [];
   const hits = m.times === 0 ? null : m.times === 1 ? `It hits for ${m.hit}` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}`;

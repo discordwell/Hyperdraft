@@ -25,7 +25,7 @@ export const act1: ActPack = {
   people: [...act1People, ...fightPack.people],
   flags: [...act1Flags, ...fightPack.flags],
   cards: [...act1Cards, ...fightPack.cards],
-  relics: [],
+  relics: fightPack.relics,
   hooks: {
     says: { ...act1LeadHooks, ...fightPack.hooks.says },
     by: { ...act1LeadBringers, ...fightPack.hooks.by },
