@@ -54,7 +54,7 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return {
-    turn: s.turn, size: [W, H], crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.steam ? NOTES.steam : s.wake.length && s.turn < 4 ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
+    turn: s.turn, size: [W, H], crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       ready: { port: ready(0), starboard: ready(3) }, orders, fires: !!s.fire, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), scrapes: go.scrape, wake: s.wake.map((i) => [i % W, Math.floor(i / W)]),
