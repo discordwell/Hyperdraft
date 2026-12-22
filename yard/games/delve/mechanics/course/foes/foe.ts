@@ -29,6 +29,8 @@ export type FoeCtx = {
   readonly strike: (amount: number, flags?: readonly string[]) => void;
   /** What a hit of `amount` from it is as it lands: its Rise, the dark's Ravenous, a Blinding in it, before her Guard. */
   readonly lands: (amount: number) => number;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
+  readonly throwDown: (uid: number) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

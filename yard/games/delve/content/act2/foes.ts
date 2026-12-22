@@ -88,11 +88,17 @@ export const FOES_TWO = {
   // found walls that hold took his Break whole, so a Stand set up a blow that never landed and a watch called in died
   // before it struck (29% of 24 turns did nothing against Raise the Fold, 70% of 10 against Feather and Plug and
   // Tinker's Kit; with Stand's jab alone, 25% of 142 overall). His four moves keep their ids; their order, the opener,
-  // Stand's Rise and the two jabs are new.
+  // Stand's Rise and the two jabs are new. 2026-12-22 (the foes' round): each turn he pushes what stands on block 1
+  // (course/foes/maren.ts), and he strikes as he opens.
   maren: {
-    name: "The Mason", hp: 300, night: false, role: "boss",
-    opener: move("Set a Stone", null, guard(16), rise(3)),
-    moves: [move("Spear", "reach", reach(12, 2)), move("Call the Watch", "reach", call("watch"), reach(6)), move("Stand and Jab", "reach", guard(24), rise(4), reach(6)), move("Break", "club", batter(26))],
+    name: "The Mason", hp: [355, 431], night: false, role: "boss",
+    opener: move("First Step", "club", hit([8, 12]), guard(16), rise([2, 3])),
+    moves: [
+      move("Spear", "reach", reach([11, 15], 2)),
+      move("Call the Watch", "reach", reach([6, 8]), call("watch", 1)),
+      move("Stand and Jab", "reach", reach([6, 8]), guard(24), rise([3, 4])),
+      move("Break", "club", batter([25, 38])),
+    ],
     order: [3, 0, 1, 2],
   },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's

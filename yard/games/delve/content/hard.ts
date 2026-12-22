@@ -77,7 +77,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   foreman: { hits: 1.6, health: 1.2, rise: 3, moves: { Sweep: { reach: true } } },
   // First written at 1.45, 1.12 and 3, where he ended 25% of the 150 confirm runs that met him and the act more runs
   // than the third.
-  maren: { hits: 1.42, health: 1.1, rise: 2 },
 
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's

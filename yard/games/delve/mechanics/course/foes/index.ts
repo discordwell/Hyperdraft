@@ -8,16 +8,19 @@ import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWor
 import { COURSE } from "../../types.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
-import { cardName, foeName, stateOf } from "../port.ts";
+import { dataFn } from "../data.ts";
+import { falls } from "../ops/walls.ts";
+import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hod } from "./hod.ts";
+import { maren } from "./maren.ts";
 import { serpent } from "./serpent.ts";
 import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { eel, hod, serpent };
+export const FOES: { readonly [key: string]: Foe } = { eel, hod, serpent, maren };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
@@ -66,6 +69,13 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
     },
     lands: (amount) => computeHit(amount, enemyByUid(es, foe as EnemyUid)?.statuses ?? null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)),
+    throwDown: (uid) => {
+      const at = c.built.findIndex((b) => b.uid === uid);
+      if (at < 0) return;
+      const [thing] = c.built.splice(at, 1);
+      sign("throws", { card: uid });
+      falls(c, dataFn(es.game), coursePort(es), thing!);
+    },
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;
       (c.stones ??= {})[block] = foe;

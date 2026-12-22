@@ -39,9 +39,9 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "sticks":
       return `${at} sticks in ${foe}.`;
     case "throws":
-      return `${foe} throws down ${at}.`;
+      return `${foe} throws down ${"block" in on ? `the stone on ${at}` : at}.`;
     case "pushes":
-      return `${foe} pushes ${at}.`;
+      return `${foe} pushes ${"block" in on ? `the stone on ${at}` : at}.`;
     case "takes":
       return `${foe} takes ${at}.`;
     case "eats":
