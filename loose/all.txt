@@ -1,0 +1,395 @@
+200 matches; bad [] worst 42.336044937
+== moves could/did
+   204     0  Aang's Iceberg | act | Waterbend {3}: Sacrifice this enchantment. If you do, scry 2 | BATTLEFIELD
+   156    30  Aang's Iceberg | cast |  | HAND
+   122    14  Accumulate Wisdom | cast |  | HAND
+     6     0  Agna Qel'a | act | {2}{U}, {T}: Draw a card, then discard a card. | BATTLEFIELD
+     9     2  Agna Qel'a | land |  | HAND
+    53     8  Analyze the Pollen | cast |  | HAND
+    11     9  Analyze the Pollen | cast | hand:additional | HAND
+    17     3  Artist's Talent | act | {2}{R}: Level 2 | BATTLEFIELD
+     2     2  Artist's Talent | act | {2}{R}: Level 3 | BATTLEFIELD
+    62     6  Artist's Talent | cast |  | HAND
+   234    71  Ba Sing Se | act | {2}{G}, {T}: Earthbend 2. | BATTLEFIELD
+    11     4  Ba Sing Se | land |  | GRAVEYARD
+   116    62  Ba Sing Se | land |  | HAND
+   254   199  Badgermole Cub | cast |  | HAND
+   410   110  Bitter Triumph | cast |  | HAND
+   131    75  Blooming Marsh | land |  | HAND
+   132    80  Botanical Sanctum | land |  | HAND
+   204    75  Breeding Pool | land |  | HAND
+    32    21  Bristly Bill, Spine Sower | act | {3}{G}{G}: Double the number of +1/+1 counters on each creat | BATTLEFIELD
+    51    35  Bristly Bill, Spine Sower | cast |  | HAND
+    53     2  Burnout Bashtronaut | act | {2}: This creature gets +1/+0 until end of turn. | BATTLEFIELD
+    48    16  Burnout Bashtronaut | cast |  | HAND
+    87    21  Burst Lightning | cast |  | HAND
+    20     1  Burst Lightning | cast | hand:kicker | HAND
+     2     2  Combustion Technique | cast |  | EXILE
+    85    36  Combustion Technique | cast |  | HAND
+    79     8  Consult the Star Charts | cast |  | HAND
+    58     4  Consult the Star Charts | cast | hand:kicker | HAND
+    11     9  Craterhoof Behemoth | cast |  | HAND
+   228    23  Day of Judgment | cast |  | HAND
+   277    12  Deadly Cover-Up | cast |  | HAND
+   234    22  Deadly Cover-Up | cast | hand:additional | HAND
+    59    32  Deep-Cavern Bat | cast |  | HAND
+   124    15  Demolition Field | act | {2}, {T}, Sacrifice this land: Destroy target nonbasic land  | BATTLEFIELD
+    60    20  Demolition Field | land |  | HAND
+    35     6  Demon Wall | act | {5}{B}: Put two +1/+1 counters on this creature. | BATTLEFIELD
+   141    43  Demon Wall | cast |  | HAND
+     5     3  Disdainful Stroke | cast |  | HAND
+   217    65  Doomsday Excruciator | cast |  | HAND
+    80    39  Duress | cast |  | HAND
+    91    50  Earthbender Ascension | cast |  | HAND
+    53    16  Elegant Parlor | land |  | HAND
+    35    11  Escape Tunnel | act | Search your library for a basic land card, put it onto the b | BATTLEFIELD
+   124    61  Escape Tunnel | act | Search your library for a basic land, put it onto the battle | BATTLEFIELD
+   158     7  Escape Tunnel | act | Target creature with power 2 or less can't be blocked this t | BATTLEFIELD
+    40    21  Escape Tunnel | land |  | GRAVEYARD
+   188    58  Escape Tunnel | land |  | HAND
+   127    82  Fabled Passage | act | Search your library for a basic land card, put it onto the b | BATTLEFIELD
+    35    18  Fabled Passage | land |  | GRAVEYARD
+   188    64  Fabled Passage | land |  | HAND
+    99    42  Fecund Greenshell | cast |  | HAND
+    87    21  Firebending Lesson | cast |  | HAND
+    37     6  Firebending Lesson | cast | hand:kicker | HAND
+   101    58  Floodfarm Verge | land |  | HAND
+    13     5  Food Token | act | {2}, {T}, Sacrifice this token: You gain 3 life. | BATTLEFIELD
+     4     1  Food | act | {2}, {T}, Sacrifice this token: You gain 3 life. | BATTLEFIELD
+    37     7  Forest | land |  | GRAVEYARD
+   727   293  Forest | land |  | HAND
+    43     4  Formidable Speaker | act | {1}, {T}: Untap another target permanent. | BATTLEFIELD
+   100    30  Formidable Speaker | cast |  | HAND
+   109    77  Gene Pollinator | cast |  | HAND
+   398    57  Get Lost | cast |  | HAND
+   164   104  Gloomlake Verge | land |  | HAND
+    28    19  Gran-Gran | cast |  | HAND
+   104    43  Hallowed Fountain | land |  | HAND
+    28     1  Harvester of Misery | act | {1}{B}, Discard this card: Target creature gets -2/-2 until  | BATTLEFIELD
+   108    23  Harvester of Misery | act | {1}{B}, Discard this card: Target creature gets -2/-2 until  | HAND
+    53    20  Harvester of Misery | cast |  | HAND
+    36    21  Hexing Squelcher | cast |  | HAND
+     9     7  Hired Claw | act | {1}{R}: Put a +1/+1 counter on this creature. | BATTLEFIELD
+    19    15  Hired Claw | cast |  | HAND
+    88    45  Icetill Explorer | cast |  | HAND
+   148     0  Insatiable Avarice | cast |  m0 | HAND
+    91     6  Insatiable Avarice | cast |  m0,1 | HAND
+   147    27  Insatiable Avarice | cast |  m1 | HAND
+    51     0  Iroh's Demonstration | cast |  m0 | HAND
+    37    14  Iroh's Demonstration | cast |  m1 | HAND
+   140    65  Island | land |  | HAND
+    79    20  Jeskai Revelation | cast |  | HAND
+    32     4  Keen-Eyed Curator | act | Exile target card from a graveyard | BATTLEFIELD
+    36    16  Keen-Eyed Curator | cast |  | HAND
+   110    29  Lightning Helix | cast |  | HAND
+    92    23  Lightning Strike | cast |  | HAND
+   335   208  Llanowar Elves | cast |  | HAND
+    57    13  Maelstrom Pulse | cast |  | HAND
+   209    70  Map Token | act | {1}, {T}, Sacrifice this token: Target creature you control  | BATTLEFIELD
+   166    55  Map | act | {1}, {T}, Sacrifice this token: Target creature you control  | BATTLEFIELD
+    55    19  Marang River Regent | act | Coil and Catch {3}{U}: Draw three cards, then discard a card | BATTLEFIELD
+   215     0  Marang River Regent | act | Coil and Catch {3}{U}: Draw three cards, then discard a card | HAND
+    81    59  Marang River Regent | cast |  | HAND
+    99    45  Meticulous Archive | land |  | HAND
+    98    25  Mightform Harmonizer | cast |  | HAND
+   118     0  Mightform Harmonizer | cast | hand:warp | HAND
+    77     0  Mistrise Village | act | {U}, {T}: The next spell you cast this turn can't be counter | BATTLEFIELD
+    36    10  Mistrise Village | land |  | HAND
+    61     6  Monument to Endurance | cast |  | HAND
+   283   130  Mountain | land |  | HAND
+   486   154  Multiversal Passage | land |  | HAND
+   221    62  Nature's Rhythm | cast |  | HAND
+    92    17  Nature's Rhythm | cast | cast:graveyard:0:harmonize:XGGGG | GRAVEYARD
+    20     2  Nature's Rhythm | cast | cast:graveyard:harmonize:tapping | GRAVEYARD
+    30    14  Negate | cast |  | HAND
+   145    56  No More Lies | cast |  | HAND
+    27    16  Nova Hellkite | cast |  | EXILE
+    13    12  Nova Hellkite | cast |  | HAND
+    87    27  Nova Hellkite | cast | hand:warp | HAND
+   152   107  Ouroboroid | cast |  | HAND
+   163    68  Overgrown Tomb | land |  | HAND
+    71    32  Plains | land |  | HAND
+   105    47  Promising Vein | act | {1}, {T}, Sacrifice this land: Search your library for a bas | BATTLEFIELD
+    17     8  Promising Vein | land |  | GRAVEYARD
+   141    46  Promising Vein | land |  | HAND
+     7     1  Qarsi Revenant | act | Renew — {2}{B}, Exile this card from your graveyard: Put a f | GRAVEYARD
+    59    28  Qarsi Revenant | cast |  | HAND
+   250    92  Quantum Riddler | cast |  | EXILE
+   194   115  Quantum Riddler | cast |  | HAND
+   424   145  Quantum Riddler | cast | hand:warp | HAND
+   317    89  Requiting Hex | cast |  | HAND
+   211    14  Requiting Hex | cast | hand:additional | HAND
+   150    26  Restless Anchorage | act | {1}{W}{U}: This land becomes a 2/3 Bird creature with flying | BATTLEFIELD
+    49    25  Restless Anchorage | land |  | HAND
+   138     7  Restless Cottage | act | {2}{B}{G}: This land becomes a 4/4 Horror creature until end | BATTLEFIELD
+   108    44  Restless Cottage | land |  | HAND
+   399    65  Restless Reef | act | {2}{U}{B}: This land becomes a 4/4 Shark creature with death | BATTLEFIELD
+   153    86  Restless Reef | land |  | HAND
+    85    41  Riverpyre Verge | land |  | HAND
+   102    21  Sapling Nursery | act | {1}{G}, Exile this enchantment: Treefolk and Forests you con | BATTLEFIELD
+    84    39  Sapling Nursery | cast |  | HAND
+   121    69  Sazh's Chocobo | cast |  | HAND
+    98    20  Seam Rip | cast |  | HAND
+    54    19  Sear | cast |  | HAND
+   108    61  Sentinel of the Nameless City | cast |  | HAND
+    62    12  Shock | cast |  | HAND
+   244   114  Shoot the Sheriff | cast |  | HAND
+   123    23  Soulstone Sanctuary | act | {4}: This land becomes a 3/3 creature with vigilance and all | BATTLEFIELD
+   120    49  Soulstone Sanctuary | land |  | HAND
+    15     5  Spell Snare | cast |  | HAND
+   117    67  Spider Manifestation | cast |  | HAND
+    42    27  Spirebluff Canal | land |  | HAND
+   133    60  Steam Vents | land |  | HAND
+   269   111  Stock Up | cast |  | HAND
+    42    16  Stormchaser's Talent | act | {3}{U}: Level 2 | BATTLEFIELD
+    19     3  Stormchaser's Talent | act | {5}{U}: Level 3 | BATTLEFIELD
+    33    19  Stormchaser's Talent | cast |  | HAND
+    39    18  Sunbillow Verge | land |  | HAND
+    19    15  Sunspine Lynx | cast |  | HAND
+   633   282  Swamp | land |  | HAND
+    52    25  Tersa Lightshatter | cast |  | HAND
+    25     9  The End | cast |  | HAND
+    24     3  The Unagi of Kyoshi Island | cast |  | HAND
+   105    17  Three Steps Ahead | cast |  m0 | HAND
+    17     0  Three Steps Ahead | cast |  m0,1 | HAND
+     4     2  Three Steps Ahead | cast |  m0,1,2 | HAND
+    29     7  Three Steps Ahead | cast |  m0,2 | HAND
+    66     1  Three Steps Ahead | cast |  m1 | HAND
+    48     0  Three Steps Ahead | cast |  m1,2 | HAND
+   264     0  Three Steps Ahead | cast |  m2 | HAND
+    29     8  Thundering Falls | land |  | HAND
+    17    15  Ugin, Eye of the Storms | act | +2: You gain 3 life and draw a card. | BATTLEFIELD
+    17     0  Ugin, Eye of the Storms | act | 0: Add {C}{C}{C}. | BATTLEFIELD
+     6     0  Ugin, Eye of the Storms | act | −11: Exile any number of colorless nonland cards from your l | BATTLEFIELD
+    34    11  Ugin, Eye of the Storms | cast |  | HAND
+    15     3  Ultima | cast |  | HAND
+    35    17  Undercity Sewers | land |  | HAND
+    54    24  Unholy Annex | act | {2}{B}: Unlock Unholy Annex | BATTLEFIELD
+    29    10  Unholy Annex | act | {3}{B}{B}: Unlock Ritual Chamber | BATTLEFIELD
+   203    27  Unholy Annex | cast |  | HAND
+    99    33  Unholy Annex | cast | hand:door | HAND
+    27    17  Vivien Reid | act | +1: Look at the top four cards; you may put a creature or la | BATTLEFIELD
+    15     3  Vivien Reid | act | -3: Destroy target artifact, enchantment, or creature with f | BATTLEFIELD
+    18    10  Vivien Reid | cast |  | HAND
+   119    72  Wastewood Verge | land |  | HAND
+   233    94  Watery Grave | land |  | HAND
+   136    64  Willowrush Verge | land |  | HAND
+    51     7  Winternight Stories | cast |  | HAND
+    24     1  Winternight Stories | cast | cast:graveyard:0:harmonize:4U | GRAVEYARD
+     4     2  Winternight Stories | cast | cast:graveyard:harmonize:tapping | GRAVEYARD
+== asked n/any
+     2     2  ? | discard N cards  
+    36    36  ? | discard a card  
+    30    29  Aang's Iceberg | Aang's Iceberg: exile up to one other target nonland permanent  
+    13    13  Accumulate Wisdom | Accumulate Wisdom: put one into your hand (the rest go to the bottom)  
+     9     9  Analyze the Pollen | Analyze the Pollen: collect evidence N (exile graveyard cards with total mana value N or m  
+     3     3  Analyze the Pollen | Analyze the Pollen: search for a basic land card  
+     4     4  Analyze the Pollen | Analyze the Pollen: search for a creature or land card  
+    10    10  Analyze the Pollen | You may search your library for a card, then put it into your hand.  
+     8     8  Artist's Talent | Artist's Talent: discard a card to draw a card?  {'none': 8}
+    71    71  Ba Sing Se | Earthbend N: choose a land you control  
+   217   217  Badgermole Cub | Earthbend N: choose a land you control  
+    61    61  Bitter Triumph | Additional cost: discard N card(s) to cast Bitter Triumph  
+   101   101  Bitter Triumph | Choose an additional cost to cast Bitter Triumph  {'1': 43, '0': 58}
+    80    80  Breeding Pool | Pay N life to keep this land untapped?  {'True': 44, 'False': 36}
+   105   105  Bristly Bill, Spine Sower | Bristly Bill: put a +N/+N counter on target creature  
+    12    12  Consult the Star Charts | Consult the Star Charts: put N into your hand (the rest go to the bottom)  
+    22    22  Deadly Cover-Up | Deadly Cover-Up: collect evidence N (exile graveyard cards with total mana value N or more  
+    21    21  Deadly Cover-Up | Deadly Cover-Up: exile a card from an opponent's graveyard  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Badgermole Cub found  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Fecund Greenshell found  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Island found  
+     2     2  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Jeskai Revelation found  
+     3     3  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Nature's Rhythm found  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named No More Lies found  
+     4     4  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Qarsi Revenant found  
+     2     2  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Quantum Riddler found  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Sapling Nursery found  
+     2     2  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Sazh's Chocobo found  
+     1     1  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Sentinel of the Nameless City found  
+     2     2  Deadly Cover-Up | Deadly Cover-Up: exile any number of the cards named Three Steps Ahead found  
+    32    32  Deep-Cavern Bat | Look at opponent's hand. Choose a nonland card to exile (or none):  
+    24    22  Demolition Field | Demolition Field: you may put a basic land onto the battlefield  
+    33    33  Duress | Duress: their hand is revealed. Choose a noncreature, nonland card for them to discard  
+    48    48  Earthbender Ascension | Earthbend N: choose a land you control  
+   154   154  Earthbender Ascension | Earthbender Ascension: a +N/+N counter and trample for a creature you control  
+    48    47  Earthbender Ascension | Search your library for a basic land card.  
+    16     3  Elegant Parlor | Surveil N: Choose cards to put into your graveyard  
+    12    12  Escape Tunnel | Search your library for a basic land card.  
+    66    66  Escape Tunnel | You may search your library for a card, then put it onto the battlefield tapped.  
+    84    84  Fabled Passage | Search your library for a basic land card.  
+     4     4  Fecund Greenshell | Fecund Greenshell: where does Ba Sing Se go?  {'True': 3, 'False': 1}
+     8     8  Fecund Greenshell | Fecund Greenshell: where does Escape Tunnel go?  {'True': 6, 'False': 2}
+    10    10  Fecund Greenshell | Fecund Greenshell: where does Fabled Passage go?  {'True': 8, 'False': 2}
+    21    21  Fecund Greenshell | Fecund Greenshell: where does Forest go?  {'True': 15, 'False': 6}
+     4     4  Fecund Greenshell | Fecund Greenshell: where does Promising Vein go?  {'True': 3, 'False': 1}
+    26    26  Formidable Speaker | Formidable Speaker: discard a card to search for a creature card?  
+    26    26  Formidable Speaker | Formidable Speaker: search for a creature card  
+    22    22  Gran-Gran | Gran-Gran: discard a card  
+    43    43  Hallowed Fountain | Pay N life to keep this land untapped?  {'False': 31, 'True': 12}
+     1     1  Hexing Squelcher | Pay N life? Otherwise Bitter Triumph is countered  {'pay': 1}
+     2     2  Hexing Squelcher | Pay N life? Otherwise Harvester of Misery is countered  {'pay': 2}
+     3     3  Hexing Squelcher | Pay N life? Otherwise Requiting Hex is countered  {'pay': 3}
+     5     5  Insatiable Avarice | Insatiable Avarice: search your library for a card, shuffle, then put it on top  
+     1     1  Insatiable Avarice | You may search your library for a card, then put it on top of your library.  
+     1     1  Map Token | Badgermole Cub explores: Deep-Cavern Bat is on top of your library  {'top': 1}
+     1     1  Map Token | Badgermole Cub explores: Demon Wall is on top of your library  {'top': 1}
+     2     2  Map Token | Deep-Cavern Bat explores: Badgermole Cub is on top of your library  {'top': 2}
+     1     1  Map Token | Demon Wall explores: Bitter Triumph is on top of your library  {'top': 1}
+     1     1  Map Token | Demon Wall explores: Requiting Hex is on top of your library  {'top': 1}
+     1     1  Map Token | Demon Wall explores: Shoot the Sheriff is on top of your library  {'top': 1}
+     1     1  Map Token | Demon explores: Llanowar Elves is on top of your library  {'top': 1}
+     1     1  Map Token | Demon explores: Unholy Annex is on top of your library  {'top': 1}
+     1     1  Map Token | Llanowar Elves explores: Badgermole Cub is on top of your library  {'top': 1}
+     2     2  Map Token | Llanowar Elves explores: Sentinel of the Nameless City is on top of your library  {'top': 2}
+     1     1  Map Token | Marang River Regent explores: Aang's Iceberg is on top of your library  {'top': 1}
+     2     2  Map Token | Marang River Regent explores: Marang River Regent is on top of your library  {'top': 2}
+     4     4  Map Token | Ouroboroid explores: Unholy Annex is on top of your library  {'top': 4}
+     2     2  Map Token | Qarsi Revenant explores: Analyze the Pollen is on top of your library  {'top': 2}
+     2     2  Map Token | Qarsi Revenant explores: Badgermole Cub is on top of your library  {'top': 2}
+     1     1  Map Token | Quantum Riddler explores: Day of Judgment is on top of your library  {'top': 1}
+     2     2  Map Token | Restless Anchorage explores: No More Lies is on top of your library  {'top': 2}
+     3     3  Map Token | Restless Anchorage explores: Stock Up is on top of your library  {'top': 3}
+     1     1  Map Token | Restless Anchorage explores: Three Steps Ahead is on top of your library  {'top': 1}
+     1     1  Map Token | Sentinel of the Nameless City explores: Bitter Triumph is on top of your library  {'top': 1}
+     1     1  Map Token | Sentinel of the Nameless City explores: Demon Wall is on top of your library  {'top': 1}
+     1     1  Map Token | Sentinel of the Nameless City explores: Llanowar Elves is on top of your library  {'top': 1}
+     2     2  Map Token | Sentinel of the Nameless City explores: Ouroboroid is on top of your library  {'top': 2}
+     7     7  Map Token | Sentinel of the Nameless City explores: Sentinel of the Nameless City is on top of your li  {'top': 5, 'graveyard': 2}
+     3     3  Map Token | Sentinel of the Nameless City explores: Shoot the Sheriff is on top of your library  {'top': 3}
+     5     5  Map Token | Sentinel of the Nameless City explores: The End is on top of your library  {'top': 5}
+     2     2  Map Token | Sentinel of the Nameless City explores: Unholy Annex is on top of your library  {'top': 2}
+     1     1  Map | Ba Sing Se explores: Earthbender Ascension is on top of your library  {'top': 1}
+     2     2  Map | Badgermole Cub explores: Marang River Regent is on top of your library  {'top': 2}
+     4     4  Map | Badgermole Cub explores: Requiting Hex is on top of your library  {'top': 4}
+     1     1  Map | Deep-Cavern Bat explores: Sentinel of the Nameless City is on top of your library  {'top': 1}
+     2     2  Map | Demon Wall explores: Deep-Cavern Bat is on top of your library  {'top': 2}
+     1     1  Map | Demon explores: Badgermole Cub is on top of your library  {'top': 1}
+     4     4  Map | Demon explores: Sentinel of the Nameless City is on top of your library  {'top': 4}
+     1     1  Map | Doomsday Excruciator explores: Bitter Triumph is on top of your library  {'top': 1}
+     1     1  Map | Escape Tunnel explores: Earthbender Ascension is on top of your library  {'top': 1}
+     1     1  Map | Escape Tunnel explores: Llanowar Elves is on top of your library  {'top': 1}
+     2     2  Map | Forest explores: Earthbender Ascension is on top of your library  {'top': 2}
+     1     1  Map | Formidable Speaker explores: Badgermole Cub is on top of your library  {'top': 1}
+     1     1  Map | Gene Pollinator explores: Disdainful Stroke is on top of your library  {'top': 1}
+     1     1  Map | Gene Pollinator explores: Keen-Eyed Curator is on top of your library  {'top': 1}
+     1     1  Map | Gene Pollinator explores: Marang River Regent is on top of your library  {'top': 1}
+     2     2  Map | Icetill Explorer explores: Sazh's Chocobo is on top of your library  {'top': 2}
+     3     3  Map | Keen-Eyed Curator explores: Badgermole Cub is on top of your library  {'top': 3}
+     1     1  Map | Llanowar Elves explores: Badgermole Cub is on top of your library  {'top': 1}
+     3     3  Map | Llanowar Elves explores: Mightform Harmonizer is on top of your library  {'top': 3}
+     4     4  Map | Quantum Riddler explores: Bitter Triumph is on top of your library  {'top': 4}
+     2     2  Map | Sentinel of the Nameless City explores: Bitter Triumph is on top of your library  {'top': 2}
+     1     1  Map | Sentinel of the Nameless City explores: Llanowar Elves is on top of your library  {'top': 1}
+     1     1  Map | Soulstone Sanctuary explores: Bitter Triumph is on top of your library  {'top': 1}
+     1     1  Map | Spider Manifestation explores: Gene Pollinator is on top of your library  {'top': 1}
+     6     6  Map | Treefolk Token explores: Earthbender Ascension is on top of your library  {'top': 6}
+    21    21  Marang River Regent | Coil and Catch: discard a card  
+    61    56  Marang River Regent | Marang River Regent: return up to two other nonland permanents to their owners' hands  
+    45    11  Meticulous Archive | Surveil N: Choose cards to put into your graveyard  
+    34    34  Mightform Harmonizer | Mightform Harmonizer: double the power of target creature you control until end of turn  
+   154   154  Multiversal Passage | Multiversal Passage: choose a basic land type  {'2': 60, '1': 29, '3': 3, '4': 62}
+   154   154  Multiversal Passage | Pay N life to keep Multiversal Passage untapped?  {'True': 66, 'False': 88}
+    71    71  Nature's Rhythm | Nature's Rhythm: search for a creature card with mana value N or less  
+    20    20  Nova Hellkite | Deal N damage to target creature you don't control  
+    72    72  Overgrown Tomb | Pay N life to keep this land untapped?  {'False': 41, 'True': 31}
+    47    47  Promising Vein | Search your library for a basic land card.  
+     8     8  Requiting Hex | Requiting Hex: choose a creature to get N -N/-N counter  
+    12    12  Restless Cottage | Restless Cottage: exile up to one card from a graveyard  
+    61    61  Restless Reef | Choose a player to mill four cards  {'9df92a9b': 1, '63af1835': 1, '6f84f40c': 1, '68eb16a3': 1, 'a0466cd4': 1, '6cb52004': 1, '88ed5c6e': 2, 'c91bd7a1': 1, '4148fc65': 1, '40c3a1c6': 2, '011e27c3': 2, 'f2a8bbcd': 1, 'f01c3fc2': 1, '457c1af3': 1, '64edbcf4': 1, 'e4ed44b4': 1, '4b89533c': 1, 'e392ceb5': 1, 'dd21cdd6': 1, '8ec18f1c': 1, '08bed540': 2, '88469d6e': 2, '261bd09c': 2, '56bb2df0': 1, '53461f33': 1, 'a2ee6e2a': 2, 'a2e85f03': 3, 'a2f5d0c6': 1, '52cd490f': 6, '9b86804c': 1, '858eaa26': 1, '55736178': 2, 'ca422ef6': 1, '5e0fc827': 1, 'fc05e42e': 2, '4d2d11e6': 1, 'e9e9d252': 2, '9d072973': 2, '26433436': 1, '06d8b711': 2, '311d9001': 1, 'e9eb5fdf': 1}
+    14    14  Seam Rip | Seam Rip: exile target nonland permanent an opponent controls with mana value N or less  
+    60    60  Steam Vents | Pay N life to keep this land untapped?  {'True': 28, 'False': 32}
+   108   108  Stock Up | Stock Up: put two of these into your hand (the rest go to the bottom)  
+    16    16  Stormchaser's Talent | Stormchaser's Talent: return an instant or sorcery card from your graveyard to your hand  
+    25    15  Tersa Lightshatter | Tersa Lightshatter: discard up to two cards, then draw that many  
+     1     1  The End | The End: exile any number of the cards named Demon Wall found  
+     1     1  The End | The End: exile any number of the cards named Qarsi Revenant found  
+     3     3  The End | The End: exile any number of the cards named Quantum Riddler found  
+     2     2  The End | The End: exile any number of the cards named Restless Anchorage found  
+     1     1  The End | The End: exile any number of the cards named Sazh's Chocobo found  
+     1     1  The End | The End: exile any number of the cards named Sentinel of the Nameless City found  
+     1     1  The Unagi of Kyoshi Island | Pay {N}? Otherwise Bitter Triumph is countered  {'pay': 1}
+     1     1  The Unagi of Kyoshi Island | The Unagi of Kyoshi Island: tap artifacts and creatures to help (each pays {N})  
+     9     9  Three Steps Ahead | Three Steps Ahead: discard a card  
+     8     4  Thundering Falls | Surveil N: Choose cards to put into your graveyard  
+     9     9  Ugin, Eye of the Storms | Ugin: exile up to one permanent that's one or more colors  
+    17     5  Undercity Sewers | Surveil N: Choose cards to put into your graveyard  
+    17    16  Vivien Reid | Vivien Reid: you may put a creature or land card into your hand (the rest go to the bottom  
+    94    94  Watery Grave | Pay N life to keep this land untapped?  {'False': 72, 'True': 22}
+    10    10  Winternight Stories | Winternight Stories: discard two cards, or one creature card  
+== triggers n/with events
+    30     0  Aang's Iceberg | When this enchantment enters, exile up to one other target nonland per
+     8     0  Artist's Talent | Whenever you cast a noncreature spell, you may discard a card. If you 
+     3     0  Artist's Talent | {2}{R}: Level 2
+     2     0  Artist's Talent | {2}{R}: Level 3
+    71     0  Ba Sing Se | {2}{G}, {T}: Earthbend 2.
+   217     0  Badgermole Cub | When this creature enters, earthbend 1. (Target land you control becom
+   106     0  Bristly Bill, Spine Sower | Landfall — Whenever a land you control enters, put a +1/+1 counter on 
+    29    29  Bristly Bill, Spine Sower | {3}{G}{G}: Double the number of +1/+1 counters on each creature you co
+     4     4  Burnout Bashtronaut | {2}: This creature gets +1/+0 until end of turn.
+    10    10  Craterhoof Behemoth | When this creature enters, creatures you control gain trample and get 
+    32    10  Deep-Cavern Bat | When this creature enters, look at target opponent's hand. You may exi
+    15    15  Demolition Field | {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponen
+     6     6  Demon Wall | {5}{B}: Put two +1/+1 counters on this creature.
+    34    34  Doomsday Excruciator | At the beginning of your upkeep, draw a card.
+    59    47  Doomsday Excruciator | When this creature enters, if it was cast, each player exiles all but 
+   354   306  Earthbender Ascension | When this enchantment enters, earthbend 2. Then search your library fo
+    16    16  Elegant Parlor | When this land enters, surveil 1. (Look at the top card of your librar
+    12     0  Escape Tunnel | Search your library for a basic land card, put it onto the battlefield
+    66    66  Escape Tunnel | Search your library for a basic land, put it onto the battlefield tapp
+     8     8  Escape Tunnel | Target creature with power 2 or less can't be blocked this turn
+    84     0  Fabled Passage | Search your library for a basic land card, put it onto the battlefield
+    98    51  Fecund Greenshell | Whenever this creature or another creature you control with toughness 
+     5     5  Food Token | {2}, {T}, Sacrifice this token: You gain 3 life.
+     1     1  Food | {2}, {T}, Sacrifice this token: You gain 3 life.
+    30     0  Formidable Speaker | When this creature enters, you may discard a card. If you do, search y
+     4     4  Formidable Speaker | {1}, {T}: Untap another target permanent.
+    22    22  Gran-Gran | Whenever Gran-Gran becomes tapped, draw a card, then discard a card.
+    17    12  Harvester of Misery | When this creature enters, other creatures get -2/-2 until end of turn
+    24    24  Harvester of Misery | {1}{B}, Discard this card: Target creature gets -2/-2 until end of tur
+     6     0  Hexing Squelcher | Ward—Pay 2 life, or what aimed at it is countered.
+    21    19  Hired Claw | Whenever you attack with one or more Lizards, this creature deals 1 da
+     7     7  Hired Claw | {1}{R}: Put a +1/+1 counter on this creature.
+   157   157  Icetill Explorer | Landfall — Whenever a land you control enters, mill a card.
+    13    13  Keen-Eyed Curator | Exile target card from a graveyard
+    70    70  Map Token | {1}, {T}, Sacrifice this token: Target creature you control explores.
+    55    55  Map | {1}, {T}, Sacrifice this token: Target creature you control explores.
+    21    21  Marang River Regent | Coil and Catch {3}{U}: Draw three cards, then discard a card.
+    63     0  Marang River Regent | When this creature enters, return up to two other target nonland perma
+    45    45  Meticulous Archive | When this land enters, surveil 1. (Look at the top card of your librar
+    44     0  Mightform Harmonizer | Landfall — Whenever a land you control enters, double the power of tar
+    46    46  Monk | Prowess: +1/+1 until end of turn
+    37    37  Nova Hellkite | When this creature enters, it deals 1 damage to target creature an opp
+    37    37  Otter | Prowess: +1/+1 until end of turn
+   248   248  Ouroboroid | At the beginning of combat on your turn, put X +1/+1 counters on each 
+    47     0  Promising Vein | {1}, {T}, Sacrifice this land: Search your library for a basic land ca
+     1     1  Qarsi Revenant | Renew — {2}{B}, Exile this card from your graveyard: Put a flying coun
+   246   246  Quantum Riddler | When this creature enters, draw a card.
+    24    24  Restless Anchorage | Whenever this land attacks, create a Map token.
+    26     0  Restless Anchorage | {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end
+    14    14  Restless Cottage | Whenever this land attacks, create a Food token and exile up to one ta
+     7     0  Restless Cottage | {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.
+    61     0  Restless Reef | Whenever this land attacks, target player mills four cards.
+    65     0  Restless Reef | {2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch unti
+   178   178  Sapling Nursery | Landfall — Whenever a land you control enters, create a 3/4 green Tree
+    21    21  Sapling Nursery | {1}{G}, Exile this enchantment: Treefolk and Forests you control gain 
+   214   214  Sazh's Chocobo | Landfall — Whenever a land you control enters, put a +1/+1 counter on 
+    20     0  Seam Rip | When this enchantment enters, exile target nonland permanent an oppone
+   108   108  Sentinel of the Nameless City | Whenever this creature enters or attacks, create a Map token. (It's an
+    23     0  Soulstone Sanctuary | {4}: This land becomes a 3/3 creature with vigilance and all creature 
+    48    48  Spider Manifestation | Whenever you cast a spell with mana value 4 or greater, untap this cre
+    19    19  Stormchaser's Talent | When this Class enters, create a 1/1 blue and red Otter creature token
+    16     0  Stormchaser's Talent | {3}{U}: Level 2
+     3     0  Stormchaser's Talent | {5}{U}: Level 3
+    15    15  Sunspine Lynx | When this creature enters, it deals damage to each player equal to the
+    25     0  Tersa Lightshatter | When Tersa Lightshatter enters, discard up to two cards, then draw tha
+    40     8  Tersa Lightshatter | Whenever Tersa Lightshatter attacks, if there are seven or more cards 
+     1     0  The Unagi of Kyoshi Island | Ward—Waterbend {4}, or what aimed at it is countered.
+     3     3  The Unagi of Kyoshi Island | Ward—Waterbend {4}. (Whenever this creature becomes the target of a sp
+     8     8  Thundering Falls | When this land enters, surveil 1. (Look at the top card of your librar
+    15    15  Ugin, Eye of the Storms | +2: You gain 3 life and draw a card.
+    11     0  Ugin, Eye of the Storms | [Loyalty: 7] When you cast this spell, exile up to one target permanen
+    17    17  Undercity Sewers | When this land enters, surveil 1. (Look at the top card of your librar
+   166   166  Unholy Annex | At the beginning of your end step, draw a card. If you control a Demon
+    17    17  Vivien Reid | +1: Look at the top four cards; you may put a creature or land card in
+     3     3  Vivien Reid | -3: Destroy target artifact, enchantment, or creature with flying.

@@ -1,0 +1,5 @@
+exec(open('~/lab/printed-1/sc.py').read())
+I=lambda n:L(n,"Island")
+scene("Regent in play", {"board":I(4)+["Marang River Regent"],"library":["Negate"]*9},{},[bd])
+scene("Regent in hand", {"board":I(4),"hand":["Marang River Regent"],"library":["Negate"]*9},{},[bd,"Coil","Choose your Negate"]) 
+scene("Regent cast then", {"board":I(10),"hand":["Marang River Regent"],"library":["Negate"]*9},{},["Cast Marang River Regent"])

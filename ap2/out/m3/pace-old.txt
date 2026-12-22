@@ -1,0 +1,2 @@
+/tmp/ap2/old 95 decisions 1.93 s {'main': (78, 1.87), 'block': (1, 0.0), 'attack': (3, 0.0), 'respond': (8, 0.01), 'choice': (4, 0.03), 'target': (1, 0.01)}
+/tmp/ap2/old 95 decisions 1.43 s {'main': (78, 1.39), 'block': (1, 0.0), 'attack': (3, 0.0), 'respond': (8, 0.01), 'choice': (4, 0.02), 'target': (1, 0.01)}

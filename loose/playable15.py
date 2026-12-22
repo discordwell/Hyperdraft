@@ -1,0 +1,7 @@
+import sys
+from pathlib import Path
+sha, checks = sys.argv[1], sys.argv[2]
+line = f"""PLAYABLE: cards/main {sha}: Magic cards do what they print. New: 1. Every printed line of half of Magic's cards and of all 286 draft cards was tried in real matches, and what did not work was mended. Unholy Annex can be cast from the hand as its other door, Ritual Chamber; Quantum Riddler draws its extra card; Escape Tunnel makes a creature unblockable (it did nothing); Nature's Rhythm can tap a creature; Insatiable Avarice searches first and then draws; a River Regent or Harvester you drew can be used from the hand. 2. In the draft Hero of Bladehold hits for seven, Auras come back onto a creature, and evoke can be answered. 3. In every game: where a card takes "up to two" targets, the first one wears a tick and shows what comes of stopping there. 4. Connect your own AI to Magic or Yu-Gi-Oh! and it is told whole turns with their chances. Haiku on low effort, against Hard: Magic about even (14 of 28), Yu-Gi-Oh! 18 of 40. Weak: 5. The other half of Magic's cards (Azorius, Mono-Red, Izzet, Jeskai) is still being read. 6. Uneven on Hard: in Depths Deep Strike beats the Wolfpack only 25 of 100, in Minecraft the Builder beats the Horrors 65; both are being mended. ({checks})"""
+p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
+i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
+p.write_text('\n'.join(L)); print(len(line))

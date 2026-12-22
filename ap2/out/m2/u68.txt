@@ -1,0 +1,219 @@
+13  7 Choose their Unholy Annex
+13  7 Ugin, Eye of the Storms's ability goes off
+13  7 Ugin, Eye of the Storms's ability: their Unholy Annex exiled
+13  7 Ugin, Eye of the Storms comes into play
+14  9 Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+14  9 Ugin, Eye of the Storms's ability: you gain 3 life, you draw a card
+14  9 Their turn
+14  9 
+14  9 Play Forest
+14  9 Demon Wall: {5}{B}: Put two +1/+1 counters on this creature.
+14  9 Demon Wall's ability: 2 +1/+1 counters on their Demon Wall
+14  9 
+14  9 
+14  9 Attack with Demon Wall
+14  9 
+14  9 Combat damage: you take 5
+14  9 
+14  9 
+14  9 
+15  9 
+15  9 
+15  9 Your turn
+15  9 
+15  9 
+15  9 Cast Quantum Riddler
+15  9 
+15  9 Quantum Riddler comes into play
+15  9 Quantum Riddler's ability goes off
+15  9 
+15  9 Quantum Riddler's ability: you draw a card
+15  9 Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+15  9 
+15  11 Ugin, Eye of the Storms's ability: you gain 3 life, you draw a card
+15  11 Play Island
+15  11 Cast Seam Rip
+15  11 
+15  11 Seam Rip comes into play
+15  11 Choose their Demon Wall
+15  11 Seam Rip's ability goes off
+15  11 
+15  11 Seam Rip's ability: their Demon Wall exiled
+15  11 
+15  11 
+15  11 
+15  11 
+15  11 
+15  11 
+15  11 
+15  11 
+15  11 
+16  11 
+16  11 
+16  11 Their turn
+16  11 
+16  11 
+16  11 Play Soulstone Sanctuary
+16  11 Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+16  11 
+16  11 Soulstone Sanctuary's ability happens
+16  11 Cast Deep-Cavern Bat
+16  11 
+16  11 Deep-Cavern Bat comes into play
+16  11 Deep-Cavern Bat's ability goes off
+16  11 
+16  11 Deep-Cavern Bat's ability happens
+16  11 Choose your Three Steps Ahead in hand
+16  11 
+16  11 
+16  11 
+16  11 
+16  11 
+16  11 
+16  11 
+16  11 
+16  11 
+17  11 
+17  11 
+17  11 Your turn
+17  11 
+17  11 
+17  11 Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+17  11 
+17  13 Ugin, Eye of the Storms's ability: you gain 3 life, you draw a card
+17  13 Cast Stock Up
+17  13 
+17  13 Stock Up happens
+17  13 Stock Up: your Aang's Iceberg and No More Lies from the library into the hand
+17  13 Play Plains
+17  13 
+17  13 
+17  13 
+17  13 
+17  13 No attack
+17  13 
+17  13 
+17  13 
+17  13 
+17  13 
+17  13 
+18  13 Choose your Island in hand
+18  13 
+18  13 Their turn
+18  13 
+18  13 
+18  13 
+18  13 
+18  13 
+18  13 
+18  13 No attack
+18  13 
+18  13 
+18  13 
+18  13 
+18  13 
+18  13 Cast Three Steps Ahead on your Quantum Riddler: Create a token that's a copy of target artifact or creature you control
+18  13 
+18  13 Three Steps Ahead happens
+18  13 Quantum Riddler's ability goes off
+18  13 
+18  13 Quantum Riddler's ability: you draw a card
+18  13 
+18  13 Cast Get Lost on their Deep-Cavern Bat
+18  13 Get Lost: their Deep-Cavern Bat destroyed, they make Map ×2
+19  13 
+19  13 
+19  13 Your turn
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 Attack with Quantum Riddler
+19  13 
+19  13 
+19  13 
+19  13 Combat damage: they take 4
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 
+19  13 
+20  13 
+20  13 
+20  13 Their turn
+20  13 
+20  13 
+20  13 
+20  13 
+20  13 
+20  13 
+20  13 No attack
+20  13 
+20  13 
+20  13 
+20  13 
+20  13 
+20  13 Cast Three Steps Ahead on your Quantum Riddler: Create a token that's a copy of target artifact or creature you control
+20  13 
+20  13 Three Steps Ahead happens
+20  13 Quantum Riddler's ability goes off
+20  13 
+20  13 Quantum Riddler's ability: you draw a card
+20  13 
+21  13 
+21  13 
+21  13 Your turn
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 Attack with 2 Quantum Riddler
+21  13 
+21  13 
+21  13 
+21  13 Combat damage: they take 8
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+21  13 
+22  13 Choose your Demolition Field in hand
+22  13 
+22  13 Their turn
+22  13 
+22  13 
+22  13 
+22  13 
+22  13 
+22  13 
+22  13 No attack
+22  13 
+22  13 
+22  13 
+22  13 
+22  13 
+23  13 
+23  13 
+23  13 Your turn
+23  13 
+23  13 
+23  13 
+23  13 
+23  13 
+23  13 
+23  13 Attack with 3 Quantum Riddler
+23  13 
+23  13 
+23  13 
+23  13 Combat damage: they take 12
+23  13 life
+Outcome(winner='c000001d', cause='life', turns=23)

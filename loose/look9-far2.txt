@@ -1,0 +1,5 @@
+mtg focus 8 twins, 39 hand cards changed, 21 lines, {'main': 8} with hand abilities: {'Harvester of Misery': 4, 'Marang River Regent': 4} ; different words: 0
+mtg  5 twins, 16 hand cards changed, 16 lines, {'main': 4, 'block': 1} with hand abilities: {} ; different words: 0
+mtg focus 7 twins, 28 hand cards changed, 19 lines, {'main': 7} with hand abilities: {'Marang River Regent': 3, 'Harvester of Misery': 4} ; different words: 0
+['20', '20', '8'] kind main setup 0.05 think(8.0) took 11.2s; lines (asked, took) (2.4, 10.35); tries [0]; another thread waited at most 1.23s
+['60', '60', '8'] kind main setup 0.38 think(8.0) took 45.0s; lines (asked, took) (2.4, 43.37); tries [0]; another thread waited at most 1.94s

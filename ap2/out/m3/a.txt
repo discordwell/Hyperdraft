@@ -1,0 +1,14 @@
+0 golgari_midr turns 26 idle [] 0
+1 sc64_2026_02 turns 28 idle [] 0
+2 jeskai_contr turns 78 idle [] 0
+3 sc32_2026_02 turns 27 idle [] 0
+4 golgari_midr turns 89 idle [(27, 336), (29, 370)] 2
+5 sc64_2026_02 turns 20 idle [] 0
+6 jeskai_contr turns 99 idle [] 0
+7 sc32_2026_02 turns 19 idle [] 0
+8 golgari_midr turns 23 idle [(21, 250)] 1
+9 sc64_2026_02 turns 15 idle [] 0
+10 jeskai_contr turns 28 idle [] 0
+11 sc32_2026_02 turns 52 idle [(29, 328), (31, 377), (33, 418), (35, 460), (37, 511), (39, 562), (41, 613), (43, 664), (45, 715), (47, 766), (49, 817)] 11
+12 golgari_midr turns 18 idle [] 0
+13 sc64_2026_02 turns 39 idle [(25, 200), (27, 230), (29, 254), (31, 282), (33, 310), (35, 339), (37, 368)] 7

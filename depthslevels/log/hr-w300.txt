@@ -1,0 +1,4 @@
+hard v ['regular,wins=300'] : 68 of 120 (+-8)
+  as carrier 80 of 30 (+-14); deep 60 of 30 (+-18); silent 63 of 30 (+-17); wolfpack 67 of 30 (+-17)
+  wait hard mean 0.955 slowest 7.08
+  wait regular,wins=300 mean 0.019 slowest 1.18

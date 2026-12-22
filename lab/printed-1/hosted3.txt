@@ -1,0 +1,27 @@
+on machine 3
+clankers compiled
+depths compiled
+draft compiled
+finance compiled
+hearthstone compiled
+kindling compiled
+minecraft compiled
+mtg compiled
+pokemon compiled
+scp compiled
+yugioh compiled
+64 modules compiled
+hearthstone plays: 1
+yugioh plays: 0
+draft plays: 1
+finance plays: 0
+kindling plays: 1
+minecraft plays: 1
+depths plays: 0
+clankers plays: 0
+scp plays: 1
+pokemon plays: 0
+mtg plays: 0
+E           IndexError: list index out of range
+FAILED tests/table/test_guest.py::test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[mtg]
+1 failed, 798 passed, 6 skipped in 197.73s (0:03:17)
