@@ -383,6 +383,8 @@ function chipsFor(b: PhoneFightBits, uid: number, block: Parameters<typeof lineC
 const PUSH_IN_LINE = 96;
 /** The least a line is wide to draw the Fright left to an exact break too, as the desk's line does (cage.tsx `BreakTarget`). */
 const LEFT_IN_LINE = 116;
+/** What a Fright of three digits takes more: at 128 the Doorman's 147 left stood over his push (the Hard tuning, 2026-12-22). */
+const THIRD_DIGITS = 16;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright against its nerve over the nerve's
@@ -418,7 +420,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
             </span>
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
-          {props.box.w >= LEFT_IN_LINE && !x.inCage && ghost === null && (
+          {props.box.w >= LEFT_IN_LINE + (x.fright >= 100 ? THIRD_DIGITS : 0) && !x.inCage && ghost === null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", alignSelf: "center", fontSize: 13 }}>
               <Glyph name="target" size={13} />
               <span data-value-of={VALUE.frightLeft(fig)}>{x.nerve - x.fright}</span>

@@ -219,7 +219,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // past, then a guard and a walker of the yard (the case's `calls`).
   // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before). The calls came on his first two turns and the
   // three hits of 7 on the fourth, with everyone he had let in still there; now a turn that brings one in is one hit, the
-  // next is his three hits (5 each) or his door (20, 22 before), and shutting one in frightens him. @MEASURE@
+  // next is his three hits (5 each) or his door (20, 22 before), and shutting one in frightens him.
+  // Arrivals on Hard: the plain player won 45% of 47 in 9 turns (34 to 39% on 41 of them, old to new, within 14 either
+  // way), the drawing one 85% of 26 in 7 (28 of 32 in 4 or 5 before). Read before 2026-12-22's better card faces.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS,
     opener: [move("Ring for Service", "reach", 8, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 8, 1, LETS_IN), EVERY_DOOR],
