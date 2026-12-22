@@ -17,6 +17,7 @@
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
+import { runShuffled } from "../mechanic.ts";
 import { drive, pause } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { shuffleDiscardIntoDraw } from "./zones.ts";
@@ -92,6 +93,7 @@ export function placeScried(es: EncSim, window: readonly CardUid[]): void {
   enc.pending = null;
   es.stack.push(...pending.stack);
   fireHook(es, { on: "scried" });
+  if (pending.choice.shuffledAt !== null) runShuffled(es);
   drive(es);
 }
 

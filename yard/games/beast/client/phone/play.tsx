@@ -41,7 +41,7 @@ import { CHALK } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { AheadNote, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, boxSpot, PileCount, drawPileLine, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells } from "../fight.tsx";
+import { AheadNote, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, boxSpot, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells } from "../fight.tsx";
 import type { FreePlay, HandChoice } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
@@ -314,7 +314,7 @@ function FightBar(props: { readonly bits: PhoneFightBits }) {
               <BarItem glyph="played" n={toPlay.left} valueOf={VALUE.playsLeft} label={playsLeftTip(toPlay.left, toPlay.limit).title} tip={playsLeftTip(toPlay.left, toPlay.limit)} />
             </span>
           ) : (
-          <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} price={cage?.nextDraw ?? null} />
+          <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} />
           )}
           <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => c.name)} used={held.exhausted ?? 0} />
           <UndoButton style={{ minHeight: TAP, minWidth: 56, padding: "0 6px" }} />
@@ -341,17 +341,16 @@ export function discardWords(out: readonly string[], used: number, opens: boolea
 }
 
 /** A pile in the fight's bar: its count, a tap opens its cards (the discard pile's: the cards played this turn and used up too). */
-function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: TipWords; readonly usedWords?: TipWords; readonly n: number | undefined; readonly open: () => void; readonly out?: readonly string[]; readonly used?: number; readonly price?: number | null }) {
+function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: TipWords; readonly usedWords?: TipWords; readonly n: number | undefined; readonly open: () => void; readonly out?: readonly string[]; readonly used?: number }) {
   const { words } = props;
-  const price = props.price ?? null;
   const out = props.out ?? [];
   const used = props.used ?? 0;
   const opens = (props.n !== undefined && props.n > 0) || (props.pile === "discard" && (out.length > 0 || used > 0));
-  const tip = useSaid(props.pile === "discard" ? discardWords(out, used, opens, words, props.usedWords) : { title: words.title, line: `${drawPileLine(price)}${opens ? ` ${PILE_OPENS}` : ""}` });
+  const tip = useSaid(props.pile === "discard" ? discardWords(out, used, opens, words, props.usedWords) : { title: words.title, line: `${words.line}${opens ? ` ${PILE_OPENS}` : ""}` });
   return (
     <button type="button" {...tip} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={props.n === undefined ? words.title : `${words.title}: ${props.n}`} onClick={() => opens && props.open()} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minHeight: TAP, minWidth: TAP + 8, padding: "0 4px", border: "none", fontSize: 15 }}>
       <Glyph name={props.pile} size={20} />
-      {props.n === undefined ? null : <PileCount n={props.n} field={VALUE[props.pile]} price={price} />}
+      {props.n === undefined ? null : <span data-value-of={VALUE[props.pile]}>{props.n}</span>}
       {props.pile === "discard" && out.length > 0 && (
         <span data-value-of={VALUE.played} style={{ fontSize: 12, opacity: 0.85 }}>
           +{out.length}

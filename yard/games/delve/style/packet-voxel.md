@@ -114,7 +114,7 @@ hue is azure on the meadow, with emerald within five points of it, cyan on the S
 | Woken Bear (Act 1) | `figures/delve_bear.vox` | heavy and humped at the shoulder, slate-blue with a paler chest and muzzle, small dark ears, frost in its coat, pale lit eyes and claws; rears up to strike | 0.86 tall, about 1 long |
 
 Every foe of Act 1 is built (T7 r11, 2026-12-11: the Risen Stone, the Digger and the Woken Bear were the last three
-stand-ins of the act the owner plays first). The cast stage (G1, 2026-12-11) built the rest of the cast, so no foe and
+stand-ins of the first act). The cast stage (G1, 2026-12-11) built the rest of the cast, so no foe and
 no person stands in:
 
 | Figure | Model | Silhouette and inks | Height beside Wren |

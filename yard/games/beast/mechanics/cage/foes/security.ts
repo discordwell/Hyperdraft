@@ -23,7 +23,7 @@ export const security: Foe = {
     "Cards you kept from last turn count among the four. A card that draws fills an empty place in your hand, and one drawn past four goes in the net.",
     "Each guard has his own net. The front one takes the cards, and only his run into the cage opens his net.",
     "A card in the net is not in your hand, your draw pile or your discard pile, and it stays there overnight.",
-    "O-5's own guards, the ones at her lift, bring no nets.",
+    "The guard O-5 calls to her lift is her own man, and brings no net.",
   ],
   enters: (x) => net(x),
   starts: (x, turn) => net(x, turn === 1),
