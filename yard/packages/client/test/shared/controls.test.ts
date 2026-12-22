@@ -117,6 +117,8 @@ describe("controls", () => {
             if (controls("rest", () => {}).has(l.key)) problems.push(`${seed}: one press on the counter sends ${l.key}`);
             keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
           }
+          // What somebody at the office door has is opened by his tag, and the press that buys it is on it.
+          else if (obs.screen.view === "board" && obs.screen.door?.key === l.key) keys = controls(`pick up ${l.key}`, () => store.pickUp(l.key));
           else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
           // Between cases (office-and-city.md §1.1): a lead is followed from the case file (or a pin's card), a day off
           // taken at its place, the office's cot or desk in Act 1, else its building on the map.

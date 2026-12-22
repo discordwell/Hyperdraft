@@ -23,6 +23,8 @@ import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTie
 // each candidate's own roll at that counter.
 const HALF_PRICE_ROLLS = 100;
 const RELIC_ROLLS = 200;
+/** The boss relic under the counter (content `FenceDef.counter`). */
+const COUNTER_ROLL = 290;
 /** The fence's card tiers' rolls (A4 r2: `Economy.offerTierByAct`), apart from the rarities', prices' and relics'. */
 const TIER_ROLLS = 300;
 
@@ -141,6 +143,9 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
     relics.push({ relic, price: relicPrice(game, rarity), sold: false });
   }
+  // Under the counter, a boss relic, after the others so the shelf's own rolls stand.
+  const under = eco.fence.counter === undefined ? undefined : drawFrom(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r);
+  if (under !== undefined) relics.push({ relic: under, price: eco.fence.counter!, sold: false });
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
   const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c));

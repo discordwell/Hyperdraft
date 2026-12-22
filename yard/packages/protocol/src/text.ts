@@ -592,7 +592,9 @@ function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): those the act's days still leave room for, and the leads that would lose one today. A game with
   // no days off names none.
   const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
-  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
+  // Who is at the office door, and what he wants, whether or not there is the gold for it: buying is among the acts below.
+  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today: "${v.door.says}" He sells ${v.door.gets} for ${v.door.price} gold${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
+  const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyUsable > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);

@@ -13,7 +13,7 @@
 // named in the world, PAWN IT at Sorkin's and WIPE THE SLATE at Rosa's.
 
 import type { ReactNode } from "react";
-import type { ActNo, CardFaceView, CardView, FlagId, Observation } from "@yard/core";
+import type { ActNo, CardFaceView, CardView, FlagId, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
@@ -97,7 +97,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 }
 
 /** A relic on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */
-function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number }) {
+function RelicWare(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly act: number; readonly under: boolean }) {
   const { relic: r } = props;
   return (
     <span className="relic-face relic-ware" data-relic-face="true">
@@ -105,6 +105,7 @@ function RelicWare(props: { readonly relic: { readonly relic: string; readonly n
         <Art assetKey={`relic/${r.relic}`} act={props.act} fit="contain" />
       </span>
       <span className="relic-tag on-paper">
+        {props.under && <span className="under-counter">UNDER THE COUNTER</span>}
         <span className="nm">{r.name}</span>
         <span className="tx" data-words="rules">
           <Words text={r.text} />
@@ -182,6 +183,8 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
   };
   const held = snap.pickedUp;
   const heldCard = held === null ? undefined : f.cards.find((c) => !c.sold && keyOf(obs, "buyCard", (a) => a.card === c.card.card) === held);
+  /** The boss relic he keeps back (content `FenceDef.counter`): the one thing in the shop nobody else sells. */
+  const keptBack = (relic: RelicId): boolean => store.game.content.relics[relic]?.rarity === "boss";
   const heldRelic = held === null ? undefined : f.relics.find((r) => !r.sold && keyOf(obs, "buyRelic", (a) => a.relic === r.relic) === held);
   // Bought from a look, the thing costs the day off as well.
   const note = props.look === undefined ? undefined : "It takes your day off.";
@@ -230,13 +233,15 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
             {f.relics.map((r) => {
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
+              const under = keptBack(r.relic);
+              const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined}>
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" />
                   ) : (
-                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { page: `r:${r.relic}`, title: r.name, line: `${r.price} gold. You need ${short} more.` } : { page: `r:${r.relic}`, title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
-                      <RelicWare relic={r} act={act} />
+                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
+                      <RelicWare relic={r} act={act} under={under} />
                       <Price price={r.price} short={short} />
                     </Ware>
                   )}
@@ -251,7 +256,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       {heldRelic !== undefined && (
         <InHand actionKey={held!} label={`Buy ${heldRelic.name}`} press={buy(heldRelic.price)} note={note}>
           <span className="relic-in-hand">
-            <RelicWare relic={heldRelic} act={act} />
+            <RelicWare relic={heldRelic} act={act} under={keptBack(heldRelic.relic)} />
           </span>
         </InHand>
       )}
