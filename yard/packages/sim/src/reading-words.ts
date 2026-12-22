@@ -3,7 +3,7 @@
 // says so or is left out, and no line says again what another has said.
 
 import type { Before, Beside, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Fights, Foe, Held, Kept, Measure, Pairs, Picks, PlayerFacts, Signs, Since, Stands, Toll, Took, Who } from "./reading.ts";
-import { costApart, enoughCards, enoughDecks, fisher, holm, room, sureOf } from "./reading.ts";
+import { FRESH, costApart, enoughCards, enoughDecks, fisher, holm, room, sureOf } from "./reading.ts";
 import { ALIKE } from "./reading-since.ts";
 
 /** The most lines a page has. */
@@ -103,7 +103,8 @@ const number = (n: number): string => NUMBER[n] ?? String(n);
 
 /** Each kind of deck, forced, and how many of them win. */
 function deckLine(d: Decks): string {
-  const each = ` ${list(d.tried.map((t) => `${t.name} ${share(t)}`))}; its own choice ${share(d.own)}. Each kind was forced: its cards always taken, the other kinds' never.`;
+  const again = d.again != null && d.again.runs >= FRESH ? d.again : null;
+  const each = ` ${list(d.tried.map((t) => `${t.name} ${share(t)}${again?.name === t.name ? ` (and ${share(again)} on seeds it was not picked on, which count)` : ""}`))}; its own choice ${share(d.own)}. Each kind was forced: its cards always taken, the other kinds' never.`;
   const bar = `the bar is ${number(BAR)}`;
   if (d.own.won + d.tried.reduce((s, t) => s + t.won, 0) === 0) return `${bold(`No kind of deck wins yet; ${bar}:`)}${each}`;
   /** Where few runs are won, how far a deck got is what says it does better or worse. */
@@ -115,12 +116,12 @@ function deckLine(d: Decks): string {
   const its = few ? `the ${d.own.fights} of its own choice` : "its own choice";
   const are = (s: Stands): DeckFacts[] => d.tried.filter((t) => t.stands === s);
   const [win, short, unclear, better] = [[...are("better"), ...are("wins")], are("short"), are("unclear"), are("better")];
-  const said = bold(`${capital(number(win.length))} of ${number(d.tried.length)} kinds of deck ${win.length === 1 ? "wins" : "win"} about as often as the player's own choice, or more; ${bar}:`);
+  const said = bold(`${capital(number(win.length))} of ${number(d.tried.length)} kinds of deck ${win.length < 2 ? "wins" : "win"} about as often as the player's own choice, or more; ${bar}:`);
   const than = better.length === 0 ? "" : `${which(better)} ${better.length === 1 ? "does" : "do"} better than ${its}.`;
   const falls = short.length === 0 ? "" : `${which(short)} ${short.length === 1 ? "falls" : "fall"} short${few ? ` of ${its}` : ""}.`;
   const may = unclear.length === 0 ? "" : ` ${capital(list(unclear.map((t) => t.name)))} may fall short, too few runs to tell.`;
-  const [again, top] = [d.again ?? null, d.tried[0]!];
-  const luck = again !== null && again.runs >= FEW ? ` On ${again.runs} seeds it was not picked on, ${again.name} won ${again.won}.` : top.won * d.own.runs > d.own.won * top.runs ? ` The best of ${number(d.tried.length)} is partly luck, and there was no time to play it on other seeds.` : "";
+  const top = d.tried[0]!;
+  const luck = again === null && top.won * d.own.runs > d.own.won * top.runs ? ` The best of ${number(d.tried.length)} is partly luck, and there was no time to play it on other seeds.` : "";
   return `${said}${each}${than}${falls}${may}${luck}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
 }
 

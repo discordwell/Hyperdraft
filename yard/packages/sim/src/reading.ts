@@ -357,6 +357,9 @@ const FEW_WON = 0.2;
 /** A deck that wins this share of what the player's own choice wins, or more, wins about as often. */
 const AS_OFTEN = 0.75;
 
+/** Runs of the kind that did best, on seeds it was not picked on, that are enough to judge it by: the ones it was picked on flatter it. */
+export const FRESH = 20;
+
 /** `kept`: runs of the player's own choice that an earlier page of the same game kept, if this reading has none of its own to speak of. */
 export function deckFacts(played: readonly Played[], quick: boolean, kept: readonly BySeed[] = []): Decks | null {
   const its = played.flatMap((p) => (p.arm.arm === "deck" && ended(p.row) ? [{ arm: p.arm, row: p.row }] : []));
@@ -368,14 +371,16 @@ export function deckFacts(played: readonly Played[], quick: boolean, kept: reado
   if (own.came.runs === 0) return null;
   const sides = [...forced].map(([name, xs]) => ({ name, it: side(xs.map((x) => x.row)) }));
   const by = measureOf([own, ...sides.map((x) => x.it)], FEW_WON);
+  const once = its.filter((x) => x.arm.again !== undefined);
+  const again = once.length === 0 ? null : { name: once[0]!.arm.deck, it: side(once.map((x) => x.row)) };
   const tried = sides.map(({ name, it }): DeckFacts => {
-    const p = Math.min(1, apart(by, it, own) * forced.size);
-    const apartBy = sureOf(p) === "close" ? 0 : ahead(by, it.came, own.came);
-    const often = by === "none" || (it.came.won > 0 && it.came.won * own.came.runs >= AS_OFTEN * own.came.won * it.came.runs);
+    const fair = again?.name === name && once.length >= FRESH ? again.it : it;
+    const p = Math.min(1, apart(by, fair, own) * forced.size);
+    const apartBy = sureOf(p) === "close" ? 0 : ahead(by, fair.came, own.came);
+    const often = by === "none" || (fair.came.won > 0 && fair.came.won * own.came.runs >= AS_OFTEN * own.came.won * fair.came.runs);
     return { name, ...it.came, p, stands: apartBy > 0 && often ? "better" : apartBy < 0 ? "short" : often ? "wins" : "unclear" };
   });
-  const once = its.filter((x) => x.arm.again !== undefined);
-  return { by, own: own.came, tried: tried.sort((a, b) => ahead("won", b, a) || ahead("far", b, a) || a.name.localeCompare(b.name)), again: once.length === 0 ? null : { name: once[0]!.arm.deck, ...came(once.map((x) => x.row)) } };
+  return { by, own: own.came, tried: tried.sort((a, b) => ahead("won", b, a) || ahead("far", b, a) || a.name.localeCompare(b.name)), again: again === null ? null : { name: again.name, ...again.it.came } };
 }
 
 /** Runs of each kind of deck before one of them may be called the best. */

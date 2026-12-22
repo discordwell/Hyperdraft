@@ -706,7 +706,9 @@ describe("the page before, and this one", () => {
 
     const on = (won: number) => lines(read([...plain("strongest", 17, 23), ...went("ember", 34), ...went("tide", 10), ...went("ember", won, 40, { again: true })], { kinds: KINDS }));
     expect(on(30)[0]).toMatch(/^On Hard the strongest test player won 30 of 40 runs with a deck of ember, so 60 to 86 in 100\. That kind did best, and these are seeds it was not picked on\. Left to itself the player won 17 of 40, so 29 to 58 in 100 \(the kind does better, likely\)\. All 23 lost ones ended in Act 2\./);
-    expect(on(30).join("\n")).toContain("On 40 seeds it was not picked on, ember won 30.");
+    expect(on(30).join("\n")).toContain("One of two kinds of deck wins about as often as the player's own choice, or more; the bar is three: ember 34 of 40 (and 30 of 40 on seeds it was not picked on, which count) and tide 10 of 40;");
+    // Of two that both won more, the one that falls off on other seeds is no longer one that wins.
+    expect(on(5).join("\n")).toContain("None of two kinds of deck wins about as often");
     // The luck of the best of two, gone on other seeds: the first line is the player's own.
     expect(on(15)[0]).toMatch(/^On Hard the strongest test player won 17 of 40 runs, so/);
   });
