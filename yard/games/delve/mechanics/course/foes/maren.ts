@@ -20,5 +20,5 @@ export const maren: Foe = {
       }
     }
   },
-  pushes: true,
+  works: ({ c }, thing) => c.len - thing.at - thing.width + 1,
 };

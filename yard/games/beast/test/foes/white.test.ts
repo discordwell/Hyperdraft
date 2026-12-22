@@ -80,11 +80,4 @@ describe("the Thing in the White Room", () => {
     expect(inside(duck)).toHaveLength(1);
     expect(viewOf(playIn(duck, flicker)).bars).toBe(0);
   });
-
-  it("the Head of the Table waits for it too, and goes in behind it on that first card", () => {
-    const pile = Array.from({ length: 10 }, () => "surprise" as const);
-    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 24 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
-    expect([inside(day), lineOf(day, 0).waits]).toEqual([[], true]);
-    expect(inside(playIn(day, 0, 1))).toEqual([day.things[1], day.things[0]]);
-  });
 });

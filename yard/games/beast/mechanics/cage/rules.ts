@@ -4,7 +4,7 @@
 // engine (`cage/index.ts`, `cage/port.ts`). Owned by the T4 unit "rules".
 //
 // Where the synthesis leaves a case open, these follow `synthesis/sim.py`: Peer Pressure rounds half the push up
-// (`(boxPush + 1) // 2`); Rattle the Bars, Behind the Bars, Everybody Back In and Cornered round down; a burst leaves a
+// (`(boxPush + 1) // 2`); Rattle the Bars, Everybody Back In and Cornered round down; a burst leaves a
 // thing at half its nerve rounded down. Where the words decide a case the simulation played another way, the words win, each
 // named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts among those it lifts,
 // and Check the Locks draws for every 8 bars with no top.
@@ -460,12 +460,8 @@ export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(u
  */
 function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
   const th = viewOf(port, uid);
-  if (th === undefined || !inCage(s, uid)) return false;
-  // What needs the whole cage squeezes out one that is worn out too, and is not counted.
-  if (by.kind !== "squeezed") {
-    if (wornOut(s, uid)) return false;
-    (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
-  }
+  if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
+  (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
   s.escaped = (s.escaped ?? 0) + 1;
@@ -659,7 +655,12 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 /** Bars go up. A card's bars (a port made for a card) are first folded through the families' `barsPut` (Deluxe Cage). */
 function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
   const card = put > 0 && acts("barsPut") ? port.card() : null;
-  raiseBars(s, port, card === null ? put : at.barsPut({ s, ctx, card }, put));
+  const up = card === null ? put : at.barsPut({ s, ctx, card }, put);
+  if (up < put && s.foes !== undefined) {
+    const whole = wholeOf(s);
+    whole.unbuilt = (whole.unbuilt ?? 0) + put - up;
+  }
+  raiseBars(s, port, up);
 }
 
 /** Bars go up by n and no more, told. */

@@ -408,8 +408,9 @@ const act2: Scene[] = [
     // biggest thing in the Site behind them, to keep it from him.
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Control Room", fight: true,
     meets: meet(["sentry", "player"]), names: { people: ["boss-2", "runner"] }, states: ["boss-2.key", "fear.runs"],
-    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift.
-    opening: host("Her guards are three deep outside the control room, and the big one from the bottom is hiding behind them."),
+    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift. 2026-12-22: two of
+    // them stand there, so "three deep" went.
+    opening: host("Two of her guards are outside the control room, and the big one from the bottom is hiding behind them."),
     lines: [
       say("runner", "Don't let him near me."),
       say("sentry", "Get behind us!"),
@@ -449,7 +450,7 @@ const act2: Scene[] = [
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the thing at the head of the table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
-  fight("a2-overtime", 2, 3, "Overtime", host("This whole office is still at its desks, because nobody told them to stop. They've seen me, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
+  fight("a2-overtime", 2, 3, "Overtime", host("This whole office is still at its desks, because nobody told them to stop. They've seen me, there's a rat in the post tray, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
     { optional: { name: "Give every one of them a prize", pays: [{ kind: "card" }] } }),
   // The close says "every one I found", so its follow-up can find one more.
   fight("a2-lab", 2, 3, "Lab Four", host("Lab Four's small things are out, and every one of them is terrified of me."), host("Every one I found has a cell of its own, and is hiding at the back of it."),

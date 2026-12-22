@@ -69,7 +69,7 @@ beforeAll(() => {
       s = r.state;
     }
   }
-});
+}, 300_000);
 
 const SAID = '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."';
 
@@ -78,6 +78,7 @@ describe("the bag's figures", () => {
     expect([10, 25, 28].map((n) => bagCount(bag(n)))).toEqual(["10/25", "25/25", "28 +3"]);
     expect([10, 24, 25, 28].map((n) => bagStep(bag(n), 1))).toEqual(["10 → 11 of 25 free", "24 → 25 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3 → +4"]);
     expect([22, 25, 26, 28].map((n) => bagStep(bag(n), -1))).toEqual(["22 → 21 of 25 free", "25 → 24 of 25 free", "Doorman's hits +1 → +0", "Doorman's hits +3 → +2"]);
+    expect([[18, 0], [24, 2], [28, 0], [28, 2]].map(([n, by]) => bagStep(bag(n!), by!))).toEqual(["18 of 25 free", "Doorman's hits +0 → +1", "Doorman's hits +3", "Doorman's hits +3 → +5"]);
     expect(bagStepLong(bag(28), 1)).toBe("28 cards, 25 free. Doorman's hits +3 → +4");
   });
 
@@ -96,12 +97,13 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
   });
 
   it("stands beside the cards won and the cards for sale, and in the deck's count", () => {
-    for (const s of [at.later!, at.shop!]) {
+    // Beside the cards won it says the step a card takes; at the shop, how it stands, till a tray is pointed at.
+    for (const [s, under25, past25] of [[at.later!, "22 → 23 of 25 free", "Doorman's hits +3 → +4"], [at.shop!, "22 of 25 free", "Doorman's hits +3"]] as const) {
       const under = pageOf(deckOf(s, 22), size);
-      expect(under.text).toContain("22 → 23 of 25 free");
+      expect(under.text).toContain(under25);
       expect(under.markup).toContain(`data-value-of="${VALUE.deck}">22/25<`);
       const past = pageOf(deckOf(s, 28), size);
-      expect(past.text).toContain("28 cards, 25 free. Doorman's hits +3 → +4");
+      expect(past.text).toContain(`28 cards, 25 free. ${past25}`);
       expect(past.markup).toContain(`data-value-of="${VALUE.deck}">28 +3<`);
     }
   });

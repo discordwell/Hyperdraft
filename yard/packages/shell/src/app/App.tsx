@@ -238,7 +238,7 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
 
 /** Writes what the page is on <body> (page.ts ATTR), for the frames runner, the facts walker and the screen checks. */
 function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: PageKind, over: string | null): void {
-  const pending = snap.obs === null ? null : store.game.facts.pending(snap.obs);
+  const pending = snap.obs === null ? null : (store.checks?.facts.pending(snap.obs) ?? null);
   useEffect(() => {
     const b = document.body;
     const set = (name: string, v: string | null) => (v === null ? b.removeAttribute(name) : b.setAttribute(name, v));

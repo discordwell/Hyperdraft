@@ -132,7 +132,7 @@
     {
       "id": "cage.out",
       "by": "cage",
-      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted.",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
       "kind": "exact",
       "examples": [
         "slips-out"
@@ -179,6 +179,15 @@
         "big-noise-twice"
       ],
       "twice": "big-noise-twice"
+    },
+    {
+      "id": "cage.winds",
+      "by": "cage",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next.",
+      "kind": "exact",
+      "examples": [
+        "winds-up"
+      ]
     },
     {
       "id": "cage.hider",
