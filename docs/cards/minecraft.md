@@ -4,7 +4,7 @@ Two bases of nine squares face each other down three lanes: the **forest**, the 
 
 ## The rules
 
-**Your turn.** You draw a card. Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last. The second player begins with one more wood.
+**Your turn.** You draw a card (you begin with five; the first player's first turn draws none, and the second player begins with one more wood). Then, in any order: act once with your own figure, use each of your mobs once, play cards and craft while your materials last.
 
 **You act once a turn.** Put your figure down on
 
@@ -36,7 +36,7 @@ You stand there until your next turn. With no guard in that lane, the other side
 
 **The Bed.** When you would fall you wake in it with 20 health, without your gear, and the Bed is gone. A hit down the hills reaches it when nothing stands before it. Oil does not care about Beds.
 
-At most four mobs of a side in a lane, ten cards in hand. Materials are kept from turn to turn.
+At most four mobs of a side in a lane, ten cards in hand. Materials are kept from turn to turn. An empty deck costs you nothing but the draw.
 
 ## What a turn asks of you
 

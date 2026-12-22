@@ -23,10 +23,6 @@ from ..models import (
 from .. import agents, replay_archive, ultra_telemetry
 from ..modes.base import broadcast_state
 
-# Card imports
-from src.cards import ALL_CARDS
-from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-
 # Deck imports
 from src.decks import ALL_DECKS, get_random_deck, load_deck
 
@@ -86,6 +82,8 @@ def get_deck_cards(deck_id: str = None) -> list:
     else:
         deck = get_random_deck()
 
+    from src.cards import ALL_CARDS
+
     # `load_deck` can resolve custom-card domains via set_registry when deck entries
     # specify `DeckEntry.domain`. For MTG cards, use the canonical ALL_CARDS registry.
     return load_deck(ALL_CARDS, deck)
@@ -135,6 +133,7 @@ def _bot_mtg_deck(deck_id: Optional[str], card_names: list[str], rng: Callable[[
         key = deck_id
     else:
         key = rng().choice([k for k in ALL_DECKS if k != avoid] or list(ALL_DECKS))
+    from src.cards import ALL_CARDS
     return key, load_deck(ALL_CARDS, ALL_DECKS[key])
 
 
@@ -157,6 +156,9 @@ def get_cards_by_names(card_names: list[str]) -> list:
 
     Returns list of CardDefinition objects.
     """
+    from src.cards import ALL_CARDS
+    from src.cards.set_registry import get_cards_in_set, get_sets_for_card
+
     cards = []
     for ref in card_names:
         domain, name = _parse_card_ref(ref)

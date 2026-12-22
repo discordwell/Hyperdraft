@@ -17,7 +17,7 @@ import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, doorOf, playOf } from '../routes';
 import { table, TableError } from '../table/api';
 import { forget, leftMatches, type Left } from '../table/memory';
-import { CARD_GAMES, type CardGame } from './cards';
+import { CARD_GAMES, COMING, type CardGame } from './cards';
 import { gamesOnTable } from './onTable';
 import { Picture } from './Picture';
 import './shelf.css';
@@ -91,7 +91,7 @@ function useCardGames(): readonly CardGame[] {
     let here = true;
     gamesOnTable().then((served) => {
       const more = served.filter((g) => !CARD_GAMES.some((c) => c.id === g.id));
-      if (here && more.length) setGames([...CARD_GAMES, ...more.map((g) => ({ id: g.id, name: g.name, line: '' }))]);
+      if (here && more.length) setGames([...CARD_GAMES, ...more.map((g) => COMING.find((c) => c.id === g.id) ?? { id: g.id, name: g.name, line: '' })]);
     }, () => {});
     return () => {
       here = false;
@@ -146,7 +146,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
             play them well." The button leads to the first card game's door with that choice made. */}
         <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(CARD_GAMES[0].id)}?guest=foe`}>Hook it up</Link></p>
       </div>
-      <div className="shelf-small">
+      <div className="shelf-small" data-many={games.length > 10 || undefined}>
         {games.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
             <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>

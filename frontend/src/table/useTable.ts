@@ -76,7 +76,7 @@ function played<B extends Board>(step: Step<B> | undefined, before: B | undefine
   const out: { beat: Beat; board: B }[] = [];
   let board = before;
   for (const raw of step.beats) {
-    const beat = read ? read(raw, board, step) : raw;
+    const beat = read ? read(raw, board, step) : raw.targets?.length || raw.words || raw.set ? raw : null;
     if (!beat) continue;
     board = patched(board, beat.set);
     out.push({ beat, board });

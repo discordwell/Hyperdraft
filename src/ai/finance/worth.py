@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.engine import finance_core as C
-from src.engine.finance_core import FAST, FIXTURE, HIDDEN, INSURED, SLIPS, TRADER, TRAMPLES, Card, Floor, Piece
+from src.engine.finance_core import FAST, HIDDEN, INSURED, SLIPS, TRADER, TRAMPLES, Card, Floor, Piece
 
 WON = 10_000.0
 
@@ -27,7 +27,16 @@ class Weights:
 
 WEIGHTS = Weights()
 
-# What a card does beyond its numbers, in Cash, where cost less numbers says it badly.
+# What the words of a card that stays are worth beyond its numbers, in Cash.
+JUDGED = {
+    "Dove": 0.9, "Stag": 1.2, "Golden Calf": 1.4, "Charging Bull": 0.6, "Too Big to Fail": 2.0,
+    "Bear Cub": 0.6, "Weasel": 0.3, "Grizzly": 1.2, "Compound Interest": 1.8, "Bear Market": 3.0,
+    "Squirrel": 1.3, "Cash Cow": 1.8, "Golden Goose": 2.0, "Fat Cat": 1.1, "Hawk": 0.4, "Landlord": 0.6,
+    "Trust Fund": 3.0, "Monopoly": 2.5, "Piggy Bank": 1.0,
+    "Cockroach": 0.7, "Vulture": 1.4, "Hyena": 1.6, "Magpie": 1.9, "Estate Sale": 2.2, "Phoenix": 1.5,
+    "Fox": 0.6, "Lone Wolf": 0.8, "Cheetah": 0.8, "Grasshopper": 0.4, "Ticker": 1.4,
+    "Pilot Fish": 0.7, "Loan Shark": 1.0, "Jellyfish": 0.6, "Pike": 0.6, "Dark Pool": 2.0, "Hedgehog": 0.6,
+}
 TEXT: dict[str, float] = {}
 
 
@@ -39,15 +48,7 @@ def text_worth(card: Card) -> float:
     """The part of the card's price its numbers do not explain."""
     got = TEXT.get(card.name)
     if got is None:
-        if card.kind == TRADER:
-            standing = card.aura or card.turn_start or card.turn_end or card.any_dies or card.rate or card.use \
-                or card.borrowed or card.paid or card.ordered or card.dies or card.comes
-            got = max(0.3, card.cost + 0.6 - stats(card.attack, card.health)) if standing else 0.0
-            got += 0.10 * card.credit
-        elif card.kind == FIXTURE:
-            got = card.cost + 0.5
-        else:
-            got = 0.0
+        got = JUDGED.get(card.name, 0.0) + (0.10 * card.credit if card.kind == TRADER else 0.0)
         TEXT[card.name] = got
     return got
 
@@ -89,19 +90,19 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
         v += piece_worth(f, p, w)
         debt += p.debt
     for p in s.fixtures:
-        v += text_worth(p.card) + (0.8 * p.mark if p.card.use is not None else 0.0)
+        v += text_worth(p.card) + (1.1 * p.mark if p.card.use is not None else 0.0)
     c = s.capital
     if debt:
         # What the Debt will cost: tonight if this seat is still on the move, and a share of the day after.
         to_pay = 0.0
         if f.active == seat and f.phase != "over":
             to_pay = f.rate(seat) * debt
-            soon = f.rate(seat, f.day + 1)
+            day = f.day + 1
         else:
-            soon = f.rate(seat, f.bill_day(seat))
+            day = f.bill_day(seat)
         c = c - to_pay
         if c > 0:
-            after = c - w.tomorrow * soon * debt - w.due * 0.3 * debt
+            after = c - w.tomorrow * f.rate(seat, day) * debt - w.due * 0.3 * debt
             return v + (capital_worth(c, w) if after >= c else _between(c, after, w))
     return v + capital_worth(int(c), w)
 

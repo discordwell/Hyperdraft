@@ -2,6 +2,7 @@
 
 from mtg_card_kit import Table
 
+from src.engine import Event, EventType
 from src.engine.types import ZoneType
 from src.wiki.testing import card_test, covers, play
 
@@ -68,7 +69,7 @@ def test_seam_rip_exiles_an_opposing_two_drop_until_it_leaves():
     assert offered == [claw.id]
     assert claw.zone == ZoneType.EXILE
 
-    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
     t.resolve()
     assert rip.zone == ZoneType.GRAVEYARD
     assert (claw.zone, claw.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
@@ -98,7 +99,7 @@ def test_icetill_explorer_plays_two_lands_a_turn_from_the_graveyard_and_mills():
     assert from_hand.zone == ZoneType.BATTLEFIELD and len(t.library()) == 0
 
     from src.engine import Event, EventType
-    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": explorer.id}))
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": explorer.id}))
     t.state.lands_played_this_turn = 0
     t.resolve()
     assert not any(la.card_id in {c.id for c in t.graveyard()} and la.type.name == "PLAY_LAND" for la in t.legal())
@@ -181,3 +182,17 @@ def test_mightform_harmonizer_doubles_the_power_of_your_creature_until_end_of_tu
     t.enter(t.hand(t.opp)[-1])
     t.resolve()  # nothing is asked
     assert get_power(bear, t.state) == 3
+
+
+def test_what_seam_rip_exiled_comes_back_at_once_and_nobody_can_answer_it():
+    """"Exile ... until this leaves" is one trigger, on entering. The return is no ability: it never waits on the stack."""
+    t = Table()
+    bear = t.any_card("Bear Cub", owner=t.opp)
+    rip = t.card(EOE, "Seam Rip", ZoneType.HAND)
+    t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": rip.id, "from_zone_type": ZoneType.HAND, "to_zone_type": ZoneType.BATTLEFIELD}))
+    assert len(t.state.pending_triggers) == 1 and bear.zone == ZoneType.BATTLEFIELD
+    t.answer([bear.id])
+    assert bear.zone == ZoneType.EXILE
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
+    assert not t.state.pending_triggers and bear.zone == ZoneType.BATTLEFIELD

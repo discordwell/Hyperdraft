@@ -697,6 +697,8 @@ positions:
         - {seat: p2, kind: cast_spell, source: seam-rip}
         - {seat: p2, kind: pass}
         - {seat: p1, kind: pass}
+        - {seat: p2, kind: pass}  # and again for its enters trigger, which waits on the stack
+        - {seat: p1, kind: pass}
     expect:
       - {kind: choose, selected: [squelcher]}
     avoid:

@@ -1,5 +1,5 @@
 """What a Magic position is worth to a seat. Everything is in one currency: a 2/2 is about 4, a card nobody has seen
-about 2.4, a point of life 0.3 at 20 and 2 at 3.
+about 2.4, a point of life 0.4 at 20 and 2 at 3.
 
 ``value(game, seat)`` is what ``seat`` has less what the other has:
 
@@ -36,8 +36,9 @@ LAND_AT = (4.5, 4.5, 4.0, 3.2, 2.2, 1.4, 0.8, 0.5, 0.3)     # what the first, se
 LAND_HELD = 0.75        # a land in hand, of what it will be worth in play
 LOOKED = 0.4            # what each further card looked at adds to the one taken
 WALKER = 3.0            # a planeswalker, beside a point for each loyalty
+WARPED = 0.92           # a card its warp has exiled or will, of what it is worth in hand
 OF_BODY = 0.5          # a creature in hand, of what it is worth in play
-LIFE_SCALE, LIFE_DECAY, LIFE_LINEAR = 22.0, 7.0, 0.1
+LIFE_SCALE, LIFE_DECAY, LIFE_LINEAR = 22.0, 7.0, 0.2
 
 # Keyword worth on top of power and toughness (CR 702): evasion and combat tricks, about a point each.
 KEYWORD_VALUE = {"flying": 1.5, "reach": 0.5, "first_strike": 1.0, "deathtouch": 1.5, "lifelink": 1.0,
@@ -49,8 +50,8 @@ KEYWORD_VALUE = {"flying": 1.5, "reach": 0.5, "first_strike": 1.0, "deathtouch":
 class Note:
     """What a card does beyond its numbers. ``hand``: held, by a player who could cast it. ``stays``: on the battlefield,
     the whole worth of a noncreature permanent, or what a creature is worth on top of its body. ``when``: ``answer`` (a
-    counterspell: held for their spell), ``late`` (an instant that loses nothing by waiting for their end step),
-    ``kill`` (an instant that removes something), ``fight`` (a pump, for after blocks), or ``""``."""
+    counterspell: held for their spell), ``late`` (loses nothing by waiting for their end step), ``kill`` (an instant
+    that removes something), ``fight`` (a pump or a shield it can activate, for after blocks), or ``""``."""
     hand: Optional[float] = None
     stays: Optional[float] = None
     when: str = ""
@@ -67,13 +68,13 @@ NOTES: dict[str, Note] = {
     "Icetill Explorer": Note(stays=2.0), "Keen-Eyed Curator": Note(stays=0.5), "Marang River Regent": Note(hand=7.0, stays=0.0),
     "Mightform Harmonizer": Note(stays=1.5), "Ouroboroid": Note(stays=5.0), "Qarsi Revenant": Note(stays=0.5),
     "Quantum Riddler": Note(hand=6.5, stays=1.0), "Sentinel of the Nameless City": Note(stays=1.5),
-    "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(hand=6.0, stays=2.0),
+    "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(6.0, 2.0, "late"),
     # what stands by
     "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Earthbender Ascension": Note(4.0, 2.5),
-    "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5),
+    "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5, "fight"),
     "Seam Rip": Note(2.8, 0.4), "Soul-Guide Lantern": Note(1.2, 1.5), "Stormchaser's Talent": Note(2.4, 1.6),
     "Unholy Annex": Note(3.6, 6.0), "Ugin, Eye of the Storms": Note(8.0, 5.0), "Vivien Reid": Note(5.5, 2.0),
-    "Map Token": Note(stays=0.8), "Treasure Token": Note(stays=1.3), "Food Token": Note(stays=0.8), "Clue Token": Note(stays=1.2),
+    "Map": Note(stays=0.8), "Treasure": Note(stays=1.3), "Food": Note(stays=0.8), "Clue": Note(stays=1.2),
     # removal
     "Bitter Triumph": Note(4.0, when="kill"), "Boomerang Basics": Note(1.6), "Burst Lightning": Note(2.4, when="kill"),
     "Combustion Technique": Note(2.8, when="kill"), "Day of Judgment": Note(6.0), "Deadly Cover-Up": Note(6.2),
@@ -88,7 +89,7 @@ NOTES: dict[str, Note] = {
     "Three Steps Ahead": Note(4.6, when="answer"),
     # cards for cards
     "Abandon Attachments": Note(1.9, when="late"), "Accumulate Wisdom": Note(2.2, when="late"), "Analyze the Pollen": Note(2.0),
-    "Consult the Star Charts": Note(2.6, when="late"), "Duress": Note(1.8), "Insatiable Avarice": Note(3.0),
+    "Consult the Star Charts": Note(2.6, when="late"), "Duress": Note(1.0), "Insatiable Avarice": Note(3.0),
     "Jeskai Revelation": Note(7.5, when="late"), "Nature's Rhythm": Note(4.5), "Stock Up": Note(3.4),
     "Winternight Stories": Note(3.2),
 }
@@ -101,10 +102,11 @@ MANA_BODIES = re.compile(r"\{T\}[^:]*: Add ")
 
 
 def note(name: str) -> Note:
-    return NOTES.get(name, NOTHING)
+    return NOTES.get(name.removesuffix(" Token"), NOTHING)
 
 
 def life_value(life: int) -> float:
+    life = max(life, -20)       # dead is dead, however hard the blow
     return LIFE_SCALE * (1.0 - math.exp(-life / LIFE_DECAY)) + LIFE_LINEAR * life
 
 
@@ -148,7 +150,7 @@ def creature(obj: Any, power: int, toughness: int, keywords: frozenset, state: A
     if animated:
         return 2.0      # a land
     if is_warp_pending(obj):
-        return 0.85 * in_hand(obj)
+        return WARPED * in_hand(obj)
     p, t = _for_this_turn(obj)
     if has_ability(obj, "defender", state):
         p += 0.6 * (power - p)
@@ -307,10 +309,11 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += FLASHED_BACK.get(state.objects[oid].name, 0.0)
         left = len(state.zones[f"library_{pid}"].objects)
         worth[pid] -= 1.5 * max(0, 5 - left) + (12.0 if left == 0 else 0.0)
-    return worth | {"lands": lands, "makers": makers}
+    return worth | {"lands": lands, "makers": makers, "bodies": bodies}
 
 
-def _held(game: Any, eye: Eye, lands: int, makers: Counter) -> float:
+def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> float:
+    """The seat's hand, each card less the more turns it is away: ``bodies`` are its creatures that make mana."""
     state, seat = game.state, eye.seat
     worth, land_cards, cards = 0.0, 0, []
     for oid in state.zones[f"hand_{seat}"].objects:
@@ -322,15 +325,15 @@ def _held(game: Any, eye: Eye, lands: int, makers: Counter) -> float:
             land_cards += 1
         else:
             cost = obj.characteristics.mana_cost
-            far = mana_value(cost) - lands
-            held = in_hand(obj) * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75)
+            far = mana_value(cost) - lands - bodies
+            held = in_hand(obj) * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75 if far == 3 else 0.6)
             if any(not any(makers[seat, c] for c in symbol) for symbol in symbols(cost)):
                 held *= 0.85
             cards.append(held)
     for oid in state.zones["exile"].objects:
         obj = state.objects[oid]
         if obj.owner == seat and getattr(obj.state, "_warp_exiled_on_turn", None) is not None:
-            worth += 0.85 * in_hand(obj)
+            worth += WARPED * in_hand(obj)
     cards.sort(reverse=True)
     too_many = max(0, len(cards) + land_cards - 7)
     return worth + sum(cards) - (sum(cards[-too_many:]) if too_many and cards else 0.0)
@@ -341,7 +344,7 @@ def open_mana(game: Any, eye: Eye) -> float:
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
     armed = bool(state.zones[f"hand_{foe}"].objects)
-    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.9}
+    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
     ready = []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
@@ -356,11 +359,12 @@ def open_mana(game: Any, eye: Eye) -> float:
     if not ready:
         return 0.0
     mana = len(game.mana_system.get_untapped_mana_sources(seat))
-    total = 0.0
+    total, share = 0.0, 1.0
     for each, size, cost, obj in sorted(ready, key=lambda r: (-r[0], r[1])):
         if size <= mana and game.mana_system.can_cast(seat, cost, for_card=obj):
-            total += each
+            total += each * share
             mana -= size
+            share *= 0.4        # a second answer in one turn is seldom wanted
     return total
 
 
@@ -496,7 +500,7 @@ def value(game: Any, eye: Eye, work: int = 400) -> float:
     total = fought if own else -fought
     total += standing[seat] - standing[foe]
     lands, makers = standing["lands"], standing["makers"]
-    total += _held(game, eye, lands[seat], makers) - UNSEEN * min(7, len(state.zones[f"hand_{foe}"].objects))
+    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * min(7, len(state.zones[f"hand_{foe}"].objects))
     total += 2.2 * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
     if own:
         total += open_mana(game, eye)

@@ -235,6 +235,9 @@ def _():
     assert s.atk("their Thousand-Eyes Restrict") == 3000
     s.do("play", "Mystical Space Typhoon", "Blue-Eyes White Dragon")
     assert s.atk("their Thousand-Eyes Restrict") == 0 and s.at("Blue-Eyes White Dragon") == "grave"
+    s = Scene(mine=["Thousand-Eyes Restrict", "Luster Dragon"], theirs=["Sangan"])
+    assert {m[1] for m in s.moves("attack")} == {"Thousand-Eyes Restrict"}
+    assert not Scene(mine=["Thousand-Eyes Restrict", "Thousand-Eyes Restrict"], theirs=["Sangan"]).moves("attack")
 
 
 @plays("Mobius the Frost Monarch")

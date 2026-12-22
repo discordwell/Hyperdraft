@@ -24,7 +24,7 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 5. **The table never chooses for the person.** `forced()` may only make a move when there is nothing else to do.
 6. **A card that says "a", "one" or "choose" is a choice** in the moves: a target, a mode, or a decision of its own.
 7. **Everything random comes from the game's generator** (`_get_rng(state)`), and every id from `new_id()`. `tests/table/test_match.py` replays every game to catch a stray.
-8. **A crash in a card is caught, told and taken back**, and that move is not offered again there. In a test it is a failure.
+8. **A card whose code trips is told, and the game goes on.** The engine skips that effect and writes it down (`src/engine/faults.py`); the table adds a step of kind `fault` that names the card. A move that fails whole is taken back and not offered again there. In a test (`HYPERDRAFT_STRICT=1`, set by `tests/conftest.py`) and in the yardstick either one is a failure. Call into a card with `faults.effect(state, card_id, "attack", fn, …)`.
 
 9. **One step, one thing.** A move that sets several things going (a spell that resolves, blocks and then damage) hands them out through `TableGame.during`, each with the board as it stood: the client shows them one after another without knowing the game.
 

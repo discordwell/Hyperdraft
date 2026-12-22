@@ -6506,8 +6506,6 @@ SPIDER_MAN_CUSTOM_CARDS = {
     "Miles Morales, Ultimate Spider-Man": MILES_MORALES_ULTIMATE,
 }
 
-print(f"Loaded {len(SPIDER_MAN_CUSTOM_CARDS)} Marvel's Spider-Man cards")
-
 
 # =============================================================================
 # CARDS EXPORT

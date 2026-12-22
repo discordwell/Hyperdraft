@@ -58,7 +58,7 @@ describe('the match as the client holds it', () => {
   });
 
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
-    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit' }, { kind: 'fall' }] })], 'you')];
+    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
     await later(0);
     await act(async () => { await result.current.act('m'); });
@@ -73,7 +73,7 @@ describe('the match as the client holds it', () => {
     const hits = [{ kind: 'hit', on: 'imp', left: 2 }, { kind: 'count' }, { kind: 'hit', on: 'imp', left: 1 }];
     const at = (health: number) => ({ turn: 1, you: {}, foe: {}, cards: { imp: { name: 'Imp', health } } });
     answers = [page([step(0, null, { board: at(3) })], 'foe'), page([step(1, 'foe', { beats: hits, board: at(1) })], 'you')];
-    const game = { beat: (b: Beat) => (b.kind === 'hit' ? { ...b, set: { 'imp.health': b.left } } : null) };
+    const game = { beat: (raw: Record<string, unknown>): Beat | null => (raw.kind === 'hit' ? { kind: 'hit', set: { 'imp.health': raw.left } } : null) };
     const { result } = renderHook(() => useTable('x', 1000, game));
     const seen = new Set<unknown>();
     for (let i = 0; i < 60; i++) {

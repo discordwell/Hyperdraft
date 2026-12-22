@@ -6,7 +6,7 @@ import time
 from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action
+from src.ai.core.port import Action, Result
 from src.ai.yugioh import registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
@@ -41,6 +41,19 @@ class Yugioh(TableGame):
 
     def heard(self, game: Any, action: Action) -> str:
         return heard(game.duel, action.id)
+
+    def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
+        """The move, and what comes of it when the other side lets it happen: not sure where that side is asked."""
+        d, me = game.duel, SEATS.index(seat)
+        result, sure, shown = self.hand.apply(game, action), True, d.shown
+        while d.over is None and d.ask is not None and d.ask.kind == "respond" and d.ask.seat != me:
+            Y.take(d, Y.PASS, me)
+            sure, shown = False, shown or d.shown
+        d.shown = shown
+        return result, sure
+
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
+        return after.duel.shown
 
     def library(self, game: Any, seat: str) -> list[str]:
         d = game.duel
@@ -108,7 +121,8 @@ class Yugioh(TableGame):
                 return None
             now: dict[str, Any] = {"up": b.up, "since": b.born, "holds": b.on or None, "count": b.mark}
             if not b.up:
-                now |= {"down": True, "live": b.born < d.turn, "let_pass": [[kind, size] for kind, size in b.seen]}
+                now |= {"down": True, "live": b.born < d.turn, "let_pass": [[kind, size] for kind, size in b.seen if kind != Y.NOT],
+                        "ruled_out": [what for kind, what in b.seen if kind == Y.NOT]}
                 if side != me and b.id not in d.known:
                     cards[b.id] = {"hidden": True, "kind": "back", **now}
                     return b.id
@@ -250,6 +264,8 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
                 f"{PASSED.get(p[0], p[0])}{f' of {say(p[1])}' if p[1] else ''}" if isinstance(p, list) else "?" for p in passed))
     if c.get("used_up") is True:
         said.append("used up")
+    if out := _known(c.get("ruled_out"), list):
+        said.append(f"guessed at: it does not answer {say(out)}")
     if c.get("answers"):
         said.append("answers " + say(c["answers"]))
     return ", ".join(said)

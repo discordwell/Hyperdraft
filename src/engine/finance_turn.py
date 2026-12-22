@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Optional
 
+from . import faults
 from .finance import (
     get_dark_pool,
     get_deriv_desk,
@@ -704,7 +705,7 @@ class FinanceTurnManager(TurnManager):
             self._emit(Event(type=EventType.TAP, payload={"object_id": source_id},
                              source=source_id, controller=player_id))
         self.state.players[player_id].mana_crystals_available -= self._activation_cost(ability)
-        for ev in ability.effect_fn(obj, self.state, list(targets)) or []:
+        for ev in faults.effect(self.state, source_id, "ability", ability.effect_fn, obj, self.state, list(targets)):
             self._emit(ev)
         record_activation(ability, self.state)
         self._check_game_over()
@@ -1368,7 +1369,7 @@ class FinanceTurnManager(TurnManager):
                         source=card_id,
                         controller=player_id,
                     )
-                    for ev in resolve_fn(resolve_event, self.state) or []:
+                    for ev in faults.effect(self.state, card_id, "effect", resolve_fn, resolve_event, self.state):
                         self._emit(ev)
                 finally:
                     if (pl := self._emit_pipeline):

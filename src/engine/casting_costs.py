@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional, Callable, Any
+import functools
 import re
 
 from .types import (
@@ -203,7 +204,8 @@ _IN_ADDITION_TO_OTHER_COSTS_RE = re.compile(
 )
 
 
-def extract_additional_cost_plan(text: str) -> Optional[CostPlan]:
+@functools.lru_cache(maxsize=None)
+def extract_additional_cost_plan(text: Optional[str]) -> Optional[CostPlan]:
     """
     Extract a CostPlan from the first line that starts with:
       "As an additional cost to cast this spell, ..."
@@ -222,7 +224,8 @@ def extract_additional_cost_plan(text: str) -> Optional[CostPlan]:
     return None
 
 
-def extract_graveyard_permission_cost_plan(text: str) -> Optional[CostPlan]:
+@functools.lru_cache(maxsize=None)
+def extract_graveyard_permission_cost_plan(text: Optional[str]) -> Optional[CostPlan]:
     """
     Extract a CostPlan from the first line that starts with:
       "You may cast this card from your graveyard by ..."
