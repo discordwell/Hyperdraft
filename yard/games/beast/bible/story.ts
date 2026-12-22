@@ -406,8 +406,9 @@ const act2: Scene[] = [
     // biggest thing in the Site behind them, to keep it from him.
     key: "a2-late", act: 2, day: 10, slot: "late", title: "The Control Room", fight: true,
     meets: meet(["sentry", "player"]), names: { people: ["boss-2", "runner"] }, states: ["boss-2.key", "fear.runs"],
-    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift.
-    opening: host("Her guards are three deep outside the control room, and the big one from the bottom is hiding behind them."),
+    // 2026-12-19, A4 r1 (act two): "Her guards" (was "The last guards"): O-5 has one more at her lift. 2026-12-22: two of
+    // them stand there, so "three deep" went.
+    opening: host("Two of her guards are outside the control room, and the big one from the bottom is hiding behind them."),
     lines: [
       say("runner", "Don't let him near me."),
       say("sentry", "Get behind us!"),
