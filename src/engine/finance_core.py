@@ -215,6 +215,7 @@ class Ask:
 class Floor:
     __slots__ = ("seats", "active", "phase", "day", "turn", "tape", "extra", "sent", "blocks", "fought", "ask",
                  "winner", "cause", "count", "log", "first", "quiet", "_core_world_seat")
+    _core_world_seat: str                              # whose guess this is, set by the table where it is one
 
     def __init__(self, new: bool = True) -> None:
         if not new:                                    # a copy about to be filled
@@ -941,10 +942,10 @@ def _block_move(f: Floor, move: Move) -> Optional[str]:
         f.blocks[a.id] = b.id
         return None
     if kind == "unblock":
-        a = next((a for a, b in f.blocks.items() if b == move[1]), None)
-        if a is None:
+        blocked = [cid for cid, by in f.blocks.items() if by == move[1]]
+        if not blocked:
             return "It is not blocking"
-        del f.blocks[a]
+        del f.blocks[blocked[0]]
         return None
     if kind == "done":
         _resolve(f)
