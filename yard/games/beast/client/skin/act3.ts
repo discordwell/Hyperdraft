@@ -423,7 +423,7 @@ const gateGuard: Build = kit => {
   head.box(skin, 0, 0, 0, 29, 25, 26);
   head.ball(skin, 0, -2.4, 13.6, 4.55, 3.35, 4.8);
   head.cord(ink, 1, [-5.5, -9, 13], [-.3, -7.2, 13.5], [5, -8.4, 13]);
-  kit.eyes(head, 2.8, 13, 6.45, 3.85, true);
+  kit.eyes(head, 2.8, 13, 6.45, 3.85, true, skin);
   head.ball(shellBlue, 0, 11.8, 0, 20.1, 15.4, 18.8);
   head.ring(navy, 0, 9, 0, 19, 1.95, PI / 2);
   // Leave the visor open between its two rails, with bright reflections over the helmet.

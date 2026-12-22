@@ -48,6 +48,7 @@ import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
@@ -996,7 +997,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
       {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
@@ -1042,11 +1043,12 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly holdOff: number | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+      <Leaving room={props.room} />
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
         <DiscFace size={props.disc} mark="next" />

@@ -159,7 +159,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what the gate took off people.
-  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "fence_walker"], people: [RUTH_BEHIND] },
+  { key: "a3_kept", scene: "a3-kept", kind: "odd", oneHand: "lost", things: ["crawler", "kennel_dog", "gate_guard"], people: [RUTH_BEHIND] },
 
   // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
   // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no

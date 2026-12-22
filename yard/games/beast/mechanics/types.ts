@@ -149,8 +149,8 @@ export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly s
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
 /** A rung of a one-hand room: reached by so many shut in, or by shutting in the thing of this enemy id, and what it pays. */
 export type Rung = { readonly at: number | string; readonly pays: RungPay };
-/** A room one hand long (cage/one-hand.ts): its rungs, all asking how many or all asking which. */
-export type OneHand = { readonly rungs: readonly Rung[] };
+/** A room one hand long (cage/one-hand.ts): the bars that stand in the cage as he walks in, and its rungs, all asking how many or all asking which. */
+export type OneHand = { readonly bars: number; readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts

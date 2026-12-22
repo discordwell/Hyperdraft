@@ -58,7 +58,7 @@ import { lensSmudgeSvg, look, onLens } from "./art.tsx";
 import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import { CagePay, CellPay } from "./pay.tsx";
-import { Beds, RungTag, idleSign, sleeps } from "./one-hand.tsx";
+import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -2120,7 +2120,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} />
       {dealt && cage !== null && !shutting && <CagePay pays={cage.pays} preview={preview} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && !shutting && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
-      {dealt && cage?.oneHand !== undefined && <Beds cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
+      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {

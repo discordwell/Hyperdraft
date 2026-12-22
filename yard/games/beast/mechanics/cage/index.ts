@@ -354,8 +354,11 @@ export const cage: Mechanic = {
     openingBlock(es, t.firstHandBlock);
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
-    const oneHand = openOneHand(es);
-    if (oneHand !== undefined) s.oneHand = oneHand;
+    const room = openOneHand(es);
+    if (room !== null) {
+      s.oneHand = room.oneHand;
+      s.bars += room.bars;
+    }
     if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.

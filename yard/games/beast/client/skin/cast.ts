@@ -180,6 +180,8 @@ export function makeCast(key: string, close = false): Figure {
     for (let index = -4; index <= 4; index++) {
       body.tuft(index % 2 ? cream : white, index * 4, -4 + index ** 2 * .33, 14 - index ** 2 * .46, 6, 15, PI + index * .23);
     }
+    const eye = joint(body, 0, 13, 19), shut = joint(body, 0, 13, 19);
+    lids(eye, shut);
     for (const side of sides) {
       const wing = joint(body, side * 10, 4, -5);
       for (const upper of [false, true]) {
@@ -201,9 +203,11 @@ export function makeCast(key: string, close = false): Figure {
       for (let index = 0; index < 8; index++) {
         feeler.tuft(slate, side * (5 + index * 2.35), 15 + index * 1.35, 0, 1.5, 13 - index, -side * .25);
       }
-      body.ball(ink, side * 10, 13, 19, 8, 9, 7);
-      body.ball(pool, side * 10 - 2, 15, 25, 3.4);
-      body.ball(white, side * 10 + 1, 18, 25, 1.9);
+      eye.ball(ink, side * 10, 0, 0, 8, 9, 7);
+      eye.ball(pool, side * 10 - 2, 2, 6, 3.4);
+      eye.ball(white, side * 10 + 1, 5, 6, 1.9);
+      shut.ball(white, side * 10, 0, 0, 9, 10, 8);
+      line(shut, ink, [side * 10, -2, 8.4], 13, 1.4);
       for (let index = 0; index < 3; index++) {
         const reach = 25 - index * 6, end = -27 - index * 7;
         body.cord(navy, 1.6, [side * 7, -6, 5], [side * reach, end + 9, 8], [side * (reach - 3), end, 10]);

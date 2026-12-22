@@ -70,8 +70,9 @@ export const PLAN: MapRules = {
   scenes: SCENES,
   caseRows: OWN_ROWS,
   follows: FOLLOWS,
-  // 2026-12-22: about half of the Unknown rooms are one hand long, each of the two at most once a run.
-  some: { odd: { bps: 5000, rooms: ONE_HAND } },
+  // 2026-12-22: about half of the Unknown rooms are one hand long, each of the two at most once an act: a case is a group
+  // of its own. Once a run, Act 1 used them up: 62, 43 and 28 runs in a hundred met one in Acts 1, 2 and 3; now 62, 57 and 59.
+  some: { odd: { bps: 5000, rooms: ONE_HAND.flat().map((c) => [c]) } },
   // 2026-12-11, beast LN39: "Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } }":
   // three Hard rooms a floor, one for each of the act's Hard rooms, each reached by more than one way.
   // 2026-12-21, beast LN729 (the owner: "one elite before the midpoint choke / then 2 after"): one of the three before

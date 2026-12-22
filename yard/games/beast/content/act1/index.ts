@@ -154,7 +154,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
-  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "hands", "guard", "twin"] },
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
