@@ -7,12 +7,11 @@ from __future__ import annotations
 import random
 import time
 from collections import Counter
-from dataclasses import replace
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry, value as judge
-from src.ai.scp.bot import LEVELS, choices, play_on, reader, think
+from src.ai.scp.bot import Budget, choices, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.ai.scp.read import reading
 from src.cards.scp.site import CREWS, DECKS, SITES
@@ -22,11 +21,16 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
 
-MOST_LINES, MOST_IN_A_LINE = 8, 12
+MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
+FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
 #: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
 #: (37 deals from both sides), four times Hard's tries at its own two turns won half.
 AHEAD = 4
 JUDGE = judge.taught("guest.json")
+#: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
+#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters and are right more often. Guards led by
+#: them won 59 of 100 where the others won 50 (480 deals each).
+SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "peek": .3}
 
 
 def art(card: C.Card) -> str:
@@ -70,6 +74,11 @@ def read_by(game: Any, me: int) -> Optional[dict[int, float]]:
     return read_now(game) if me == THIEVES else None
 
 
+def thieves_in(s: Any, me: int, known: Optional[dict[int, float]]) -> dict[str, Any]:
+    """Who plays the thieves when the lines of a guest are played out."""
+    return SLY if me == GUARDS else reader(s, known)
+
+
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
     passing = {"Site.log": None, "Game.read": None}
@@ -101,20 +110,29 @@ class SCP(TableGame):
         return [s.cards[c].name for c in s.deck[SEATS.index(seat)]]
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        """The best first moves of the search, each played on by the quick player in one guess at what is hidden,
-        up to the first thing it turns up."""
-        s, me, rng = game.site, SEATS.index(seat), random.Random(seed)
+        """The best first moves of the search, each played on in one guess at what is hidden, up to the first thing it turns
+        up: the best one by thinking again after every move, the others by the quick player."""
+        s, me, rng, start = game.site, SEATS.index(seat), random.Random(seed), time.monotonic()
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
         known = read_by(game, me)
-        thief = reader(s, known)
-        first = choices(s)
-        if len(first) > MOST_LINES:
-            _best, worth = think(s, me, rng, replace(LEVELS["hard"], ahead=(AHEAD, AHEAD), seconds=seconds), time.monotonic, known, JUDGE)
-            first = [move for _value, move in worth[:MOST_LINES]]
-        out = []
-        for move in first:
+        thief = thieves_in(s, me, known)
+
+        def ranked(world: Any, tries: int, until: float) -> list[tuple]:
+            """The moves of ``world`` worth a look, best first."""
+            moves = choices(world)
+            if len(moves) > 1:
+                budget = Budget(tries, (AHEAD, AHEAD), max(.05, until - time.monotonic()))
+                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE, thief)
+                moves = [best] + [move for _value, move in worth if move != best]
+            return moves
+
+        first, out = choices(s), []
+        few = len(first) <= FEW  # all of them are weighed
+        if not few:
+            first = ranked(s, FIRST_TRIES, start + seconds / 2)[:MOST_LINES]
+        for nth, move in enumerate(first):
             world, line = s.clone(), []
             redeal(world, me, rng, known)
             while len(line) < MOST_IN_A_LINE:
@@ -124,7 +142,7 @@ class SCP(TableGame):
                 world.do(move)
                 if (turn := world.to_move()) is None or turn[0] != me:
                     break
-                move = quick.pick(world, rng, quick.GUARD, thief)
+                move = ranked(world, NEXT_TRIES, start + seconds)[0] if few or nth == 0 else quick.pick(world, rng, quick.GUARD, thief)
             out.append(tuple(line))
         return out
 
@@ -133,7 +151,7 @@ class SCP(TableGame):
         On the rules themselves: the port finds words for every move, which takes longer than playing on."""
         s, me, r = game.site.clone(), SEATS.index(seat), random.Random(seed)
         known = read_by(game, me)
-        thief = reader(s, known)
+        thief = thieves_in(s, me, known)
         redeal(s, me, r, known)
         until = s.turn + 1 + AHEAD
         for action in line:
