@@ -6,6 +6,17 @@ export type Piece = { readonly text: string; readonly as: "same" | "new" | "gone
 /** A number, a word, a run of spaces, or one mark. */
 const words = (s: string): string[] => s.match(/\d+(?:[.,]\d+)*%?|[\p{L}'’-]+|\s+|[^\s\p{L}\d]/gu) ?? [];
 
+/** The pieces with neighbours of one kind made one. */
+function joined(all: readonly Piece[]): Piece[] {
+  const out: { text: string; as: Piece["as"] }[] = [];
+  for (const p of all) {
+    const last = out.at(-1);
+    if (last?.as === p.as) last.text += p.text;
+    else out.push({ ...p });
+  }
+  return out;
+}
+
 /**
  * `to` in pieces, against `from`: every piece as it stands in `to`, and between them the words of `from` that are gone
  * and have no new words in their place.
@@ -30,12 +41,7 @@ export function changed(from: string, to: string): readonly Piece[] {
   }
   // A space alone between two changes belongs to them.
   for (let k = 1; k < out.length - 1; k++) if (out[k]!.as === "same" && /^\s+$/.test(out[k]!.text) && out[k - 1]!.as !== "same" && out[k + 1]!.as !== "same") out[k]!.as = out[k - 1]!.as === "new" || out[k + 1]!.as === "new" ? "new" : "gone";
-  const joined: { text: string; as: Piece["as"] }[] = [];
-  for (const p of out) {
-    const last = joined.at(-1);
-    if (last?.as === p.as) last.text += p.text;
-    else joined.push(p);
-  }
-  // Words gone beside words that are new were changed into them, and the new ones say it.
-  return joined.filter((p, k) => p.as !== "gone" || (joined[k - 1]?.as !== "new" && joined[k + 1]?.as !== "new" && p.text.trim() !== ""));
+  // Words gone beside words that are new were changed into them, and the new ones say it, as one piece.
+  const told = joined(out);
+  return joined(told.filter((p, k) => p.as !== "gone" || (told[k - 1]?.as !== "new" && told[k + 1]?.as !== "new" && p.text.trim() !== "")));
 }
