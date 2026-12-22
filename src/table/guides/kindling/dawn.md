@@ -18,6 +18,8 @@ Emberchick comes back to your hand when it falls and leaves no ghost for them. S
 
 Doorstone in front cannot be pulled away and draws a card a turn, but does not strike. Use it while two are growing behind it.
 
+Growing wakes a sleeper. Hold Fast on the front, then grow it: it strikes this turn and takes five less from each blow until your next.
+
 Highsun lights a candle when you grow into her. When you are at three or fewer, she comes before Twinblade.
 
 ## Traps

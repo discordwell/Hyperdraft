@@ -28,7 +28,7 @@ Relight turns a ghost into a candle. Do it with a small ghost; a large one is wo
 
 ## Traps
 
-Hold Fast lets your front live, but it sleeps: do not play it when your front could have felled theirs.
+Hold Fast lets your front live, but it sleeps: do not play it when your front could have felled theirs. Growing wakes it: play Hold Fast first, then grow the front, and it strikes and is still guarded.
 
 Look at the deck before you draw more. You are the one who runs out of cards.
 
