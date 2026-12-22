@@ -658,7 +658,7 @@ export type CageState = {
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
   last?: string;
-  /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
+  /** How often a thing's rule has let each thing out of the cage in this fight, one squeezed out not counted, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
   opening?: true;
@@ -920,6 +920,8 @@ export type FoeState = {
 export const OUT_KINDS = [
   "slips",
   "stepsOver",
+  "pulled",
+  "squeezed",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 

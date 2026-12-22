@@ -1,7 +1,7 @@
 // The Shutter Crawler (2026-12-22): it comes out through any gap, so a wall much higher than the push does not hold it.
 
 import type { Foe } from "./foe.ts";
-import { GETS_OUT } from "./words.ts";
+import { IS_OUT, WORN_OUT } from "./words.ts";
 
 /** The most bars to spare a door may have and still hold it. */
 const MOST = { regular: 6, hard: 4 } as const;
@@ -12,7 +12,9 @@ export const crawler: Foe = {
   more: [
     "Bars to spare are the bars up less the whole push in the cage, its own push too.",
     "A door you hold has none to spare, so it stays in. A Hundred Days holds it whatever the bars.",
-    ...GETS_OUT,
+    IS_OUT,
+    WORN_OUT,
+    "The door uses up the bars even if nobody stays in.",
   ],
   bars: (hard) => ({ spare: most(hard) }),
   slips: (x, door) => (!door.held && door.bars - door.push > most(x.hard) ? "slips" : null),

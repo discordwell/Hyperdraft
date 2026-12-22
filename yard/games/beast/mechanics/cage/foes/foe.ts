@@ -108,13 +108,14 @@ export type Foe = {
   readonly done?: (x: FoeCtx, card: CardDone) => void;
 
   // ---- as his turn ends ----
-  // Three steps before the bars are counted, each asked of the whole row, front first, and none of a thing that is just in.
+  // Three steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its
+  // turn comes, front first, and none of a thing that is just in.
   /** A noise is made again (`x.kit.noise`, then `x.kit.runIn`). */
   readonly types?: (x: FoeCtx) => void;
   /** Who walks in by itself (`x.kit.goIn`). */
   readonly walks?: (x: FoeCtx) => void;
-  /** Who is taken back out (`x.kit.getOut`). */
-  readonly pulls?: (x: FoeCtx) => void;
+  /** Who is taken back out (`x.kit.getOut`): `inCage`, who is in the cage as the step starts, in the order they ran in, and `nth`, its place among those of its kind that pull, from 0. */
+  readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */

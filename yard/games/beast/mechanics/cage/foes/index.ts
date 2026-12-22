@@ -19,8 +19,10 @@ import { head } from "./head.ts";
 import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
+import { runner } from "./runner.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
+import { stormArm } from "./storm_arm.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
@@ -43,6 +45,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   gate_guard: gateGuard,
+  storm_arm: stormArm,
+  runner,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -229,7 +233,16 @@ export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFOR
 
 /** His turn ends, before the bars are counted: each step of the whole row, front first. */
 export function foesWalk(p: PointCtx): void {
-  for (const k of BEFORE_DOOR) each(p, k, (hook, x) => (x.th.justIn === true ? undefined : hook(x)));
+  const { s } = p;
+  for (const k of BEFORE_DOOR) {
+    const inCage = [...s.inCage];
+    const asked: string[] = [];
+    each(p, k, (hook, x) => {
+      if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
+      hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
+      asked.push(x.me.ask);
+    });
+  }
 }
 
 /** Who in the cage gets out as this door shuts, and how: each judged on the door as it stands, before any gets out. */

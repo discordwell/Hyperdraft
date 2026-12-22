@@ -30,6 +30,7 @@ import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
@@ -812,6 +813,19 @@ describe("a card in the Cardboard Box", () => {
       expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
       expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
     }
+  });
+});
+
+describe("a card a thing took", () => {
+  it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
+    const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
+    const o = engine.observe(s) as BeastObs;
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted], client.facts.where?.(o)[`card:${hand[4]}`]]).toEqual([0, 0, undefined]);
+    const { markup } = render(s);
+    expect(markup).not.toContain('data-card-zone="box"');
+    expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
+    expect(markup).toContain("It holds Put Up Bars.");
   });
 });
 
