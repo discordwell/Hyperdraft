@@ -76,7 +76,7 @@ No bow, no stern, no deck, no turret, no barrel, no window, no wings, no engine 
 
 | id | Name | People | The form, and how it shows the question |
 |---|---|---|---|
-| picket | Sentry | Drawn | One spar, very long, and one line bent back from end to end by a slow spindle in the middle. A turn to draw it, a turn to let go |
+| picket | Sentry | Drawn | Five spars of five lengths, crossing without touching, hung in a slack-less web; through the gap in their middle runs one line, and a slow spindle draws it back into a deep fold. A turn to draw it, a turn to let go. (Never one spar and one line: that is a bow) |
 | greaser | Glide | Drawn | A long spindle wound in one loose film that runs round it without end. There is no place on it that stays where it is |
 | tagalong | Follower | Drawn | A small knot with one spar far too large for it, on a slack line to the largest ship there, always in its lee |
 | fireship | Overwound | Drawn | A drum of line wound past what it can bear. Strands part, a few more every turn, and whip out. Nobody is left in it |
