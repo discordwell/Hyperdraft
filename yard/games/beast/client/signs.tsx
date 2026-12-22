@@ -21,8 +21,9 @@ export type SignsProps = {
   readonly preview: PlayPreview | null;
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
-  /** Where his voice comes from. */
+  /** Where his voice comes from, and the hand he plays a card with. */
   readonly mouth: Point;
+  readonly hand: Point;
   /** The size it is drawn at: 1 on a desk. */
   readonly u?: number;
 };
@@ -150,11 +151,48 @@ function Hush(props: { readonly who: string; readonly inside: boolean; readonly 
   );
 }
 
+/** Who a card aimed at a thing lands on instead, of the signs of its play: the guard that steps in front (mechanics/cage/foes/gate_guard.ts). */
+export const landsOn = (pv: PlayPreview | null): { readonly from: number; readonly to: number } | null => {
+  const s = pv?.does.find((x) => x.kind === "stepsIn");
+  return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
+};
+
+/** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one that steps in front, whole. */
+function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly guard: Rect; readonly stage: Rect; readonly u: number }) {
+  const { hand, aimed, guard, stage, u } = props;
+  const mid = (r: Rect, k: number): Point => ({ x: r.x + r.w / 2, y: r.y + r.h * k });
+  const from = mid(aimed, 0.16);
+  const to = mid(guard, 0.3);
+  const over = Math.min(hand.y, from.y, guard.y) - 70 * u;
+  const aim = `M${hand.x} ${hand.y}Q${(hand.x + from.x) / 2} ${over} ${from.x} ${from.y}`;
+  const turn = { x: from.x + (from.x > to.x ? 46 : -46) * u, y: Math.max(from.y, to.y) + 70 * u };
+  const bend = `M${from.x} ${from.y}C${turn.x} ${from.y + 20 * u} ${turn.x} ${turn.y} ${to.x} ${to.y}`;
+  const a = Math.atan2(to.y - turn.y, to.x - turn.x);
+  const barb = (d: number): string => `${to.x - 26 * u * Math.cos(a + d)} ${to.y - 26 * u * Math.sin(a + d)}`;
+  const head = `M${barb(0.5)}L${to.x} ${to.y}L${barb(-0.5)}`;
+  return (
+    <svg data-bends="" data-preview="" aria-hidden="true" style={place(stage, { pointerEvents: "none", zIndex: 2 })} viewBox={`${stage.x} ${stage.y} ${stage.w} ${stage.h}`}>
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {([[INK, 8], [PALETTE.pink, 5], [PALETTE.chalkLight, 1.4]] as const).map(([ink, w]) => (
+          <g key={ink} stroke={ink} strokeWidth={w * u}>
+            <path d={aim} strokeDasharray={`${14 * u} ${11 * u}`} />
+            <path d={bend} />
+            <path d={head} />
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
   const u = props.u ?? 1;
   const loose = props.things.filter((t) => !t.x.inCage);
   const w = 48 * u;
+  const lands = landsOn(props.preview);
+  const [aimed, guard] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
+  const bend = aimed === undefined || guard === undefined ? null : ([aimed, guard] as const);
   // One hush a side, however many of them stand there.
   const quiet = props.things.map((t) => t.x).filter((x) => x.foe?.ask === "quiet");
   const hushes = [true, false].flatMap((inside) => quiet.filter((x) => x.inCage === inside).slice(0, 1));
@@ -165,6 +203,7 @@ export function Signs(props: SignsProps) {
   return (
     <>
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
+      {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} guard={bend[1].box} stage={props.stage} u={u} />}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
       {loose.map((t) => {
         const now = handUp(t.x);

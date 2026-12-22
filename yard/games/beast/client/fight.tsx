@@ -58,9 +58,9 @@ import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
-import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed } from "./signs.tsx";
-import { Signs, sureOf } from "./signs.tsx";
+import { landsOn, Signs, sureOf } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1247,7 +1247,7 @@ export function ComingSpot(props: { readonly figure: FigureId; readonly name: st
  * click there plays the card on it, as a click on its figure does, and pointed at, the plate shows what the card would do
  * there. The figure's own control takes the keyboard's focus; this one takes none. LN503 (the owner's rule, 2026-12-19).
  */
-function PlatePlay(props: { readonly figure: FigureId; readonly actionKey: ActionKey; readonly card: string; readonly thing: string; readonly outcome: ReturnType<typeof breakPreview>; readonly onOver: (over: boolean) => void }) {
+function PlatePlay(props: { readonly figure: FigureId; readonly actionKey: ActionKey; readonly card: string; readonly thing: string; readonly outcome: Pick<TipWords, "title" | "line"> | null; readonly onOver: (over: boolean) => void }) {
   const result = props.outcome;
   const play = `Click to play ${props.card} on ${props.thing}.`;
   const words = useTip(result === null ? { title: `Play ${props.card}`, line: play } : { title: result.title, line: `${result.line} ${play}` });
@@ -1983,8 +1983,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         // The button takes the hover over the whole plate. Its tip describes this target even before the pointer moves.
         const thing = x === null ? null : thingNow(x, shown);
+        const playsAs = plateKey === null ? null : (nowTurn?.previews[plateKey] ?? null);
+        // A card another takes for this one says so first: what little it does here is his noise.
+        const steps = landsOn(playsAs) === null ? undefined : signMarks(shownTurn, playsAs, uid, (c) => cardNamed(o, c)).find((s) => s.glyph === SIGN_GLYPH.stepsIn);
         const play = plateKey === null || aimName === null || thing === null ? undefined : (
-          <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} outcome={breakPreview(thing, nowTurn?.previews[plateKey]?.things[String(uid)] ?? null)} onOver={over(uid)} />
+          <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} outcome={steps === undefined ? breakPreview(thing, playsAs?.things[String(uid)] ?? null) : { title: "Lands on another", line: steps.tip.line }} onOver={over(uid)} />
         );
         return (
           <div key={uid}>
@@ -1998,11 +2001,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c))} play={play} />}
-            {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
+            {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={uid === (landsOn(preview)?.to ?? (drag === null ? overThing : dragOver))} />}
           </div>
         );
       })}
-      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} sure={card === null ? [] : sureOf(playsOf(m.legal, card).map((k) => nowTurn?.previews[k.key] ?? null))} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} />
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} sure={card === null ? [] : sureOf(playsOf(m.legal, card).map((k) => nowTurn?.previews[k.key] ?? null))} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
