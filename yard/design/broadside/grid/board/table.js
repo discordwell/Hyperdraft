@@ -411,7 +411,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   canvas.addEventListener('pointerdown', (e) => {
     if (skip()) return
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
-    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { fly(t.at, esc(t.why), 'why'); return } if (t) { press(t.key); return } }
+    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) fly(t.at, esc(t.why), 'why'); return } if (t) { press(t.key); return } } // under a mouse the reason stands there already
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
     if (lifted) { lifted = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); draw() } if (e.pointerType === 'touch') point(whoAt(e.clientX, e.clientY))
   })
