@@ -151,7 +151,7 @@ export function countsOf(rules: MapRules, act: ActNo): NonNullable<MapRules["cou
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
 /**
- * The tries `makeMap` makes before the last stands. Each try is keyed by the seed, the act and its place, so a map met
+ * The tries `makeMap` makes before the best of them stands. Each try is keyed by the seed, the act and its place, so a map met
  * within fewer tries is the same map at any budget, and a larger budget changes only a map that failed every try of a
  * smaller one. Beast's A1 (2026-12-17): 40 left beast's seeds 1 and 466 faulty, met first at tries 40 and 52; about
  * one beast try in six meets its rules.
@@ -161,17 +161,23 @@ export const MAP_ATTEMPTS = 120;
 /**
  * The act's map, made from the run's seed: row widths, paths that never cross, then each stop's kind by the spacing
  * and its case by its kind's pool. A try that breaks a promise (`mapFaults`) is made again on the next key; after
- * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
+ * `attempts` tries the best of them stands, the first of those that break the fewest promises of its roads and stops,
+ * then of its fights' being `apart`, and `mapFaults` names what it breaks (a game whose rules no map can meet, or not on
+ * every seed: Pelagic's three plain fights an act, kept apart).
  */
 export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
   const rules = actRulesOf(game, act);
   if (rules === null) throw new Error("the game's run has no map");
-  let map: MapState | null = null;
+  let best: { readonly map: MapState; readonly shape: number; readonly together: number } | null = null;
   for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
-    map = attemptMap(game, run, act, rules, attempt);
-    if (mapFaults(game, map).length === 0) return map;
+    const map = attemptMap(game, run, act, rules, attempt);
+    const faults = mapFaults(game, map).length;
+    if (faults === 0) return map;
+    const together = togetherFaults(game, map, rules).length;
+    const shape = faults - together;
+    if (best === null || shape < best.shape || (shape === best.shape && together < best.together)) best = { map, shape, together };
   }
-  return map!;
+  return best!.map;
 }
 
 /** What `MapRules.apart` tells two fights apart by: a case's foes as its room opens, in no order, or its id where the room opens empty. */
@@ -375,8 +381,11 @@ function meetCounts(
     if (sp.notTwice.includes(k) && (parents(r, c).some((p) => kinds[r - 1]![p] === k) || children(r, c).some((x) => kinds[r + 1]![x] === k))) return false;
     // A kind another must follow before a row (`KindCount.then`) stands no later than two rows before it.
     if (r + 1 >= (counts[k]?.then?.before ?? Infinity)) return false;
+    if (counts[k]?.chosen === true && !byChoice(k, r, c)) return false;
     return ways[r]![c]! >= (counts[k]?.ways ?? 0);
   };
+  /** Whether every stop with a path to it has another way on, to another kind (`KindCount.chosen`). */
+  const byChoice = (k: StopKind, r: number, c: number): boolean => parents(r, c).every((p) => to[r - 1]![p]!.some((x) => x !== c && kinds[r]![x] !== k));
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
   /** What a counted stop becomes: the plain fight where it fits, else a kind no count names that fits. */
   const other = (r: number, c: number): StopKind | null => {
@@ -388,7 +397,7 @@ function meetCounts(
     if (k !== null) kinds[r]![c] = k;
   };
   for (const [k, n] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
-    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0) || r + 1 >= (n.then?.before ?? Infinity)) leave(r, c);
+    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0) || r + 1 >= (n.then?.before ?? Infinity) || (n.chosen === true && !byChoice(k, r, c))) leave(r, c);
     // The rows the count is met on: the whole map, or with `before` the rows before its row and the rows from it, each
     // with its own share of the count.
     for (const zone of countZones(n, rules.rows)) {
@@ -560,6 +569,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       const of = map.stops.filter((s) => s.kind === k);
       if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
       if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
+      if (n.chosen === true) for (const s of map.stops) if (s.to.length > 0 && s.to.every((t) => byId.get(t)?.kind === k)) out.push(`${s.id} leads to a ${k} and nowhere else`);
       const b = n.before;
       const early = b === undefined ? 0 : of.filter((s) => s.row < b.row).length;
       if (b?.least !== undefined && early < b.least) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, fewer than ${b.least}`);
@@ -592,16 +602,20 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       for (const t of s.to) behind.set(t, new Set([...(behind.get(t) ?? []), ...met, ...(s.case === null ? [] : [s.case])]));
     }
   }
-  // No fight beside or right after one with the same foes (`MapRules.apart`).
-  if (rules.apart === true) {
-    const lastOn = new Map<StopId, Set<string>>();
-    for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
-      const own = s.case === null ? null : foesOf(game, s.case);
-      const before = lastOn.get(s.id) ?? new Set<string>();
-      if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
-      if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
-      for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
-    }
+  return [...out, ...togetherFaults(game, map, rules)];
+}
+
+/** The fights beside or right after one with the same foes, which `MapRules.apart` forbids. */
+function togetherFaults(game: Game, map: Pick<MapState, "stops">, rules: MapRules): string[] {
+  const out: string[] = [];
+  if (rules.apart !== true) return out;
+  const lastOn = new Map<StopId, Set<string>>();
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
+    const own = s.case === null ? null : foesOf(game, s.case);
+    const before = lastOn.get(s.id) ?? new Set<string>();
+    if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
+    if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
+    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
   }
   return out;
 }
@@ -1054,7 +1068,7 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;
   }
-  return `spend ${moneyWord(wordsOf(game))} on cards, or pay to remove one`;
+  return `spend ${moneyWord(wordsOf(game))} on cards${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */

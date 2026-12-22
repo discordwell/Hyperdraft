@@ -370,7 +370,7 @@ export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at !== undef
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 
-const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
+export const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
 
 /** What of the road waits in this fight: what earlier answers left, and an ambush's own start. */
 export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {

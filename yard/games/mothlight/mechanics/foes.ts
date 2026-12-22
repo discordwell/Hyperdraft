@@ -3,8 +3,10 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, healEnemy, mechState, toHandOrDiscard,
+  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, evalAmount, healEnemy, mechState, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
+import type { CountOf } from "./kinds.ts";
+import { WICK } from "./kinds.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
 export type Rise = readonly EnemyId[] | { readonly held: readonly EnemyId[]; readonly spent: readonly EnemyId[] };
@@ -23,6 +25,7 @@ export type Trait =
   | { readonly is: "fears" }
   | { readonly is: "tolls"; readonly n: number }
   | { readonly is: "twin"; readonly n: number }
+  | { readonly is: "rights"; readonly n: number }
   | { readonly is: "splits"; readonly into: EnemyId }
   | { readonly is: "falls"; readonly into: EnemyId; readonly count: number; readonly name: string }
   | { readonly is: "shoal"; readonly n: number }
@@ -54,6 +57,8 @@ type Fight = {
   down: { enemy: EnemyId; hp: number }[];
   next: Rise[];
   rising: EnemyUid[];
+  /** Those that have got up again, and do it once. */
+  righted: EnemyId[];
   /** Your health before the hit now landing. */
   hp: number;
 };
@@ -72,6 +77,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left." },
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
+  rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
   splits: { title: "Splits", says: () => "At half its health it breaks in two, each with what is left." },
   falls: { title: "Falls apart", says: (t) => `When it falls, ${t.count} ${t.name}s are left.` },
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
@@ -149,9 +155,12 @@ function toCome(es: EncSim, s: Fight): (readonly [EnemyId, number?])[] {
   return [
     ...s.next.flatMap(shapes), ...s.down.map((t) => [t.enemy, t.hp] as const),
     ...es.enc.enemies.flatMap((e) => traitsOf(es, e.enemy).flatMap((t): (readonly [EnemyId, number?])[] =>
-      t.is === "falls" ? Array.from({ length: t.count }, () => [t.into]) : t.is === "returns" ? t.then.flatMap(shapes) : t.is === "splits" ? [[t.into, Math.floor(e.maxHp / 2)]] : [])),
+      t.is === "rights" ? (s.righted.includes(e.enemy) ? [] : [[e.enemy, t.n]]) : t.is === "falls" ? Array.from({ length: t.count }, () => [t.into]) : t.is === "returns" ? t.then.flatMap(shapes) : t.is === "splits" ? [[t.into, Math.floor(e.maxHp / 2)]] : [])),
   ];
 }
+/** Whether a win now would light the lantern by its energy, as the lantern reads it (wick.ts). */
+const onOne = (es: EncSim): boolean =>
+  evalAmount(es, { base: 0, per: 1, of: { count: "mech", id: WICK, of: "wins" satisfies CountOf } }, { source: { src: "case" }, target: null, subject: null, paired: false }) > 0;
 export const healthToCome = (es: EncSim): number =>
   toCome(es, mechState(es, foes) as unknown as Fight).reduce((n, [id, hp]) => n + (hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id))), 0);
 
@@ -201,6 +210,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mine.n === 0 ? mark(t, null) : [];
       case "spines": case "twin": case "eats": case "mourns":
         return mark(t, t.n);
+      case "rights":
+        return s.righted.includes(e.enemy) ? [] : mark(t, onOne(es) ? 0 : t.n);
       case "falls":
         return mark(t, t.count);
       case "splits":
@@ -234,7 +245,7 @@ const costOf = (es: EncSim, enemy: EnemyId, hp?: number): number => 4 + 0.6 * (h
 
 const mechanic: Mechanic<Fight & Json> = {
   id: "foes", role: "risk", secondWay: false, writes: ["enemies", "statuses", "hand"], tuning: {}, rules: [], check: () => [],
-  init: () => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [], rising: [], hp: 0 }) as Fight & Json,
+  init: () => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [], rising: [], righted: [], hp: 0 }) as Fight & Json,
 
   aimed(es, s, _card, target) {
     if (s.aimed) return target;
@@ -289,6 +300,11 @@ const mechanic: Mechanic<Fight & Json> = {
       if (t.is === "returns") {
         s.next = [...t.then];
         rise(es, s);
+      }
+      if (t.is === "rights" && !s.righted.includes(foe.enemy) && !onOne(es)) {
+        s.righted.push(foe.enemy);
+        const up = comeIn(es, foe.enemy, t.n);
+        if (up !== null && yourTurn(es)) up.justIn = false;
       }
       if (t.is === "twin") {
         if (es.enc.enemies.some((e) => traitOf(es, e, "twin") !== undefined)) s.down.push({ enemy: foe.enemy, hp: t.n });
@@ -397,7 +413,7 @@ const mechanic: Mechanic<Fight & Json> = {
     return n;
   },
   coming(es, s) {
-    const later = es.enc.enemies.flatMap((e) => traitsOf(es, e.enemy)).reduce((n, t) => n + (t.is === "returns" ? t.then.length : t.is === "falls" ? t.count : 0), 0);
+    const later = es.enc.enemies.flatMap((e) => traitsOf(es, e.enemy).map((t) => (t.is === "returns" ? t.then.length : t.is === "falls" ? t.count : t.is === "rights" && !s.righted.includes(e.enemy) ? 1 : 0))).reduce((n, x) => n + x, 0);
     return later + s.next.length + s.down.length;
   },
   observe: (es, s): Json => ({ foes: Object.fromEntries(es.enc.enemies.map((e) => [e.uid, marksOf(es, s, e)])) }) as unknown as Json,

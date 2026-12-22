@@ -22,7 +22,7 @@ import { road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
-import { WICK_TUNING, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
@@ -263,6 +263,7 @@ const row = (r: Row): GameTerm => ({ ...r, page: [r.short, ...r.page], makes: ro
 export const rules: readonly AskRule[] = [
   { id: "wick.spark", title: "How the wick lights", text: wickRule },
   { id: "wick.carry", title: "How the lantern stays lit", text: carryRule },
+  { id: "wick.beacon", title: "What a beacon takes", text: beaconRule },
 ];
 
 export const terms: GameTerms = {
@@ -341,6 +342,7 @@ export const terms: GameTerms = {
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
+        `Win at a beacon with exactly 1 energy left and the beacon takes its lights, the new one too: ${WICK_TUNING.beacon} max health for each. You begin the next act with it dark.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
@@ -983,9 +985,9 @@ export const terms: GameTerms = {
         `There are ${word(game.content.acts.length)}, one at the end of each act. Light them all and you have won.`,
         `It pays ${pays("boss")} gold, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics found nowhere else. The last one ends the run instead.`,
         `Before the next act you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
-        "Win it with exactly 1 energy left and your lantern is lit for the next act.",
+        `Win it with exactly 1 energy left and it takes every light in your lantern: ${WICK_TUNING.beacon} max health for each, and as much healed.`,
       ],
-      rules: ["wick.carry"],
+      rules: ["wick.beacon"],
       glyph: "last",
       canonical: "boss",
     }),
