@@ -7,7 +7,7 @@ import type { ActionKey } from "../src/game.ts";
 import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
 import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
 import type { HandCard, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
+import { TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, plays, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -26,16 +26,53 @@ const PLACES: readonly Place[] = [
 ];
 const card = (ways: readonly (readonly [string, string])[], any?: HandCard["any"]): Pick<HandCard, "ways" | "any"> => ({ ways: ways.map(([k, at]) => ({ key: key(k), at })), ...(any === undefined ? {} : { any }) });
 const REST = { up: false, marked: [] as readonly string[] };
-const spots = (c: ReturnType<typeof card>, marked: readonly string[] = []): readonly Spot[] => spotsOf(c, PLACES, marked);
+type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why">;
+const spots = (c: Playable, marked: readonly string[] = []): readonly Spot[] => spotsOf(c, PLACES, marked);
 /** Lets a card go at a point of the page. */
-const letGo = (c: ReturnType<typeof card>, x: number, y: number, held = REST): Then => dropCard(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held);
-const press = (c: ReturnType<typeof card>, name: string, marked: readonly string[] = []): Then => pressSpot(c, spots(c, marked).find((s) => s.id === name)!, marked);
+const letGo = (c: Playable, x: number, y: number, held = REST): Then => dropCard(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held);
+const press = (c: Playable, name: string, marked: readonly string[] = []): Then => pressSpot(c, spots(c, marked).find((s) => s.id === name)!, marked);
 const play = (k: string): Then => ({ t: "play", key: key(k) });
 const BACK: Then = { t: "back" };
 const OPEN = [520, 100] as const;
 const ON_E2 = [800, 350] as const;
 const IN_HAND = [500, 700] as const;
 const NOWHERE = [500, 10] as const;
+
+// The rule a game with a second use for its cards needs (ask pelagic2, 2026-12-22): a card too dear to play is still ink.
+describe("a card that can't be played and has somewhere to go", () => {
+  const dear = { ...card([["ink", "ally1"]]), why: "It costs 3, and you have 1." };
+
+  it("lifts, goes to its place alone, and says why where it is let go on the open table", () => {
+    expect([lifts(dear), plays(dear)]).toEqual([true, false]);
+    expect(pressCard(dear, false)).toEqual({ t: "up", marked: [] });
+    expect(letGo(dear, 350, 350)).toEqual(play("ink"));
+    expect(letGo(dear, ...OPEN)).toEqual({ t: "back", why: dear.why });
+    expect(letGo(dear, ...ON_E2)).toEqual({ t: "back", why: dear.why });
+    for (const [x, y] of [IN_HAND, NOWHERE]) expect(letGo(dear, x, y)).toEqual(BACK);
+    // Nothing is said to come of it over the open table, where a playable card with one place would go to it.
+    expect(outcome(dear, spots(dear), TABLE, REST, true)).toEqual({ over: null, key: null });
+  });
+
+  it("is picked up by a first Enter, never spent by it", () => {
+    expect(oneKey(dear)).toBeNull();
+    expect(enterCard(dear, spots(dear), [])).toEqual(play("ink"));
+  });
+
+  it("is held by the game at a place that sends no action yet", () => {
+    const first = { ways: [], gives: ["ally1"], why: "It costs 3, and you have 1." };
+    expect(lifts(first)).toBe(true);
+    expect(letGo(first, 350, 350)).toEqual({ t: "give", at: "ally1" });
+    expect(press(first, "ally1")).toEqual({ t: "give", at: "ally1" });
+    expect(lifts({ ways: [], why: "It costs 3, and you have 1." })).toBe(false);
+  });
+
+  it("is played on the table or given at its place, by where it is let go", () => {
+    const both = { ...card([["free", TABLE]]), gives: ["ally1"] };
+    expect(letGo(both, ...OPEN)).toEqual(play("free"));
+    expect(letGo(both, 350, 350)).toEqual({ t: "give", at: "ally1" });
+    expect(oneKey(both)).toBeNull();
+  });
+});
 
 describe("a card of the hand", () => {
   const free = card([["free", TABLE]]);
