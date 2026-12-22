@@ -318,7 +318,7 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too.`,
+        `With ${card("smoulder")}, 0 energy counts too, and each time you come to it a ${card("shadow")} goes on your draw pile.`,
         ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
@@ -672,7 +672,7 @@ export const terms: GameTerms = {
       short: "The card does all it says two times. You pay for it once.",
       page: [
         "It is one card played, and it burns once. What it does when it burns happens twice.",
-        "Twice is the most, however many things ask for it.",
+        `Twice is the most, however many things ask for it. ${card("twins")} waits for a card that wouldn't happen twice without it.`,
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
         "A Power that happens twice is in play twice for this fight.",

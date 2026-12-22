@@ -485,6 +485,9 @@ describe("10. Happens twice", () => {
     const candle = play(fight(["twins", "fold", "fold", "fold", ...FILL], { relics: ["candle"] }), "play:2", "play:1", "play:3");
     expect([page(candle).block, page(candle).mech]).toMatchObject([18, { wick: { twice: 1 } }]);
     expect(page(play(candle, "play:4")).block).toBe(30);
+    // The words of a card can bring the energy to 1 as well as its cost.
+    const words = play(fight(["twins", "cupped", "fold", ...FILL], { relics: ["candle"] }), "play:1", "play:2");
+    expect(page(words)).toMatchObject({ energy: 1, block: 4 * nums("cupped")[1]!, mech: { wick: { twice: 1 } } });
   });
 
   it("goes on to the foe with the most health when the first has fallen, and stops when the fight is won", () => {

@@ -60,8 +60,9 @@ type Play = {
   habits: number;
   /** Its cost or its words brought the energy to a number that counts as 1. */
   landed: boolean;
-  /** It happens twice; its second time has begun. */
-  twice: boolean;
+  /** Every Third Wave has it happen twice; Twin Stars would; its second time has begun. */
+  third: boolean;
+  twins: boolean;
   again: boolean;
   back: boolean;
   spent: number;
@@ -106,7 +107,7 @@ export type Fight = {
   now: Event | null;
 };
 
-const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, twice: false, again: false, back: false, spent: 0, burnt: 0, burntCost: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
+const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, spent: 0, burnt: 0, burntCost: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -282,7 +283,10 @@ function give(es: EncSim, to: readonly EnemyUid[], ctx: EffectCtx): void {
 /** The end of a card's words: where it happens twice, they begin again, on the same foe or the one with the most health. */
 function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   const p = s.play;
-  if (ctx.source.src !== "card" || p.again || !(p.twice || (p.landed && holds(es, "candle")))) return;
+  const free = p.third || (p.landed && holds(es, "candle"));
+  if (ctx.source.src !== "card" || p.again || !(free || p.twins)) return;
+  // Twin Stars waits for a card that would not happen twice without it.
+  if (!free) s.twice -= 1;
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
   Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, burntCost: 0, out: 0, dropped: 0 });
@@ -488,11 +492,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     text: (es, line) => lineWords(es, line),
   },
   playing(es, s, card, paid, effect) {
-    // Twin Stars waits for a card that would not happen twice without it.
-    const { landed } = s.play;
-    const twice = ((s.plays + 1) % 3 === 0 && holds(es, "third")) || (landed && holds(es, "candle"));
-    s.play = { ...noPlay(), landed, card, cost: paid, habits: es.enc.piles.habits.length, twice: twice || s.twice > 0 };
-    if (!twice) s.twice = Math.max(0, s.twice - 1);
+    const third = (s.plays + 1) % 3 === 0 && holds(es, "third");
+    s.play = { ...noPlay(), landed: s.play.landed, card, cost: paid, habits: es.enc.piles.habits.length, third, twins: s.twice > 0 };
     return [...effect, own("again")];
   },
   playedTo: (es, s, card) => {
