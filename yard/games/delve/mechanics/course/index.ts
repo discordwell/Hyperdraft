@@ -24,7 +24,7 @@ import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnSt
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, getsIn, hasOf, saysOf, seenInDark, shutBlocks } from "./foes/index.ts";
-import { blocksBack, heldCards } from "./foes/holds.ts";
+import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -808,12 +808,12 @@ export const course: Mechanic = {
   },
   beforeBlock,
   afterHit,
-  // The turn's draw (rule course.draw): the course's length and `drawOver`, the chassis's own change, and the found cards'
+  // The turn's draw (rule course.draw): the course's length (`drawLength`) and `drawOver`, the chassis's own change, and the found cards'
   // (B12, `foundDraw`); then the keepsakes' points, `firstHand` on a fight's first turn (Hobnail Boots) and `draw`.
   draw: (es, s, chassis) => {
     const c = st(s);
     const t = courseTuning(es.game);
-    const n = (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
+    const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
     return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
   },
   intentHidden: (es, s, enemy) => {

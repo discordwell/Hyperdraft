@@ -59,7 +59,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "turns":
       return `${foe} turns ${at}.`;
     case "hands":
-      return `${foe} hands it to ${at}.`;
+      return `${foe} hands what he held to ${at}.`;
     case "gives":
       return "block" in on ? `${foe} gives back ${at}.` : "foe" in on ? `The block ${foe} carried is yours again next turn.` : "light" in on ? `${at} is lit beside your course.` : `${foe} drops ${at}. It is in your hand next turn.`;
   }

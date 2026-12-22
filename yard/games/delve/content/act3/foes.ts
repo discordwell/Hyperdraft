@@ -89,7 +89,8 @@ type Foe = {
 
 /** The King's numbers, named so his tests read them. */
 export const KING = {
-  hp: [750, 1000],
+  // 2026-12-22, the critic's start for a King who always takes: at 1000 so he won 14 fights of 24, at 850 12.
+  hp: [640, 850],
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
   rankCap: 4,
   /** The Hall Miners standing in front of him as his fight opens. */

@@ -24,6 +24,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
+import { drawLength } from "./foes/holds.ts";
 import { foesOwn, shutBlocks } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
@@ -392,7 +393,7 @@ function workYield(r: Reading, thing: Built, n: number): number {
 const builtUids = (c: CourseState): ReadonlySet<number> => new Set(c.built.map((x) => x.uid));
 
 /** The hand a Work draws at this course's length. */
-const handSize = (c: CourseState, t: CourseTuning): number => (t.draw === "over" ? c.len + t.drawOver : t.drawFixed);
+const handSize = (c: CourseState, t: CourseTuning): number => (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed);
 
 /**
  * How many of the cards `pick` names that are not standing a turn's hand holds: their copies times the hand over the

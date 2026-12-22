@@ -1,5 +1,7 @@
 // The King (2026-12-22): on his turn he takes the card or thing that did the most harm this Work, with the block it lay
-// on, before he strikes. A Hall Miner with empty arms carries them; with none, he takes nothing and calls one in.
+// on, before he strikes, and holds them in his own fist. On his next turn a Hall Miner with empty arms carries them off;
+// with none he lets them go. The fist is the critic's: when he handed them on at once, felling the Miner in front, which
+// every front hit does, left him nothing to take with on more than half his turns.
 
 import type { EnemyState } from "../../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
@@ -9,7 +11,7 @@ import { onCourse } from "../ops/counts.ts";
 import { harmOf } from "../tally.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { joinRank } from "./hallminer.ts";
-import { armsEmpty, takeCard } from "./holds.ts";
+import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
 
 const MINER = act3FoeId("hallminer");
 
@@ -36,14 +38,30 @@ function lastStanding({ c }: FoeCtx): Target | null {
   return b === undefined ? null : { card: b.uid, at: b.at };
 }
 
+/** He opens his fist: a Hall Miner with empty arms carries off what is in it, or with none it is hers again. */
+function passOn(x: FoeCtx): void {
+  const { c, me } = x;
+  if (armsEmpty(me)) return;
+  const carrier = rank(x).find((e) => !e.justIn && armsEmpty(c.foes?.[e.uid]));
+  const his = carrier === undefined ? undefined : c.foes?.[carrier.uid];
+  if (carrier === undefined || his === undefined) giveBack(x);
+  else {
+    Object.assign(his, { holds: me.holds, n: me.n });
+    x.sign("hands", { foe: carrier.uid });
+  }
+  Object.assign(me, { holds: [], n: 0 });
+}
+
 export const stowe: Foe = {
   says: () => "Each turn he takes the card that hurt most, and its block. A Hall Miner carries them off.",
   more: [
-    "He takes from the course before he strikes: the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. Of two that did as much, the one further right. The course closes up over the block, so the face moves.",
+    "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
+    "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
-    `If no Hall Miner has empty arms he takes nothing. One more comes in after his blow, while fewer than ${KING.rankCap} stand, unless you have the horn.`,
+    `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the horn.`,
   ],
+  has: (me, thing) => heldSaid(me, thing, "holds"),
   counted: (x, done) => {
     const most = hurtMost(x, done);
     x.me.own = most === null ? {} : { most };
@@ -51,14 +69,9 @@ export const stowe: Foe = {
   acts: (x) => {
     const most = x.me.own?.["most"] as Target | undefined;
     delete x.me.own;
+    passOn(x);
     const target = most ?? lastStanding(x);
-    const carrier = rank(x).find((e) => !e.justIn && armsEmpty(x.c.foes?.[e.uid]));
-    const his = carrier === undefined ? undefined : x.c.foes?.[carrier.uid];
-    if (carrier === undefined || his === undefined || target === null) return;
-    const taken = takeCard(x, target.card, target.at);
-    if (taken === null) return;
-    Object.assign(his, taken);
-    x.sign("hands", { foe: carrier.uid });
+    if (target !== null) Object.assign(x.me, takeCard(x, target.card, target.at));
   },
   after: (x) => {
     const { es, foe } = x;
