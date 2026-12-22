@@ -85,7 +85,7 @@ describe("what it says changed", () => {
     for (let n = 0; n < tables; n++) wrong += differences(["blind", "habits", "careful"].map((player, i) => ({ player, before: build(100 + 6 * n + 2 * i, 0.3), after: build(101 + 6 * n + 2 * i, 0.3) }))).length > 0 ? 1 : 0;
     // 3 of 60 are expected; 10 or more would come up once in 2500 times.
     expect(wrong).toBeLessThan(10);
-  }, 60_000);
+  });
 
   it("ends with a line for each player, and says so where nothing changed", () => {
     const text = tableOf([{ player: "blind", before: build(3, 0.3), after: build(3, 0.3) }]);

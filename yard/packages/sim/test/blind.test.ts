@@ -116,7 +116,7 @@ describe("asked for by name, as a command does", () => {
     const rows = await rowsOf("blind");
     expect(rows.map((r) => [r.act, r.day, r.deck.map((c) => c.replace("+", ""))])).toEqual(own.map((r) => [r.act, r.day, Object.values(r.deck).map((c) => c.card)]));
     expect(fights(rows)).not.toEqual(fights(await rowsOf("habits")));
-  }, 60_000);
+  });
 
   it("told of one card far above the rest, a player takes it at every reward that offers it, and untold it does not", async () => {
     const offers = (rows: readonly PlayedRow[], id: string) => rows.flatMap((r) => r.cards.filter((c) => c.from === "reward" && c.offered.includes(id)));
@@ -128,5 +128,5 @@ describe("asked for by name, as a command does", () => {
     expect(told.length).toBeGreaterThan(0);
     expect(told.every((c) => c.took === passed)).toBe(true);
     expect(offers(untold, passed).every((c) => c.took === passed)).toBe(false);
-  }, 60_000);
+  });
 });

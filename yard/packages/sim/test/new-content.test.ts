@@ -103,17 +103,19 @@ describe("the run policy prices new cards and relics from what they do", () => {
   const game = probeGame({ extraCards: [cantrip] });
   const policies: readonly [string, RunPolicy][] = POLICIES.map((f) => [f, botOptions(parseFlags(splitFlags(f)).spec).run]);
 
-  /** A card reward on a dev run's second reward screen (13 cards, day 6), offering exactly `cards`. */
+  /** A card reward on a run's second reward screen, offering exactly `cards`: the first of these runs to get so far. */
   const rewardObs: Observation = (() => {
-    const bot = new SearchBot(game, BOT_DEFAULTS, true);
-    let state: GameState = newRun(game, { seed: seed(seedsOf("dev", 1, 4000)[0]!), difficulty: "regular" });
-    let rewards = 0;
-    for (let i = 0; i < 20_000; i++) {
-      const obs = observe(game, state);
-      if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
-      const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
-      if (!r.ok) throw new Error("rejected");
-      state = r.state;
+    for (const sd of seedsOf("dev", 8, 4000)) {
+      const bot = new SearchBot(game, BOT_DEFAULTS, true);
+      let state: GameState = newRun(game, { seed: seed(sd), difficulty: "regular" });
+      let rewards = 0;
+      while (state.screen.screen !== "over") {
+        const obs = observe(game, state);
+        if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && ++rewards === 2) return obs;
+        const r = step(game, state, legalAction(game, state, bot.decide(obs, publicModel(game, state)).key)!.action, { events: false });
+        if (!r.ok) throw new Error("rejected");
+        state = r.state;
+      }
     }
     throw new Error("no second card reward");
   })();
