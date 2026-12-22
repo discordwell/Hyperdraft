@@ -238,7 +238,9 @@ class Mind:
         a = g.ask
         if a.kind not in ("main", "respond"):
             return [("pick", o) for o in a.options]
-        return [PASS] + [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+        moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+        lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
+        return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
 
     def attack_after(self, line: list[tuple]) -> list[tuple]:
         """The attack this line leads to, when it ends by going to combat."""
@@ -360,6 +362,17 @@ def sensible(g: D.Game, seat: int, moves: list[tuple]) -> list[tuple]:
     return out
 
 
+def missed(g: D.Game, seat: int, land: str) -> tuple[int, int]:
+    """Which land to play first, least first: the one whose colour the cards in hand still lack, then the one there is
+    least of."""
+    have = [c for i in g.bf if g.obj[i].ctl == seat and g.obj[i].card.land for c in g.obj[i].card.taps]
+    lack = 0
+    for c in g.obj[land].card.taps:
+        want = max((sum(pip == c for pip in g.obj[i].card.cost.pips) for i in g.hand[seat]), default=0)
+        lack = max(lack, want - have.count(c))
+    return -lack, min((have.count(c) for c in g.obj[land].card.taps), default=9)
+
+
 def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
     """The same turn with its land played before anything else, if it is in hand by now."""
     lands = [m for m in line if m[0] == "land" and m[1] in g.hand[g.ask.seat]]
@@ -425,10 +438,8 @@ class Player:
         return self.line.pop(0)
 
     def spare_land(self, g: D.Game) -> Optional[tuple]:
-        """A land in hand that could lie on the table goes there: the colour there is least of."""
-        lands = [m for m in D.moves(g) if m[0] == "land"]
-        have = [c for i in g.bf if g.obj[i].ctl == self.seat for c in g.obj[i].card.taps]
-        return min(lands, key=lambda m: min((have.count(c) for c in g.obj[m[1]].card.taps), default=9), default=None)
+        """A land in hand that could lie on the table goes there."""
+        return min((m for m in D.moves(g) if m[0] == "land"), key=lambda m: missed(g, self.seat, m[1]), default=None)
 
     def attack(self, g: D.Game, mind: Mind) -> tuple:
         able = D.can_attack(g, self.seat)
