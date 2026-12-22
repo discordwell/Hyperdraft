@@ -75,15 +75,15 @@ describe("the Lake Eel on the page", () => {
 });
 
 describe("the Lamp-eater on the page", () => {
-  it("its blow on its head turns to a hand as a light is laid, with a hand on that light, and its hover says it eats and does nothing else", () => {
+  it("its blow of 28 on its head turns to a hand and a grasp of 14 as a light is laid, with a hand on that light, and its hover says it eats and grabs", () => {
     const EATER: FoePut = { key: "hungry" };
     expect(head(laid([EATER], [null]))[0]).toEqual(["hit", 28]);
     const s = laid([EATER], ["lamp"]);
-    expect(head(s)).toEqual([["claim", null]]);
+    expect(head(s)).toEqual([["hit", 14], ["reach", null], ["claim", null]]);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Each turn it eats your newest light and does nothing else. With none to eat, it grabs you.");
+      expect(page, box).toContain("Each turn it eats your newest light and grabs you. With none to eat, it grabs twice as hard.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
     }
