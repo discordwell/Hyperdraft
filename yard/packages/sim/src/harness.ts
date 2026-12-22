@@ -11,6 +11,7 @@ import type { RunRow, Stats } from "./metrics.ts";
 import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, turnClass } from "./metrics.ts";
 import { publicModel } from "./model.ts";
 import { WatchedBot } from "./player-cause.ts";
+import { HabitBot } from "./habits.ts";
 import { runGrowthOf } from "./growth.ts";
 import { watchStep } from "./step-watch.ts";
 
@@ -299,7 +300,8 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   }
 
   const seconds = (now() - t0) / 1e6;
-  const watched = bot instanceof WatchedBot ? { watch: bot.watch() } : {};
+  const under = bot instanceof HabitBot ? bot.inner : bot;
+  const watched = under instanceof WatchedBot ? { watch: under.watch() } : {};
   const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, bossDecks, botSeconds: botMicros / 1e6, seconds, growth: runGrowthOf(between), ...watched };
   addRun(stats, row, held, offeredAhead);
   return row;

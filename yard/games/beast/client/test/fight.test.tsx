@@ -901,6 +901,22 @@ describe("a thing that holds a prize", () => {
   });
 });
 
+describe("the Doorman's moves on his plate", () => {
+  const chips = (parts: readonly object[], waiting: readonly string[]) => intentOf({ intent: { hesitate: false, name: "All Doors Open", text: "", parts } as never }, false, undefined, waiting)!.chips;
+
+  // Regression (the Hard tuning, 2026-12-22): All Doors Open drew its hit and nothing else, so no page said that what the
+  // run had walked past was coming in on the next turn.
+  it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
+    const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
+    expect(chips(open, [])).toEqual([]);
+  });
+
+  it("shows what a blocked move of his gives back", () => {
+    expect(chips([{ part: "mech", id: "cage", ev: "swing", n: 45, text: "if none of it gets past your Block, it swings back on him: 45 Fright" }], [])[0]).toMatchObject({ glyph: "swing", n: 45 });
+  });
+});
+
 describe("a card's face on the cage", () => {
   const o = engine.observe(example());
   const face = (k: KindKey) => ({ card: kindId(k), tier: 0 });
