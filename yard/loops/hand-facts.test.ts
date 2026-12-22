@@ -22,9 +22,11 @@ describe("the hand pass's frames", () => {
 });
 
 describe("a card's ways to be played", () => {
-  it("are one for each foe alike, and another where the kind of place differs", () => {
+  it("are one for each foe alike, and another where the kind of place differs or one foe is all there is", () => {
     const at = (name: string, ...to: string[]) => wayKey({ name, plays: to.map((t) => ({ to: t })) });
-    expect(at("Strike", '[data-drop="enemy-1"]')).toBe(at("Strike", '[data-drop="enemy-2"]', '[data-drop="enemy-1"]'));
+    expect(at("Strike", '[data-drop="enemy-1"]', '[data-drop="enemy-2"]')).toBe(at("Strike", '[data-drop="enemy-2"]', '[data-drop="enemy-3"]', '[data-drop="enemy-1"]'));
+    expect(at("Strike", '[data-drop="enemy-1"]')).toBe(at("Strike", '[data-drop="enemy-2"]'));
+    expect(at("Strike", '[data-drop="enemy-1"]')).not.toBe(at("Strike", '[data-drop="enemy-1"]', '[data-drop="enemy-2"]'));
     expect(at("Strike", '[data-drop="enemy-1"]')).not.toBe(at("Strike", '[data-drop="stage"]'));
     expect(at("Strike", '[data-drop="stage"]')).not.toBe(at("Guard", '[data-drop="stage"]'));
   });

@@ -98,7 +98,7 @@ describe("shelf-build", () => {
   // Regression (ask R13, 2026-12-22): the hosted games had no music. A game's built tracks are ignored by git, the site
   // builds from a copy out of git, and nothing in that build made them; nor did it say that they were not there. The
   // first build here has one track refused, as when its host does not answer; the second has them all.
-  it("writes every track a game's audio table names into its folder; one it cannot make is said loudly and holds nothing back", { timeout: 300_000 }, async () => {
+  it("writes every track a game's audio table names, and the game's own page of its rules, into its folder; a track it cannot make is said loudly and holds nothing back", { timeout: 300_000 }, async () => {
     const out = testDir("yard-shelf-");
     const m = readManifest("bench-tracks");
     const audio = (await loadAudio(m))!;
@@ -117,6 +117,8 @@ describe("shelf-build", () => {
       expect(audio.beds.length).toBeGreaterThan(1);
       expect(bedsLacking(audio, join(out, "all"))).toEqual([]);
       expect(said.mock.calls).toEqual([]);
+      // A game with rules of its own has its own page of them beside the client (games/<id>/wiki/build.ts).
+      expect(readFileSync(join(out, "all", "wiki", "index.html"), "utf8")).toContain("Two tracks and no rules.");
     } finally {
       vi.unstubAllEnvs();
       said.mockRestore();
