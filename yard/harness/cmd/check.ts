@@ -1,6 +1,6 @@
 // `pnpm yard check --stage <id> | --check <id> | --all [--game <id>]`: runs registered checks on a game, writes
 // `runs/<game>/verdicts/<stage>.json` (or `check.<id>.json`, `all.json`) with every verdict and its full stamp, and
-// exits 0 only when no gate fails and no check is refused (DESIGN 2.6, 3.1).
+// exits 1 only when a verdict is unplayable or private, or a check is refused (DESIGN 2.6, 3.1): the rest is advice.
 //
 // --game <id>       four-dollars (default), or any game with a manifest, yard/games/<id>/game.json
 // --workers N       threads a check may start for sims or the lab (default 2)
@@ -11,6 +11,9 @@
 // --record          a gate's: build the game's client and make again each record the checks read that is not this
 //                   tree's before reading it (harness/run/records.ts). Without it a record that is not this tree's
 //                   leaves its checks with nothing examined.
+// --side S          only the checks on that side of the line: unplayable, private or advice
+// --measured yes|no only the checks that read a long measure, or only those that read none
+// --verdicts <file> write the verdicts to this file instead
 // --root <dir>      another yard/ folder whose records the checks read (a test's); not with --record, whose steps make
 //                   this folder's records
 
@@ -18,13 +21,13 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
+import type { Check, Ctx, Falls, Game, Plan, Verdict } from "../checks/types.ts";
 import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
-import { holdsStage, openHarness } from "../checks/registry.ts";
+import { openHarness, sideOf } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { failedByMaker, readRecords, recordAtGate } from "../run/records.ts";
 import { verdictsHome } from "../run/scratch.ts";
-import { RECORDS_CHECK, blocks, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
+import { RECORDS_CHECK, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile, writeVerdictsTo } from "../run/verdict.ts";
 
 export const about = "--stage <id> | --check <id> | --all [--game <id>]: run checks, write their verdicts";
 
@@ -77,13 +80,16 @@ export async function main(argv: readonly string[]): Promise<number> {
       runs: { type: "string" },
       record: { type: "boolean" },
       root: { type: "string" },
+      side: { type: "string" },
+      measured: { type: "string" },
+      verdicts: { type: "string" },
     },
   });
   const picked = [values.stage !== undefined, values.check !== undefined, values.all === true].filter(Boolean).length;
   const workers = Number(values.workers);
   const named = [values.stage, values.check].filter((x) => x !== undefined);
-  if (picked !== 1 || !Number.isInteger(workers) || workers < 1 || named.some((x) => !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(x)) || (values.record === true && values.root !== undefined)) {
-    console.error("usage: pnpm yard check --stage <id> | --check <id> | --all [--game <id>] [--workers N] [--harness <dir>] [--runs <dir>] [--record | --root <dir>]");
+  if (picked !== 1 || !Number.isInteger(workers) || workers < 1 || named.some((x) => !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(x)) || (values.record === true && values.root !== undefined) || !["unplayable", "private", "advice", undefined].includes(values.side) || !["yes", "no", undefined].includes(values.measured)) {
+    console.error("usage: pnpm yard check --stage <id> | --check <id> | --all [--game <id>] [--workers N] [--harness <dir>] [--runs <dir>] [--side unplayable|private|advice] [--measured yes|no] [--verdicts <file>] [--record | --root <dir>]");
     return 2;
   }
   try {
@@ -97,8 +103,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   const { registry } = h;
   const all = [...registry.checks.values()];
   const ran: VerdictFile["ran"] = values.stage !== undefined ? { stage: values.stage } : values.check !== undefined ? { check: values.check } : { all: true };
-  const selected: readonly Check[] = "stage" in ran ? all.filter((c) => c.stages.includes(ran.stage)) : "check" in ran ? all.filter((c) => c.id === ran.check) : all;
-  if ("check" in ran && selected.length === 0 && !registry.refused.some((r) => r.id === ran.check)) {
+  const inScope: readonly Check[] = "stage" in ran ? all.filter((c) => c.stages.includes(ran.stage)) : "check" in ran ? all.filter((c) => c.id === ran.check) : all;
+  const selected = inScope.filter((c) => (values.side === undefined || c.side.is === values.side) && (values.measured === undefined || (c.measures !== undefined) === (values.measured === "yes")));
+  if ("check" in ran && inScope.length === 0 && !registry.refused.some((r) => r.id === ran.check)) {
     console.error(`yard check: no check '${ran.check}'; registered: ${all.map((c) => c.id).join(", ") || "none"}`);
     return 2;
   }
@@ -119,6 +126,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const records = values.record === true ? await recordAtGate({ root, gameId, kinds, stage: values.stage ?? null }) : await readRecords(root, gameId, kinds);
 
   const verdicts: Verdict[] = [];
+  const sides: Record<string, Falls> = {};
   for (const check of selected) {
     const stamp = stampFor(check, machine);
     const ctx: Ctx = { gameId, plan, root, stamp, workers, plant: null, stage: values.stage ?? null, runs: resolve(values.runs ?? join(YARD, "runs")) };
@@ -136,15 +144,16 @@ export async function main(argv: readonly string[]): Promise<number> {
     // maker's words: the screens a game's tool composed and found wrong (run/records.ts; 2026-12-21, only-skating T7 r5).
     if (unread === undefined) for (const f of (check.reads ?? []).flatMap((k) => records.failed.get(k) ?? [])) v = failedByMaker(v, f);
     verdicts.push(v);
+    const side = sideOf(check, v);
+    if (side !== null) sides[check.id] = side;
     const first = v.state === "pass" || !v.faults?.length ? "" : `: ${v.faults[0]!.message}${v.faults.length > 1 ? ` (and ${v.faults.length - 1} more)` : ""}`;
-    console.log(`  ${pad(v.state, 9)} ${pad(check.cls, 8)} ${pad(check.id, 32)} examined ${v.examined}${first}`);
+    console.log(`  ${pad(v.state, 9)} ${pad(side ?? "-", 14)} ${pad(check.cls, 8)} ${pad(check.id, 32)} examined ${v.examined}${first}`);
   }
-  const blocking = selected.filter((c, i) => blocks(c, verdicts[i]!)).map((c) => c.id);
-  // A client that does not build from the tree a gate reads is the stage's own defect: a gate of its own.
+  // A client that does not build from the tree read is a finding of its own, and unplayable.
   if (records.unbuilt !== null) {
     verdicts.push(unbuiltVerdict(machine, gameId, records.unbuilt));
-    blocking.push(RECORDS_CHECK);
-    console.log(`  ${pad("fail", 9)} ${pad("gate", 8)} ${pad(RECORDS_CHECK, 32)} examined 1: ${records.unbuilt}`);
+    sides[RECORDS_CHECK] = "unplayable";
+    console.log(`  ${pad("fail", 9)} ${pad("unplayable", 14)} ${pad("gate", 8)} ${pad(RECORDS_CHECK, 32)} examined 1: ${records.unbuilt}`);
   }
   const file: VerdictFile = {
     game: gameId,
@@ -153,17 +162,17 @@ export async function main(argv: readonly string[]): Promise<number> {
     machine,
     plan,
     classes: { ...Object.fromEntries(selected.map((c) => [c.id, c.cls])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: "gate" as const }) },
-    // A client that does not build holds its stage: it is the build (LN385).
-    holds: { ...Object.fromEntries(selected.map((c, i) => [c.id, holdsStage(c, verdicts[i]!)])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: true }) },
+    sides,
     verdicts,
     refused: registry.refused,
-    blocking,
   };
-  const path = writeVerdictFile(resolve(values.runs ?? verdictsHome(YARD)), file);
+  const path = values.verdicts === undefined ? writeVerdictFile(resolve(values.runs ?? verdictsHome(YARD)), file) : writeVerdictsTo(resolve(values.verdicts), file);
   console.log(`  wrote ${path}`);
   for (const r of registry.refused) console.error(`  refused ${r.id}: ${r.reason}`);
-  if (blocking.length > 0) console.error(`  gates that block: ${blocking.join(", ")}`);
-  const ok = blocking.length === 0 && registry.refused.length === 0;
-  console.log(ok ? "ok" : "FAIL");
+  const holding = Object.entries(sides).filter(([, side]) => side === "unplayable" || side === "private").map(([id, side]) => `${id} (${side})`);
+  if (holding.length > 0) console.error(`  hold a stage's work back: ${holding.join(", ")}`);
+  const advice = Object.keys(sides).length - holding.length;
+  const ok = holding.length === 0 && registry.refused.length === 0;
+  console.log(ok ? `ok${advice === 0 ? "" : `; ${advice} finding${advice === 1 ? "" : "s"}, advice`}` : "FAIL");
   return ok ? 0 : 1;
 }

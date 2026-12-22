@@ -15,7 +15,7 @@
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { KEYWORDED, NOT_HELD, TERM_STAGES, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
+import { KEYWORDED, WIKI_WORDS, TERM_STAGES, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 /** Why a word reads like a rule. */
 export type RuleWordKind = "status" | "count" | "rule word" | "capitalised";
@@ -128,7 +128,7 @@ const check: Check = {
   rows: [KEYWORDED],
   level: "data",
   cls: "gate",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.rule-word-unkeyed"],
   needs: "every word of the game's text that reads like a rule (a status, a count the screen names, a word a rule quotes, a word capitalised inside a sentence that is no name) is a term of `yard/games/<game>/wiki/terms.ts`.",

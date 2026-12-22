@@ -181,7 +181,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "the map's shape; core's walk joins every stop" },
+  side: { is: "advice", why: "the map's shape; core's walk joins every stop" },
   stages: ["T4", "A1", "A3", "A4", "F1", "F6"],
   plants: ["content.map-cannot-be-met", "content.map-kind-never-met"],
   needs: "Where the run is travelled on a map: the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked examples are yard/games/stub-map/content/index.ts and plan.ts), made on many seeds with no fault of its own.",

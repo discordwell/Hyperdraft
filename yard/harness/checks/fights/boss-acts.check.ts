@@ -28,7 +28,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "gate",
-  holds: { stage: false, why: "a boss that idles; the fight still ends" },
+  side: { is: "advice", why: "a boss that idles; the fight still ends" },
   stages: ["A4", "F1", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["fights.idle-boss"],

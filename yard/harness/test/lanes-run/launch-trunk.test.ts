@@ -1,7 +1,7 @@
 // A lane takes the trunk at every launch (HB, 2026-12-08). A lane held from an earlier round ran the harness it
 // branched with, so a fix on the trunk reached the second game's style stage's own job and checks only by a merge by
-// hand, three times. `advance` now merges the trunk into the lane before each launch's brief is written and at each
-// gate once the round's work is committed. On a scratch repository with a bare remote and the dry run's stub session
+// hand, three times. `advance` now merges the trunk into the lane before each launch's brief is written, and a stage's
+// end merges it once the round's work is committed. On a scratch repository with a bare remote and the dry run's stub session
 // (no agent and no model call runs).
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
@@ -58,13 +58,23 @@ describe("a lane at a launch", () => {
     const at = headOf(lane);
     const halted = await r.advance();
     expect(halted.launches.map((l) => l.stage)).not.toContain("T2");
-    expect(halted.lines).toContainEqual(expect.stringMatching(/^T2 does not launch: merging the trunk into its lane conflicts in yard\/packages\/core\/src\/engine\.ts; the merge was undone/));
+    const said = halted.lines.find((l) => l.startsWith("T2 r1 does not launch: "))!;
+    expect(said).toContain('does not take the trunk: yard/packages/core/src/engine.ts: conflicts with the trunk\'s, and the merge was undone (`git merge --no-ff -m "merge(probe T2): the trunk into the lane" main` makes it again');
     expect(headOf(lane)).toBe(at);
     expect(git(lane, ["rev-parse", "-q", "--verify", "MERGE_HEAD"], true)).toBe("");
     expect(git(lane, ["status", "--porcelain"])).toBe("");
+
+    // The merge the line asks for, while it is made, launches nothing; made, it launches the round.
+    git(lane, ["merge", "--no-ff", "-m", "merge(probe T2): the trunk into the lane", "main"], true);
+    const open = await r.advance();
+    expect(open.launches.map((l) => l.stage)).not.toContain("T2");
+    expect(open.lines).toContainEqual(expect.stringMatching(/^T2 r1 does not launch: .*the lane is in the middle of a merge/));
+    write(lane, engine, readFileSync(join(r.lanes.repo, engine), "utf8").replace("rule0 = 7", "rule0 = 107"));
+    git(lane, ["commit", "-qam", "merge(probe T2): the trunk into the lane"]);
+    expect((await r.advance()).launches.map((l) => l.stage)).toContain("T2");
   });
 
-  it("leaves a lane holding a round's uncommitted work as it is, and its gate takes the trunk once the work is committed", async () => {
+  it("leaves a lane holding a round's uncommitted work as it is, and its end takes the trunk once the work is committed", async () => {
     const r = new DryRun({ name: "the trunk with a round in flight", stops: [], verdicts: {}, work: {} });
     made.push(r);
     const fails: string[] = [];
@@ -79,16 +89,15 @@ describe("a lane at a launch", () => {
     const before = headOf(lane);
     const out = await r.advance();
     expect(out.launches.map((l) => [l.stage, l.part])).toContainEqual(["T6", 1]);
-    expect(out.lines).toContainEqual(`T6 r1 launches without the trunk merged into its lane (graphics:${wip} is not committed): it runs on the harness its lane holds, and its gate takes the trunk once it has committed the round's work`);
+    expect(out.lines).toContainEqual(`T6 r1 launches without the trunk merged into its lane (graphics:${wip} is not committed): it runs on the harness its lane holds, and its end takes the trunk once it has committed the round's work`);
     expect(headOf(lane)).toBe(before);
     expect(existsSync(join(lane, "yard/harness/fixed.txt"))).toBe(false);
     expect(readFileSync(join(lane, wip), "utf8")).toBe("T6 round 1 part 0\n");
 
-    // The job runs; the gate commits the round's work, then the lane takes the trunk before the checks are read.
+    // The job runs; the end commits the round's work, then the lane takes the trunk before the game is tried.
     await drive(r, collect(fails), () => ofKind(r.journal(), "gate").some((x) => x.stage === "T6"));
     expect(fails).toEqual([]);
-    expect(ofKind(r.journal(), "trunk").filter((x) => x.stage === "T6").map((x) => x["when"])).toContain("gate");
-    expect(readFileSync(join(r.dir, "results/T6/r1/gate.log"), "utf8")).toMatch(/the lane took the trunk before its gate/);
+    expect(readFileSync(join(r.dir, "results/T6/r1/stage-end.log"), "utf8")).toMatch(/merged the trunk into the lane\nplayable at /);
     expect(git(r.lanes.repo, ["show", "main:yard/harness/fixed.txt"])).toBe("the fix\n");
     expect(git(r.lanes.repo, ["show", `main:${wip}`])).toBe("T6 round 1 part 0\n");
   });
