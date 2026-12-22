@@ -72,7 +72,7 @@ export function Throws() {
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
  *  one that bursts, larger the more it owed. They end by themselves: a slip lands as the next beat takes the Capital off. */
 export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> }) {
-  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beats, beatMs, coming }, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current, base = box?.getBoundingClientRect();
@@ -95,7 +95,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
     if (!goal || !owes.length) return;
     const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
-    const all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all), quick = (coming?.beats.length ?? 0) > 9; // the beats of a long step are shorter (`beatMs`)
+    const all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all), quick = beatMs < 480;
     let k = 0;
     for (const { id, n } of owes) {
       const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);

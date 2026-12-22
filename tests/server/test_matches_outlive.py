@@ -5,6 +5,7 @@ import asyncio
 import json
 import random
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from src.server import guests
+from src.server import guests, openings
 from src.server.routes import table
 from src.table import store
 from src.table.match import UPDATED, Match, Stale
@@ -162,10 +163,37 @@ async def test_a_visiting_ai_and_the_person_go_on_after_a_deploy_that_changed_th
             while page["turn"] == "you":
                 last = [m for m in page["moves"] if not m["why_not"]][-1]["id"]
                 page = (await site.post(f"/table/{match}/move", json={"move": last, "at": page["last"]})).json()
-            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] == code
+            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] is None  # it opens the seat, and is told until somebody sits
             chair = table._seated[match].guest
             assert "YOUR MOVE" in await guests.look(code)
             while chair.mine:
                 left = [m for m in chair.match.legal(chair.seat) if not m.disabled_reason]
                 assert chair.match.act(left[-1].id, chair.seat) is None
             await table._seated[match].save()
+
+
+@pytest.mark.parametrize("text", ("", '{"id":"2222', "[]", "7", '{"name":"another program"}', '{"setup":{"game":"cats"},"log":[]}'))
+async def test_a_file_that_is_no_match_of_ours_is_told_in_words(site, text, tmp_path):
+    """The page, "Deal the same decks again" and a visiting AI got a bare 500 (2026-12-22)."""
+    match, code = "2" * 16, "BCDF-2345"
+    (tmp_path / f"{match}.json").write_text(text)
+    assert (await site.get(f"/table/{match}")).status_code == 410
+    again = await site.post(f"/table/{match}/again", json={})
+    assert again.status_code == 404 and again.json()["detail"]
+    store.sit(code, match=match)
+    assert "changed too much" in await guests.look(code)
+    (tmp_path / f"{code}.json").write_text(text)
+    assert "No seat has that code" in await guests.look(code)
+
+
+async def test_one_address_opens_only_so_many_matches_in_an_hour(site, monkeypatch):
+    monkeypatch.setattr(openings, "AN_HOUR", 2)
+    monkeypatch.setattr(openings, "_opened", Counter())
+    ours = {"game": "cats", "level": "regular"}
+
+    async def opened(**headers) -> int:
+        return (await site.post("/table", json=ours, headers=headers)).status_code
+    one = {"X-Forwarded-For": "9.9.9.9, 192.0.2.1"}  # what a visitor writes there himself stands before what the proxy adds
+    assert [await opened(**one), await opened(**{"X-Forwarded-For": "192.0.2.1"}), await opened(**one)] == [200, 200, 429]
+    assert await opened(**{"X-Forwarded-For": "192.0.2.2"}) == 200
+    assert [await opened() for _ in range(3)] == [200] * 3, "a robot on the machine itself"

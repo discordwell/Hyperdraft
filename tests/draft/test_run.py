@@ -1,6 +1,8 @@
 """A whole draft over HTTP: packs, deck, three matches, the record, with a restart of the server at every stage."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -115,6 +117,30 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     assert client.get(run).status_code == 410
 
 
+def test_a_draft_keeps_its_match_when_the_disk_does_not_answer(client, monkeypatch):
+    """The match was given up for good, though its file was only out of reach for a moment (2026-12-22)."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass
+    read = Path.read_text
+    for out_of_reach in (page["id"], match):
+        def reading(path, *a, **k):
+            if path.stem == out_of_reach:
+                raise OSError(24, "Too many open files")
+            return read(path, *a, **k)
+        restart()
+        with monkeypatch.context() as now:
+            now.setattr(Path, "read_text", reading)
+            assert client.get(run).status_code == client.post(f"{run}/play").status_code == 503
+            assert client.get(f"/api/table/{match}").status_code == (503 if out_of_reach == match else 200)
+        restart()
+        assert client.post(f"{run}/play").json()["match"] == match
+
+
 @pytest.fixture
 def visit(tmp_path, monkeypatch):
     """The site with a visiting AI at its door: ``call`` uses a tool, ``open`` is the client of the person's page."""
@@ -147,6 +173,7 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
             restart()
             draft._guests.clear()
             assert "Pack " in call("look", code=code)
+    assert "nothing I know" in call("play", code=code, moves=["lands:W" + "9" * 5000])
     out, kept = page["deck"]["spells"][0], page["deck"]["spells"]
     into = next(n for n in page["pool"] if n not in kept)
     assert client_refused(c, run, "deck", page["deck"]) and client_refused(c, run, "play", None)
@@ -154,9 +181,11 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
     page = c.get(run).json()
     assert into in page["deck"]["spells"] and out not in page["deck"]["spells"] and page["size"] == 40
     for n, won in enumerate((True, False, True)):
-        said = call("play", code=code, moves=["begin"])
+        said = call("play", code=code, moves=[("begin", '["begin"]')[n % 2]])
         page = c.get(run).json()
         assert page["phase"] == "play" and "Turn 1" in said
+        assert page["guest"]["code"] is None and code not in c.get(f"/api/table/{page['matches'][-1]['match']}").text   # a link to watch opens no seat
+        call("note", code=code, text=f"Noted in match {n}")
         match = table._seated[page["matches"][-1]["match"]].match
         assert match.board()["you"]["hand_size"] == 7 + (page["prize"] is not None)
         if n == 1:
@@ -169,7 +198,7 @@ def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
         c.portal.call(seated.save)
         said = call("wait", code=code)
         page = c.get(run).json()
-        assert page["matches"][-1]["won"] is won
+        assert page["matches"][-1]["won"] is won and f"Noted in match {n}" in said.split("The table:")[1]
         if won and n < 2:
             assert page["phase"] == "spoils" and any(n in said for n in page["spoils"]["cards"])
             call("play", code=code, moves=[page["spoils"]["cards"][0]])

@@ -26,8 +26,9 @@ const LEVELS: [Level, string][] = [['regular', 'Regular'], ['hard', 'Hard']];
 /** Begins a draft, or goes on with the one left standing. Magic's door can have it too. */
 export function DoorTop({ level, onLevel }: { level: Level; onLevel: (level: Level) => void }) {
   const [left] = useState(kept);
+  const [watch, setWatch] = useState(false);
   const { busy, failed, open } = useOpening();
-  const begin = () => open('draft', async () => ({ to: runOf((await draft.begin(level)).id) }));
+  const begin = () => open('draft', async () => ({ to: runOf((await draft.begin(level, watch)).id) }));
   return (
     <section className="dr-door">
       <button type="button" className="dr-door-packs" disabled={busy !== null} onClick={begin} aria-label="Open the packs">
@@ -42,6 +43,7 @@ export function DoorTop({ level, onLevel }: { level: Level; onLevel: (level: Lev
           <div className="t-level" role="radiogroup" aria-label="How well they play">
             {LEVELS.map(([l, word]) => <button key={l} type="button" role="radio" aria-checked={l === level} className="t-button" onClick={() => onLevel(l)}>{word}</button>)}
           </div>
+          <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI drafts and plays, I watch</label>
         </div>
         <YourRecord game="draft" />
         {failed !== null && <p role="alert">The draft did not open. Try again.</p>}

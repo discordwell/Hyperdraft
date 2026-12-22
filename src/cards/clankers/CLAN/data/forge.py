@@ -109,12 +109,12 @@ def _more_next_turn(s, i, r, p, by):
 
 
 def _next_weapon(s, i, r, p):
-    seat = s.seats[i]
-    x = next((x for x in reversed(seat.lib) if s.names[x].kind == C.WEAPON), None)
+    lib = s.seats[i].lib
+    x = next((x for x in reversed(lib) if s.names[x].kind == C.WEAPON), None)
     if x is not None:
-        seat.lib.remove(x)
+        lib.remove(x)
         s.seen[i] += 1
-        C.to_hand(s, i, C.Piece(x, s.names[x]))
+        C.weld(s, i, r, C.Piece(x, s.names[x]))
 
 
 def _recoil(s, i, r, p):
@@ -138,7 +138,7 @@ CARDS = (
             on={"welded_here": _grow}),
     chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
             on={"prices": _first_weld}),
-    chassis("Foundryman", 4, 2, 8, 3, "When you build it, the next weapon in your deck goes to your hand.",
+    chassis("Foundryman", 4, 2, 8, 3, "When you build it, the next weapon in your deck is welded on it.",
             on={"build": _next_weapon}),
     chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours, and "
             "then attack at once.", on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
