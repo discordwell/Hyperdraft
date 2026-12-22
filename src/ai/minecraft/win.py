@@ -11,6 +11,7 @@ from src.engine.minecraft_core import World
 
 BLANK = "Village Guard"  # what a card nobody has seen is called here: a token, so nothing ever looks for one in a deck
 END = ("end",)
+HOPELESS = 14.0  # from farther off no win was found in 2,400 turns of Hard's: a glance is enough
 
 
 def seen(w: World, seat: int) -> World:
@@ -30,12 +31,23 @@ def seen(w: World, seat: int) -> World:
 
 def winning(w: World, nodes: int) -> Optional[tuple]:
     """The acts with which the side to move surely wins before the other moves; ``nodes`` acts are tried. None: there is no
-    such line, or it was not found. ``w`` is the world as that side sees it."""
+    such line, or it was not found. ``w`` is the world as somebody sees it (``seen``)."""
     me = w.me
-    waiting: list[tuple[float, int, World, tuple]] = [(0.0, 0, w, ())]
-    met, n = {_key(w)}, 0
-    while waiting:
-        _, _, here, line = heappop(waiting)
+    start = far(w, me)
+    if start > HOPELESS:
+        nodes = min(nodes, 100)
+    # Two orders take turns: one goes on with the line it is at, one goes back to what was left lying. Each finds what the other misses.
+    deep: list[tuple[float, int, World, tuple]] = [(start, 0, w, ())]
+    broad = deep[:]
+    met, taken, n = {_key(w)}, set(), 0
+    while deep:
+        queue = broad if len(taken) % 2 else deep
+        _, i, here, line = heappop(queue)
+        while i in taken and queue:
+            _, i, here, line = heappop(queue)
+        if i in taken:
+            break
+        taken.add(i)
         if here.ask is None:
             after = here.copy()  # a fire that burns on, a price they pay as their turn begins
             C.apply(after, END)
@@ -55,8 +67,22 @@ def winning(w: World, nodes: int) -> Optional[tuple]:
             if k not in met:
                 met.add(k)
                 n += 1
-                heappush(waiting, (far(after, me) + T[0] * len(line), n, after, (*line, act)))
+                lack = far(after, me)
+                heappush(deep, (lack - 0.6 * len(line), n, after, (*line, act)))
+                heappush(broad, (lack + 0.5 * len(line), n, after, (*line, act)))
     return None
+
+
+def wins_by(w: World, line: tuple) -> bool:
+    """Whether the side to move wins with this very line here too."""
+    me, c = w.me, w.copy()
+    for act in line:
+        if act not in C.legal(c):
+            return False
+        C.apply(c, act)
+        if c.over is not None:
+            return c.over == me
+    return False
 
 
 def _able(w: World) -> list[tuple]:
@@ -87,25 +113,19 @@ def _key(w: World) -> tuple:
             foe.hp, foe.oil, foe.deaths, s.hp, s.oil, s.deaths, w.ask, w.fog, w.shift, w.rush)
 
 
-T = [0.15, 0.1, 0.4, 0.6]  # TUNE
-
-
 def far(w: World, me: int) -> float:
     """How much is still lacking to a win if everything that can yet strike does so where it counts most: health (and the
     Bed that stands before it) or oil."""
-    foe, plate = w.seats[1 - me], C.armor(w, 1 - me)
-    blows: list[list[tuple[int, bool]]] = [[], [], []]  # by lane: how hard, and whether a guard is in its way
+    s, foe, plate = w.seats[me], w.seats[1 - me], C.armor(w, 1 - me)
+    mine: list[C.Piece] = []  # what may still strike
     guards: list[list[C.Piece]] = [[], [], []]
-    inside, idle, spots = 0, 0, 0
     bed: Optional[C.Piece] = None
     dreads = False
-    mine: list[C.Piece] = []
     for p in w.pieces.values():
         keys = p.card.keys
         if p.owner == me:
             if p.card.mob:
-                if p.lane is None and "dreads" in keys:
-                    dreads = True
+                dreads = dreads or p.lane is None and "dreads" in keys
                 if not (p.tired or p.fresh or p.moved and "strides" not in keys and "stalks" not in keys):
                     mine.append(p)
         elif p.card.mob:
@@ -115,55 +135,47 @@ def far(w: World, me: int) -> float:
                         guards[lane].append(p)
         elif "bed" in keys:
             bed = p
-    oily = 0
+    blows: list[list[tuple[int, bool]]] = [[], [], []]  # by lane: how hard, and whether a guard is in its way
+    inside, at_bed, oily = 0, 0, 0
     for p in mine:
-        n = C.power(w, p)
-        idle += n
-        if "oil" in p.card.keys:
+        n, keys = C.power(w, p), p.card.keys
+        if "oil" in keys:
             oily += n
-        if p.lane is None:
-            if bed is not None and not dreads and bed.sq in C.BESIDE[p.sq or 0] and spots < bed.hp:
-                spots += n
-            else:
-                inside += max(0, n - plate)
-        else:
-            keys = p.card.keys
+        if p.lane is not None:
             free = "stalks" in keys and not C.lane_lit(w, p.lane)
-            held = not free and any([C.can_guard(g, keys) for g in guards[p.lane]])
-            blows[p.lane].append((n, held))
-    fist = 0 if w.seats[me].acted else C.fist(w, me)
-    need = bed is not None and not dreads and spots < bed.hp
+            blows[p.lane].append((n, not free and any([C.can_guard(g, keys) for g in guards[p.lane]])))
+        elif bed is not None and not dreads and bed.sq in C.BESIDE[p.sq or 0] and at_bed < bed.hp:
+            at_bed += n
+        else:
+            inside += max(0, n - plate)
+    wakes = bed is not None and not dreads and at_bed < bed.hp
+    fist = 0 if s.acted else C.fist(w, me)
     lack = 99.0
-    for at in range(3) if fist else (0,):
-        through, bar = float(inside), 0.0
+    for at in range(3) if fist else (0,):  # their own strike goes down the lane where it helps most
+        through, rest = inside, 0
         for lane in range(3):
-            mine_ = blows[lane] + ([(fist, len(guards[lane]) > 0)] if fist and lane == at else [])
+            down = blows[lane] + ([(fist, len(guards[lane]) > 0)] if fist and lane == at else [])
             wall = sum([g.hp for g in guards[lane]])
-            column = 0 if foe.out == lane and not (need and lane == 1) else sum([p.hp for p in C.column(w, 1 - me, lane)])
+            abed = wakes and lane == 1
+            column = 0 if foe.out == lane and not abed else sum([p.hp for p in C.column(w, 1 - me, lane)])
             left = []
-            for n, held in sorted(mine_):
+            for n, held in sorted(down):  # the weakest are spent on what is in the way
                 if held and wall > 0:
                     wall -= n
-                    if wall < 0:
-                        left.append(-wall)
-                else:
-                    left.append(n)
+                    n = max(0, -wall)
+                left.append(n)
             for n in sorted(left):
                 if column > 0:
                     column -= n
-                    if column < 0:
-                        through += max(0, -column - plate)
-                else:
-                    through += max(0, n - plate)
-            if need and lane == 1:
-                bar = max(0.0, float(max(0, wall) + column))
-        lack = min(lack, foe.hp - through + bar)
+                    n = max(0, -column)
+                through += max(0, n - plate)
+            if abed:
+                rest = max(0, wall) + max(0, column)
+        lack = min(lack, float(foe.hp - through + rest))
     if oily or foe.oil:
-        lack = min(lack, T[3] * 2 * (C.OIL - foe.oil) - oily)
-    s = w.seats[me]
-    hopes = 0
-    for c in s.hand:
+        lack = min(lack, float(C.OIL - foe.oil - oily))
+    for c in s.hand:  # what may act as soon as it comes
         spec = w.card(c)
         if spec.mob and c[0] != "?" and ("quick" in spec.keys or w.rush == w.turn and spec.kind == C.MONSTER) and C.affords(s, spec.cost):
-            hopes += spec.atk
-    return lack - T[1] * (idle + fist) - T[2] * hopes
+            lack -= 0.4 * spec.atk
+    return lack

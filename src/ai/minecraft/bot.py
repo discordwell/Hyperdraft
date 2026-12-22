@@ -24,7 +24,7 @@ from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
 from src.ai.minecraft.port import SEATS, SHOWS, act_id
-from src.ai.minecraft.win import seen, winning
+from src.ai.minecraft.win import far, seen, winning, wins_by
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, FOLK, MONSTER, World
 
@@ -298,12 +298,13 @@ class Level:
     far: int = 8     # quick turns a line is played on, both sides' counted
 
 
-LEVELS = {"hard": Level(12, 12, 4, 6, 240, 4000, 600), "regular": Level(3, 0, 0)}
+LEVELS = {"hard": Level(12, 12, 4, 6, 240, 6000, 600), "regular": Level(3, 0, 0)}
 
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
 SCALE = 12.0  # a position worth this much more than the other side's is won about three times in four
 WIDER = (1, 4)  # while every line loses the match to the answer, it looks again, so many times as wide
+SAFE = 3.0    # and then a line counts for so much more with every health the other side still lacks to win at once
 TRUST = 4.0   # plays that the look at an answer counts for
 
 
@@ -320,28 +321,31 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     C.deal_hidden(root, seat, rng)
     seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
     weighed: list[tuple[float, tuple, World]] = []
+    fallen: list[tuple[float, tuple, World]] = []  # lines after which the other side wins with what lies open
+    kills: list[tuple] = []                        # and how
+    met: set[tuple] = set()
     lives = False
     for wide in WIDER:
         done = _lines(root, seat, level.beam * wide, spent)
         if done[0][2].over == seat or not level.lines:
             return [list(line) for _, line, _ in done]
-        met = {line for _, line, _ in weighed}
-        for n, (v0, line, w) in enumerate(apart([d for d in done if d[1] not in met], level.lines * 4, 2)):
-            if n >= level.lines and lives:
+        if wide > 1:  # nothing lives yet: first what leaves the other side farthest from its win
+            done = sorted([(v0 + SAFE * _left_to_them(w, seat), line, w) for v0, line, w in done], key=lambda t: -t[0])
+        for v0, line, w in apart([d for d in done if d[1] not in met], level.lines * 4 * wide, 2):
+            if len(weighed) >= level.lines and lives or met and spent() >= (1.0 if weighed else 1.25):
                 break
-            total, lost = 0.0, 0
-            for s in seeds:
-                c = _next_turn(w, seat, s)
-                answer(c)
-                total += value(c, seat)
-                lost += c.over == 1 - seat
-            if level.dies and lost < len(seeds) and falls(w, seat, level.dies):
-                total, lost = total - 2 * WIN * len(seeds), len(seeds)
+            met.add(line)
+            if falls(w, seat, level.dies, kills):
+                fallen.append((v0, line, w))
+                continue
+            total, lost = _answered(w, seat, seeds)
             lives = lives or lost * 4 <= len(seeds)
-            weighed.append((total / len(seeds) + 0.15 * v0, line, w))
-            if spent() >= 1.0:
-                break
+            weighed.append((total + 0.15 * v0, line, w))
         if lives or spent() >= 1.0:
+            break
+    for v0, line, w in fallen[:level.lines] if not weighed else ():  # if they see it, they win
+        weighed.append((_answered(w, seat, seeds)[0] + 0.15 * v0, line, w))
+        if spent() >= 1.0:
             break
     weighed.sort(key=lambda t: -t[0])
     if level.finals > 1 and len(weighed) > 1:
@@ -349,11 +353,38 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     return [list(line) for _, line, _ in weighed]
 
 
-def falls(w: World, seat: int, nodes: int) -> bool:
-    """Whether the other side wins in its next turn with what lies open, once ``seat`` ends its turn here."""
+def _answered(w: World, seat: int, seeds: list[int]) -> tuple[float, int]:
+    """What the end of a turn is worth once the other side has answered, over the deals; and in how many it lost the match."""
+    total, lost = 0.0, 0
+    for s in seeds:
+        c = _next_turn(w, seat, s)
+        answer(c)
+        total += value(c, seat)
+        lost += c.over == 1 - seat
+    return total / len(seeds), lost
+
+
+def _left_to_them(w: World, seat: int) -> float:
+    """How far the other side is from winning in its next turn with what lies open, once ``seat`` ends its turn here."""
     c = w.copy()
     C.apply(c, ("end",))
-    return c.over is None and winning(seen(c, seat), nodes) is not None
+    return far(seen(c, seat), 1 - seat) if c.over is None else 0.0
+
+
+def falls(w: World, seat: int, nodes: int, kills: list[tuple]) -> bool:
+    """Whether the other side wins in its next turn with what lies open, once ``seat`` ends its turn here. ``kills``: how it
+    did after other lines, which is tried first."""
+    c = w.copy()
+    C.apply(c, ("end",))
+    if c.over is not None:
+        return c.over == 1 - seat
+    sight = seen(c, seat)
+    if any([wins_by(sight, line) for line in kills]):
+        return True
+    line = winning(sight, nodes) if nodes else None
+    if line is not None:
+        kills.append(line)
+    return line is not None
 
 
 def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
