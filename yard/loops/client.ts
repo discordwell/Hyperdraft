@@ -16,6 +16,7 @@ import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
 import type { ClientPart, Manifest } from "../packages/core/node/manifest.ts";
 import { noteWait } from "../packages/lock/src/waits.ts";
+import { PLAY_PLAN_ENV } from "../packages/shell/gfx/input/plan.ts";
 import { aloneArgs, isVitest, needClient, timedOutOnly } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -216,15 +217,28 @@ export async function phoneOf(m: Manifest, load: FormsRead = async (x) => (await
 }
 
 /**
+ * A step of specs that play the game's play plan (packages/shell/gfx/input/plan.ts `derivePlan`), after the step that
+ * derives it once into the game's cache folder (loops/play-plan.ts --out), and told that file by PLAY_PLAN_ENV. The
+ * plan reads the game's client module in Node, not its build, so it needs no build before it; it is a gate, so a plan
+ * that fails stops the specs. Pelagic's T7, 2026-12-20, ask T7-plan-timeout: each spec derived the plan inside its own
+ * test, about 10 minutes on that game, so the phone run's step aside (a 300 s test) timed out at the title, and a phone
+ * run derived it four times (two tests in each of two projects).
+ */
+function withPlan(g: Graphics, specs: LoopStep): LoopStep[] {
+  const file = join(gameCache(g.id), "play-plan.json");
+  return [node("play plan", "loops/play-plan.ts", ["--game", g.id, "--out", file], { gate: true }), { ...specs, env: { ...specs.env, [PLAY_PLAN_ENV]: file } }];
+}
+
+/**
  * The phone run (the YARD kit, DESIGN 1.1; LN472): a shell game whose client has the phone form, played from its title
  * by a finger alone at the first phone size in Chromium and in WebKit, and its frame record on the phone stand-in
- * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects). `pnpm gfx` runs it after the facts,
- * which read the same game's pages on a phone; `pnpm full` after the whole-game test. Playwright matches a file filter
- * against each spec's whole path, so the filter names the specs' folder: `phone-` alone ran every touch spec in a
- * checkout whose path holds it.
+ * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects), after its play plan. `pnpm gfx` runs
+ * it after the facts, which read the same game's pages on a phone; `pnpm full` after the whole-game test. Playwright
+ * matches a file filter against each spec's whole path, so the filter names the specs' folder: `phone-` alone ran every
+ * touch spec in a checkout whose path holds it.
  */
-export function phoneRun(g: Graphics): LoopStep {
-  return { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "gfx/input/phone-"], env: { YARD_GAME: g.id } };
+export function phoneRun(g: Graphics): LoopStep[] {
+  return withPlan(g, { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "gfx/input/phone-"], env: { YARD_GAME: g.id } });
 }
 
 /**
@@ -268,7 +282,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
     first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }, ...own],
     lanes: [
       ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }], ...tests]),
-      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts, ...(phone && !only ? [phoneRun(g)] : [])],
+      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts, ...(phone && !only ? phoneRun(g) : [])],
     ],
   };
 }
@@ -288,7 +302,8 @@ export function tsProjects(dir: string): string[] {
 
 /**
  * `pnpm gfx:input` on a game: the build, the resize sweep (which writes the game's record the check reads), then the
- * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright.
+ * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright; a shell game's after the play plan its
+ * play spec plays.
  */
 export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean): LoopPlan {
   const sweep = node("resize sweep", "loops/resize.ts", ["--game", g.id]);
@@ -309,7 +324,7 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
     first: [
       node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }),
       { ...sweep, gate: true },
-      { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true },
+      ...withPlan(g, { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true }),
     ],
     lanes: [],
   };

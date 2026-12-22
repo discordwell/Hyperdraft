@@ -13,6 +13,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { webkit } from "@playwright/test";
 import type { ExplainFault, ExplainSpot, Kind, Point, Spot } from "./explain.ts";
+import { ATTR } from "../src/page.ts";
 import { GFX_ACTING, chain, emptyPoint, label, pointOf, spotKey, spotOf, spotsOf, wikiOpen } from "./explain.ts";
 import type { Finger } from "./input/finger.ts";
 import { finger } from "./input/finger.ts";
@@ -64,7 +65,7 @@ export const samePlace = (a: Place, b: Place): boolean => a.here === b.here && a
 
 /** Closes what is open (the wiki, the chain) by Escape, with no pointer: a finger's walk moves no mouse. */
 export async function shut(page: Page): Promise<void> {
-  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0); n++) {
+  for (let n = 0; n < 3 && ((await wikiOpen(page)) !== null || (await chain(page)).length > 0 || (await page.locator(`[${ATTR.raisedOf}]`).count()) > 0); n++) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(80);
   }
@@ -298,24 +299,26 @@ export async function fingerNested(page: Page, browser: string, spots: readonly 
   await shut(page);
 }
 
-/** What the held explanation open now draws as a card's upgrades, or null where it is no card's. */
+/** What the held explanation open now draws as a card's upgrades, or the better card a game stands beside it (`ATTR.raisedOf`); null where neither is a card's. */
 export const upgradesDrawn = (page: Page): Promise<UpgradesDrawn | null> =>
-  page.evaluate(() => {
+  page.evaluate((raisedOf) => {
     const e = document.querySelector('[data-explain="1"]');
     const part = e?.querySelector("[data-explain-card]");
-    if (e === null || e === undefined || part === null || part === undefined) return null;
+    const beside = document.querySelector(`[${raisedOf}]`);
     const face = (c: Element | null) => ({
       title: c?.getAttribute("data-card") ?? "",
       cost: c?.querySelector(".card-cost")?.textContent?.trim() ?? null,
       text: (c?.querySelector("[data-words=rules]")?.textContent ?? "").replace(/\s+/g, " ").trim(),
       page: c?.getAttribute("data-thing") ?? null,
     });
+    if (beside !== null) return { card: { title: "", cost: null, text: "", page: null, upgraded: false }, faces: [face(beside.querySelector("[data-card]"))], none: false };
+    if (e === null || part === null || part === undefined) return null;
     return {
       card: { title: part.getAttribute("data-explain-card") ?? "", cost: null, text: "", page: e.getAttribute("data-explain-page"), upgraded: false },
       faces: [...e.querySelectorAll("[data-upgrade]")].map((u) => face(u.querySelector("[data-card]"))),
       none: e.querySelector("[data-upgrades-none]") !== null,
     };
-  });
+  }, ATTR.raisedOf);
 
 /** A card offered as it stands on the page: its title, page, whether it is drawn upgraded, and its tier where its face says it. */
 const pickFace = (page: Page, s: Spot): Promise<(FaceDrawn & { readonly upgraded: boolean; readonly tier?: number }) | null> =>
