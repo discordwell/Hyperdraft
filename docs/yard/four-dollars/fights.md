@@ -816,11 +816,11 @@ The last ferry out of the Cut · plate `district/cut`, the dock going away behin
 
 - **Says:** "From turn 2 the river hits you for what the boat weighs. Every card you exhaust is 2 less."
 - **Who:** Captain Peg Toomey at the wheel. The boat weighs 24, by END TURN and over the river. Two Bootleggers (24) sit on a crate that weighs 4 and hurt nobody till you hit them; it goes over when both are down. **Over the Side** comes back to your hand every turn (0: exhaust up to 2 cards).
-- **Asks:** *Hold her straight*, key or boot 6. *Talk the families aft*, lips or book 3: 3 less. Beating the two on the crate does not get you across.
+- **Asks:** *Hold her straight*, key or boot 5. *Talk the families aft*, lips or book 3: 3 less. Beating the two on the crate does not get you across.
 - **Pays:** 10 to 16 gold, and a card out of your deck for good. At 4 or less, Captain Toomey owes you one.
 - **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
 - **Best:** throw two of your worst every turn. **Wrong:** keep everything, and block 20 a turn.
-- **Cost** 11 played carefully · its own pay · Built (rule `weight`)
+- **Cost** 9 or so played carefully · its own pay · Built (rule `weight`)
 - **Built** 2026-12-22. At 14 it cost 2, at 20 it cost 5. At 24 the wrong line pays 24 a turn from T3.
 
 #### 46. Dutch Albrecht's Funeral
