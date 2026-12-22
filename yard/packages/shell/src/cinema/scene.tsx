@@ -12,6 +12,8 @@ export interface Cinema {
   key:number;
   accent:number;
   lightWorld?:boolean;
+  /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
+  over?:boolean;
   titleX?:number;
   titleY?:number;
   titleHeight?:number;
@@ -50,8 +52,12 @@ function glow() {
   return new THREE.CanvasTexture(image);
 }
 
+/** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
+export const LIT_OVER = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
+  const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
   const model = style.makeCast(key);
   const group = new THREE.Group();
   const map = glow();
@@ -61,7 +67,7 @@ function actor(key: string, style: Cinema) {
   shade.material.opacity = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, blending: THREE.AdditiveBlending, depthWrite:false }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
     group.add(sprite);
     return sprite;
   };
@@ -70,13 +76,13 @@ function actor(key: string, style: Cinema) {
   const streak = flare(hero ? style.accent : 0x91f4ff);
   const flash = flare(0xffdfae);
   flash.position.z = .6;
-  const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, ...lit, depthWrite:false}));
   arc.position.z = .58;
   group.add(model.root, arc);
   const particles = new THREE.BufferGeometry();
   const coords = new THREE.BufferAttribute(new Float32Array(48 * 3),3);
   particles.setAttribute("position",coords);
-  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
   const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
@@ -130,7 +136,7 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 }
 
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true, powerPreference:"high-performance"});
   renderer.autoClear = false;
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
@@ -148,6 +154,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   dust.setAttribute("position",positions);
   const motes = new THREE.Points(dust, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
   motes.frustumCulled = false;
+  motes.visible = style.over !== true;
   actors.add(motes);
   const cast = new Map<string,ReturnType<typeof actor>>();
   let width = 0, height = 0;
@@ -193,19 +200,6 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     return group;
   }
-  function plate(source: HTMLCanvasElement | null, left: number, top: number, width: number, height: number) {
-    if (sky.background instanceof THREE.Texture && sky.background.image !== source) {
-      sky.background.dispose();
-      sky.background = null;
-    }
-    scenery.root.visible = !source;
-    if (!source) return;
-    const map = sky.background instanceof THREE.Texture ? sky.background : new THREE.CanvasTexture(source);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.repeat.set(1 / width, 1 / height);
-    map.offset.set(-left / width, 1 + (top - 1) / height);
-    sky.background = map;
-  }
   function draw(time:number) {
     for (const [id,figure] of cast) if (!seen.has(id)) {
       release(figure.group);
@@ -213,7 +207,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     seen.clear();
     if (scenery.root.visible) scenery.animate(time);
-    for (let index = 0; index < positions.count; index++) {
+    if (motes.visible) for (let index = 0; index < positions.count; index++) {
       const phase = index * 33.113;
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
@@ -223,10 +217,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clearDepth();
     renderer.render(actors,camera);
   }
-  return {size,place,draw,plate,camera,
+  return {size,place,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
-    if (sky.background instanceof THREE.Texture) sky.background.dispose();
     release(actors);
     release(sky);
     renderer.dispose();

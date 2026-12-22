@@ -1,4 +1,4 @@
-// A person's own 3D body, made from his painting (tools/relief/solid.py): his parts (head, coat, arms, what he holds) as
+// A person's own 3D body, made from his painting (tools/relief/bodies.py): his parts (head, coat, arms, what he holds) as
 // closed rounded solids in the painting's own pixels, with the cloth carried on where another part lay over it and a back
 // in his outline's colours, hung on joints. Each painted pose has a body of its own, so every fold is the painter's; this
 // file loads them and moves the joints. The stage's figure (standing.ts) draws one wherever a pose has it.
@@ -6,14 +6,14 @@
 import * as THREE from "three";
 
 /** Who has a body, and in which painted poses (public/bodies). */
-const BODIES: Readonly<Record<string, readonly string[]>> = {
-  big_sal: ["idle", "attack", "hit"],
-  ragman: ["idle", "attack1", "hit"],
+export const BODIES: Readonly<Record<string, readonly string[]>> = {
+  big_sal: ["idle", "attack", "hit", "defeat"],
+  ragman: ["idle", "attack1", "attack2", "hit", "defeat"],
   vail: ["idle", "attack", "hit"],
-  chorister: ["idle", "attack", "hit"],
+  chorister: ["idle", "attack", "contact", "hit"],
 };
 
-/** The joints, in the order solid.py writes them; each turns with the one it hangs on. */
+/** The joints, in the order bodies.py writes them; each turns with the one it hangs on. */
 export const JOINTS = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB"] as const;
 export type Joint = (typeof JOINTS)[number];
 const HANGS: Readonly<Record<Joint, Joint | null>> = { root: null, hips: "root", chest: "hips", head: "chest", upA: "chest", loA: "upA", handA: "loA", upB: "chest", loB: "upB", handB: "loB", coatA: "chest", coatB: "chest" };
@@ -27,17 +27,27 @@ export type Body = {
   readonly tall: number;
 };
 
+const has = (file: string): boolean => {
+  const [, id = "", pose = ""] = file.split(".");
+  return BODIES[id]?.includes(pose) === true;
+};
+
 const read = new Map<string, Body | null>();
 const asked = new Map<string, Promise<Body | null>>();
 
 export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
 
+/** Whether a painting's body can be drawn: ready, still coming, or none made (or its file did not load). */
+export function bodyState(file: string): "ready" | "coming" | "none" {
+  if (read.has(file)) return read.get(file) === null ? "none" : "ready";
+  return has(file) ? "coming" : "none";
+}
+
 /** The body of a painting by its file's name, asked for once; null where it has none. `feet`: the feet in the painting. */
 export function loadBody(file: string, feet: { readonly x: number; readonly y: number }): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
-    const [, id, pose] = file.split(".");
-    p = BODIES[id ?? ""]?.includes(pose ?? "") !== true ? Promise.resolve(null) : fetchBody(file, feet).catch(() => null);
+    p = !has(file) ? Promise.resolve(null) : fetchBody(file, feet).catch(() => null);
     p = p.then((b) => {
       read.set(file, b);
       return b;
@@ -88,8 +98,8 @@ async function fetchBody(file: string, feet: { readonly x: number; readonly y: n
   sheet.anisotropy = 4;
   return { geometry, sheet, tall: head.tall, joints: head.joints.map(([x, y, z]) => new THREE.Vector3(x - feet.x, feet.y - y, z)) };
 }
-/** One corner of a body in its file, in bytes (solid.py's record). */
-const STRIDE = 24;
+/** One corner of a body in its file, in bytes (bodies.py). */
+export const STRIDE = 24;
 
 /** What a joint does: radians about x (nod), y (turn: positive turns the front to the screen's right) and z (positive leans left). */
 type Turn = { x?: number; y?: number; z?: number };
@@ -117,13 +127,16 @@ const settle = (t: number, rate: number, swing: number): number => Math.exp(-t *
  */
 const STRIKES: Readonly<Record<string, { readonly wound: Pose; readonly past: Pose }>> = {
   // Sal's open hand comes round from beside him.
-  big_sal: { wound: { root: { y: 0.25 }, chest: { y: 0.45 }, head: { y: -0.4 }, upA: { y: 0.6, z: 0.2 }, loA: { y: 0.3 }, upB: { y: 0.2 }, coatA: { z: -0.2 }, coatB: { z: 0.25 } }, past: { root: { y: -0.1 }, chest: { y: -0.22 }, head: { y: 0.1 }, upA: { y: -0.12 }, coatA: { y: 0.15, z: 0.08 }, coatB: { y: 0.25, z: 0.12 } } },
+  big_sal: { wound: { root: { y: 0.25 }, chest: { y: 0.36 }, head: { y: -0.32 }, upA: { y: 0.4, z: 0.16 }, loA: { y: 0.2 }, upB: { y: 0.2 }, coatA: { z: -0.2 }, coatB: { z: 0.25 } }, past: { root: { y: -0.1 }, chest: { y: -0.22 }, head: { y: 0.1 }, upA: { y: -0.12 }, coatA: { y: 0.15, z: 0.08 }, coatB: { y: 0.25, z: 0.12 } } },
   // The Ragman's hook comes down from over his shoulder.
   ragman: { wound: { root: { y: 0.2 }, chest: { y: 0.4, z: -0.12 }, head: { y: -0.35 }, upA: { z: -0.42, y: 0.1 }, loA: { z: -0.28 }, handA: { z: -0.3 } }, past: { root: { y: -0.1 }, chest: { y: -0.2, z: 0.05 }, head: { y: 0.1 }, upA: { z: 0.06 }, loA: { z: 0.05 }, handA: { z: 0.16 }, upB: { y: 0.15 } } },
+  // And the book after it, swung round on its chain.
+  "ragman.attack2": { wound: { root: { y: 0.15 }, chest: { y: 0.3 }, head: { y: -0.25 }, upB: { z: -0.12 }, loB: { z: -0.2 }, handB: { z: -0.75 } }, past: { root: { y: -0.08 }, chest: { y: -0.16 }, head: { y: 0.08 }, loB: { z: 0.05 }, handB: { z: 0.2 } } },
   // Vail cuts the whole hall off with the stick.
   vail: { wound: { root: { y: 0.15 }, chest: { y: 0.4, z: -0.1 }, head: { y: -0.3 }, upA: { z: -1.25, y: 0.3 }, loA: { z: -0.7 }, handA: { z: -0.5 } }, past: { root: { y: -0.08 }, chest: { y: -0.2 }, head: { y: 0.12 }, upA: { z: 0.08 }, loA: { z: 0.06 }, handA: { z: 0.2 }, upB: { y: 0.12 } } },
   // The chorister heaves the hymnal over from behind him, both hands on it: his back does it, his arms go as one.
   chorister: { wound: { root: { y: 0.12 }, hips: { z: -0.08 }, chest: { y: 0.3, z: -0.2 }, head: { y: -0.2, z: 0.12 } }, past: { root: { y: -0.05 }, hips: { z: 0.04 }, chest: { y: -0.08, z: 0.08 }, head: { y: 0.05, z: -0.04 } } },
+  "chorister.contact": { wound: { root: { y: 0.1 }, chest: { y: 0.2, z: -0.12 }, head: { y: -0.1 }, upB: { z: -0.3 } }, past: { hips: { z: 0.03 }, chest: { y: -0.08, z: 0.08 }, upB: { z: 0.12 } } },
 };
 
 const mix = (a: Turn | undefined, b: Turn | undefined, u: number): Turn => ({ x: (a?.x ?? 0) * (1 - u) + (b?.x ?? 0) * u, y: (a?.y ?? 0) * (1 - u) + (b?.y ?? 0) * u, z: (a?.z ?? 0) * (1 - u) + (b?.z ?? 0) * u });
@@ -152,11 +165,19 @@ export function turnsOf(m: Move): Pose {
     coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean },
   };
   let over: Pose = {};
+  if (kind === "idle") {
+    // Drawn back to strike, he winds up: his shoulders turn away and his arm lifts, his eyes stay on you.
+    const back = Math.max(-0.12, Math.min(0.3, -m.side * m.lean));
+    over = { chest: { y: -m.side * back * 1.3 }, head: { y: m.side * back * 1.1 }, upA: { z: m.side * back * 0.7 }, loA: { z: m.side * back * 0.4 } };
+  }
   if (kind.startsWith("attack") || kind === "contact") {
-    const k = STRIKES[id];
+    const k = STRIKES[`${id}.${kind}`] ?? STRIKES[id];
     if (k !== undefined) {
-      const u = ease(s / 0.16);
-      const rest = ease((s - 0.16) / 0.3);
+      // The stage cuts to a strike as it lands, so the arm comes through at once; a raise (one with a contact painting to come)
+      // takes its time.
+      const through = has(`char.${id}.contact`) && kind !== "contact" ? 0.16 : 0.07;
+      const u = ease((s + 0.015) / through);
+      const rest = ease((s - through - 0.03) / 0.3);
       for (const j of JOINTS) over[j] = mix(mix(k.wound[j], k.past[j], u), undefined, rest);
     }
   } else if (kind === "hit") {

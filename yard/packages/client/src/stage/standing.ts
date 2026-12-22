@@ -10,6 +10,7 @@ import * as THREE from "three";
 import type { Body } from "./rig.ts";
 import type { PoseArt, Stance } from "./actors.ts";
 import { raster, RIM_PX } from "./actors.ts";
+import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 
@@ -284,7 +285,7 @@ function roundMaterial(color: number, light: boolean): THREE.ShaderMaterial {
     transparent: true,
     depthWrite: false,
     depthTest: false,
-    blending: light ? THREE.AdditiveBlending : THREE.NormalBlending,
+    ...(light ? LIT_OVER : {}),
     uniforms: { uColor: { value: new THREE.Color(color) }, uAlpha: { value: 1 } },
     vertexShader: "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform vec3 uColor; uniform float uAlpha; varying vec2 vAt; void main() { float d = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(uColor, d * d * uAlpha); }",
@@ -445,35 +446,25 @@ export class Standing {
 }
 
 /**
- * A room's foreground (the plate's cut desk, bed or barrels), drawn again over whoever stands upstage of the fight and
- * under every fighter. `cuts` are its outlines on the canvas, `picture` where the plate is drawn there.
+ * A room's foreground (the plate's cut desk, bed or barrels) in front of whoever stands upstage of the fight and behind
+ * every fighter: it wipes those behind it out of the cast's picture, so the painting under that picture shows there, with
+ * its act's grade. `cuts` are its outlines on the canvas.
  */
 export class Foreground {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  constructor(plate: HTMLCanvasElement, cuts: readonly (readonly { readonly x: number; readonly y: number }[])[], picture: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, mirror: boolean, unit: number, cx: number, cy: number) {
-    const map = new THREE.CanvasTexture(plate);
-    map.colorSpace = THREE.SRGBColorSpace;
-    const geometry = new THREE.ShapeGeometry(cuts.map((c) => new THREE.Shape(c.map((p) => new THREE.Vector2(p.x, p.y)))));
-    const at = geometry.getAttribute("position");
-    const uv = geometry.getAttribute("uv");
-    for (let i = 0; i < at.count; i++) {
-      const u = (at.getX(i) - picture.x) / picture.w;
-      uv.setXY(i, mirror ? 1 - u : u, 1 - (at.getY(i) - picture.y) / picture.h);
-      at.setXY(i, (at.getX(i) - cx) * unit, (cy - at.getY(i)) * unit);
-    }
-    // Turned over by the canvas's downward y, so drawn from both sides.
-    this.mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, transparent: true }));
+  constructor(cuts: readonly (readonly { readonly x: number; readonly y: number }[])[], unit: number, cx: number, cy: number) {
+    const geometry = new THREE.ShapeGeometry(cuts.map((c) => new THREE.Shape(c.map((p) => new THREE.Vector2((p.x - cx) * unit, (cy - p.y) * unit)))));
+    this.mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, side: THREE.DoubleSide, transparent: true, blending: THREE.NoBlending }));
     this.mesh.frustumCulled = false;
   }
   /** Stands it `rank` places forward, as a figure is. */
-  show(rank: number, x: number, y: number): void {
-    this.mesh.position.set(x, y, rank * DEPTH_STEP - 6);
+  show(rank: number): void {
+    this.mesh.position.z = rank * DEPTH_STEP - 6;
     this.mesh.renderOrder = 10 + rank;
   }
   destroy(): void {
     this.mesh.removeFromParent();
     this.mesh.geometry.dispose();
-    this.mesh.material.map?.dispose();
     this.mesh.material.dispose();
   }
 }

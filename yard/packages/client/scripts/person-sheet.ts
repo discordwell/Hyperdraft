@@ -4,7 +4,7 @@
 //   node packages/client/scripts/person-sheet.ts <out folder> big_sal [ragman ...]
 //
 // It writes <id>.png (the sheet), turn-<id>.png (him from the sides), flat-<id>.png (the standing
-// painting in the same light) and film-<id>.png (his blow and a blow he takes, frame
+// painting in the same light) and film-<id>.png (his blows and a blow he takes, frame
 // by frame). The client must have been built once, for the art in public/art.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -42,9 +42,9 @@ for (const id of ids) {
   const sheets: Record<string, Shot[][]> = {
     // The same three as the standing painting alone, to tell what the body adds from what the light does (first, while no body is loaded).
     [`flat-${id}`]: [three.map((pose) => ({ pose, since: 0, flat: true }))],
-    [id]: [three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.4 }, { pose: "hit", since: 0.12 }]],
+    [id]: [three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: "hit", since: 0.12 }]],
     [`turn-${id}`]: three.map((pose) => [-0.7, -0.35, 0, 0.35, 0.7].map((turn) => ({ pose, since: 9, turn }))),
-    [`film-${id}`]: [[0, 0.03, 0.06, 0.16, 0.4].map((since) => ({ pose: attack, since })), [0, 0.06, 0.14, 0.24, 0.5].map((since) => ({ pose: "hit", since }))],
+    [`film-${id}`]: poses.filter((p) => p !== "idle").map((pose) => (pose === "hit" || pose === "defeat" ? [0, 0.06, 0.14, 0.24, 0.5] : [0, 0.02, 0.05, 0.12, 0.45]).map((since) => ({ pose, since }))),
   };
   for (const [name, rows] of Object.entries(sheets)) {
     if (process.env["ONLY"] !== undefined && !name.startsWith(process.env["ONLY"])) continue;
