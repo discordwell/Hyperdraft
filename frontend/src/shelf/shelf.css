@@ -1,0 +1,225 @@
+/*
+ * The shelf (/ and /draft), in the site's own style (docs/design/brand.md): paper, ink, one accent. The pictures carry
+ * it, so everything else keeps still. Sized so that at 1728 by 934 seven roguelikes stand on two screens and the card
+ * games on one; one column under 700px.
+ */
+.shelf {
+  --edge: clamp(16px, 3.6vw, 64px);
+  min-height: 100vh;
+  max-width: 1728px;
+  margin: 0 auto;
+  padding: 0 var(--edge) 40px;
+  color: var(--ink);
+}
+
+.shelf-mast {
+  display: flex;
+  padding: 18px 0 0;
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: .14em;
+}
+
+.shelf-mast a { color: inherit; text-decoration: none; }
+
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding: 10px 0 16px;
+}
+
+.shelf-head h1,
+.shelf-head h2 {
+  margin: 0;
+  font-size: clamp(34px, 3.2vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -.02em;
+}
+
+.shelf-head a { color: inherit; text-decoration: none; }
+.shelf-head a::after { content: " →"; color: var(--ink-3); }
+.shelf-head a:hover { color: var(--sodium); }
+
+.shelf-cards { padding-top: 34px; }
+
+/* Two halves a row, then thirds (Shelf.tsx, `halves`). */
+.shelf-big {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.shelf-big .shelf-box { grid-column: span 2; }
+.shelf-big .shelf-half { grid-column: span 3; }
+
+/* While the list is on its way its room is kept, so the card games do not stand first and then jump down. */
+.shelf-big[aria-busy="true"] { min-height: 170vh; }
+
+.shelf-small {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.shelf-box {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) auto;
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+}
+
+.shelf-picture {
+  grid-column: 1 / -1;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.shelf-half .shelf-picture { aspect-ratio: 16 / 9; }
+
+.shelf-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .5s cubic-bezier(.2, .7, .2, 1);
+}
+
+.shelf-box:hover .shelf-picture img { transform: scale(1.025); }
+
+.shelf-plate {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+  font: 400 clamp(28px, 3vw, 48px)/1 var(--font-serif);
+  color: var(--paper);
+}
+
+.shelf-words { padding: 14px 8px 16px 18px; }
+
+.shelf-words h2,
+.shelf-words h3 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -.015em;
+}
+
+.shelf-words p {
+  margin: 5px 0 0;
+  max-width: 62ch;
+  font: 400 16px/1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+
+.shelf-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 16px 18px 12px 8px;
+}
+
+.shelf-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 16px/1 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shelf-play[data-again] { background: var(--sodium); color: var(--ink); }
+.shelf-play:hover { background: color-mix(in oklab, var(--ink), var(--paper) 22%); }
+.shelf-play[data-again]:hover { background: color-mix(in oklab, var(--sodium), var(--paper) 25%); }
+.shelf-play:disabled { cursor: default; }
+.shelf-play[aria-busy="true"] { opacity: .6; }
+
+.shelf-wiki {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  font: 500 14px/1 var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.shelf-wiki:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.shelf-small .shelf-words { padding: 11px 6px 14px 14px; }
+.shelf-small .shelf-ways { padding: 13px 14px 12px 4px; }
+.shelf-small .shelf-words h3 { font-size: 26px; }
+.shelf-small .shelf-words p { font-size: 14.5px; }
+.shelf-small .shelf-play { min-width: 0; min-height: 38px; padding: 0 15px; font-size: 15px; }
+
+.shelf-none { margin: 0 0 24px; font: 400 17px/1.45 var(--font-sans); color: var(--ink-2); }
+
+.shelf a:focus-visible,
+.shelf button:focus-visible { outline: 3px solid var(--plasma); outline-offset: 2px; }
+
+@media (max-width: 1180px) {
+  .shelf-small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .shelf-big .shelf-box,
+  .shelf-big .shelf-half { grid-column: span 3; }
+  .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .shelf-mast { padding-top: 14px; }
+  .shelf-head { padding: 8px 0 12px; }
+  .shelf-big { gap: 16px; }
+  .shelf-big .shelf-box,
+  .shelf-big .shelf-half { grid-column: 1 / -1; }
+  .shelf-small { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .shelf-picture { aspect-ratio: 16 / 9; }
+  .shelf-words { padding: 11px 6px 14px 14px; }
+  .shelf-words h2, .shelf-small .shelf-words h3 { font-size: 28px; }
+  .shelf-words p, .shelf-small .shelf-words p { font-size: 15.5px; }
+  .shelf-ways { padding: 12px 14px 8px 4px; }
+  .shelf-small .shelf-play { min-height: 44px; min-width: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-picture img { transition: none; }
+  .shelf-box:hover .shelf-picture img { transform: none; }
+}
+
+/* ─── OldDoor.tsx ─── */
+.shelf-old {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding-top: 24px;
+}
+
+.shelf-old .shelf-picture { grid-column: auto; border: 1px solid var(--ink); }
+.shelf-old h1 { margin: 0; font-size: 56px; line-height: 1; }
+.shelf-old p { font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+.shelf-old label { display: block; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+.shelf-old select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 10px; font: 500 16px var(--font-sans); color: var(--ink); background: var(--paper); border: 1px solid var(--ink); }
+.shelf-levels { display: flex; margin: 18px 0; }
+.shelf-levels button { min-height: 44px; padding: 0 18px; border: 1px solid var(--ink); background: none; font: 500 15px var(--font-sans); cursor: pointer; }
+.shelf-levels button + button { border-left: 0; }
+.shelf-levels button[aria-pressed="true"] { background: var(--paper-3); font-weight: 700; }
+
+@media (max-width: 900px) {
+  .shelf-old { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 12px; }
+}
