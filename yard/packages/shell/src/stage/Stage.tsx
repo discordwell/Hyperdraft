@@ -61,7 +61,7 @@ export function beatsOnly(replay: StageProps["replay"]): StageProps["replay"] {
     setReach: (f) => replay.setReach(f),
     setGoing: (f) => replay.setGoing(f),
     setPlaced: (f) => replay.setPlaced(f),
-    subscribe: (fn, after) => replay.subscribe((d) => fn({ beats: d.beats, at: d.at, dur: d.dur, seq: d.seq, snap: d.snap, replay: d.replay, ...(d.blows === undefined ? {} : { blows: d.blows }) } satisfies StageCue), after),
+    subscribe: (fn) => replay.subscribe((d) => fn({ beats: d.beats, at: d.at, dur: d.dur, seq: d.seq, snap: d.snap, replay: d.replay, ...(d.blows === undefined ? {} : { blows: d.blows }) } satisfies StageCue)),
   };
 }
 

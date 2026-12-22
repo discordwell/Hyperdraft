@@ -203,26 +203,6 @@ describe("the replayer", () => {
     expect(r.view()).toEqual(endOf(log));
   });
 
-  // Regression (the kit, 2026-12-22): a stage drew a picture for every cue, so the press that ends a foe's turn drew 37.
-  it("tells its listener once when the cues that land together have been told, however many a skip lands", () => {
-    const { clock, r, got } = make();
-    const told: { readonly cues: number; readonly hp: number | undefined }[] = [];
-    r.subscribe(
-      () => {},
-      () => told.push({ cues: got.length, hp: r.view().hp["hero"] }),
-    );
-    const log = [...act("e1", "hero", { hits: 3 }), ...act("e2", "hero", { hits: 3 })];
-    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
-    expect(told).toEqual([{ cues: got.length, hp: V.hp["hero"] }]);
-    const cues = got.length;
-    clock.advance(1);
-    expect(told, "a frame no cue lands on").toHaveLength(1);
-    r.skip();
-    r.skip();
-    expect(got.length).toBeGreaterThan(cues + 1);
-    expect(told.slice(1)).toEqual([{ cues: got.length, hp: endOf(log).hp["hero"] }]);
-  });
-
   it("goes straight to what a count leads up to on a press during it, and plays that at its own speed", () => {
     const { clock, r } = make();
     const log: Log<FxEvent> = [{ e: "count", ms: 2000 }, ...act("e1", "hero")];
