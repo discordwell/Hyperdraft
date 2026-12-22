@@ -244,6 +244,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then ${opText(op, say.tier, say.t, say)}`;
     if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : whoObject(op.to)} gains as many as it holds`;
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of the next card gives the foe it lands on ${say.n(op.stacks)} more`;
+    // Spalling Hammer (2026-12-22): its hit is what the foe holds, these with them.
+    if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && op.per === 1 && !op.clear) return ". Hit it for as many as it holds";
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
@@ -583,6 +585,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `The fight is over, so ${n === 1 ? "the card to the right does not fire" : `the ${n} cards to the right do not fire`}.`;
     case "snapped":
       return `A foe snaps back at you for ${n}.`;
+    case "passedOn":
+      return `The ${n} Cracks of what fell go on to another foe.`;
     // A3 r1's events (types.ts COURSE_EVENTS), in plain words; `tellAbout` names what each is about.
     case "statused":
       return `${n} more of a status goes on.`;
@@ -675,6 +679,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
