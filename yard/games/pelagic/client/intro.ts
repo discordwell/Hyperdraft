@@ -58,7 +58,7 @@ export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {
 export const HOME: readonly Said[] = linesIn("a3-end");
 
 /** A speaker's name as the story's cast gives it. */
-function nameOf(by: string): string {
+export function nameOf(by: string): string {
   const name = story.cast.find((c) => c.id === by)?.name;
   if (name === undefined) throw new Error(`client/intro.ts: the story's cast has no ${by}`);
   return name;

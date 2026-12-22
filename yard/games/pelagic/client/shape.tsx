@@ -454,6 +454,8 @@ export const ART = {
   hero: "maren",
   /** A card's picture: `card/<card id>`. */
   card: (card: string) => `card/${card}`,
+  /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
+  foe: (enemy: string) => `enemy/${enemy}`,
   /** A keepsake's picture: `relic/<relic id>`. */
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
