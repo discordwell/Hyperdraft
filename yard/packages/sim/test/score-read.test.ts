@@ -19,13 +19,18 @@ describe("a pair of ways", () => {
     const pairs = pairsOf([...weak, ...strong], scores);
     expect(pairs.map((p) => [p.a, p.b])).toEqual([["strong", "weak"]]);
     expect(clear(pairs[0]!.wins)).toBe(1);
-    for (const m of ["through", "asks", "plain"]) expect(verdictOf(pairs, 3, m), m).toEqual({ clearPairs: 1, same: 1, sameClear: 1, against: 0, againstClear: 0, unread: 0 });
+    for (const m of ["through", "asks", "plain"]) expect(verdictOf(pairs, 3, m), m).toEqual({ clearPairs: 1, same: 1, sameClear: 1, level: 0, against: 0, againstClear: 0, unread: 0 });
     expect(report([...weak, ...strong], scores)).toContain("strong over weak");
   });
 
   it("counts against the score where it puts first the way that won less", () => {
     const scores = seeds.flatMap((s) => [scored("strong", s, 0.3 + (s % 3) / 100), scored("weak", s, 0.5)]);
-    expect(verdictOf(pairsOf([...strong, ...weak], scores), 3, "through")).toEqual({ clearPairs: 1, same: 0, sameClear: 0, against: 1, againstClear: 1, unread: 0 });
+    expect(verdictOf(pairsOf([...strong, ...weak], scores), 3, "through")).toEqual({ clearPairs: 1, same: 0, sameClear: 0, level: 0, against: 1, againstClear: 1, unread: 0 });
+  });
+
+  it("is neither right nor wrong where the score is one number for both: neither ever gets through", () => {
+    const scores = seeds.flatMap((s) => [scored("strong", s, 0), scored("weak", s, 0)]);
+    expect(verdictOf(pairsOf([...strong, ...weak], scores), 3, "through")).toMatchObject({ clearPairs: 1, same: 0, level: 1, against: 0 });
   });
 
   it("is not judged where the wins are not clear of each other", () => {

@@ -89,17 +89,18 @@ export function pairsOf(runs: readonly RunEnd[], scores: readonly ScoreRow[]): P
   return out;
 }
 
-/** What a measure did over the pairs whose wins are clear of each other. */
-export type Verdict = { readonly clearPairs: number; readonly same: number; readonly sameClear: number; readonly against: number; readonly againstClear: number; readonly unread: number };
+/** What a measure did over the pairs whose wins are clear of each other. `level`: it gave both ways one number (both never get through, say); `unread`: it has no number for them. */
+export type Verdict = { readonly clearPairs: number; readonly same: number; readonly sameClear: number; readonly level: number; readonly against: number; readonly againstClear: number; readonly unread: number };
 
 export function verdictOf(pairs: readonly Pair[], act: number, measure: string): Verdict {
-  const v = { clearPairs: 0, same: 0, sameClear: 0, against: 0, againstClear: 0, unread: 0 };
+  const v = { clearPairs: 0, same: 0, sameClear: 0, level: 0, against: 0, againstClear: 0, unread: 0 };
   for (const p of pairs) {
     const w = clear(p.wins);
     if (w === 0) continue;
     v.clearPairs++;
     const d = p.scores.get(scoreKey(act, measure)) ?? null;
     if (d === null) v.unread++;
+    else if (d.mean === 0) v.level++;
     else if (Math.sign(d.mean) === w) {
       v.same++;
       if (clear(d) === w) v.sameClear++;
@@ -168,11 +169,11 @@ export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): st
     out.push(`  ${p.a} over ${p.b}: wins ${say(p.wins)}`);
     for (const act of actsOf(scores)) out.push(`    act ${act}: ${measures.map(([m]) => `${m} ${say(p.scores.get(scoreKey(act, m)) ?? null)}`).join("; ")}`);
   }
-  out.push("", "over the pairs whose wins are clear of each other: ordered as the wins are (of them clear of 0), against them (clear of 0)");
+  out.push("", "over the pairs whose wins are clear of each other: ordered as the wins are (of them clear of 0), against them (clear of 0), level");
   for (const act of actsOf(scores))
     for (const [m] of measures) {
       const v = verdictOf(pairs, act, m);
-      out.push(`  act ${act}, ${m}: ${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear})${v.unread === 0 ? "" : `, ${v.unread} not read`}`);
+      out.push(`  act ${act}, ${m}: ${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear}), ${v.level}${v.unread === 0 ? "" : `, ${v.unread} not read`}`);
     }
   out.push("", "within one way: of a won and a lost run, how often the won one scored higher (0.5 knows nothing)");
   const plain: readonly (readonly [string, (s: ScoreRow) => number | null])[] = [...measures, ["health held", (s) => s.hp / s.maxHp]];
