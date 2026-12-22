@@ -1,5 +1,5 @@
 // The sound of a game that has made none of its own: nine sounds (patches.ts) and one track under every page. A game
-// switches it on with one line in its client, `audio: sharedAudio(TRACK)`, and its sound settings appear with it
+// switches it on in its client, `audio: sharedAudio(<its track's built files>)`, and its sound settings appear with it
 // (ui/Settings.tsx). A game that wants more writes a `GameAudio` of its own, or lays its rules over this one.
 //
 // A moment is heard by the beat that shows it, whatever event of the game's own made that beat, so a game's own
