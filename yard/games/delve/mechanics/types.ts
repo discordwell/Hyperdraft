@@ -316,7 +316,7 @@ export type PoolOp =
   | { readonly op: "oreExtra"; readonly n: Whole }
   /** S29: while this stands, each seam ore dug counts `n` times more toward `oreBeyond` (Mother Lode). */
   | { readonly op: "oreAgain"; readonly n: Whole }
-  /** 2026-12-22: Wren gains Guard of `size` if the card there digs, as Follow the Vein reads it: from the row as laid (Brace). */
+  /** 2026-12-22: Wren gains Guard of `size` as the card there digs ore from the seam; a digger that hits this Work, or finds the seam dug out, gives none (Brace). */
   | { readonly op: "guardIfDigs"; readonly at: "next"; readonly size: Size }
   /** 2026-12-22: while this stands, every card that digs digs `d` times D ore more, D at this thing's own tier (Prospector's Lamp). */
   | { readonly op: "digMore"; readonly d: number }
@@ -910,8 +910,8 @@ export type BasePort = {
   readonly snap: (foe: FoeRef, amount: number, card: number) => void;
   /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
   readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
-  /** Wren gains Guard (core `addBlock`). */
-  readonly guard: (amount: number) => void;
+  /** Wren gains Guard (core `addBlock`), by the card firing now, or by the card `by` that fired before it (a Brace, as the card after it digs). */
+  readonly guard: (amount: number, by?: number) => void;
   /**
    * The foe loses its next move (core's `hesitate`, rule 56). Returns whether it did (a foe with no move left to lose,
    * or one that hesitates already, does not): the Work says a foe turned to stone only when one did.

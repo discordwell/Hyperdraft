@@ -228,7 +228,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-card-digs",
       q: "Must the next card be on the seam's face for a Brace to give more?",
-      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
