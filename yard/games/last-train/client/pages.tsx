@@ -719,7 +719,7 @@ export function Ending(props: Props) {
       ];
   const title = won ? (LAST_SCENE?.title ?? "") : "";
   // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
-  if (won && props.model.seamAt < seamPictures(lt).length) return <Page {...props} region="ending">{null}</Page>;
+  if (won && props.model.seamAt < picturesOver(props.model).length) return <Page {...props} region="ending">{null}</Page>;
   const w = Math.min(won ? 1040 : 720, props.box.size.w - 96, Math.round(1.77 * (props.box.size.h - 260)));
   const h = Math.round(won ? w / 1.77 : w / 2);
   const { w: W, h: H } = props.box.size;
@@ -841,10 +841,17 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
   return won ? [...pictures, ...endingPictures()] : pictures;
 }
 
+/**
+ * The pictures that stand over the page now: the ones the last step played. While that step plays out over the page as it
+ * was, the pictures of the step before are behind the player. Regression (found in a played run, 2026-12-21): the first
+ * switch's scene, seen and gone on from over the chart, stood over it whole again as the run travelled on.
+ */
+const picturesOver = (m: Model): readonly ScenePicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
+
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
 export function SeamOver(props: Props) {
   const m = props.model;
-  const pictures = seamPictures(pageObs(m));
+  const pictures = picturesOver(m);
   const n = Math.min(m.seamAt, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
@@ -861,6 +868,6 @@ export function SeamOver(props: Props) {
  */
 export const over: Views<Shape>["over"] = (m) => {
   // Nothing of the page under a card is played before the card is closed: no pass of the train runs behind it.
-  if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
+  if (m.seamAt < picturesOver(m).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
   return null;
 };

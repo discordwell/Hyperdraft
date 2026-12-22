@@ -159,6 +159,8 @@ export type Local = {
   readonly rest: Rest | null;
   /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
   readonly seamAt: number;
+  /** What the page showed as the last step was taken: its pictures are behind the player while the step plays out over it. */
+  readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
@@ -254,6 +256,7 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: Rest | null;
   readonly seamAt: number;
+  readonly before?: LtObs;
   readonly won?: Won;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
