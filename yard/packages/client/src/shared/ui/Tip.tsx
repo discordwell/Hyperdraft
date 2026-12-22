@@ -740,6 +740,8 @@ export type TipOpts = {
    * `[data-control]`, `[role=button]`, `[data-action-key]`), else false (`actsOf`). A div with its own onClick says true.
    */
   readonly acts?: boolean;
+  /** A mouse's click on it is its holder's (an intent's chip opens its enemy's panel); a finger's tap still reads it. */
+  readonly holderClicks?: boolean;
   /**
    * The anchor is a word in a sentence (Words.tsx). In a card, or in a thing that acts, a hold and a right click are the
    * card's or the thing's, and so is a tap where it acts; its explanation holds the word to go in to. The owner,
@@ -868,7 +870,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
         return;
       }
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
-      if (by.current !== "mouse" || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
+      if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
       const to = pageOf(wordsRef.current);
       if (to === null) return;
       e.stopPropagation();
