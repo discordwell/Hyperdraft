@@ -770,6 +770,22 @@ def forecast(f: Floor) -> Optional[Floor]:
     return g
 
 
+def reckon(f: Floor, seat: int) -> tuple[int, int]:
+    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), and the Capital it has then, if
+    nobody does anything more. By the same code that ends a turn; an attack that is lined up is left out (``forecast``)."""
+    if f.winner is not None or f.phase == "deal":
+        return 0, f.seats[seat].capital
+    g = f.copy()
+    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+    s = g.seats[seat]
+    while g.winner is None:
+        last, paid = g.active == seat, s.paid
+        _finish(g)
+        if last:
+            return s.paid - paid, s.capital
+    return 0, s.capital
+
+
 def ready_again(f: Floor, p: Piece) -> None:
     """``p`` may attack once more this turn."""
     p.spent = False
