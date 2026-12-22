@@ -1,8 +1,8 @@
 // The day's one way on (WORDS.md rule 8: no screen with one choice; Her Mark 4c, item 4, the split's ruling 24). A
 // board day whose only action is walking the beat (rule 111), or following one lead into its one case (the lead a forced
 // day must follow, rules 120 and 132, or the board's only lead on a day with no day off open), has nothing to choose:
-// the office's door takes the day on, lit, and no lead card carries a FOLLOW that day, so neither the case file nor the
-// map is a chooser with one choice. Every lead stays readable where it is told (its card's days, pay and speech; its
+// the office's door takes the day on, lit, and no card of the case file carries a FOLLOW that day, so the file is no
+// chooser with one choice; on the map the one lead's own card keeps its FOLLOW (hub/CityMap.tsx). Every lead stays readable where it is told (its card's days, pay and speech; its
 // pin). A split lead's routes are a choice: their FOLLOWs stay.
 
 import type { Content, LeadId, Observation } from "@yard/core";
