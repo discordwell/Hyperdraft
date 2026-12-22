@@ -33,6 +33,12 @@ describe("the shell's stub", () => {
     const bad = node("loops/page-run.ts", "--game", "stub", "--plant", "refused-action", "--out", planted);
     expect(bad.status, bad.stdout + bad.stderr).toBe(1);
     expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: expect.stringMatching(/^(stuck|refused)$/), where: expect.stringContaining("the fight page") });
+
+    // Regression (2026-12-22): a turn that could not be ended after UNDO was asked of games with rules of their own alone,
+    // and the same fault in a copy of the starter landed without a word.
+    const undo = node("loops/page-run.ts", "--game", "stub", "--plant", "undo", "--out", planted);
+    expect(undo.status, undo.stdout + undo.stderr).toBe(1);
+    expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: "stuck", what: expect.stringContaining("UNDO, END TURN no longer answers to its button or the e key") });
   }, 900_000);
 
   // A card whose question the page never answered (2026-12-20), and one that sprang back from the open table with one foe
