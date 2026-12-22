@@ -185,26 +185,34 @@ class Thinker:
 
     def world(self, sea: Sea) -> Sea:
         world = sea.copy()
-        redeal(world, self.seat, self.rng)
+        self.deal(world)
         return world
 
+    def deal(self, sea: Sea) -> None:
+        redeal(sea, self.seat, self.rng)
+
     def turn(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> list[Move]:
-        """The moves of the turn from here, the last of them ``end``."""
+        """The moves of the turn from here, the last of them ``end`` unless it wins."""
+        return self.lines(sea, 1, late)[0]
+
+    def lines(self, sea: Sea, n: int, late: Callable[[], bool] = lambda: False) -> list[list[Move]]:
+        """The best ``n`` ways to go on, best first: a turn of its own, or one answer to a shot."""
+        if sea.shot is not None:
+            return [[move] for move in self.answers(sea)[:n]]
         root = self.world(sea)
         ends = sorted(self._beam(root, late), key=lambda e: -e[0])[:self.effort.ends]
         if ends[0][2].winner == self.seat:
-            return ends[0][1]
+            return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
-        best = None
+        judged = []
         for _, line, after in ends:
-            if best is not None and late():
+            if judged and late():
                 break
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
-            worth = sum(worths) / len(worths)
-            if best is None or worth > best[0] + 1e-9:
-                best = (worth, line)
-        return best[1] + [Move("end")]
+            judged.append((sum(worths) / len(worths), line))
+        judged.sort(key=lambda j: -j[0])
+        return [line + [Move("end")] for _, line in judged[:n]]
 
     def _played_on(self, sea: Sea) -> float:
         """What the position is worth after the other side's shots back."""
@@ -250,10 +258,13 @@ class Thinker:
         return kept
 
     def answer(self, sea: Sea) -> Move:
-        """Guard, look or let it through, by how the rest of the enemy's shots then go."""
+        return self.answers(sea)[0]
+
+    def answers(self, sea: Sea) -> list[Move]:
+        """Guard, look or let it through, best first by how the rest of the enemy's shots then go."""
         listed = moves(sea)
         if len(listed) == 1:
-            return listed[0]
+            return listed
         totals = [0.0] * len(listed)
         for _ in range(self.effort.worlds):
             world = self.world(sea)
@@ -262,4 +273,4 @@ class Thinker:
                 do(after, move)
                 after = answered(after)
                 totals[i] += value(shots_back(after, 4), self.seat)
-        return listed[max(range(len(listed)), key=lambda i: (totals[i], -i))]
+        return [listed[i] for i in sorted(range(len(listed)), key=lambda i: (-totals[i], i))]

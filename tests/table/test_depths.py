@@ -6,12 +6,13 @@ import random
 
 import pytest
 
-from src.ai.depths.port import HAND, PORT, DepthsGame
+from src.ai.depths.port import PORT, DepthsGame, heard
 from src.ai.depths.think import Effort, Thinker, redeal
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
 from src.table.games.depths import board, tell
+from src.table.match import agreed
 
 
 def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
@@ -137,24 +138,23 @@ def _walk(seed: int, moves: int):
     names = list(FLEETS)
     game = DepthsGame(C.new_sea((FLEETS[names[seed % 4]], FLEETS[names[seed // 4 % 4]]), seed))
     for _ in range(moves):
-        d = HAND.decision(game)
+        d = PORT.decision(game)
         if d is None:
             return
         yield game, d
-        listed = [a for a in HAND.legal(game, d) if not a.disabled_reason]
+        listed = [a for a in PORT.legal(game, d) if not a.disabled_reason]
         ends = [a for a in listed if a.kind != "end"]
-        assert HAND.apply(game, rng.choice(ends if ends and rng.random() < 0.8 else listed)).ok
+        assert PORT.apply(game, rng.choice(ends if ends and rng.random() < 0.8 else listed)).ok
 
 
 @pytest.mark.parametrize("seed", range(16))
 def test_a_seat_is_told_nothing_it_may_not_know(seed):
-    """The board and the words of a seat are the same when what is hidden from it is dealt again."""
+    """The board of a seat is the same when what is hidden from it is dealt again."""
     for game, _ in _walk(seed, 60):
         for side, seat in enumerate(("p1", "p2")):
             other = DepthsGame(game.sea.copy())
             redeal(other.sea, side, random.Random(seed))
             assert board(other, seat) == board(game, seat)
-            assert tell(other, seat) == tell(game, seat)
 
 
 @pytest.mark.parametrize("seed", range(8))
@@ -173,20 +173,29 @@ def test_a_bot_sees_what_its_seat_sees_and_no_more(seed):
 @pytest.mark.parametrize("seed", range(4))
 def test_moves_can_be_told_apart_and_say_no_hidden_name(seed):
     for game, d in _walk(seed, 80):
-        mine = [a.label for a in HAND.legal(game, d)]
+        mine = [a.label for a in PORT.legal(game, d)]
         assert len(set(mine)) == len(mine)
         me = 0 if d.seat == "p1" else 1
         held = {h.id: h.card for h in game.sea.sides[me].hand}
         for a in PORT.legal(game, d):
-            depth = int(a.placement[-1]) if a.kind == "launch" and a.placement else None
-            if a.source in held and depth is not None and not game.sea.lit[depth]:
-                assert held[a.source].name not in a.label
+            if a.disabled_reason or a.kind != "launch":
+                continue
+            lit = game.sea.lit[int(a.placement[-1])]
+            assert (held[a.source].name in heard(game.sea, a)) == lit
+
+
+def test_the_position_can_be_told_in_words_also_where_a_preview_is_unsure():
+    boards = []
+    for game, d in _walk(3, 60):
+        boards.append(board(game, d.seat))
+        assert all(card["name"] in tell(boards[-1]) for card in boards[-1]["cards"].values() if "depth" in card)
+    assert tell(agreed(boards[-4:]))
 
 
 def test_a_move_that_might_meet_a_mine_says_so_whatever_the_shape_is():
     for theirs in ("Magnetic Mine", "Rubber Decoy"):
         s = sea({"Hammerhead": PERISCOPE}, {theirs: MID})
-        dive = next(a for a in HAND.legal(DepthsGame(s), HAND.decision(DepthsGame(s))) if a.id == "dive:Hammerhead")
+        dive = next(a for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.id == "dive:Hammerhead")
         assert dive.chance
 
 

@@ -1,8 +1,7 @@
 """Depths for the bots and the table: the core's moves as the shared ``Action``, and what a seat may see.
 
-``PORT`` and ``HAND`` differ only in their words. ``HAND`` speaks to the seat that moves ("Launch Stalker at Mid");
-``PORT`` says the same move as the other seat may hear it ("launches a boat at Mid for 2 Torpedoes"), because the
-label of a bot's move is read by the person at the table.
+A label speaks to the seat that moves ("Launch Stalker at Mid"). ``heard`` says the same move as the other side may
+hear it ("launches a boat at Mid for 2 Torpedoes").
 
 An action's id names the move and nothing hidden: ``launch:a7@2``, ``fire:a7:b3``, ``fire:a7:b3:dark``, ``look:b3``.
 A move the seat cannot make now is listed once per card or boat, with the reason.
@@ -34,6 +33,10 @@ class DepthsGame:
     last: list[dict[str, Any]] = field(default_factory=list)
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     digest: str = ""
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "DepthsGame":
+        return DepthsGame(self.sea.copy(), self.last, [dict(p) for p in self.plays], self.digest, self._core_world_seat)
 
 
 def new_game(fleets, seed: int) -> DepthsGame:
@@ -205,22 +208,27 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
     return out
 
 
-class DepthsPort:
-    def __init__(self, own_words: bool):
-        self.own_words = own_words
+def heard(sea: Sea, a: Action) -> str:
+    """What the other side is told of a move about to be made."""
+    return words(sea, _move(sea, a.id), 1 - C.to_move(sea))
 
+
+def _move(sea: Sea, id_: str) -> Optional[Move]:
+    return next((m for m in C.moves(sea) if move_id(m) == id_), None)
+
+
+class DepthsPort:
     def decision(self, game: DepthsGame) -> Optional[Decision]:
         who = C.to_move(game.sea)
         return None if who is None else Decision(SEATS[who], "main" if game.sea.shot is None else "block")
 
     def action(self, sea: Sea, move: Move) -> Action:
-        who = C.to_move(sea)
         placement = {"launch": f"depth_{move.depth}", "dive": f"depth_{move.depth}", "rise": f"depth_{move.depth}",
                      "guard": "shot"}.get(move.kind)
         targets = () if move.kind == "guard" else move.targets
         if targets and isinstance(targets[0], int):  # a card that asks for a depth: the depth is a place on the board
             placement, targets = f"depth_{targets[0]}", ()
-        return Action(move_id(move), words(sea, move, who if self.own_words else 1 - who), move.kind,
+        return Action(move_id(move), words(sea, move, C.to_move(sea)), move.kind,
                       source=move.source or None, targets=targets, placement=placement,
                       modes=(int(move.dark),) if move.kind == "fire" else (), chance=_turns_up(sea, move))
 
@@ -232,7 +240,7 @@ class DepthsPort:
 
     def apply(self, game: DepthsGame, a: Action) -> Result:
         sea = game.sea
-        move = next((m for m in C.moves(sea) if move_id(m) == a.id), None)
+        move = _move(sea, a.id)
         if move is None:
             return Result(False, a.disabled_reason or "That cannot be done now")
         if move.kind in ("launch", "play"):
@@ -274,5 +282,4 @@ class DepthsPort:
                 "libraries": [[h.card.name for h in s.library] for s in game.sea.sides]}
 
 
-PORT = DepthsPort(own_words=False)
-HAND = DepthsPort(own_words=True)
+PORT = DepthsPort()

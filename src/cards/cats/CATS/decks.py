@@ -1,11 +1,10 @@
 """CATS — the six served decks, 30 cards and a Commander each (`CATS_DECKS`).
 
-They are measured with Hard on both seats, the ladder's balance mode:
+They are measured with Hard on both seats:
 
-    python3 scripts/ladder.py run --game cats --a hard --b hard --pairs 200 --run-seed <s>
+    python scripts/yardstick.py cats hard
 
-which gives each deck's win rate (`set_summary`), its pairings' games (`matchup`) and the cards Hard never
-played (`fire`). The lists were set with Hard on both seats on run seeds 201 to 210 and confirmed on run seeds
+which gives each deck's share, the table of pairings and the cards Hard never played. The lists were set with Hard on both seats on run seeds 201 to 210 and confirmed on run seeds
 2 to 6 (CATS-10's report). `tests/test_cats_decks.py` checks that each is legal and plays a whole game.
 
 Archetypes

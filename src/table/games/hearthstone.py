@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.ai.core.port import Action
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.port import PORT, keywords, minions, secrets, served
 from src.engine.hearthstone_cost import effective_cost
 from src.engine.queries import get_power, get_toughness
+from src.engine.types import CardType
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
@@ -22,6 +24,12 @@ class Hearthstone(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup, PORT.start)
+
+    def heard(self, game: Any, action: Action) -> str:
+        card = game.state.objects.get(action.source)
+        if action.kind == "play_card" and card is not None and CardType.SECRET in card.characteristics.types:
+            return "Play a Secret"
+        return action.label
 
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         state = game.state
