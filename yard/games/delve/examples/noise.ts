@@ -157,11 +157,12 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       expect(heard("next.name", "Starving Wolf"), heard("next.level", 1)),
       work(`${braces(1, 2)},{Mattock}@2`),
-      // He came in as the Work ended, and the Diggers alone struck, 9 each: behind him both stand in the dark, past Guard.
-      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 52 }),
+      // He came in as the Work ended, and the Diggers alone struck, 9 each. The one that stood in front is in her lamplight
+      // for this turn yet, so its 9 met Guard; the other's 9 came past it, from the dark.
+      expect(noiseSaid("marked:1", "arrived:1"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null), { check: "hp", is: 61 }),
       // His bite for 8, and theirs, 4 twice each.
       work(""),
-      expect({ check: "hp", is: 28 }),
+      expect({ check: "hp", is: 37 }),
     ],
   },
   {

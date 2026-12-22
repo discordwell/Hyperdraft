@@ -73,10 +73,11 @@ function Reminder(props: { readonly glyph: string; readonly title: string; reado
 }
 
 /** What the plays of this turn have left standing, beside what waits for the next. */
-function waitsNow(w: WickView | null): string[] {
+export function waitsNow(w: WickView | null): string[] {
   if (w === null) return [];
   return [
     ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
+    ...(w.third > 0 ? [`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`] : []),
     ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
     ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
   ];

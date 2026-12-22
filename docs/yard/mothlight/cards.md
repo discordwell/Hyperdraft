@@ -102,7 +102,7 @@ A burned card is out of the fight, and it raises every card that counts what has
 | Card | Cost | Rarity | Text | Upgraded | Job | Also | Rules |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Kindling** `kindling` | 0 | common | Burn a card. Draw 3 cards. Burns. | Burn up to 3 cards. Draw 3 cards. Burns. | Two cards burned for no energy | the Wings | 5 |
-| **Moult** `moult` | 1 | common | Burn a card. Gain 3 Block, 2 more for each card burned this fight. | Burn up to 3 cards. Gain 3 Block, 2 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
+| **Moult** `moult` | 1 | common | Burn a card to gain 3 Block, 2 more for each card burned this fight. | Burn up to 3 cards to gain 3 Block, 2 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
 | **Live Ember** `ember` | 1 | common | Deal 11 damage, 6 more for each card burned this fight. | You may burn a card. Deal 11 damage, 6 more for each card burned this fight. | Payoff: one great blow |  |  |
 | **Paper Boat** `boat` | 1 | common | Gain 10 Block. When this burns, draw 2 cards. | Gain 10 Block. When this burns, draw 2 cards and gain 6 Block. | Fuel that pays in cards | the Wall | 5 |
 | **Driftwood** `driftwood` | 1 | common | Deal 14 damage. When this burns, gain 1 energy and deal 10 damage to every foe. | Deal 14 damage. When this burns, gain 2 energy and deal 14 damage to every foe. | Fuel that pays in energy |  | 5 |
@@ -133,8 +133,8 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | **Ink Cloud** `squid` | 1 | common | Apply 1 Shaken and 6 Bleeding, 1 more Bleeding for each card in your hand. | Apply 1 Shaken and 6 Bleeding to every foe, 1 more Bleeding for each card in your hand. | Best with a full hand |  | 11 |
 | **Red Buoy** `buoy` | 1 | common | Apply 2 Exposed and 5 Bleeding. Draw a card for each kind of mark on the foe. | Apply 2 Exposed and 5 Bleeding. Draw a card and gain 1 Flame for each kind of mark on the foe. | Cards for different marks |  |  |
 | **Drift Net** `drift` | 1 | common | Gain 9 Block. Move every mark on you to a foe. | Gain 9 Block. Move every mark on you to every foe. | Gives their marks back | the Wall | 13 |
-| **Prism** `prism` | 1 | uncommon | Apply 2 Exposed and 8 Bleeding. Every other foe gets all the marks this one has. | Apply 2 Exposed and 11 Bleeding. Every other foe gets all the marks this one has. | One foe's marks to all |  | 13 |
-| **Urchin Spines** `spines` | 1 | uncommon | Apply 7 Bleeding. Deal damage equal to its Bleeding, once for each kind of mark on it. | Apply 9 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
+| **Prism** `prism` | 1 | uncommon | Apply 2 Exposed and 8 Bleeding. Every other foe gains all the marks this one has. | Apply 2 Exposed and 11 Bleeding. Every other foe gains all the marks this one has. | One foe's marks to all |  | 13 |
+| **Urchin Spines** `spines` | 1 | uncommon | Apply 7 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Apply 9 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
 | **Razor Shells** `shells` | 1 | uncommon | Apply 3 Bleeding. Gain Block equal to the foe's Bleeding. | Apply 3 Bleeding. Gain Block equal to the Bleeding on every foe. | Bleeding as Block | the Wall | 11+ |
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 14 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 14 damage plus its Bleeding. | Every mark is a hit |  | 13 |
 | **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to half the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to half the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
@@ -185,8 +185,8 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 | **Low Flight** `swoop` | 1 | common | Deal 12 damage. With 0 energy left, hit again. | Deal 12 damage. With 0 energy left, hit again for each card you played this turn. | Pays you to let go of the last energy | the Wick |  |
 | **Leave the Nest** `nest` | 1 | common | Deal 18 damage. After 4 other cards this turn, gain 2 energy. Burns. | Deal 18 damage. After 4 other cards this turn, hit again and gain 2 energy. Burns. | Energy in the middle of a long turn |  |  |
 | **Kingfisher** `diver` | 1 | common | Deal 16 damage. If it fells the foe, gain 1 energy and draw 2 cards. | Deal 16 damage. If it fells the foe, gain 1 energy, draw 2 cards and take this card back. | Asks whom to finish first |  | small+ |
-| **Slipstream** `stream` | 4 | uncommon | Deal 15 damage twice. Costs 1 less for each card you played this turn. | Deal 15 damage 3 times. Costs 1 less for each card you played this turn. | Payoff: free after a long turn | the Wick | 6 |
-| **Moth Dance** `dance` (Power) | 1 | uncommon | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 7 damage to every foe. | Each turn, put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 7 damage to every foe. | Free cards strike everyone | the Ash | 4, 12 |
+| **Slipstream** `stream` | 3 | uncommon | Deal 15 damage twice. Costs 1 less for each card you played this turn. | Deal 15 damage 3 times. Costs 1 less for each card you played this turn. | Payoff: free after a long turn | the Wick | 6 |
+| **Moth Dance** `dance` (Power) | 1 | uncommon | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 5 damage to every foe. | Now and each turn, put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 5 damage to every foe. | Free cards strike everyone | the Ash | 4, 12 |
 | **Updraft** `updraft` | 0 | uncommon | Lose 1 Flame. Draw 2 cards. | Lose 1 Flame. Draw until you hold 6 cards. | Flame into cards | the Wick | 11+, 14 |
 | **Moth Swarm** `swarm` | 1 | uncommon | Put a Firefly in your hand for each card you played this turn, this one too. Burns. | Put a Firefly in your hand for each card you played this turn, this one too. Your Fireflies do 2 more damage this fight. Burns. | A long turn makes a longer one | the Ash | 4 |
 | **Echo Chamber** `echo` | 2 | rare | Deal 12 damage, once for each card you played this turn. | Deal 12 damage to every foe, once for each card you played this turn. | Payoff: plays times Flame | the Wick |  |
@@ -250,7 +250,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
-| **North Star** `star` | 1 more energy each turn. Your lantern holds no more than 3 lights. | Energy for the long streak | the Wall, the Brine, the Tide | 1 |
+| **North Star** `star` | 1 more energy each turn. Your lantern holds only 1 light. | Energy, for a lantern that never grows | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
 | **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
@@ -448,18 +448,25 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 The test player drafts by `mechanics/measured.ts`: what each card and relic saves in the fights of Act 2, in a deck with no plan and in a deck of its own kind. `players/worth.ts` writes that table. Run it again after a change to a card, a relic or a foe.
 
-On 22 December, before beacons took the lights and with the old Open the Sluice, the test player won 49 of 60 runs on Hard, and about three in ten ordinary fights ended on turn 1. That is too easy. Three trials on the same day say why:
+All of what follows is from 22 December, on Hard. The foes changed between the rows, so each row holds for its own build.
 
-| Trial | Runs won on Hard | Ordinary fights over on turn 1, Acts 2 and 3 |
+| Build | Runs won | Ordinary fights that a card of turn 1 ended, Acts 2 and 3 |
 |---|---|---|
+| Before beacons took the lights, with the old Open the Sluice | 49 of 60 | about 30 in 100 |
 | Foes of Acts 2 and 3 with about half more health | 16 of 19 | 16 and 17 in 100 |
 | The same, with Letters Home, Burn the Boats and Daybreak weaker | 21 of 30 | 11 and 15 in 100 |
 | Those three weaker, most lone foes with twice the health, hard fights with 30 to 40 in 100 more | 17 of 25 | 11 and 11 in 100 |
 | Beacons take the lights; Comet Tail, Breakers and Open the Sluice strike once; foes hit 1.2 and 1.25 times as hard | 18 of 30 | 6 and 11 in 100 |
-| **As it is now:** the same, foes hit 1.25 and 1.4 times as hard, and a lone one starts with 4 or 6 Flame | 13 of 30 | 7 and 15 in 100 |
+| Common cards nearer to the starting ones; Burn the Boats and Smoulder have a price; foes start with Flame while the lantern is dark; the cards that double are weaker | 32 of 120 | 10 and 10 in 100 |
+| That build with the carried Flame switched off | 14 of 120 | not read |
 
-The last column counts fights that a card of the first turn ended. Counted by whether a foe got to move at all, it is 9 and 23 in 100 now.
+On Regular the build of 32 in 120 won 38 of 60. More health makes a fight last, and does not make it cost more. The README has the numbers after foes hit harder on Hard.
 
-So more health makes a fight last, and does not make it cost more. Foes that stand alone cost 1 to 2 health however long they stand; pairs cost 7 to 9.
+**A middling card costs little to add.** Four trials, each on the build of its hour:
 
-The test player passes no card, and ends a run with about 39. The same fights without the third of its chosen cards that is worth least cost a little more, not less. A middling card neither costs nor gives much here.
+- The decks that 16 runs brought to their bosses fought the same 30 fights again. Three Soot more cost 0.8 health a fight, give or take 1.5. One or three of the cards that the test player nearly always leaves cost nothing that can be told.
+- The test player passes no card, and ends a run with about 38. Made to pass what saves less than 4 health a fight, it passed two cards a run and won 9 of 40, against 7 of 40.
+- With the common cards almost at the numbers of the starting ones it won 20 of 80, and took as many cards.
+- With each starting card a point stronger it won 37 of 120, against 32 of 120, and 42 in 100 of Act 1's ordinary fights ended on turn 1, against 35. So the starting cards have their old numbers.
+
+A fight is over in two to four turns, and a deck of 38 still holds its ten starting cards, so a new card nearly always takes the place of a worse one. A number on a card does not change that. A smaller deck would: more ways to lose a starting card, or fewer cards offered.

@@ -304,6 +304,8 @@ export class FightStage {
   }
   /** How far each block of the course is thrown up now, with what stands on it (king.ts). */
   shaken() { return this.king.shaken(spotsOf(this.scene), unitOf(this.scene.rect), this.driver.time.now()); }
+  /** How dark the ground under the stage is now, with the hall's lamps out (0: as it is). */
+  dusk(): number { return this.king.dusk(this.driver.time.now()); }
 
   /** How far gone (0 to 1) the marks of each foe are that is felled and about the last thing it does: they fall with it. */
   leaving(): ReadonlyMap<string, number> {
