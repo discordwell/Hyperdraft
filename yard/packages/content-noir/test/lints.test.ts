@@ -89,8 +89,6 @@ const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntri
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-    "lint 25: the_hill_account: last wave 48 HP against the first's 58, and 16.0 a turn against 17.0",
-    "lint 25: last_call_at_the_gilded_bell: last wave 42 HP against the first's 58, and 12.7 a turn against 17.0",
   ].map((x) => [x, "its first wave's swings can be answered"]),
 );
 
@@ -301,6 +299,11 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
   // The words table's name (round 3, "What they're digging" became "What the deep shift digs"): read at the heading's
   // face behind them, never waiting on one of them.
   "lint 21: down_number_nine what_the_deep_shift_digs: names Deep Shift but does not say so (names)": "worked at the heading's face, not with the Deep Shift",
+  // Felling him is no way to name him: he fires first, which is the whole case (the room rule `last_word`).
+  "lint 21: everybody_sit_down it_was_you_julian: names Julian Voorhees but does not also fill when they are defeated": "you name him, and he fires",
+  // The three of him hang on the rotunda's wall from the start, and each comes down when the one before has fallen.
+  "lint 21: election_night recount_the_third: names Hale, 1909, who is neither in the first wave nor waiting in the picture": "he is in the second portrait",
+  "lint 21: election_night recount_the_cut: names Hale, 1929, who is neither in the first wave nor waiting in the picture": "he is in the third portrait",
 };
 
 /** Lint 17's readings that are not faults: an elite or a boss who grows another way than every fourth action, each with how. */
@@ -358,8 +361,8 @@ describe("optionalPays: every optional step pays gold, a heal, a card grant or a
     ] as Effect[]) expect(optionalsWithNoPay(as(pay))).toEqual([]);
   });
 
-  it("a hot tip is an optional step's pay only: in every case, and it catches one on a case's close", () => {
-    expect(tipsOutsideOptionals(content)).toEqual([]);
+  it("a hot tip is an optional step's pay, or the old man's for the coffee left him: and it catches one on a case's close", () => {
+    expect(tipsOutsideOptionals(content)).toEqual(["coffee_on_the_picket_line_act2: close"]);
     const rosa = cases.find((c) => c.optional?.key === "rosas_tip")!;
     expect(tipsOutsideOptionals({ ...content, cases: { [rosa.id]: { ...rosa, onClose: [...rosa.onClose, { op: "tip" }] } } } as Content)).toEqual([`${rosa.id}: close`]);
   });

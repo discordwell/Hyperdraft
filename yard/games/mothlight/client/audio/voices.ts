@@ -363,6 +363,15 @@ export const VOICES = {
       slosh(d, 0.6, 0.6, 760, 300, 0.18, 4);
     }),
   ),
+  // The Harbour Master: an old throat cleared under water, and the lamps he took knocking together over it.
+  "voice.harbour": fx("effects", 1300, -6, 1, (s) =>
+    room(s, 0.7, 1600, -13, (d) => {
+      throat(d, 0, 0.34, 74, 98, 420, 1, 0.2);
+      throat(d, 0.36, 0.62, 104, 58, 360, 1.1, 0.16);
+      for (let i = 0; i < 4; i++) bubble(d, 0.28 + i * d.vary(0.09, 0.3), d.between(220, 480), 0.16);
+      ["A4", "D5", "A4", "D4"].forEach((n, i) => lampglass(d, 0.5 + i * d.vary(0.1, 0.25), hz(n), 0.4, 0.34));
+    }),
+  ),
   // The Mother of Bells: her small ones falling over each other, and a choir's breath behind them.
   "voice.bells": fx("effects", 1500, -6, 1, (s) =>
     room(s, 0.8, 2000, -8, (d) => {
@@ -484,6 +493,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_1_star: as("voice.lamp", 1.19),
   moth_1_snuff: as("voice.snuff"),
   moth_1_boss: as("voice.king"),
+  moth_1_master: as("voice.harbour"),
 
   moth_2_crab: as("voice.shell"),
   moth_2_jelly: as("voice.chime"),

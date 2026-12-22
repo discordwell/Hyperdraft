@@ -83,9 +83,9 @@ describe("part 4 section 11 pairings", () => {
     expect(placed(s)).toEqual([3 + 1]);
   });
 
-  it("(note) Every Angle + Get Under His Skin: 15 before Exposed, 22 with it", () => {
+  it("(note) Every Angle + Get Under His Skin: 10 before Exposed, 15 with it", () => {
     const s = play(play(begin("v4_post", ["get_under_his_skin", "every_angle"]), 1, 1), 2, 1);
-    expect(200 - hp(s, 1)!).toBe(22);
+    expect(200 - hp(s, 1)!).toBe(15);
   });
 });
 

@@ -4,8 +4,10 @@
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot, NonEmpty, StepKey, Sym } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { action, attack, cycle, defeat, fleeAll, gainBlock, says, self, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { action, attack, cycle, defeat, fleeAll, gainBlock, later, says, self, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
+import { RANG_BOSS } from "../flags.ts";
 
 export const ELECTION_NIGHT = caseId("election_night");
 export const HALE_1889 = enemyId("hale_1889");
@@ -56,7 +58,7 @@ export const electionNight: Fight = {
     place: { plate: "bg/case/election_night", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE_1889 }, says: "The count is wrong, sir. It has always been wrong in my favor." },
     people: [],
-    enemies: [slot(HALE_1889)],
+    enemies: [slot(HALE_1889), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(HALE_1909)], null), wave([slot(HALE_1929)], null)],
     scene: { name: "The Rotunda", pattern: null },
     beats: [

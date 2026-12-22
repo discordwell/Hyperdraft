@@ -50,15 +50,19 @@ import { HandFace } from "./hand-face.tsx";
 import type { LineChip } from "./line.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
+import { Companion } from "./quits.tsx";
+import { TurnedUp } from "./trace.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
-import { LINE_UID, LandMark, Line, NextIn, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
+import { Yours } from "./yours.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
+import { KINDS } from "../mechanics/types.ts";
 import type { HandCard } from "./table.tsx";
 import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
@@ -328,7 +332,8 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
 /**
  * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
  * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
- * it costs her. The card that is eaten if she ends her turn with it.
+ * it costs her. The card that is eaten if she ends her turn with it. And what whoever came up with her does to it: put by
+ * for the next fight, eaten for good if she plays it now, or free.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
   // Blood Tape: what it takes of her health, since her energy is short.
@@ -344,7 +349,11 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
     if (stale !== null && kind === stale) return { glyph: "heckled", says: "0" };
   }
-  return m.eats === (h.uid as number) ? { glyph: "eaten", says: null } : null;
+  if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };
+  const with_ = mech.line.company;
+  if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
+  if (with_.feeds) return { glyph: "worm", says: null };
+  return with_.free.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
@@ -356,16 +365,13 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false, lineTuning(game).bargain));
+    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
     return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
 
 /** Who says the gods' moments: the dark gods say their own lines; the rest is the telling's own. */
 export const GODS = "The dark gods";
-
-/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
-export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
 
 /**
  * A moment of the gods as a line said over the stage, in a person's words (T7 r1 p1 fixer, 2026-12-15; the lookers'
@@ -383,8 +389,10 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
     }
-    case "cut":
-      return [{ by: null, text: `The gods take ${said.n} of your most health for what you left unpaid.` }];
+    case "turned": {
+      const name = godName(KINDS[said.n]!);
+      return [{ by: null, text: `${name.charAt(0).toUpperCase()}${name.slice(1)}'s Bailiff fights for you now.` }];
+    }
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
@@ -563,6 +571,7 @@ export function Fight(props: Props) {
         return <FigureAnchor name={game.words?.hero ?? "You"} line={hero.tip ?? ""} page={hero.page} rect={figureRect(l.hero.feet, l.hero.height, l.hero.plate.y)} figure={hero.figure} />;
       })()}
       <Plate plate={heroPlate(o, enc, v, mech, o.gods)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
+      {mech !== null && <Yours yours={mech.debt.yours} layout={l} />}
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
@@ -595,6 +604,7 @@ export function Fight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} />}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
@@ -611,6 +621,11 @@ export function Fight(props: Props) {
         </div>
       )}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
+      {crowd !== null && dealt && (
+        <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+          <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
+        </div>
+      )}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} />

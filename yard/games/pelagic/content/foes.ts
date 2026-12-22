@@ -109,20 +109,22 @@ type HunterSpec = {
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
-  // ---- Act 1, the Blue: the frenzy waits until turn 7, a hard hunt's until turn 8. A new player guards more than it
-  // strikes, and lost six tenths of its health in Act 1 to frenzied turns; one who knows ends the hunt before them.
+  // ---- Act 1, the Blue. The Pack Squid, the Jelly, the Lancetfish and the three hard hunts with no rule of their own: the
+  // bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards for, and the frenzy waits
+  // until turn 8, a hard hunt's until 9. A new player guards more than it strikes and dies of frenzied turns; one who knows
+  // ends the hunt before them, and pays on the turns with three strikes.
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2)], [heavy(5), light(2)], [light(3), light(2)]],
-    frenzy: [[light(3), light(2), heavy(5)]] },
+    turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2), light(2)], [heavy(5), light(2), light(2)], [light(3), light(2)], [heavy(5), light(2)]],
+    frenzy: [[light(4), heavy(5)]] },
   // One strong striker: many small ones are stung.
   "a1-first-threads": { name: "Jelly", health: 20, how: "reach",
-    turns: [[grow(1)], [light(2), light(2)], [light(3, "sting")], [heavy(6)], [light(3, "sting"), light(2)], [heavy(6)]],
-    frenzy: [[light(3), light(2), heavy(6)]] },
+    turns: [[grow(1)], [light(2), light(2)], [heavy(6)], [light(3, "sting"), light(2), light(2)], [heavy(6), light(2), light(2)], [light(3, "sting"), light(2)], [heavy(6)]],
+    frenzy: [[light(4), heavy(6)]] },
   // Guards early: it comes alone and fast.
   "a1-first-fangs": { name: "Lancetfish", health: 22,
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2)], [heavy(7), light(2)], [light(4), light(2)]],
-    frenzy: [[light(4), light(2), heavy(7)]] },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(2), light(2)], [heavy(7), light(2), light(2)], [light(4), light(2)], [heavy(7), light(2)]],
+    frenzy: [[light(4), heavy(7)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", health: 24,
     own: { word: "fewer", each: 4, says: "It strikes once for every 4 health it has left." },
@@ -144,16 +146,16 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(8), light(4), light(3), light(3)], [rest("Dive")]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)], [heavy(8)]],
-    frenzy: [[light(4, "sting"), light(2), heavy(7)]] },
+    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(7)], [light(4, "sting"), light(2), light(2)], [heavy(8), light(2), light(2)], [light(4, "sting"), light(3), light(2)], [heavy(8)], [light(4, "sting"), light(2)]],
+    frenzy: [[light(4, "sting"), heavy(8)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 36,
-    turns: [[grow(1)], [light(4), light(2)], [heavy(7)], [eat(2), light(3), light(2)], [heavy(8)], [light(5), light(2)], [heavy(8)]],
+    turns: [[grow(1)], [light(4), light(2)], [heavy(7)], [eat(2), light(3), light(2), light(2)], [heavy(8), light(2), light(2)], [light(5), light(2), light(2)], [heavy(8)], [light(5), light(2)]],
     frenzy: [[light(5), heavy(7)]] },
   // An answer to a full pack.
   "a1-biggest": { name: "Carmine's Biggest", health: 34, how: "reach",
-    turns: [[grow(1)], [light(3), light(2)], [heavy(8)], [light(3), light(2)], [heavy(9), light(2)], [light(4), heavy(5)], [heavy(9)]],
-    frenzy: [[light(4), light(2), heavy(8)]] },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(8)], [light(3), light(2), light(2)], [heavy(9), light(2), light(2)], [light(4), heavy(5), light(2)], [heavy(9)], [light(4), heavy(5)]],
+    frenzy: [[light(5), heavy(8)]] },
   // Few thick strikers while its tail is up, everyone while it is not.
   "a1-thresher": { name: "Thresher", health: 34,
     own: { word: "told", says: "When its tail is up, it hits every follower that struck." },

@@ -246,7 +246,7 @@ describe("Wait For It: 2 Hype, 2 for each card left in his hand as the turn ends
     const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
     const text = renderObservation(observe(fixture, s));
     expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("as your turn ends, gain 2 Hype for each card left in your hand, and next turn they come back, besides your five");
+    expect(text).toContain("as your turn ends, gain 2 Hype for each card left in hand, and next turn they join your five");
   });
 });
 

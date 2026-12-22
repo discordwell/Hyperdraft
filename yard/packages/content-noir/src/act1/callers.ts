@@ -1,8 +1,9 @@
 // Who calls in Act 1 (docs/yard/four-dollars/fights.md 9), and what comes back of it in the later acts. The numbers are
 // said once: a line about later reads them from here.
 
-import type { CallerDef, CallerGift, CallerPrice, CallerWay, CardDef } from "@yard/core";
+import type { CallerDef, CardDef } from "@yard/core";
 import { cardId } from "@yard/core";
+import { gold, way } from "../callers.ts";
 import { BIG_SAL_OFFICE } from "./cases.ts";
 import { TORPEDO } from "../act2/enemies.ts";
 import { EMIL_OSTROW, KID_DONNELLY, MR_PLUMB, MRS_SABO, SPARROW_QUINN } from "../favors.ts";
@@ -14,8 +15,6 @@ const STATEMENT = cardId("signed_statement");
 /** What an answer can leave in the deck, that no fight gives. */
 export const callerCards: readonly CardDef[] = [{ type: "junk", id: SEALED_LETTER, name: "Sealed Letter", rarity: "special", leaves: "shop", says: "You can open it on the first morning of the Long Night." }];
 
-const way = (id: string, label: string, pays: readonly CallerPrice[], gets: readonly CallerGift[], later?: string): CallerWay => ({ id, label, pays, gets, ...(later === undefined ? {} : { later }) });
-const gold = (n: number) => ({ gold: n });
 
 const ROSA = { asks: 60, back: 30, pays: 140, small: 20, smallBack: 45 } as const;
 const SAL = { big: 120, bigDue: 170, small: 50, smallDue: 65, day: 6 } as const;
@@ -31,7 +30,7 @@ const salCollects = (id: string, from: string, due: number): CallerDef => ({
 
 export const act1Callers: readonly CallerDef[] = [
   caller({
-    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/fulton_kid", says: "Not to be opened before the Long Night. That's all it says, mister.",
+    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy", says: "Not to be opened before the Long Night. That's all it says, mister.",
     ways: [
       way("keep", "Keep it shut", [{ holds: SEALED_LETTER }], [], "It opens on Act 3's first morning: 1 of 3 rare cards, upgraded."),
       way("open", "Open it now", [], [{ cards: "any", better: true }]),
@@ -47,7 +46,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/super", says: "Little off the top? Trust me. Nobody trusts me.",
+    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine", says: "Little off the top? Trust me. Nobody trusts me.",
     ways: [
       way("trim", "A trim, and you say where", [gold(40)], [{ work: "remove" }]),
       way("trust", "\"Whatever you think\"", [], [{ cuts: "oldAndNew" }]),
@@ -71,7 +70,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/landlady", says: "Hold still. This one's forever.",
+    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/irma_krantz", says: "Hold still. This one's forever.",
     ways: [
       way("arm", "A matching pair", [{ maxHp: 5 }], [{ work: "copy" }]),
       way("cover", "Cover up an old one", [{ maxHp: 3 }], [{ work: "remove" }]),
@@ -97,7 +96,7 @@ export const act1Callers: readonly CallerDef[] = [
 
   // What comes back.
   {
-    id: "the_letter_opens", act: 3, name: "The Sealed Letter", by: "bust/fulton_kid", says: "It's the Long Night, mister. You can open it.", needs: { card: SEALED_LETTER },
+    id: "the_letter_opens", act: 3, name: "The Sealed Letter", by: "bust/telegram_boy", says: "It's the Long Night, mister. You can open it.", needs: { card: SEALED_LETTER },
     on: { act: 3, day: 1, answered: { caller: "the_sealed_letter", way: "keep" } },
     ways: [way("open", "Open it", [{ opens: SEALED_LETTER }], [{ cards: "rare", better: true }])],
   },

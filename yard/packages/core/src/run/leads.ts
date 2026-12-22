@@ -150,19 +150,45 @@ export function lastFreeDay(game: Game, run: RunState): number {
 }
 
 /**
- * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, and never later than the day
- * before the midpoint must be (rule 120, lastFreeDay), since a day takes one lead. With both due on one day the elite
- * was forced and the midpoint dropped unfought (T5 r1, ask T5-must-follow).
+ * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, as many days earlier as the act's
+ * late case takes from it, and never later than the day before the midpoint must be (rule 120, lastFreeDay), since a day
+ * takes one lead. With both due on one day the elite was forced and the midpoint dropped unfought (T5 r1, ask
+ * T5-must-follow).
  */
 export function firstEliteBy(game: Game, run: RunState): number {
-  return Math.min(game.content.economy.hard.firstEliteBy, lastFreeDay(game, run) - 1);
+  const last = lastFreeDay(game, run);
+  return Math.min(game.content.economy.hard.firstEliteBy - (game.content.economy.daysPerAct - 1 - last), last - 1);
+}
+
+/** A lead of the act's that has to be followed (rules 120, 132), from the day it is on the board to the day it is due. */
+export type OwedLead = { readonly lead: LeadId; readonly from: number; readonly by: number };
+
+/** The leads still to be followed whatever else is, the soonest due first: Hard's first elite and the midpoint, on the board or still to arrive. */
+export function owedLeads(game: Game, run: RunState): readonly OwedLead[] {
+  const out: OwedLead[] = [];
+  const owe = (lead: LeadId, arrives: number, by: number): void => {
+    if (!routeCases(leadDef(game.content, lead)).some((c) => caseIsPlayable(game, run, c))) return;
+    if (run.leads.some((l) => l.lead === lead)) out.push({ lead, from: run.day, by });
+    else if (!run.offered.includes(lead) && arrives > run.day) out.push({ lead, from: arrives, by });
+  };
+  const elite = run.difficulty === "hard" ? actElites(game, run)[0] : undefined;
+  if (elite !== undefined) owe(elite, eliteDays(game, run)[0]!, firstEliteBy(game, run));
+  owe(actDef(game, run).midpoint, MIDPOINT_DAY, lastFreeDay(game, run));
+  return out;
+}
+
+/** The last day from `from` to `to` that no owed lead takes, so any other lead can be followed on it; null when they take them all. */
+function lastOpenTo(game: Game, run: RunState, from: number, to: number): number | null {
+  const taken = owedLeads(game, run).map((o) => Math.max(o.by, run.day));
+  for (let day = Math.min(to, lastFreeDay(game, run)); day >= from; day--) if (!taken.includes(day)) return day;
+  return null;
 }
 
 export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
   return actDef(game, run).midpoint === lead;
 }
 
-/** Rule 132: on Hard the act's first elite never goes cold and must be followed by day 10 (day 9 in an act with a late case). */
+/** Rule 132: on Hard the act's first elite never goes cold and must be followed by firstEliteBy. */
 export function isForcedElite(game: Game, run: RunState, lead: LeadId): boolean {
   return run.difficulty === "hard" && actElites(game, run)[0] === lead;
 }
@@ -178,11 +204,11 @@ export const TIP_GOLD = 15;
 /**
  * The hot tip's rule (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived (the soonest by
  * its rolled day, rule 121), other than Hard's first (rule 132), whose case can still be played; null when none is left,
- * or when tomorrow is past the act's last free day (the boss's day, or the late case's) and no lead can be followed then
- * (rules 107, 108), so the tip pays its gold instead.
+ * or when it could not be followed tomorrow, its one day (the boss's or the late case's, rules 107 and 108, or one an
+ * owed lead takes), so the tip pays its gold instead.
  */
 export function tipLead(game: Game, run: RunState): LeadId | null {
-  if (run.day + 1 > lastFreeDay(game, run)) return null;
+  if (lastOpenTo(game, run, run.day + 1, run.day + 1) === null) return null;
   const days = eliteDays(game, run);
   const left = actElites(game, run)
     .map((lead, i) => ({ lead, day: days[i]! }))
@@ -348,15 +374,15 @@ type ColdAction = "vanish" | "sour" | "consequence";
 
 /**
  * Rules 118 and 158: a soured lead has no harder version left, and one that
- * would sour after the act's last free day (on the boss's day, or the late
- * case's) has no day left to be followed, so each vanishes; a consequence
- * whose flag nothing still to come reads vanishes too.
+ * would sour with no day left to be followed (the boss's day, the late case's,
+ * or one an owed lead takes) vanishes too, as does a consequence
+ * whose flag nothing still to come reads.
  */
 function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
   // The hot tip: its elite had its one day (story v3 10.3: "let go, that elite is lost for the act").
   if (open.tip === true) return "vanish";
   const cold = leadDef(game.content, open.lead).cold;
-  if (cold.cold === "sour") return !open.soured && coldDay <= lastFreeDay(game, run) ? "sour" : "vanish";
+  if (cold.cold === "sour") return !open.soured && lastOpenTo(game, run, coldDay, coldDay + leadDays(game, run, SOURED_DAYS) - 1) !== null ? "sour" : "vanish";
   if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag, coldDay) ? "consequence" : "vanish";
   return "vanish";
 }
@@ -489,7 +515,7 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
   // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
-  if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow)) return null;
+  if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow) || lastOpenTo(game, run, tomorrow, lastFreeDay(game, run)) === null) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -497,13 +523,15 @@ function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
 /**
  * Rule 115's second half: the day's new lead (rules 114, 116, 120, 121, 132,
  * 149), rolled with rngKeys.lead(act, day). On a board of 4 leads that are not
- * follow-ups, one is pushed out first, and it vanishes (rule 116).
+ * follow-ups, one is pushed out first, and it vanishes (rule 116). None comes
+ * on a day an owed lead takes with none after it: it could never be followed.
  */
 export function newLeadArrives(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   const day = run.day;
   const act = actDef(game, run);
+  if (lastOpenTo(game, run, day, lastFreeDay(game, run)) === null) return;
   let lead: LeadDef | null;
   if (day === MIDPOINT_DAY) lead = leadDef(game.content, act.midpoint);
   else {
@@ -628,6 +656,7 @@ export function routeCase(lead: LeadDef, route: 0 | 1 | null): CaseId {
 /** What the board shows for an open lead (rule 112), for observe. */
 export type LeadInfo = {
   readonly hints: readonly Sym[];
+  /** The last day it can be followed: the last it is open that no owed lead takes. */
   readonly lastDay: number;
   readonly reward: string;
   /** The same as data, one entry per different pay of its routes, in route order. */
@@ -819,7 +848,7 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {
     hints: hintsOf(cases),
-    lastDay: open.lastDay,
+    lastDay: neverCold(game, run, open.lead) ? open.lastDay : (lastOpenTo(game, run, run.day, open.lastDay) ?? open.lastDay),
     reward: rewards.join(" or "),
     pays,
     cold,

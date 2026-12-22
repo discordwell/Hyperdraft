@@ -149,6 +149,8 @@ function HunchLesson(props: Lesson) {
   const { ref, owed, plan: p, t } = useShowing<HunchPlan>({
     id: HUNCH_SHOWN, on: props.on, m, reduced: props.reduced, named: B.named, end: B.gone,
     plan: (root, relics) => {
+      // Two of the bosses' relics end the Hunch for the run: nothing to show then.
+      if (relics.some((r) => /\bHunch never\b/.test(r.text))) return null;
       const box = boxesIn(root);
       const slots = [0, 1].map((i) => box(root.querySelector(`[data-slot="${i}"]`)));
       if (slots[0] == null) return null;
