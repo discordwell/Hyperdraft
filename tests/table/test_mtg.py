@@ -186,3 +186,14 @@ def test_monument_to_endurance_waits_on_the_stack():
     assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")], "Monument, after Tersa's own"
     do(match, "Monument to Endurance: Each opponent loses 3 life")
     assert match.board()["foe"]["life"] == 17
+
+
+def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
+    """A copy dealt anew put other cards there, face up: the preview told what lay in exile."""
+    match = table({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator", "Duress"], "library": ["Swamp"] * 9},
+                  {"hand": ["Shock"], "library": ["Shock", "Mountain"] * 6})
+    do(match, "Cast Doomsday Excruciator")
+    for side, n in (("you", 3), ("foe", 6)):
+        assert match.board()[side]["exile_face_down"] == n and not match.board()[side]["exile"]
+    shown = match.preview("go:end")["board"]
+    assert not shown["foe"]["exile"]
