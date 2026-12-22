@@ -279,6 +279,8 @@ export function withHand(s: GameState, n: number): GameState {
   const all = Object.values(deck);
   const top = Math.max(...all.map((c) => c.uid));
   for (let i = 1; all.length + i <= n; i++) deck[top + i] = { ...all[i % all.length]!, uid: top + i };
+  // A card made in the fight takes the next number of its own.
+  out.run.nextCardUid = Math.max(out.run.nextCardUid, top + Math.max(0, n - all.length) + 1);
   const piles = out.screen.enc.piles;
   piles.hand = Object.values(deck)
     .slice(0, n)
@@ -294,7 +296,7 @@ function holding(s: GameState, kind: string): { readonly at: GameState; readonly
   const at = withHand(s, 5);
   if (at.screen.screen !== "encounter") return null;
   const deck = at.run.deck as unknown as Record<number, CardInstance>;
-  const uid = Math.max(...Object.values(deck).map((c) => c.uid as unknown as number)) + 1;
+  const uid = at.run.nextCardUid++;
   deck[uid] = { ...Object.values(deck)[0]!, uid: uid as never, card: kind as never, tier: 0 };
   at.screen.enc.piles.hand[0] = { uid: uid as never, paired: false };
   return { at, uid };

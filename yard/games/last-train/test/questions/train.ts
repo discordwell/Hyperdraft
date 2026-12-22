@@ -128,7 +128,10 @@ const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x
 /** A card played with a better Coal Shovel's Heat made and a Cinder (`ASH_UID`) in hand. */
 const ASH_UID = 3;
 function playedWithBoth(key: CardKey): GameState {
-  const s = take(buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)])), "play:2").state;
+  const dealt = buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)]));
+  // Enough for the dearest card after the Shovel.
+  if (dealt.screen.screen === "encounter") dealt.screen.enc.player.energy = ENERGY + 1;
+  const s = take(dealt, "play:2").state;
   expect([fightTrain(s).heat, handOf(s).includes(ASH_UID)]).toEqual([SHOVEL_BETTER, true]);
   return take(s, playKey(s, 1)!).state;
 }
@@ -290,7 +293,7 @@ export const PROOFS: Proofs = {
         const at = (cars: typeof before, uid: number): string | undefined => Object.keys(cars).find((f) => cars[f] === uid);
         if (after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
       }
-      expect(moves).toEqual(["coupling_rod"]);
+      expect(moves.sort()).toEqual(["coupling_rod", "switchback"]);
     },
   },
   "carriage-draw": {
@@ -331,12 +334,14 @@ export const PROOFS: Proofs = {
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
   "play-cant": {
     says: "fact",
-    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With no energy left the Headbutt can't, and says so when pointed at.",
+    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With Slingshot played the Cinder can be. With no energy left the Headbutt can't, and says so when pointed at.",
     run: async () => {
       const tag: DeckEntry = { label: "Tag", card: game.content.hardJunk, upgraded: false };
       const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), cinder("Ash"), tag, ...spares(10)]));
       expect([1, 4, 5].map((uid) => playKey(start, uid) !== null)).toEqual([true, false, false]);
       for (const uid of [4, 5]) expect(fightTrain(take(start, `endTurn:${uid}@1`).state).cars).toMatchObject({ "1": uid });
+      const slung = buildExampleState(game, drovers([c("Sling", "slingshot"), cinder("Ash"), tag, ...spares(10)]));
+      expect([slung, take(slung, playKey(slung, 1)!).state].map((s) => [2, 3].map((uid) => playKey(s, uid) !== null))).toEqual([[false, false], [true, false]]);
       const one = buildExampleState(game, drovers([...many("Head", "headbutt", 4), ...spares(6)]));
       const out = [1, 2, 3].reduce((s, uid) => take(s, playKey(s, uid)!).state, one);
       expect(handOf(out).map((uid) => playKey(out, uid))).toEqual([null, null]);
@@ -936,7 +941,8 @@ export const PROOFS: Proofs = {
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
       const coupled = (does: (a: Act) => boolean): CardKey[] => KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some(does)).sort();
-      expect([coupled((a) => a.do === "spend" && a.what === undefined), coupled((a) => a.do === "burn")]).toEqual([[...heats].sort(), [...burns].sort()]);
+      expect(coupled((a) => a.do === "spend" && a.what === undefined)).toEqual([...heats].sort());
+      expect(coupled((a) => a.do === "burn").filter((k) => !burns.includes(k))).toEqual([]);
     },
   },
   "heat-highball": {

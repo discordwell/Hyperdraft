@@ -58,16 +58,16 @@ export const PROMISES = [
  * every tier.
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
-  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bspend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
+  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bHeat or more, spend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
   [SCALE_COUNTS.heatAhead]: "if the carriage ahead made Heat this pass",
   [SCALE_COUNTS.repeats]: /\bfor each repeat\b|\beach time (?:it|your front carriage) (?:repeats|has (?:repeated|activated)) this turn\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
   [SCALE_COUNTS.named]: "for each carriage a foe is going for",
-  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor (?:each|every) Cinder (?:in your hand|that has burned this fight)\b|\bwhenever a Cinder burns\b/i,
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor (?:each|every) Cinder (?:in your hand|that has burned this fight)\b|\bwhenever a Cinder burns\b|\byou can play Cinders\b/i,
   [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
   [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b/i,
   [SCALE_COUNTS.heatMade]: /\bas much as your train made\b|\bfor (?:each|every other) carriage that has made Heat\b|\bfor each Heat made this (?:pass|turn)\b/i,
-  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b/i,
+  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
   [SCALE_COUNTS.walls]: /\bfor each carriage that has gained you Block\b/i,
   [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b/i,
   [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\bwhenever (?:a|another|this) carriage is destroyed\b/i,

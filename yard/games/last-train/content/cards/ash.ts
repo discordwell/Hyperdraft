@@ -21,4 +21,111 @@ export const ASH_CARDS = {
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13, to: "all" }] }]],
   },
   blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "throw", n: 2 }, { do: "energy", n: 2 }], [{ do: "throw", n: 2 }, { do: "energy", n: 3 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
+  slag_shot: {
+    name: "Slag Shot", rarity: "common", cost: [1, 1], paint: "ash",
+    played: [
+      [{ do: "hit", n: 13 }, { do: "throw", n: 1 }],
+      [{ do: "hit", n: 17 }, { do: "throw", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 7 }, { do: "throw", n: 1 }],
+      [{ do: "hit", n: 10 }, { do: "throw", n: 1 }],
+    ],
+  },
+  hot_hooves: {
+    name: "Hot Hooves", rarity: "common", cost: [0, 0], paint: "azure",
+    played: [
+      [{ do: "hit", n: 5, per: "cinders", plus: 4 }],
+      [{ do: "hit", n: 7, per: "cinders", plus: 4 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 1, per: "burnedFight", plus: 3 }],
+      [{ do: "hit", n: 2, per: "burnedFight", plus: 3 }],
+    ],
+  },
+  shake_the_grate: {
+    name: "Shake the Grate", rarity: "common", cost: [0, 0], paint: "ash",
+    played: [
+      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 4 }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 7 }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] }],
+      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 2 }] }],
+    ],
+  },
+  smoke_signals: {
+    name: "Smoke Signals", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    played: [
+      [{ do: "burn", n: "all", each: [{ do: "draw", n: 1 }] }, { do: "draw", n: 1 }],
+      [{ do: "burn", n: "all", each: [{ do: "draw", n: 2 }] }, { do: "draw", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "burn", n: 1, each: [{ do: "draw", n: 2 }] }],
+      [{ do: "burn", n: 1, each: [{ do: "draw", n: 3 }] }],
+    ],
+    own: { played: "Burn every Cinder in your hand. Draw {draw|cards} for each and {draw#2} more." },
+  },
+  burnt_ends: {
+    name: "Burnt Ends", rarity: "uncommon", cost: [0, 0], paint: "ash",
+    played: [
+      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 4 }] }],
+      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 7 }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "burned", first: 1, then: [{ do: "energy", n: 1 }] }],
+      [{ do: "on", hears: "burned", first: 2, then: [{ do: "energy", n: 1 }] }],
+    ],
+    own: { coupled: ["The first Cinder to burn each turn gives you {energy} energy.", "The first {on.first|word} Cinders to burn each turn give you {energy} energy each."] },
+  },
+  fire_drill: {
+    name: "Fire Drill", rarity: "uncommon", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "block", n: 8 }, { do: "putOut" }],
+      [{ do: "block", n: 12 }, { do: "putOut" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "burnLate", n: 1 }],
+      [{ do: "while", what: "burnLate", n: 2 }],
+    ],
+  },
+  slingshot: {
+    name: "Slingshot", rarity: "rare", cost: [1, 1], paint: "ash",
+    played: [
+      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 7, till: "turnEnd" }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 10, till: "turnEnd" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "playCinders", n: 7 }],
+      [{ do: "while", what: "playCinders", n: 10 }],
+    ],
+    own: {
+      played: "Put {throw} Cinders in your hand. This turn you can play Cinders for free. Each deals {playCinders} damage.",
+      coupled: "You can play Cinders for free. Each deals {playCinders} damage.",
+    },
+  },
+  ashes_to_ashes: {
+    name: "Ashes to Ashes", rarity: "rare", cost: [2, 2], paint: "ash",
+    played: [
+      [{ do: "throw", n: 3, to: "hand" }, { do: "burn", n: "all", each: [{ do: "hit", n: 5, to: "all" }] }],
+      [{ do: "throw", n: 3, to: "hand" }, { do: "burn", n: "all", each: [{ do: "hit", n: 8, to: "all" }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "burned", then: [{ do: "hit", n: 4, to: "all" }] }],
+      [{ do: "on", hears: "burned", then: [{ do: "hit", n: 6, to: "all" }] }],
+    ],
+    own: { played: "Put {throw} Cinders in your hand, then burn every Cinder in it. Deal {hit} damage to every foe for each." },
+  },
+  till_the_cows_come_home: {
+    name: "Till the Cows Come Home", rarity: "rare", cost: [2, 1], paint: "ash",
+    played: [
+      [{ do: "spend", what: "energy", n: "all" }, { do: "highball" }, { do: "highball", per: "took" }],
+      [{ do: "spend", what: "energy", n: "all" }, { do: "highball" }, { do: "highball", per: "took" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "morePasses", n: 1 }],
+      [{ do: "while", what: "morePasses", n: 1 }],
+    ],
+    own: { played: "Highball now, and again for each energy you have left. Spend it all." },
+  },
 } satisfies CardRows;

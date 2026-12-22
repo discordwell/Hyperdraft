@@ -4,6 +4,7 @@
 import type { Lay, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { happens } from "./hear.ts";
+import { holding } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { climb, fireCar, flatcarOf, leave } from "./run.ts";
 
@@ -25,9 +26,13 @@ export function stand(ctx: TrainCtx, lay: Lay): void {
   const stays = s.cars[at(lay.flatcar)] !== undefined && leave(ctx, lay.flatcar, "hand") === null;
   s.laid = s.laid.filter((l) => l.card !== lay.card);
   if (stays) return port.toDiscard(lay.card);
+  const late = holding(ctx, "burnLate", 0);
   s.cars[at(lay.flatcar)] = lay.card;
   s.order.push(lay.card);
   if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
+  // A card that makes alight carriages last longer does so for those already alight as it couples, this turn's to burn up too.
+  const longer = holding(ctx, "burnLate", 0) - late;
+  if (longer > 0) for (const uid of Object.keys(s.alight)) s.alight[uid]! += longer;
   port.emit("couple", 0, { card: lay.card, flatcar: lay.flatcar });
   const waiting = s.cab;
   s.cab = 0;

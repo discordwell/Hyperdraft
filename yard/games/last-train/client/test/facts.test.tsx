@@ -18,7 +18,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { facts, frames, heldChip } from "../facts.tsx";
 import type { FightObs, Lay, LtObs, LtState } from "../shape.tsx";
-import { FIG, VALUE, ZONE } from "../shape.tsx";
+import { FIG, VALUE, ZONE, keptDeck } from "../shape.tsx";
 
 /** The client's observation of a state, as the contract says its engine makes it (no legal actions: the facts read none). */
 function obsOf(s: LtState): LtObs {
@@ -84,7 +84,7 @@ describe("the facts of a fight", () => {
       [valueField.maxHp(FIG.hero)]: o.inner.run.maxHp,
       [valueField.block(FIG.hero)]: sc.block,
       [VALUE.gold]: o.inner.run.gold,
-      [VALUE.deck]: o.inner.run.deck.length,
+      [VALUE.deck]: keptDeck(o.inner.run.deck).length,
       [VALUE.draw]: sc.unseenCount,
       [VALUE.discard]: sc.discard.length,
       [VALUE.heat]: train!.heat,

@@ -62,7 +62,10 @@ const withPath = (g: Game, path: string, value: unknown): Game => ({ ...g, conte
 const game = wordsGame();
 const cardOf = (g: Game, k: CardKey): CardDef => g.content.cards[card(k)]!;
 const textAt = (k: CardKey, tier: number, g: Game = game): string => cardTextAt({ game: g, combat: null }, cardOf(g, k), tier);
-const dataOfKind = (k: CardKey): CardData => ({ key: k, paint: KINDS[k].paint, played: KINDS[k].played, coupled: KINDS[k].coupled });
+const dataOfKind = (k: CardKey): CardData => {
+  const { paint, played, coupled, own } = KINDS[k];
+  return { key: k, paint, played, coupled, ...(own === undefined ? {} : { own }) };
+};
 
 /** A card's Coupled face as its words give it: what follows its last "Couple: " ("Play or couple: ", "Couple for 1: "). */
 const coupledOf = (text: string): string => text.split(/ouple(?: for \d)?: /).at(-1)!;
@@ -156,8 +159,9 @@ describe("a card's words, read from its acts", () => {
     expect(textAt("runaway_boiler", 1)).toBe("Play or couple: Triple your Heat. Take 1 damage for every 5 Heat remaining at end of turn.");
   });
 
-  it("no card's words name a number of turns (L75), but Semaphore's, which says how long the foe is Flagged: a carriage activates each turn by the rule", () => {
-    for (const k of CARD_KEYS.filter((x) => x !== "semaphore")) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier))]).toEqual([k, tier, false]);
+  it("no card's words name a number of turns (L75), but how long a foe is Flagged or Rattled: a carriage activates each turn by the rule", () => {
+    const lasts = /\b(?:Flag|Rattle)\b[^.;]*? for \d+ turns?\b/gi;
+    for (const k of CARD_KEYS) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier).replace(lasts, ""))]).toEqual([k, tier, false]);
   });
 
   it("a card with no train data is left to the chassis, but Hard's junk, which the train lays as a dead carriage, says its lay", () => {
