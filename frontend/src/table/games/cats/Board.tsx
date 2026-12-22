@@ -38,8 +38,10 @@ const overOf = (aim: string | null, hold: Hold | null): PlaceName | null => {
 
 export function Board({ board, table }: BoardProps<CatsBoard>) {
   const box = useRef<HTMLDivElement>(null), at = useLayoutOf(box), late = (board.turn - 1) / Math.max(1, board.rounds - 1);
+  // While a place is asked for, the cats lying in it are not in the way of the hand.
+  const places = [...usePlay<CatsBoard>().asked.spots.keys()].some((s) => s.startsWith('place:'));
   return (
-    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-staked={board.phase === 'answer' && board.trick?.place ? '' : undefined} style={{ '--k': at.s, '--late-day': late } as CSSProperties}>
+    <div className="cats" ref={box} data-phone={at.phone ? '' : undefined} data-phase={board.phase} data-asking={places ? '' : undefined} data-staked={board.phase === 'answer' && board.trick?.place ? '' : undefined} style={{ '--k': at.s, '--late-day': late } as CSSProperties}>
       <Room at={at} board={board} table={table} />
     </div>
   );
@@ -64,7 +66,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
       {spots.map((s, i) => <Stander key={s.ghost ? `${s.id}~` : s.id} spot={s} at={at} bout={bout} order={i} />)}
       <Tools at={at} board={board} />
-      {at.phone && <Ribbon at={at} />}
+      {at.phone && <Ribbon at={at} board={board} />}
     </>
   );
 }
@@ -181,6 +183,7 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
       {bout && trick && bestBreed(trick, board) === 'scrappy' && (
         <Drawing name="dust" u={at.standU * at.s * 0.86} className="cats-dust" style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 1 }} />
       )}
+      {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && phase === 'answer' && (['foe', 'you'] as const).filter((who) => { const id = who === trick.by ? trick.lead : trick.answer; return id == null || stands.has(id); }).map((who) => <Words key={who} who={who} at={at} board={board} trick={trick} />)}
     </>
   );
@@ -227,11 +230,11 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
 }
 
 /** On a phone: what the cat you have taken up does, in full, and what its number is. */
-function Ribbon({ at }: { at: Layout }) {
+function Ribbon({ at, board }: { at: Layout; board: CatsBoard }) {
   const { hold, raised, card: find } = usePlay<CatsBoard>(), id = hold?.source ?? raised, card = id ? find(id) : undefined;
-  if (!card || card.kind !== 'cat') return null;
+  if (!card || card.kind !== 'cat' || (hold && board.phase === 'answer')) return null; // there it says it on the sill
   return (
-    <div className="cats-ribbon" style={{ top: at.lap.y - 62 * at.s, zIndex: Z.tools }}>
+    <div className="cats-ribbon" style={{ top: at.sill.y + at.sill.h + 2, zIndex: Z.tools }}>
       <b>{card.name}</b> {card.text} <i>{card.breed_text}</i>
     </div>
   );

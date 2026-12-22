@@ -4,7 +4,7 @@ import { Cat, Drawing } from './Drawn';
 import { Tag } from './Signs';
 import type { CatCard } from './types';
 
-const SIZE = { tiny: 0.42, hand: 0.92, unit: 1.1, large: 1.75 } as const;
+const SIZE = { tiny: 0.42, hand: 0.72, unit: 1.1, large: 1.75 } as const;
 export const BREEDS: Record<string, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
 
 export function Face({ card, size }: FaceProps<CatCard>) {

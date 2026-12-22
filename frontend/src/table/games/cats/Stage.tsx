@@ -37,7 +37,7 @@ export interface Spot extends Seat {
 /** The number of a cat in the hand: as an answer the one it has now; as a lead the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
   if (!mark) return card?.number ?? null;
-  if (mark.number !== undefined) return mark.number;
+  if (mark.number !== undefined) return mark.number ?? card?.number ?? null; // they keep the place to themselves: its own number
   if (over && mark[over] !== undefined) return mark[over]!;
   const all = PLACES.map((p) => mark[p]!), least = Math.min(...all);
   return Math.max(...all) === least ? least : `${least}+`;
