@@ -264,8 +264,8 @@ export type CardData = {
  * - Readers of the big noise this turn (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
- *   percent of them; Rattle the Bars 50), `behind` (take n percent of the bars down, Block equal to them; Behind the
- *   Bars 50), `drawByHype` (draw a card for every n Hype; Turn It Up 4, T5 r8).
+ *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
+ *   Behind the Bars), `drawByHype` (draw a card for every n Hype; Turn It Up 4, T5 r8).
  * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
  *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
  *   the cage; Mixed Company).
@@ -285,7 +285,7 @@ export type BuiltCardEv =
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
-  | "double" | "rattle" | "behind" | "drawByHype"
+  | "double" | "rattle" | "blockByBars" | "drawByHype"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
@@ -295,7 +295,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
-  "double", "rattle", "behind", "drawByHype",
+  "double", "rattle", "blockByBars", "drawByHype",
   "barsByPush", "drawByHeads", "barsByClasses",
   "runNow", "shutNow", "lockOne", "dared",
 ];
@@ -347,10 +347,11 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   the bars it did need), `scaffoldMore` (power, on a face with `scaffold`: each door puts up n more), `cheapHold` (a held
  *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
  *   goes back out at half its nerve, not Cornered, and no burst; the fixer's F7), `releaseNear` (the same, n short of its
- *   nerve), `blockToBars` (n percent of his Block into bars, the Block falling by that much), `brawl` (the two things in the
+ *   nerve), `barsByOut` (n bars for each point the thing that went out pushed), `blockToBars` (n percent of his Block into bars, the Block falling by that much), `brawl` (the two things in the
  *   cage that push hardest fight: the weaker one's push off both this turn, and that much Block), `brawlOn` (again until
  *   only one still pushes), `drawByCells` (a card, and n more for each cell shut this fight), `barsByDrew` (n bars for each
- *   card that drew), `barsByCaught` (a bar for every n things shut in this run), `barsUp` (power: every card that puts up
+ *   card that drew), `barsByCaught` (a bar for every n things shut in this run),
+ *   `barsByCaughtAgain` (the same, and as many again for each cell shut this fight), `barsUp` (power: every card that puts up
  *   bars puts up n percent more), `holdNow` (the door shuts now at the door's price a bar short, or at n where n is above
  *   0; refused when the price would end the run, or on an empty cage).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
@@ -363,11 +364,12 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `softNoise` (its noise makes no panic; beside `amp`, what that copy adds to every noise makes none). `barsByRun` (n
  *   bars for each thing its card runs in), `barsByClean` (n bars for each thing in the cage with no panic), `blockByCalm`
  *   (n Block for each panic the card calmed), `soothe` (calm the thing in the cage that pushes hardest; one that had no
- *   panic pushes half as hard this turn), `sootheHalf` (calm it, and it pushes half as hard this turn), `edge` (for the
+ *   panic pushes half as hard this turn), `sootheRoom` (calm it, and each thing in the cage with no
+ *   panic pushes half as hard this turn), `edge` (for the
  *   rest of this turn Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next
  *   move and puts up n bars).
- * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`,
- *   `barsNext`, `barsAfter`, `keepBlock`, `blockByPlays`, `barsByPlays`, `trade`, `drawTraded`, `box`, `hypeByLeft`,
+ * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
+ *   `barsNext`, `barsAfter`, `growBlock`, `keepBlock`, `blockByPlays`, `barsByPlays`, `trade`, `drawTraded`, `box`, `hypeByLeft`,
  *   `creepByQuiet`.
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
@@ -382,10 +384,10 @@ export const POOL_WORDS = {
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
   dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
-  clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheHalf", "edge"],
-  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsUp", "holdNow"],
+  clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
+  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "trade", "drawTraded", "box", "hypeByLeft", "creepByQuiet"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "trade", "drawTraded", "box", "hypeByLeft", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */

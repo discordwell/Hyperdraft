@@ -178,11 +178,15 @@ function thingsOf(source: PlanSource, own: OwnPlan, pooled: ReadonlySet<string>)
   return [...cards, ...relics, ...(own.things ?? [])];
 }
 
-/** The cards and relics of the content that the plan says nothing of: no offer brings them, the deck does not start with them, and `own.from` is silent. */
+/**
+ * The cards and relics of the content that the plan says nothing of: no offer brings them, the deck does not start with them, and
+ * `own.from` is silent. A relic whose own place is nowhere (core's `RelicPlace`) is out of the game by its own word, and is none of them.
+ */
 export function unplanned(source: PlanSource, plan: RunPlan): string[] {
   const said = new Set(plan.things.map((t) => t.id));
   const cards = Object.values(source.game.content.cards).filter((c) => c.type !== "junk");
-  return [...cards.map((c) => cardId(c.id)), ...Object.values(source.game.content.relics).map((r) => relicId(r.id))].filter((id) => !said.has(id));
+  const relics = Object.values(source.game.content.relics).filter((r) => r.place?.at !== "none");
+  return [...cards.map((c) => cardId(c.id)), ...relics.map((r) => relicId(r.id))].filter((id) => !said.has(id));
 }
 
 // ---------------------------------------------------------------------------
@@ -413,10 +417,12 @@ function shopOffers(r: Reader): Offer[] {
     ...(attacks > 0 ? [`At least ${numberWord(attacks)} of them ${attacks === 1 ? "is an attack" : "are attacks"}.`] : []),
     ...(fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} of them ${fence.halfPrice === 1 ? "is" : "are"} at half price.`] : []),
     ...(fixed > 0 ? [`${capitalize(numberWord(fixed))} come ${lower(cardSteps(r.game)[1] ?? "upgraded")}, for ${shareWords(fence.fixedMarkup ?? 0)} as much again.`] : []),
-    ...(eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
+    ...(fence.trade !== undefined ? [`A card of yours pays for one of the same rarity, and a starting card and ${fence.trade.starter} ${moneyWord(wordsOf(r.game))} pay for a common. What you get is as well made as the card you give.`] : eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
   ];
   const both: Pool = { holds: [...r.pools[POOL.shelf]!.holds, ...((fence.shopOnly ?? 0) > 0 ? r.pools[POOL.own]!.holds : [])] };
-  const out: Offer[] = fence.cards === 0 ? [] : [{ how: "buy", draws, price: prices(eco.cardPrice, both, r.rarity), ...(notes.length === 0 ? {} : { note: notes.join(" ") }) }];
+  const { trade } = fence;
+  const first: Offer = trade === undefined ? { how: "buy", draws, price: prices(eco.cardPrice, both, r.rarity) } : { how: "trade", draws };
+  const out: Offer[] = fence.cards === 0 ? [] : [{ ...first, ...(notes.length === 0 ? {} : { note: notes.join(" ") }) }];
   const second = fence.secondShelf;
   if (second !== undefined && r.pools[POOL.second] !== undefined) {
     const by = second.price?.byRarity ?? eco.cardPrice;

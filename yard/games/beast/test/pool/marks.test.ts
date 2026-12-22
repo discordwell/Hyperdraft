@@ -380,7 +380,7 @@ describe("words, worth and growth", () => {
     expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
     expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
-    expect(textAt("tally_marks", 0)).toBe("Put up 5 bars, and 1 more for every 5 things you have shut in this run. Quiet.");
+    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, and 1 more for every 5 things you have shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");

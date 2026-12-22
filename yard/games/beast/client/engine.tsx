@@ -158,8 +158,8 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
-    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares }]),
-    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus" })),
+    ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
+    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }

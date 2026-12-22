@@ -44,19 +44,26 @@ export const halvedNow = (s: CageState, uid: number): boolean => peek(s)?.halved
 /** Whether a thing stands 1 short of its nerve under Cut to Black, its next move lost. */
 export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?.stopped.includes(uid) === true;
 
-/** The things in the cage with no panic. */
-export const calmIn = (s: CageState): number => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0).length;
-
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** There, There: the thing in the cage that pushes hardest is calmed, and pushes half as hard this turn where `always`, or where it had no panic. */
-function soothe({ s, port, kit }: WordAct, always: boolean): void {
+/** The things in the cage with no panic, and how many they are. */
+const calmOnes = (s: CageState): readonly number[] => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0);
+export const calmIn = (s: CageState): number => calmOnes(s).length;
+
+/**
+ * There, There: the thing in the cage that pushes hardest is calmed. What had no panic pushes half as hard this turn: that
+ * one alone, or (`room`) everything in the cage with none once it is calm.
+ */
+function soothe({ s, port, kit }: WordAct, room: boolean): void {
   const it = kit.calmHardest();
   if (it === null) return kit.idle("emptyCage");
-  if (it.taken > 0 && !always) return;
-  if (halvedNow(s, it.uid)) return port.emit("clean:already", 0, it.uid);
-  mine(s).halved.push(it.uid);
-  port.emit("clean:halved", 0, it.uid);
+  const clean = room ? calmOnes(s) : it.taken > 0 ? [] : [it.uid];
+  const whole = clean.filter((uid) => !halvedNow(s, uid));
+  if (whole.length === 0 && clean.length > 0) return port.emit("clean:already", 0, it.uid);
+  for (const uid of whole) {
+    mine(s).halved.push(uid);
+    port.emit("clean:halved", 0, uid);
+  }
 }
 
 function apply(ev: PoolCardEv, w: WordAct): void {
@@ -80,7 +87,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "soothe":
       return soothe(w, false);
-    case "sootheHalf":
+    case "sootheRoom":
       return soothe(w, true);
     case "edge": {
       const st = mine(s);
@@ -180,8 +187,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
       return `gain ${q(() => "")} ${said.block} for each panic calmed`;
     case "soothe":
       return "calm the thing in the cage that pushes hardest. If it had no panic, it pushes half as hard this turn";
-    case "sootheHalf":
-      return "calm the thing in the cage that pushes hardest. It pushes half as hard this turn";
+    case "sootheRoom":
+      return "calm the thing in the cage that pushes hardest. Each thing in the cage with no panic pushes half as hard this turn";
     case "edge":
       return `for the rest of this turn, Fright on a loose thing stops 1 short of its nerve. Each thing that stops there loses its next move${k > 0 ? `. Put up ${q(barsNoun)} for each` : ""}`;
     default:
@@ -235,11 +242,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // Block is a point of health up to the hits a turn brings (value.ts `opWorth`); Duck takes half the panic.
     case "blockByCalm":
       return Math.min((n * k.panic) / 2, f.hit * f.loose);
-    // The hardest pusher's panic, and half its push where it has none or always.
+    // The hardest pusher's panic, and half its push where it has none; or half of everything's there that has none now.
     case "soothe":
       return k.caged * BAR * (k.panic + f.clean * (k.push / 2));
-    case "sootheHalf":
-      return k.caged * BAR * (k.panic + k.push / 2);
+    case "sootheRoom":
+      return k.caged * BAR * (k.panic + (1 + f.clean / 2) * (k.push / 2));
     // Each thing it leaves at the edge makes no move, and is in with the next card.
     case "edge":
       return f.loose * f.runs * (f.hit + bars(n));
@@ -265,7 +272,7 @@ export const clean: Family = {
   at,
   trophies: {},
   // A card that says which thing it takes cannot be played while no thing fits (promise 18), as A Hundred Days.
-  refuse: (ev, { s }) => ((ev === "soothe" || ev === "sootheHalf") && s.inCage.length === 0 ? "the cage is empty: there is nothing in it to calm" : null),
+  refuse: (ev, { s }) => ((ev === "soothe" || ev === "sootheRoom") && s.inCage.length === 0 ? "the cage is empty: there is nothing in it to calm" : null),
   shown: (s) => {
     const st = peek(s);
     const bars = st?.edge?.bars ?? 0;

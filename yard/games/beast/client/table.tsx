@@ -891,7 +891,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByPush: { glyph: "bars", bare: true },
   barsByClasses: { glyph: "bars" },
   double: { glyph: "bars", bare: true },
-  behind: { glyph: "block", bare: true },
+  blockByBars: { glyph: "block", per: "bars", as: "every" },
   cooldown: { glyph: "block", per: "hype" },
   hype: { glyph: "hype" },
   // A loose thing and On Camera have no glyph to count by: their number shows where it is known, in a fight.
@@ -963,8 +963,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   brawl: { glyph: "block", per: "push" },
   brawlOn: { glyph: "block", per: "push" },
   drawByCells: { glyph: "draw", per: "cell" },
+  barsByOut: { glyph: "bars", per: "push" },
   barsByDrew: { glyph: "bars", per: "draw" },
   barsByCaught: { glyph: "bars", per: "cell", as: "every" },
+  barsByCaughtAgain: { glyph: "bars", per: "cell", as: "every", and: { glyph: "bars", n: null, per: "cell" } },
   halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
@@ -978,8 +980,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByTurns: { glyph: "scare", per: "days" },
   scareFirst: { glyph: "scare" },
   scareByDrawn: { glyph: "scare", per: "draw" },
+  barsByDrawn: { glyph: "bars", per: "draw" },
   barsNext: { glyph: "bars" },
   barsAfter: { glyph: "bars" },
+  growBlock: { glyph: "block", per: "block", as: "share" },
   blockByPlays: { glyph: "block", per: "played" },
   barsByPlays: { glyph: "bars", per: "played" },
   trade: { glyph: "discard", bare: true },
@@ -1001,7 +1005,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   giveaway: { glyph: "power", bare: true },
   // The clean break's (2026-12-22).
   soothe: { glyph: "calm", bare: true },
-  sootheHalf: { glyph: "calm", bare: true },
+  sootheRoom: { glyph: "calm", bare: true, and: { glyph: "push", n: 50, as: "share" } },
   barsByClean: { glyph: "bars", per: "cage" },
   barsByRun: { glyph: "bars", per: "runs" },
   blockByCalm: { glyph: "block", per: "panic" },
@@ -1090,7 +1094,7 @@ export function chipNumber(x: CardNumber): string {
   if (x.n === null) return "";
   if (x.times !== undefined) return `${x.n}×${x.times}`;
   if (x.as === "share") return `${shareMark(x.n)}×`;
-  if (x.as === "every") return `1/${x.n}`;
+  if (x.as === "every") return x.n === 1 ? "1×" : `1/${x.n}`;
   if (x.as === "most") return `≤${x.n}`;
   return x.scaled === true ? `${x.n}×` : String(x.n);
 }
@@ -1112,7 +1116,7 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView,
   const face = faceDef(o, c);
   if (face === null) return null;
   const ops = cageOps(face.effect);
-  if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheHalf")) return "soothe";
+  if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheRoom")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
   const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
   if (fight !== undefined) return fight.ev as CardPick;
