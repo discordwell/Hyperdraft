@@ -98,7 +98,7 @@ const plates = (): Promise<{ readonly now: Readonly<Record<string, number>>; rea
     const now: Record<string, number> = {};
     const after: Record<string, string> = {};
     for (const e of document.querySelectorAll<HTMLElement>('[data-value-of$=".hp"]')) now[e.dataset["valueOf"]!.slice(0, -3)] = Number(/\d+/.exec(e.textContent ?? "")?.[0]);
-    for (const e of document.querySelectorAll<HTMLElement>("[data-after-of]")) after[e.dataset["afterOf"]!] = e.dataset["after"]!;
+    for (const e of document.querySelectorAll<HTMLElement>("[data-after-of]")) if (e.dataset["afterOf"]! in now) after[e.dataset["afterOf"]!] = e.dataset["after"]!;
     return { now, after };
   });
 /** What the page promised as the last turn was ended, and every promise that did not come true. */
