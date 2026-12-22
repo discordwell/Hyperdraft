@@ -111,8 +111,8 @@ export function trophyPage(relic: string): string | null {
 /** The attribute that names a thing's wiki page on its anchor (`data-thing`, kit/shell-things' contract), or none. */
 export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
 
-/** The words that open a thing's wiki page from its popout (the shell's term popouts say the same). */
-export const PAGE_MORE = "More";
+/** The control that opens a thing's wiki page where the game draws one of its own, in the word the shell's popouts use. */
+export const TO_WIKI = "WIKI";
 
 const COMPILED = compileTerms(terms);
 

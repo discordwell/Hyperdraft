@@ -165,9 +165,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
   // 58/22 before): 255/30, 260/34 and 270/38.
   // 2026-12-22, the Hard tuning: 228/30, 230/34 and 240/38 (251, 253 and 264 on Hard, just past that turn), and SCP-079
-  // and SCP-035 hit softer (7, 10, 15 and 4 bars; 5, 5, 10, 7 twice before). SCP-682's hits are kept: it is the biggest.
-  // 68 arrivals at the three (act2/things.ts says how they are read): 69% won to 75%, 20 health lost to 16; with 35
-  // health or more at the door, all 38.
+  // hits softer (7, 10, 15 and 4 bars before): 27 arrivals (act2/things.ts says how they are read), 70% won to 81%, 22
+  // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
+  // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
   // SCP-079: "Out." Each move takes 3 bars off the cage as it works the lock: 6, 9, then 13.
   scp_079: {
     name: "SCP-079", role: "elite", nerve: 228, push: 30, cls: "euclid",
@@ -176,8 +176,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
   scp_035: {
     name: "SCP-035", role: "elite", nerve: 230, push: 34, cls: "keter",
-    opener: [move("Put Me On", "reach", 4, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 4, 1, { ev: "call", n: 1 })],
-    moves: [move("Speak Softly", "reach", 8), move("Corrode", "reach", 6, 2)],
+    opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
+    moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
   },
   // SCP-682: it adapts, and comes back: each move mends some of the Fright on it (6, 10, then 16), its mending the price.
   scp_682: {
