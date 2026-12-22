@@ -14,7 +14,6 @@ from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import ATK, CARDS, DEF, MONSTER, PASS, SET, Card, Duel, Mon, Move
 
 BLUFF = 0.04  # what a spell laid down for show is worth
-FLAG = True
 LET_BE = 0.25  # an answer must be worth this much more than silence
 
 
@@ -522,10 +521,9 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
         if card.kind == MONSTER:
             return _land(d, me, card, picks, SET)
         waits = 0.0 if d.phase == "after" or d.turn == 1 or not d.up(me) else -0.1
-        if FLAG:
-            down = sum(1 for b in d.back[me] if b is not None)
-            if down >= 2 and Y.unseen(d, 1 - me, "Heavy Storm") > 0:
-                waits -= 0.2 * (down - 1)
+        down = sum(1 for b in d.back[me] if b is not None)
+        if down >= 2 and Y.unseen(d, 1 - me, "Heavy Storm") > 0:
+            waits -= 0.2 * (down - 1)
         if card.kind == Y.TRAP:
             return 0.35 + waits
         return 0.2 + waits if card.answers else BLUFF - 0.1
@@ -555,7 +553,7 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
 
 def odds(d: Duel, me: int, b: Any) -> dict[str, float]:
     """How likely each guess at their face-down card is right."""
-    w = {n: guess(d, CARDS[n], b) * Y.unseen(d, 1 - me, n) for n in Y.could_hide(d, 1 - me)}
+    w = {n: guess(d, CARDS[n], b) * Y.unseen(d, 1 - me, n) for n in Y.could_hide(d, 1 - me) if Y.may_be(CARDS[n], b)}
     total = sum(w.values()) or 1.0
     return {what: sum(v for n, v in w.items() if Y.guessed_right(CARDS[n], what)) / total for what in Y.GUESSES}
 

@@ -6,7 +6,7 @@ Battle compares ATK with ATK, or with DEF when the target stands in defence. An 
 
 A card set face-down works from the next turn on. It answers what it names: an attack, a summon, a turn's end. You are asked when yours could answer. Letting it pass is a move too, and they see what your card let pass.
 
-A card that let an attack or a summon pass may be guessed at, once a turn: say what it answers. Right destroys it, wrong costs you 1500.
+A card that let an attack or a summon pass may be guessed at, once a turn: say what it answers. Right destroys it, wrong costs you 1500 and rules that answer out.
 
 Cards decide matches more than life does. Every trade that costs them two cards and you one is worth about 2000 life points.
 

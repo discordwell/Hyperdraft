@@ -12,4 +12,6 @@ export const RECIPES = {
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'compose-fight-blue' },
   'only-skating': { pick: 'fight-land-light' },
+  hearthstone: { pick: 'turn4-played' },
+  cats: { pick: 'turn3', window: { width: 1180, height: 738 } },
 };

@@ -6,7 +6,7 @@ Until then you only have to live: Elder Guardian and Shulker Sentry come in any 
 
 ## What to keep
 
-Find Diamonds for the cave: one iron, and from then on every trip there brings a diamond. Warden for when they have three small mobs out and you have none. Ender Dragon for the turn their walls hold you up: it breaks every block of theirs as it comes.
+Find Diamonds for the cave: from then on every trip there brings a diamond. Warden for when they have three small mobs out and you have none. Ender Dragon for the turn their walls hold you up: it breaks every block of theirs as it comes.
 
 ## Lines
 

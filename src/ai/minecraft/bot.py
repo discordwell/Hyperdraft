@@ -37,7 +37,7 @@ KEY = {
 }
 SPECIAL = {
     "Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 3.77, "Monster Spawner": 3.5,
-    "Farm Plot": 2.5, "Enchanting Table": 4.5, "Crafting Table": 1.5, "Village Watchtower": 2.5,
+    "Farm Plot": 2.5, "Enchanting Table": 4.5, "Crafting Table": 1.5, "Village Watchtower": 4.0,
     "Sheoldred, the Whispering One": 5.0, "Vorinclex, Voice of Hunger": 2.0, "Iron Sword": 2.65, "Iron Pickaxe": 3.5,
     "Diamond Sword": 6.5, "Diamond Armor": 6.0, "Pillager Patrol": 1.0, "Elder Guardian": 1.0, "Sangromancer": 0.6,
     "Blaze": 1.2,

@@ -1,7 +1,7 @@
 """The Yu-Gi-Oh! cards the table plays, for ``src/engine/yugioh_core.py``: each card once, with what it does beside
 the words that say so. The words follow the game's own; a card's moments (``answers``) are drawn as signs.
 
-``tests/yugioh/test_core_cards.py`` plays every one of them and checks the board against its text.
+``tests/test_yugioh_core_cards.py`` plays every one of them and checks the board against its text.
 """
 from __future__ import annotations
 
@@ -340,7 +340,7 @@ def swallow(d: Duel, me: int, cid: str, picks: tuple) -> None:
 monster("Thousand-Eyes Restrict", 63519819, 1, "DARK", "Spellcaster", 0, 0,
         "Once a turn: swallow 1 of their monsters and take on its ATK and DEF; it falls in this one's place. No other "
         "monster can attack or change how it stands.", sub="fusion", tags="eats freeze", use=_eyes_use, used=_eyes_used,
-        lock=lambda d, side, seat, m: m.card.name != "Thousand-Eyes Restrict")
+        lock=lambda d, side, seat, m: True)
 
 monster("Dark Balter the Terrible", 80071763, 5, "DARK", "Fiend", 2000, 1200,
         "The strong body Metamorphosis makes of a level 5 monster.", sub="fusion")
