@@ -12,6 +12,7 @@ import { guestNow } from "../../mechanics/cage/ops/crowd.ts";
 import { jitteryTip } from "../../mechanics/cage/ops/marks.ts";
 import { onCameraNow } from "../../mechanics/cage/ops/show.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
+import { TROPHY_KEYS, type Trophies } from "../../mechanics/types.ts";
 import { frightLine } from "../cage.tsx";
 import { figureLine } from "../fight.tsx";
 import client from "../index.tsx";
@@ -22,6 +23,7 @@ import type { Who } from "../who.ts";
 import { asWho, whoIs, whoOf } from "../who.ts";
 
 const THINGS = Object.values(pack.content.enemies as Readonly<Record<string, EnemyDef>>);
+const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
 const PICKS: readonly CardPick[] = ["runTwo", "runNow", "brawl", "brawlOn", "soothe", "lockOne"];
 
 /** Every line the page can say about a thing, desk and phone, wherever it stands and whatever is on it. */
@@ -38,7 +40,7 @@ function linesOf(d: EnemyDef): readonly string[] {
     family: [
       { id: "jittery", name: "Jittery", n: 2, tip: jitteryTip(2) },
       { id: "onCamera", name: "On camera", n: 2, tip: onCameraNow(2) },
-      { id: "guest", name: "Guest", n: 1, tip: guestNow(1, {}) },
+      { id: "guest", name: "Guest", n: 1, tip: guestNow(1, NO_TROPHIES) },
     ],
   };
   const statuses = { [STARSTRUCK]: 1, ...(d.id.includes("_gate_") ? { [BAG]: 2 } : {}), ...(d.id === "beast_grey" ? { [COUNTED]: 2 } : {}) };
