@@ -143,7 +143,7 @@ export const statusHelp = {
   Exposed: "Takes 50% more damage from attacks. More stacks extend the effect.",
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
-  Hesitate: "The enemy skips its next move.",
+  Hesitate: "It loses its next move.",
 };
 
 export function statusChips(s: Statuses): StatusChip[] {

@@ -141,3 +141,14 @@ export function drawn(id: string, plan: Plan, paint: Picture): string {
   const body = paint(p);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${body}</svg>`;
 }
+
+/** A band that swells and thins as it goes: smoke, a stream, a tongue of water. Every three numbers are a point and how wide the band is there. */
+export function ribbon(at: string): string {
+  const n = (at.match(/-?[\d.]+/g) ?? []).map(Number), pts = n.flatMap((x, i) => (i % 3 === 0 ? [[x, n[i + 1]!, n[i + 2]! / 2] as const] : []));
+  const edge = (side: number) => pts.map(([x, y, w], i) => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * w * side, y + ((b[0] - a[0]) / l) * w * side] as const; });
+  const curve = (q: readonly (readonly [number, number])[]): string => q.slice(1).map((c, i) => { const b = q[i]!, a = q[i - 1] ?? b, d = q[i + 2] ?? c; return `C${r1(b[0] + (c[0] - a[0]) / 6)} ${r1(b[1] + (c[1] - a[1]) / 6)} ${r1(c[0] - (d[0] - b[0]) / 6)} ${r1(c[1] - (d[1] - b[1]) / 6)} ${r1(c[0])} ${r1(c[1])}`; }).join("");
+  const there = edge(1), back = edge(-1).reverse();
+  return `M${r1(there[0]![0])} ${r1(there[0]![1])}${curve(there)}L${r1(back[0]![0])} ${r1(back[0]![1])}${curve(back)}Z`;
+}
+/** The numbers a ribbon takes, read off a line that is worked out: where it is and how wide it is there, both from 0 to 1. */
+export const traced = (at: (t: number) => readonly [number, number], wide: (t: number) => number, steps = 10): string => Array.from({ length: steps + 1 }, (_, i) => [...at(i / steps), Math.max(0.1, wide(i / steps))].map(r1).join(" ")).join(" ");
