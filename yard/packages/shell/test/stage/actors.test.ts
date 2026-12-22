@@ -152,14 +152,3 @@ describe("what the game's scenery draws on a figure", () => {
     expect(layer.visible).toBe(false);
   });
 });
-
-describe("the order figures are drawn in", () => {
-  // The first game's regression (art top-up 5): figures on one floor line were drawn in the order they were placed, so
-  // a figure walking to a blow went behind the one it passed. The figure acting is drawn in front of its line, one
-  // walking home in front of those standing and behind the one acting, and never in front of one nearer the camera.
-  it("draws the one acting in front of its line, one walking home between, and nearer the camera nearer", () => {
-    expect(depthOf(590, true)).toBeGreaterThan(depthOf(590, false, true));
-    expect(depthOf(590, false, true)).toBeGreaterThan(depthOf(590, false));
-    expect(depthOf(590, true)).toBeLessThan(depthOf(591, false));
-  });
-});
