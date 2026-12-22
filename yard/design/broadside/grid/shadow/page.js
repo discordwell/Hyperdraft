@@ -31,7 +31,7 @@ function ahead(t, f) {
 }
 function ice(t, me, after) {
   const { low } = t.scene
-  for (const c of me.wake) floes(t, c)
+  t.scene.opens(me.wake) // her wake is the lane she leaves in the ice, and the ice draws it: ../her/ring.js
   const dark = me.shadow.filter((c) => !has(me.cells, c)), then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
   for (const c of then) low.poly(t.scene.poly(c), DARK, 0.5, 0.3)
   if (then.length) t.outline(low, then, THEN, 0.75, { w: 2.4, dash: 11, y: 0.5 })
@@ -44,12 +44,6 @@ function cracks(t, cells, wide = false) {
   const rays = wide ? 21 : 13, far = wide ? 14 : 4
   const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
   for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x + Math.cos(a) * S * 0.3, z + Math.sin(a) * S * 0.3]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
-}
-/** Open water with what is left of the ice: broken the same way each time it is drawn. */
-function floes(t, [x, y]) {
-  const { low } = t.scene, q = t.scene.poly([x, y]), mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2], S = t.scene.S, r = (n) => { const v = Math.sin((x * 127.1 + y * 311.7 + n * 74.7) % 6283) * 43758.5; return v - Math.floor(v) }
-  low.poly(q, '#040d1f', 0.5, 0.2)
-  for (let i = 0; i < 4; i++) { const cx = mid[0] + ((i % 2) - 0.5) * S * 0.48 + (r(i) - 0.5) * 8, cz = mid[1] + ((i >> 1) - 0.5) * S * 0.48 + (r(i + 5) - 0.5) * 8, R = S * (0.13 + 0.12 * r(i + 9)), turn = r(i + 13) * 6; low.poly(Array.from({ length: 5 }, (_, k) => { const a = turn + k * 1.257, d = R * (0.75 + 0.4 * r(i * 5 + k + 20)); return [cx + Math.cos(a) * d, cz + Math.sin(a) * d] }), '#b9d6f2', 0.30, 0.25) }
 }
 
 // ---------------------------------------------------------------- her bays, the foes, who comes
