@@ -1973,6 +1973,10 @@ function passOut(game: Game, obs: Observation): number {
 /** What a thing of a prize stop is worth (core `PrizeThing`): its card, its gold as money saved, or the best cards of the deck its work would be done to. */
 function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
   if (thing.gives === "gold") return { price: -thing.n / 100 };
+  // A relic by its own numbers; an exhibit about what a favor and a page for the last act are; which lead comes next, nothing it can tell.
+  if (thing.gives === "relic") return relicFeatures(game.content.relics[thing.relic]!, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty], game);
+  if (thing.gives === "exhibit") return { price: -0.3 };
+  if (thing.gives === "lead") return {};
   if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
   const x: Features = {};
   // Only a card that may go is one to be rid of: priced on a Junk that never leaves, passing was worth more than any card.

@@ -11,8 +11,8 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
-import { relicsOffered } from "@yard/core";
+import type { CardFaceView, CardSymbol, Observation, PartView, ThingView } from "@yard/core";
+import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -28,6 +28,8 @@ import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { SymbolName } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
@@ -36,6 +38,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
+import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
 function useReceiptHead(caseName: string): string | null {
@@ -231,6 +234,45 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
   );
 }
 
+/** Gold, or a paper for the last act, among a case's things to choose from: a relic's tile with its symbol for the emblem. */
+function PlainOffer(props: { readonly sym: SymbolName; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly width: number }) {
+  return (
+    <div className="relic-offer" data-thing={props.sym} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" moveOn="take">
+        <span className="relic-face on-paper">
+          <span className="emblem">
+            <Sym name={props.sym} size={72} style={{ width: "100%", height: "100%" }} />
+          </span>
+          <span className="nm">{props.name}</span>
+          {props.text !== "" && <span className="tx">{props.text}</span>}
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/** One of the things a case lets you choose from (core `ThingView`): a lead to come as its card on the board, a card as its face, and the rest as tiles. */
+function ThingOffer(props: { readonly thing: ThingView; readonly at: number; readonly obs: Observation; readonly width: number; readonly height: number; readonly textFloor: number | undefined }) {
+  const { game } = useStore();
+  const { thing: t, width } = props;
+  const act = props.obs.run.act;
+  const key = keyOf(props.obs, "takeThing", (a) => a.at === props.at);
+  switch (t.gives) {
+    case "lead":
+      return <LeadCard lead={t.lead} obs={props.obs} content={game.content} must={false} follow={false} pick={key} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "relative", flex: `0 1 ${width}px`, minWidth: 0, height: props.height }} />;
+    case "card":
+      return <Offer face={t.card} actionKey={key} act={act} onGhost={() => undefined} textFloor={props.textFloor} />;
+    case "relic":
+      return <RelicOffer relic={t.relic} name={t.name} text={t.text} act={act} width={width} actionKey={key} />;
+    case "exhibit":
+      return <PlainOffer sym="casebook" name={t.name} text={`${t.text} ${exhibitSaid(t)}`} width={width} actionKey={key} />;
+    case "gold":
+      return <PlainOffer sym="coin" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+    case "deck":
+      return <PlainOffer sym="folder" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+  }
+}
+
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
@@ -268,6 +310,11 @@ export function Reward(props: { readonly frame: Frame }) {
               TAKE {choice.picks}
             </div>
           )}
+          {choice.choice === "thing" && (
+            <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
+              {choice.options[0]?.gives === "lead" ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
+            </div>
+          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
@@ -276,7 +323,9 @@ export function Reward(props: { readonly frame: Frame }) {
                   taken.add(o.card);
                   return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
                 })
-              : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
+              : choice.choice === "thing"
+                ? choice.options.map((t, i) => <ThingOffer key={i} thing={t} at={i} obs={obs} width={relicWidth} height={phone ? props.frame.size.h - RUN_PHONE.bar - 2 * RUN_PHONE.pad - RUN_PHONE.foot - RUN_PHONE.gap - 48 : 430} textFloor={floor} />)
+                : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>
         </div>
         <div className="reward-foot">

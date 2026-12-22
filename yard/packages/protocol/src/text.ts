@@ -1,8 +1,8 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, ThingView, Words } from "@yard/core";
+import { andList, answerThing, exhibitSaid, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -623,6 +623,12 @@ function rarityOf(c: CardFaceView): string {
   return c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare" ? `, ${c.rarity}` : "";
 }
 
+/** A relic, an exhibit or a lead among the things to choose from, with what it is good for. */
+function thingOffered(o: Exclude<ThingView, { gives: "card" | "gold" | "deck" }>): string {
+  if (o.gives === "lead") return `The next lead to come: ${o.lead.title}. Pays ${o.lead.reward}.`;
+  return `${capital(o.name)}: ${o.text}${o.gives === "exhibit" ? ` ${exhibitSaid(o)}` : ""}`;
+}
+
 function reward(v: RewardView, w: Words): string[] {
   // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:". A relic by the game's word for one
   // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
@@ -635,7 +641,7 @@ function reward(v: RewardView, w: Words): string[] {
     v.choice.choice === "card"
       ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
       : v.choice.choice === "thing"
-        ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : [`  ${capital(thingSaid(o, w))}`]))]
+        ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : o.gives === "gold" || o.gives === "deck" ? [`  ${capital(thingSaid(o, w))}`] : [`  ${thingOffered(o)}`]))]
         : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];

@@ -651,3 +651,71 @@ describe("Coffee on the Picket Line", () => {
     expect(byEndTurn(pitch(u, "cup_of_coffee"))).toBe("3 cups in the pot");
   });
 });
+
+describe("Going Up", () => {
+  const s = start(noir, { case: "going_up", deck: Array<string>(14).fill("jab") });
+
+  it("asks 2 less of what Fitch is carrying once he is down", () => {
+    expect(caseShape(s)).toEqual(["0/5", "0/6"]);
+    const fitch = man(s, "alderman_fitch")!;
+    expect(caseShape(play(noir, weak(s, "alderman_fitch"), 1, fitch.uid as number))).toEqual(["0/5", "0/4"]);
+    // The clerk has nothing in his coat.
+    expect(caseShape(play(noir, weak(s, "tax_clerk"), 1, man(s, "tax_clerk")!.uid as number))).toEqual(["0/5", "0/6"]);
+  });
+
+  it("has the payroll on you if four symbols of it were in as he fell", () => {
+    const four = edit(s, (x) => { (enc(x).progress.beats[0]!.steps[1]! as { placed: number }).placed = 4; });
+    expect(caseShape(play(noir, weak(four, "alderman_fitch"), 1, man(s, "alderman_fitch")!.uid as number))).toEqual(["0/5", "done"]);
+  });
+
+  it("offers one page of cards, a hard case's", () => {
+    const deck = Array<string>(14).fill("snoop");
+    const t = nearly(edit(start(noir, { case: "going_up", deck }), (x) => { const st = enc(x).progress.beats[0]!.steps[0]!; (st as { over: true }).over = true; (st as { filled: true }).filled = true; }), 1);
+    const paid = pitch(t, "snoop");
+    if (paid.screen.screen !== "reward") throw new Error("still open");
+    const page = observe(noir, paid).screen;
+    expect([page.view === "reward" && page.choice.choice, paid.screen.later]).toEqual(["card", []]);
+  });
+});
+
+/** What a closed case has to choose from, and the choice taken. */
+const things = (s: GameState) => {
+  const v = observe(noir, s).screen;
+  if (v.view !== "reward" || v.choice.choice !== "thing") throw new Error("no things to choose from");
+  return v.choice.options;
+};
+const take = (s: GameState, at: number): GameState => act(noir, s, { t: "takeThing", at }).state;
+
+describe("What the old man's last box holds", () => {
+  const open = pitch(nearly(start(noir, { case: "the_old_mans_last_box", deck: Array<string>(14).fill("snoop") }), 0), "snoop");
+
+  it("is one of three things: gold, a common relic, or letters and a favor", () => {
+    expect(things(open).map((t) => t.gives).sort()).toEqual(["exhibit", "gold", "relic"]);
+    const at = (gives: string): number => things(open).findIndex((t) => t.gives === gives);
+    expect(take(open, at("gold")).run.gold - open.run.gold).toBe(50);
+    expect(take(open, at("relic")).run.relics.length - open.run.relics.length).toBe(1);
+    const letters = take(open, at("exhibit"));
+    expect([letters.run.flags.includes("merchants_letters" as never), letters.run.gold - open.run.gold]).toEqual([true, 0]);
+    expect((letters.run.favors ?? []).map((f) => JSON.stringify(f)).join()).toContain("jimmy_zelenko");
+  });
+});
+
+describe("What you overhear at the Wire Chief's board", () => {
+  it("is three leads that have not come, and the one you pick is the next to come", () => {
+    const s = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") }), (x) => {
+      x.run.hp = 999;
+      (x.run as { act: number }).act = 2;
+      const steps = enc(x).progress.beats[0]!.steps;
+      (steps[1] as { over: true }).over = true;
+      (steps[1] as { filled: true }).filled = true;
+    });
+    let t = pitch(nearly(s, 0), "snoop");
+    for (let i = 0; t.screen.screen === "reward" && t.screen.queue[0]?.choice !== "thing" && i < 5; i++) t = act(noir, t, observe(noir, t).legal[0]!.action).state;
+    const heard = things(t).map((x) => (x.gives === "lead" ? (x.lead.lead as string) : x.gives));
+    expect([new Set(heard).size, heard.some((l) => t.run.offered.includes(l as never))]).toEqual([3, false]);
+    for (const at of [0, 1, 2]) {
+      const picked = take(t, at);
+      expect([picked.run.leads.some((l) => l.lead === heard[at]), picked.run.nextLead]).toEqual([true, undefined]);
+    }
+  });
+});

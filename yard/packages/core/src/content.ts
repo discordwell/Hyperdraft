@@ -1291,11 +1291,13 @@ export type StopPay = { readonly gold?: Gold; readonly card?: "normal" | "elite"
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
 
-/** A thing a prize stop may hold beside others unlike it: a card at the rarity named, work on the deck, or gold. */
+/** A thing a prize stop may hold, or a case pay (`RewardGrant` oneOf), beside others unlike it: a card at the rarity named, work on the deck, gold, a common relic, or an exhibit and the favor that goes with it. */
 export type PrizeThing =
   | { readonly gives: "card"; readonly rarity: "rare" }
   | { readonly gives: "deck"; readonly does: DeckWork; readonly n: number }
-  | { readonly gives: "gold"; readonly n: number };
+  | { readonly gives: "gold"; readonly n: number }
+  | { readonly gives: "relic" }
+  | { readonly gives: "exhibit"; readonly flag: FlagId; readonly owes?: FavorId };
 
 /**
  * A prize stop's card, one or the other, and either may be skipped:

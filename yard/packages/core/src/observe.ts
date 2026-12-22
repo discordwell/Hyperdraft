@@ -27,6 +27,7 @@ import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { startEncounter } from "./engine/encounter.ts";
+import { leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
@@ -789,7 +790,12 @@ export type RewardView = {
     /** What a prize stop holds, one of which is taken (content `StopDoes` prize `oneOf`), the `at`-th by `takeThing`. */
     | { readonly choice: "thing"; readonly options: readonly ThingView[] };
 };
-export type ThingView = Exclude<ThingOffer, { gives: "card" }> | { readonly gives: "card"; readonly card: OfferedFaceView };
+export type ThingView =
+  | Exclude<ThingOffer, { gives: "card" | "relic" | "exhibit" | "lead" }>
+  | { readonly gives: "card"; readonly card: OfferedFaceView }
+  | { readonly gives: "relic"; readonly relic: RelicId; readonly name: string; readonly text: string }
+  | { readonly gives: "exhibit"; readonly flag: FlagId; readonly name: string; readonly text: string; /** Who owes you one for it. */ readonly owes?: string }
+  | { readonly gives: "lead"; readonly lead: LeadView };
 
 /** The relics a reward page offers; none where it offers cards or a prize stop's things. */
 export const relicsOffered = (c: RewardView["choice"]): readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] => (c.choice === "card" || c.choice === "thing" ? [] : c.options);
@@ -1629,6 +1635,47 @@ function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): 
   return { ready: { people: es.enc.enemies.length, blow: blow(), who: { name: about.name, health: health(state.run.day), tomorrow: health(state.run.day + 1) } } };
 }
 
+/** A lead as the board shows it. */
+function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
+  const { run } = state;
+  const def = leadDef(game.content, open.lead);
+  const info = leadInfo(game, run, open);
+  // Rule 105: each flag the lead reads that is set, as the sentence the flag means.
+  const shown = info.flagsShown.map((f) => game.content.flags[f as FlagId]?.meaning ?? f);
+  return {
+    lead: open.lead,
+    title: def.title,
+    text: [...(def.text === undefined ? [] : [def.text]), ...shown].join(" "),
+    hints: info.hints,
+    routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
+    lastDay: info.lastDay,
+    reward: info.reward,
+    pays: info.pays,
+    cold: info.cold,
+    goesCold: info.goesCold,
+    redPencil: info.redPencil,
+    soured: open.soured,
+    sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
+    pushedOutNext: info.pushedOutNext,
+    ...(open.tip === true ? { tip: true as const } : {}),
+    ...jobView(game, run, open, info.redPencil),
+    ...(open.joined === undefined || !run.leads.some((l) => l.lead === open.joined) ? {} : { joined: leadDef(game.content, open.joined).title }),
+    ...leadFind(game, run, def),
+    ...readyView(game, state, open, def),
+    ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
+  };
+}
+
+/** A thing offered, by what it gives: a card's face, a relic's words, an exhibit and who owes you for it, a lead as the board would show it. */
+function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameters<typeof pairView>[2]): ThingView {
+  if (o.gives === "card") return { gives: "card", card: pairView(game, o.card, wilds, state.run) };
+  if (o.gives === "relic") return { gives: "relic", ...relicView(game, o.relic) };
+  if (o.gives === "lead") return { gives: "lead", lead: leadViewOf(game, state, { lead: o.lead, lastDay: state.run.day + leadLifespan(game, state.run, leadDef(game.content, o.lead)), soured: false }) };
+  if (o.gives !== "exhibit") return o;
+  const flag = game.content.flags[o.flag]!;
+  return { gives: "exhibit", flag: o.flag, name: flag.name ?? flag.meaning, text: flag.meaning, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
+}
+
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
   const run = state.run;
   const screen = state.screen;
@@ -1650,34 +1697,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         ahead: aheadView(game, run),
-        leads: run.leads.map((open): LeadView => {
-          const def = leadDef(game.content, open.lead);
-          const info = leadInfo(game, run, open);
-          // Rule 105: each flag the lead reads that is set, as the sentence the flag means.
-          const shown = info.flagsShown.map((f) => game.content.flags[f as FlagId]?.meaning ?? f);
-          return {
-            lead: open.lead,
-            title: def.title,
-            text: [...(def.text === undefined ? [] : [def.text]), ...shown].join(" "),
-            hints: info.hints,
-            routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
-            lastDay: info.lastDay,
-            reward: info.reward,
-            pays: info.pays,
-            cold: info.cold,
-            goesCold: info.goesCold,
-            redPencil: info.redPencil,
-            soured: open.soured,
-            sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
-            pushedOutNext: info.pushedOutNext,
-            ...(open.tip === true ? { tip: true as const } : {}),
-            ...jobView(game, run, open, info.redPencil),
-            ...(open.joined === undefined || !run.leads.some((l) => l.lead === open.joined) ? {} : { joined: leadDef(game.content, open.joined).title }),
-            ...leadFind(game, run, def),
-            ...readyView(game, state, open, def),
-            ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
-          };
-        }),
+        leads: run.leads.map((open) => leadViewOf(game, state, open)),
       };
     }
     case "reward": {
@@ -1690,7 +1710,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         return { view: "reward", ...opening, ...giverView(game, run, screen), choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(choice?.all === true ? { all: true as const } : {}), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
       }
       if (choice.choice === "thing") {
-        const options = choice.options.map((o): ThingView => (o.gives === "card" ? { gives: "card", card: pairView(game, o.card, wilds, run) } : o));
+        const options = choice.options.map((o): ThingView => thingView(game, state, o, wilds));
         return { view: "reward", ...giverView(game, run, screen), choice: { choice: "thing", options }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;

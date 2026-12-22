@@ -8,7 +8,7 @@
 import type { ActionId, CardId, EnemyId, FavorId, FlagId, RelicId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CastRef, FindDef, PieceKind, StepDef, StepGrowth } from "./content.ts";
+import type { CastRef, FindDef, PieceKind, PrizeThing, StepDef, StepGrowth } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -198,6 +198,10 @@ export type RewardGrant =
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
   | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
+  /** One of these things, which you pick (`PrizeThing`). */
+  | { readonly grant: "oneOf"; readonly of: readonly PrizeThing[] }
+  /** One of so many leads of the act that have not come yet, which you pick: it is the next to come to the board. */
+  | { readonly grant: "nextLead"; readonly from: number }
   | { readonly grant: "maxHp"; readonly amount: number }
   /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes. */
   | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
