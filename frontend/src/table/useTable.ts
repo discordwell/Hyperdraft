@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableError, table } from './api';
 import type { Board, Move, Page, Preview, Step } from './types';
 
-export const PACE_MS = 900;
+/** From one of the opponent's moves to the next. */
+export const PACE_MS = 1300;
 const WAIT_S = 20;
 const RETRY_MS = 1500;
 
@@ -19,20 +20,30 @@ export interface Table<B extends Board = Board> {
   /** The step on the screen, and its board. */
   step: Step<B> | null;
   board: B | null;
+  /** The opponent's step about to be shown: it is announced over the board as it stands, and then it happens. */
+  coming: Step<B> | null;
   /** The opponent's steps are still being shown, or it is thinking. */
   watching: boolean;
   thinking: boolean;
   /** It is your move and the board has caught up; `moves` is empty otherwise. */
   yours: boolean;
+  /** A move is on its way to the server. */
+  busy: boolean;
+  /** An earlier step is on the screen. */
+  lookingBack: boolean;
   ask: string | null;
   moves: Move[];
   /** What the last refused move was refused for; cleared by the next one made. */
   refused: string | null;
   over: Page<B>['over'];
-  act: (move: Move | string) => Promise<void>;
+  /** Resolves to the reason the move was refused, or null. */
+  act: (move: Move | string) => Promise<string | null>;
+  /** What a move would do. Kept until the match moves on; `reason: "late"` is no answer. */
   look: (move: Move | string) => Promise<Preview<B>>;
-  undo: { can: boolean; why: string | null; take: () => Promise<void> };
-  concede: () => Promise<void>;
+  undo: { can: boolean; why: string | null; take: () => Promise<string | null> };
+  concede: () => Promise<string | null>;
+  /** Show the next step now. */
+  next: () => void;
   /** Show the newest board now. */
   skip: () => void;
   /** Look back at an earlier step; null returns to now. */
@@ -47,6 +58,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
+  const [announced, setAnnounced] = useState(-1);
   const [back, setBack] = useState<number | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
@@ -68,7 +80,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     setPage(rest);
     setOffline(false);
     // A match opened just now plays from the deal; one come back to is shown as it stands.
-    if (opening && held.current.some((s) => s.by === 'you')) setShown(held.current.length - 1);
+    if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you'))) setShown(held.current.length - 1);
   }, []);
 
   const failed = useCallback((e: unknown) => {
@@ -76,10 +88,11 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     else setOffline(true);
   }, []);
 
-  // One request at a time for whatever comes next, for as long as it is not our move.
-  const turn = page?.turn;
+  // One request at a time for whatever comes next, for as long as it is not our move; and until the server answers again.
+  const empty = !!page?.guest && page.guest.name === null; // its seat waits for an AI: hear of it when it sits down
+  const turn = empty ? 'foe' : page?.turn;
   useEffect(() => {
-    if (gone || (page && (page.over || turn === 'you'))) return;
+    if (gone || (page && !offline && (page.over || turn === 'you'))) return;
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const next = () => {
@@ -87,32 +100,41 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
         .then((answer) => {
           if (stop.signal.aborted) return;
           take(answer);
-          if (answer.turn === 'foe') next();
+          if (answer.turn === 'foe' || (answer.guest && answer.guest.name === null && !answer.over)) next();
         })
         .catch((e) => {
           if (stop.signal.aborted) return;
           failed(e);
+          clearTimeout(timer);
           timer = setTimeout(next, RETRY_MS);
         });
     };
-    next();
+    timer = setTimeout(next, offline ? RETRY_MS : 0);
     return () => {
       stop.abort();
       clearTimeout(timer);
     };
     // `page` is read only to know whether there is one: a new page of the same turn must not restart the request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, gone, turn, page === null, page?.over === null, take, failed]);
+  }, [id, gone, offline, turn, page === null, page?.over === null, take, failed]);
 
-  // Show the steps one after another: ours at once, the opponent's `pace` apart.
+  // Show the steps one after another: ours at once, the opponent's `pace` apart, each announced before it happens.
   const last = steps.length - 1;
+  const watch = !!page?.watch;
+  const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   useEffect(() => {
     if (shown >= last) return;
     const next = steps[shown + 1];
-    const wait = next.by === 'foe' && steps[shown]?.by === 'foe' ? pace : next.by === 'foe' ? pace / 2 : 0;
-    const timer = setTimeout(() => setShown((s) => Math.max(s, next.n)), wait);
+    if (next.by === null || (next.by === 'you' && !watch)) {
+      show(next.n);
+      return;
+    }
+    const plain = next.source === null && next.placement === null && next.targets.length === 0;
+    const timer = plain ? setTimeout(() => show(next.n), pace * 0.5)
+      : announced < next.n ? setTimeout(() => setAnnounced(next.n), steps[shown]?.by === next.by ? pace * 0.45 : pace * 0.2)
+        : setTimeout(() => show(next.n), pace * 0.55);
     return () => clearTimeout(timer);
-  }, [shown, last, steps, pace]);
+  }, [shown, announced, last, steps, pace, show, watch]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
@@ -124,9 +146,10 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
       const answer = await request(held.current.length - 1);
       take(answer);
       setRefused(answer.refused ?? null);
+      return answer.refused ?? null;
     } catch (e) {
       failed(e);
-      if (!(e instanceof TableError)) table.look<B>(id, held.current.length - 1).then(take).catch(failed);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -138,9 +161,10 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
 
   return useMemo<Table<B>>(() => ({
     page, steps, step, board: step?.board ?? null,
-    watching: page !== null && !page.over && (page.turn === 'foe' || !caughtUp),
+    coming: back === null && announced === shown + 1 ? steps[announced] ?? null : null,
+    watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
-    yours, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
+    yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
     refused, over: caughtUp ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
     look: (move) => {
@@ -148,14 +172,19 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
       const known = looks.current.get(key);
       if (known) return known;
       const asked = table.preview<B>(id, key, held.current.length - 1)
-        .catch((): Preview<B> => { looks.current.delete(key); return { ok: false, reason: 'offline' }; });
+        .catch((): Preview<B> => ({ ok: false, reason: 'late' }))
+        .then((seen) => {
+          if (!seen.ok && seen.reason === 'late') looks.current.delete(key); // not an answer about the move
+          return seen;
+        });
       looks.current.set(key, asked);
       return asked;
     },
     undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: () => send((n) => table.undo<B>(id, n)) },
     concede: () => send((n) => table.concede<B>(id, n)),
-    skip: () => setShown(held.current.length - 1),
+    next: () => show(Math.min(shown + 1, held.current.length - 1)),
+    skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [page, steps, step, caughtUp, yours, refused, gone, offline, id, send]);
+  }), [page, steps, step, back, shown, announced, show, caughtUp, yours, busy, refused, gone, offline, id, send]);
 }

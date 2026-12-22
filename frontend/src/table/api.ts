@@ -21,6 +21,8 @@ async function ask<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
 export const table = {
   games: () => ask<{ games: GameOnTable[] }>('/games').then((r) => r.games),
   open: (match: OpenMatch) => ask<Page>('', match),
+  /** The same match dealt again: decks, level and options as they were, new cards. */
+  again: (id: string) => ask<Page>(`/${id}/again`, {}),
   /** The steps after `since`; with `wait`, the server holds the request that many seconds until there is one. */
   look: <B extends Board>(id: string, since: number, wait = 0, signal?: AbortSignal) =>
     ask<Page<B>>(`/${id}?since=${since}&wait=${wait}`, undefined, signal),

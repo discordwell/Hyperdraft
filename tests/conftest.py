@@ -28,6 +28,10 @@ import pytest
 
 TESTS = Path(__file__).resolve().parent
 
+# The tests of the server's own AI agents start none (they stub the start), so the suite runs with them allowed; that a
+# site refuses them by default is tests/server/test_no_agents_for_visitors.py's to show.
+os.environ.setdefault("HYPERDRAFT_SERVER_AGENTS", "on")
+
 GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
 DOMAINS = (*GAMES, "deckbuilder", "shared")
 
