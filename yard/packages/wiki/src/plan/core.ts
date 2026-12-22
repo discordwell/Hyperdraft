@@ -106,6 +106,8 @@ export type OwnPlan = {
   readonly opens?: readonly Offer[];
   /** What the page says openly of an act under its map, after where its stops stand, a line each, by the act's number: what its dark does. One that every act says alike stands once over them all. */
   readonly acts?: Readonly<Record<number, readonly string[]>>;
+  /** What the page says of one fight after its foes, a line each, by the fight's id: what it gives that no other does. Shut where its foes are. */
+  readonly fights?: Readonly<Record<string, readonly string[]>>;
   /** What the page keeps shut of an act beside core's, by the act's number. */
   readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
   /**
@@ -735,20 +737,26 @@ function hiddenStop(r: Reader, g: StopGroup, behind: readonly StopGroup[], cases
 // ---------------------------------------------------------------------------
 // Acts
 
-/** Who stands at a kind of stop, by how often a way met each, with the foes of each fight; two fights of one name are one, whose foes are the one's or the other's. */
+/** Who stands at a kind of stop, by how often a way met each, with the foes of each fight and what the game says of it; two fights of one name are one, whose foes are the one's or the other's. */
 function whoOf(r: Reader, met: ReadonlyMap<CaseId, number>, extra: (c: CaseId) => readonly Offer[]): Who[] {
   const all = [...met.values()].reduce((a, b) => a + b, 0);
-  const by = new Map<string, { chance: number; page: string; offers: readonly Offer[]; foes: readonly (readonly Foes[])[] }>();
+  const by = new Map<string, { chance: number; page: string; offers: readonly Offer[]; foes: readonly (readonly Foes[])[]; says: readonly string[] }>();
   for (const [id, n] of met) {
     const def = r.game.content.cases[id]!;
     const had = by.get(def.name);
     const foes = foesOf(r.game, def);
     const known = had?.foes ?? [];
-    by.set(def.name, { chance: (had?.chance ?? 0) + n / all, page: had?.page ?? `k:${id}`, offers: had?.offers ?? extra(id), foes: foes.length === 0 || known.some((f) => JSON.stringify(f) === JSON.stringify(foes)) ? known : [...known, foes] });
+    by.set(def.name, {
+      chance: (had?.chance ?? 0) + n / all,
+      page: had?.page ?? `k:${id}`,
+      offers: had?.offers ?? extra(id),
+      foes: foes.length === 0 || known.some((f) => JSON.stringify(f) === JSON.stringify(foes)) ? known : [...known, foes],
+      says: [...new Set([...(had?.says ?? []), ...(r.own.fights?.[id] ?? [])])],
+    });
   }
   const either = (each: readonly (readonly Foes[])[]): readonly Foes[] => each.flatMap((foes, i) => (i === 0 ? foes : [{ ...foes[0]!, when: "Or" }, ...foes.slice(1)]));
   return [...by]
-    .map(([name, w]) => ({ name, chance: w.chance, page: w.page, ...(w.offers.length > 0 ? { offers: w.offers } : {}), ...(w.foes.length > 0 ? { foes: either(w.foes) } : {}) }))
+    .map(([name, w]) => ({ name, chance: w.chance, page: w.page, ...(w.offers.length > 0 ? { offers: w.offers } : {}), ...(w.foes.length > 0 ? { foes: either(w.foes) } : {}), ...(w.says.length > 0 ? { says: w.says } : {}) }))
     .sort((a, b) => b.chance - a.chance || (a.name < b.name ? -1 : 1));
 }
 
@@ -778,8 +786,8 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
     else if (act < r.folds) who[stop] = all;
     else {
       // Named for what they bring; who they are stays shut with the rest of the act.
-      who[stop] = all.map(({ foes: _f, ...w }) => w);
-      if (all.some((w) => w.foes !== undefined)) hidden.push({ title: g === undefined ? "Who stands with its boss" : `Who stands in each ${lower(g.word)}`, lines: names, who: all });
+      who[stop] = all.map(({ foes: _f, says: _s, ...w }) => w);
+      if (all.some((w) => w.foes !== undefined || w.says !== undefined)) hidden.push({ title: g === undefined ? "Who stands with its boss" : `Who stands in each ${lower(g.word)}`, lines: names, who: all });
     }
   }
   hidden.push(...(r.own.hidden?.[act] ?? []));

@@ -139,14 +139,14 @@ describe("the page a run is planned from", () => {
   it("names the foes of each fight with their health beside its name and its chance, in the game's word for it", () => {
     const [act] = plan.acts;
     const rats = { name: "The Cellar", chance: 0.75, page: "k:cellar", foes: [{ foes: [{ name: "Rat", page: "e:rat", n: 2, health: "5" }] }, { when: "Once the room is clear", foes: [{ name: "Wolf", page: "e:wolf", health: "20", hard: "26" }] }] };
-    const king = { name: "The King", chance: 0.25, page: "k:king", foes: [{ foes: [{ name: "The King", page: "e:king", health: "123", hard: "136" }] }] };
+    const king = { name: "The King", chance: 0.25, page: "k:king", foes: [{ foes: [{ name: "The King", page: "e:king", health: "123", hard: "136" }] }], says: ["Won, it gives his horn."] };
     const href = (id: string): string | null => (id === "e:rat" ? "enemies/rat.html" : null);
     const page = planPage({ ...plan, health: "nerve", acts: [{ ...act!, who: { fight: [king, rats] } }] }, { href });
     const crew = /<details class="pl-who[\s\S]*?<\/details>/.exec(page)![0];
-    expect(words(crew)).toBe(" Who may stand there, and their nerve Fight The Cellar 75% Rat ×2 (5 each). Once the room is clear: Wolf (20, on Hard 26). The King 25% 123 nerve, on Hard 136. ");
+    expect(words(crew)).toBe(" Who may stand there, and their nerve Fight The Cellar 75% Rat ×2 (5 each). Once the room is clear: Wolf (20, on Hard 26). The King 25% 123 nerve, on Hard 136. Won, it gives his horn. ");
     expect(crew).toContain('<a href="enemies/rat.html">Rat</a>');
     // The script's own copy of the plan has no use for them.
-    expect(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]).not.toMatch(/Wolf|"foes"/);
+    expect(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]).not.toMatch(/Wolf|"foes"|horn/);
     // A game whose plan says nothing of its foes keeps the names and the chances alone.
     expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });

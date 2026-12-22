@@ -50,11 +50,12 @@ describe("who waits in an act the wiki holds back", () => {
   it("keeps who is in a fight named for what it gives behind a press of their own", () => {
     const wake = Object.values(game.content.cases).find((c) => c.act === acts.at(-1) && c.tier === "elite")!;
     const gives: CaseDef = { ...wake, onClose: [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] };
-    const plan = corePlan({ ...source, game: { ...game, content: { ...game.content, cases: { ...game.content.cases, [wake.id]: gives } } } }, own);
+    const plan = corePlan({ ...source, game: { ...game, content: { ...game.content, cases: { ...game.content.cases, [wake.id]: gives } } } }, { ...own, fights: { [wake.id]: ["Won, it gives a horn."] } });
     const { who, hidden } = plan.acts.at(-1)!;
     expect(who!["hard"]!.find((w) => w.name === wake.name)!.offers).toHaveLength(1);
-    expect(who!["hard"]!.filter((w) => w.foes !== undefined)).toEqual([]);
+    expect(who!["hard"]!.filter((w) => w.foes !== undefined || w.says !== undefined)).toEqual([]);
     const shut = hidden!.find((h) => h.title === "Who stands in each hard fight")!;
+    expect(shut.who!.filter((w) => w.says !== undefined).map((w) => [w.name, w.says])).toEqual([[wake.name, ["Won, it gives a horn."]]]);
     expect(shut.who!.find((w) => w.name === wake.name)!.foes!.flatMap((f) => f.foes.map((x) => x.name))).toEqual([...new Set(caseSlots(wake).map((s) => game.content.enemies[s.enemy]!.name))]);
   });
 

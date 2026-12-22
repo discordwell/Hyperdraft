@@ -172,6 +172,8 @@ export type Who = {
   readonly offers?: readonly Offer[];
   /** Who is in the fight and how much each can take: those it opens with, then those who come in later. */
   readonly foes?: readonly Foes[];
+  /** What the game says of this one beside them, a line each: "Won, it gives the King's horn." */
+  readonly says?: readonly string[];
 };
 
 /** Some foes who come at once. `when`: for those who come in later, the opening words of a line: "Once the room is clear". */

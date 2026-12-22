@@ -49,20 +49,20 @@ const shut = (plan: RunPlan, h: Hidden, frame: PlanFrame, rich: (s: string) => s
   const names = new Set(h.who?.map((w) => w.name));
   const lines = h.lines.filter((l) => !names.has(l)).map((l) => `<p>${rich(l)}</p>`).join("");
   const named = (h.named ?? []).map((n) => `<dt>${rich(n.name)}</dt><dd><ul>${n.lines.map((l) => `<li>${rich(l)}</li>`).join("")}</ul></dd>`).join("");
-  return `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${lines}${h.who === undefined ? "" : whoList(plan, h.who, frame)}${more}${named === "" ? "" : `<dl>${named}</dl>`}</div></details>`;
+  return `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${lines}${h.who === undefined ? "" : whoList(plan, h.who, frame, rich)}${more}${named === "" ? "" : `<dl>${named}</dl>`}</div></details>`;
 };
 const healthOf = (plan: RunPlan): string => plan.health ?? "health";
-/** Who may stand at a stop, the likeliest first, each with its chance, the way to its page and the foes in it; the only one there is needs no chance. */
-function whoList(plan: RunPlan, who: readonly Who[], frame: PlanFrame): string {
+/** Who may stand at a stop, the likeliest first, each with its chance, the way to its page, the foes in it and what the game says of it; the only one there is needs no chance. */
+function whoList(plan: RunPlan, who: readonly Who[], frame: PlanFrame, rich: (s: string) => string): string {
   const linked = ({ name, page }: { readonly name: string; readonly page?: string }): string => {
     const href = page === undefined ? null : (frame.href?.(page) ?? null);
     return href === null ? esc(name) : `<a href="${esc(href)}">${esc(name)}</a>`;
   };
   const all = [...who].sort((a, b) => b.chance - a.chance).map((w) => {
-    const foes = w.foes === undefined ? "" : `<span class="pl-foes">${foesSaid(w.name, w.foes, { health: healthOf(plan), named: linked, say: esc })}</span>`;
-    return `<li><span>${linked(w)}${who.length === 1 ? "" : ` <b>${percent(w.chance)}</b>`}</span>${foes}</li>`;
+    const more = [...(w.foes === undefined ? [] : [foesSaid(w.name, w.foes, { health: healthOf(plan), named: linked, say: esc })]), ...(w.says ?? []).map(rich)];
+    return `<li><span>${linked(w)}${who.length === 1 ? "" : ` <b>${percent(w.chance)}</b>`}</span>${more.length === 0 ? "" : `<span class="pl-foes">${more.join(" ")}</span>`}</li>`;
   });
-  return `<ul class="pl-crowd${who.some((w) => w.foes !== undefined) ? " pl-with" : ""}">${all.join("")}</ul>`;
+  return `<ul class="pl-crowd${who.some((w) => w.foes !== undefined || w.says !== undefined) ? " pl-with" : ""}">${all.join("")}</ul>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -111,10 +111,10 @@ function hardSays(plan: RunPlan, act: Act): string {
 const lower = (s: string): string => s.slice(0, 1).toLowerCase() + s.slice(1);
 const plural = (s: string): string => (/(?:s|x|ch|sh)$/.test(s) ? `${s}es` : `${s}s`);
 
-function crewList(plan: RunPlan, act: Act, frame: PlanFrame): string {
+function crewList(plan: RunPlan, act: Act, frame: PlanFrame, rich: (s: string) => string): string {
   const rows = plan.stops.flatMap((s) => {
     const who = act.who?.[s.id] ?? [];
-    return who.length === 0 ? [] : [`<dt>${mark(s.as)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame)}</dd>`];
+    return who.length === 0 ? [] : [`<dt>${mark(s.as)}${esc(s.name)}</dt><dd>${whoList(plan, who, frame, rich)}</dd>`];
   });
   const told = Object.values(act.who ?? {}).some((all) => all.some((w) => w.foes !== undefined));
   return rows.length === 0 ? "" : `<details class="pl-who${told ? " pl-told" : ""}"><summary>${told ? esc(W.who.foes(healthOf(plan))) : W.who.names}</summary><dl>${rows.join("")}</dl></details>`;
@@ -131,7 +131,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
   const once = saidOnce(plan);
   const names = [...new Set(plan.acts.flatMap((a) => a.ways.map((w) => w.name)))];
   const presets = names.map((n, i) => `<button type="button" class="pl-press" data-way="${esc(n)}" aria-pressed="${i === 0}">${esc(n)}</button>`).join("");
-  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame)}${(a.hidden ?? []).map((h) => shut(plan, h, frame, rich)).join("")}</article>`).join("");
+  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame, rich)}${(a.hidden ?? []).map((h) => shut(plan, h, frame, rich)).join("")}</article>`).join("");
   const rows = plan.acts.some((a) => a.rows !== undefined);
   return `<p class="pl-say">${rows ? "A number is how often that kind of stop stands there, in a hundred. " : ""}Press a stop to go that way: every chance on the page follows.</p>
 <div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p></div>${once.lines.length === 0 ? "" : `
@@ -306,7 +306,7 @@ function dataOf(plan: RunPlan): string {
     ...rest,
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
     stops: plan.stops.map(({ hidden: _, gives: __, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
-    acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, ...w }) => w)])) }) })),
+    acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, says: _s, ...w }) => w)])) }) })),
   };
   return JSON.stringify(bare).replace(/</g, "\\u003c");
 }
