@@ -1,7 +1,7 @@
 export type Body = "crab" | "jelly" | "gull" | "ray" | "boss";
 
-/** Foes with no body of their own yet, and the one they wear till then: no two kinds in one fight look alike. */
-const WEARS: Readonly<Record<string, Body>> = {
+/** The later foes have bodies of their own (foes/) and drawings (../drawings/); what they still take from these five is a voice. */
+const SOUNDS: Readonly<Record<string, Body>> = {
   post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull",
   wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
@@ -9,11 +9,11 @@ const WEARS: Readonly<Record<string, Body>> = {
   ring: "boss", total: "boss", last: "boss", light: "crab", keeper: "crab", lit: "crab",
 };
 
-/** The body a foe is drawn with, by its id ("moth_2_beadle"), or null for a key that is no foe's. */
+/** Which of the five a foe goes by, by its id ("moth_2_beadle"), or null for a key that is no foe's. */
 export function bodyOf(key: string): { readonly act: number; readonly body: Body } | null {
   const [, act, name] = /moth_([123])_(\w+)$/.exec(key) ?? [];
   if (act === undefined || name === undefined) return null;
   const own = (["crab", "jelly", "gull", "ray", "boss"] as const).find((b) => b === name);
-  const body = own ?? WEARS[name];
+  const body = own ?? SOUNDS[name];
   return body === undefined ? null : { act: Number(act), body };
 }

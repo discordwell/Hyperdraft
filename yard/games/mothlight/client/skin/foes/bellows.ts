@@ -13,6 +13,7 @@ const FULL = 12;
 export const bellows: Build = (kit) => {
   const { body, joint } = kit;
   kit.float = 0.06;
+  kit.tall = 0.88;
   kit.rest = { health: 1, next0: 1 };
   const leather = fade(["#6b1712", 0.06, 0.55, 0.02], ["#ee4a2a", 0.14, 0.34, 0.1], 0, 1), wood: Finish = ["#1c4c66", 0.1, 0.72, 0.05];
   // Everything turns about the hinge, at the nozzle.
@@ -20,8 +21,8 @@ export const bellows: Build = (kit) => {
   // The pump comes first: all else is set by how full it is.
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
     const breath = 0.5 + 0.5 * sin(time * 1.6), swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : 0, gulp = move === 1 ? strike : 0;
-    const full = 1 + 0.1 * breath + 0.42 * swell + 0.2 * wind + 0.25 * gulp + 0.16 * hit - 0.62 * blow;
-    bag.scale.set(1 + 0.1 * swell, Math.max(0.25, full), 1 + 0.3 * swell + 0.08 * breath + 0.1 * wind - 0.2 * blow);
+    const full = 0.84 + 0.1 * breath + 0.66 * swell + 0.2 * wind + 0.25 * gulp + 0.16 * hit - 0.62 * blow;
+    bag.scale.set(1 + 0.12 * swell, Math.max(0.25, full), 1 + 0.3 * swell + 0.08 * breath + 0.1 * wind - 0.2 * blow);
     studs.scale.set(bag.scale.x * 1.01, bag.scale.y, bag.scale.z * mix(0.84, 1.12, clamp(swell * 1.4 + hit)));
   });
   /** The boards' shape seen from above, from the hinge round the near side to the handle. */

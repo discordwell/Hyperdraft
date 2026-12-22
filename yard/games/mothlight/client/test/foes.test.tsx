@@ -1,0 +1,82 @@
+import * as THREE from "three";
+import { expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+import { tellsOf } from "../skin/tells.ts";
+import { makeFoe } from "../skin/foes.ts";
+import type { Tells } from "../skin/foes/kit.ts";
+import { poses, sheet } from "../sprites.ts";
+
+const keys = Object.keys(game.content.enemies);
+
+/** What can be seen of a body at a moment: where each piece of it is, and how far up its lamps are. */
+function seen(key: string, tells: Tells, blow = 0) {
+  const foe = makeFoe(key), sight: number[] = [];
+  foe.animate(4, blow, 0, null, tells);
+  foe.root.updateMatrixWorld(true);
+  foe.root.traverse((node) => { if (node instanceof THREE.Mesh) sight.push(...node.matrixWorld.elements, node.visible ? 1 : 0); });
+  return { foe, sight: [...sight, ...foe.lamps].map((n) => Math.round(n * 1000)) };
+}
+
+it("gives every foe a body of its own that stands on the water, in its place, and is cheap to draw", () => {
+  const shapes = new Set<string>();
+  for (const key of keys) {
+    const { foe, sight } = seen(key, {});
+    expect(sight.every(Number.isFinite), key).toBe(true);
+    let triangles = 0, pieces = 0;
+    foe.root.traverse((node) => { if (node instanceof THREE.Mesh && node.visible) { pieces++; triangles += (node.geometry.index?.count ?? 0) / 3; } });
+    expect(pieces, key).toBeLessThan(42);
+    expect(triangles, key).toBeLessThan(56_000);
+    shapes.add(`${pieces}:${triangles}`);
+    const still = makeFoe(key);
+    still.root.updateMatrixWorld(true);
+    const { min, max } = new THREE.Box3().setFromObject(still.root, true);
+    expect(min.y, key).toBeGreaterThan(-0.62);
+    expect(max.y, key).toBeLessThan(0.8);
+  }
+  // The two harbour lamps are one shape in two colours.
+  expect(shapes.size).toBe(keys.length - 1);
+});
+
+it("shows on a foe's body what its rule asks of you", () => {
+  const before: Readonly<Record<string, readonly [Tells, Tells]>> = {
+    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }],
+    "2_wax": [{ light: 0 }, { light: 2 }], "2_leech": [{ light: 0 }, { light: 3 }], "2_beadle": [{ counts: 5 }, { counts: 2 }], "2_effigy": [{ asleep: 1 }, { asleep: 0 }],
+    "2_window": [{ health: 1 }, { health: 0.4 }], "2_bell": [{ swells: 0 }, { swells: 8 }], "2_organ": [{ counts: 5 }, { counts: 1 }],
+    "2_pipe": [{ company: 2, nth: 0 }, { company: 0, nth: 0 }], "2_organist": [{ next0: 1 }, { next0: 0, next2: 1 }],
+    "3_angler": [{ light: 0 }, { light: 3 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
+    "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }],
+    "3_last": [{ light: 0 }, { light: 2 }], "3_light": [{ crust: 10 }, { crust: 9 }], "3_keeper": [{ health: 1 }, { health: 0.4 }], "3_lit": [{ light: 0 }, { light: 3 }],
+  };
+  for (const [name, [one, other]] of Object.entries(before)) {
+    const key = `moth_${name}`;
+    expect(keys, key).toContain(key);
+    expect(seen(key, one).sight, key).not.toEqual(seen(key, other).sight);
+  }
+  // Struck, the spines come out.
+  const reach = (hit: number) => { const foe = makeFoe("moth_3_urchin"); foe.animate(4, 0, hit); return new THREE.Box3().setFromObject(foe.root, true).getSize(new THREE.Vector3()).x; };
+  expect(reach(1)).toBeGreaterThan(reach(0) * 1.15);
+});
+
+it("tells a body the light you hold, its health, its own rule's number and the move it shows", () => {
+  const save = client.frames.scripted().find((f) => f.id === "fight-choice")?.save as GameState, o = client.engine.observe(save);
+  if (o.screen.view !== "encounter") throw new Error("not a fight");
+  const e = o.screen.enemies[0]!, tells = tellsOf(o, { ...o.screen, energy: 2, turn: 1, enemies: o.screen.enemies.map((x) => ({ ...x, hp: x.maxHp / 2 })) } as never, e);
+  expect(tells.light).toBe(2);
+  expect(tells.health).toBeCloseTo(0.5);
+  expect(tells.company).toBe(o.screen.enemies.length - 1);
+  const move = Number(/_(\d+)$/.exec(e.intent?.action ?? "")?.[1] ?? -1);
+  if (move >= 0) expect(tells[`next${move}`]).toBe(1);
+});
+
+it("draws every foe for a screen without WebGL, each pose unlike the others", () => {
+  const drawn = new Set<string>();
+  for (const key of keys) for (const pose of poses(`enemy/${key}`)) {
+    const svg = sheet(`enemy/${key}`, pose);
+    expect(svg, `${key} ${pose}`).not.toBeNull();
+    expect(svg, `${key} ${pose}`).not.toMatch(/NaN|undefined/);
+  }
+  for (const key of keys) drawn.add(sheet(`enemy/${key}`)!);
+  expect(drawn.size).toBe(keys.length);
+});
