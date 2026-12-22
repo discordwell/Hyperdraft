@@ -23,10 +23,10 @@ Pit Lord is better burned first than played on turn three, when his 4 life are t
 - With 16 life left on the other side, eight stones and 8 mana, The Last Fire ends the match.
 - Midnight Rite: burn the cheaper of the two cards you draw, for its printed cost is what it hurts.
 - Dark Bargain with 2 mana over, as long as your life is above 12 or so.
-- Everything Burns also hits both heroes: it can be the last 3.
+- Everything Burns also hits both heroes: it can be the last 3. It melts every stone that lies face down over there: against traps, play it before you attack.
 
 ## Traps
 
-- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, once.
+- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, and you have two.
 - In a full hearth a burned card only does its Ember and is gone. Take something back first.
 - Minions called out of the hearth do not do what they do when played.
