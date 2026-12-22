@@ -5,8 +5,8 @@
   "turn": [
     "She has six guns on each side. You have five cards and 3 wind a turn. Wind is what laying a card costs. Lay cards in open guns, fire or hold each side, and give the wheel its order for next turn: ahead, port or starboard.",
     "A card guards its gun at once. It is ready to fire from next turn.",
-    "End turn: she does what you ordered last turn. Ahead is two spaces, and whoever is beside her slides two guns toward her stern. A swing takes everybody a quarter round her.",
-    "On a side that fires, each ready gun goes off once, at the first ship that comes in front of it. Then that side is open, and stays open until next turn.",
+    "End turn: she does what you ordered last turn. Ahead is two spaces, and whoever is beside her slides two guns toward her stern, and so meets three. A swing takes everybody a quarter round her.",
+    "On a side that fires, each ready gun goes off once, at the first ship that comes in front of it. You cannot load those guns again until next turn.",
     "Every foe has a size. Bring that much in one turn and it is wrecked. Next turn it is whole again.",
     "Then the foes go where they said, and each hits the gun it stops beside. The card in it is knocked out. An open gun costs 1 light. She has 10, and at none the fight is lost.",
     "Nobody stops in her shadow, the spaces she will cover next turn. Whoever meant to stops at the nearest free space beside her and hits there.",
@@ -26,6 +26,7 @@
     { "was": "left, right", "name": "port, starboard", "means": "Her left and her right, looking to the bow. Port is red, starboard is green." },
     { "was": "front, back", "name": "bow, stern", "means": "Her front and her back. Guns are counted from the bow." },
     { "was": "swing", "name": "wheel, swing", "means": "She swings a quarter next turn." },
+    { "was": "earned lessons", "name": "earned order", "means": "You give it in place of ahead, port or starboard, and she does it next turn. Only the Anchor works at once." },
     { "was": "her shadow", "name": "her shadow", "means": "The spaces she will cover next turn. Nobody stops there." },
     { "was": "goes under her", "name": "run over", "means": "What is still in her way when she moves. It is wrecked, and costs you its size less 1." },
     { "was": "fills the road", "name": "word gets around", "means": "A turn without a wreck brings more Toll Boats." },
@@ -41,40 +42,40 @@
     "echo": { "was": "What He Said", "name": "Echo", "cost": 1, "text": "Copies the card in the next gun toward the bow.", "goes": "In an open gun", "piece": null },
     "crescendo": { "was": "Rush Hour", "name": "Crescendo", "cost": 1, "text": "Counts 1 for each card that fired before it this turn.", "goes": "In an open gun", "piece": null },
     "sweep": { "was": "Everybody In", "name": "Sweep", "cost": 2, "text": "Counts 1 against every ship on its side.", "goes": "In an open gun", "piece": null },
-    "hook": { "was": "Speed Bump", "name": "Hook", "cost": 1, "text": "Counts 0. The ship it meets stays where it is this turn.", "goes": "In an open gun", "piece": null },
+    "hook": { "was": "Speed Bump", "name": "Hook", "cost": 1, "text": "Counts 0. The ship it meets stays where it is and cannot hit this turn.", "goes": "In an open gun", "piece": null },
     "torpedo": { "was": "Torpedo", "name": "Torpedo", "cost": 2, "text": "Runs out after the foes have moved. Hits the first ship in its row for 3.", "goes": "In an open gun", "piece": "torpedo" },
     "trapdoor": { "was": "Taste of Your Own", "name": "Trapdoor", "cost": 1, "text": "When it is knocked out, its attacker is hit for 2.", "goes": "In an open gun", "piece": null },
     "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "cost": 1, "text": "When it is knocked out, what is left on its side fires at once.", "goes": "In an open gun", "piece": null },
     "reliefCrew": { "was": "Insurance Claim", "name": "Relief Crew", "cost": 1, "text": "When it is knocked out, you get 2 more wind and 2 more cards next turn.", "goes": "In an open gun", "piece": null },
-    "tug": { "was": "Tug", "name": "Tug", "cost": 1, "small": true, "text": "Takes one hit a turn for one gun. A second sinks it. That gun cannot fire.", "goes": "In an open gun", "piece": "tugs" },
-    "fighters": { "was": "Scooters", "name": "Fighters", "cost": 1, "small": true, "text": "Two. Each goes at the nearest Toll Boat or torpedo, and both are gone.", "goes": "In an open gun", "piece": "fighters" },
-    "canteen": { "was": "Ice Cream Truck", "name": "Canteen", "cost": 1, "small": true, "text": "Foes that look for an open gun look only beside it.", "goes": "In an open gun", "piece": "carrier" },
+    "tug": { "was": "Tug", "name": "Tug", "cost": 1, "small": true, "text": "Takes one hit a turn for its gun. A second sinks it. That gun cannot fire.", "goes": "In an open gun", "piece": "tugs" },
+    "fighters": { "was": "Scooters", "name": "Fighters", "cost": 1, "small": true, "text": "Two. Each goes at the nearest Toll Boat or torpedo of theirs, and both are gone.", "goes": "In an open gun", "piece": "fighters" },
+    "beacon": { "was": "Ice Cream Truck", "name": "Beacon", "cost": 1, "small": true, "text": "Foes that look for an open gun look only beside it.", "goes": "In an open gun", "piece": "carrier" },
     "spotter": { "was": "Crop Duster", "name": "Spotter", "cost": 2, "small": true, "text": "Circles the biggest foe, and makes it 2 smaller.", "goes": "In an open gun", "piece": "bomber" }
   },
   "parts": {
     "falseDoor": { "was": "Old Door", "name": "False Door", "text": "Foes take this gun for open, whatever lies in it.", "piece": "plating" },
-    "soundingBoard": { "was": "Megaphone", "name": "Sounding Board", "text": "The gun behind it fires twice. This one holds no card.", "piece": null },
+    "soundingBoard": { "was": "Megaphone", "name": "Sounding Board", "text": "The next gun toward the stern fires twice. This one holds no card.", "piece": null },
     "hangar": { "was": "Hangar", "name": "Hangar", "text": "Small ships leave it two at a time. Nothing else fires from here.", "piece": "hangar" },
     "swivel": { "was": "Swivel", "name": "Swivel", "text": "The card here fires with either side.", "piece": "turret" },
     "doubleDeck": { "was": "Roof Rack", "name": "Double Deck", "text": "Holds two cards. One hit knocks out both.", "piece": "twin" },
     "sternHook": { "was": "Tow Bar", "name": "Stern Hook", "text": "Whoever sits astern is held and cannot hit. She cannot swing meanwhile.", "goes": "The last gun", "piece": "claw" }
   },
   "manoeuvres": {
-    "secondEngine": { "was": "Floor It", "name": "Second Engine", "cost": 1, "text": "Three ahead. A ship beside her passes four guns.", "piece": "thruster" },
-    "stand": { "was": "Emergency Stop", "name": "Stand", "cost": 1, "text": "She stands still this turn. A ship beside her meets one gun.", "piece": "anchor" },
-    "astern": { "was": "Back It Up", "name": "Astern", "cost": 1, "text": "She goes back. A ship beside her passes from stern to bow.", "piece": null },
+    "secondEngine": { "was": "Floor It", "name": "Second Engine", "cost": 1, "text": "Three ahead. A ship beside her meets four guns.", "piece": "thruster" },
+    "stand": { "was": "Emergency Stop", "name": "Stand", "cost": 1, "text": "She stands still. A ship beside her meets one gun.", "piece": "anchor" },
+    "astern": { "was": "Back It Up", "name": "Astern", "cost": 1, "text": "She goes back. A ship beside her meets her guns from stern to bow.", "piece": null },
     "over": { "was": "Parallel Park", "name": "Set Her Over", "cost": 1, "text": "A whole lane sideways. Everybody there is pushed out.", "piece": "thruster" },
     "anchor": { "was": "Handbrake Turn", "name": "Anchor", "cost": 1, "text": "She swings around it this turn. Nothing fires this turn.", "piece": "anchor" }
   },
   "foes": {
     "tollBoat": { "was": "Courier", "name": "Toll Boat", "size": 1, "text": "Stops at the nearest open gun and hits it.", "asks": "Which gun do you leave open?", "piece": "fighters" },
     "freighter": { "was": "Big Rig", "name": "Freighter", "size": 4, "text": "Stops beside the middle four guns. Hits three guns, every second turn.", "asks": "Can you bring four in one pass?", "piece": "rammer" },
-    "salvageBoat": { "was": "Repo Man", "name": "Salvage Boat", "size": 2, "text": "Takes your dearest loaded card. Wreck it, and the card comes back.", "asks": "What do you let it see?", "piece": "corvette" },
+    "salvageBoat": { "was": "Repo Man", "name": "Salvage Boat", "size": 2, "text": "Takes the loaded card that cost most. Wreck it, and the card comes back.", "asks": "What do you let it see?", "piece": "corvette" },
     "chaser": { "was": "Tailgater", "name": "Chaser", "size": 1, "text": "Sits astern, and hits the last gun on both sides.", "asks": "When do you swing?", "piece": "tow" },
     "torpedoBoat": { "was": "Paper Boy", "name": "Torpedo Boat", "size": 2, "text": "Stays three lanes out. Sends a torpedo every second turn.", "asks": "What will you put in its way?", "piece": "carrier" }
   },
   "things": {
-    "their torpedo": { "was": "paper", "name": "Torpedo", "text": "Comes in one lane a turn. On the third it knocks out three guns in a row. Any shot stops it, and a foe in its way takes 3.", "piece": "torpedo" }
+    "their torpedo": { "was": "paper", "name": "Their Torpedo", "text": "Comes in one lane a turn. On the third it knocks out three guns in a row. Any shot stops it, and a foe in its way takes 3.", "piece": "torpedo" }
   },
   "lineups": [
     { "was": "Couriers + Repo Men", "name": "Toll and Salvage", "text": "Toll Boats and Salvage Boats." },
@@ -86,7 +87,7 @@
     { "was": "Starting deck", "name": "First Orders", "text": "Five Charges, three Shutters, a Gust, a Double Charge, an Echo." },
     { "was": "the Row", "name": "One Great Side", "text": "One long side, in the right order. Echo, Crescendo, Sweep." },
     { "was": "Dents", "name": "Give It Back", "text": "Be hit, and answer harder. Trapdoor, Alarm Bell, Relief Crew." },
-    { "was": "the Fleet", "name": "The Boats", "text": "Fill the dark with small ships. Tug, Fighters, Canteen, Spotter." }
+    { "was": "the Fleet", "name": "The Boats", "text": "Fill the dark with small ships. Tug, Fighters, Beacon, Spotter." }
   ],
   "lessons": [
     { "over": "It stops at port gun 2. Your Charge?", "asks": "A Toll Boat stops beside port gun 2, and she goes ahead. Where does your one Charge go?", "answer": "Port gun 3 or 4. It hits where it stops, then slides past the next two.", "wrong": "At gun 2 the card takes the hit, and nothing is left to fire." },
