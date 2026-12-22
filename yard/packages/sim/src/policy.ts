@@ -1573,7 +1573,7 @@ function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
 }
 
 /**
- * What passing a card pays (core rewards.ts `passPay`; the owner, 2026-12-22, BRIEF 5.95), by the features that price
+ * What passing a card pays (core rewards.ts `passPay`; in a game whose deck is chosen from a collection: BRIEF 5.101), by the features that price
  * health and money elsewhere: the health as a rest's, a share of the most she can have, and the money as money gained.
  */
 export function passFeatures(pay: PassPay | undefined, maxHp: number): Features {
