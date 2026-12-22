@@ -27,7 +27,7 @@ const [from, tier, most] = [MINERS_PICK.from, MINERS_PICK.tier, MINERS_PICK.most
 
 export const household: Foe = {
   says: () => "He lays his pick on your course. It strikes you in your Work, and what raises your cards raises it.",
-  facts: [
+  more: [
     "The King's Miner nearest Wren lays it as the fight opens and as each foes' turn ends: on block 4, then block 3, then block 5, by turns, or on the nearest block that is free. No card can be laid there while he stands.",
     `It fires when the Work comes to its block, for ${from[0]} and ${tier[0]} more a tier, ${most[0]} at most; on Hard for ${from[1]} and ${tier[1]} more a tier, ${most[1]} at most. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain. It is no edge of yours, so Temper lifts it and does not count it.",

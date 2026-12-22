@@ -308,15 +308,6 @@ function panel(key: string): Drawn {
 }
 
 /**
- * The finals the Devil's desk stand-in stands in its room, each held whole as a data URL: a stand-in is an SVG shown as
- * a picture, which loads no file but one it holds (beast's client/art.tsx `INLINE`). The glob names each, so no other
- * picture is held: Act 1's place, the Devil in his shirtsleeves with his ledger, Daisy, and the herd.
- */
-const DESK_FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/{bg.low_country.line,char.villain.idle,char.player.idle,char.herd.idle}.webp", { eager: true, query: "?inline", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
-);
-
-/**
  * Where each figure of the desk's scene stands, as shares of the picture: its alpha box's middle, its feet's row and its
  * height (the story's a1-intro and the tables' `devil_desk` words: the desk at the foot of the road, the Devil behind it
  * with his ledger, Daisy in front of it facing him, the line of cattle waiting behind her).
@@ -328,10 +319,10 @@ const DESK_SCENE = {
   daisy: { x: 0.64, feet: 0.94, h: 0.34 },
 } as const;
 
-/** A painted figure held in a drawing: its file scaled so its alpha box stands `h` tall, its feet on `feet`, its middle on `x`. */
+/** A painted figure stood in a drawing: its file (the shell's art/held.ts writes it in) scaled so its alpha box stands `h` tall, its feet on `feet`, its middle on `x`. */
 function heldFigure(id: string, x: number, feet: number, h: number): string {
   const name = `char.${id}.idle`;
-  const href = DESK_FINALS[name];
+  const href = FINALS[name];
   const s = SIZES[name];
   if (href === undefined || s === undefined) return "";
   const [l, t, r, b] = s.box;
@@ -344,14 +335,14 @@ function heldFigure(id: string, x: number, feet: number, h: number): string {
  * the style's own painted Devil, Daisy and herd stood in it, and a clerk's desk, its open ledger and its lamp drawn in
  * code. Regression (G1 r1, art.screens): drawn in code alone, a flat desk on a flat ground, every new run's second
  * picture held 2.09 to 2.23 hues, under the style's own scenes' least 2.40. Without the finals (a build that lacks
- * them) it is the act's place in code, with the same desk.
+ * them, or before they are here) it is the act's place in code, with the same desk.
  */
 function deskPanel(key: string): Drawn {
   const act = actOfPlace(key);
   return (size) => {
     const { w, h } = size;
-    const plate = DESK_FINALS["bg.low_country.line"];
-    const ground = plate === undefined ? placeBody(act, w, h) : `<image href="${plate}" x="0" y="0" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMax slice"/>`;
+    const plate = FINALS["bg.low_country.line"];
+    const ground = placeBody(act, w, h) + (plate === undefined ? "" : `<image href="${plate}" x="0" y="0" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMax slice"/>`);
     const at = DESK_SCENE;
     const herd = heldFigure("herd", w * at.herd.x, h * at.herd.feet, h * at.herd.h);
     const devil = heldFigure("villain", w * at.devil.x, h * at.devil.feet, h * at.devil.h);

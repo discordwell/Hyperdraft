@@ -11,7 +11,7 @@ import { fightId } from "../../content/fights.ts";
 import { foesReady } from "../../mechanics/course/foes/index.ts";
 import { foesTurn, preview } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, FoeSign } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { courseIn, edit, flat, raise, read, work } from "./course-fixture.ts";
@@ -35,7 +35,7 @@ export type FoeFight = {
 const kindOf = (t: Thing): KindKey => (typeof t === "string" ? t : t.kind);
 
 /** The fight in the caves, at 70 health, the course as long as the row (the caves' five at least), and nothing of the noise told, as Wren's turn has started. */
-export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
+export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; /** Every foe is lit, so the caves' dark adds nothing to a hit. */ readonly lit?: boolean; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
   const game = opts.game ?? pack;
   const cells = row.map((r) => (r === null ? null : typeof r === "object" && "stands" in r ? { thing: r.stands, stands: true } : { thing: r, stands: false }));
   const deck = cells.flatMap((x) => {
@@ -62,8 +62,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
       p.unseen = cards.slice(k);
       let at = 0;
       cells.forEach((x, i) => {
-        const data = x === null ? null : game.content.cards[kindId(kindOf(x.thing))]!;
-        const width = data === null ? 1 : ((data as { readonly mech?: { readonly course?: { readonly width?: number } } }).mech?.course?.width ?? 1);
+        const width = x === null ? 1 : KINDS[kindOf(x.thing)].width;
         if (x !== null && x.stands) raise(es, c, uids[i]!, at, typeof x.thing === "object" && x.thing.health !== undefined ? { health: x.thing.health } : {});
         else if (x !== null) pairs.push(`${uids[i]!}@${at}`);
         at += width;
@@ -81,6 +80,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
         if (move === undefined) throw new Error(`${f.key} has no move ${f.move}`);
         e.intent = { action: move.id, hesitate: f.stilled === true };
       }
+      if (opts.lit === true) Object.assign(c, { litAlways: true });
       opts.before?.(es, c);
       foesReady(es, c);
     },

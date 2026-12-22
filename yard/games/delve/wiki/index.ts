@@ -32,8 +32,8 @@ import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
-import { factsOf } from "../mechanics/course/foes/index.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
+import { ruleOf } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
@@ -163,10 +163,9 @@ const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU
 function foeParts(enemyId: string): OwnPart[] {
   const id = enemyId as keyof typeof game.content.enemies;
   if (game.content.enemies[id] === undefined) return [];
-  const lines: string[] = [];
+  const lines: string[] = [...ruleOf(id)];
   const snaps = snapsOf(game, id);
   if (snaps > 0) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
-  lines.push(...factsOf(enemyId));
   if (isNight(game, id)) {
     lines.push(`It is a night thing. On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`);
   }

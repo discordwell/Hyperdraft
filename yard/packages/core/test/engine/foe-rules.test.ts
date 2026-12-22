@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
+import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, standUp } from "../../src/engine/encounter.ts";
@@ -12,10 +13,13 @@ import { actionDef, showAction } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
 import type { EncSim } from "../../src/rules.ts";
 import { foldEvents, projectView } from "../../src/view.ts";
-import { A, E, K, capture, caseModule, labels, sim } from "./harness.ts";
+import { A, E, K, capture, caseModule, drinkModule, labels, sim } from "./harness.ts";
 
 const module = caseModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+const drink = drinkModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+const was = drinkModule.hooks;
 afterEach(() => {
+  drink.hooks = was;
   delete module.foes;
   delete module.intentHidden;
 });
@@ -114,5 +118,18 @@ describe("a module's rules for its foes", () => {
     foe.intent = { action: A.jab, hesitate: true };
     showAction(es, foe.uid, A.guard);
     expect(foe.intent).toEqual({ action: A.guard, hesitate: true });
+  });
+
+  // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it
+  // its state inside the noise's hook.
+  it("the defining module may answer a foe a risk hook brings in with a write of its own; the risk hook still may not write", () => {
+    const enter = (es: EncSim) => void addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null });
+    const met = { came: (_es, s, foe) => void ((s as { met?: number }).met = foe) } satisfies FoeRules;
+    const es = fight(met);
+    drink.hooks = { ...was, turnStart: enter };
+    runTurnStart(es);
+    expect(es.enc.mech!["case"]).toEqual({ met: es.enc.enemies.at(-1)!.uid });
+    drink.hooks = { ...was, turnStart: (sim) => (enter(sim), void ((sim.enc.mech!["case"] as { mine?: number }).mine = 1)) };
+    expect(() => runTurnStart(fight(met))).toThrow(/L62/);
   });
 });

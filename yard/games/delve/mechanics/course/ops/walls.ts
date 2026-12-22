@@ -8,7 +8,7 @@
 // health it gains"): while a Fold stands the wall strikes the Fold's foe for it, and a Rampart gives Wren that much
 // Guard (S16 `guards`, "equal to each of its mends"). The Fold's own step ("N more") is its fire's alone.
 
-import type { Built, CourseCardData, CourseState, CourseTuning, Who, WorkPort } from "../../types.ts";
+import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, Who, WorkPort } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
@@ -178,10 +178,10 @@ export function unbattered(c: CourseState, data: (card: string) => CourseCardDat
  * What hits back at a foe whose one hit the walls at blocks `took` took: each Buttress standing to the left of one of
  * them, once, left to right, at the tier it last fired at (tiers.ts `standingTier`).
  */
-export function hitBacks(c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, took: readonly number[]): { readonly card: number; readonly amount: number }[] {
+export function hitBacks(c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, took: readonly number[]): FoeHit[] {
   return c.built
     .filter((b) => took.some((at) => leftOf(b, at)))
-    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" ? [{ card: b.uid, amount: sizeAt(t, o.size, standingTier(b)) }] : [])));
+    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" ? [{ card: b.uid, block: b.at, width: b.width, laid: false, edge: false, amount: sizeAt(t, o.size, standingTier(b)) }] : [])));
 }
 
 /**

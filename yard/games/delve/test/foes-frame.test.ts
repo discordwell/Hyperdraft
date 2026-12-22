@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 /** A hod-carrier with a question of the test's, making a blow of 11 this turn. */
-const asks = (foe: Foe, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
-  table["hod"] = foe;
+const asks = (foe: Partial<Foe>, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
+  table["hod"] = { says: () => "It asks.", ...foe };
   return foeFight([{ key: "hod", move: "Tip the Hod", ...(stilled === undefined ? {} : { stilled }) }, ...more], row);
 };
 
@@ -28,7 +28,7 @@ describe("a foe's hooks", () => {
   it("are asked in the turn's order, an empty block's among them, and those of its move not when it has lost it", () => {
     const said: string[] = [];
     const say = (w: string) => void said.push(w);
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       before: (_x, at) => say(`before ${at.block + 1}${at.card === null ? " empty" : ""}`),
       lets: (_x, hit) => (say(`lets ${hit.amount} from ${hit.block + 1}`), hit.amount),
       landed: (_x, _hit, dealt) => say(`landed ${dealt.lost}`),
@@ -45,7 +45,7 @@ describe("a foe's hooks", () => {
   });
 
   it("what it says and does is shown before Work: a stopped hit, a blow in the Work, a counted move, one in its move's place", () => {
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       lets: (x, hit) => {
         if (x.me.own?.["let"] !== undefined && x.me.own["let"] !== hit.card) return x.sign("stops", { card: hit.card }), 0;
         x.me.own = { let: hit.card };
@@ -73,7 +73,7 @@ describe("a foe's hooks", () => {
   });
 
   it("its place, the line and a block it holds: the row is refused there, a hit goes past it, and the page sees where it is", () => {
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       enters: (x) => void (x.me.at = 2),
       shuts: (me) => [me.at!],
       line: (x, line, _who, from, to) => (from <= x.me.at! && x.me.at! <= to ? line : line.filter((f) => f !== x.foe)),
@@ -91,6 +91,19 @@ describe("a foe's hooks", () => {
     expect(turn.hits, "neither is over block 1").toEqual([]);
     expect(stateOfFoe(turn.next, first)?.at).toBe(1);
     expect(stateOfFoe(turn.next, second)?.at).toBe(1);
+  });
+
+  it("one foe may stop a hit on any foe, and nothing rides on it; it takes its place anew as each turn of hers starts", () => {
+    const turns: number[] = [];
+    const foe: Partial<Foe> = {
+      readies: (x) => void turns.push(x.es.enc.turn),
+      stops: (x, hit) => hit.block === 1 && (x.sign("stops", { card: hit.card }), true),
+    };
+    const f = asks(foe, ["pick", "pick", "hail"], [{ key: "hallminer" }]);
+    const turn = asShown(f);
+    expect(turn.hits.map(([on]) => f.foes.indexOf(on)), "the Pick on block 2 strikes nobody, Hail strikes both twice").toEqual([0, 0, 1, 0, 1]);
+    expect(turn.signs.map((s) => [s.kind, "card" in s.on && f.uids.indexOf(s.on.card as never)])).toEqual([["stops", 1]]);
+    expect(turns.length, "once for the turn that starts, in the copy and in the fight").toBeGreaterThan(0);
   });
 
   it("a foe that comes in has its state at once, one of an older save as the next turn starts, and it goes as the foe falls", () => {
@@ -112,7 +125,7 @@ describe("a foe's hooks", () => {
 
   it("is ready as each of Wren's turns starts, the first too, knows its order's move beside the one it shows, and makes either in the Work", () => {
     const ready: string[] = [];
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       readies: (x) => {
         ready.push(`${x.es.enc.turn} ${x.order} open ${x.open().map((b) => b + 1).join("")}`);
         x.show("Shore Up");
@@ -131,7 +144,7 @@ describe("a foe's hooks", () => {
   });
 
   it("a wall its blow brings down in the Work is off the course, and does not fire at its block", () => {
-    const foe: Foe = { before: (x, at) => (at.block === 0 ? x.strike(30) : undefined), acts: () => true };
+    const foe: Partial<Foe> = { before: (x, at) => (at.block === 0 ? x.strike(30) : undefined), acts: () => true };
     const f = asks(foe, [null, { stands: { kind: "wall", health: 3 } }]);
     const turn = asShown(f);
     expect(courseIn(turn.next, game).built).toEqual([]);
@@ -140,7 +153,7 @@ describe("a foe's hooks", () => {
 
   it("sees another foe fall, one that stood as the Work began though it came in this turn has its move there, and one that comes in during it has none", () => {
     const seen: number[] = [];
-    const foe: Foe = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
+    const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
     const f = asks(foe, ["pick"], [{ key: "hod" }]);
     const late = edit(f.s, (es) => {
       const id = enemyId("delve_hod");
