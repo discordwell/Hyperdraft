@@ -388,9 +388,6 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
-/** What skipping the cards a fight offers pays in gold (core `passPay`). */
-const PASS_GOLD = game.content.economy.passPays?.gold ?? 0;
-
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
  * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
@@ -427,6 +424,19 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
   [`t:${T.block}`]: ["slot", "slots"],
   [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+  // A foe by the short of its name, as a player asks of it.
+  "e:delve_wolf": ["wolf", "wolves"],
+  "e:delve_bear": ["bear"],
+  "e:delve_tor": ["the tor"],
+  "e:delve_dam": ["the mother"],
+  "e:delve_gnawer": ["gnawer"],
+  "e:delve_eel": ["eel"],
+  "e:delve_shell": ["shell beast"],
+  "e:delve_serpent": ["serpent", "snake"],
+  "e:delve_hod": ["hod carrier"],
+  "e:delve_climber": ["climber"],
+  "e:delve_household": ["the miner"],
+  "e:delve_hornblower": ["horn blower", "hornblower"],
 };
 
 export const terms: GameTerms = {
@@ -924,7 +934,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", ...(PASS_GOLD > 0 ? [`Skipping the cards a fight offers pays ${PASS_GOLD} more.`] : []), MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     row({
