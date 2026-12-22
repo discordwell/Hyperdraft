@@ -346,7 +346,7 @@ describe("what the Clerk cuts for", () => {
   const f = foeFight(["clerk", "kennel_dog"], ["surprise", "hello", "duck", "put_up_bars"], { bars: 8, hard: true });
 
   it("is stamped on every card in the hand with its number, a card held loses its own, and a card played takes it along", () => {
-    expect(stamped(f, page(f))).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(stamped(f, page(f, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
     expect(stamped(f, page(f, 2))).toEqual([[0, 2], [1, 2], [3, 2]]);
     expect(stamped(f, page(playIn(f, 2)))).toEqual([[0, 2], [1, 2], [3, 2]]);
     // Two Clerks, one of them in the cage: one stamp, both cuts.

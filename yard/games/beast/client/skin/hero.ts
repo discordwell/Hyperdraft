@@ -80,7 +80,8 @@ function placeFor(stand: Stand, act: Act, room: Room, looksBack: boolean): Place
   const face = looksBack ? -1 : 1;
   if (stand === 'home') return { x: 0, z: 0, face };
   if (stand === 'cage') return { x: max(0, room.cage[0] - .4), z: 0, face };
-  if (stand === 'door') return { x: room.cage[1] + .34, z: .9, face: -1 };
+  // Clear of the cage, so what the door does to those in it is seen (2026-12-22).
+  if (stand === 'door') return { x: room.cage[1] + .56, z: .9, face: -1 };
   if (to === null) return { x: stand === 'front' ? 0 : room.end, z: 0, face: stand === 'front' ? 1 : -1 };
   if (stand === 'over') return { x: to.across, z: -.9, face: 1 };
   if (stand === 'front') {
@@ -333,8 +334,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const way = goes ? sign(place.x - left.x) || 1 : -(sign(place.x) || 1);
     const u = goes ? gone : home, length = goes ? far : abs(place.x);
     spot.x = goes ? mix(left.x, strikesAt, gone) : mix(place.x, 0, home);
-    const depth = isDark(row.fly ?? motion.fly) ? LIT_Z : place.z;
+    const depth = isDark(row.fly ?? motion.fly) ? LIT_Z : place.z, door = (row.stand ?? motion.stand) === 'door';
     spot.z = goes ? mix(left.z, depth, over(0, .3, gone)) : mix(depth, 0, over(.7, 1, abs(place.x) < .06 ? o : home));
+    // Home from the door he goes round behind the cage.
+    if (door && !goes) spot.z = mix(mix(depth, -.9, over(0, .1, home)), 0, over(.8, 1, home));
     const steps = creeps && goes ? max(4, round(length / .3)) : clamp(round(length / .55), 2, 6);
     const moving = length < .06 ? 0 : (goes ? over(.02, .1, u) : over(0, .12, u)) * (1 - over(.86, 1, u));
     if (chases) {
@@ -383,7 +386,9 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
     const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
-    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : .62, worn ? .9 : .82, o));
+    // The door he slammed is the cage's own from then on.
+    const door = (row.stand ?? motion.stand) === 'door';
+    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {
       const near = place.face > 0 ? 1 : 0;
       if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
