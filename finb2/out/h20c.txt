@@ -7,3 +7,12 @@
   Vulture Fund         -         -         -         -         -         -  0.00 (0)
   Quick Money          -         -         -         -         -         -  0.00 (0)
   The Deep End         -         -         -         -         -         -  0.00 (0)
+77 matches; first seat 0.519+-0.112; half-turns p10/50/90 9/12/16; in debt 66%; ends {'out of Capital': 77}
+  lost to {'attack': '55%', 'rate': '15%', 'Hyena': '14%', 'due': '8%', 'Default': '5%', 'Zombie Company': '3%', 'dry': '0%'}
+                Bull Run Bear Raid Old Money Vulture F Quick Mon The Deep       all
+  Bull Run             -         -         -  0.64/77          -         -  0.64 (77)
+  Bear Raid            -         -         -         -         -         -  0.00 (0)
+  Old Money            -         -         -         -         -         -  0.00 (0)
+  Vulture Fund  0.36/77          -         -         -         -         -  0.36 (77)
+  Quick Money          -         -         -         -         -         -  0.00 (0)
+  The Deep End         -         -         -         -         -         -  0.00 (0)

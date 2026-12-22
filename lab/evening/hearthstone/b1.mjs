@@ -1,0 +1,1 @@
+export default async({hov,play,FIRE,hit,at,endturn,page,S,wait,drag,tap})=>{ await play('Loyal',[1150,510]); await play('Banner',FIRE); await drag(169,552,1200,510,'power'); await wait(2500); await S('p'); await hit('Loyal','Kuro','face'); await endturn(); await hov([[1080,850],[1223,850],[1300,850]]);}

@@ -1,0 +1,38 @@
+60 matches {'turns': 971, 'weapon could': 25}
+sweeper into 1 7
+     (('Warrior', 'Shaman', 9, 17), 'Red Sky Dragon')
+     (('Hunter', 'Druid', 35, 16), 'Red Sky Dragon')
+     (('Warrior', 'Shaman', 9, 13), 'Black Storm')
+     (('Shaman', 'Warrior', 14, 6), 'Black Storm')
+     (('Warrior', 'Rogue', 54, 16), 'Red Sky Dragon')
+     (('Rogue', 'Druid', 56, 12), 'Red Sky Dragon')
+     (('Hunter', 'Druid', 35, 12), 'Red Sky Dragon')
+sword not swung at hero 21
+     (('Mage', 'Rogue', 25, 10), [1, 0], 24, 24)
+     (('Rogue', 'Warrior', 45, 10), [1, 0], 27, 30)
+     (('Mage', 'Rogue', 25, 4), [1, 0], 29, 28)
+     (('Rogue', 'Mage', 46, 12), [1, 0], 27, 14)
+     (('Mage', 'Rogue', 25, 6), [1, 0], 29, 31)
+     (('Rogue', 'Warrior', 45, 4), [1, 0], 30, 30)
+     (('Warlock', 'Rogue', 59, 2), [1, 0], 28, 30)
+sweeper into 0 5
+     (('Rogue', 'Priest', 37, 1), 'Ring of Blades')
+     (('Mage', 'Rogue', 16, 1), 'Ring of Blades')
+     (('Rogue', 'Warrior', 45, 12), 'Ring of Blades')
+     (('Druid', 'Rogue', 58, 1), 'Ring of Blades')
+     (('Warrior', 'Rogue', 54, 6), 'Ring of Blades')
+mana left, minion playable 14
+     (('Druid', 'Priest', 33, 27), 6, ['Wandering Healer'], 2)
+     (('Shaman', 'Warrior', 47, 19), 5, ['Wind Singer', 'Smoke Drinker', 'Smoke Drinker'], 5)
+     (('Druid', 'Priest', 33, 23), 3, ['Bell Ringer', 'Bell Ringer', 'Open Heart'], 1)
+     (('Druid', 'Priest', 33, 31), 4, ['Open Heart', 'Bell Ringer'], 4)
+     (('Warrior', 'Priest', 50, 11), 3, ['The Wounded General', 'Last Rites', 'Burning Prayer', 'Bell Ringer'], 3)
+     (('Priest', 'Warrior', 43, 24), 3, ['Forge Maiden'], 0)
+     (('Rogue', 'Priest', 37, 24), 4, ['Bell Ringer', 'Last Rites'], 2)
+minion idle, hero open 4
+     (('Hunter', 'Warlock', 29, 12), 'Ember Mountain', 2, 16)
+     (('Hunter', 'Warlock', 29, 12), 'Smoke Drinker', 2, 16)
+     (('Hunter', 'Warlock', 29, 12), 'Lord Under the Fire', 2, 16)
+     (('Druid', 'Shaman', 55, 16), 'Tide Dragon', 26, 17)
+no burn 1
+     (('Rogue', 'Warrior', 45, 14), 5)

@@ -1,0 +1,13 @@
+{
+ "game": "clankers",
+ "size": "desk",
+ "moves": 16,
+ "over": null,
+ "pressed": 36,
+ "previews": 13,
+ "preview_ms": {
+  "median": 146,
+  "worst": 208
+ },
+ "wrong": {}
+}

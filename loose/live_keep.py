@@ -16,7 +16,7 @@ def one(game):
     rng = random.Random(game); p = ask('/table', {'game': game, 'level': 'hard', 'seed': 77})
     if 'http' in p: return game, p
     i = p['id']; made = 0; slow = 0
-    for _ in range(14):
+    for _ in range(5):
         p = turn(i, p['last'])
         if p.get('over') or 'http' in p: break
         ms = [m for m in p['moves'] if not m.get('why_not')]
@@ -38,9 +38,9 @@ def again(item):
     return game, {'last': (w['last'], p['last']), 'same moves': same, 'goes on': went, 'over': bool(p['over'])}
 if sys.argv[1] == 'open':
     games = [g['id'] for g in ask('/table/games')['games']]
-    with ThreadPoolExecutor(3) as ex: got = dict(ex.map(one, games))
+    with ThreadPoolExecutor(6) as ex: got = dict(ex.map(one, games))
     json.dump(got, open(F, 'w'))
     for g, w in got.items(): print(g, {k: v for k, v in w.items() if k != 'moves'}, len(w.get('moves', [])))
 else:
-    with ThreadPoolExecutor(3) as ex:
+    with ThreadPoolExecutor(6) as ex:
         for g, w in ex.map(again, json.load(open(F)).items()): print(g, w)

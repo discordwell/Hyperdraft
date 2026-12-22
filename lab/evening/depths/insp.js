@@ -1,0 +1,1 @@
+globalThis.words=async(id)=>{const p=await c(id); await page.mouse.move(p.x,Math.min(p.y,915)); await w(1300); const t=await page.evaluate(()=>document.querySelector('.t-inspect')?.innerText.replace(/\n+/g,' / ')); await page.mouse.move(1000,20); await w(200); console.log(id,t)}

@@ -1,0 +1,1 @@
+export default async({page,S,wait,tap})=>{ await S('open'); for(let i=0;i<5;i++){const b=page.locator('.t-main',{hasText:/Next|Play|Start|Got|Done|Close/});if(!await b.count())break;await b.first().click();await wait(800);await S('intro');} await page.mouse.move(975,430); await wait(900); await S('hover');}

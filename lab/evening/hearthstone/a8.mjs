@@ -1,0 +1,1 @@
+export default async({hov,play,FIRE,hit,at,endturn,page,S,wait,drag,tap})=>{ await hov([[1223,850],[482,687],[578,687],[482,82],[688,260],[1040,260],[1559,430],[40,430]]); await drag(482,687,800,850,'take'); await wait(2500); await S('taken'); }
