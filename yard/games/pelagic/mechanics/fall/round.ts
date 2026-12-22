@@ -12,7 +12,7 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, hitsKin, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, shellBack, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
@@ -85,6 +85,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
     }
     blowHeard(es, s, heard);
+    if (kin !== null && o.unhurt !== true) shellBack(es, s, f, kin.uid, Math.min(kinPower(es, s, kin), staticOf(es, s, f, "shell")));
     if (kin !== null && foe?.threads !== undefined && o.unhurt !== true) sting(es, s, f, foe.threads, foeCause(es, kin.uid), { e: kin.uid });
   });
 }
@@ -154,10 +155,11 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<number>, before: Rea
   }
 }
 
-/** With the Gizzard Stone those that guard or eat gulp too, once the strikers have. */
+/** With the Gizzard Stone those that guard or eat gulp too, once the strikers have; a Tongue Louse has its host gulp as it guards. */
 function restGulps(es: EncSim, s: FallState): void {
-  if (keepsakeStatic(es, s, "gulp_any") <= 0) return;
-  for (const f of [...ordered(s, "e"), ...ordered(s, "g")].sort(byJoined)) {
+  const all = keepsakeStatic(es, s, "gulp_any") > 0;
+  const guards = ordered(s, "g").filter((f) => all || staticOf(es, s, f, "host_gulp_guard") > 0);
+  for (const f of [...(all ? ordered(s, "e") : []), ...guards].sort(byJoined)) {
     const n = gulpOf(es, s, f);
     if (n > 0 && fit(es, s, f)) oneThing(es, s, () => gulp(es, s, f, n, ruleCause("gulp"), "gulp"));
   }
@@ -187,5 +189,6 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
 
   loseMana(es, s);
   spendExtra(es, s, p.spend);
+  guardsSet(es, s);
   huntBegins(es, s);
 }

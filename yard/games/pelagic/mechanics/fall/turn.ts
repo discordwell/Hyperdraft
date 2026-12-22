@@ -6,6 +6,7 @@
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
+import { guardsStood } from "./block.ts";
 import { arrive, drawHunt, huntRests, ruleCause, stageTurns } from "./foes.ts";
 import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
@@ -49,6 +50,7 @@ function stings(es: EncSim, s: FallState): void {
 }
 
 export function fallTurnStart(es: EncSim, s: FallState): void {
+  guardsStood(es, s);
   huntRests(es, s);
   rests(s);
   stings(es, s);
