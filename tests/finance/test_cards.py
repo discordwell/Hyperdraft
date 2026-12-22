@@ -215,7 +215,7 @@ def test_compound_interest():
     f = table(["Compound Interest", "Dove"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
     do(f, "end")
     do(f, "end")
-    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [1, 1, 0] and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [2, 0, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
@@ -561,9 +561,15 @@ def test_dark_pool():
 
 
 def test_piranhas():
-    f = table(["Fox", "Charging Bull"], hidden=["Piranhas"])
-    attack(f, "Fox", "Charging Bull")
+    f = table(["Fox"], hand=["Charging Bull"], hidden=["Piranhas"])
+    do(f, "play", "Charging Bull")
     assert at(f, "Charging Bull") is None and at(f, "Fox") is not None and not f.seats[1].hidden
+
+
+def test_what_undertow_takes_the_piranhas_leave_alone():
+    f = table(hand=["Grizzly"], hidden=["Undertow", "Piranhas"])
+    do(f, "play", "Grizzly")
+    assert at(f, "Grizzly", 1).damage == 0 and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
 
 
 def test_riptide():

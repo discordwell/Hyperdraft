@@ -289,12 +289,11 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 
 def _compound(f, me):
-    for p in f.seats[_foe(me)].floor:
-        if not p.debt:
-            f.indebt(p, 1)
+    if f.seats[_foe(me)].floor:
+        f.indebt(max(f.seats[_foe(me)].floor, key=f.attack), 1)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their Traders without Debt gets 1, and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, their strongest Trader gets 1 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -641,7 +640,7 @@ def _pool(f, me, seat, card):
         f.draw(seat)
 
 
-_hidden("Piranhas", 2, "When they attack: 5 damage to their strongest attacker.", "attack",
+_hidden("Piranhas", 2, "When they play a Trader: 5 damage to it.", "comes",
         lambda f, me, what: f.hurt(what, 5))
 _hidden("Riptide", 2, "When they attack: their strongest attacker goes back to their hand.", "attack",
         lambda f, me, what: f.leave(what, "hand"))
