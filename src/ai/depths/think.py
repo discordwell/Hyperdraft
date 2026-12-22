@@ -12,7 +12,7 @@ import random
 from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.depths.judge import JUDGE, chance
-from src.engine.depths_core import BOAT, MINE, Held, Move, Sea, do, moves, to_move
+from src.engine.depths_core import BOAT, MINE, Boat, Card, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
 END = Move("end")
@@ -125,34 +125,56 @@ def shots_back(sea: Sea, limit: int = 6) -> Sea:
     return sea
 
 
+def may_be(card: Card, shape: Boat) -> bool:
+    """Whether the dark ``shape`` may be this card, by all that the other side has seen of it: what was paid, where it lies, whether it
+    has moved this turn, what hit it, and that it fired without being seen."""
+    if card.kind != BOAT and (card.kind != MINE or shape.moved):
+        return False
+    return ((card.torpedoes, card.sonar) == (shape.card.torpedoes, shape.card.sonar) and card.top <= shape.depth <= card.floor
+            and not card.shows and card.hull > shape.damage and (shape.loaded or "silent" in card.keys))
+
+
+def shapes_of(sea: Sea, side: int) -> list[Boat]:
+    """The boats of ``side`` that the other one does not know."""
+    return sorted((b for b in sea.boats.values() if b.side == side and not b.known), key=lambda b: (-b.depth, b.contact))
+
+
+def _assigned(shapes: list[Boat], pool: list[Card]) -> Optional[list[Card]]:
+    """A card of the ``pool`` for each shape, taken out of it: the first that leaves one for all the others."""
+    if not shapes:
+        return []
+    tried = set()
+    for i, card in enumerate(pool):
+        if card.name in tried or not may_be(card, shapes[0]):
+            continue
+        tried.add(card.name)
+        left = pool[:i] + pool[i + 1:]
+        rest = _assigned(shapes[1:], left)
+        if rest is not None:
+            pool[:] = left
+            return [card] + rest
+    return None
+
+
+def is_now(shape: Boat, card: Card, turn: int) -> None:
+    """In a deal the ``shape`` is this card. It has been dark since its launch, so it has grown at the end of each turn of its side since."""
+    shape.card = card
+    shape.extra = (turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
+
+
 def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
     """Deal everything ``seat`` cannot see again, in place: the enemy's hand, library and unknown boats (each gets a
-    card that could have been launched there at the price that was paid), and the order of its own library."""
+    card that it may be), and the order of its own library. Nothing of the true cards stays where it was but by chance."""
     theirs = sea.sides[1 - seat]
-    shapes = sorted((b for b in sea.boats.values() if b.side != seat and not b.known), key=lambda b: (-b.depth, b.contact))
-    hidden = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
-    hidden.sort(key=lambda c: c.name)
-    for _ in range(20):
-        pool = hidden[:]
-        rng.shuffle(pool)
-        dealt = []
-        for shape in shapes:
-            paid = shape.card.torpedoes, shape.card.sonar
-            card = next((c for c in pool if c.kind in (BOAT, MINE) and (c.torpedoes, c.sonar) == paid
-                         and c.floor >= shape.depth >= c.top and not c.shows), None)
-            if card is None:
-                break
-            pool.remove(card)
-            dealt.append(card)
-        else:
-            for shape, card in zip(shapes, dealt):
-                shape.card = card
-                # A shape has been dark since its launch, so it has grown at the end of each turn of its side since.
-                shape.extra = (sea.turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
-            break
-    else:  # nothing else fits these shapes together
-        pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand]
-        rng.shuffle(pool)
+    shapes = shapes_of(sea, 1 - seat)
+    pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
+    pool.sort(key=lambda c: c.name)
+    rng.shuffle(pool)
+    dealt = _assigned(shapes, pool)
+    if dealt is None:  # what lies there fits, so this is a mistake in ``may_be``: even then it is not told
+        dealt = [pool.pop() for _ in shapes]
+    for shape, card in zip(shapes, dealt):
+        is_now(shape, card, sea.turn)
     theirs.library = [Held(h.id, card) for h, card in zip(theirs.library, pool)]
     theirs.hand = [Held(h.id, card) for h, card in zip(theirs.hand, pool[len(theirs.library):])]
     mine = sea.sides[seat]
