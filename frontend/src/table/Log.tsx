@@ -1,19 +1,37 @@
 /** What has happened, a line a step; pressing one puts its board on the screen. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { GameModule } from './module';
-import type { Board, Page, Step } from './types';
+import type { Board, Page, Step, Who } from './types';
 import type { Table } from './useTable';
-import { across } from './Guest';
 import { Sheet } from './kit/Sheet';
 
 export type Teller = (step: Step, before: Board) => ReactNode;
 
-export function teller(game: GameModule, page: Omit<Page, 'steps'> | null): Teller {
-  const name = (who: string) => (who === 'you' ? (page?.watch ? page.guest?.name ?? 'Your AI' : 'You') : page ? across(page) : 'The other side');
+/** Who a side is, as the frame names it: "You", the AI that sits there, or its deck. */
+export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
+  if (page.guest?.side === who) return page.guest.name ?? 'Your AI';
+  return who === 'you' && !page.watch ? 'You' : page.decks[who].name;
+}
+
+/** "plays a card" as said to the one who does it: "play a card". */
+export function toYou(said: string): string {
+  return said.replace(/^\w+/, (verb) => {
+    const odd: Record<string, string> = { has: 'have', is: 'are', does: 'do', goes: 'go' };
+    if (odd[verb]) return odd[verb];
+    if (/[^aeiou]ies$/.test(verb)) return verb.slice(0, -3) + 'y';
+    if (/(ss|sh|ch|x|zz)es$/.test(verb)) return verb.slice(0, -2);
+    return /[^s]s$/.test(verb) ? verb.slice(0, -1) : verb;
+  });
+}
+
+export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
   return (step, before) => {
     if (step.by === null) return step.label;
-    const said = game.tell?.(step, before, name) ?? step.label;
-    return <><b className="t-who" data-who={step.by}>{name(step.by)}</b> {said}</>;
+    const name = nameOf(page, step.by);
+    const who = <b className="t-who" data-who={step.by}>{name}</b>;
+    if (!game.tell) return <>{who}: {step.label}</>;
+    const said = game.tell(step, before);
+    return <>{who} {name === 'You' ? toYou(said) : said}</>;
   };
 }
 

@@ -22,16 +22,17 @@ from src.engine.minecraft_core import BLOCK, BUILDING, FOLK, MONSTER, World
 WIN = 1e6
 
 W = {
-    "atk": 0.62, "hp": 0.42, "card": 0.8, "mat": 1.0, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 7.0,
-    "wall": 0.22, "depth": 0.6, "next": 0.8, "threat": 0.55, "tired": 0.0, "building": 0.9, "oil": 0.75, "gear": 1.0, "inside": 1.0,
-    "worker": 0.8, "dark": 0.35, "torch": 0.25, "bedwall": 0.12,
+    "atk": 0.62, "hp": 0.42, "card": 0.8, "mat": 1.0, "mat_much": 0.12, "health": 0.42, "low": 16.0, "bed": 3.8, "bedhp": 0.8,
+    "wall": 0.22, "torch": 0.2, "depth": 0.6, "next": 0.7, "later": 0.7, "threat": 0.55, "deadly_threat": 8.0, "building": 0.9, "oil": 0.75, "gear": 1.0,
+    "inside": 1.0, "worker": 0.8, "dark": 1.5, "darks": 0.1, "burn": 0.35, "frozen": 0.5, "guard": 0.6, "out": 1.0,
 }
 MAT = (0.5, 0.5, 0.8, 0.9, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
 KEY = {"flies": 0.7, "ranged": 0.6, "reach": 0.2, "climbs": 0.3, "digs": 0.4, "quick": 0.0, "oil": 0.6, "deadly": 1.5,
        "sentinel": 0.8, "hides": 0.8, "stalks": 0.6, "strides": 0.2, "dreads": 0.4, "floats": 0.8}
-SPECIAL = {"Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 2.5, "Monster Spawner": 3.5,
+SPECIAL = {"Chest": 4.5, "Phyrexian Arena": 4.0, "Beacon": 5.5, "Furnace": 3.0, "Mycosynth Garden": 5.0, "Monster Spawner": 3.5,
            "Farm Plot": 2.5, "Enchanting Table": 2.5, "Crafting Table": 1.5, "Village Watchtower": 2.5, "Nether Portal": 1.5,
            "Sculk Catalyst": 1.5, "Sheoldred, the Whispering One": 5.0, "Vorinclex, Voice of Hunger": 2.0,
+           "Iron Sword": 3.6, "Iron Pickaxe": 3.5, "Diamond Sword": 6.5, "Diamond Armor": 6.0,
            "Pillager Patrol": 1.0, "Elder Guardian": 1.0, "Sangromancer": 0.6, "Blaze": 1.2}
 
 
@@ -42,6 +43,7 @@ def value(w: World, me: int) -> float:
     reach = [[0.0] * 3, [0.0] * 3]   # attack each side can send down each lane
     guard = [[0.0] * 3, [0.0] * 3]   # health standing awake in each lane
     prowl = [0.0, 0.0]               # attack inside the other base
+    dark = C.night(w)
     for m in w.pieces.values():
         spec, s = m.card, m.owner
         if spec.kind == FOLK or spec.kind == MONSTER:
@@ -53,7 +55,9 @@ def value(w: World, me: int) -> float:
                 v += W["worker"]
             v += SPECIAL.get(spec.name, 0.0)
             if m.frozen:
-                v -= 0.5 * atk
+                v -= W["frozen"] * atk
+            if dark and "burns" in spec.keys and m.lane != C.CAVE and not (m.lane is not None and w.fog > w.turn + 2):
+                v *= 1.0 - W["burn"]
             if m.lane is None:
                 v += W["inside"]
                 prowl[s] += atk
@@ -62,37 +66,56 @@ def value(w: World, me: int) -> float:
                 if not m.tired:
                     if "sentinel" in spec.keys:
                         for n in range(3):
-                            guard[s][n] += m.hp * 0.6
+                            guard[s][n] += m.hp * W["guard"]
                     else:
                         guard[s][m.lane] += m.hp
             side[s] += v
         elif spec.kind == BLOCK:
-            side[s] += W["wall"] * m.hp
+            side[s] += W["torch"] if spec.name == "Torch" else W["wall"] * m.hp
         else:
             if "bed" in spec.keys:
-                side[s] += W["bed"] * (0.55 + 0.45 * min(1.0, m.hp / 4)) * (0.6 if spec.atk else 1.0)
+                side[s] += (W["bed"] + W["bedhp"] * min(4, m.hp)) * (0.6 if spec.atk else 1.0)
             else:
                 side[s] += (SPECIAL.get(spec.name, 1.0 + sum(spec.cost)) * W["building"]) * (0.5 + 0.5 * m.hp / m.top)
+    much, mat = W["mat_much"], W["mat"]
     for s in (0, 1):
         x = w.seats[s]
         v = 0.0
         # a material is worth most while a card in hand asks for it; of the other hand only the size is looked at
-        want = [1, 1, 1, 1, 1]
         if s == me:
+            want = [1, 1, 1, 1, 1]
             for c in x.hand:
                 for i, n in enumerate(w.card(c).cost):
                     want[i] += n
         else:
             want = [4, 4, 4, 4, 2]
+        lack = [0] * 5
         for i, n in enumerate(x.mats):
-            v += W["mat"] * MAT[i] * min(n, want[i]) + W["mat_much"] * min(6, max(0, n - want[i]))
+            over = n - want[i]
+            if over < 0:
+                v += mat * MAT[i] * n
+                lack[i] = -over
+            else:
+                v += mat * MAT[i] * want[i] + much * (over if over < 6 else 6)
         v += W["card"] * len(x.hand) + W["depth"] * (sum(x.depth) - 3)
-        # what the ground will give next of what is still lacking
-        v += W["next"] * max(sum(MAT[i] * min(n, max(0, want[i] - x.mats[i])) for i, n in enumerate(C.GROUND[lane, x.depth[lane]]))
-                             for lane in range(3))
+        # what the best lane will give, this time and the next, of what is still lacking
+        best = 0.0
+        for lane in range(3):
+            d, left, got = x.depth[lane], lack[:], 0.0
+            for i, n in C.VEINS[lane, d]:
+                if left[i]:
+                    took = n if n < left[i] else left[i]
+                    left[i] -= took
+                    got += MAT[i] * took
+            for i, n in C.VEINS[lane, d + 1 if d < C.DEEPEST else d]:
+                if left[i]:
+                    got += W["later"] * MAT[i] * (n if n < left[i] else left[i])
+            if got > best:
+                best = got
+        v += W["next"] * best
         for g in x.gear:
             if g:
-                v += W["gear"] * (1.0 + sum(w.card(g).cost))
+                v += W["gear"] * SPECIAL.get(w.names[g], 4.0)
         rest = C.bed(w, s)
         v += W["health"] * x.hp - (0.0 if rest else W["low"] / (x.hp + 1.0))
         v -= W["oil"] * x.oil * (1.0 + x.oil / C.OIL)
@@ -100,16 +123,23 @@ def value(w: World, me: int) -> float:
         coming = prowl[1 - s]
         for n in range(3):
             left = reach[1 - s][n] - guard[s][n]
-            if left > 0:
+            if left > 0 and x.out == n and W["out"]:
+                coming += left
+            elif left > 0:
                 wall = 0.0
                 for q in (n, n + 3, n + 6):
                     p = w.grid[s][q]
                     if p and w.pieces[p].owner == s:
                         wall += w.pieces[p].hp
                 coming += max(0.0, left - wall)
-        v -= W["threat"] * min(coming, x.hp) * (1.0 if rest else 1.4)
-        if coming >= x.hp and not rest:
-            v -= 8.0
+        v -= W["threat"] * (coming if coming < C.HEALTH else C.HEALTH) * (1.0 if rest else 1.4)
+        if coming >= x.hp:
+            v -= W["deadly_threat"] * (0.4 if rest else 1.0)
+        if w.prowls[1 - s] and C.night_at(w, w.turn + (w.me == s)):  # a dark empty square lets a monster in on their next turn
+            grid = w.grid[s]
+            glow = {n for q, p in enumerate(grid) if p and "glows" in w.pieces[p].card.keys for n in C.BESIDE[q]}
+            open_ = sum(1 for q in range(9) if not grid[q] and q not in glow)
+            v -= W["dark"] * (open_ > 0) + W["darks"] * open_
         side[s] += v
     return side[me] - side[1 - me]
 
@@ -118,7 +148,29 @@ def key(w: World) -> tuple:
     s = w.seats[w.me]
     return (tuple((m.id, m.lane, m.sq, m.hp, m.atk, m.tired, m.moved, m.pump) for m in sorted(w.pieces.values(), key=lambda m: m.id)),
             tuple(s.mats), tuple(sorted(s.hand)), s.acted, tuple(s.mined), tuple(s.depth), tuple(s.gear), tuple(w.torch),
-            w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift)
+            w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift, s.out)
+
+
+def sensible(w: World) -> list[tuple]:
+    """The moves worth a thought. Left out are those another is never worse than: a wall behind a free square, a
+    building before one, a torch at home against a deck without monsters or where it lights nothing much."""
+    grid, seat = w.grid[w.me], w.me
+    glow = {n for q, p in enumerate(grid) if p and "glows" in w.pieces[p].card.keys for n in (q, *C.BESIDE[q])}
+    front = {n: next((q for q in (n, n + 3, n + 6) if not grid[q]), None) for n in range(3)}
+    back = {n: next((q for q in (n + 6, n + 3, n) if not grid[q]), None) for n in range(3)}
+    out = []
+    for act in C.legal(w):
+        if act[0] == "craft" and act[2] and act[2][0] == "s":
+            q = int(act[2][2:])
+            if act[1] == "wall" and front[q % 3] != q or act[1] == "torch" and (
+                    not w.prowls[1 - seat] or sum(not grid[n] and n not in glow for n in (q, *C.BESIDE[q])) < 2):
+                continue
+        elif act[0] == "play" and act[2] and act[2][:2] == "sq":
+            spec, q = w.card(act[1]), int(act[2][2:])
+            if (front if spec.kind == BLOCK else back)[q % 3] != q and "glows" not in spec.keys:
+                continue
+        out.append(act)
+    return out
 
 
 @dataclass(frozen=True)
@@ -126,6 +178,7 @@ class Level:
     beam: int
     lines: int   # how many finished lines are weighed against an answer
     worlds: int  # deals of the hidden cards the answer is looked at in
+    ahead: int = 1  # quick turns played out after the line: the other side's answer, one's own next turn...
 
 
 LEVELS = {"hard": Level(8, 8, 2), "regular": Level(3, 0, 0)}
@@ -146,7 +199,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
     for _ in range(24):
         grown = []
         for v0, line, w in beam:
-            for act in C.legal(w):
+            for act in sensible(w):
                 if act[0] == "end":
                     done.append((v0, line + (act,), w))
                     continue
@@ -176,7 +229,9 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random) -> list[li
             c = w.copy()
             C.deal_hidden(c, seat, random.Random(s))
             C.apply(c, ("end",))
-            answer(c)
+            for _ in range(level.ahead):
+                if c.over is None:
+                    answer(c)
             total += value(c, seat)
         weighed.append((total / len(seeds) + 0.15 * v0, line))
     weighed.sort(key=lambda t: -t[0])
@@ -191,7 +246,7 @@ def answer(w: World) -> None:
         if w.over is not None or w.me != seat:
             return
         best, act_, after = now, None, None
-        for act in C.legal(w):
+        for act in sensible(w):
             if act[0] == "end":
                 continue
             c = w.copy()
@@ -233,7 +288,7 @@ class Bot:
         found: list[list[tuple]] = []
         while not found or clock() + 3 * took < until:
             began = clock()
-            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide), self.rng)
+            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, self.level.ahead), self.rng)
             took, wide = clock() - began, wide * 2
         return found[:4]
 
