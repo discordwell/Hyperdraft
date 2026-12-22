@@ -133,8 +133,11 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
  * unasked, which a person could walk past while it was an act like any other).
+ * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
+ * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
+ * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
 
 /** Where a module's acts between fights are listed (`HubActs.menu`): the board, or a reward screen, the run's opening choice or another. */
 export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean };

@@ -24,7 +24,7 @@ import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel } from "./model.ts";
 import type { Scored } from "./run-policy.ts";
-import { hubLeave, runChoice } from "./run-policy.ts";
+import { hubLeave, runChoice, stopActs } from "./run-policy.ts";
 import { watchStep, watching } from "./step-watch.ts";
 import type { T2Params } from "./turn-search.ts";
 
@@ -185,9 +185,9 @@ export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
   return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null, spread: null });
 }
 
-/** Each option's value on the same `p.samples` resampled futures. */
-export function optionValues(game: Game, model: PublicModel, options: readonly Action[], bot: Bot, p: LookaheadParams): OptionValue[] {
-  const samples = Array.from({ length: p.samples }, (_, k) => model.sample(1000 + k));
+/** Each option's value on the same `p.samples` resampled futures, the ones from `first` on. */
+export function optionValues(game: Game, model: PublicModel, options: readonly Action[], bot: Bot, p: LookaheadParams, first = 1000): OptionValue[] {
+  const samples = Array.from({ length: p.samples }, (_, k) => model.sample(first + k));
   return options.map((action) => {
     const values = samples.map((s) => rolloutValue(game, s, action, bot, p));
     return { key: actionKey(action), action, values, mean: values.reduce((a, b) => a + b, 0) / values.length };
@@ -246,15 +246,33 @@ export class LookaheadBot implements Bot {
    * module's own order between equals.
    */
   private hub(obs: Observation, model: PublicModel): Decision {
-    const acts = obs.legal.filter((l) => l.action.t === "mech").slice(0, this.p.hubOptions);
+    const own = stopActs(obs);
+    const beside = obs.legal.filter((l) => l.action.t === "mech" && !own.includes(l));
+    if (beside.length === 0) return this.stop(obs, model, own);
+    const acts = beside.slice(0, this.p.hubOptions);
     // Offers a player may leave (core HubActs.leave; ask T3-hub-refuse) are weighed against leaving them: the run
     // policy's best action that is no module act is one more option on the same futures.
     const leavable = acts.filter((l) => l.action.t === "mech" && hubLeave(this.game, l.action.id) !== null);
     const away = leavable.length === 0 ? undefined : runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech");
     if (away !== undefined) acts.push(away.legal);
-    if (acts.length < 2) return { key: acts[0]!.key, steps: 0, search: null };
-    const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p);
-    const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);
-    return { key: order[0]!.v.key, steps: 0, search: null };
+    return { key: this.best(acts, model).key, steps: 0, search: null };
+  }
+
+  /**
+   * A stop's one choice, a module's acts against what the chassis gives there (`stopActs`; delve's bunk: a night up with
+   * Keld or a card burned, against the sleep). The best act by its rollouts, then that act against the chassis's own on
+   * other futures: the best of ten acts on three futures is partly the luckiest on them, which would count against the sleep.
+   */
+  private stop(obs: Observation, model: PublicModel, own: Observation["legal"]): Decision {
+    const act = this.best(own.slice(0, this.p.hubOptions), model);
+    const rest = obs.legal.filter((l) => l.action.t !== "mech");
+    return { key: this.best([...rest, act], model, 2000).key, steps: 0, search: null };
+  }
+
+  /** The act with the best mean over its rollouts, on the futures from `first` on; the earlier listed between equals. */
+  private best(acts: Observation["legal"], model: PublicModel, first?: number): Observation["legal"][number] {
+    if (acts.length < 2) return acts[0]!;
+    const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p, first);
+    return acts[values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i)[0]!.i]!;
   }
 }

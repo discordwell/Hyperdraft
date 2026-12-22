@@ -824,6 +824,7 @@ export const terms: GameTerms = {
         "After each fight won, the forge raises cards one tier at a time while the ore lasts.",
         "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
+        "A night spent up with Keld at a Rest raises one card for no ore, as high as the metal of that act's seams.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price.",
       ],
       rules: ["course.forge", "course.forge-more"],

@@ -237,15 +237,29 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The rest's page: the house behind, what the bunk gave back, the ways on from it, the forge in the column. */
-export function phoneRestLayout(size: Size, need: { readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
+/** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
+
+/**
+ * The rest's page: the house behind, what the night did, the ways on from it, the forge in the column. While the night is
+ * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place.
+ */
+export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
   const c = content(size, true);
+  const house = part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 });
+  if (need.choosing === true) {
+    const head: Rect = { x: c.x, y: c.y, w: c.w, h: lineH(16) + 8 };
+    const top = head.y + head.h + GAP;
+    const w = Math.floor((c.w - 2 * NIGHT_CHOICE.gap) / 3);
+    const choice = (name: string, i: number): Part => part(name, "control", { x: c.x + i * (w + NIGHT_CHOICE.gap), y: top, w, h: c.y + c.h - top }, { px: NIGHT_CHOICE.line });
+    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: 16 }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
+  }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
-  const parts: Part[] = [part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 }), ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
+  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };
 }
@@ -538,6 +552,27 @@ export function phoneRemovalLayout(size: Size, need: { readonly cards: number })
   for (let i = 0; i < Math.min(need.cards, cols * fit); i++)
     parts.push(part(`card ${i + 1}`, "control", { x: list.x + (i % cols) * (tab.w + GAP), y: list.y + Math.floor(i / cols) * (tab.h + GAP), w: tab.w, h: tab.h }, { in: "deck", px: 13 }));
   return { size, parts, cols, tab, scrolls: rows > fit };
+}
+
+/**
+ * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, as her removal's, and
+ * under them the cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ */
+export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
+  const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
+  const head = TAP + 8;
+  const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
+  const h = Math.min(READ_FACE_MOST.h, row.h - 16);
+  const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
+  const parts: Part[] = [
+    part("night list", "area", room),
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - REMOVAL_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - REMOVAL_BACK_W, y: room.y + 4, w: REMOVAL_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    part("row", "area", row, { in: "night list" }),
+  ];
+  const fit = Math.floor((row.w + 12) / (face.w + 12));
+  for (let i = 0; i < Math.min(need.cards, fit); i++) parts.push(part(`card ${i + 1}`, "control", { x: row.x + i * (face.w + 12), y: row.y + 6, w: face.w, h: face.h }, { in: "row", px: 13 }));
+  return { size, parts, face, scrolls: need.cards > fit };
 }
 
 /** A card of the deck in her removal's list on a phone: its name in a finger's tab; a hold reads it, a tap takes it out. */
