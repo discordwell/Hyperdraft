@@ -52,7 +52,8 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## What is weak today
 
 - Six Sides: with a strong deck, this turn only still wins almost half of the hard fights. Two Sides wins far less than The Crowd.
-- Full Side and Her Shadow: the count of the middle card is not finished.
+- Full Side: the middle card of an offer costs One Great Side something in 76 of 100 offers, Give It Back in 52, The Boats in only 12; Roll Call is a bad pick in every deck. The counting tools are in `fullside/count/`.
+- Her Shadow: the count of the middle card is not finished.
 - Nobody has listened to the sound.
 - Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
 - The asleep ship's town is plainer than the instrument's.
