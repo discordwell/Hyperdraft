@@ -39,14 +39,20 @@ export const WORDS = {
   // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
   astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   through: (n) => `The Gun Barge ahead fires in ${n}: 5 lights, and no gun stops it. The wheel answers one turn late.`, // the first line of a fight on Hard
+  // why a small ship or the Winch cannot go to a foe. It: { torpedo, rams: comes on and does not shoot, has: one is there already, beside: her }
+  not: {
+    bombers: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'Bombers are on their way there' : 'A gun of hers faces it'),
+    fighters: (it) => (it.rams ? 'It does not shoot' : 'Fighters are there already'),
+    tow: (it) => (it.beside ? 'No room to pull it to' : 'Only a foe beside you'),
+  },
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
     barge: card('tug', BLUE, { text: 'Costs no order. Takes two hits for one gun, or a Freighter\'s whole blow. That gun cannot fire.' }),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
     double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, after a swing 2, or 4 with a Held Breath on its side. Free while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
-    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1. Grows by 1 a turn, or 2 with a Hard Over on its side, up to 7. Stops no hit.' }),
-    lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Its side fires: all small ships come back free, even lost ones. Once a fight. Free if one is away.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
+    breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1. Grows by 2 a turn, up to 7, if a Hard Over is on its side or Fighters fly. Stops no hit.' }),
+    lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 2 for each small ship out. Calls all back free, lost or not. Once a fight. Free if one is away.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
