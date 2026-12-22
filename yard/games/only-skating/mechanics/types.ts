@@ -277,6 +277,18 @@ export type LandingItem = {
   readonly words: string;
 };
 
+/**
+ * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
+ * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
+ */
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds"; readonly n: number; readonly adds: number };
+
+/**
+ * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
+ * multiplier so far, the plain points so far. The last is the landing's own, so a landing is played back by these.
+ */
+export type TallyStep = { readonly uid: number; readonly key: string; readonly points: number; readonly times: number; readonly plain: number };
+
 /** The landing a payload would make (`line/landing.ts` `landingOf`): `observe` shows it and `turnEnd` deals it (promise 3). */
 export type Landing = {
   /** What the line deals before any foe's Block. */
@@ -285,6 +297,9 @@ export type Landing = {
   readonly plainPoints: number;
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
+  /** What `times` is made of, beside the 1 it starts at. */
+  readonly parts: readonly TimesPart[];
+  readonly tally: readonly TallyStep[];
   readonly seven20: boolean;
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */

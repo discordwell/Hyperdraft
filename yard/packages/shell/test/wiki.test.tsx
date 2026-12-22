@@ -3,6 +3,7 @@
 // file (test/fixture/delve-ask.json, built by packages/wiki/bin/ask.ts with its draft terms); the ask endpoint's
 // client against a stand-in fetch; and the first fight's guide's flag and steps.
 
+import type { Still } from "../src/cinema/use-still.ts";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -162,6 +163,18 @@ describe("the wiki panel's pages", () => {
     expect(tagsWith(m, { "data-wiki-picture": card.id })).toHaveLength(1);
     expect(tagsWith(m, { "data-card": card.title }).length).toBeGreaterThanOrEqual(1);
     expect(drawn("t:cracks", { art })).not.toContain("data-wiki-picture");
+  });
+
+  // Regression (the kit, 2026-12-22): on a stage built in 3D a foe's page showed the painting the stage no longer draws, and
+  // a boss with no painting had none.
+  it("draws a foe of a stage built in 3D as that stage builds it, keeps its place until it is drawn, and falls back to its painting", () => {
+    const foe = delve.pages.find((p) => p.kind === "foe")!;
+    const key = `enemy/own-${foe.id.slice(2)}`;
+    const art = { ...tiny.art, figure: (k: string) => (k === key ? "painted.webp" : null) };
+    const page = (still: Still) => render(testStore({ game: { ...tiny, art, wiki: { foes: { stills: { of: (k) => (k === key ? still : "none"), ask: () => () => {} }, key: (id) => `enemy/own-${id}` } } } }).store, createElement(PageView, { id: foe.id, byId, tap: 44 }));
+    expect(page({ url: "built.png" })).toMatch(/data-wiki-picture="[^"]+"[^>]*><img src="built.png"/);
+    expect(page("waiting")).toMatch(/data-wiki-picture="[^"]+"[^>]*><\/span>/);
+    expect(page("none")).toMatch(/data-wiki-picture="[^"]+"[^>]*><img src="painted.webp"/);
   });
 
   it("lists the game's words, each a button to its page, and says a page it lacks plainly", () => {

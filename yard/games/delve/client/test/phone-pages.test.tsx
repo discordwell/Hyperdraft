@@ -20,13 +20,14 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { script } from "../facts.tsx";
 import { layerOf } from "../grid.tsx";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import { tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME, HERO } from "../shape.tsx";
 import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
-import { INTENT_PRESS_TOP, PHONE_CHIP_U, SHEET_RULES_PX, SHEET_TITLE_PX, isPhone, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
+import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
@@ -555,13 +556,33 @@ describe("what the second touch player left open (delve-merge)", () => {
     expect(held).toBeGreaterThan(3);
   });
 
+  // The forge offers every card (2026-12-22): a card that lifts the next one says in the same sheet how much more.
+  it("says what a raise gives a Cairn and a Swing Through in the sheet its hold opens", () => {
+    const s = frame(FRAME.forgeAll);
+    const deck = Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, i < 2 ? { ...c, card: kindId(i === 0 ? "cairn" : "swing"), tier: 1 } : c]));
+    const with2: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } };
+    const raises = forgeRaises(client.engine.observe(with2)).filter((r) => r.card.name === "Cairn" || r.card.name === "Swing Through");
+    expect(raises.map((r) => r.card.name).sort()).toEqual(["Cairn", "Swing Through"]);
+    for (const size of TWO)
+      for (const r of raises) {
+        const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "and the next one 1 more" : "fires twice and gains a tier");
+      }
+  });
+
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
-  // what a raise takes here was missing.
-  it("draws the opening reward's forge, its line of what a raise takes, under the opening's lines on every phone", () => {
-    const s = frame(FRAME.opening);
+  // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
+  // opening leaves out a forge that can raise nothing, as the desk's opening does.
+  it("draws the forge, its line of what a raise takes, under the opening's lines on every phone where the opening's cards come alone", () => {
+    const paired = frame(FRAME.opening);
+    const s = structuredClone(paired);
+    const choice = s.inner.screen.screen === "reward" ? s.inner.screen.queue[0] : undefined;
+    if (choice?.choice !== "card") throw new Error("the opening offers no cards");
+    for (const offer of choice.options) delete (offer as { partner?: unknown }).partner;
     const short = forgeShort(client.engine.observe(s));
     expect(short).not.toBeNull();
     for (const size of PHONES) {
+      expect(tagsWith(onPhone(paired, size).markup, { "data-phone-forge": null }).length, `${at(size)}, pairs`).toBe(0);
       const { markup } = onPhone(s, size);
       expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
       expect(textOf(markup), at(size)).toContain(html(short!));
@@ -635,9 +656,7 @@ describe("what the second touch player left open (delve-merge)", () => {
           const have = r.ore === null ? 0 : (o.ore[String(r.ore.metal)] ?? 0);
           const words = offerWords(r);
           const line = `${r.ore === null || have >= r.ore.n ? "" : `You need ${r.ore.n - have} more ${metalName(r.ore.metal)} ore for it. `}${words.line}`;
-          const title = wrap(words.title, SHEET_TITLE_PX, note!.w, "display");
-          const body = wrap(line, SHEET_RULES_PX, note!.w);
-          expect(title.fits && body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(SHEET_RULES_PX) <= note!.h, `${id} ${at(size)} ${words.title}: ${line}`).toBe(true);
+          expect(noteHolds(note!, words.title, line), `${id} ${at(size)} ${words.title}: ${line}`).not.toBeNull();
         }
       }
     }

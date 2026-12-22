@@ -17,6 +17,7 @@ import { beast, human, bell, skull } from './heads.ts';
 import { board, cart, wheel, glaive, hammer, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
 import { ride, swing, blend, type Move } from './poses.ts';
+import { TALL, type Stance } from './tricks.ts';
 
 /**
  * Silhouettes at play size, from the feet up.
@@ -219,14 +220,21 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   });
 
   const marks=scuff ? changes(base,head,sides,gods) : undefined;
-  function pose(move: Move, t: number, a = +(move==='attack'), h = +(move==='hit')) {
+  function pose(move: Move, t: number, a = +(move==='attack'), h = +(move==='hit'), trick: Stance | null = null) {
     // The planted heel takes the blow. Rotate the pelvis, weapons and feet
     // together before the spine recoils and the arms open out.
     const heel = knight ? 25 : brute ? 26.5 : sore ? 22.5 : sergeant ? 15.24 : levy ? 15.5 : devil ? 18 : bone ? 12 : 11;
     const rock = -h*(sergeant ? .666 : levy ? .97 : knight ? .46 : scuff || dealer ? 0 : .61);
-    base.rotation.set(0,move === 'spin' ? Math.PI*4*t : 0,rock);
+    base.rotation.set(0,trick ? trick.turn : move === 'spin' ? Math.PI*4*t : 0,rock);
     base.position.x = heel*base.scale.x*(1-Math.cos(rock));
     base.position.y = -.5-heel*base.scale.x*Math.sin(rock);
+    if (trick) {
+      // Head over heels goes about her middle.
+      const mid = TALL*.53, tip = -trick.tip;
+      base.rotation.set(0,trick.turn,tip,'ZYX');
+      base.position.x = base.scale.x*(trick.at[0]+mid*Math.sin(tip));
+      base.position.y = -.5+base.scale.y*(trick.at[1]+mid*(1-Math.cos(tip)));
+    }
     const idle = Math.sin(t*2.38), fall = move === 'defeat', sit = move === 'sit';
     const perch=devil && sit, hang=dealer && move==='hang';
     const drop = fall && !scuff && !old && !dealer;
@@ -241,7 +249,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       bib.scale.y = drop ? .57 : 1 - .177*k;
       bib.rotation.x = -.31*k;
     }
-    const [pelvis, bank, yaw, center, pitch, roll, left, right] = ride(move, t, a, h);
+    const [pelvis, bank, yaw, center, pitch, roll, left, right] = trick?.ride ?? ride(move, t, a, h);
     const weight = bone ? 14 : sergeant ? 16 : levy ? 12 : devil ? 12 : 10;
     const stride = move === 'march' ? Math.sin(t*Math.PI*2) : 0;
     const hipY = perch ? 34 : dealer ? sit ? 44 : 55 : old ? 41 : brute ? 43 : bone ? 52 : 49;
@@ -263,7 +271,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     }
     if (scuff) {
       // Lengthen the standing leg without shifting the board or hand targets.
-      pelvis[1] += Math.min(3, Math.max(0, (pelvis[1]-center[1]-20)*.24));
+      if (!trick?.loose) pelvis[1] += Math.min(3, Math.max(0, (pelvis[1]-center[1]-20)*.24));
       body.position.set(...pelvis);
       body.rotation.set(.15, yaw, bank, 'ZXY');
     }
@@ -280,7 +288,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       head.rotation.set(.58,.08,.17);
     }
     if (deck) {
-      if (scuff) { deck.position.set(...center); deck.rotation.set(roll, move === 'spin' ? yaw+.23 : -.15, pitch, 'ZYX'); }
+      if (scuff) { deck.position.set(...center); deck.rotation.set(roll, trick ? trick.shove-.15 : move === 'spin' ? yaw+.23 : -.15, pitch, 'ZYX'); }
       else { deck.position.set(sit ? 18 : 0, sit ? 17 : 11.8+idle*.62, sit ? 18 : 0); deck.rotation.set(0, sit ? .5 : -.16, sit ? .047 : 0); }
       if(dealer && !sit && (k||h||hang)){
         deck.position.set(-10*k+9*h,11.8+20*k+14*h,0);
@@ -324,6 +332,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       const ankle: Pt = deck ? v([s*(dealer ? sit ? 7.8 : 9.2 : 18), 5+(move === 'flip' ? 22+s*3 : 0), dealer ? -s*1.32 : 0]).applyMatrix4(
         move === 'flip' ? new T.Matrix4().makeTranslation(...center) : deck.matrix).toArray() :
         [s*(strideWidth+6*k), heavy ? 6.89 : devil ? 4.57 : 4.12, -s*3];
+      if (trick?.loose) ankle.splice(0,3,...blend(ankle,[center[0]*(1-trick.loose)+s*17,trick.feet+s*3,0],trick.loose));
       if(sore && s>0){ ankle[0]+=7; ankle[1]+=4.5*(1-Math.min(1,h*7)); }
       if(h && s<0 && !deck) { ankle[0]-=h*(levy?12:6); ankle[1]+=h*(levy?13:3); }
       if (move === 'march') {
@@ -355,10 +364,14 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       join(leg, anchor, knee); join(shin, knee, ankle);
       shoe.position.set(...ankle);
       shoe.rotation.set(0, scuff || dealer ? .64+s*.41 : old ? 0 : -.84+s*.28,
-        scuff ? pitch : dealer && !sit ? deck!.rotation.z : sore && s>0 ? -.31*(1-Math.min(1,h*7)) : 0, 'ZXY');
+        scuff ? pitch*(1-(trick?.loose ?? 0)) : dealer && !sit ? deck!.rotation.z : sore && s>0 ? -.31*(1-Math.min(1,h*7)) : 0, 'ZXY');
       const shoulder = point(s*(brute ? 28 : knight ? 23 : scuff ? 9 : dealer ? 7.82 : weight), scuff ? 25 : 24, 0);
       let target: Pt;
-      if (scuff) target = s<0 ? left : right;
+      if (scuff) {
+        target = s<0 ? left : right;
+        const hold = s<0 ? trick?.left : trick?.right;
+        if (hold) target = blend(target,v(hold.on).applyMatrix4(deck!.matrix).toArray(),hold.w);
+      }
       else if (old) target = s<0 ? [-17, 39, 3] : [13, 43, 8];
       else if (dealer) {
         if (sit) target = s<0 ? [9, 48, 19] : [21, 48, 10];

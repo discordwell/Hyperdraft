@@ -85,7 +85,7 @@ export const canvasOf = (id: string): readonly [number, number] | null => {
 // ---- Scuff's poses ------------------------------------------------------------------------------------------------------
 
 /**
- * The pose her final draws for a card of each kind (the look's moves, client/skin/poses.ts `timings`; style/poses.json):
+ * The pose her final draws for a card of each kind (the look's moves, client/skin/poses.ts; style/poses.json):
  * a flip her pop (the look renders no flip of the board alone), a spin her spin, a grind her grind, Hands her grab, a
  * trick of no kind her pop, a card that is no trick her roll.
  */
