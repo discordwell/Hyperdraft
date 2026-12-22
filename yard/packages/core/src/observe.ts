@@ -1272,7 +1272,8 @@ function downView(es: EncSim): DownView[] {
 function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   if (staysDown(es, e)) return [];
   const until = everybodyRises(es) ? "" : progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? (fallEnds(es, e.enemy) ? " Only once, and not at all with every other step done." : " Once every other step is done, beaten is beaten.") : "";
-  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${getsUpOf(es, e.enemy)!.after} turns, then stands with ${standingHealth(es, e)} health.${until}` }];
+  const { after } = getsUpOf(es, e.enemy)!;
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${after === 1 ? "turn" : `${after} turns`}, then stands with ${standingHealth(es, e)} health.${until}` }];
 }
 
 /**

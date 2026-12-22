@@ -806,11 +806,12 @@ export function rewardActions(game: Game, state: GameState): Action[] {
 /**
  * Whether a relic choice may be left with none taken: a prize stop's always; an elite's and a boss's where the content
  * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
- * A boss relic of a draft, too: it may cost more than it gives.
+ * Of a draft's pages the boss relics' alone: one of those may cost more than it gives, and the rest are the run's start.
  */
 function mayLeave(game: Game, head: RewardChoice): boolean {
   const { choice } = head;
-  return choice === "prizeRelic" || (choice === "bossRelic" && head.draft === true) || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
+  if ("draft" in head && head.draft === true) return choice === "bossRelic";
+  return choice === "prizeRelic" || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
 }
 
 /**

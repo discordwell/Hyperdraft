@@ -34,7 +34,7 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
 
 const SHIP_RAIL = wayId("ship_rail");
-const narrows: Place = { plate: "bg/district/narrows", mirror: true, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
@@ -49,9 +49,9 @@ export const mollyB: CaseDef = {
   scene: { name: "Pier Nine", pattern: null },
   // In order: the door stops the line, the crate shows what is in it, and the stencil says where it goes.
   beats: inOrder(
-    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the loading door", at: 0.38 } }),
-    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.24, pose: "boot" }),
-    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.22, pose: "look" }),
+    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.32, pose: "force", faces: "left", subject: { thing: "the loading door", at: 0.2 } }),
+    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.32, pose: "boot", subject: { thing: "the crates in the net", at: 0.45 } }),
+    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.32, pose: "look", subject: { thing: "the crates in the net", at: 0.45 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -60,7 +60,7 @@ export const mollyB: CaseDef = {
 // A2-2. The Steward in the Footing (hint key): starts the chain to A2-8.
 
 const TRENCH_LADDER = wayId("trench_ladder");
-const cutMirrored: Place = { plate: "bg/district/cut", mirror: true, ways: [{ id: TRENCH_LADDER, at: { x: 0.92, lift: 0.3 } }] };
+const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3 } }] };
 export const A2_8 = leadId("a2_8_glass_plates");
 
 /**
@@ -70,20 +70,20 @@ export const A2_8 = leadId("a2_8_glass_plates");
  */
 export const steward: CaseDef = {
   id: STEWARD, name: "The Steward's Report", act: 2, tier: "normal", street: false,
-  place: cutMirrored,
+  place: theFooting,
   opening: null,
   people: [],
   enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), cast(FLATFOOT, "the company cop")],
   // Nobody watches the clock here: what you do brings them, one as each step fills.
   waves: [day9Torpedo, wave([cast(SANDHOG, "the gang boss")], null, undefined, { via: TRENCH_LADDER }), wave([slot(TORPEDO)], null, undefined, { via: TRENCH_LADDER })],
   scene: { name: "The Cut", pattern: null },
-  // Together, then in order: the office and the men are two jobs in one yard; the survey is inside the office.
+  // Together, then in order: the office and the men are two jobs in one yard; the survey is read at the telescope on the trench's edge.
   beats: [
     together(
-      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.06, pose: "key", subject: { thing: "the office door", at: 0.14 }, onFill: [call] }),
+      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call] }),
       step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call] }),
     ),
-    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.12, pose: "book", faces: "left", subject: { thing: "the drafting table", at: 0.06 } })),
+    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the surveyor's telescope", at: { x: 0.49, lift: 0.42 } } })),
   ],
   optional: null, rival: null, onClose: [setFlag(SURVEY_READ)], followUps: [A2_8],
 };

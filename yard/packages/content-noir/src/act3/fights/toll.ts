@@ -34,7 +34,7 @@ export const toll: Fight = {
   kase: {
     id: CASE, name: "The Toll on Hill Road", act: 3, tier: "normal", street: false,
     mech: says("Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. One gate a turn.", "One gate a turn", { rule: { id: "gates" } }),
-    place: { plate: "bg/district/crown_hill", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_toll_on_hill_road", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: GATEKEEPER }, says: "Evening. And what did you bring us?" },
     people: [],
     enemies: [slot(GATEKEEPER)],

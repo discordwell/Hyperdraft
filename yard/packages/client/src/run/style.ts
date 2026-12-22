@@ -422,6 +422,12 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); }
 [data-form="phone"] .lead-hook { font-size: var(--fs-sm); }
 [data-form="phone"] .lead-facts { gap: 4px 6px; }
+/* Three to pick one of, in the room a card reward has: its name first, then its picture; what is said waits for the board. */
+[data-form="phone"] .lead[data-pick] .lead-title { order: -1; font-size: var(--fs-md); }
+[data-form="phone"] .lead[data-pick] :is(.lead-hook, .lead-job, .lead-ready, .pay-way) { display: none; }
+[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] { flex: none; }
+[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] .pay:not(:last-child) { display: none; }
+[data-form="phone"] .lead[data-pick] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
 
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }

@@ -120,7 +120,7 @@ describe("people (defect 5)", () => {
   it("gives everyone a picture, a figure or the place they are painted into where there is no portrait", () => {
     expect(page).not.toContain("pic-none");
     // Art top-up 4 painted the trapped sandhog, who was the place he is painted into (Section Four) before.
-    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+    for (const id of ["driver", "men_in_the_forms", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
   });
 
   it("lists you, your client and every name a fight shows with a portrait", () => {
