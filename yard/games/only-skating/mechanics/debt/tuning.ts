@@ -28,8 +28,10 @@ export const DEBT_TUNING: DebtTuning = {
   bailiff: { hp: [20, 60, 120, 180], hit: [2, 6, 8, 4], perBlessing: 0.35, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
-  // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.
-  cut: { maxHp: 4, floor: 30 },
+  // What a won fight takes for each debt it leaves unpaid, never under the floor. It was 4 (synthesis 3, the session arm): a
+  // player who takes every gift, as a person does, stood at 30 most health before Act 3 in 9 runs of 12, so the gifts cost
+  // more runs than they won. Early risk pays by Act 3.
+  cut: { maxHp: 2, floor: 30 },
   // Synthesis 3, the codex arm: 6 health and 6 most health at taking; a toll of 10, 14, 18, 20; his line of hands of
   // three, five hands at most, hitting 3, 4, 5, 4 by act and 2, 3, 4, 9 more a ride. Waits on asks T3-judge-line,
   // T3-rest-service and T3-reward-first.
