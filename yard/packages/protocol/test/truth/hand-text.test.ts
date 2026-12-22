@@ -53,7 +53,7 @@ describe("hand card numbers", () => {
 
   it("Clear Your Head's energy follows its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["clear_your_head", "jab", "duck", "snoop", "jab", "duck"]);
-    expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy/);
+    expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy\./);
     expect(textOf(s, 1)).toContain("Gain 1 energy for each card Exhausted this case.");
   });
 

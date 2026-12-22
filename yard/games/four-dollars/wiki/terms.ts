@@ -180,6 +180,7 @@ export const terms: GameTerms = {
       short: "Counts as any one of the five symbols on a step, or for a pair.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
+        "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
         `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
         "A card that says Fill puts wilds on the case at once.",

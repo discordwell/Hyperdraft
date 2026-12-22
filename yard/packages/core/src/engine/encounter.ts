@@ -19,7 +19,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyByUid, enemyDef, encSim, faceOf, momentOf, touchable } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed, turnUp, noteExhausted } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -372,8 +372,10 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   removeFromHand(es, uid);
   changeEnergy(es, -spent);
   if (health !== null) payShort(es, health);
-  const marked = enc.turnState.nextPlayHasBoth;
+  const marked = enc.turnState.nextPlayHasBoth || enc.turnState.allBoth === true;
   enc.turnState.nextPlayHasBoth = false;
+  delete enc.turnState.dealt;
+  delete enc.turnState.over;
   if (face.keywords.includes("both") || marked) {
     enc.turnState.bothPlayed.push(uid);
     if (paired) enc.turnState.bothPaired.push(uid);
@@ -426,7 +428,9 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   }
   const def = defOf(es.game, es.run, uid);
   const face = faceOf(es.game, es.run, uid);
-  const to = mechPlayedTo(es, uid);
+  const comes = es.enc.turnState.comesBack;
+  delete es.enc.turnState.comesBack;
+  const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");
   if (to !== null) landAt(es, uid, to);
   else {
     piles.resolving = null;
@@ -436,6 +440,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     } else if (face !== null && (face.keywords.includes("exhaust") || face.held !== undefined || usedUpAsPlayed(es, uid))) {
       piles.exhausted.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
+      noteExhausted(es);
       runCardExhausted(es, uid);
     } else {
       piles.discard.push(uid);
@@ -448,7 +453,10 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
   if (es.game.content.tuning.playedStaysOut === true && !back) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
-  if (drink) es.enc.turnState.drinksPlayed += 1;
+  if (drink) {
+    es.enc.turnState.drinksPlayed += 1;
+    es.enc.drinks = (es.enc.drinks ?? 0) + 1;
+  }
   if (def.type === "attack") es.enc.turnState.attacksPlayed = (es.enc.turnState.attacksPlayed ?? 0) + 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
   if (ctx.paired) fireHook(es, { on: "pairedPlayed", card: uid });

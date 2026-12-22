@@ -2075,32 +2075,42 @@ export class Director {
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
     // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
     const falls = boss || this.has(r, "defeat");
+    // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
+    // from the blow and was gone within a tenth of a second, in every fight.
+    const jointed = this.env.jointed?.(uid, "defeat") === true;
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && falls && !boss) {
+    if (how === "killed" && (falls || jointed) && !boss) {
+      const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
-      this.fallInto(r, t);
+      this.fallInto(r, t, ms);
       // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
-      const ink = t + FALL_MS + FALLEN_HOLD;
-      r.ink.cut(ink, true);
-      r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      // A body on its back is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
+      const ink = t + ms + FALLEN_HOLD;
+      if (jointed) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
+      else {
+        r.ink.cut(ink, true);
+        r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      }
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
       // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
-      const jointed = boss && this.env.jointed?.(uid, "defeat") === true;
       const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
       if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
-      r.ink.cut(t + at + beat.inkAt, true);
-      r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);
+      else {
+        r.ink.cut(t + at + beat.inkAt, true);
+        r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      }
       this.dust(r, t + at + 160, 1.2);
       r.leaveAt = t + at + beat.gone;
     } else {
