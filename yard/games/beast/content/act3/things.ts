@@ -140,7 +140,7 @@ export const ELITE_TURN = 250;
 /**
  * What answering the Doorman pays (the Hard tuning, 2026-12-22): the Fright of his door swinging back on him where his
  * Block takes the whole move, and of each thing he let in that is shut in, short of running him in either way. The same for
- * every deck, so a deck of five cards a turn has a road through 270 nerve and a drawing deck gains little by it.
+ * every deck, so a deck of five cards a turn has a road through his nerve and a drawing deck gains little by it.
  */
 export const DOOR_SWINGS = 45;
 export const ALL_ONE = 75;
@@ -223,9 +223,10 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
   // over (`FREE_CARDS`).
   // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
-  // swings back on him where it is blocked, which teaches what his second form asks for.
+  // swings back on him where it is blocked, which teaches what his second form asks for. Later that day 190, with his second
+  // form's 210 (see there).
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter", bag: FREE_CARDS,
+    name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 3, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
   },
@@ -238,10 +239,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // before) and Every Door at Once is 11 (17 before). Hard runs' own boards at his door with 45 health or more, played by a
   // cheap search: 44% won to 51% over 55 pairs (7 either way), no fight lost that was won before, somebody let in in 41 of
   // 55. Nobody let in before his fifth turn read as well, and in 55 of 81 fights he then let nobody in at all.
+  // 2026-12-22, on the test players' 110 Hard runs (14 met him, 11 ended, 46 health): his three hits come once, in his
+  // opening, and nerve 210 (250 before). The second time they came they were 14 each with his count and three cards over,
+  // 42 in all, which no Block held, and 8 of 31 lost fights ended there. After the opening he goes round between letting
+  // one in and the one hit that swings back on him where it is blocked. His count still makes each of them harder.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
+    name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
     opener: [move("Ring for Service", "reach", 5), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
-    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
+    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
