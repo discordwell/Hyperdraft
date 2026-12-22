@@ -38,7 +38,7 @@ export const brineCards: CardDef[] = [
   card("sparkle", "Sea Sparkle", "uncommon", 0, (up) => [status("bleeding", 5), oil(just(marks)), ...(up ? [draw(just(marks))] : [])],
     ["Apply $0. Gain $1~it.",
     "Apply $0. Gain 1 energy and draw $2~it."], { burns: true }),
-  habit("red", "Red Tide", "rare", 1, () => [status("bleeding", 7, "allEnemies")], (up) => [rule("red", 1), ...(up ? [turnStart([status("bleeding", 7, "allEnemies")])] : [])],
+  habit("red", "Red Tide", "rare", 1, () => [status("bleeding", 4, "allEnemies")], (up) => [rule("red", 1), ...(up ? [turnStart([status("bleeding", 4, "allEnemies")])] : [])],
     ["Apply $0. Your hits do 1 more damage for each Bleeding on the foe.",
     "Each turn, apply $0. Your hits do 1 more damage for each Bleeding on the foe."]),
   card("shark", "Blood Moon", "rare", 1, (up) => [status("bleeding", 8), status("bleeding", just(brine, 1 + up))],

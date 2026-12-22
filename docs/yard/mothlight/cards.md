@@ -139,7 +139,7 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 14 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 14 damage plus its Bleeding. | Every mark is a hit |  | 13 |
 | **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to half the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to half the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
 | **Sea Sparkle** `sparkle` | 0 | uncommon | Apply 5 Bleeding. Gain 1 energy for each kind of mark on it. Burns. | Apply 5 Bleeding. Gain 1 energy and draw a card for each kind of mark on it. Burns. | Energy for different marks | the Wings |  |
-| **Red Tide** `red` (Power) | 1 | rare | Apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Each turn, apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Bleeding adds to every hit | the Wings | 13 |
+| **Red Tide** `red` (Power) | 1 | rare | Apply 4 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Each turn, apply 4 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Bleeding adds to every hit | the Wings | 13 |
 | **Blood Moon** `shark` | 1 | rare | Apply 8 Bleeding. Then double its Bleeding. Burns. | Apply 8 Bleeding. Then triple its Bleeding. Burns. | Payoff: doubles what is there |  |  |
 
 ## The Tide
