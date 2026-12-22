@@ -461,6 +461,7 @@ export const BODIES: readonly string[] = [
   "char.the_conductor.defeat",
   "char.the_conductor.idle",
   "char.the_doorman.idle",
+  "char.the_numbers_man.idle",
   "char.the_tollman.idle",
   "char.the_wrong_one.idle",
   "char.tiny_roarke.idle",
