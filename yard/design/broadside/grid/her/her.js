@@ -8,6 +8,7 @@ import { Fx, RUN, Track } from './fx.js'
 import { without } from '../board/without.js'
 import { weather } from './weather.js'
 import { after, fails } from '../pieces/hurt.js'
+import { lane } from './ring.js'
 import { calm, late } from './weight.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
@@ -36,6 +37,8 @@ export function make(kind, { square = 50, guns = 5 } = {}) {
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
+/** does she travel over this board, or does it go by under her: ring.js */
+export const travels = (on) => lane.begins(on), opens = (cells, S) => lane.tells(cells, S)
 /** Her own lights: every lamp and window of hers. */
 let awake = 1; export function lamps(on) { awake = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }
@@ -99,7 +102,6 @@ function follow(p, dt) {
   const x = p.position.x, z = p.position.z, a = -p.rotation.y, o = p.old ?? { x, z, a }, c = Math.cos(a), s = Math.sin(a), vx = ((x - o.x) * c + (z - o.z) * s) / Math.max(dt, 1e-3), w = wrap(a - o.a) / Math.max(dt, 1e-3), jump = Math.hypot(x - o.x, z - o.z) > 60 || Math.abs(wrap(a - o.a)) > 0.5, soft = 1 - Math.exp(-dt * 1.4); p.old = { x, z, a }
   if (!jump) { p.swing += (w - p.swing) * soft; p.drive += (vx - p.drive) * soft } else p.swing = p.drive = 0
   p.sway.rotation.x = calm ? 0 : p.heel + clamp(-p.swing * 0.14, -0.10, 0.10) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = calm ? 0 : p.shove; if (!calm) p.body.hang.step(jump ? 0 : w, p.goes ?? 0, dt); p.body.hang.put(p.body.iron, 20); U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
-  if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-152, k * 62), 22, 0.9, 0); track.stamp(...at(-152, k * 62), 38, 0, 0.8); track.stamp(...at(152, k * 34), 16, 0.7, 0); track.stamp(...at(152, k * 34), 28, 0, 0.6) } }
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
   p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.dawn ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
      g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, p.dawn ? 7 : busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, p.dawn ? g.say[2] : t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
@@ -116,7 +118,7 @@ function shadows() {
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uLamps.value += (awake * (phone && U.uNight.value <= 0 ? 1.5 : 1) - U.uLamps.value) * (1 - Math.exp(-dt * 6)); U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
-  for (const p of all) { step(p); put(p); late(p, dt); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
+  for (const p of all) { step(p); put(p); late(p, dt); lane.step(p.position.x, p.position.z, -p.rotation.y, dt); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)

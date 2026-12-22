@@ -1,6 +1,7 @@
 // look.js: what she and the ice under the board are made of, seen from the table. One low sun, a blue hour, and lamps.
 // The page in ../../awe/organ is her true size; here one unit is twenty metres and a pipe is five points wide, so only what is read from up there is left.
 import * as T from 'three'
+import { ready, RING, RINGED } from '../her/ring.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -14,6 +15,7 @@ const WIDE = `float wide(float x){ float s = clamp((x + 172.0)/344.0, 0.0, 1.0),
 
 export const SUN = new T.Vector3(-0.50, 0.50, -0.70).normalize()
 export const U = {
+  ...RING,
   uT: { value: 0 }, uPx: { value: 1000 }, uRoom: { value: [new T.Vector3(0, 0, -99), new T.Vector3(0, 0, -99)] }, uShip: { value: new T.Matrix4() }, uInv: { value: new T.Matrix4() }, uOn: { value: 0 }, uSun: { value: SUN },
   uFew: { value: 0 }, // how near she is to her last light
   uHouse: { value: new T.Vector2(1, 1) }, // the house lights of each side: x starboard, y port
@@ -200,29 +202,28 @@ export const lampMat = () => new T.ShaderMaterial({ uniforms: U, transparent: tr
   vertexShader: `attribute float k; varying float vK; varying vec3 vC; ${COMMON} void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0); vC = low(vec3(1.0, 0.92, 0.78)); float px = uPx*mix(0.9, 0.34, uNight)/-v.z, size = max(px, 1.7); gl_PointSize = size; vK = k*(0.86 + 0.14*sin(uT*1.7 + position.x*3.0 + position.z*5.0))*house(position.xz)*min(1.0, px*px/(size*size) + 0.35)*(1.0 - morning((modelMatrix*vec4(position, 1.0)).xyz)); v.xyz *= 0.996; gl_Position = projectionMatrix*v; }`,
   fragmentShader: 'varying float vK; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; gl_FragColor = vec4(vC*vK*exp(-dot(q, q)*9.0), 1.0); }' })
 
-// ---------------------------------------------------------------- the floor: a sheet of ice under the cells. It is dark and quiet, because what is painted on the cells is read before it
+// ---------------------------------------------------------------- the floor: the ring of ice she lies in (../her/ring.js), in this ship's light. It is a grey blue of the middle, so that what is painted on the cells is read before it and the lane astern of her is black against it
 export function ice() {
   const m = new T.Mesh(new T.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), lit({
     vertexShader: `varying vec3 vP; ${LIT_V} void main(){ vec4 worldPosition = modelMatrix*vec4(position, 1.0); vP = worldPosition.xyz; vec3 transformedNormal = normalMatrix*normal;
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
-    fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}
+    fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}${RINGED}
       void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
-        // long bands, as in the ring it is a part of, and a few old cracks. All of it stays within a tenth of its own light
-        vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/900.0, a.y/70.0)) - 0.5, big = softs(p/260.0 + 5.0) - 0.5, c0 = abs(softs(p/150.0 + 31.0) - 0.5), crack = smoothstep(0.012, 0.0, c0)*0.5; float light = 1.0 + band*0.55 + big*0.5;
+        vec4 ring = ringed(vP, 5.0 - off); float light = ring.g*5.4;
         vec2 way = (uInv*vec4(uSun, 0.0)).xz/uSun.y*110.0 + 1e-4, a0 = (vec2(-200.0, -90.0) - q.xz)/way, b0 = (vec2(200.0, 90.0) - q.xz)/way, in0 = min(a0, b0), out0 = max(a0, b0); bool over = min(out0.x, out0.y) >= max(max(in0.x, in0.y), 0.0) && max(in0.x, in0.y) <= 1.0; /* her shadow is asked for only where the way to the sun goes over her: it is a third of what the ice costs */
         float sun = mix(1.0, sunOn(over ? 1 : -1), uCast)*(0.55 + 0.45*shade(vP));
-        vec3 al = vec3(0.30, 0.44, 0.72)*light, col = al*(vec3(1.0, 0.82, 0.74)*0.082*sun*(1.0 - 0.75*uHush) + vec3(0.030, 0.052, 0.098)*(1.0 - 0.30*uHush)); col *= 1.0 + crack*0.10;
+        vec3 col = ring.rgb*(vec3(1.0, 0.86, 0.76)*0.34*sun*(1.0 - 0.75*uHush) + vec3(0.15, 0.21, 0.33)*(1.0 - 0.30*uHush));
         // her windows on the ice beside her
         vec3 warm = vec3(1.0, 0.82, 0.60); float o0 = max(off, 0.0), rows = 1.0; if(uFine > 0.5 && o0 < 70.0) rows = 0.30 + 1.15*soft(vec2(q.x*0.42, o0*0.05))*(0.5 + soft(vec2(q.x*0.09, o0*0.02 + 7.0))); // not one lamp but the windows of a hundred streets, each drawn out on the ice
         col += warm*light*uOn*(0.20*exp(-o0/(uFine > 0.5 ? 10.0 : 13.0))*rows + 0.03*exp(-o0/46.0))*districts(q.xz, uHouse)*(1.0 - 0.45*uFew);
-        col += vec3(0.34, 0.44, 0.66)*uRun*0.10*exp(-pow(q.z/(34.0 + max(0.0, -q.x - 172.0)*0.10), 2.0))*smoothstep(-160.0, -200.0, q.x)*exp((q.x + 172.0)/260.0)*(0.7 + 0.6*soft(p*0.12));
         // where a side has gone, the ice is gone: black water, a torn white edge, and it closes again
-        float open = 0.0; ${ONCE('uShots > 0')} { float torn = 0.0, n = softs(p/14.0) - 0.5; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 14.0) continue; vec4 L = uLine[i]; vec2 b = L.zw - L.xy; float len = length(b); b /= max(len, 1e-3); vec2 r = p - L.xy; float x = dot(r, b), y = abs(dot(r, vec2(-b.y, b.x))), front = len*(1.0 - exp(-t*5.0)); float e = max(max(y - 25.6, x - front - 22.0), 20.0 - x) + n*9.0; open = max(open, smoothstep(3.0, -3.0, e)*(1.0 - smoothstep(5.0, 13.0, t + n*3.0))); torn = max(torn, exp(-abs(e)*0.30)*exp(-t*0.45)); }
-        torn *= 1.0 - open*0.8; vec2 sg = p/9.0, si = floor(sg); float st = hash(si); vec2 so = fract(sg) - 0.5 - 0.6*(vec2(hash(si + 3.1), hash(si + 9.7)) - 0.5); vec3 deep = vec3(0.005, 0.010, 0.034) + col*0.06 + vec3(0.70, 0.80, 1.0)*step(0.80, st)*exp(-dot(so, so)*110.0)*(st - 0.78)*5.0; /* the night under the ice */ col = mix(col, deep, open*0.95); col += vec3(0.50, 0.62, 0.85)*torn*0.55; }
+        float open = ring.a; ${ONCE('uShots > 0')} { float torn = 0.0, n = softs(p/14.0) - 0.5; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 14.0) continue; vec4 L = uLine[i]; vec2 b = L.zw - L.xy; float len = length(b); b /= max(len, 1e-3); vec2 r = p - L.xy; float x = dot(r, b), y = abs(dot(r, vec2(-b.y, b.x))), front = len*(1.0 - exp(-t*5.0)); float e = max(max(y - 25.6, x - front - 22.0), 20.0 - x) + n*9.0; open = max(open, smoothstep(3.0, -3.0, e)*(1.0 - smoothstep(5.0, 13.0, t + n*3.0))); torn = max(torn, exp(-abs(e)*0.30)*exp(-t*0.45)); }
+        torn *= 1.0 - open*0.8; open = mix(ring.a, open, uLaneOf.w); /* on a card the ice under a shot stays */ col += vec3(0.50, 0.62, 0.85)*torn*0.55; }
+        vec2 sg = p/11.0, si = floor(sg); float st = hash(si); vec2 so = fract(sg) - 0.5 - 0.6*(vec2(hash(si + 3.1), hash(si + 9.7)) - 0.5); vec3 deep = vec3(0.0016, 0.0026, 0.0070) + vec3(0.60, 0.70, 0.90)*step(0.88, st)*exp(-dot(so, so)*150.0)*(st - 0.86)*2.6; /* the ring is thin: under it is night */ col = mix(col, deep, open*0.97);
         float fl = full(q, 55.0); col += vec3(1.0, 0.50, 0.17)*light*fl*(0.30 - 0.22*open);
         col *= 1.0 - 0.60*smoothstep(260.0, 720.0, far); gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` }))
-  const size = new T.Vector2(); m.onBeforeRender = (R, scene, cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 } // whoever asks for it is a light, and lights are drawn after what is solid
+  const size = new T.Vector2(); m.onBeforeRender = (R, scene, cam) => { ready(R, U.uFine.value < 0.5); R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 } // whoever asks for it is a light, and lights are drawn after what is solid
   m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 2; return m // after her: what she hides of the ice is not worked out
 }
 
