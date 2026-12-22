@@ -18,6 +18,9 @@ Line = tuple[Move, ...]
 
 FIRST = replace(HARD, tries=200)  # for the first move of a line
 MOST = 24  # moves of one line
+LOOKS = 10  # deals for a first look at a line
+STEMS = 2  # beginnings of a turn that are built on
+SLACK = 0.03  # and how much worse than the best turn so far such a beginning may be
 SIGHT = 600  # moves tried to see whether a line leaves them a win that lies open
 
 
@@ -63,22 +66,21 @@ def loosely(n: Duel, seat: int, rng: Any, heat: float) -> Move:
     return best
 
 
-def follow(world: Duel, seat: int, start: Line, rng: Any, how: Callable[[Duel], Move]) -> tuple[Line, Duel]:
-    """``start`` and then what ``how`` says, as long as the turn is ``seat``'s and nothing was turned up; and where that leads
-    when the other side lets it happen."""
-    n = world.copy()
-    line: list[Move] = []
-    while len(line) < MOST:
+def follow(world: Duel, seat: int, start: Line, rng: Any, how: Callable[[Duel], Optional[Move]]) -> tuple[Line, Duel, bool]:
+    """``start`` and then what ``how`` says until it says nothing, as long as the turn is ``seat``'s and nothing was turned up; where
+    that leads when the other side lets it happen, and whether ``seat`` could go on from there without looking again."""
+    n, line = world.copy(), []
+    goes_on = True
+    while goes_on and len(line) < MOST:
         m = start[len(line)] if len(line) < len(start) else how(n)
-        if m not in Y.moves(n, every=True):
+        if m is None or m not in Y.moves(n, every=True):
             break
         Y.take(n, m)
         line.append(m)
         shown = n.shown
         shown = waved(n, seat, rng) or shown
-        if shown or n.over is not None or n.ask.seat != seat or n.turn != world.turn:
-            break
-    return tuple(line), n
+        goes_on = not shown and n.over is None and n.ask.seat == seat and n.turn == world.turn
+    return tuple(line), n, goes_on
 
 
 def sure(d: Duel, seat: int) -> Line:
@@ -107,44 +109,72 @@ def dead(d: Duel, line: Line, nodes: int) -> bool:
     return False
 
 
+def grown(d: Duel, seat: int, world: Duel, rng: Any, late: Callable[[], bool], met: set) -> list[tuple[float, Line]]:
+    """Turns built move by move, each move tried with the turn ended right after it, so that doing one thing and stopping is among them:
+    how good each is, in a few deals, and the line. Those that lead where one in ``met`` did are left out."""
+    seeds = [rng.getrandbits(60) for _ in range(LOOKS)]
+    found: list[tuple[float, Line]] = []
+    good: dict = {}  # by where a line leads
+
+    def stop(n: Duel) -> Move:
+        return END if n.ask.kind == "main" else sense.quick(n, rng)
+
+    def tried(start: Line) -> float:
+        line, n, _ = follow(world, seat, start, rng, stop)
+        k = win.key(n)
+        if not line or k in good:
+            return -1.0
+        good[k] = sum([fares(d, seat, line, s) for s in seeds]) / LOOKS
+        if k not in met:
+            met.add(k)
+            found.append((good[k], line))
+        return good[k]
+
+    best = tried(())
+    stems: list[Line] = [()]
+    while stems and not late():
+        longer: list[tuple[float, Line]] = []
+        for stem in stems:
+            made, n, goes_on = follow(world, seat, stem, rng, lambda n: None)
+            if made != stem or not goes_on:
+                continue
+            for m in worth_trying(n, seat, Y.moves(n)) if n.ask.kind == "main" else n.ask.moves:
+                if m != END and not late():
+                    longer.append((tried((*stem, m)), (*stem, m)))
+        longer.sort(key=lambda x: -x[0])
+        stems = [stem for value, stem in longer[:STEMS] if value >= best - SLACK]
+        best = max([best] + [value for value, _ in longer])
+    return found
+
+
 def turns(d: Duel, seat: int, rng: Any, count: int, late: Callable[[], bool], sampled: int = 120, firsts: int = 4, step: int = 40) -> list[Line]:
     """Up to ``count`` ways to go on from here that come to different things, the bot's own first."""
     world = dealt(d, seat, rng)
     found: list[Line] = []
     met: set = set()
-
-    def add(line: Line, n: Duel) -> bool:
-        k = win.key(n)
-        if not line or k in met:
-            return False
-        met.add(k)
-        found.append(line)
-        return True
-
     first = choices(d, seat, rng, FIRST, late)
     mind = Mind(tries=step)
     for m in first[:firsts]:
-        add(*follow(world, seat, (m,), rng, lambda n: think(n, seat, rng, mind)))
+        line, n, _ = follow(world, seat, (m,), rng, lambda n: think(n, seat, rng, mind))
+        if line and win.key(n) not in met:
+            met.add(win.key(n))
+            found.append(line)
         if late():
             break
     if len(first) == 1:
         return found
-    ours = len(found)
-    more: list[tuple[float, int, Line]] = []
+    more = grown(d, seat, world, rng, late, met) if d.ask.kind == "main" else []
+    seeds = [rng.getrandbits(60) for _ in range(LOOKS)]
     for i in range(sampled):
         if late():
             break
         heat = (0.4, 1.5, 3.0)[i % 3]
-        line, n = follow(world, seat, (), rng, lambda n: loosely(n, seat, rng, heat))
-        if add(line, n):
-            more.append((0.0, len(more), line))
-    del found[ours:]
-    if len(more) > count - ours and not late():  # those that do best at a first look
-        seeds = [rng.getrandbits(60) for _ in range(6)]
-        rated = [(-sum([fares(d, seat, line, s, 3) for s in seeds]), i, line) for _, i, line in more]
-        rated.sort()
-        more = rated
-    return standing(d, found + [line for _, _, line in more[:count - ours]])
+        line, n, _ = follow(world, seat, (), rng, lambda n: loosely(n, seat, rng, heat))
+        if line and win.key(n) not in met:
+            met.add(win.key(n))
+            more.append((sum([fares(d, seat, line, s) for s in seeds]) / LOOKS, line))
+    more.sort(key=lambda x: -x[0])
+    return standing(d, found + [line for _, line in more[:max(0, count - len(found))]])
 
 
 def standing(d: Duel, lines: list[Line]) -> list[Line]:
@@ -158,23 +188,16 @@ def standing(d: Duel, lines: list[Line]) -> list[Line]:
     return lines if way is None else [(*way, END)]
 
 
-def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3, tries: int = 0, look: int = 2) -> float:
+def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3) -> float:
     """``seat``'s chance ``ahead`` turns from now, in the deal ``seed`` makes, when it makes ``line`` and both sides play on. Where
     the other side answers, or the deal has no such move, ``seat`` goes on by itself."""
     rng = random.Random(seed)
     n = dealt(d, seat, rng)
-    until = d.turn + ahead
     for m in line:
         if n.over is not None or n.ask.seat != seat or m not in Y.moves(n, every=True):
             break
         Y.take(n, m)
         if not let(n, seat, rng):
             break
-    if tries:
-        mind = Mind(tries=tries, ahead=look)
-        for _ in range(200):
-            if n.over is not None or n.turn >= until:
-                break
-            Y.take(n, think(n, n.ask.seat, rng, mind))
-    sense.play_out(n, rng, until)
+    sense.play_out(n, rng, d.turn + ahead)
     return judge.chance(n, seat)
