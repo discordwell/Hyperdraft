@@ -22,7 +22,7 @@ export const WORDS = {
   parts: given.parts,
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
-    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
+    toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
     torpedo: { name: given.cards.torpedo.name, text: given.things.theirTorpedo.text, piece: 'torpedo' },
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },
