@@ -89,7 +89,7 @@ export function ledge(act: Act, edge: readonly At[], id = 'rock') {
   const [x0] = edge[0]!, [x1] = edge.at(-1)!
   return gradient(id,[lip,body,deep]) + path(`${top}V${H+20}H${x0}Z`,`url(#${id})`) + stroke(top,act === 'blue' ? p.core : p.pearl,7,act === 'sparks' ? .4 : .7)
 }
-export const fine = 6
+export const fine = 5
 export const faint = (art: string, a: number) => `<g opacity="${a}">${art}</g>`
 /** A morsel of what falls, its outline as fine as the figures'. */
 export const food = (x: number, y: number, r: number) => at(x,y,morsel(0,0,round(r/.7)),0,.7)

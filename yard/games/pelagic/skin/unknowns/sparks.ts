@@ -1,4 +1,3 @@
-import { eyeOf } from '../profile.ts'
 import { actor, at, blob, coat, cos, define, faint, fine, food, glow, ledge, line, lit, octopus, oval, p, path, PI, round, sequence, shade, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
 
 /** Three flakes of what falls: loose, soft and none of them round. */
@@ -58,7 +57,7 @@ export const sparks: Readonly<Record<string,Picture>> = {
   },
   // The light goes one way and Agnes goes the other.
   'a2-trick': () => {
-    const r = sequence(77), see = eyeOf('agnes')!
+    const r = sequence(77)
     let burst = ''
     for (let i=0; i<230; i++) {
       const a = r()*2*PI, d = Math.sqrt(r()), k = 3+9*r()*r()
@@ -66,9 +65,10 @@ export const sparks: Readonly<Record<string,Picture>> = {
     }
     const wake = trail([[600,660],[650,610],[690,530],[700,450]],34).map((s,i) => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i%5 < 3 ? p.glow : p.foam,.95) }).join('')
     const puff = Array.from({ length: 9 },(_,n) => { const k = 4+4*r(); return oval(430+34*cos(n*2.4)*r(),262+30*sin(n*2.4)*r(),k,k,n%2 ? p.glow : p.foam) }).join('')
-    const W = 520, ghost = at(790,400,oval(-see.x*W,see.y*W*.79,64,64,'#a8f0dc') + oval(-see.x*W,see.y*W*.79,50,50,'#6fd0b8') + oval(-see.x*W-14,see.y*W*.79+14,12,12,p.foam),8)
+    // The cloud keeps her shape, her folds and her great eye.
+    const cloud = shade('agnes','sparks',790,400,540,p.foam,{ flip: true, angle: 8 }) + faint(actor('agnes','sparks',790,400,540,{ flip: true, angle: 8 }),.42) + faint(shade('agnes','sparks',790,400,540,'#f3ffd9',{ flip: true, angle: 8 }),.5)
     return lit(water('sparks',{ pool: [820,400,900,520], far: ['passage',.9], foot: .9, top: .45, shine: .4, light: '#a8f0dc' }) + glow(800,390,600,480,'#a8f0dc',.95) + glow(800,390,400,320,p.core,.9) +
-      faint(shade('agnes','sparks',790,400,W,p.foam,{ flip: true, angle: 8 }),.9) + ghost + burst + wake +
+      cloud + burst + wake +
       actor('viperfish','sparks',1130,310,600,{ flip: true, strike: 1, angle: 4 }) +
       actor('bosun','sparks',170,800,340,{ recoil: .3 }) + glow(430,262,110,100,'#a8f0dc',.9) + octopus('sparks',250,470,400,{ arms: { 4: { to: [[330,440],[400,400],[436,340],[430,290]] } } }) + puff +
       actor('agnes','sparks',560,740,380,{ angle: 14, strike: .4 }) + actor('whisk','sparks',560,150,210,{ recoil: 1 }))
@@ -82,7 +82,7 @@ export const sparks: Readonly<Record<string,Picture>> = {
     }).join('')
     return lit(water('sparks',{ pool: [580,600,680,430], far: ['passage',.9], foot: 1, top: .75, shine: .62, light: '#ffdcae' }) + define('far',actor('pack_squid','sparks',0,0,300)) + pack +
       ledge('sparks',[[-20,810],[300,790],[700,800],[1060,850],[1210,1010]]) + oval(620,846,540,34,'#1d1536',.5) +
-      octopus('sparks',330,590,480,{ arms: { 4: { to: [[480,540],[600,470],[730,436],[800,462],[806,520],[768,530]] }, 5: { to: [[430,640],[500,720],[570,730],[600,690]] } } }) + food(604,664,30) +
+      octopus('sparks',330,590,480,{ arms: { 4: { to: [[480,540],[600,470],[730,436],[784,462],[780,514],[730,524]] }, 5: { to: [[430,640],[500,720],[570,730],[600,690]] } } }) + food(604,664,30) +
       actor('kit_deserter','sparks',650,540,560,{ angle: 80 }) + actor('bosun','sparks',980,650,450,{ flip: true, angle: -3 }) + path('M556 300Q560 246 606 252Q640 226 668 262Q706 268 700 312Q660 296 628 304Q590 296 556 300Z',coat('#e4daee','#a693c4'),line(),fine) +
       shape(blob([[640,744],[690,728],[748,744],[764,800],[730,836],[660,836],[630,796]]),coat('#7a6a9c','#b9a4d8'),fine) + [[690,752],[728,768],[656,776],[700,792]].map(([x,y]) => food(x!,y!,23)).join('') + stroke('M636 776Q700 822 760 780',line(),5,.8) +
       stroke('M520 430q-26 -12 -24 -40M496 346q-22 -14 -18 -38',p.foam,7,.7) + actor('whisk','sparks',846,336,230,{ flip: true, angle: -16 }))
