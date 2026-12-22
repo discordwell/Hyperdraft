@@ -219,7 +219,7 @@ export type ActionDef = {
 };
 
 /** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on one of these steps. */
-export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId };
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId; /** For `anyHit`: whom you may hit and he won't mind. */ readonly but?: NonEmpty<EnemyId> };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the

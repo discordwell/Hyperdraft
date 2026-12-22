@@ -1,5 +1,5 @@
 // The Night Exchange (fights.md 26): a beat a turn. The lines of a turn go dead as it ends, answered or not, and the next
-// turn's light up. Those left ringing ring in your ear (the scene's own hit, by the count `ringing`), and some of them are
+// turn's light up. Those left ringing ring in your ear (the scene's own hit, by the count `line left ringing`), and some of them are
 // remembered.
 
 import type { EncSim, FlagId } from "@yard/core";
@@ -21,7 +21,7 @@ export const linesRule: RoomRule<Left | null> = {
   id: "lines",
   // The last of them ring too, before the night is over.
   holds: (_es, s) => s !== null && s.ringing > 0,
-  counter: (es, s, of) => (of !== "ringing" ? 0 : es.enc.phase === "player" ? lit(es).length : s?.ringing ?? 0),
+  counter: (es, s, of) => (of !== "line left ringing" ? 0 : es.enc.phase === "player" ? lit(es).length : s?.ringing ?? 0),
   hooks: {
     turnStart: (es) => { if (es.enc.turn > es.enc.progress.beats.length) closeNow(es); },
     turnEnd: (es) => {
