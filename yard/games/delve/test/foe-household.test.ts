@@ -119,15 +119,15 @@ describe("the King's Miner lays his pick on her course", () => {
     expect(stateOfFoe(press({ ...f, s: old }).next, f.foes[0]!)?.at).toBe(2);
   });
 
-  it("two who come in together open one move apart, and in the dark his pick shows and the moves of those behind him do not", () => {
+  it("two who come in together open apart, the second in the Menders' Yard on Close Ranks, and in the dark his pick shows and the moves of those behind him do not", () => {
     const s = encounterState(game, { caseId: act3FightId(18), difficulty: "hard", soured: false, deck: [{ card: kindId("lamp"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
     const line = (x: GameState) => {
       const o = observe(game, x).screen;
       if (o.view !== "encounter") throw new Error("the fight is over");
       return o.enemies.map((e) => [e.intentHidden === true ? null : e.intent?.name, e.moves?.instead ?? null, e.moves?.next]);
     };
-    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 1], [null, null, 0]]);
+    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 2], [null, null, 0]]);
     const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, { key: "tender" }] }), s }).next;
-    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Close Ranks", null, 2], ["Hammer", null, 1]]);
+    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Strike", null, 0], ["Hammer", null, 1]]);
   });
 });
