@@ -29,16 +29,16 @@ const recount = (key: StepKey, name: string, him: EnemyId, at: number, ...of: No
 const people: readonly EnemyDef[] = [
   hale(HALE_1889, "Hale, 1889", [
     action("the_cane", "The Cane", [attack(26)], "club"),
-    action("swears_a_man_in", "Swears a Man In", [attack(18), summon(SPECIAL, 1, 1)], "club"),
+    action("swears_a_man_in", "Swears a Man In", [attack(20), summon(SPECIAL, 1, 1)], "club"),
   ]),
   hale(HALE_1909, "Hale, 1909", [
-    action("the_gavel", "The Gavel", [attack(14, 2)], "club"),
-    action("calls_for_order", "Calls for Order", [attack(18), gainBlock(14)], "club"),
+    action("the_gavel", "The Gavel", [attack(16, 2)], "club"),
+    action("calls_for_order", "Calls for Order", [attack(20), gainBlock(14)], "club"),
   ]),
   hale(HALE_1929, "Hale, 1929", [
-    action("into_the_microphone", "Into the Microphone", [attack(34)], "club"),
-    action("both_hands", "Both Hands", [attack(17, 2)], "fist"),
-    action("a_word_from_our_sponsor", "A Word from Our Sponsor", [attack(20), { op: "mend", amount: 15, target: self }], "club"),
+    action("into_the_microphone", "Into the Microphone", [attack(38)], "club"),
+    action("both_hands", "Both Hands", [attack(20, 2)], "fist"),
+    action("a_word_from_our_sponsor", "A Word from Our Sponsor", [attack(24), { op: "mend", amount: 15, target: self }], "club"),
   ]),
   {
     id: SPECIAL, name: "Special", acts: [2], role: "minion", hp: 31, triggers: [],

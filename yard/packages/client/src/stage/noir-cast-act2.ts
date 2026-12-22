@@ -36,5 +36,5 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   ore_car_man: { like: "deep_shift" },
   breakwater_bootlegger: { like: "bootlegger", cut: [0x4d5a3a, 0xb9b07a, 1.2, "knit", 0.14] },
   breakwater_torpedo: { like: "torpedo" },
-  captain_nye: { like: "picket_captain", cut: [0x24405a, 0xe8d9a8, 1.14, "police", 0.06] },
+  captain_nye: { like: "yard_bull", cut: [0x24405a, 0xe8d9a8, 1.14, "police", 0.06] },
 };

@@ -1392,7 +1392,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           // Its effect when it fills is its reward (rule 43).
           onFill: null,
           onFillParts: [],
-          reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
+          reward: opt.def.does ?? printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
           rewardParts: partsOf({ es, ctx: { source: { src: "optional", step: opt.def.key }, target: null, subject: null, paired: false }, how: null, now: null }, opt.def.reward),
         };
   const meter = enc.progress.meter;

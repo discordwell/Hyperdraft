@@ -40,7 +40,7 @@ export const womenAtTheGate: Fight = {
     mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`),
     place: { plate: "bg/district/cut", mirror: false, ways: [] },
     opening: { who: { by: "person", person: NELL }, says: "They don't answer to anything else. You have to say their names." },
-    people: [{ who: NELL, at: 0.06 }, { who: MRS_DOLAN, at: 0.46 }, { who: MRS_URBAN, at: 0.52 }],
+    people: [{ who: NELL, at: 0.06 }, { who: MRS_DOLAN, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
     waves: [wave([slot(TORPEDO)], 4), wave([slot(TORPEDO)], 5)],
     scene: { name: "The Ore Track", pattern: null },
