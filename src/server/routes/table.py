@@ -20,7 +20,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from src.table import store
-from src.table.game import GAME_IDS, LEVELS, Setup, TableGame, table_game
+from src.table.game import GAME_IDS, LEVELS, Setup, table_game
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match, Stale
 
@@ -106,8 +106,7 @@ def _forget_idle() -> None:
 
 async def _page(seated: Seated, since: int) -> dict[str, Any]:
     match = seated.match
-    watch = match.setup.you is None
-    mine = match.turn_of == "you" and not seated.thinking and not watch
+    mine = match.turn_of == "you" and not seated.thinking and not watched(seated)
     moves = await asyncio.to_thread(match.legal) if mine else []
     over = match.ended
     return {
@@ -117,8 +116,9 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
         "decks": _decks_of(match),
         "last": len(match.steps) - 1,
         "steps": [dataclasses.asdict(s) for s in match.steps[max(0, since + 1):]],
-        "turn": None if over else match.turn_of if watch else ("you" if mine else "foe"),
-        "watch": watch,
+        "turn": None if over else ("you" if mine else "foe"),  # in a watched match nobody here is to move
+        "watch": watched(seated),
+        "moving": match.turn_of,
         "guest": _guest(seated),
         "ask": match.ask() if mine else None,
         "moves": [_move(a) for a in moves],
@@ -235,12 +235,13 @@ def _someone(rules: Any, you: str, *preferred: str) -> str:
 async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, Any]:
     seated = await _at(match_id)
     match, sat = seated.match, seated.guest and seated.guest.guest.name
-    owed = match.setup.you is not None and match.turn_of == "you" and not seated.thinking
+    empty = seated.guest is not None and sat is None
+    owed = match.turn_of == "you" and not seated.thinking and not watched(seated)
 
     def news() -> bool:  # a step, or the guest sitting down
-        return len(match.steps) - 1 > since or bool(seated.guest and seated.guest.guest.name != sat)
+        return len(match.steps) - 1 > since or bool(empty and seated.guest.guest.name)
 
-    if not owed and match.ended is None:
+    if (empty or not owed) and match.ended is None:
         await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return await _page(seated, since)
 
@@ -282,6 +283,16 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
         refused = "Not now" if seated.thinking or watched(seated) else await asyncio.to_thread(seated.match.undo)
         await seated.save()
         return {**await _page(seated, ask.at), "refused": refused}
+
+
+@router.post("/{match_id}/again")
+async def again(match_id: str) -> dict[str, Any]:
+    """A rematch: the same decks, level and options, dealt anew."""
+    seated = await _at(match_id)
+    was, side = seated.match.setup, seated.match.seats.index(seated.match.you)
+    guest = seated.guest and (await _page(seated, len(seated.match.steps)))["guest"]["side"]
+    return await open_match(Open(game=was.game, deck=was.decks[side], foe_deck=was.decks[1 - side], level=was.level,
+                                 guest=guest, options=was.options))
 
 
 @router.post("/{match_id}/concede")

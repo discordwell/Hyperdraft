@@ -1,0 +1,32 @@
+/** The frame's own few signs. A game draws its own. */
+import type { SVGProps } from 'react';
+
+const box = (props: SVGProps<SVGSVGElement>) => ({ viewBox: '0 0 24 24', width: '1em', height: '1em', 'aria-hidden': true, ...props }) as const;
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export const Skull = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}>
+    <path fill="currentColor" fillRule="evenodd" d="M12 2.2c-5 0-8.6 3.5-8.6 8.2 0 2.9 1.3 4.8 3.2 6v2.3c0 .8.6 1.4 1.4 1.4h.9v-2h1.5v2h3.2v-2h1.5v2h.9c.8 0 1.4-.6 1.4-1.4v-2.3c1.9-1.2 3.2-3.1 3.2-6 0-4.7-3.6-8.2-8.6-8.2ZM8.4 13.4a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4Zm7.2 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4ZM12 13.2l1.3 2.6h-2.6L12 13.2Z" />
+  </svg>
+);
+export const Question = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} strokeWidth={2.6} d="M8.5 8.8a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.8 1.3-1.8 2.7" /><circle cx="12" cy="18.5" r="1.7" fill="currentColor" /></svg>
+);
+export const Back = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} strokeWidth={2.4} d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-2" /></svg>
+);
+export const LogSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} d="M12 7.5V12l3 2M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 4v4.3h4.3" /></svg>
+);
+export const BookSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} d="M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13" /></svg>
+);
+export const LeaveSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} d="M14 4.5H5.5v15H14M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" /></svg>
+);
+export const MenuSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} d="M4 7h16M4 12h16M4 17h16" /></svg>
+);
+export const CloseSign = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...box(p)}><path {...line} strokeWidth={2.2} d="m6 6 12 12M18 6 6 18" /></svg>
+);
