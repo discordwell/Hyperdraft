@@ -72,6 +72,11 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
+  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
+  });
+
   // Regression (a first player, 2026-12-22): a Crawler sat on the figures over its block, the tier a card fires at among them.
   it("hangs a Crawler inside its cell, under the marks over the block and the chips of what stands there, at every size and length of course", () => {
     const sizes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), { w: 1728, h: 934, form: "desk" as const }, ...PHONE_SIZES.map((s) => ({ ...s, form: "phone" as const }))];
