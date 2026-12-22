@@ -331,12 +331,12 @@ export type Local = {
    * this turn: UNDO says it where it stands while nothing is left to take back (undo.tsx; the owner, 2026-12-21).
    */
   readonly kept: Kept | null;
-  /** Who went home and who came back by themselves, told under the bar until she travels on (deck.tsx). */
+  /** Who went home, who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
   readonly went: Went | null;
 };
 
-/** The cards a step sent home, and those it brought back into the deck, by uid. */
-export type Went = { readonly out: readonly number[]; readonly back: readonly number[] };
+/** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
+export type Went = { readonly out: readonly number[]; readonly back: readonly number[]; readonly grew: readonly number[] };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move
