@@ -2,7 +2,7 @@
 // to 13): the grade a reused plate takes in a later act, the lights going out (`Place.dark`, the Long Night), an overlay
 // laid in a way's opening (`Way.overlay`: the mirror gone dark), the Landlord behind the chamber's mirror, and a rival
 // meter read in the picture rather than counted: the water's level at Sluice Gate Nine, the concrete in the forms on
-// Pour Night, the reading lamps and the office lamps lit one a box. Plain data built from the observation; the stage
+// Pour Night, the reading lamps and the office lamps lit one a box; and a case's lit windows (content CaseDef.windows). Plain data built from the observation; the stage
 // (look-layer.ts) draws it.
 
 import type { EncounterView } from "@yard/core";
@@ -44,6 +44,8 @@ export type StageLook = {
   readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number; readonly boxes: number; readonly wading?: readonly Wading[] } | null;
   /** Lamps lit by a rival meter, on screen, each with its glow's radius; dark ones are not listed. */
   readonly lamps: readonly { readonly x: number; readonly y: number; readonly r: number }[];
+  /** The case's windows, each its glass on screen and whether light stands behind its blind. One the painting lacks is a copy of a painted one (`copy`). */
+  readonly windows: readonly LitWindow[];
   /**
    * Rule 193 (Her Mark 4c, K4): the kit's pieces set at their steps' marks along the dais as each step fills (the book
    * open, the bell beside it, the candle lit, the hymn sheet unfolded, the chalked door), so the rite stands assembled
@@ -56,6 +58,9 @@ export type StageLook = {
    */
   readonly props: readonly StageProp[];
 };
+
+/** `copy`: which part of the plate stands here again, as shares of it, cut to the outline of its frame, and where on screen. */
+export type LitWindow = { readonly lit: boolean; readonly glass: readonly Point[]; readonly copy: { readonly from: Rect; readonly to: Rect; readonly outline: readonly Point[] } | null };
 
 export type StageProp = { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly tilt: number };
 
@@ -91,7 +96,7 @@ const PIECE_ASIDE = 0.035;
  */
 export type Wading = { readonly who: string; readonly x0: number; readonly x1: number; readonly top: number };
 
-export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [], pieces: [], props: [] };
+export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [], windows: [], pieces: [], props: [] };
 
 /** The lamps a meter lights, as shares of the plate (read off the paintings on a 0.05 grid). */
 const LAMPS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -108,6 +113,26 @@ const LAMPS: Readonly<Record<string, readonly (readonly [number, number])[]>> = 
     [0.78, 0.27],
     [0.845, 0.21],
     [0.935, 0.13],
+  ],
+};
+
+/** A painted window as shares of its plate: its whole frame's box, the frame's outline and its glass. */
+type Pane = { readonly box: Rect; readonly outline: readonly (readonly [number, number])[]; readonly glass: readonly (readonly [number, number])[] };
+/** The courtroom's window nearest the bench, which stands again, smaller, for the two the painting lacks. */
+const COURT_PANE: Pane = {
+  box: { x: 0.775, y: 0, w: 0.0693, h: 0.3566 },
+  outline: [[0.7755, 0.0787], [0.836, 0], [0.8436, 0], [0.8436, 0.3566], [0.7822, 0.3566], [0.7822, 0.1117]],
+  glass: [[0.7971, 0.1117], [0.835, 0.066], [0.835, 0.3426], [0.7971, 0.354]],
+};
+
+/** A case's windows on its plate, left to right: a painted one's glass, or where the pane stands again (its box). */
+const WINDOWS: Readonly<Record<string, readonly (Pane["glass"] | Rect)[]>> = {
+  "bg/case/night_court": [
+    { x: 0.645, y: 0.0745, w: 0.0478, h: 0.246 },
+    { x: 0.7095, y: 0.0565, w: 0.0583, h: 0.3 },
+    COURT_PANE.glass,
+    [[0.8735, 0.028], [0.9143, 0], [0.9143, 0.3173], [0.8735, 0.33]],
+    [[0.9543, 0], [1, 0], [1, 0.288], [0.9543, 0.3033]],
   ],
 };
 
@@ -146,6 +171,8 @@ export type LookInput = {
   readonly ways: EncounterView["stage"]["place"]["ways"];
   readonly people: readonly StagePerson[];
   readonly augieHeight: number;
+  /** The case's windows as presented, true while lit. */
+  readonly windows: readonly boolean[];
 };
 
 export function lookOf(i: LookInput): StageLook {
@@ -188,6 +215,15 @@ export function lookOf(i: LookInput): StageLook {
   }
   const lampsAt = as === "lamps" ? (LAMPS[i.plateKey] ?? []) : [];
   const lamps = lampsAt.slice(0, meter?.filled ?? 0).map(([x, y]) => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h, r: pic.h * 0.07 }));
+  const onPic = ([x, y]: readonly [number, number]): Point => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h });
+  const windows = (WINDOWS[i.plateKey] ?? []).slice(0, i.windows.length).map((w, n): LitWindow => {
+    const lit = i.windows[n]!;
+    if (!("w" in w)) return { lit, glass: w.map(onPic), copy: null };
+    const p = COURT_PANE;
+    const there = ([x, y]: readonly [number, number]) => onPic([w.x + ((x - p.box.x) / p.box.w) * w.w, w.y + ((y - p.box.y) / p.box.h) * w.h]);
+    const [a, b] = [onPic([w.x, w.y]), onPic([w.x + w.w, w.y + w.h])];
+    return { lit, glass: p.glass.map(there), copy: { from: p.box, to: { x: Math.min(a.x, b.x), y: a.y, w: Math.abs(b.x - a.x), h: b.y - a.y }, outline: p.outline.map(there) } };
+  });
   // The rite's pieces stand where they were set while the room is seen as it was set (the reverse shot behind the glass
   // looks the other way: none there).
   const pieces = i.mirror
@@ -199,7 +235,7 @@ export function lookOf(i: LookInput): StageLook {
       });
   // A prop on the water rides its surface: none while no water stands (the level is the water's).
   const props = (PLATE_PROPS[i.plateKey] ?? []).flatMap((p): StageProp[] => (level === null || level.kind !== p.on ? [] : [{ key: p.key, x: pic.x + (i.mirror ? 1 - p.x : p.x) * pic.w, y: level.top, w: p.w * i.augieHeight, tilt: i.mirror ? -p.tilt : p.tilt }]));
-  return { grade, night, overlays, landlord, level, lamps, pieces, props };
+  return { grade, night, overlays, landlord, level, lamps, windows, pieces, props };
 }
 
 /** A split tone as a colour matrix (Pixi's 4 by 5, row major): `k` of the way to `low + L * (high - low)`, L the luminance. */

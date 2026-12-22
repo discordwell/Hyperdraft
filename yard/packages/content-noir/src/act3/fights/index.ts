@@ -1,16 +1,17 @@
 // Act 3's new fights (docs/yard/four-dollars/fights.md, section 5), one file each, and what they put in the game between
 // them. A new fight is one file here and one line in this list.
 
-import type { LeadDef, LeadId } from "@yard/core";
+import type { BossDef, LeadDef, LeadId } from "@yard/core";
 import type { Fight, FightLead } from "../../act2/fight.ts";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
+import { courtroom } from "./courtroom.ts";
 import { fortyMen } from "./forty-men.ts";
 import { strandAtMyDoor } from "./strand.ts";
 import { undertaker } from "./undertaker.ts";
 import { wrongHusband } from "./wrong-husband.ts";
 
-export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen];
+export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom];
 
 const leads: readonly FightLead[] = act3Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>
@@ -34,6 +35,9 @@ export const fightsPack: Omit<ActPack, "act"> = {
 
 /** The new fights' leads of one kind, in the list's order. */
 export const fightLeads = (kind: LeadDef["kind"]): readonly LeadId[] => leads.filter((l) => l.def.kind === kind).map((l) => l.def.id);
+
+/** The act's other last cases, dealt beside the Ashworth House (ActDef `others`). */
+export const fightBosses: readonly BossDef[] = act3Fights.flatMap((f) => (f.kase.tier === "boss" ? [{ variants: [], fallback: f.kase.id }] : []));
 
 export const fightCaseStories: readonly CaseStory[] = act3Fights.map((f) => ({ case: f.kase.id, ...f.story }));
 export const fightLeadStories: readonly LeadStory[] = leads.map((l) => ({ lead: l.def.id, ...l.story }));

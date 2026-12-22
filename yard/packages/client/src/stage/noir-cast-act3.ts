@@ -12,6 +12,9 @@ export const act3Bodies: Readonly<Record<string, Body>> = {
   // The Undertaker: Crale stooped and kindly, and four men of one height.
   amos_crale: { like: "professor", cut: [0x2c2a33, 0x7d7788, 0.9, "derby", 0.16] },
   pallbearer: { like: "precinct_dick", cut: [0x2a2d3a, 0x6b7084, 1.12, "derby", 0.06] },
+  // Pruitt Against the Ashworth Trust: the Alderman himself, and whoever stands up for him.
+  ashworth_in_court: { like: "ashworth" },
+  gallery_guest: { like: "masked_guest" },
   // Forty Men at the Pay Window: a lamp on his cap, and forty years of water in his sleeves.
   drowned_miner: { like: "deep_shift", cut: [0x3f5a5e, 0x9cc4bd, 0.95, "lamp", 0.22] },
 };

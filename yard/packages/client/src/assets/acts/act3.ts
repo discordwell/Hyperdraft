@@ -35,6 +35,7 @@ export const act3Look: ActLook = {
     the_wrong_husband: s("flats", "room", "bar", "supper at the Sabos' table on Tar Street"),
     strand_at_my_door: s("flats", "room", "bed", "Sloane's landing on Cable Street"),
     the_undertaker: s("narrows", "room", "slab", "the back room of Crale and Sons, undertakers"),
+    pruitt_against_the_ashworth_trust: s("flats", "room", "bench", "Courtroom One at night, five windows lit behind the bench"),
     forty_men_at_the_pay_window: s("cut", "room", "racks", "the pay window of the old colliery office"),
   },
   names: {
@@ -70,6 +71,8 @@ export const act3Look: ActLook = {
     amos_crale: "butler",
     pallbearer: "usher",
     drowned_miner: "deep_shift",
+    ashworth_in_court: "ashworth",
+    gallery_guest: "masked_guest",
   },
   standsAs: {},
   wears: { mrs_sabo: "landlady" },

@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, toDiscard, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, isFavor, lying, openSteps, settle as settleFight, spendFavor, spendLimit, staticTotal, staticsOf, stepSize, takeAway, toDiscard, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -73,7 +73,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  * 2. `turnEnd` triggers (V20), with energy still there. Their Fills wait in
  *    `turnState.pooledWilds` (V15).
  * Spent cards go to the discard pile (rule 25): hand cards left to right,
- *    then the window's front card under spendFromWindow (V34a).
+ *    then the window's front card under spendFromWindow (V34a) and whoever owes you one, who leaves the run.
  * 3. Hunch (rule 26) from the spent and Both cards' symbols, then `hunch`
  *    triggers (V21), whose Fills also wait.
  * 4. Symbols, Hunch wilds and the waiting wilds are placed together, step by
@@ -112,7 +112,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
-  for (const c of spent) toDiscard(es, c.uid);
+  for (const c of spent) isFavor(es.run, c.uid) ? spendFavor(es, c.uid) : toDiscard(es, c.uid);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));

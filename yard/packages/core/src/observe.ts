@@ -38,7 +38,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
+import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -486,6 +486,8 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
+  /** The case's windows in the picture, in order, true while lit (content CaseDef.windows); absent for a case with none. */
+  readonly windows?: readonly boolean[];
   /**
    * A paused effect's choice: a scry to answer (rules 86-90), or cards of the hand still to put on top (V12) or Exhaust
    * (V13). A scry shows `window` (the window as it stands, as `window` above) and the cards it `revealed`, in the order
@@ -1386,7 +1388,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((rack) => (rack.length === 0 ? {} : { rack }))(
       (enc.rack ?? []).map(({ favor, card }): RackView => {
         const why = cannotPlay(es, card);
-        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, symbols: [], paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
+        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
       }),
     ),
     window: enc.piles.window.map(cview),
@@ -1408,6 +1410,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
+    ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
     meter:
       meter === null || kase.rival === null
         ? null

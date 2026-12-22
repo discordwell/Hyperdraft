@@ -9,7 +9,7 @@
 // rollout policy's own `maxSteps` each of its turns.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
-import { actionKey, endTurn, payloadsOf } from "@yard/core";
+import { actionKey, endTurn, favorOf, payloadsOf } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
 import { BOT_DEFAULTS, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
@@ -60,25 +60,25 @@ export const C3_DEFAULTS = (t2: T2Params): C3Params => ({
  * found on one sample and played on others, where a card it drew or scried may not have come: the plan stops at the
  * first play whose card is not in hand or whose target is gone, or at an end of turn that spends such a card, and the
  * rollout finishes the turn. Before, the play was made anyway and the engine threw (whole runs of the reference, confirm
- * 2001088, Sluice Gate Nine: "card 28 is not in the hand").
+ * 2001088, Sluice Gate Nine: "card 28 is not in the hand"). Returns the steps it made.
  */
-function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): void {
+function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): number {
+  const from = counter.steps;
   for (const play of plan.plays) {
-    if (es.enc.outcome !== null || !holds(es, play)) return;
+    if (es.enc.outcome !== null || !holds(es, play)) return counter.steps - from;
     applyInPlace(es, play);
     counter.steps++;
     resolvePending(es, counter);
   }
-  if (es.enc.outcome !== null || plan.chance || plan.end === null) return;
-  if (payloadsOf(es.game).problem(es, plan.end) !== null) return;
+  if (es.enc.outcome !== null || plan.chance || plan.end === null || payloadsOf(es.game).problem(es, plan.end) !== null) return counter.steps - from;
   endTurn(es, plan.end);
-  counter.steps++;
+  return ++counter.steps - from;
 }
 
-/** Whether a play can be made on this sample as it was on the one it was found on: its card in hand, its target standing. */
+/** Whether a play can be made on this sample as it was on the one it was found on: its card in hand or on the rack, its target standing. */
 function holds(es: EncSim, play: Action): boolean {
   if (play.t !== "play") return true;
-  return es.enc.piles.hand.some((h) => h.uid === play.card) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
+  return (es.enc.piles.hand.some((h) => h.uid === play.card) || favorOf(es, play.card) !== null) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
 }
 
 /**
@@ -98,7 +98,8 @@ function rollout(game: Game, state: GameState, until: number, p: C3Params, count
     // The rollout search has no chance nodes, so every plan ends the turn or the encounter.
     const plan = searchTurn(game, state, p.rollout, turn).plans[0]!;
     counter.steps += turn.steps;
-    playPlan(es, plan, counter);
+    // The plan was found on this very state: one that cannot be started would be found again for ever.
+    if (playPlan(es, plan, counter) === 0) throw new Error(`a rollout cannot play its own plan: ${planActions(plan).map(actionKey).join(", ")}`);
   }
   return evaluate(es, p.rollout.weights);
 }
