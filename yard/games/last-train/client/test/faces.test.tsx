@@ -1,8 +1,8 @@
 // Every card face Last Train draws holds its words (early slice, verifier r1 finding 1: at the template's 120 by 170
 // hand, the drawer's 104 by 146 and the crate's 128 by 180, Steam Hammer's picture went to a hairline and Bellows's,
 // Scalding Jet's, Open Her Up's and Cinder's to strips, in the hand, the shop and the deck drawer). A face of the shell's
-// Card cuts its picture window, a quarter at a time, until its words fit at 11 px (Card.tsx `fitText`), and past the
-// last quarter its words run out of their box. Here:
+// Card cuts its picture window, a step at a time, until its words fit at 11 px (Card.tsx `fitText`, `ART_STEPS`), and past
+// the last step its words run out of their box. Here:
 //
 // - each card's words are read as the browser measured them in the game's fonts (art/faces.ts, written to faces.json),
 //   or, for a card tuned since (LN381: the probes tune cards while the screen is built), by a conservative estimate from
@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { windowGap, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { ART_STEPS, windowGap, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT_FACES } from "../../../../packages/shell/src/ui/TakeOut.tsx";
@@ -79,18 +79,23 @@ function barHeight(f: Face, w: number): number {
   return Math.max(disc, two * 2.6);
 }
 
-/** The picture's step a face of w by h draws a card's words at, 11 px: 0 whole, 1 three quarters, 2 a half, 3 a quarter, 4 none; 5, past its box. */
+/** The step past the last of the picture's (`ART_STEPS`, whose last draws none): the words run out of their box. */
+const PAST = ART_STEPS.length;
+/** The picture's steps as shares of its own height. */
+const [THREE_QUARTERS, HALF] = [ART_STEPS.indexOf(0.75), ART_STEPS.indexOf(0.5)];
+
+/** The picture's step a face of w by h draws a card's words at, 11 px, or `PAST`. */
 function stepOf(f: Face, w: number, h: number): number {
   const at = f.at(w);
   const pad = padOf(w);
-  if (at.widest > wordsWide(w, f.tier)) return 5;
+  if (at.widest > wordsWide(w, f.tier)) return PAST;
   const gap = w < 136 ? 2 : 3;
-  for (let step = 0; step < 5; step++) {
+  for (let step = 0; step < PAST; step++) {
     const win = windowHeight(w - 2 * pad, h, pad, step);
     const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win) - (f.tier > 0 ? PLUS_CLEAR.foot : 0);
     if ((step === 0 ? at.whole : at.cut) <= room + 0.3) return step;
   }
-  return 5;
+  return PAST;
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
@@ -154,14 +159,14 @@ describe("a card's face, at every size the client draws one", () => {
   it("holds every card's words whole at the least face, and at every width from there to the hand's", () => {
     for (let w = FACE_LEAST.w; w <= SLOT.w; w++) {
       const h = Math.round(w * FACE_RATIO);
-      const past = FACES.filter((f) => stepOf(f, w, h) > 4).map((f) => `${f.title}${f.measured ? "" : " (estimated)"} at ${w} by ${h}`);
+      const past = FACES.filter((f) => stepOf(f, w, h) === PAST).map((f) => `${f.title}${f.measured ? "" : " (estimated)"} at ${w} by ${h}`);
       expect(past).toEqual([]);
     }
   });
 
   it.each([...SIZE_GRID, [1728, 934] as const].map(([w, h]) => ({ w, h })))("holds every card's words whole on every page at $w by $h", ({ w, h }) => {
     for (const s of sizesAt(boxOf(w, h))) {
-      const past = FACES.filter((f) => stepOf(f, s.w, s.h) > 4).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}${f.measured ? "" : " (estimated)"}`);
+      const past = FACES.filter((f) => stepOf(f, s.w, s.h) === PAST).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}${f.measured ? "" : " (estimated)"}`);
       expect(past).toEqual([]);
     }
   });
@@ -170,7 +175,7 @@ describe("a card's face, at every size the client draws one", () => {
   // title on two lines leaves half) and a Berth's row (drawn at the hand's face).
   // The deck opened at the shop is read a card at a time: the one picked keeps its picture.
   it.each(sizesAt(boxOf(1440, 900)).filter((s) => s.where !== "the reward over a Berth's row" && s.where !== "the deck opened at the Cash Cow's"))("keeps half the picture or more in $where ($w by $h) at 1440 by 900, and three quarters off the hand", ({ where, w, h }) => {
-    const least = where === "the hand" || where === "a Berth's row" || where === "the engine shed" ? 2 : 1;
+    const least = where === "the hand" || where === "a Berth's row" || where === "the engine shed" ? HALF : THREE_QUARTERS;
     const cut = FACES.filter((f) => stepOf(f, w, h) > least).map((f) => `${f.title}: step ${stepOf(f, w, h)}`);
     expect(cut).toEqual([]);
   });
