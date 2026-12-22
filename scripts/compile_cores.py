@@ -26,7 +26,7 @@ CORES = {
     "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/bot.py"],
     "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/think.py"],
     "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/win.py", "src/ai/clankers/bot.py"],
-    "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think"))],
+    "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think", "win"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
 LET_BE = ("operator", "index", "union-attr", "misc", "arg-type", "call-overload", "assignment", "attr-defined", "var-annotated",
