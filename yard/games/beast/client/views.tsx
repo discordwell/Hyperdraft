@@ -38,6 +38,7 @@ import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packa
 import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Card } from "./pictured.tsx";
+import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -1575,11 +1576,10 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
 function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} />;
-  const r = props.rect;
+  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} />;
   return (
-    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W }}>
-      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, r.h - endingFoot(props.rows) - 2 * PAD)} />
+    <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
+      <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, props.rect.h - endingFoot(props.rows) - 2 * PAD)} />
     </div>
   );
 }
@@ -1602,10 +1602,19 @@ function Ending(props: Dressed) {
   const wonCard = won && last && page.lines.length === 0;
   const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
-  // card's words; on a lost run's pages, and on a phone whose deals cover those words, over the picture's foot.
+  // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose deals
+  // cover the end card's words, or whose picture his block takes.
   const end = useStore().ended()?.end ?? null;
   const row = end === null ? null : endLine(end);
   const lines: readonly Said[] = wonCard ? (offer && phone ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
+  const blocked = last && o !== null && o.block.length > 0 && !(offer && phone);
+  const beside = !won && !(phone && blocked);
+  const pinned = (
+    <>
+      {beside && <PinnedRun />}
+      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+    </>
+  );
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
@@ -1613,7 +1622,7 @@ function Ending(props: Dressed) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story">
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" over={pinned}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -1657,8 +1666,7 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {(!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
-      {last && o !== null && o.block.length > 0 && !(offer && phone) && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+      {!beside && (!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
       {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, height: 164 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
     </div>

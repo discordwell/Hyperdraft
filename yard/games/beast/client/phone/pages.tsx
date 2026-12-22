@@ -536,12 +536,15 @@ export const COVER_BUTTON = { w: 136, h: TAP } as const;
 
 /**
  * The title (cover.tsx `Cover`): his video's cover card at the left, over the picture of him: the title, the line, the
- * hook, the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
- * two to a row beside the disc, three to a row where the box is too short for the card at two.
+ * hook, his wins in a row with the marks of his last runs (`ran`), the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
+ * two to a row beside the disc, three to a row where the box is too short for the card at two. Where a save that was not
+ * loaded is said on the card too (`refusedChars`), the shortest phone has no room for both, and his runs give theirs
+ * (`ran` false).
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly titleChars: number; readonly hookChars: number }): Page & { readonly titlePx: number; readonly cols: number } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
   const room = size.h - 2 * FOOT;
-  const shape = (cols: number) => {
+  const refused = need.refusedChars ?? 0;
+  const shape = (cols: number, ran = need.ran) => {
     const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
     const inner = cardW - 2 * 16;
     // The title on one line, as the desk's cover sets it: as large as TITLE_PX, smaller where its letters need it.
@@ -549,11 +552,12 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
-    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + playH + 12;
-    return { cols, cardW, inner, titlePx, hookH, h };
+    const refusedH = refused === 0 ? 0 : 6 + linesOf(refused, 12, inner) * lineH(12);
+    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (ran ? TAP + 6 : 0) + playH + 12 + refusedH;
+    return { cols, cardW, inner, titlePx, hookH, h, ran };
   };
-  const two = shape(2);
-  const t = two.h <= room ? two : shape(3);
+  const tries = [shape(2), shape(3), ...(refused === 0 ? [] : [shape(2, false), shape(3, false)])];
+  const t = tries.find((x) => x.h <= room) ?? tries.at(-1)!;
   const card: Rect = { x: SIDE, y: Math.max(FOOT, size.h - FOOT - t.h), w: t.cardW, h: Math.min(t.h, room) };
   const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 }), part("card", "area", card)];
   let y = card.y + 12;
@@ -565,11 +569,18 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     parts.push(part("hook", "words", { x: card.x + 16, y, w: t.inner, h: t.hookH }, { in: "card", px: 13 }));
     y += t.hookH + 10;
   }
+  if (t.ran) {
+    // His wins in a row, and the marks of his last runs, each a finger wide.
+    const marks = 4 * TAP;
+    parts.push(part("wins in a row", "words", { x: card.x + 16, y, w: t.inner - marks - 8, h: TAP }, { in: "card", px: 13 }));
+    for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: card.x + 16 + t.inner - marks + k * TAP, y, w: TAP, h: TAP }, { in: "card" }));
+    y += TAP + 6;
+  }
   parts.push(part("disc", "control", { x: card.x + 16, y, w: COVER_DISC, h: COVER_DISC }, { in: "card" }));
   const bx = card.x + 16 + COVER_DISC + GAP + 6;
   const bw = Math.floor((card.x + card.w - 16 - bx - (t.cols - 1) * GAP) / t.cols);
   for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: bx + (k % t.cols) * (bw + GAP), y: y + Math.floor(k / t.cols) * (TAP + GAP), w: bw, h: TAP }, { in: "card", px: 13 }));
-  return { size, parts, titlePx: t.titlePx, cols: t.cols };
+  return { size, parts, titlePx: t.titlePx, cols: t.cols, ran: t.ran };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------

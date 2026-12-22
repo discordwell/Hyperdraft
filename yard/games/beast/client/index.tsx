@@ -33,6 +33,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { runSaid } from "./ran.tsx";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
@@ -211,6 +212,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   // The title's own picture, on a phone held upright: the hall he films in, and him in it, waving.
   cover: { scene: UprightCover },
+  // How far a run got and what beat him, as the browser remembers it (ran.tsx).
+  runSaid,
 };
 
 /**
