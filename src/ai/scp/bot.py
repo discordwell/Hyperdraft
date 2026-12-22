@@ -160,7 +160,7 @@ class Bot:
             left = staying(s, seat, left, sure)
             if self.clock:
                 budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
-        return think(s, seat, self.rng, budget, self.clock, left)[0]
+        return think(s, seat, self.rng, budget, self.clock, among=left)[0]
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site
