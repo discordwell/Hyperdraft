@@ -17,7 +17,7 @@ from src.engine.finance_core import Card, Floor, Move
 
 SEATS = ("p0", "p1")
 # Where on the table a Trader is taken for each thing that can be done with it: up the street to attack, to the pump for air.
-PLACE = {"send": "street", "back": "home", "borrow": "pump", "repay": "cash"}
+PLACE = {"send": "street", "back": "home", "unblock": "home", "borrow": "pump", "repay": "cash"}
 _KIND = {"deal": "mulligan", "main": "main", "block": "block"}
 
 
@@ -34,18 +34,19 @@ def move_of(action_id: str) -> Move:
     return move
 
 
-def names(f: Floor, seat: int) -> dict[str, str]:
-    """What to call each card ``seat`` can see: "Fox", "Fox 2", "their Hawk"."""
+def names(f: Floor, seat: int, heard: bool = False) -> dict[str, str]:
+    """What to call each card ``seat`` can see: "Fox", "Fox 2", "their Hawk". ``heard``: as the other seat is told of what
+    ``seat`` does, whose own card is "your Hawk" then."""
     out: dict[str, str] = {}
     for i in (seat, 1 - seat):
         s = f.seats[i]
-        whose = "" if i == seat else "their "
+        whose = "" if i == seat else "your " if heard else "their "
         seen: dict[str, int] = {}
         for p in s.floor + s.fixtures:
             seen[p.card.name] = n = seen.get(p.card.name, 0) + 1
             out[p.id] = f"{whose}{p.card.name}" + (f" {n}" if n > 1 else "")
         for n, h in enumerate(s.hidden, 1):
-            out[h.id] = h.card.name if i == seat else f"their face-down order {n}"
+            out[h.id] = h.card.name if i == seat else f"your {h.card.name}" if heard else f"their face-down order {n}"
     for zone in (f.seats[seat].hand, f.seats[seat].discard):
         seen = {}
         for cid, card in zone:

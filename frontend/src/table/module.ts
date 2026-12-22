@@ -33,6 +33,8 @@ export interface About {
   text?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
+  /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
+  glance?: boolean;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -95,7 +97,8 @@ export interface GameModule<B extends Board = Board> {
   wiki?: boolean;
 
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
-   * verb for "You". Default: "Warrior: " and the step's label. */
+   * verb for "You". Empty for what is no news: the log leaves it out. After "· " it has
+   * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */

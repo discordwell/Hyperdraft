@@ -58,9 +58,12 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
   const made = away ? new Promise<Baked | null>((done) => {
     queues[rank].push({ key, job, done });
     next();
-  }) : import('./paint/jobs').then(({ paint }) => {
-    ready.set(key, paint(job));
-    return ready.get(key)!;
+  }) : import('./paint/jobs').then(({ paint }): Baked => paint(job)).catch((why) => {
+    console.warn('Not painted:', key, why);
+    return null;
+  }).then((out) => {
+    ready.set(key, out);
+    return out;
   });
   asked.set(key, made);
   return made;
@@ -69,18 +72,20 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
 /** A picture with the order it was painted by. */
 export interface Hung<J extends Job = Job> { job: J; out: Baked }
 
-/** The same picture painted for another size, the nearest there is: it stands in while its own is made. */
+/** The same cat as it is painted already, in this pose or sitting, for the size nearest to this: it stands in while its own is made. */
 function likeIt<J extends Job>(job: J): Hung<J> | null {
   if (job.what !== 'cat') return null;
-  let best: Hung<J> | null = null;
-  for (const px of STEPS) {
-    const other = { ...job, px }, out = ready.get(keyOf(other));
-    if (out && (!best || Math.abs(px - job.px) < Math.abs(best.job.px - job.px))) best = { job: other, out };
+  const sizes = [...STEPS].sort((a, b) => Math.abs(a - job.px) - Math.abs(b - job.px));
+  for (const as of [{}, { pose: 'sit', mood: 'up' }]) {
+    for (const px of sizes) {
+      const other = { ...job, ...as, px }, out = ready.get(keyOf(other));
+      if (out) return { job: other, out };
+    }
   }
-  return best;
+  return null;
 }
 
-/** The picture as soon as there is one; until then the last one that hung here, or one of another size, with its own order. */
+/** The picture as soon as there is one; until then the last one that hung here, or one like it, with its own order. */
 export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
   const key = keyOf(job);
   const [hung, hang] = useState<Hung<J> | null>(null);

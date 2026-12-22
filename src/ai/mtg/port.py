@@ -674,10 +674,10 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
                 _close_window(cur)
                 return True, ""
             if ps.stack:
-                top = ps.stack.top()
+                top, since = ps.stack.top(), len(game.state.event_log)
                 for event in ps.stack.resolve_top():
                     ps._emit_event(event)
-                _happened("resolve", _source_of(top), item=top.id, by=stops.controller_of(top))
+                _happened("resolve", _source_of(top), item=top, since=since, by=stops.controller_of(top))
                 if game.state.turn_data.pop("end_the_turn", False):
                     _end_the_turn(game, top)
                     return True, ""

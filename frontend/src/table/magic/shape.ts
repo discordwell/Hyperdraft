@@ -27,6 +27,8 @@ export interface Card {
   damage?: number;
   counters?: Record<string, number>;
   keywords?: string[];
+  /** What the other side pays more to aim at it: "2 life", "{4}". */
+  ward?: string;
   tapped?: boolean;
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
@@ -105,7 +107,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null } | null;
+  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
   stops: { hold: boolean } | null;
   cards: Record<string, Card>;
 }
