@@ -132,3 +132,7 @@ packages/shell/gfx/input/phone-walker.touch.spec.ts
 # phone stand-in's frame record.
 packages/shell/gfx/input/phone-play.touch.spec.ts
 packages/shell/gfx/input/phone-frames.touch.spec.ts
+# The hand pass (LN4015): every card of a fight's hand pressed twice, lifted and let go, and played by its two ways, with
+# its planted fault (a second click that plays the card), and the walker it uses.
+loops/hand-facts.ts
+packages/shell/gfx/hand-walk.ts
