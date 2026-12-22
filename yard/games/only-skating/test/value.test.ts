@@ -17,6 +17,7 @@ import { game as pack } from "../content/index.ts";
 import { PART_KEYS, STARTER as PACK_STARTER, card, foe, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
 import { deckOfNames, lineDeckWorth } from "../mechanics/line/deck.ts";
+import { landingOf } from "../mechanics/line/landing.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { BLOCK_HP, FOE_HP, dueAtStart, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
 import type { LineState } from "../mechanics/types.ts";
@@ -415,6 +416,23 @@ describe("who is still to come is counted as there already, so bringing them in 
     const [landed, rode] = [`land:${her}`, "ride"].map((end) => endTurn(pack, at1, end).state);
     expect(read(pack, landed!).enc.enemies.map((e) => e.enemy)).toEqual([foe("receiver")]);
     expect(evaluate(read(pack, landed!))).toBeGreaterThan(evaluate(read(pack, rode!)) - 25);
+  });
+
+  // Regression, 2026-12-22: behind Block that grew faster than the foes hit, with a line that grew by itself, she rode on
+  // for ever: the line was worth all the foes' health together though one landing takes one foe's, and its worth never wore off.
+  it("a line's worth is what a landing takes off the foes, and it wears off as she rides on and on", () => {
+    const lined = (points: number, ridden: number): GameState =>
+      edit(pack, fightOf(pack, "a4_park", PACK_STARTER), (es) => {
+        const l = es.enc.mech![LINE] as unknown as LineState;
+        l.cards = [{ uid: 1, key: "ollie", tier: 0, points, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }];
+        Object.assign(l, { trickPoints: points, ridden });
+      });
+    const worth = (points: number, ridden = 0): number => evaluate(read(pack, lined(points, ridden)));
+    const es = read(pack, lined(900, 0));
+    const her = es.enc.enemies.find((e) => e.enemy === foe("velvet"))!;
+    // All that a landing of 900 takes off Velvet is what takes her to 1.
+    expect(landingOf(es, es.enc.mech![LINE] as unknown as LineState, her.uid as number).takes).toBe(her.hp - 1);
+    expect(worth(90, 9)).toBeLessThan(worth(90, 4));
   });
 
   it("clearing a room with somebody to step in is worth no less than leaving its last foe up", () => {

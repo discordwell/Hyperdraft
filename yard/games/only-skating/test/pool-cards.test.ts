@@ -626,6 +626,12 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     expect(line(ride(s)).cards.length).toBeGreaterThan(1);
     expect(hand(ride(s))).toBeGreaterThan(hand(ride(plain)));
   });
+  it("Hair Trigger with Stunt Double: a hit that makes the third trick lands the line in the foe's turn", () => {
+    const s = playAll(at(["hair_trigger", "stunt_double", "kickflip", "ollie_180"], "bite"), ["hair_trigger", "stunt_double", "kickflip", "ollie_180"]);
+    expect(line(s).landings).toBe(0);
+    const after = ride(s);
+    expect([line(after).landings, lost(after)[0]! > 0]).toEqual([1, true]);
+  });
   it("No Comply: nothing decays and nothing is emptied; fixed, she can't wipe out and spends no Grip", () => {
     const s = withBlock(grip(played(["ollie_180", "five_o", "no_comply"], "bite"), 2), 0);
     expect([line(ride(s)).bar, line(ride(s)).grip]).toEqual([line(s).bar, 1]);

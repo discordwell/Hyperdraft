@@ -44,6 +44,9 @@ export const FOE_HP = 0.6;
 export const BLOCK_HP = 0.5;
 /** The share of turn ends the searching player rides on (synthesis 2.4, the session arm): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
+/** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
+const RIDES_FREE = 4;
+const TIRES = 0.12;
 /** A card drawn, in health. */
 export const CARD_HP = 3;
 /** A coin, in health: the price the player's own policy puts on it (packages/sim/src/eval.ts `optionalGold`). */
@@ -103,12 +106,11 @@ function inVelvet(es: EncSim): number {
 const toCome = (es: EncSim): number =>
   inVelvet(es) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
 
-/** What a line of these points and this bar lands for on the best foe she may land on, capped at what stands. */
+/** What a line of these points and this bar takes off the foes, landed on the best one she may land on. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
   const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar } };
-  const cap = standing(es);
   let best = 0;
-  for (const foe of landable(es, s)) best = Math.max(best, Math.min(cap, landingOf(es, line, foe as EnemyUid as number).deals));
+  for (const foe of landable(es, s)) best = Math.max(best, landingOf(es, line, foe as EnemyUid as number).takes);
   return best;
 }
 
@@ -170,14 +172,16 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
-  let v = FOE_HP * (open - plain);
+  // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for ever.
+  const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - RIDES_FREE));
+  let v = FOE_HP * (open - plain) * (open > plain ? keeps : 1);
   v -= Math.max(0, closingHit(es, s) - closingHit(es, { ...s, closing: 0 }));
   if (open < standing(es)) v -= s.held;
   v -= wipe.hp;
   if (due.grip) v -= grip;
   // The codex arm: Grip lasts until she lands, so an open line keeps the Grip a landing would lose.
   if (t.bargain === "codex") v += grip * Math.max(0, s.grip - (due.grip ? 1 : 0));
-  v += BLOCK_HP * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
+  v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);

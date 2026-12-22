@@ -199,6 +199,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     seven20,
     items,
     fells: carry.fells,
+    takes: carry.takes,
     heldLands: carry.endsFight ? 0 : s.held,
   };
 }
@@ -265,19 +266,22 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, and whether it ends the fight: every foe falls and no wave is left to come. Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly endsFight: boolean } {
+/** The foes a landing of `deals` on `at` fells, in order, what it takes off the foes in all, and whether it ends the fight: every foe falls and no wave is left to come. Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid, deals: number): { readonly fells: EnemyUid[]; readonly takes: number; readonly endsFight: boolean } {
   const fells: EnemyUid[] = [];
   let left = deals;
+  let takes = 0;
   for (const uid of carryOrder(es, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
+    const e = enemyByUid(es, uid)!;
+    takes += r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
     if (r.fells) fells.push(uid);
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
   const endsFight = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && es.enc.waves.every((w) => w.came > 0);
-  return { fells, endsFight };
+  return { fells, takes, endsFight };
 }
 
 /**
@@ -363,5 +367,5 @@ export function dealAll(es: EncSim, s: LineState): Landing {
     hitWith(es, s, uid, landing.deals);
     if (enemyByUid(es, uid) === null) fells.push(uid);
   }
-  return { ...each[0]!.landing, fells, heldLands: es.enc.outcome === null ? s.held : 0 };
+  return { ...each[0]!.landing, fells, takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), heldLands: es.enc.outcome === null ? s.held : 0 };
 }

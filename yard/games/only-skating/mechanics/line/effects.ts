@@ -297,11 +297,14 @@ export function partHitsAll(es: EncSim, by: PartKey, n: number): void {
   for (const e of [...es.enc.enemies]) if (es.enc.outcome === null) hitFoe({ es, by }, e.uid, n);
 }
 
-/** The third trick of a turn lands the line once its card has done all it says: the landing waits beneath that card's play. */
+/**
+ * The third trick of a turn lands the line once its card has done all it says: the landing waits beneath what is under way,
+ * her card's play or, where a foe's hit played the trick again, that foe's move. The landing is her card's either way.
+ */
 function landAfter(at: At): boolean {
   const playing = at.es.stack.at(-1);
   if (playing === undefined) return false;
-  at.es.stack.splice(-1, 0, { effect: [{ op: "mech", id: LINE, ev: "land", n: 1 }], next: 0, ctx: { ...playing.ctx, target: null }, done: null });
+  at.es.stack.splice(-1, 0, { effect: [{ op: "mech", id: LINE, ev: "land", n: 1 }], next: 0, ctx: { ...playing.ctx, source: sourceOf(at.by), target: null }, done: null });
   return true;
 }
 
