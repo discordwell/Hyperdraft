@@ -7,12 +7,13 @@ import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
 import { INK as I } from "../skin.tsx";
+import type { Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { FightStage } from "./stage.ts";
-import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
+import { chamber, entrance, herPlace, homeyard, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -38,17 +39,17 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
 type Scene = "title" | "reward" | "trader" | "rest";
 
 /**
- * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's. The
- * rest's: the share free at its left, and at its right the forge's (`right`).
+ * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's, and the
+ * `place` of the act she is met in. The rest's: the share free at its left, and at its right the forge's (`right`).
  */
-function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number) {
+function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place) {
   if (scene === "title") return entrance(w, h);
   if (scene === "reward") return chamber(w, h);
   if (scene === "rest") return homeyard(w, h, Math.floor(w*clear), Math.floor(w*right));
-  return doorstep(w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
+  return herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
 }
 
-function Scenery({ scene, clear = 0, right = 0, wears }: { scene: Scene; clear?: number; right?: number; wears?: CSSProperties }) {
+function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene: Scene; clear?: number; right?: number; place?: Place; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -64,7 +65,7 @@ function Scenery({ scene, clear = 0, right = 0, wears }: { scene: Scene; clear?:
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right);
+      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right, place);
       stamp(surface(world), 0, 0, w, h);
       if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
@@ -72,22 +73,22 @@ function Scenery({ scene, clear = 0, right = 0, wears }: { scene: Scene; clear?:
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear, right, form]);
+  }, [scene, clear, right, place, form]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
 /** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
   const early = useEarlyPainting("title", shape => {
-    const mine = sceneRaster("title", Math.round(168*shape), 168, 0, 0);
+    const mine = sceneRaster("title", Math.round(168*shape), 168, 0, 0, "fell");
     return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
   }, titleHero);
   return <Scenery scene="title" wears={early} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
-function Behind(props: { readonly scene: Scene; readonly clear?: number; readonly right?: number }) {
-  return <div data-behind="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} right={props.right ?? 0} /></div>;
+function Behind({ scene, ...rest }: { readonly scene: Scene; readonly clear?: number; readonly right?: number; readonly place?: Place }) {
+  return <div data-behind="" data-place={rest.place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} {...rest} /></div>;
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
@@ -159,11 +160,11 @@ function Digging(props: OpenRoom) {
 }
 
 /**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door at night (world.ts `doorstep`).
- * `clear`: the share of the page's width between the door's side and the same at the right.
+ * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves (world.ts `herPlace`): the house's door at night in
+ * Act 1, and the act's own hall further down. `clear`: the share of the page's width between the door's side and the same at the right.
  */
-export function TraderRoom(props: { readonly clear: number }) {
-  return <Behind scene="trader" clear={props.clear} />;
+export function TraderRoom(props: { readonly place: Place; readonly clear: number }) {
+  return <Behind scene="trader" {...props} />;
 }
 
 /** The house at night, Keld's forge in its yard (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
