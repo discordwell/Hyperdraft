@@ -57,4 +57,16 @@ describe('the length of the other side\'s turn', () => {
     const later = await turnsOf(game, true); // the next match with the same cards
     expect(later.turns[turns.length - 1]).toBeLessThan(turns[turns.length - 1]);
   }, 20_000);
+
+  it('what their last deed took from you is seen before your turn is called', () => {
+    const side = { life: 20, hand: [], graveyard: [] };
+    const board = (mine: string[]) => ({ cards: { a: { name: 'Bashtronaut' } }, you: { ...side, battlefield: mine, exile: mine.length ? [] : ['a'] }, foe: side } as unknown as Board);
+    const steps = stepsOf([
+      { board: board(['a']) }, { by: 'foe', kind: 'cast', board: board(['a']) },
+      { by: 'foe', kind: 'choose', board: board([]) }, { by: 'you', kind: 'turn', board: board([]) }, { by: 'you', kind: 'land', board: board([]) },
+    ]);
+    const told = (n: number) => tellingOf(steps, n, {}, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    expect(told(3).before * PACE_MS).toBeGreaterThan(300);
+    expect(told(4).before).toBe(0); // your own move never waits
+  });
 });
