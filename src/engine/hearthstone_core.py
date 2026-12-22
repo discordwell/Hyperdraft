@@ -748,7 +748,7 @@ class Game:
     def dim_next(self, seat: int, n: int) -> None:
         """``n`` stones will give no mana next turn."""
         s = self.sides[seat]
-        if any(self._has(m, "bright") for m in s.board):
+        if n <= 0 or any(self._has(m, "bright") for m in s.board):
             return
         s.dim += n
         self.note("dim", seat=seat, n=n)
