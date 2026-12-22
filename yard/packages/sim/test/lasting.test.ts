@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic } from "@yard/core";
-import { caseId, cloneState, createCard, gainPlace, legalAction, loseForRun, observe, playCard, step } from "@yard/core";
-import { encounterState, evaluate, makeBot, nodeKey, outcomeKey, publicModel, simIn } from "../src/index.ts";
+import { caseId, cloneState, createCard, gainPlace, legalAction, legalActions, loseForRun, newRun, observe, playCard, seed, step } from "@yard/core";
+import { LOOKAHEAD_DEFAULTS, defaultsFor, encounterState, evaluate, makeBot, nodeKey, optionValues, outcomeKey, publicModel, rolloutBot, simIn } from "../src/index.ts";
 import { lastingValue } from "../src/lasting.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
@@ -131,5 +131,35 @@ describe("a fight that leaves the run's deck as it was", () => {
     };
     expect(came("scaffold_heavy")).toBeGreaterThan(0);
     expect(came("scaffold_junk")).toBeLessThan(0);
+  });
+});
+
+describe("a choice between fights weighed by playing on", () => {
+  it("counts what the fights on the way did to the deck for good, beside the health they left", () => {
+    // Every fight takes one card for good, the same one whatever is played: here a bettered card, there a plain one.
+    const losing = (which: "good" | "poor"): Game => {
+      const playedTo: Mechanic["playedTo"] = (es) => {
+        const cards = Object.values(es.run.deck);
+        if (cards.every((c) => c.lifetime === "run")) loseForRun(es, cards.find((c) => c.tier === (which === "good" ? 1 : 0) && es.enc.piles.resolving !== c.uid)!.uid);
+        return null;
+      };
+      return { ...twoActs, rules: { ...twoActs.rules, mechanics: { ...twoActs.rules.mechanics, defining: { ...twoActs.rules.mechanics.defining, playedTo } } } } as Game;
+    };
+    const mean = (which: "good" | "poor"): number => {
+      const game = losing(which);
+      const deck = ["strike", "strike", "strike", "strike", "strike", "strike", "strike"].map((k, i) => ({ card: `scaffold_${k}` as never, upgraded: i > 3 }));
+      let s: GameState = newRun(game, { seed: seed(3), difficulty: "regular", deck });
+      while (s.screen.screen !== "board") {
+        const legal = legalActions(game, s);
+        const { action } = legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn" || l.action.t === "skipCard") ?? legal[0]!;
+        const r = step(game, s, action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        s = r.state;
+      }
+      const p = { ...LOOKAHEAD_DEFAULTS, samples: 1, horizon: 0, boss: false };
+      const follow = legalActions(game, s).find((l) => l.action.t === "follow")!;
+      return optionValues(game, publicModel(game, s), [follow.action], rolloutBot(game, defaultsFor(game), p), p)[0]!.mean;
+    };
+    expect(mean("poor")).toBeGreaterThan(mean("good"));
   });
 });

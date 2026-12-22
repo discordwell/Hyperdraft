@@ -23,8 +23,9 @@ import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core
 import { actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
+import { lastingValue } from "./lasting.ts";
 import type { PublicModel } from "./model.ts";
-import { publicModel } from "./model.ts";
+import { publicModel, simIn } from "./model.ts";
 import { moneyInHealth } from "./policy.ts";
 import type { Scored } from "./run-policy.ts";
 import { hubLeave, runChoice, stopActs } from "./run-policy.ts";
@@ -170,7 +171,7 @@ function passMoney(game: Game, s: GameState, a: Action): number {
 
 /**
  * One option on one sample: take it, play `horizon` days, then the boss probe. `money`: what one of the run's money is
- * worth in health, for the money the cards passed on the way paid.
+ * worth in health, for the money the cards passed on the way paid. What the days' fights did to the deck for good counts too.
  */
 function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p: LookaheadParams, money: number): number {
   const r = step(game, sample, action, { events: false });
@@ -181,11 +182,18 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   bot.reset();
   let last: GameState | null = null;
   let gold = passMoney(game, sample, action);
-  const on = { state: (s: GameState) => void (last = s.screen.screen === "encounter" ? s : last), action: (s: GameState, a: Action) => void (gold += passMoney(game, s, a)) };
+  // What each fight on the way does to the deck for good (lasting.ts), by the fight.
+  const lasting = new Map<string, number>();
+  const fought = (s: GameState): void => {
+    if (s.screen.screen !== "encounter") return;
+    last = s;
+    lasting.set(s.screen.enc.key, lastingValue(simIn(game, s)));
+  };
+  const on = { state: fought, action: (s: GameState, a: Action) => void (gold += passMoney(game, s, a)) };
   const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), on, p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
-  const kept = gold * money;
+  const kept = gold * money + [...lasting.values()].reduce((a, b) => a + b, 0);
   if (!p.boss || end.run.act !== act) return end.run.hp + kept;
   return bossProbe(game, end, bot, p) + kept;
 }
