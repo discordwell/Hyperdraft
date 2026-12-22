@@ -62,13 +62,13 @@ So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open g
 
 So looking far pays much more than was thought, Hard is too easy for who does it (the aim is 45 to 50), and the offer is still no choice. **Every other number of THREE in this file was counted with the narrow player**, unless it says 40 boards.
 
-Whole voyages by the narrow player, a card of one plan after each fight:
+Whole voyages by the narrow player, a card of one plan after each fight. **The three numbers of Hard for THREE (47, 48 and 21) are void**: the player was at fault, not the rules. They stand here only so that nobody counts them again.
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 47 of 100 (192 voyages) | 89 won, 9.4 lights left | 86, 7.5 left | 62, 5.6 left | 98 (48) |
-| THREE, and takes any card and part | 48 (192) | 89, 9.4 left | 90, 7.9 left | 60, 5.6 left | |
-| THREE, and takes no card and no part | 21 (192) | 89, 9.4 left | 88, 7.6 left | 27, 5.7 left | |
+| THREE (void on Hard) | 47 of 100 (192 voyages) | 89 won, 9.4 lights left | 86, 7.5 left | 62, 5.6 left | 98 (48) |
+| THREE, and takes any card and part (void) | 48 (192) | 89, 9.4 left | 90, 7.9 left | 60, 5.6 left | |
+| THREE, and takes no card and no part (void) | 21 (192) | 89, 9.4 left | 88, 7.6 left | 27, 5.7 left | |
 | TWO | 1 (96) | 55 | 45 | 4 | |
 | NEXT | 0 (96) | 32 | 52 | 0 | 19 (48) |
 | PLAIN | 0 (96) | 24 | 43 | 0 | 40 (48) |
