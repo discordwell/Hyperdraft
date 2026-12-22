@@ -141,7 +141,8 @@ async function fetchBody(file: string, feet: Feet): Promise<Body> {
   return bodyWith(await unpack(bin.value), sheet.value, feet);
 }
 
-function bodyWith({ head, mesh }: { readonly head: Head; readonly mesh: Mesh }, sheet: THREE.Texture, feet: Feet): Body {
+/** A body from its file's two halves, read. */
+export function bodyWith({ head, mesh }: { readonly head: Head; readonly mesh: Mesh }, sheet: THREE.Texture, feet: Feet): Body {
   sheet.flipY = false;
   sheet.colorSpace = THREE.NoColorSpace;
   sheet.anisotropy = 4;
