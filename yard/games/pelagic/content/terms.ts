@@ -284,7 +284,7 @@ export function termsOf(g: Game): GameTerms {
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
       "Once a Young one has eaten enough it has its full body and words, and it joins.",
     ], "young fed"),
-    ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "")] : []),
+    ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
     row(TERM.through, "Through", "keyword", ["Through"], "What the creature in its way does not take goes on: yours to the hunter, a foe's to Maren.", [
       "A strike without Through stops at the first creature in its way, however big it is.",

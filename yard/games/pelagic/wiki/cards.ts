@@ -39,6 +39,11 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   barreleye: "Many strikers, such as the fry of Spawning Run, and one that strikes often. Frilled Shark draws a card all by itself.",
   "strawberry-squid": "Cards that draw or make it stronger. After Little Fry and Light Up it strikes three times for 3.",
   "bait-ball": "Big followers, for each of them strikes and then stands before the hunt in the same round. A grown Sea Cucumber or a Wreckfish does both and lives.",
+  "alarm-jelly": "A big follower behind it. Wreckfish strikes back for 4, though it has struck this turn already.",
+  "trailing-threads": "A floor full of fry. With six followers it is Stung 6, and that is 21 damage before it has worn off.",
+  pilotfish: "A follower that strikes hard and that you want as a guard. Frilled Shark then strikes three times for 2, and takes the hunter's strike with 6 toughness.",
+  "anglers-mate": "A host that strikes more than once, such as Frilled Shark. Each of its three strikes brings a fry.",
+  viperfish: "A Glow card for the ink, which Dazzles every kin at once. Each of them then strikes the hunter, and none of them strikes you.",
   // ---- Drift
   "sea-cucumber": "Food, and ways to leave your floor. Undertow takes it home as big as it is, and after Cannonball it comes back just as big with Old Bones.",
   "giant-larvacean": "Undertow, which makes it drop its 3 food and lets it join again, and Sinking, which leaves the food of its body too. Ventworm burns all of it.",
@@ -65,6 +70,9 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   gobble: "A heap of food, and Frilled Shark to eat it. With seven food in it the shark strikes three times for 8.",
   "cough-it-up": "Sea Cucumber, which is soon big again. When it has grown 5 it gives back 10 food, and Hot Plume or Ventworm makes 30 damage of them.",
   "frilled-shark": "Whatever makes it bigger, for all three strikes have it. When Glass Shrimp feeds it 2 it strikes for 9 in all, and Nip and Light Up do as much.",
+  "tongue-louse": "Sea Cucumber, which then gulps 3 each time it strikes, and 4 when Pilotfish rides with it.",
+  pearlfish: "A host that has grown, and Cannonball to throw it. The hunter takes all of its power, and what it had grown stays with Pearlfish.",
+  remora: "A host that strikes more than once. Frilled Shark hurts the hunter three times, and that is three cards.",
   // ---- Heat
   "vent-shrimp": "Boil Up, Ventworm and whatever else Vents, for it joins again each time, free. So it costs little to give to Cannonball or Sea Spider.",
   eelpout: "Cards that sink it on your turn, such as Sea Spider, Cannonball and Sinking. The 2 food it leaves are what it burns.",
@@ -75,7 +83,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   cannonball: "Your biggest follower, for no kin can stand in its way. A Sea Cucumber thrown like this can be taken back as big as it was.",
   "squat-lobster": "Moray, which has it strike the turn it joins. With three sources sunk it is 11/11.",
   "humboldt-squid": "Fry for it to sink, from Herring Ball, Barrel Shrimp or Reef Edge. King Crab hits for each of them as well.",
-  "giant-tube-worm": "Boil Up and Spout, which make it 4/7 in one turn. It guards well, and Cannonball throws it with all the power it has.",
+  "giant-tube-worm": "Boil Up and Spout, which make it 4/8 in one turn. It guards well, and Cannonball throws it with all the power it has.",
   "yeti-crab": "Spout and Boil Up, played before it Acts. It then gives 2 mana, which is all that Boil Up cost.",
   "trench-amphipod": "Turns in which you lay several sources. Nodule Field and one more make its power 4, and Carry Stones can make it 8.",
   spout: "Scraps, whose 2 food are just what it burns, so it draws a card. Opah strikes once more for it.",
@@ -85,6 +93,12 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "hot-plume": "Marine Snow and Cough It Up, which make the heap it burns. Twelve food are 36 damage, and each kin takes 4 as well.",
   "scald-them": "Hunts with many small kin. Each that sinks leaves the food for its Vent, and Opah strikes once more for each.",
   "snapping-shrimp": "Tricks that cost little, all in one turn. Beside it Nip, Scraps, Little Fry and Change Colour are 10 more damage.",
+  "scaly-snail": "Heat sources, which you lay anyhow. With three of them a strike of 5 leaves it standing, and nothing passes it.",
+  "fire-urchin": "A guard that is still there afterwards, such as Brittle Star. Each strike it stops is 3 damage in the end, for Stung 2 takes 2 and then 1.",
+  "hoff-crab": "Fry, which are guards too. With four of them beside it, it is 5/7 and sinks an Isopod that strikes it.",
+  "deep-mantis-shrimp": "Guests, for each brings its own power and one more strike. With Pilotfish and Remora it strikes three times for 4, draws three cards and still guards.",
+  "jelly-bloom": "Blanket Octopus, which puts on the hunter all the Sting your own side gets. With three followers that is Stung 8.",
+  "cloak-anemone": "A host you mean to sink. Cannonball throws it for all its power, and only the anemone is lost.",
   // ---- two colours
   "glass-shrimp": "Food in the fall and one big follower. It can go home each turn, and every time you cast it Sea Cucumber gulps 2 more.",
   "snipe-eel": "Growth. When it goes home or sinks, a fry stays with all it had grown, and the eel can join again and grow anew.",
@@ -103,6 +117,13 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "immortal-jelly": "Sea Spider, which can sink it every turn and grows by it. King Crab and Grenadier count each loss.",
   "the-bones-rise": "A dear follower that lies in your spent pile. Feel Around can put Coelacanth there, and this has it join for 4 mana.",
   "scale-worm": "Spout, played twice. The worm puts back the 2 food that the first one burned, so each of them does 6 damage and draws a card.",
+  "mauve-stinger": "Boxer Crab, which doubles what a strike on the jelly has left on the hunter.",
+  numb: "A hunter that is Stung already, for all of its Sting counts. On one with Stung 2 a strike of 4 does nothing.",
+  "blanket-octopus": "Jelly Bloom, which stings your own side as well. With four followers the hunter is Stung 10.",
+  "sea-nettle": "Many strikes. Five small strikers leave Stung 5, and Frilled Shark leaves Stung 3 by itself.",
+  "boxer-crab": "Trailing Threads, played before it strikes. With five followers that is Stung 5, and the crab makes it 10.",
+  mirrorbelly: "The hunter's hardest strike, and Cloak Anemone to live through it. Then it can do the same again.",
+  leatherback: "All that has Stung the hunter before it. At Stung 8 it is 36 damage at once.",
   // ---- no colour
   "feel-around": "The Bones Rise and Bone Worm, which use what it puts in the spent pile. It is a trick as well, so Bosun hits harder for it.",
   "jet-away": "Followers with something to do as they join, such as Wreckfish and Kitefin Shark, for you can cast them again. The strike that misses needs no guard.",
@@ -118,6 +139,8 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "nine-brains": "Feel Around, which draws a card for each you give up and one more. The two you draw each turn are 2 damage by themselves.",
   "leave-it-to-wait": "Cards that cost 4, while you have few sources. Two turns later Wreckfish joins or The Bones Rise happens, and you have paid 1 mana.",
   "shape-in-the-ink": "A big follower with something to do as it joins. With each ink a second Wreckfish drops 2 food, and next turn both of them strike.",
+  megamouth: "Many small followers. Five fry are 2/2 after it, and strike for twice as much.",
+  "sixgill-shark": "Food, and a turn to eat it in. Cast small it costs 1 mana. Glass Shrimp feeds it 2 of its four at once, and next turn it eats the others and strikes a kin.",
   // ---- sources
   "reef-edge": "Krill and Spawning Run, for its fry has joined before them.",
   "dim-water": "A follower with something to do as it joins, cast the same turn. Kitefin Shark hits, goes home as the turn ends and can hit again.",
@@ -126,6 +149,8 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "octopus-garden": "A follower you cast before you lay it. Wreckfish drops its food again, Kitefin Shark hits again and Krill brings another fry.",
   "drop-off": "Tripod Fish, which gulps some of it at once, and Ventworm, which burns it the same turn.",
   "hot-seep": "Jet and Opah, which want you to have Vented, for it does so without mana. The 2 food of a Drop-off laid the turn before are what it burns.",
+  "warm-shallows": "Boxer Crab, which doubles the Sting the same turn.",
+  "mussel-bed": "The first turns, when nothing else of yours can guard. It costs no mana, and Hoff Crab is 2/4 beside it.",
 };
 
 /** The questions the cards' pages answer, by page (`c:krill`), for the cards given: those in the game. */

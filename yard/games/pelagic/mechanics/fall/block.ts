@@ -20,7 +20,7 @@ import { bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
-import { sting, weakBy } from "./verbs/mark.ts";
+import { sting, weakBy, willWeakBy } from "./verbs/mark.ts";
 import { hit, pump } from "./verbs/strike.ts";
 
 /** What a Through strike loses more at its `i`th guard, from 0. */
@@ -222,7 +222,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
       const whole = computeHit(evalAmount(es, op.amount, ctx), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-      const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - weakBy(s, e.uid));
+      const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - willWeakBy(es, s, e.uid));
       out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
       misses -= 1;
       i += 1;

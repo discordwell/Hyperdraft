@@ -167,8 +167,8 @@ export const GLOW: Cards = {
       rule: ["static host_wake: 1"],
     },
     practised: {
-      text: "Guest. Its host can strike, eat and still guard, all in one turn.",
-      rule: ["static host_wake: 2"],
+      text: "Guest. Its host has Gulp 2, and can strike and still guard.",
+      rule: ["static host_wake: 1", "static host_gulp: 2"],
     },
     fact: "Swims with sharks, and the sharks leave it alone.",
   }),
