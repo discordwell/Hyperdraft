@@ -31,7 +31,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { StageWords, placed, useWhyNot } from "./wiki.tsx";
+import { CarriageCard, StageWords, placed, useWhyNot } from "./wiki.tsx";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -397,6 +397,7 @@ function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; r
       <span aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 6), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
         {props.flatcar}
       </span>
+      <CarriageCard uid={card.uid} kind={card.kind} />
     </span>
   );
 }

@@ -8,6 +8,7 @@
 // (LN216, LN217, 2026-12-13).
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
@@ -15,6 +16,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { CompiledTerm } from "../../../packages/wiki/src/registry.ts";
@@ -58,6 +60,27 @@ export function upgradesFor(face: CardFace): readonly CardFace[] | null {
   if (def.type === "junk") return [];
   const from = face.tier ?? (face.upgraded ? 1 : 0);
   return Array.from({ length: Math.max(0, topTier(game) - from) }, (_, i) => faceAt(def, from + 1 + i));
+}
+
+/**
+ * Put inside a card drawn small (a phone's name tab, a carriage's chip): it draws nothing, and names the card to the
+ * shell (ui/card/faces.ts), so that the card held says its whole words and what it becomes, as a card drawn whole does.
+ * Regression (LN528, 2026-12-22): on a phone a hand card held said how to play it, and neither what it does nor its
+ * better card, on a desk and a phone a carriage held said neither.
+ */
+export function CardOf(props: { readonly face: CardFace | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const { face } = props;
+  useLayoutEffect(() => {
+    if (ref.current !== null) setCardFace(ref.current, face);
+  });
+  return face === null ? null : <span ref={ref} data-card={face.title} data-card-small="" hidden />;
+}
+
+/** `CardOf` for a carriage: the card as the run's deck holds it, better or not, else (a Cinder made in the fight) the pack's. */
+export function CarriageCard(props: { readonly uid: number; readonly kind: string | null }) {
+  const kept = pageObs(useSnap().model as Model)?.inner.run.deck.find((c) => (c.uid as unknown as number) === props.uid);
+  return <CardOf face={kept !== undefined ? faceOf(kept) : props.kind === null ? null : cardFace(props.kind)} />;
 }
 
 // ---- pages ---------------------------------------------------------------------------------------------------------
