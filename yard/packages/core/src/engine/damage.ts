@@ -13,7 +13,8 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
+import { provoke } from "./second.ts";
+import { mechFoeTakes, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -115,6 +116,11 @@ export function inFrontOf(es: EncSim, unit: UnitRef): UnitRef {
   return front === undefined ? unit : { unit: "enemy", uid: front.uid };
 }
 
+/** What a hit worked out at `amount` comes to on whom it meets: less where the fight has a rule for him (mechanic.ts `FoeRules.takes`), and only from you. */
+export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amount: number): number {
+  return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount) : amount;
+}
+
 /**
  * One hit: computeHit; on the player, each module's step before Block
  * (mechanic.ts runBeforeBlock, ask T3-contract 1), which may take part of it,
@@ -129,7 +135,8 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
-  const thrown = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const yours = attacker?.unit === "player" && target.unit === "enemy";
+  const thrown = hitOn(es, attacker, target, computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
   const e = enemyOrNull(es, target);
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
@@ -144,6 +151,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  if (e !== null && attacker?.unit === "player") provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)
     for (const twin of twinsOf(es, target)) {
@@ -152,6 +160,8 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
+  if (yours) runFoeStruck(es, target.uid);
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
   return lost;
 }
@@ -165,6 +175,8 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   if (es.enc.outcome !== null || isGone(es, unit)) return;
   const lost = takeHp(es, unit, n, "bleeding", by);
   for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
+  const e = enemyOrNull(es, unit);
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
 }
 

@@ -331,6 +331,9 @@ export const answerThing = (a: { readonly symbol?: Sym | null; readonly gold?: n
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
   `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}`;
 
+/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "pitch at His coat pocket". */
+export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `pitch at ${step ?? "what he guards"}`);
+
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
  * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
