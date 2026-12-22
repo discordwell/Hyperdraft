@@ -18,10 +18,10 @@ import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.t
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, postOf, shelter, stations } from "./stand.ts";
+import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, stations } from "./stand.ts";
 
-/** The fish in the hand: where it is and the order it would take there. `stuck`: carried by a click, not a press. */
-export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
+/** The fish in the hand: where it is and the order it would take there, or, `act`, that it would Act. `stuck`: carried by a click, not a press. */
+export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; act: boolean; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
 
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "sleep" | "doze" | "lie";
 type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
@@ -292,8 +292,9 @@ export class Scene {
     };
     add("hero", "maren", "hers", MAREN(), m.maren, m.maren);
     if (b.hunter !== null) add(b.hunter.fig, b.hunter.art, "hunt", hunterSize(b), m.hunter, { x: m.W + 260, y: m.hunter.y });
-    b.fish.forEach((f, i) => {
-      const spot = shelter(i, b.fish.length, m);
+    const six = placesOfSix(this.spots, b.fish);
+    b.fish.forEach((f) => {
+      const spot = berth(six.get(f.id), m);
       const isNew = !this.actors.has(f.fig);
       const a = add(f.fig, f.art, "hers", fishSize(f), spot, this.enterFrom ?? { x: 120, y: m.H + 90 });
       if (isNew) {
@@ -823,6 +824,9 @@ export class Scene {
       this.nudge.k = Math.sin(Math.PI * smooth(0, 2.2, idle % 3.6)) ** 1.2;
     }
     const mouth = { x: m.hunter.x - 120, y: m.hunter.y + 26 };
+    // Each of her six has its own place behind her, whoever comes and goes (stand.ts `placesOfSix`).
+    const six = placesOfSix(this.spots, b.fish);
+    let edged = 0;
 
     for (const f of b.fish) {
       const c = this.actor(f.fig);
@@ -833,7 +837,7 @@ export class Scene {
       const kind = f.order.kind;
       const post = mine ? null : postOf(b, f);
       if (kind === "w" && !mine && post === null) {
-        Object.assign(g, shelter(waiting.indexOf(f), waiting.length, m), { s: 0.88, z: 1, w: 7, doze: 1 });
+        Object.assign(g, berth(six.get(f.id), m), { s: 0.88, z: 1, w: 7, doze: 1 });
         // It sleeps till it is wanted: the pointer, or another being carried by, wakes it.
         const near = hand !== null && Math.hypot(hand.x - c.x, hand.y - c.y) < 130;
         if ((this.hover === f.id && b.planning) || near) {
@@ -843,7 +847,7 @@ export class Scene {
         }
         if (this.nudge.id === f.id) {
           const { k } = this.nudge;
-          const to = f.fresh ? { x: 520, y: m.maren.y + 150 } : { x: 268, y: m.zone.b - 34 };
+          const to = f.fresh ? { x: 520, y: m.maren.y + 150 } : { x: m.zone.l + 82, y: m.zone.b - 34 };
           g.s += 0.1 * k;
           // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen.
           const far = m.phone ? 0.34 : 0.88;
@@ -888,17 +892,22 @@ export class Scene {
           if (mine) g.f = c.x < m.food.x ? 1 : -1;
         }
       }
+      // Told to rise, it hangs at the water's foot over the empty place in the hand that waits for it.
+      if (kind === "r") Object.assign(g, hangAt(b, f.id, m), { s: 0.84, z: 5, w: 8, beside: true, rot: -0.12 + (this.calm ? 0 : 0.06 * Math.sin(this.clock * 1.6 + c.seed)) });
+      // Its Act waits for what it names, over the button it was let go on.
+      if (b.acting === f.id && !mine) Object.assign(g, actsAt(m), { z: 7, w: 10, s: 1.05, up: 0.6, doze: 0, beside: true });
       if (mine && hand !== null) {
         const by = heldBy.get(f.id);
         const k = by === undefined ? undefined : this.actor(FIG.foe(by));
         g.x = hand.x;
         g.y = hand.y;
         // Over the two green buttons it hangs above the one it would be let go on, so its picture is read (a stranger could not, 2026-12-22).
-        if (this.mood.two && kind === "e") {
+        if (this.mood.two && (kind === "e" || hand.act)) {
           g.y -= 66 * clamp(this.mood.down);
           g.beside = true;
         }
         g.w = 62;
+        if (kind === "r") Object.assign(g, hangAt(b, f.id, m), { w: 16 });
         g.z = 9;
         g.up = 1;
         g.s = kind === "w" ? 1 : 1.12;
@@ -923,6 +932,8 @@ export class Scene {
         g.tense = 0;
         g.rot = 0.12 * Math.sin(this.clock * 2);
       }
+      // One that would sink to make room goes pale to the heap's edge, where it would go down.
+      if (f.dies === "now" && f.room) Object.assign(g, edgeAt(m, edged++), { s: 0.86, z: 5, w: 7, doze: 0, beside: true });
       if (f.tapped && !b.playing) {
         g.sleep = 1;
         g.lie = 1;
@@ -1383,17 +1394,22 @@ export class Scene {
     const faint = hand !== null ? 1 : this.hover !== null ? 0.46 : 0.72 * this.nudge.k;
     const f = who === null || !b.planning ? undefined : this.fish(who);
     const may = (o: OrderChoice): boolean => f !== undefined && (sameKind(f.order, o.kind) && f.order.guards === o.guards ? true : this.may(f.id, o));
-    const on = hand?.order ?? null;
+    const on = hand === null || hand.act ? null : hand.order;
     type P = Pick<Place, "key" | "order" | "cx" | "cy" | "rx" | "ry" | "square" | "ok" | "over">;
     const list: P[] = [
       { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" },
-      { key: "w", order: "w", cx: m.wait.x, cy: m.wait.y, rx: m.wait.rx, ry: m.wait.ry, square: 2.6, ok: f !== undefined && (hand !== null || f.order.kind !== "w"), over: on?.kind === "w" },
+      { key: "w", order: "w", cx: m.wait.x, cy: m.wait.y, rx: m.wait.rx, ry: m.wait.ry, square: 5, ok: f !== undefined && (hand !== null || f.order.kind !== "w"), over: on?.kind === "w" },
       { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: may({ kind: "e" }), over: on?.kind === "e" },
     ];
     for (const [ref, l] of this.lanes) {
       const n = b.fish.filter((x) => x.id !== hand?.id && postOf(b, x)?.ref === ref).length;
       const q = guardSpot(l.way, n, n + 1, m);
       list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
+    }
+    // Over the hand, while one that may rise is held: where it would hang.
+    if (hand !== null && f !== undefined && may({ kind: "r" })) {
+      const q = hangAt(b, f.id, m);
+      list.push({ key: "r", order: "r", cx: q.x, cy: q.y + 8, rx: 96, ry: 46, square: 2.4, ok: true, over: on?.kind === "r" });
     }
     const some = list.some((q) => q.over && q.ok);
     for (const s of list) {
@@ -1405,9 +1421,11 @@ export class Scene {
     }
     for (const k of [...this.places.keys()]) if (!list.some((s) => s.key === k)) this.places.delete(k);
     follow(this.mood, "hold", hand !== null ? 1 : 0, 10, dt);
-    // The seabed's second button, beside Eat, is Act's (CLIENT.md 3.6): shut until a fish's Act is played from it.
-    const two = false;
-    follow(this.mood, "down", two && hand !== null ? (hand.stuck ? 1 : 0) + (hand.stuck ? 0 : 1) * smooth(m.bed.t - 250, m.bed.t - 90, hand.y) * smooth(m.bed.r + 200, m.bed.r - 60, hand.x) : 0, 13, dt, 0.72);
+    // The seabed's second button, beside Eat, is Act's (CLIENT.md 3.6): up for a fish that has one, and while it waits for
+    // what its Act names.
+    const acts = b.acting !== null;
+    const two = acts || (hand !== null && f?.act != null);
+    follow(this.mood, "down", acts ? 1 : two && hand !== null ? (hand.stuck ? 1 : 0) + (hand.stuck ? 0 : 1) * smooth(m.bed.t - 250, m.bed.t - 90, hand.y) * smooth(m.bed.r + 200, m.bed.r - 60, hand.x) : 0, 13, dt, 0.72);
     this.mood.two = two;
     follow(this.mood, "quake", 0, this.calm ? 60 : 8, dt);
     follow(this.mood, "dusk", b.verdict === "dies" || past.dead.has(FIG.hero) ? 1 : 0, 4, dt);
