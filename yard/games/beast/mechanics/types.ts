@@ -266,9 +266,8 @@ export type CardData = {
  *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (Hype + n percent of the panic in the cage, then calm it; Reaction Shot).
  * - Readers of the big noise this turn (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
- * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
- *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
- *   Behind the Bars), `drawByHype` (draw a card for every n Hype; Turn It Up 4, T5 r8).
+ * - Readers of the bars: `double` (n 0: double them; Double Up), `scareByBars` (frighten it 1 for each bar up past n; they
+ *   stay up; Behind the Bars), `drawByHype` (draw a card for every n Hype; Turn It Up 4, T5 r8).
  * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
  *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
  *   the cage; Mixed Company).
@@ -288,7 +287,7 @@ export type BuiltCardEv =
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
-  | "double" | "rattle" | "blockByBars" | "drawByHype"
+  | "double" | "scareByBars" | "drawByHype"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
@@ -298,7 +297,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
-  "double", "rattle", "blockByBars", "drawByHype",
+  "double", "scareByBars", "drawByHype",
   "barsByPush", "drawByHeads", "barsByClasses",
   "runNow", "shutNow", "lockOne", "dared",
 ];
@@ -356,7 +355,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   card that drew), `barsByCaught` (a bar for every n things shut in this run),
  *   `barsByCaughtAgain` (the same, and as many again for each cell shut this fight), `barsUp` (power: every card that puts up
  *   bars puts up n percent more), `holdNow` (the door shuts now at the door's price a bar short, or at n where n is above
- *   0; refused when the price would end the run, or on an empty cage).
+ *   0; refused when the price would end the run, or on an empty cage), `loudByBars` (its card is Loud n for each bar up, and
+ *   the bars stay; Rattle the Bars, 2026-12-22), `loudByBarsPast` (the same, for each bar up past 10).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
  *   n more) and `loudByGiven` (Loud n for each), Jumble Sale's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
@@ -388,7 +388,7 @@ export const POOL_WORDS = {
   dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
-  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
+  build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "loudByBars", "loudByBarsPast"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "leftBack", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
@@ -404,7 +404,7 @@ export type CageCardEv = BuiltCardEv | PoolCardEv;
 export const CAGE_CARD_EVS: readonly CageCardEv[] = [...BUILT_CARD_EVS, ...POOL_CARD_EVS];
 /** The events that need the card's target: a card carrying one of them carries `aimed` first (`cage.check` holds it). */
 export const AIMED_EVS: readonly CageCardEv[] = [
-  "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
+  "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "scareByBars",
   "jitter", "scareByStar", "unstar", "uncount", "onCamera", "premiere", "aimByNoise",
   "creep", "creepOthers", "doubleCreep", "scareByCreep", "copyCreep", "guest", "scareClass", "passOn", "passBoth", "scareByUsed",
   "scareByHeads", "scareByGuests", "creepByGuests",
@@ -412,7 +412,7 @@ export const AIMED_EVS: readonly CageCardEv[] = [
   "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars",
 ];
 /** The words whose count makes a card's own Loud (`CageState.loudAs`), its printed number the least it is: a card with one is a loud card, unless its n is 0. */
-export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop", "loudByGiven"]);
+export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop", "loudByGiven", "loudByBars", "loudByBarsPast"]);
 /**
  * The powers (each used up, its act down for the rest of the fight). Every power adds per copy, with no exception (the
  * fixer's F4): a second copy down does its act again on top of the first, so no power is a switch.

@@ -883,6 +883,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (hypeRead(s, ctx) === 0) idle(port, "noHype");
       frighten(s, port, ctx, aim.uid, n * hypeRead(s, ctx));
       return;
+    case "scareByBars":
+      if (aim !== undefined) frighten(s, port, ctx, aim.uid, Math.max(0, s.bars - n));
+      return;
     case "scareByPush":
       if (aim === undefined) return;
       if (s.inCage.length === 0) idle(port, "emptyCage");
@@ -1007,19 +1010,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.bars === 0) idle(port, "noBars");
       // Double Up only doubles (2026-12-22, the cards round): lifted by Deluxe Cage as well, 36 bars became 108.
       raiseBars(s, port, s.bars);
-      return;
-    case "rattle": {
-      // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright. It took every bar down for half of them as Fright, so the things its Fright ran in
-      // met an empty cage and burst out (one for one, it read worse still: -0.45 against -0.18).
-      const x = pct(s.bars, n);
-      if (x <= 0) return idle(port, "noBars");
-      s.bars -= x;
-      port.emit("barsDown", x);
-      frightenLoose(s, port, ctx, x);
-      return;
-    }
-    case "blockByBars":
-      port.block(Math.floor(s.bars / n));
       return;
     case "drawByHype":
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.

@@ -185,7 +185,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(at("head_count")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("reaction_shot")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("mixed_company")).toContain("The cage is empty: there is nothing in it to read.");
-    expect(at("rattle")).toContain("No bars are up: there are none to take down or double.");
   });
 
   // F1: a door took every bar, and no line said so: the forecast said "the door shuts on one", and the bars were gone.

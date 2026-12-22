@@ -18,7 +18,9 @@ export const VOLUME_KINDS = {
   // held for the turn the big noise is made.
   air_horn: { name: "Air Horn", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 4)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 5)) },
   // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Air Horn does.
-  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 3)), upgraded: face(0, c("bars", 6), c("barsByNoise", 4)) },
+  // 2026-12-22: this, Mosh Pit and Ringing Ears are common (a run was offered 3.5 cards of the Volume by its second boss), and
+  // Lights Out, the loudest common there is, is counted with them (pool/plain.ts).
+  wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "common", base: face(0, c("bars", 6), c("barsByNoise", 3)), upgraded: face(0, c("bars", 6), c("barsByNoise", 4)) },
   // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
   // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
   // as 15, where multiplied it was 27.
@@ -30,14 +32,14 @@ export const VOLUME_KINDS = {
   // big noise put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
   // 2026-12-21 (LN743): and a third of it bars, so it pays with nothing loose too. The least of the found calms' pay, for
   // its Fright is paid by the same panic; its upgrade is that Fright's rate.
-  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("mosh", 100), c("barsByCalm", 33)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150), c("barsByCalm", 33)) },
+  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "common", base: face(0, c("scareLoose", 2), c("mosh", 100), c("barsByCalm", 33)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150), c("barsByCalm", 33)) },
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the big noise lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.
   stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 6), c("stopAtNerve")) },
   // The bridge into the Dread (draft-2 342): a third of the big noise, a half at its better face, as Creeped Out on what is
   // loose (TT: the rule computes exactly the share it says), with a floor in its own coin (the fixer's F2).
-  ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
+  ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "common", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },
   // The route's bars (draft-1 147; it takes draft-2's Speaker Tower): every big card puts up bars of its Loud for the rest
   // of the fight, a reader with a floor of bars (the fixer's F2); copies add their share (the fixer's F4). Its rule leads
   // its face, as every power's does (words.ts): led by its floor it opened "Put up 4 bars." as Put Up Bars and Steel Bars

@@ -452,11 +452,8 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return bars(share(k.push)) * k.caged;
     case "barsByClasses":
       return bars(n) * k.caged;
-    // Half its share of the bars was standing for nothing; the other half was holding.
-    case "rattle":
-      return fright(share(k.bars)) * f.loose - BAR * share(k.bars) * 0.5;
-    case "blockByBars":
-      return n > 0 ? block(k.bars / n) : 0;
+    case "scareByBars":
+      return fright(Math.max(0, k.bars - n));
     case "cooldown":
       return block(n * k.hype);
     // Each point of panic it takes off is a bar he does not need; Duck's takes the share it does not leave.

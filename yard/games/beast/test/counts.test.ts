@@ -197,11 +197,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const near = handOf(edit(fightOf("moth", STARTER_DECK), (es) => frighten(es, es.enc.enemies[0]!.uid, THING.moth.nerve - 1)), ["surprise"]);
     expect(count(near, "push")).toBe(0);
     expect(count(play(near, inHand(near, "surprise")[0]!, thingAt(near, 0)).state, "push")).toBe(THING.moth.push + 4 + 1);
-    // Bars: Put Up Bars raises them; Rattle the Bars and a door lower them.
-    const bars = handOf(edit(fightOf("moths", [...STARTER_DECK, "rattle"]), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
+    // Bars: Put Up Bars raises them; a door lowers them, a card's (Slam the Door) and the turn's end.
+    const bars = handOf(edit(fightOf("moths", [...STARTER_DECK, "slam"]), (_es, c) => void (c.bars = 10)), ["put_up_bars", "slam"]);
     expect(count(play(bars, inHand(bars, "put_up_bars")[0]!).state, "bars")).toBeGreaterThan(10);
-    expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
+    expect(count(play(door, inHand(door, "slam")[0]!).state, "bars")).toBe(0);
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
     // Hype: Turn It Up raises it; The Big Reveal spends it.
     const hype = handOf(edit(fightOf("moths", [...STARTER_DECK, "turn_it_up", "big_reveal"]), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
@@ -239,7 +239,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "slam", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -264,12 +264,12 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const echoed = playOf(echo, "lights_out");
     const next = endTurn(echoed, "press").state;
     step1("noise", "turn", edit(next, (_es, c) => void (c.noise = 0)), next);
-    const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
+    const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "slam"]);
     step1("bars", "card", bars, playOf(bars, "put_up_bars"));
-    step1("bars", "card", bars, playOf(bars, "rattle"));
     // A turn's end with the cage empty keeps the bars; a door takes them.
     step1("bars", "turn", bars, endTurn(bars, "press").state);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
+    step1("bars", "card", door, playOf(door, "slam"));
     step1("bars", "turn", door, endTurn(door, "press").state);
     const hype = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
     step1("hype", "card", hype, playOf(hype, "turn_it_up"));

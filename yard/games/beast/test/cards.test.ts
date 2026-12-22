@@ -243,15 +243,15 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
       putIn(es, c, es.enc.enemies[1]!.uid);
     });
     const after = play(s, uid).state;
-    // T5 r7: its share of the bars comes down, and every loose thing takes that much Fright; the rest stand.
-    const down = Math.floor((20 * num("rattle", t, "rattle")) / 100);
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
+    // 2026-12-22: Loud 1 for each bar past 10, or for every bar at its better face. They stay, and what is in the cage takes the panic.
+    const n = [14, 24][t]!;
+    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([n, 24, { [String(thingAt(s, 1))]: n }]);
   },
   behind: (t) => {
-    // Twenty bars: 10 more Block, or a Block for each at its better face, and every bar still up.
+    // Twenty bars: 10 more Fright, or 20 at its better face, and every bar still up.
     const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, block(after) - block(s)]).toEqual([20, num("behind", t, "block") + [10, 20][t]!]);
+    const after = play(s, uid, thingAt(s, 0)).state;
+    expect([cageIn(after).bars, moved(s, after, thingAt(s, 0))]).toEqual([20, num("behind", t, "scare") + [10, 20][t]! + loud("behind", t)]);
   },
   check_locks: (t) => {
     const { s, uid } = one("eyes_alone", "check_locks", t, (_es, c) => void c.cells.push(...[1, 2].map((heads) => ({ heads, kinds: ["moth"], classes: ["safe" as const], row: 0, hundred: false }))), { filler: 10 });

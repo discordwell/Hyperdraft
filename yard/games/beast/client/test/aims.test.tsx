@@ -96,7 +96,7 @@ describe("three hits are seen as three", () => {
     ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
     ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],
     ["not_you", [["bars", "4", null], ["bars", "1×", "push"]], [["bars", "4", null], ["bars", "1×", "push"]]],
-    ["behind", [["block", "4", null], ["block", "1/2", "bars"]], [["block", "4", null], ["block", "1×", "bars"]]],
+    ["behind", [["scare", "4", null], ["scare", "1×", "bars"]], [["scare", "4", null], ["scare", "1×", "bars"]]],
   ] as const)("%s wears what it does at both faces", (k, base, better) => {
     const said = (tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
     expect([said(0), said(1)]).toEqual([base, better]);

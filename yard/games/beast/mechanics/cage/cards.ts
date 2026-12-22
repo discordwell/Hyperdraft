@@ -22,7 +22,7 @@
 // it doubles, and A Hundred Days draws a card (T5 r5 triage F4: no better face is its base).
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`, Behind the
-// Bars is `blockByBars`.
+// Bars is `scareByBars`.
 
 import type { ActionCardDef, CardFace, CardId, Keyword, Op } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";

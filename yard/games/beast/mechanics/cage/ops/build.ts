@@ -133,6 +133,9 @@ export function pickRelease(kit: Pick<RuleKit, "caged" | "pushOf">): number | nu
 /** The share of its nerve Not You lets a thing out at (F7: half), its words' "half its nerve". */
 const RELEASE_PCT = 50;
 
+/** The bars Rattle the Bars does not count (2026-12-22): about what the first deck has up, so the card pays a deck of bars. */
+const LOUD_PAST = 10;
+
 /** The least pusher goes back out with `left` of its nerve left, its panic gone. */
 function release(w: WordAct, ev: "build:released" | "build:releasedNear", left: (nerve: number) => number): void {
   const uid = pickRelease(w.kit);
@@ -220,6 +223,10 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
     // The health a door held now would cost: none where the bars hold, or the cage is empty.
     case "holdNow":
       return s.inCage.length === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
+    case "loudByBars":
+      return n * s.bars;
+    case "loudByBarsPast":
+      return n * Math.max(0, s.bars - LOUD_PAST);
     default:
       return null;
   }
@@ -324,6 +331,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "holdNow":
       return holdNow(w);
+    case "loudByBars":
+    case "loudByBarsPast":
+      w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.n * Math.max(0, w.s.bars - (ev === "loudByBarsPast" ? LOUD_PAST : 0)));
+      return;
     default:
       throw new Error(`the Build has no word ${ev}`);
   }
@@ -413,6 +424,10 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
       return `shut the door now. If the bars are short, you hold it and lose ${k > 0 ? k : said.doorPrice} health for each bar short`;
+    // The face's last sentence, its Loud's (words.ts `clausesOf`).
+    case "loudByBars":
+    case "loudByBarsPast":
+      return `Loud ${num} for each bar up${ev === "loudByBarsPast" ? ` past ${LOUD_PAST}` : ""}`;
     default:
       return ev;
   }
@@ -459,7 +474,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
  * cages with two in them or more, `again` a third in some of those; `cells` the cells shut by the middle of a fight, and
  * `caught` the things a run has shut in by the middle of it (counted: 19, 39 and 65 before the three bosses).
  */
-const FIGHT = { hit: 5, handBlock: 5, shortShare: 0.4, later: 0.5, turnsLeft: 2, two: 0.35, again: 1.3, cells: 1, caught: 30 } as const;
+const FIGHT = { loose: 1.5, hit: 5, handBlock: 5, shortShare: 0.4, later: 0.5, turnsLeft: 2, two: 0.35, again: 1.3, cells: 1, caught: 30 } as const;
 
 /**
  * A bar and a point of a thing's nerve at the leaf's price (value.ts `BAR`, `FOE_HP`). Not imported: value.ts loads the
@@ -521,6 +536,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A door now, before the rest of the hand panics the cage, held on a short cage at the door's price.
     case "holdNow":
       return k.caged * (BAR * k.loudAfter + FIGHT.hit - FIGHT.shortShare * k.push * (n > 0 ? Math.min(n, price) : price));
+    // Its Fright on what is loose, less the panic it puts on the cage (value.ts prices `loud` so).
+    case "loudByBars":
+    case "loudByBarsPast":
+      return n * Math.max(0, k.bars - (ev === "loudByBarsPast" ? LOUD_PAST : 0)) * (FOE_HP * FIGHT.loose - BAR * k.caged);
     default:
       return 0;
   }
@@ -547,6 +566,8 @@ const grows: Family["grows"] = {
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
+  loudByBars: "your bars",
+  loudByBarsPast: "your bars",
   barsByCaughtAgain: ["things shut in this run", "cells shut this fight"],
   blockToBars: "your Block",
   barsUp: "cards that put up bars",

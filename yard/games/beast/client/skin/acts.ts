@@ -154,7 +154,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the build
   double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
   rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
-  behind: { motion: "duck", hand: "bar_panel" },
+  behind: { motion: "pop", hand: "bar_panel", stand: "behind" },
   check_locks: { motion: "weld", hand: "keys", fly: "none" },
   scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
   measure: { motion: "weld", hand: "ruler", fly: "none" },

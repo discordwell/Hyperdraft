@@ -18,8 +18,8 @@ export const MARKS_KINDS = {
   last_one: { name: "Last One In", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("runNow")), upgraded: face(0, c("runNow", 2)) },
   // A3 r1 (ask T7-name-five): no name past four words.
   // 2026-12-22: the better face throws the big hit back.
-  prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(1, c("prizeBack")) },
-  house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(4, c("prizeAllBack")) },
+  prize: { name: "Prize Nobody Asked For", group: "giveaway", route: "giveaway", role: "maker", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(1, c("prizeBack")) },
+  house: { name: "You Won a House!", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(4, c("prizeAllBack")) },
   // A3 r2 (judge-sameness 1.1): Final Round's door contained it (the same door, held too, and quieter). It now shuts the
   // door and frightens what is still loose, so the new cage can fill again in the same turn: a second door for Turnstile
   // and an open dare, which neither Final Round nor Packed House gives.
@@ -39,7 +39,7 @@ export const MARKS_KINDS = {
   // 2026-12-22: its better face reads the whole room's.
   short_circuit: { name: "Short Circuit", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStars", 6), c("unstarLoose")) },
   // Draft-1 158: Starstruck on the room; used up, so the Giveaway counts it.
-  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), c("blockByLoose", 3)) },
+  free_samples: { name: "Free Samples", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), c("blockByLoose", 3)) },
   // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },

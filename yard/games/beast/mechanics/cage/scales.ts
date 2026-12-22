@@ -4,8 +4,8 @@
 // unit "words": the signature is the architect's.
 //
 // By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
-// `scareByNoise`, `barsByNoise`: "the big noise this turn". `amp`: "loud cards of 3 or more". `double`, `rattle`,
-// `blockByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
+// `scareByNoise`, `barsByNoise`: "the big noise this turn". `amp`: "loud cards of 3 or more". `double`,
+// `scareByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
 // the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
 // `hypeByPanic`, `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
 // `scareByStatuses`: "kinds of mark on it". `doubleFright`: "its Fright". Every other
@@ -28,8 +28,7 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   barsByNoise: "the big noise this turn",
   amp: "loud cards of 3 or more",
   double: "your bars",
-  rattle: "your bars",
-  blockByBars: "your bars",
+  scareByBars: "your bars",
   drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",

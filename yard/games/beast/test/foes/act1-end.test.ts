@@ -86,11 +86,10 @@ describe("the Thing in the Old Wing", () => {
   });
 
   it("where fewer stand than did as the turn began, those that stand count", () => {
-    const f = foeFight([{ key: "old_wing", in: true }], ["rattle", "put_up_bars"], { bars: 12 });
-    const g = playIn(f, 0, null);
-    const now = bars(g);
-    expect(now).toBeLessThan(12);
-    expect(viewOf(g).door.short).toBe(Math.max(0, 8 - now));
+    // Slam the Door shuts the moth in, which takes the 12, and runs it in; then 6 stand.
+    const f = foeFight([{ key: "old_wing", fright: 17 }, { key: "moth", in: true }], ["slam", "put_up_bars"], { bars: 12 });
+    const g = playIn(playIn(f, 0, null), 1);
+    expect([inside(g).length, bars(g), viewOf(g).door.short]).toEqual([1, 6, 2]);
   });
 
   it("with it loose, every bar counts for whoever is in the cage", () => {

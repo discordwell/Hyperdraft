@@ -107,9 +107,6 @@ export function shareOf(pct: number, noun: string): string {
   }
 }
 
-/** A share of the bars ("every bar", "half your bars", "three quarters of your bars"). */
-const shareOfBars = (pct: number): string => (pct >= 100 ? "every bar" : shareOf(pct, "your bars"));
-
 /** How many times a number counts, as a person says it: "twice", "three times", "8 times". */
 export function timesWord(k: number): string {
   if (k === 1) return "once";
@@ -256,10 +253,8 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `put up ${q(barsNoun)} for each point of big noise`;
     case "double":
       return "double your bars";
-    case "rattle":
-      return `take down ${shareOfBars(k)}, and every loose thing takes that much Fright`;
-    case "blockByBars":
-      return `gain 1 ${said.block} for ${everyOf(k, num, EVERY.blockByBars)}`;
+    case "scareByBars":
+      return `frighten ${who} 1 for ${everyOf(k, num, EVERY.scareByBars)}`;
     // A3 r2 (TT-4): Second Camera reads his Hype twice, so a card comes for every half as much.
     case "drawByHype":
       return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
@@ -332,16 +327,18 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
  * things you have shut in this run". What one of them is, and what more are. What the word says past its first sentence
  * follows ("Count them again for each cell shut this fight").
  */
-type Every = { readonly floor: string; readonly one: string; readonly many: string };
+type Every = { readonly floor: string; readonly one: string; readonly many: string; readonly past?: true };
 const EVERY = {
-  blockByBars: { floor: "block", one: "bar up", many: "bars up" },
+  // 2026-12-22: 1 for each past its number, which leaves the first deck's bars out.
+  scareByBars: { floor: "scare", one: "bar up", many: "bars up", past: true },
   barsByCaught: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
   barsByCaughtAgain: { floor: "bars", one: "thing shut in this run", many: "things shut in this run" },
   drawByCalm: { floor: "draw", one: "panic calmed", many: "panic calmed" },
   // Double Dare's floor of Hype and what the cage's push adds (2026-12-22).
   hypeByPush: { floor: "hype", one: "point the cage pushes", many: "the cage pushes" },
 } as const satisfies Readonly<Record<string, Every>>;
-const everyOf = (k: number, num: string, e: Every): string => (k === 1 ? `each ${e.one}` : `every ${num} ${e.many}`);
+const everyOf = (k: number, num: string, e: Every): string =>
+  e.past === true ? `each ${e.one}${k === 0 ? "" : ` past ${num}`}` : k === 1 ? `each ${e.one}` : `every ${num} ${e.many}`;
 
 /** The words that take off what the reader before them counted, said in its sentence. */
 const CASHED: Readonly<Record<string, { readonly by: string; readonly says: string }>> = {
@@ -920,7 +917,7 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   emptyCage: "The cage is empty: there is nothing in it to read.",
   noPanic: "Nothing in the cage is past its nerve: there is no panic to read.",
   noPush: "Nothing in the cage pushes: there is no push to read.",
-  noBars: "No bars are up: there are none to take down or double.",
+  noBars: "No bars are up: there are none to double.",
   noHype: "You have no Hype to read.",
   // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): Turn It Up below its Hype said there was none.
   fewHype: "Too little Hype to draw a card.",

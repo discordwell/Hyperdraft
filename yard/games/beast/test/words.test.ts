@@ -79,6 +79,7 @@ function num(k: KindKey, tier: number, word: string): number {
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
   encore: [undefined, " As loud as your loudest card this turn, and at least Loud 3."],
   jumble_sale: [" Loud 1 for each used up.", " Loud 1 for each used up."],
+  rattle: [" Loud 1 for each bar up past 10.", " Loud 1 for each bar up."],
 };
 
 describe("a card's words, read from its operations", () => {

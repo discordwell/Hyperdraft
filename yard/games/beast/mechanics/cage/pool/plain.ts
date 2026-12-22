@@ -14,7 +14,7 @@ export const PLAIN_KINDS = {
   // A3 r1 (draft-1 89): a big maker that splashes the room. 2026-12-22: its better face pays for playing it first.
   jump_scare: { name: "Jump Scare", group: "plain", aimed: true, rarity: "common", base: face(3, c("scare", 10), c("scareLoose", 2)), upgraded: face(3, c("scare", 10), c("scareFirst", 8), c("scareLoose", 2)) },
   // 2026-12-22 (the cards round, 2a): bars that come twice, and nothing cuts them until they have come.
-  steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("barsNext", 6), c("weld", 1)), upgraded: face(0, c("bars", 6), c("barsNext", 6), c("barsAfter", 6), c("weld", 2)) },
+  steel_bars: { name: "Steel Bars", group: "build", route: "build", role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("barsNext", 6), c("weld", 1)), upgraded: face(0, c("bars", 6), c("barsNext", 6), c("barsAfter", 6), c("weld", 2)) },
   // T5 r9 (looker-rules finding 7; LN253, LN141): a quiet Block card costs only its place, so its number is its price: at
   // 9 Block and no more it led Jump Scare in the bare starter, and at 8 it read level. 2026-12-22 (the cards round, 2a):
   // a point lower, and the Block he has left stays. Its better face grew what stayed by half, which the things had mostly
@@ -25,7 +25,7 @@ export const PLAIN_KINDS = {
   // 2026-12-22 (the cards round, 2a): it counts the cards a turn drew, where it drew them.
   previously_on: { name: "Previously On", group: "plain", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("scareByDrawn", 3)), upgraded: face(0, c("scare", 4), c("scareByDrawn", 5)) },
   // 2026-12-22: its better face is the noise a full cage can stand.
-  lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
+  lights_out: { name: "Lights Out", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
   // 2026-12-22 (the cards round, 2a): the last card of a long turn. Taken 5 times in 198 offers; its better face counts a
   // turn of quiet cards twice.
   lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, c("blockByPlays", 1), c("barsByPlays", 1)), upgraded: face(0, c("blockByPlays", 1), c("barsByPlays", 1), c("quietTwice")) },

@@ -135,26 +135,13 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
   });
 
-  describe("Behind the Bars", () => {
-    it("every bar up is Block too, or every two at its plain face, and they all stay up", () => {
-      for (const [tier, bars, got] of [[0, 0, 4], [0, 21, 14], [1, 0, 4], [1, 21, 25]] as const) {
-        const { s, uids: [u] } = table("moths", [["behind", tier]], (_es, c) => void (c.bars = bars));
-        const after = play(s, u!).state;
-        expect([block(after), cageIn(after).bars]).toEqual([got, bars]);
-      }
-    });
-    // The two feed each other: the Block it gives is what Carry the Set turns into bars, which it counts again.
-    it("with Carry the Set twice over in one turn, each better, at 20 bars and at 40", () => {
-      for (const [bars, steps] of [[20, [[24, 20], [0, 51], [55, 51], [0, 113]]], [40, [[44, 40], [0, 91], [95, 91], [0, 193]]]] as const) {
-        const { s, uids } = table("moths", [["behind", 1], ["carry_set", 1], ["behind", 1], ["carry_set", 1]], (_es, c) => void (c.bars = bars));
-        let now = s;
-        const seen = uids.map((u) => {
-          now = play(now, u).state;
-          return [block(now), cageIn(now).bars];
-        });
-        expect(seen).toEqual(steps);
-      }
-    });
+  it("Behind the Bars frightens a thing by every bar up, or by every one past 10 at its plain face, and they all stay up", () => {
+    for (const [tier, bars, got] of [[0, 0, 4], [0, 10, 4], [0, 21, 15], [1, 0, 4], [1, 21, 25]] as const) {
+      const { s, uids: [u] } = table("eyes", [["behind", tier]], (_es, c) => void (c.bars = bars));
+      const after = play(s, u!, thingAt(s, 0)).state;
+      // Its own Loud 1 lands with it.
+      expect([frightOf(after, thingAt(s, 0)), cageIn(after).bars]).toEqual([got + 1, bars]);
+    }
   });
 
   it("Check the Locks: a card for the turn and one for each cell shut, and 3 bars for each it draws; better, 5 for each card drawn this turn", () => {

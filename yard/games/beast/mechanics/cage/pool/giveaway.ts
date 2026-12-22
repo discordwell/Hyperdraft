@@ -21,8 +21,10 @@ export const GIVEAWAY_KINDS = {
   // Used up, so it is a maker with no give-away: it leads with its draw (judge-true-text). 2026-12-22 (the cards round): its
   // better face reads the count it makes, the guard Bars on the House is in bars.
   gift_card: { name: "Gift Card", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "common", base: face(0, c("draw", 1), block(6)), upgraded: face(0, c("draw", 1), block(6), c("blockByUsed", 2)) },
-  clear_shelves: { name: "Clear the Shelves", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "uncommon", base: face(0, giveAway(2), block(8)), upgraded: face(0, giveAway(3), block(8)) },
-  bars_house: { name: "Bars on the House", group: "giveaway", route: "giveaway", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByUsed", 3)), upgraded: face(0, c("bars", 6), c("barsByUsed", 5)) },
+  // 2026-12-22: this and Bars on the House are common (a run was offered 3.1 cards of the Giveaway by its second boss), and Free
+  // Samples and the two prizes, used up as they are played, are counted with them (pool/marks.ts).
+  clear_shelves: { name: "Clear the Shelves", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "common", base: face(0, giveAway(2), block(8)), upgraded: face(0, giveAway(3), block(8)) },
+  bars_house: { name: "Bars on the House", group: "giveaway", route: "giveaway", role: "reader", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("barsByUsed", 3)), upgraded: face(0, c("bars", 6), c("barsByUsed", 5)) },
   // Used up once a fight (the fixer's F1): a returning copy would give the deck away by its third cycle.
   warehouse: { name: "Empty the Warehouse", group: "giveaway", route: "giveaway", role: "converter", aimed: false, usedUp: true, rarity: "rare", base: face(3, c("giveAll"), c("scareLooseByUsed", 5)), upgraded: face(3, c("giveAll"), c("scareLooseByUsed", 6)) },
   // A power (used up, down for the fight; copies add, F4), with its floor (F2). A3 r1 (P-giveaway): its rule leads its

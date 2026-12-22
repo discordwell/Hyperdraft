@@ -50,8 +50,8 @@ const F = {
   selfie: { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 },
   neverSeen: { aimed: true, ops: [["scareByStatuses", 4]], loud: 1 },
   doubleTake: { aimed: true, ops: [["doubleFright", 0]], loud: 1 },
-  rattle: { ops: [["rattle", 50]], loud: 0 },
-  behind: { ops: [["blockByBars", 2]], loud: 0 },
+  rattle: { ops: [["bars", 4], ["loudByBarsPast", 1]], loud: 0 },
+  behind: { aimed: true, ops: [["scare", 4], ["scareByBars", 10]], loud: 0 },
   bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
@@ -223,13 +223,13 @@ function promise8(end: EndFn, start: TurnStartFn): void {
  * reads, spends it. A converter of a family's own count (Starstruck, Creeped Out) is read by its part's test.
  */
 function promise17(apply: ApplyFn): void {
-  // T5 r7: Rattle the Bars spends the half it reads. Behind the Bars reads them and spends none (2026-12-22).
-  const rattle = fakeRoom([BIG, BIG], { s: { bars: 20 } });
+  // Rattle the Bars and Behind the Bars read the bars and spend none (2026-12-22): Rattle's price is its noise in the cage.
+  const rattle = fakeRoom([BIG, BIG, at(MOTH)], { inside: [3], s: { bars: 20 } });
   playFace(rattle, F.rattle, null, apply);
-  expect([rattle.fright(1), rattle.fright(2), rattle.s.bars]).toEqual([10, 10, 10]);
+  expect([rattle.fright(1), rattle.fright(2), rattle.s.bars, rattle.s.panic]).toEqual([14, 14, 24, { 3: 14 }]);
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
-  playFace(behind, F.behind, null, apply);
-  expect([behind.hero.block, behind.s.bars]).toEqual([10, 20]);
+  playFace(behind, F.behind, 1, apply);
+  expect([behind.fright(1), behind.s.bars]).toEqual([14, 20]);
   const reveal = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(reveal, F.bigReveal, null, apply);
   expect([reveal.s.hype, reveal.fright(1)]).toEqual([0, 18]);
@@ -402,11 +402,11 @@ const blockPays: EndFn = (s, port, payload, ctx) => endOfTurn(s, { ...port, hurt
 const holdAtAnyPrice: CanHoldFn = (s, port, ctx) => ctx.t.door === "held" && short(s, port, ctx) > 0;
 /** A burst that leaves things at their nerve (v0.5's soft lock). */
 const burstAtNerve: EndFn = (s, port, payload, ctx) => endOfTurn(s, port, payload, { ...ctx, t: { ...ctx.t, burstBps: 10000 } });
-/** Rattle the Bars that keeps the bars. */
-const rattleKeeps: ApplyFn = (s, port, ev, n, target, ctx) => {
-  const bars = s.bars;
+/** The Big Reveal that keeps the Hype it spent. */
+const revealKeeps: ApplyFn = (s, port, ev, n, target, ctx) => {
+  const hype = s.hype;
   applyCardEv(s, port, ev, n, target, ctx);
-  if (ev === "rattle") s.bars = bars;
+  if (ev === "reveal") s.hype = hype;
 };
 /** A boss whose count waits while he holds a prize. */
 const countWaits: TurnStartFn = (s, port, ctx, turn) => {
@@ -432,7 +432,7 @@ describe("the deliberate breaks, each caught", () => {
     caught(() => promise7(burstAtNerve, applyCardEv));
     caught(() => promise24(burstAtNerve, applyCardEv, turnStartRules));
   });
-  it("break: Rattle the Bars that keeps the bars, caught by promise 17", () => caught(() => promise17(rattleKeeps)));
+  it("break: The Big Reveal that keeps the Hype, caught by promise 17", () => caught(() => promise17(revealKeeps)));
   it("break: a boss whose count waits while he holds a prize, caught by promise 9", () => caught(() => promise9count(countWaits, applyCardEv)));
 });
 
