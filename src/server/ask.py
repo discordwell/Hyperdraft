@@ -84,6 +84,8 @@ PICK_PAGES = 12
 NAMED_CHARS = 6_000
 # A file with more page text than this is no wiki but a build gone wrong, and is not read. Her Mark's is 60,000.
 MAX_WIKI = 2_000_000
+# The furthest act a request can name: each one named is a reading of the file kept.
+MOST_ACTS = 9
 CACHE_SIZE = 512
 API = "https://api.anthropic.com"
 # Each wait on the model (to connect, or for its next bytes) is at most TIMEOUT, and the whole ask, the answer and its
@@ -225,6 +227,11 @@ class Page:
     named: tuple[str, ...]
     words: frozenset[str]
     pairs: frozenset[tuple[str, str]]
+    # What a player says for it before they know the game's name, from its text's last line (OTHER_WORDS): the phrases
+    # ("got out" for the Beast's Cornered), which name it, and the single words ("shield" for Block), which weigh as
+    # its title's do.
+    phrases: tuple[tuple[str, ...], ...] = ()
+    called: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -238,6 +245,8 @@ class Wiki:
     by_id: Mapping[str, Page]
     # How many pages hold each word, and every word any page holds.
     df: Mapping[str, int]
+    # The furthest act whose held-back pages are among them; 0 for the file's open pages alone.
+    act: int = 0
 
     @property
     def ids(self) -> frozenset[str]:
@@ -250,8 +259,13 @@ STOP = frozenset(
     "else every for from get gets give gives giving got had has have how i if in into is it its it's just make makes "
     "me mean means more my no not of on one or so some than that the their them then there these they thing this "
     "those to up use was way what whatever when where which while who why will with work works would you your "
-    "read many much tell explain happen".split()
+    "read many much tell explain happen "
+    # What a player calls whatever they fight, whatever the game's own word is: in the Beast, whose word is "thing", a
+    # question about a monster was sent the one card named for monsters first (kit, 2026-12-21).
+    "monster creature enemy foe".split()
 )
+# The line of a page's text that gives a player's own words for it (packages/wiki/src/registry.ts OTHER_WORDS).
+OTHER_WORDS = "Other words for it: "
 # A word the ranking reads as another: the forms a stem does not join.
 # "What gets through my Guard?" is the question "what passes Guard" (Fell's own words), which the ranking missed.
 ALIKE = {
@@ -262,6 +276,10 @@ ALIKE = {
 # missed the Draw rule. One way only: read as one word on the pages, "draw" found delve's First hand rule for "Do I
 # draw extra cards on the first turn?", and the answers gave the first turn the each-turn draw (6 of 6, ask-mend).
 ASKS_ALSO = {"hand": "draw"}
+# The words after "get" that make it a verb of its own: "get past", "get out". Nothing is got. "Why did the monster hit
+# harder after it got out?" was read as asking how to get something: twelve cards were sent, not the page that says why,
+# and the answer was that only questions about the game are answered (kit, 2026-12-21).
+GET_ON = frozenset("past pass through around by out in into to away back off up down over on free loose rid from".split())
 KIND_WORD = {"term": "a game term", "card": "a card", "trophy": "a trophy", "foe": "a foe", "rule": "a rule"}
 KINDS_WORD = {"term": ("the term", "the terms"), "card": ("the card", "the cards"), "trophy": ("the trophy", "the trophies"), "foe": ("the foe", "the foes"), "rule": ("the rule", "the rules")}
 TERM_WORD = {"status": "a status", "keyword": "a keyword", "symbol": "a symbol", "term": "a game term"}
@@ -317,13 +335,20 @@ def _near(a: str, b: str) -> bool:
     return prev[-1] <= most
 
 
-def read_wiki(path: Path) -> Wiki | None:
-    """The ask.json at ``path``, or None when it is not one (the reason is logged)."""
+def _act(value: object) -> int:
+    """An act's number as a page or a request gives it; 0 for anything else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MOST_ACTS else 0
+
+
+def read_wiki(path: Path, act: int = 0) -> Wiki | None:
+    """The ask.json at ``path`` for a player whose runs have come as far as ``act``: its pages, and those it holds back
+    (``later``: a later act's foes) up to that act. None when it is not one (the reason is logged)."""
     try:
         data = _loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("v") != 1 or not isinstance(data.get("pages"), list):
             raise ValueError("not version 1 with pages")
-        raw = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
+        later = [p for p in data["later"] if isinstance(p, dict) and 0 < _act(p.get("act")) <= act] if isinstance(data.get("later"), list) else []
+        raw = [p for p in [*data["pages"], *later] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
         if not raw:
             raise ValueError("no page")
     except (OSError, ValueError, RecursionError) as e:
@@ -374,13 +399,15 @@ def read_wiki(path: Path) -> Wiki | None:
                 lines = [x for x in lines if not x.startswith(f"{label}:")] + [listed(label, refs)]
         body = "\n".join(lines)
         named = tuple(words_of(titles[p["id"]]))
+        given = [tuple(words_of(w)) for x in lines if x.startswith(OTHER_WORDS) for w in x.removeprefix(OTHER_WORDS).split(", ")]
+        phrases, called = tuple(w for w in given if len(w) > 1), frozenset(w[0] for w in given if len(w) == 1)
         said = words_of(f"{titles[p['id']]}\n{short}\n{body}")
-        pages.append(Page(p["id"], str(p.get("kind", "")), titles[p["id"]], heading(p, links), body, makes, reads, links, named, frozenset(said), pairs_of(said)))
+        pages.append(Page(p["id"], str(p.get("kind", "")), titles[p["id"]], heading(p, links), body, makes, reads, links, named, frozenset(said), pairs_of(said), phrases, called))
     df: dict[str, int] = {}
     for page in pages:
         for w in page.words:
             df[w] = df.get(w, 0) + 1
-    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df)
+    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df, act=max((_act(p["act"]) for p in later), default=0))
 
 
 def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
@@ -418,13 +445,12 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     # alone, the answer said the wiki does not say which enemies do (ask-mend's verifier).
     foes_asked = any(w in ("which", "what", "who") and {"enemy", "foe", "monster"} & set(asked[i + 1:i + 3]) for i, w in enumerate(asked))
 
+    def says(ws: list[str], name: tuple[str, ...]) -> bool:
+        return bool(name) and any(tuple(ws[i:i + len(name)]) == name for i in range(len(ws) - len(name) + 1))
+
     def names(page: Page, ws: list[str]) -> bool:
-        n = len(page.named)
-        if n == 0:
-            return False
-        if any(ws[i:i + n] == list(page.named) for i in range(len(ws) - n + 1)):
-            return True
-        return "".join(page.named) in ws  # "Sunstone" for Sun-Stone
+        # "Sunstone" for Sun-Stone; a player's own phrase for the page names it as its title does.
+        return says(ws, page.named) or "".join(page.named) in ws or any(says(ws, x) for x in page.phrases)
 
     n_pages = len(wiki.pages)
 
@@ -442,7 +468,8 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
         hits, hints = content & page.words, hinted & page.words
         if not any(vocab[w] * 4 <= n_pages for w in hits | hints):
             return None
-        heft = sum(weight(w) * (2 if w in page.named else 1) for w in hits) + 0.5 * sum(weight(w) * (2 if w in page.named else 1) for w in hints)
+        twice = {*page.named, *page.called}
+        heft = sum(weight(w) * (2 if w in twice else 1) for w in hits) + 0.5 * sum(weight(w) * (2 if w in twice else 1) for w in hints)
         return len(hits) + 0.5 * len(hints) + len(phrases & page.pairs), heft
 
     longest_first = lambda p: (p.kind != "term", -len(p.named), p.id)  # noqa: E731
@@ -467,7 +494,7 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     # foe Cracks", its readers for "what reads Rise", and for anything else ("what gets past my Guard") the pages the
     # question's words find, before the eighteen things that make Guard.
     after = {asked[i + 1] if i + 1 < len(asked) else "" for i, w in enumerate(asked) if w == "get"}
-    giving = bool({"give", "make", "apply", "cause", "put", "inflict", "obtain", "gain"} & set(asked)) or bool(after - {"past", "pass", "through", "around", "by"})
+    giving = bool({"give", "make", "apply", "cause", "put", "inflict", "obtain", "gain"} & set(asked)) or bool(after - GET_ON)
     reading = bool({"read", "count", "spend", "use", "reader"} & set(asked))
     makes = [wiki.by_id[i] for p in named for i in p.makes]
     reads = [wiki.by_id[i] for p in named for i in p.reads]
@@ -729,7 +756,8 @@ class Asker:
     def __init__(self, settings: AskSettings):
         self.settings = settings
         #: By game: what its wiki was read from (the file and its times), and the wiki.
-        self.wikis: dict[str, tuple[tuple[Path, int, int], Wiki | None]] = {}
+        # Each game's wiki file, read once for each act its players' runs have come to.
+        self.wikis: dict[str, tuple[tuple[Path, int, int], dict[int, Wiki | None]]] = {}
         self.answers: OrderedDict[tuple, bytes] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Future] = {}
         self.buckets: dict[str, _Bucket] = {}
@@ -793,7 +821,7 @@ class Asker:
 
     # The game's wiki.
 
-    def wiki(self, game: Game | None) -> Wiki:
+    def wiki(self, game: Game | None, act: int = 0) -> Wiki:
         if game is None:
             raise Refused(404, "no-game")
         path = game.live.file("wiki/ask.json")
@@ -803,11 +831,14 @@ class Asker:
         stamp = (path, st.st_mtime_ns, st.st_size)
         held = self.wikis.get(game.id)
         if held is None or held[0] != stamp:
-            held = (stamp, read_wiki(path))
+            held = (stamp, {})
             self.wikis[game.id] = held
-        if held[1] is None:
+        if act not in held[1]:
+            held[1][act] = read_wiki(path, act)
+        wiki = held[1][act]
+        if wiki is None:
             raise Refused(404, "no-wiki")
-        return held[1]
+        return wiki
 
     # One request.
 
@@ -816,11 +847,12 @@ class Asker:
         s = self.settings
         if not s.on:
             raise Refused(503, "off")
-        wiki = self.wiki(game)
-        question, kind, state = self._parse(body)
+        self.wiki(game)
+        question, kind, state, act = self._parse(body)
+        wiki = self.wiki(game, act)
         if not s.key:
             raise Refused(503, "no-model")
-        key = (game.id, game.live.version, wiki.build, kind, normalise(question), "" if state is None else _quote(state))
+        key = (game.id, game.live.version, wiki.build, wiki.act, kind, normalise(question), "" if state is None else _quote(state))
         if key in self.answers:
             self.answers.move_to_end(key)
             return self.answers[key]
@@ -854,7 +886,7 @@ class Asker:
             self.answers.popitem(last=False)
         return answer
 
-    def _parse(self, body: bytes) -> tuple[str, str, dict | None]:
+    def _parse(self, body: bytes) -> tuple[str, str, dict | None, int]:
         try:
             data = _loads(body)
         except (ValueError, RecursionError):
@@ -875,7 +907,8 @@ class Asker:
             raise Refused(400, "shape")
         if state is not None:
             state = {k: state[k] for k in STATE_KEYS if k in state} or None
-        return q.strip(), kind, state
+        # A page from before it sent an act names none, and is sent the file's open pages alone.
+        return q.strip(), kind, state, _act(data.get("act"))
 
     async def _ask(self, wiki: Wiki, request: dict, question: str, state: dict | None) -> bytes:
         """The answer's body: the model's answer, then a check of each of its sentences against the same pages, and

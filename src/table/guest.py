@@ -53,7 +53,7 @@ class Guest:
         return time.time() - self.heard < HERE_S
 
     def kept(self) -> dict[str, Any]:
-        return {"code": self.code, "name": self.name, "notes": self.notes}
+        return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}
 
 
 def guide(game: str, deck: str) -> dict[str, str]:
