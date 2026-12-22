@@ -98,6 +98,8 @@ export type WorkScratch = {
   readonly faceAt: boolean[];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /** The blocks a foe's pick lies in now (course/foes, the King's Miner; 2026-12-22): it is raised as an edge laid there is, and counted as none. */
+  readonly picks: () => ReadonlySet<number>;
   /**
    * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
    * left), by its uid, and gains `each` health for each light lit then; null for none. The Work reads it as it builds.

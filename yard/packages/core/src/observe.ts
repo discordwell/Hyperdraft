@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
@@ -227,12 +227,14 @@ export type EnemyView = {
  * A foe's moves in order, as its content's pattern lists them, by name: the opener's once, then the cycle's over and
  * over, or the moves it picks among at random. `next` is the place in `opener` then `then.order` (from 0) of the move it
  * makes next: absent while its intent is unread (what the dark hides is which one, never the order) and for a foe that
- * picks. A foe that lost its move (rule 56) is at the move after it, since the order runs on.
+ * picks. A foe that lost its move (rule 56) is at the move after it, since the order runs on. `instead` is the move it
+ * shows where that is none of these (a rule of its own; delve, 2026-12-22): it makes that one, and `next` is absent.
  */
 export type MovesView = {
   readonly opener: readonly string[];
   readonly then: { readonly kind: "cycle"; readonly order: readonly string[] } | { readonly kind: "pick"; readonly options: readonly string[] };
   readonly next?: number;
+  readonly instead?: string;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -1144,14 +1146,17 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
 // Screens
 
 /** A foe's moves in order (`MovesView`), from its pattern and where its cursor stands. */
-function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean, firstShown: boolean): MovesView {
+function movesOf(pattern: PatternDef, e: Pick<EnemyState, "cursor" | "intent">, unread: boolean, firstShown: boolean): MovesView {
   const name = (id: ActionId) => pattern.actions.find((a) => a.id === id)?.name ?? id;
   const opener = pattern.opener.map(name);
   const then = pattern.then.kind === "cycle" ? { kind: "cycle" as const, order: pattern.then.order.map(name) } : { kind: "pick" as const, options: pattern.then.options.map((o) => name(o.action)) };
+  const inOrder = [...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action))];
+  if (!unread && e.intent !== null && !e.intent.hesitate && !inOrder.includes(e.intent.action)) return { opener, then, instead: name(e.intent.action) };
   // Ask T5-moves-first-turn (`firstMoveShown`, delve's light.order): a foe whose moves repeat opens on the first of them
-  // (engine/intents.ts nextAction), so before it has moved its next one is known from the order alone, whatever hides
-  // its intent.
-  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === 1 && !e.intent.hesitate) return { opener, then, next: 0 };
+  // (engine/intents.ts nextAction), or on the one its slot says (`EnemySlot.opensOn`), so before it has moved its next
+  // one is known from the order alone, whatever hides its intent.
+  const from = e.cursor.from ?? 0;
+  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === from + 1 && !e.intent.hesitate) return { opener, then, next: from };
   if (unread || e.intent === null || then.kind === "pick") return { opener, then };
   // The shown intent is the cursor's last move; one lost to rule 56 is past, and the order runs on to the one after.
   const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);

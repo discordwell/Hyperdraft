@@ -35,11 +35,11 @@ export const bearer: Foe = {
     }
     return true;
   },
-  counted: ({ me }, { tally }) => void (me.own = { ...me.own, right: rightOverLeft(tally, me.own!["len"]!) }),
+  counted: ({ me }, { tally }) => void (me.own = { ...me.own, right: rightOverLeft(tally, Number(me.own!["len"])) }),
   after: (x) => {
-    const more = x.me.own?.["right"] ?? 0;
+    const more = Number(x.me.own?.["right"] ?? 0);
     if (more === 0 || more > 0 === onRight(x)) return;
-    const [block, to] = half(x.me.own!["len"]!, more > 0);
+    const [block, to] = half(Number(x.me.own!["len"]), more > 0);
     cover(x, more > 0);
     x.sign("turns", { block, to });
   },

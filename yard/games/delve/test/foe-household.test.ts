@@ -1,0 +1,114 @@
+// The King's Miner's question (mechanics/course/foes/household.ts; 2026-12-22): "He lays his pick on your course. It
+// strikes you in your Work, and what raises your cards raises it." Each turn is played as it was shown (`asShown`).
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { changeStacks, observe } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { act3FightId } from "../content/act3/fights.ts";
+import { RISE } from "../content/statuses.ts";
+import { game } from "../content/index.ts";
+import { rowView } from "../mechanics/course/data.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
+import { courseIn, edit, read } from "./helpers/course-fixture.ts";
+import type { FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
+
+const MINER = { key: "household" } as const;
+const fight = (row: Row, opts: { readonly hard?: boolean; readonly foes?: readonly FoePut[] } = {}) => foeFight(opts.foes ?? [MINER], row, { hard: opts.hard !== false, len: 6 });
+type Said = { readonly signs: readonly { readonly kind: string; readonly on: object; readonly n?: number }[] };
+const picks = (t: Said) => t.signs.filter((s) => s.kind === "pick").map((s) => [(s.on as { block: number }).block + 1, s.n]);
+
+describe("the King's Miner lays his pick on her course", () => {
+  it("on block 4 as the fight opens, then on block 3, then on block 5, by turns; no card is laid there, and it is all he does that turn", () => {
+    let f = fight([]);
+    for (const [turn, block] of [[1, 4], [2, 3], [3, 5]] as const) {
+      expect(stateOfFoe(f.s, f.foes[0]!)?.at, `turn ${turn}`).toBe(block - 1);
+      expect(rowView(read(f.s, game), courseIn(f.s, game)).free.map((free, b) => (free ? 0 : b + 1)).filter(Boolean)).toEqual([block]);
+      expect(headOf(f, f.foes[0]!, "")).toMatchObject({ name: "Pick", nothing: null, text: "Pick 18" });
+      const t = asShown({ ...f, payload: "" });
+      expect([picks(t), t.lost]).toEqual([[[block, 18]], 18]);
+      f = { ...f, s: t.next, payload: "" };
+    }
+  });
+
+  it.each([
+    ["nothing before it", [], 12, 18],
+    ["a Cairn on block 1", ["cairn"], 16, 24],
+    ["a Chisel on block 3", [null, null, "chisel"], 16, 24],
+    ["a bluesilver Muffle on block 3, past the most it can be", [null, null, { kind: "muffle", tier: 4 }, null], 28, 40],
+    ["a Cairn on block 5, after it", [null, null, null, null, "cairn"], 12, 18],
+    ["an Anvil on block 1, which lifts edges", ["anvil"], 20, 30],
+  ] as const)("what raises a card there raises it: %s", (_say, row, regular, hard) => {
+    const cells = (row as Row).filter((c, i) => !(i === 3 && c === null));
+    // The fourth block is his: the row goes on after it.
+    const laid = row.length > 4 ? (row as Row) : cells;
+    for (const [on, n] of [[false, regular], [true, hard]] as const) {
+      const t = asShown(fight(laid, { hard: on }));
+      expect(picks(t)).toEqual([[4, n]]);
+      expect(t.lost).toBe(n);
+      expect(headOf(fight(laid, { hard: on }))?.text).toBe(`Pick ${n}`);
+    }
+  });
+
+  it("a word that has the next card fire twice has it fire twice, and a Temper raises it and does not count it", () => {
+    const swing = asShown(fight([null, null, "swing"]));
+    expect([picks(swing), swing.lost]).toEqual([[[4, 18], [4, 18]], 36]);
+    const row = [{ stands: "temper" }, "pick"] as const;
+    const t = asShown(fight(row));
+    const lift = (next: typeof t.next): number => courseIn(next, game).built[0]!.n;
+    expect(lift(t.next), "as with no Miner there").toBe(lift(press(fight(row, { foes: [{ key: "tender" }] })).next));
+    expect(picks(t)).toEqual([[4, 18 + 6 * lift(t.next)]]);
+  });
+
+  it("Guard and walls before it meet it, and his Rise is in the most it can be", () => {
+    expect(asShown(fight([{ kind: "brace", tier: 4 }])).lost).toBe(0);
+    expect(asShown(fight([{ kind: "wall", tier: 4 }])).lost).toBe(0);
+    const risen = (row: Row) => {
+      const f = fight(row);
+      return asShown({ ...f, s: edit(f.s, (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 5), game) });
+    };
+    expect(picks(risen([]))).toEqual([[4, 23]]);
+    expect(picks(risen([null, null, { kind: "muffle", tier: 4 }]))).toEqual([[4, 40]]);
+  });
+
+  it("felled or stilled before the Work comes to it, it does not fire, and the Miner behind makes his own move until he is the first", () => {
+    const f = fight(["pick"], { foes: [{ ...MINER, hp: 1 }, { ...MINER, move: "Two Blows" }] });
+    const t = asShown(f);
+    expect([picks(t), t.lost]).toEqual([[], 24]);
+    expect(stateOfFoe(t.next, f.foes[1]!)?.at, "he lays it for the next turn").toBe(2);
+    const still = asShown(fight([], { foes: [{ ...MINER, stilled: true }] }));
+    expect([picks(still), still.lost]).toEqual([[], 0]);
+  });
+
+  it("where his block is not free he takes the nearest that is, the one further right of two as near, and with none he makes his own move", () => {
+    const on = (...built: readonly number[]) => {
+      const row = Array.from({ length: 6 }, (_, b) => (built.includes(b + 1) ? { stands: "wall" as const } : null));
+      const f = fight(row);
+      return { f, at: stateOfFoe(f.s, f.foes[0]!)?.at };
+    };
+    expect(on(4).at).toBe(4);
+    expect(on(4, 5).at).toBe(2);
+    const full = on(1, 2, 3, 4, 5, 6);
+    expect(full.at).toBeUndefined();
+    expect(headOf(full.f)?.name).toBe("Strike");
+  });
+
+  it("a fight saved before he had one gives him his pick as the next turn starts", () => {
+    const f = fight([]);
+    const old = edit(f.s, (_es, c) => void delete c.foes, game);
+    expect(stateOfFoe(press({ ...f, s: old }).next, f.foes[0]!)?.at).toBe(2);
+  });
+
+  it("three who come in together open one move further on each, and in the dark his pick shows and the moves of the two behind him do not", () => {
+    const s = encounterState(game, { caseId: act3FightId(15), difficulty: "hard", soured: false, deck: [{ card: kindId("lamp"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+    const line = (x: GameState) => {
+      const o = observe(game, x).screen;
+      if (o.view !== "encounter") throw new Error("the fight is over");
+      return o.enemies.map((e) => [e.intentHidden === true ? null : e.intent?.name, e.moves?.instead ?? null, e.moves?.next]);
+    };
+    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 1], [null, null, 2]]);
+    const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, MINER] }), s }).next;
+    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Close Ranks", null, 2], ["Strike", null, 0]]);
+  });
+});

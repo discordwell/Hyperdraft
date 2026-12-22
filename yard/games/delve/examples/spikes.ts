@@ -484,10 +484,11 @@ const RAVENOUS: ModuleExample = {
   ],
 };
 
-// light.hall, promise 14: in the Old Country no foe's intent shows, the front one's included, until a light stands.
+// light.hall, promise 14: in the Old Country no foe's intent shows until a light stands, but for the front Miner's pick
+// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order).
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
-  title: "In the Old Country no foe's intent shows, not even the front one's, until a light stands",
+  title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
   teaches: [],
   setup: {
     ...base,
@@ -498,21 +499,21 @@ const HALL_DARK: ModuleExample = {
     enemies: { F1: 1, F2: 2, F3: 3 },
   },
   script: [
-    { expect: [{ check: "intent", actor: "F1", is: "none" }, { check: "intent", actor: "F2", is: "none" }, { check: "intent", actor: "F3", is: "none" }, { check: "observed", id: "course", at: "lit", is: false }] },
+    { expect: [{ check: "intent", actor: "F1", is: "Pick 12" }, { check: "intent", actor: "F2", is: "none" }, { check: "intent", actor: "F3", is: "none" }, { check: "observed", id: "course", at: "lit", is: false }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
     {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
-        { check: "intent", actor: "F1", is: "Two Blows 10x2" },
-        { check: "intent", actor: "F2", is: "Two Blows 10x2" },
-        { check: "intent", actor: "F3", is: "Two Blows 10x2" },
+        { check: "intent", actor: "F1", is: "Pick 12" },
+        { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
+        { check: "intent", actor: "F3", is: "Strike 14" },
       ],
     },
   ],
 };
 
 // light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
-// first (Hammer, 22), then its second (Tend: 20 Guard and 3 Rise); a light then shows the third as its next.
+// first (Tend: 20 Guard and 3 Rise), then its second (Hammer, 17 and its Rise); a light then shows the third as its next.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
   title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
@@ -528,11 +529,11 @@ const MOVES_ORDER: ModuleExample = {
   script: [
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "" } },
-    { afterEnemyTurn: [{ check: "hp", is: 48 }] },
+    { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
-    { expect: [{ check: "intent", actor: "M", is: "Tongs 14x3" }] },
+    { afterEnemyTurn: [{ check: "hp", is: 50 }] },
+    { expect: [{ check: "intent", actor: "M", is: "Tongs 11x3" }] },
   ],
 };
 

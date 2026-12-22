@@ -163,4 +163,45 @@ describe("a foe's hooks", () => {
     };
     expect([cracked({}), cracked(shut) > 0]).toEqual([0, true]);
   });
+
+  it("is ready as each of Wren's turns starts, the first too, knows its order's move beside the one it shows, and makes either in the Work", () => {
+    const ready: string[] = [];
+    const foe: Partial<Foe> = {
+      readies: (x) => {
+        ready.push(`${x.es.enc.turn} ${x.order} open ${x.open().map((b) => b + 1).join("")}`);
+        x.show("Shore Up");
+      },
+      before: (x, at) => {
+        if (at.block === 1) x.sign("bite", { block: 1 }, x.lands()), x.make("Tip the Hod");
+      },
+      acts: () => true,
+    };
+    const f = asks(foe, [{ stands: "wall" }]);
+    const turn = asShown(f);
+    expect(ready[0]).toMatch(/^1 .* open 2345$/);
+    expect(turn.lost).toBeGreaterThan(0);
+    press({ ...f, s: turn.next });
+    expect(ready.map((r) => r[0])).toEqual(expect.arrayContaining(["1", "2", "3"]));
+  });
+
+  it("a wall its blow brings down in the Work is off the course, and does not fire at its block", () => {
+    const foe: Partial<Foe> = { before: (x, at) => (at.block === 0 ? x.strike(30) : undefined), acts: () => true };
+    const f = asks(foe, [null, { stands: { kind: "wall", health: 3 } }]);
+    const turn = asShown(f);
+    expect(courseIn(turn.next, game).built).toEqual([]);
+    expect(turn.lost).toBe(27);
+  });
+
+  it("sees another foe fall, one that stood as the Work began though it came in this turn has its move there, and one that comes in during it has none", () => {
+    const seen: number[] = [];
+    const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
+    const f = asks(foe, ["pick"], [{ key: "hod" }]);
+    const late = edit(f.s, (es) => {
+      const id = enemyId("delve_hod");
+      addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      es.enc.enemies[0]!.hp = 1;
+    }, game);
+    expect(asShown({ ...f, s: late }).lost, "the second and the one just in").toBe(2);
+    expect(seen).toContain(f.foes[0]);
+  });
 });
