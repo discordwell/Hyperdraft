@@ -184,3 +184,6 @@ MODS['tk2'] = ('Rogue', lambda: knives(2)); MODS['tkm'] = ('Rogue', lambda: kniv
 MODS['h9'] = ('Hunter', lambda: swap('Hunter', ashborn_falconer=-1, stone_breaker=1))
 MODS['h10'] = ('Hunter', lambda: swap('Hunter', spirit_steed=-1, stone_breaker=1))
 MODS['cf5'] = ('Hunter', lambda: put('red_hunter', hp=5)); MODS['as2'] = ('Hunter', lambda: put('aimed_shot', cost=2)); MODS['cf4'] = ('Hunter', lambda: put('red_hunter', cost=4))
+MODS['r3'] = ('Rogue', lambda: swap('Rogue', strike_force=-1, ash_gleaner=1))
+MODS['td7'] = ('Shaman', lambda: put('tide_dragon', cost=7))
+MODS['td'] = ('Shaman', lambda: None)

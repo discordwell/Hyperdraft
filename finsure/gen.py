@@ -11,6 +11,7 @@ from src.cards.finance import floor as F
 from src.ai.finance import bot as B, mind as M
 from src.ai.finance.port import PORT, SEATS, move_of
 D = list(F.DECKS)
+CLOCK = int(os.environ.get('CLOCK', '1'))
 
 def fz(m): return tuple(fz(x) for x in m) if isinstance(m, list) else m
 
@@ -45,7 +46,7 @@ def jobs(s0, A, Bb):
         a, b = P[g % len(P)]
         if A == Bb: yield (s0 + g, a, b, A, Bb, 1)
         else:
-            yield (s0 + g, a, b, A, Bb, 1); yield (s0 + g, a, b, Bb, A, 1)
+            yield (s0 + g, a, b, A, Bb, CLOCK); yield (s0 + g, a, b, Bb, A, CLOCK)
         g += 1
 
 if __name__ == '__main__':

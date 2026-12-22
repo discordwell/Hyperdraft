@@ -1,0 +1,3 @@
+v6000-0.3:hard v new:regular: 79.1 of 100 +-7.6 in 110 matches, undecided 0
+v6000-0.3:hard: waits 1556, mean 0.56, median 0.36, 99th 3.19, slowest 5.08
+new:regular: waits 1524, mean 0.00, median 0.00, 99th 0.03, slowest 0.05

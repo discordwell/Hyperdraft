@@ -5,11 +5,15 @@ spec = importlib.util.spec_from_file_location('replay', '~/lab/strong-scp/replay
 from src.table.games import scp as G
 from src.ai.scp import quick, bot, value
 from src.ai.scp.port import redeal, move_of, HAND
-turn=int(sys.argv[3]); g=R.upto(lambda s: s.turn>=turn); s0=g.site; me=s0.seat
+turn=int(sys.argv[3].split(':')[0]); after=int((sys.argv[3]+':0').split(':')[1]); cnt=[0]
+def want(s):
+    if s.turn>=turn: cnt[0]+=1
+    return cnt[0]>after
+g=R.upto(want); s0=g.site; me=s0.to_move()[0]
 print('turn',s0.turn,'me',me,'money',s0.money,'score',s0.score,'acts',s0.acts,'hands',[len(h) for h in s0.hand])
 for p,c in enumerate(s0.cells): print(p, s0.cards[c.card].name if c.card>=0 else '-', c.heat,[(s0.cards[d].name,d in s0.shut) for d in c.doors])
 print('crew',[s0.cards[c].name for c in s0.table[1]], 'their hand', [s0.cards[c].name for c in s0.hand[1]])
-print([HAND.action(s0,m).id for m in s0.moves()][:60])
+print('run',s0.run and (s0.run.place,s0.run.at)); print('read',{p:round(v,2) for p,v in (known or {}).items()} if (known:=G.read_by(g,me)) else ''); print([HAND.action(s0,m).id for m in s0.moves()][:60])
 known=G.read_by(g,me); 
 for name,thief in (('SLY',G.thieves_in(s0,me,known)),('THIEF',quick.THIEF)):
   for line in lines:

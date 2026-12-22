@@ -1,0 +1,26 @@
+"""Decks and cards to try, laid over the served ones before the match processes start."""
+from dataclasses import replace
+from functools import partial
+from src.cards.depths.fleets import FLEETS, CARDS, cards as K
+
+def swap(deck, **n):
+    """swap("carrier", LIGHT_CARRIER=1, CRASH_BOAT=3): so many of each"""
+    fleet = FLEETS[deck]; held = {c.name: [c, k] for c, k in fleet.list}
+    for name, k in n.items():
+        card = getattr(K, name); held.setdefault(card.name, [card, 0])[1] = k
+    made = tuple((c, k) for c, k in held.values() if k); assert sum(k for _, k in made) == 30, (deck, sum(k for _, k in made))
+    FLEETS[deck] = replace(fleet, list=made)
+
+def alter(name, **what):
+    """a printed thing of a card, in place"""
+    card = getattr(K, name)
+    for k, v in what.items(): object.__setattr__(card, k, v)
+
+def number(name, moment, n):
+    """the number an effect is given"""
+    card = getattr(K, name); on = dict(card.on); on[moment] = partial(on[moment].func, n=n) if isinstance(on[moment], partial) else on[moment]; object.__setattr__(card, "on", on)
+
+def served(): pass
+
+def lay(name):
+    for part in name.split("+"): globals()[part]()

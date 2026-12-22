@@ -20,7 +20,9 @@ def deal(k):
 def bot(seat, spec, seed):
     level, _, ch = spec.partition(':'); more = {}
     for kv in filter(None, ch.split(',')):
-        k, v = kv.split('='); more[k] = type(getattr(B.LEVELS[level], k))(float(v))
+        k, v = kv.split('=')
+        if k == 'ahead': more[k] = (int(v), int(v)); continue
+        more[k] = type(getattr(B.LEVELS[level], k))(float(v))
     b = B.Bot(SEATS[seat], level, random.Random(seed), **more); b.clock = Clock(level); return b
 PLAIN = ('half','rng','turn','seat','acts','money','score','hand','deck','gone','won','table','watch','asks','flags','over')
 def down(s):

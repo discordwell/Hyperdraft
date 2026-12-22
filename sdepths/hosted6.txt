@@ -20,3 +20,4 @@ depths plays: 0
 clankers plays: 0
 scp plays: 1
 pokemon plays: 0
+757 passed, 6 skipped in 107.35s (0:01:47)

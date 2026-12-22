@@ -9,7 +9,7 @@ deck = defaultdict(lambda: [0, 0])
 for r in R:
     n += 1; w[(r['A'], r['B'])[r['w']]] += 1 if r['w'] is not None else 0
     if r['A'] != r['B']:
-        i = 0 if r['A'] == 'hard' else 1; d = r['da'] if i == 0 else r['db']; deck[d][0] += r['w'] == i; deck[d][1] += 1
+        i = 0 if 'sure=0' not in r['A'] else 1; d = r['da'] if i == 0 else r['db']; deck[d][0] += r['w'] == i; deck[d][1] += 1
     f = C.new_floor(r['seed'], (F.deck(r['da']), F.deck(r['db']))); acc = defaultdict(float)
     for m, ms in zip(r['moves'], r['times']):
         i = C.to_move(f); who = (r['A'], r['B'])[i]
