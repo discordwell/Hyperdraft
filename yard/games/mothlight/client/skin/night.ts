@@ -77,7 +77,7 @@ const HEAVEN = /* glsl */ `
     float k = smoothstep(thick.x, thick.y, v) * smoothstep(.0, .07, e);
     vec3 lining = mix(m, aura, .7) * open * (.05 + .46 * exp(-r * .75)) + haze * .10;
     c = mix(c, lining * (1.25 - .75 * k), k * .8);
-    c += dawn * (vec3(1., .36, .13) * exp(-e * 7.) + vec3(.72, .30, .34) * .34 * exp(-e * 2.2) + vec3(1., .5, .22) * .3 * k * exp(-e * 3.)) * (.55 + .45 * exp(-abs(d.x - .1) * 1.8));
+    if (dawn > 0.) c += dawn * (vec3(1., .36, .13) * exp(-e * 7.) + vec3(.72, .30, .34) * .34 * exp(-e * 2.2) + vec3(1., .5, .22) * .3 * k * exp(-e * 3.)) * (.55 + .45 * exp(-abs(d.x - .1) * 1.8));
     return c * (1. - .86 * dark);
   }
   vec3 soften(vec3 c) { return mix(c, .7 + .3 * (1. - exp(-(c - .7) / .55)), step(.7, c)); }
@@ -149,11 +149,12 @@ const SEA = /* glsl */ `
     vec3 warm = vec3(0.);
     // Rings on the water: where a blow landed, and the one the wick sends out as it catches.
     for (int i = 0; i < ${RINGS}; i++) {
+      if (ring[i].w <= 0.) continue;
       vec2 o = p.xz - ring[i].xy; float d = length(o), g = exp(-pow((d - ring[i].z) * 5., 2.)) * ring[i].w;
       lean += o / max(d, .01) * g * 1.6 * sin((d - ring[i].z) * 16.);
       crest += g * .5;
     }
-    { vec2 o = p.xz - catching.xy; float d = length(o), g = exp(-pow((d - catching.z) * 2.2, 2.)) * catching.w;
+    if (catching.w > 0.) { vec2 o = p.xz - catching.xy; float d = length(o), g = exp(-pow((d - catching.z) * 2.2, 2.)) * catching.w;
       lean += o / max(d, .01) * g * .9 * sin((d - catching.z) * 9.);
       warm += lampColor * g * (.35 + 1.1 * crest * crest); }
     vec3 n = normalize(vec3(lean.x * amp, 1., lean.y * amp));
@@ -175,14 +176,16 @@ const SEA = /* glsl */ `
     // Every lamp: a pool about it as far as it reaches, and its own broken road.
     float winks = mix(smoothstep(.54, .84, a.b * .55 + b.b * .45 + .3 * (w.b - .5)), pow(max(0., 1. - 3.2 * abs(s.b - b.b * .6 - a.b * .4)), 5.) * smoothstep(.25, .7, w.b * .6 + a.b * .4), .85 * close);
     for (int i = 0; i < ${LIGHTS}; i++) {
+      if (glowAt[i].w < .02) continue;
       vec3 to = glowAt[i].xyz - p;
       float flat2 = dot(to.xz * vec2(1., .8), to.xz * vec2(1., .8)), reach = glowAt[i].w;
       float fall = max(0., 1. - flat2 / (reach * reach)); fall *= fall;
       float shade = 1.;
       if (i == 0) for (int k = 0; k < ${FOES}; k++) {
+        if (foe[k].y <= .01) continue;
         vec2 e = p.xz - glowAt[0].xz, f = vec2(foe[k].x, 0.) - glowAt[0].xz;
         float u = dot(f, e) / max(dot(e, e), .001);
-        shade *= 1. - .8 * step(.05, u) * (1. - smoothstep(.82, 1., u)) * (1. - smoothstep(foe[k].y * .45, foe[k].y * 1.15, length(e * u - f))) * step(.01, foe[k].y);
+        shade *= 1. - .8 * step(.05, u) * (1. - smoothstep(.82, 1., u)) * (1. - smoothstep(foe[k].y * .45, foe[k].y * 1.15, length(e * u - f)));
       }
       // Lit water is clear, not sand: a little of the light comes back out of it with the sea's own colour, the rest off the faces that catch it.
       float toward = max(dot(r, normalize(to)), 0.), glint = pow(toward, 60.), sheen = pow(toward, 7.);
@@ -200,7 +203,7 @@ const SEA = /* glsl */ `
       float facing = dot(o / d, beamWay);
       c += lampColor * beam * (smoothstep(.93, 1., facing) * .10 + smoothstep(.988, .9995, facing) * .5) * (.25 + 1.5 * crest * crest) * exp(-d * .028);
     }
-    for (int i = 0; i < 2; i++) c += lampColor * far[i].w * pow(max(dot(r, normalize(far[i].xyz - p)), 0.), 420.) * (.5 + crest) * 1.6;
+    for (int i = 0; i < 2; i++) if (far[i].w > 0.) c += lampColor * far[i].w * pow(max(dot(r, normalize(far[i].xyz - p)), 0.), 420.) * (.5 + crest) * 1.6;
     float mistiness = 1. - exp(-max(away - 7., 0.) * .021 * (.35 + fogged));
     c = mix(c, fogColor * (1. - .85 * dark), mistiness);
     gl_FragColor = vec4(soften(c), 1.);
