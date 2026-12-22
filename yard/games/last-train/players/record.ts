@@ -317,11 +317,13 @@ type Track = {
 export type FightOptions = {
   /** Read whether ending every turn with nothing played wins, each turn until it first does (default true). */
   readonly probe?: boolean;
+  /** The last turn played (default `TURN_CAP`). */
+  readonly cap?: number;
 };
 
 /**
  * Plays one fight from `start` to its end with the seat's player, recording each turn; returns the record and the state
- * after. A fight not over by `TURN_CAP` is counted lost and capped.
+ * after. A fight not over by the cap is counted lost and capped.
  */
 export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: FightOptions = {}): { readonly record: FightRecord; readonly end: GameState } {
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");
@@ -330,6 +332,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const def = caseDef(game.content, caseId);
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
+  const cap = o.cap ?? TURN_CAP;
   const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
@@ -345,7 +348,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   for (let i = 0; i < DECISION_CAP; i++) {
     if (state.screen.screen !== "encounter") throw new Error(`playFight: the fight left its screen with no end (${state.screen.screen})`);
     const enc = state.screen.enc;
-    if (enc.turn > TURN_CAP) {
+    if (enc.turn > cap) {
       close();
       return { record: record(false, true, 0), end: state };
     }

@@ -5,7 +5,7 @@ import { mix, mixString, unit } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
-import { CARD_KEYS, FITTING_KEYS, STARTER } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, FITTING_KEYS, STARTER } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 
 export type Build = { readonly deck: readonly (CardKey | `${CardKey}+`)[]; readonly flatcars: number; readonly fittings?: readonly FittingKey[]; readonly berth?: CardKey };
@@ -51,7 +51,29 @@ const FIREBOX: Build["deck"] = [...times(3, "headbutt"), ...times(3, "brace"), "
 const HOPPER_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "ash_hopper+", "ash_hopper+", "open_her_up+", "open_her_up+", "blowdown+", "blowdown+", "mail_car+", "mail_car+", "ash_blanket+", "double_shift+"];
 const FIREBOX_BEST: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "steam_hammer+", "steam_hammer+", "coal_shovel+", "coal_shovel+", "firebox_blast+", "runaway_boiler", "mail_car+", "mail_car+", "hot_box+", "double_shift+"];
 
+/** Trains as strong as a run has them at its second boss, one for each kind of thing a fitting reads: what a pair of fittings is tried on. `stands`: the seven a player would have coupled, from the front (pairs.ts). */
+export const STRONG: Readonly<Record<string, { readonly deck: Build["deck"]; readonly stands: readonly CardKey[] }>> = {
+  heat: {
+    deck: ["headbutt", "headbutt", "brace", "brace", "coal_shovel+", "coal_shovel+", "hot_box+", "bellows+", "steam_hammer+", "steam_hammer+", "firebox_blast+", "runaway_boiler", "salvage_crew+", "mail_car+"],
+    stands: ["coal_shovel", "coal_shovel", "hot_box", "bellows", "steam_hammer", "steam_hammer", "firebox_blast"],
+  },
+  repeats: {
+    deck: ["headbutt", "headbutt", "brace", "brace", "trip_hammer+", "trip_hammer+", "double_shift+", "flywheel+", "coupling_rod", "open_her_up+", "rivet_gun+", "dining_car", "salvage_crew+", "mail_car+"],
+    stands: ["trip_hammer", "double_shift", "rivet_gun", "trip_hammer", "coupling_rod", "flywheel", "dining_car"],
+  },
+  wrecks: {
+    deck: ["headbutt", "headbutt", "brace", "brace", "powder_car+", "powder_car+", "kerosene+", "cut_loose+", "cowhand+", "cowhand+", "buckshot+", "ash_hopper+", "ash_blanket+", "blowdown+"],
+    stands: ["cowhand", "cowhand", "buckshot", "ash_hopper", "powder_car", "powder_car", "kerosene"],
+  },
+};
+/** Every fitting beside every other, on a train: no pair may end a boss by turn 3. The Berth holds the card named. */
+const paired = (deck: Build["deck"], berth: CardKey): BuildSet["builds"] =>
+  Object.fromEntries([["none", { deck, flatcars: 7 }], ...FITTING_KEYS.flatMap((a, i) => FITTING_KEYS.slice(i).map((b): [string, Build] => [a === b ? a : `${a} ${b}`, { deck, flatcars: 7, fittings: a === b ? [a] : [a, b], ...([a, b].includes(BERTH) ? { berth } : {}) }]))]);
+
 export const SETS: Readonly<Record<string, BuildSet>> = {
+  "pairs-heat": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["heat"]!.deck, "steam_hammer") },
+  "pairs-repeats": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["repeats"]!.deck, "trip_hammer") },
+  "pairs-wrecks": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["wrecks"]!.deck, "powder_car") },
   // An Ash Hopper in the First-Class Berth with Bigger Whistle, and the same train without each.
   hopper: {
     fights: ACT3,

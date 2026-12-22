@@ -54,12 +54,12 @@ export const FITTINGS = {
   time_clock: { name: "Time Clock", rarity: "uncommon", rules: [{ do: "on", hears: "repeat", nth: [4], then: [{ do: "energy", n: 1 }] }], says: "The {on.nth|nth} repeat each turn gives you {energy} energy." },
   clinkers_cap: { name: "Clinker's Cap", rarity: "uncommon", rules: [{ do: "on", hears: "cinderDrawn", first: 1, then: [{ do: "draw", n: 1 }] }], says: "The first Cinder you draw each turn draws you {draw|cards}." },
   shock_absorber: { name: "Shock Absorber", rarity: "uncommon", rules: [{ do: "while", what: "keepBlock", n: 8 }] },
-  horn_caps: { name: "Horn Caps", rarity: "uncommon", rules: [{ do: "on", hears: "stopped", then: [{ do: "hit", n: 5, to: "heard" }] }] },
+  horn_caps: { name: "Horn Caps", rarity: "uncommon", rules: [{ do: "on", hears: "stopped", then: [{ do: "hit", n: 5, to: "heard" }] }], says: "Whenever your Block stops a hit completely, the foe takes {hit} damage." },
   salvage_hook: { name: "Salvage Hook", rarity: "uncommon", rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }], says: "The first carriage destroyed each turn comes back to your hand." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "while", what: "carHolds", n: 20 }] },
-  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }] },
-  cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "while", what: "shelfMore", n: 1 }, { do: "while", what: "shopLess", n: 20 }] },
-  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }] },
+  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
+  cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "while", what: "shelfMore", n: 1 }, { do: "while", what: "shopLess", n: 20 }], says: "Each shop sells {shelfMore|word} more fitting, and everything there costs {shopLess}% less." },
+  grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you rest at Water, a random card is upgraded too." },
   // Rare.
   superheater: {
     name: "Superheater", rarity: "rare",
@@ -68,7 +68,7 @@ export const FITTINGS = {
   },
   mailbag: { name: "Mailbag", rarity: "rare", rules: [{ do: "while", what: "moreDraw", n: 1 }] },
   fireproof_paint: { name: "Fireproof Paint", rarity: "rare", rules: [{ do: "while", what: "fireproof", who: "front" }] },
-  open_gate: { name: "Open Gate", rarity: "rare", rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }] },
+  open_gate: { name: "Open Gate", rarity: "rare", rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each pass, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },
   // A boss's.
   first_class_berth: { name: "First-Class Berth", rarity: "boss", rules: [], berth: 3, says: "Choose a card and one of your first three carriages. It starts every fight coupled there." },
