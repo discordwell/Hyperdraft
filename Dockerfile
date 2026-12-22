@@ -23,12 +23,13 @@ RUN npm run build
 
 
 # === Stage 2: the card games' cores and their players, compiled: the same files, four times as fast ===
-# Whatever goes wrong here leaves /compiled empty, and the image runs them as plain Python.
+# A game that does not compile here runs as plain Python in the image.
 FROM python:3.12-slim AS cores
 WORKDIR /build
 COPY scripts/compile_cores.py scripts/
-COPY src/engine/hearthstone_core.py src/engine/
+COPY src/engine/hearthstone_core.py src/engine/draft_core.py src/engine/
 COPY src/ai/hearthstone src/ai/hearthstone
+COPY src/ai/draft src/ai/draft
 RUN mkdir -p /compiled && { apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
     && pip install --no-cache-dir mypy==2.5.0 setuptools && python scripts/compile_cores.py /compiled ; } \
     || rm -rf /compiled/*
