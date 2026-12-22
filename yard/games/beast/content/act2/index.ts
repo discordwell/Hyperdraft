@@ -91,11 +91,9 @@ const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 /** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
 const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
-// The ways of the second waves of 2026-12-22: the top of the stairs, the back office's door, and the one the burned cage
-// stands by.
+// The ways of the second waves of 2026-12-22: the top of the stairs, and the back office's door.
 const STAIR_TOP: Way = { id: wayId("stair_top"), at: { x: 0.95, lift: 0.06 } };
 const BACK_OFFICE: Way = { id: wayId("back_office"), at: { x: 0.95, lift: 0.06 } };
-const BURNED_DOOR: Way = { id: wayId("burned_door"), at: { x: 0.95, lift: 0.06 } };
 
 /**
  * Act 2's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
@@ -133,10 +131,11 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
-  // Two of Lab Four's small things running from a man in a mask, who comes in by the door once they are shut in: his gas
-  // is for a cell, so he comes when there is one. 2026-12-22: he stood between them, and another came after. On the same
-  // decks the room costs 13 health on Hard where it cost 26.
-  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "specimen"], then: { things: ["masked"], via: BURNED_DOOR } },
+  // A man in a mask between two of Lab Four's small things, which are running from him. 2026-12-22: another came after
+  // him, and for an hour he came in alone once the two were shut in, which asked nothing: with him there from the start,
+  // who goes in first is the question in one turn of three. On the same decks the room costs 10 health on Hard where it
+  // cost 26.
+  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
