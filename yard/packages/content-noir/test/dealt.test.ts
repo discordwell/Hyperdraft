@@ -56,6 +56,13 @@ describe("The Powder Shed", () => {
     expect(enc(t).piles.exhausted.map(Number)).toEqual(held(s, "lit_stick"));
   });
 
+  it("throws your Grit at them and not at you, in its words and in its hits", () => {
+    const strong = edit(s, (x) => void (enc(x).player.statuses["grit"] = 2));
+    const text = view(strong).hand.find((c) => c.name === "Lit Stick")!.text;
+    expect(text.match(/\d+ damage/g)).toEqual(["20 damage", "18 damage"]);
+    expect(strong.run.hp - end(noir, strong).run.hp).toBe(18);
+  });
+
   it("is a boot at the wall, and never comes round again", () => {
     const stick = held(s, "lit_stick")[0]!;
     const t = end(noir, s, [stick]);
