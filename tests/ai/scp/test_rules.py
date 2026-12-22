@@ -360,3 +360,15 @@ def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_ha
     game = Game(s)
     picks = [Bot("thieves", "hard", random.Random(n)).decide(game, PORT.decision(game), PORT).kind for n in range(4)]
     assert picks == ["back"] * 4
+
+
+def test_a_fourth_door_is_refused_with_its_reason():
+    """It slid back to the hand without a word (2026-12-22)."""
+    s = site()
+    s.acts = 20
+    doors = [hold(s, GUARDS, lambda card: card.door) for _ in range(4)]
+    for d in doors[:3]:
+        s.do(("door", d, 2))
+    game = Game(s)
+    told = {a.placement: a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.source == f"k{doors[3]}" and a.kind == "door"}
+    assert told["door/2"] and told["door/1"] is None
