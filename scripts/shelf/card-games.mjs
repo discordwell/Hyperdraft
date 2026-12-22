@@ -9,8 +9,37 @@ const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+/** A picture of it once it stands still: a board may still be loading, painting its glass or calling out the turn. */
+export async function settled(part) {
+  let png = await part.screenshot();
+  for (let tries = 0; tries < 20; tries++) {
+    await wait(1200);
+    const next = await part.screenshot();
+    if (Math.abs(next.length - png.length) < png.length * 0.01) return next;
+    png = next;
+  }
+  return png;
+}
+
+/** A draft's candidates: the pack that lies open after so many picks, with what was taken before it (`pack3`). */
+async function packs(page, { seed, server, picks }) {
+  const ask = async (path, body) => (await fetch(`${server}/api/draft${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  let run = await ask('', { level: 'regular', seed });
+  const taken = [];
+  for (let n = 0; n <= Math.max(...picks) && run.phase === 'pick'; n++) {
+    if (picks.includes(n)) {
+      await page.goto(`${server}/draft/draft/run/${run.id}`);
+      await page.waitForSelector('main img', { timeout: 90000 });
+      taken.push({ name: `pack${n}`, score: run.pack.length, png: await settled(page.locator('main')) });
+    }
+    run = await ask(`/${run.id}/pick`, { cards: run.pack.slice(0, run.take), made: run.picks.made });
+  }
+  return taken;
+}
+
 export async function cardGame(page, { id, recipe, server, all }) {
-  const { seed = 7, turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {} } = recipe;
+  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready } = recipe;
+  const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path}: ${answer.status} ${(await answer.text()).slice(0, 200)}`);
@@ -20,6 +49,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game]));
     localStorage.setItem('hyperdraft:table:pace', '"fast"');
   }, id);
+  if (id === 'draft') return packs(page, { seed, server, picks: all ? [0, 2, 3, 4, 7, 9] : [Number(recipe.pick?.slice(4) ?? 3)] });
   let match = await ask('', { game: id, level, seed, ...decks });
   const taken = [];
   let mine = 0, over = false;
@@ -29,11 +59,10 @@ export async function cardGame(page, { id, recipe, server, all }) {
     if (!all && recipe.pick && recipe.pick !== name) return false;
     await page.goto(`${server}/play/${match.id}`);
     await page.waitForSelector('.t-board [data-thing]', { timeout: 90000 });
-    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 60000 }).catch(() => {});
-    await wait(900);
     await page.mouse.move(2, 2);
+    if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
-    taken.push({ name, score: things, png: await page.locator('.t-board').screenshot() });
+    taken.push({ name, score: things, png: await settled(page.locator('.t-board')) });
     return !all && recipe.pick === name;
   };
   while (!over && mine < Math.max(...turns)) {

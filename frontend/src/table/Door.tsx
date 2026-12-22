@@ -1,5 +1,5 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
@@ -8,12 +8,11 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { keepPicked, lastPicked, leftMatches } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
-import type { Deck, GameOnTable, Level, Who } from './types';
+import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
 import { Painting } from './kit/face';
+import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
 const OldDoor = lazy(() => import('../shelf/OldDoor'));
-
-const WORDS: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
 
 export default function DoorPage() {
   const { game: id = '' } = useParams();
@@ -68,6 +67,14 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
   const { Picture, DoorTop } = game;
+  const [ready, setReady] = useState(!DoorTop || guest !== null);
+  const seats = useRef<HTMLElement>(null);
+  useEffect(() => { // the ready decks open under the game's own way in
+    if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [DoorTop, ready]);
+  const goOn = left && (
+    <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span></Link>
+  );
   return (
     <main className="t-door">
       <div className="t-door-picture" aria-hidden>
@@ -77,22 +84,28 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
+        {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
+        <div className="t-door-record"><YourRecord game={game.id} level={level} /><GuestRecord game={game.id} /></div>
       </header>
-      {DoorTop && <div className="t-door-top"><DoorTop /></div>}
-      <section className="t-door-seats">
-        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} />
+      {DoorTop && (
+        <div className="t-door-top">
+          <DoorTop />
+          <div className="t-door-ready">
+            <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
+            {!ready && goOn}
+          </div>
+        </div>
+      )}
+      {ready && <><section className="t-door-seats" ref={seats}>
+        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
       </section>
       <footer className="t-door-foot">
-        {left && (
-          <Link className="t-button t-continue" to={playOf(left.id)}>
-            <b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span>
-          </Link>
-        )}
+        {goOn}
         <div className="t-level" role="radiogroup" aria-label="How well it plays">
           {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{WORDS[l]}</button>
+            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
           ))}
           <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
         </div>
@@ -101,13 +114,13 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         )}
         <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
         {failed && <p role="alert">{NOT_OPENED}</p>}
-      </footer>
+      </footer></>}
     </main>
   );
 }
 
-function Seat({ title, decks, chosen, onPick, game }: {
-  title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule;
+function Seat({ title, decks, chosen, onPick, game, yours = false }: {
+  title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
   const deck = decks.find((d) => d.id === chosen);
   return (
@@ -120,6 +133,7 @@ function Seat({ title, decks, chosen, onPick, game }: {
         {decks.map((d) => (
           <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
             <DeckPicture deck={d} game={game} width={160} />
+            {yours && <WonWith game={game.id} deck={d.id} />}
             <span>{d.name}</span>
           </button>
         ))}

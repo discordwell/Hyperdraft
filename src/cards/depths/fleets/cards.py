@@ -24,6 +24,7 @@ KEYWORDS = {
     "ram": ("Ram", "Damage left over when it sinks a boat hits the enemy Flagship."),
     "escort": ("Escort", "Guarding does not use up its torpedo."),
     "tether": ("Cover", "Guards against any shot, whatever depths it crosses."),
+    "aircraft": ("Aircraft", "Cannot guard."),
     "pressure": ("Pressure", "+1 power for each depth it lies below the Surface."),
 }
 
@@ -73,7 +74,7 @@ CHART_PLOT = _order("Chart Plot", 1, 0, "Draw a card for each depth at which you
                     lambda sea, me: sea.draw(me, len({b.depth for b in sea.of(me)})), art="chart_plot")
 
 # ---------------------------------------------------------------- Wolfpack: find one, and everybody fires
-WOLF_CUB = _boat("Wolf Cub", 1, 1, 2, floor=MID, keys="pack", art="u_boat_wolf_cub")
+WOLF_CUB = _boat("Wolf Cub", 1, 1, 2, keys="pack", art="u_boat_wolf_cub")
 
 
 def _launch_look(sea, boat, target=None):
@@ -81,23 +82,29 @@ def _launch_look(sea, boat, target=None):
         sea.find(sea.boats[target])
 
 
-SEA_SCOUT = _boat("Sea Scout", 1, 1, 1, "When launched, find a dark boat.", floor=MID, art="sea_wolf_scout",
+SEA_SCOUT = _boat("Sea Scout", 1, 1, 1, "When launched, find a dark boat.", art="sea_wolf_scout",
                   aim="dark enemy", on={"launch": _launch_look})
-PACK_RUNNER = _boat("Pack Runner", 2, 2, 2, floor=MID, keys="quick", art="pack_runner")
+PACK_RUNNER = _boat("Pack Runner", 2, 2, 2, keys="quick, pack", art="pack_runner")
 COASTAL_RAIDER = _boat("Coastal Raider", 2, 2, 3, f"+{RAID} power at the Surface.", floor=PERISCOPE, keys="raider",
                        art="coastal_raider")
-ECHO_REPEATER = _boat("Echo Repeater", 2, 1, 4, "Looking costs you 1 Sonar less, and never less than 1.", floor=MID,
-                      keys="keen", art="echo_repeater", worth=1.0)
-OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 3, "When it fires, gain {n} Torpedo.", n=1, floor=MID,
+
+
+def _startle(sea, boat, prey):
+    prey.loaded = False
+
+
+ECHO_REPEATER = _boat("Echo Repeater", 2, 1, 4, "A boat you find loses its torpedo until its next turn.",
+                      on={"finds": _startle}, art="echo_repeater", worth=1.0)
+OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 4, "When it fires, gain {n} Torpedo.", n=1,
                        art="type_vii_veteran", worth=1.0,
                        on={"fire": lambda sea, boat, target, n: sea.gain(boat.side, torpedoes=n)})
-PACK_LEADER = _boat("Pack Leader", 3, 2, 4, "Your other boats at its depth have +{n} power.", n=1, floor=MID,
+PACK_LEADER = _boat("Pack Leader", 3, 2, 4, "Your other boats at its depth have +{n} power.", n=1,
                     art="pack_leader_u_99", worth=1.5,
                     aura=lambda sea, source, boat, n: n if source.depth == boat.depth else 0)
-THE_ACE = _boat("The Ace", 4, 5, 3, "When it sinks a boat, it loads again.", floor=MID, art="iron_coffin_veteran",
+THE_ACE = _boat("The Ace", 4, 5, 3, "When it sinks a boat, it loads again.", art="iron_coffin_veteran",
                 on={"kill": lambda sea, boat: sea.load(boat)}, worth=1.5)
-HAMMERHEAD = _boat("Hammerhead", 4, 4, 5, floor=MID, keys="ram", art="hammerhead_u_505", worth=0.5)
-LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When it hits the Flagship, draw {n} cards.", n=2, art="type_ix_long_hunter",
+HAMMERHEAD = _boat("Hammerhead", 4, 4, 5, keys="ram", art="hammerhead_u_505", worth=0.5)
+LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When it hits the Flagship, draw {n} cards.", n=2, keys="homing", art="type_ix_long_hunter",
                     on={"hit flagship": lambda sea, boat, n: sea.draw(boat.side, n)}, worth=1.5)
 
 
@@ -107,7 +114,7 @@ def _load_all(sea, boat):
             sea.load(other)
 
 
-WOLF_ADMIRAL = _boat("Wolf Admiral", 5, 4, 5, "When launched, load all your other boats.", floor=MID,
+WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
                      art="convoy_hunter", on={"launch": _load_all})
 RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
@@ -125,18 +132,19 @@ WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 4, 0, "All your boats have Pa
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
 LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found.", sonar=1,
                        art="bottom_crawler_probe", on={"visitor": lambda sea, post, boat: sea.find(boat)}, worth=1.0)
-STALKER = _boat("Stalker", 2, 3, 2, keys="silent", art="stalker_sub", worth=0.5)
-SNORKEL_BOAT = _boat("Snorkel Boat", 2, 2, 3, floor=MID, keys="ambush", art="snorkel_stalker", worth=1.0)
+STALKER = _boat("Stalker", 2, 3, 3, keys="silent", art="stalker_sub", worth=0.5)
+SNORKEL_BOAT = _boat("Snorkel Boat", 2, 2, 3, keys="ambush", art="snorkel_stalker", worth=1.0)
 DIESEL_WHISPER = _boat("Diesel Whisper", 2, 2, 3, "When it is found, draw {n} cards.", n=2, art="diesel_whisper",
                        on={"found": lambda sea, boat, n: sea.draw(boat.side, n)}, worth=1.0)
 
 
 def _burst_decoy(sea, boat, n):
     sea.gain(_foe(boat), sonar=-n)
+    sea.draw(boat.side)
     sea.sink(boat)
 
 
-RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone, and the enemy loses {n} Sonar.", n=2,
+RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone: the enemy loses {n} Sonar and you draw a card.", n=2,
                      floor=CRUSH, art="decoy_buoy", on={"found": _burst_decoy}, worth=1.0)
 JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more.", keys="jammer",
                     art="sonar_jammer", worth=1.0)
@@ -166,9 +174,9 @@ def _cold(sea, me, depth):
     sea.relight()
 
 
-COLD_LAYER = _standing("Cold Layer", 1, 1, "Choose a depth. The light never reaches it, and looking there costs the "
-                       "enemy 2 Sonar more.", art="deep_pulse_bomb", aim="depth", on={"play": _cold}, worth=1.0)
-BLACK_SEA = _standing("Black Sea Doctrine", 4, 0,
+COLD_LAYER = _standing("Cold Layer", 1, 0, "Choose a depth. The light does not show your boats there, and looking at "
+                       "them costs the enemy 2 Sonar more.", art="deep_pulse_bomb", aim="depth", on={"play": _cold}, worth=1.0)
+BLACK_SEA = _standing("Black Sea Doctrine", 3, 0,
                       "At the end of your turn, 1 damage to the enemy Flagship for each of your dark boats.",
                       art="black_sea_doctrine", worth=2.0,
                       on={"end": lambda sea, me: sea.hurt(sea.flagship(1 - me), _dark(sea, me), "Black Sea Doctrine")})
@@ -179,14 +187,19 @@ HEAVY_TORPEDO = _order("Heavy Torpedo", 2, 0, "{n} damage to a boat you can see.
                        art="wire_guided_spread", aim="seen enemy")
 
 
-def _blast(sea, mine, boat, n):
-    sea.tell("mine", target=mine.id, by=boat.id)
-    sea.take_out(mine)
-    sea.hurt(boat, n, "Magnetic Mine")
+def _blast(sea, mine, n):
+    near = [b for b in sea.of(_foe(mine)) if b.depth == mine.depth]
+    if near:
+        prey = max(near, key=lambda b: (b.left, -b.contact))
+        mine.known = True
+        sea.tell("mine", target=mine.id, by=prey.id)
+        sea.take_out(mine)
+        sea.hurt(prey, n, "Magnetic Mine")
 
 
-MAGNETIC_MINE = _card("Magnetic Mine", MINE, 1, 0, "The next enemy boat to come to its depth takes {n} damage.", n=4,
-                      hull=1, floor=DEEP, on={"visitor": _blast}, art="sonar_buoy")
+MAGNETIC_MINE = _card("Magnetic Mine", MINE, 1, 0, "At the start of your turn it takes the enemy boat with the most hull at "
+                      "its depth: {n} damage, and the mine is gone.", n=5, hull=1, floor=DEEP, keys="secret",
+                      on={"start": _blast}, art="sonar_buoy")
 
 
 def _light(sea, me, n):
@@ -199,7 +212,7 @@ NIGHTFALL = _order("Nightfall", 0, 1, "The light goes back up one depth. Draw a 
                    art="acoustic_decoy")
 
 # ---------------------------------------------------------------- Carrier: everything in the light, theirs too
-DRONE = _boat("Drone", 0, 1, 1, floor=SURFACE, keys="drone, token, quick, homing", art="saber_strike_drone")
+DRONE = _boat("Drone", 0, 1, 1, floor=SURFACE, keys="drone, token, quick, homing, aircraft", art="saber_strike_drone")
 
 
 def _drones(sea, side, n):
@@ -208,15 +221,15 @@ def _drones(sea, side, n):
 
 
 def _scan(sea, boat):
-    dark = [b for b in sea.of(_foe(boat)) if not sea.seen(b)]
+    dark = [b for b in sea.of(_foe(boat)) if b.depth <= PERISCOPE and not sea.seen(b)]
     if dark:
         sea.find(min(dark, key=lambda b: (b.depth, b.contact)))
 
 
-RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the enemy's shallowest dark boat.",
-                    floor=SURFACE, keys="drone, homing", art="recon_drone", on={"start": _scan}, worth=1.5)
+RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the shallowest dark boat at the Surface or Periscope.",
+                    floor=SURFACE, keys="drone, homing, aircraft", art="recon_drone", on={"start": _scan}, worth=1.5)
 ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, homing", art="escort_frigate", worth=1.0)
-PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing", art="patrol_bomber")
+PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing, aircraft", art="patrol_bomber")
 LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
@@ -349,8 +362,11 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
 
 
 WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="black_sea_veteran")
-SILENT_FLAG = _flagship("Flagship Umbra", keys="silent", art="pressure_hull_veteran")
-CARRIER_FLAG = _flagship("Flagship Aurora", ECHO_REPEATER.text, keys="keen", art="bathysphere_veteran")
-DEEP_FLAG = _flagship("Flagship Leviathan", floor=CRUSH, art="coelacanth_class")
+SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
+                        art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
+CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="bathysphere_veteran",
+                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, sonar=n) if "drone" in boat.card.keys else None})
+DEEP_FLAG = _flagship("Flagship Leviathan", "When it dives, repair {n} of its hull.", n=2, floor=CRUSH, art="coelacanth_class",
+                      on={"dive": lambda sea, flag, n: sea.mend(flag, n)})
 
 CARDS: dict[str, Card] = {c.name: c for c in list(globals().values()) if isinstance(c, Card)}

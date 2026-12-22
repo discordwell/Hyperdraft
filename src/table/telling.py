@@ -9,6 +9,7 @@ import re
 from typing import Any, Iterable, Optional
 
 _COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
+ENDS = {"end", "end_turn"}  # the kinds of move that end a turn
 NOT_FACTS = {"name", "text", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
 
 
@@ -163,7 +164,7 @@ def texts(board: dict[str, Any], told: set[str]) -> list[str]:
 def listed(moves: Iterable[Any], limit: int = 80) -> str:
     """The moves one can make now, one a line: the handle, then the words."""
     able = [m for m in moves if not m.disabled_reason]
-    lines = [f"{short(m.id)}  {m.label}{' (turns something up)' if m.chance and m.kind != 'end_turn' else ''}" for m in able]
+    lines = [f"{short(m.id)}  {m.label}{' (turns something up)' if m.chance and m.kind not in ENDS else ''}" for m in able]
     if len(lines) > limit:
         lines = lines[:limit] + [f"... and {len(able) - limit} more; `look` with find=<word> lists the ones you ask for"]
     return "\n".join(lines)
