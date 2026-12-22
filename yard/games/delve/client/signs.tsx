@@ -204,10 +204,10 @@ const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 const numberOf = (s: Sign): number | null => (zeroed(s) ? 0 : (s.n ?? null));
 
 /** One mark: its glyph and its number, dark on the foes' rose (her green where it is to her gain). It takes no press: the thing under it says its words. */
-export function SignTag(props: { readonly sign: Sign; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties }) {
+export function SignTag(props: { readonly sign: Sign; readonly n?: string; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties }) {
   const { sign } = props;
   const s = lookOf(sign);
-  const n = numberOf(sign);
+  const n = props.n ?? numberOf(sign);
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
@@ -337,8 +337,8 @@ function Shield(props: { readonly sign: Sign; readonly course: CourseBox; readon
   );
 }
 
-/** What lies along several blocks: the longest unbroken stretch, a heavy line at its foot with its number. */
-function Stretch(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+/** What lies along several blocks: the longest unbroken stretch, a heavy line at its foot with its number, and each foe's where two run it ("39 + 39"). */
+function Stretch(props: { readonly sign: Sign; readonly n: string; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
   const foot = r.y + r.h + (props.phone ? -1 : 4);
@@ -347,7 +347,7 @@ function Stretch(props: { readonly sign: Sign; readonly course: CourseBox; reado
   const edge = `${line}px solid ${INK.rose}`;
   return (
     <span data-sign-range="stretch" aria-hidden="true" style={{ position: "absolute", left: r.x, top: foot - up, width: r.w, height: up + line, boxSizing: "border-box", borderBottom: edge, borderLeft: edge, borderRight: edge, borderRadius: "0 0 6px 6px", filter: `drop-shadow(0 0 0 ${INK.coal}) drop-shadow(0 1px 0 ${INK.coal})`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 62 : 50}%)` }} />
+      <SignTag sign={props.sign} n={props.n} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 62 : 34}%)` }} />
     </span>
   );
 }
@@ -372,6 +372,9 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   const { on, course, phone } = props;
   const slides = props.slides === true;
   const k = phone ? 1 : Math.min(1, course.cell / 152);
+  // Two Lake Eels run the same stretch: one line, with the number of each.
+  const runs = new Map<string, readonly Sign[]>();
+  for (const s of on.range) if (s.kind === "stretch") runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
   const under = new Map<number, Bearer>();
   for (const b of props.bearers) for (let i = 0; i < b.width; i++) under.set(b.at + i, b);
   // A thing's marks are its own and those of the blocks it lies on: the worst of them is drawn.
@@ -390,7 +393,8 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
       {[...on.block].flatMap(([at, signs]) => signs.filter((s) => s.kind === "hangs" || s.kind === "comes").map((s) => <Crawler key={`${s.kind}-${s.foe}`} cell={cellAt(course, at)} next={s.kind === "comes"} phone={phone} />))}
-      {on.range.map((s) => (s.kind === "stretch" ? <Stretch key={`stretch-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : <Shield key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} />))}
+      {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={signs.map((s) => s.n ?? 0).join(" + ")} course={course} phone={phone} slides={slides} />)}
+      {on.range.map((s) => (s.kind === "stretch" ? null : <Shield key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} />))}
       {tags.map((t) => (
         <span key={t.key} style={{ ...place(t.r), display: "grid", placeItems: "center", zIndex: 4, pointerEvents: "none" }}>
           <SignTag sign={t.sign} phone={phone} k={k} />
