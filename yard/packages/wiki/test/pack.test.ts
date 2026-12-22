@@ -143,7 +143,7 @@ describe("a game's wiki module", () => {
   it("may cite a rule by its own id where it says how the game differs, as its terms do", () => {
     const [first, second] = packBook(keep).rules;
     const differ = { ...DIFFER!, different: [{ title: "The cairn", text: "Cards are stacked, not played.", rules: [first!.id!, second!.n, "no.such-rule"] }] };
-    expect(packSource({ title: "The Cairn", hook: null, game: keep }, { differ }).wiki.differ.different[0]!.rules).toEqual([first!.n, second!.n]);
+    expect(packSource({ title: "The Cairn", game: keep }, { differ }).wiki.differ.different[0]!.rules).toEqual([first!.n, second!.n]);
   });
 });
 
