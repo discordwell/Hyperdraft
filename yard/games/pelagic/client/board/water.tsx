@@ -66,6 +66,8 @@ type Props = {
   /** The drop the held card is over. */
   readonly over: string | null;
   readonly aim: { readonly name: string; readonly keys: ReadonlyMap<number, ActionKey> } | null;
+  /** Something held names one of hers, or several: which it can, which it has, its own name, and, picked up by a press, what a press on one does. */
+  readonly names: { readonly fish: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly name: string; readonly press: ((fish: number) => void) | null } | null;
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
@@ -350,7 +352,7 @@ export function Water(props: Props) {
 
       {/* Her fish. */}
       {b.fish.map((f, i) => (
-        <FishAnchor key={f.id} f={f} pin={pin(`fig:${f.fig}`)} k={k} phone={phone} planning={b.planning} line={[heldLine(b, f), after === null ? null : followerLine(after, f.id, foeName)].filter((x) => x !== null).join(" ")} n={i + 1} picked={pick === f.id} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
+        <FishAnchor key={f.id} f={f} pin={pin(`fig:${f.fig}`)} k={k} phone={phone} planning={b.planning} line={[heldLine(b, f), after === null ? null : followerLine(after, f.id, foeName)].filter((x) => x !== null).join(" ")} n={i + 1} picked={pick === f.id} named={props.names === null || !props.names.fish.has(f.id) ? null : { name: props.names.name, marked: props.names.marked.has(f.id), on: props.over === DROP.follower(f.id), press: props.names.press === null ? null : () => latest.current.names?.press?.(f.id) }} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
       {/* The next press puts the fish picked up where it lands. */}
@@ -457,13 +459,14 @@ const followerPage = (kind: string): string => ((game.content.cards as Readonly<
 
 const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", borderRadius: 24, pointerEvents: "auto" };
 
-function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
-  const { f, k } = props;
+function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; /** What is held can name it. */ readonly named: { readonly name: string; readonly marked: boolean; readonly on: boolean; readonly press: (() => void) | null } | null; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
+  const { f, k, named } = props;
+  const press = named?.press ?? null;
   // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
   const tap = props.phone ? PHONE.tap + 8 : 34;
   const line = [bodyLine(f.view), f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const tip = besides(useTip({ title: f.name, line }, { page: followerPage(f.view.kind) }), {
-    onPointerDown: props.onDown,
+    onPointerDown: (e) => press === null && props.onDown(e),
     onPointerEnter: (e) => e.pointerType === "mouse" && live.hover(f.id),
     onPointerLeave: (e) => e.pointerType === "mouse" && live.hover(null),
     onFocus: () => live.hover(f.id),
@@ -471,8 +474,10 @@ function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; re
   });
   const size = fishSize(f);
   const card: Record<string, string> = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
+  // Lit as a foe is that a card can go to; one marked keeps the light of the one the card is over.
+  const ring: CSSProperties = named === null ? {} : { ...PLATE.aimed, ...(named.on || named.marked ? PLATE.landing : {}), borderRadius: "46%" };
   return (
-    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} style={{ zIndex: 2 }}>
+    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} style={{ zIndex: 2 }} attrs={{ "data-drop": DROP.follower(f.id), "data-aimed": named === null ? undefined : "", "data-marked": named?.marked === true ? "" : undefined }}>
       <button
         type="button"
         {...tip}
@@ -483,8 +488,8 @@ function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; re
         data-selected={props.picked ? "true" : undefined}
         aria-pressed={props.picked}
         aria-label={`${f.name}, ${f.plate.power}/${f.plate.toughness}, ${ORDER[f.order.kind].word.toLowerCase()}${f.dies === null ? "" : ", dies"}. Key ${props.n}.`}
-        onClick={(e) => e.detail === 0 && props.planning && props.onPick()}
-        style={{ ...bare, width: Math.max(tap, size.w * k), height: Math.max(tap, size.h * k), cursor: props.planning ? "grab" : "default", touchAction: "none", outline: "none" }}
+        onClick={(e) => (press !== null ? press() : e.detail === 0 && props.planning && props.onPick())}
+        style={{ ...bare, width: Math.max(tap, size.w * k), height: Math.max(tap, size.h * k), cursor: press !== null ? "pointer" : props.planning ? "grab" : "default", touchAction: "none", outline: "none", ...ring }}
       />
     </Pinned>
   );
