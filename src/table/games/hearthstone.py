@@ -21,6 +21,9 @@ from src.table.games._ladder import deal_from
 
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
+# Cards that count what the match has seen and the table does not show.
+COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -78,6 +81,8 @@ class Hearthstone(TableGame):
                 d = c.d
                 size = d.size(g, i) if d.size else (d.atk + c.atk, d.hp + c.hp)
                 body = {"attack": size[0], "health": size[1]} if d.kind in (MINION, WEAPON) else {}
+                if c.key in COUNTS:
+                    body["count"] = COUNTS[c.key](s)
                 return show(c.id, d, bonus=bonus, printed_cost=d.cost, **body, **more)
 
             def held(c: Card) -> str:
@@ -113,6 +118,7 @@ class Hearthstone(TableGame):
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
                 "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
@@ -208,6 +214,7 @@ class Hearthstone(TableGame):
         shown = self.board(before, seat)  # what the beats so far have shown
         mover, own = action.source, {action.source, *action.targets, None}
         blow, told = -1, -1  # the last entry of the blow itself; up to where everything is shown
+        thrown = self._thrown(before, log, action)
 
         def name(g: Game, id: int) -> str:
             who, m = g.minion(id)
@@ -249,6 +256,10 @@ class Hearthstone(TableGame):
                         was, card = shown, shown["cards"].get(src or "", {}).get("name")
                         show("hit", i, source=src, targets=[str(e["id"])], says=f"{card}: {says}" if card else says)
                         out[-1]["was"] = was
+            elif i in thrown:
+                hero = thrown[i][0]
+                show("stone", i, source=str(e["card"]), into=str(hero), of=len(thrown), says=None, down=True, lasts=0.62)
+                self._landed(shown, out[-1]["set"], "you" if e["at"].owner(hero) == me else "foe", thrown[i][1])
             elif what == "trap":
                 first(i)
                 show("trap", i, source=str(e["card"]), by=by, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
@@ -265,6 +276,26 @@ class Hearthstone(TableGame):
         for beat in out:
             beat.pop("was", None)
         return out[:16]
+
+    @staticmethod
+    def _thrown(before: Hearth, log: list[dict[str, Any]], action: Action) -> dict[int, tuple[int, int]]:
+        """The entries of the stones a card throws at a hero: whom, and what those thrown before it have dealt as it goes."""
+        g, me = before.core, before.core.active
+        if not any(str(c.id) == action.source and c.key == THROWS_STONES for c in (*g.sides[me].hand, *(x.card for x in g.sides[me].hearth))):
+            return {}
+        end, hit = next(((i, e) for i, e in enumerate(log) if e["what"] == "hit" and str(e.get("src")) == action.source), (0, None))
+        stones = [i for i, e in enumerate(log[:end]) if e["what"] == "melt" and e["seat"] == me]
+        return {i: (hit["id"], hit["n"] * n // len(stones)) for n, i in enumerate(stones)}
+
+    @staticmethod
+    def _landed(shown: dict[str, Any], put: dict[str, Any], who: str, n: int) -> None:
+        """So much of a blow has landed on a hero: written into the board as it is shown, and into the beat's ``set``."""
+        side = shown[who]
+        off = min(side["armor"], n)
+        now = {"armor": side["armor"] - off, "life": max(0, side["life"] - n + off), "damage_this_turn": side["damage_this_turn"] + n}
+        hero = {**shown["cards"][side["hero"]], "armor": now["armor"], "health": now["life"]}
+        shown[who], shown["cards"] = {**side, **now}, {**shown["cards"], side["hero"]: hero}
+        put |= {f"{who}.{k}": v for k, v in now.items()} | {f"cards.{side['hero']}": hero}
 
     # ── for an AI in a seat ──────────────────────────────────────────────────
     def heard(self, game: Hearth, action: Action) -> str:
@@ -306,6 +337,9 @@ class Hearthstone(TableGame):
         def name(id: Any) -> str:
             return say(cards[id].get("name", "?")) if isinstance(id, str) and id in cards else "?"
 
+        def counts(c: dict[str, Any]) -> str:
+            return f", counts {say(c['count'])} now" if "count" in c else ""
+
         def body(id: Any) -> str:
             c = cards.get(id) if isinstance(id, str) else None
             if c is None:
@@ -317,7 +351,7 @@ class Hearthstone(TableGame):
         def stone(id: Any, down: list) -> str:
             if id in down:
                 return "a trap, face down" if id not in cards else f"{name(id)} (face down)"
-            return f"{name(id)} (costs {say(cards[id]['cost'])} taken back)" if isinstance(id, str) and id in cards else "?"
+            return f"{name(id)} (costs {say(cards[id]['cost'])} taken back{counts(cards[id])})" if isinstance(id, str) and id in cards else "?"
 
         def side(who: str, s: dict[str, Any]) -> list[str]:
             weapon = f", weapon {body(s['weapon'])}" if isinstance(s.get("weapon"), str) else ""
@@ -336,7 +370,7 @@ class Hearthstone(TableGame):
             if c is None:
                 return "?"
             size = f", {say(c['attack'])}/{say(c['health'])}" if "attack" in c else ""
-            return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size})")
+            return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size}{counts(c)})")
 
         you, foe, ask = board["you"], board["foe"], board.get("ask")
         head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
