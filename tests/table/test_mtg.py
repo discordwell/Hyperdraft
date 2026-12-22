@@ -197,3 +197,20 @@ def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
         assert match.board()[side]["exile_face_down"] == n and not match.board()[side]["exile"]
     shown = match.preview("go:end")["board"]
     assert not shown["foe"]["exile"]
+
+
+def test_badgermole_cub_pays_with_the_mana_it_adds():
+    match = table({"board": ["Forest"] * 3 + ["Spider Manifestation", "Llanowar Elves"] + ["Badgermole Cub"] * 2,
+                   "hand": ["Nature's Rhythm"]}, {})
+    assert match.board()["you"]["mana"]["total"] == 9
+    assert "Cast Nature's Rhythm with X = 7" in labels(match)
+    do(match, "Cast Nature's Rhythm with X = 7")
+    you = match.board()["you"]
+    assert (you["mana"]["total"], you["pool"]) == (0, {})
+
+
+def test_a_land_too_many_is_not_tapped():
+    """One Llanowar Elves pays for two beside a Badgermole Cub: the land stays for the next card."""
+    match = table({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {})
+    do(match, "Cast Bear Cub")
+    assert "Cast Llanowar Elves" in labels(match)

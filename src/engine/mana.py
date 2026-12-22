@@ -1087,6 +1087,10 @@ class AutoPayAbility:
         return frozenset(unit for option in self.options for unit in option)
 
 
+# "Whenever you tap a creature for mana, add an additional {G}."
+_ADDED_FOR_CREATURES_RE = re.compile(r'[Ww]henever you tap a creature for mana, add an additional \{([WUBRGC])\}')
+
+
 @dataclass
 class LandManaSource:
     """An untapped permanent auto-pay may tap now, and the ways it may."""
@@ -1095,6 +1099,13 @@ class LandManaSource:
     abilities: tuple[AutoPayAbility, ...]
     is_snow: bool = False
     is_land: bool = True
+    # What a tap for mana makes besides: (the permanent whose trigger adds it, the colour).
+    added: tuple[tuple[str, ManaType], ...] = ()
+
+    @property
+    def most(self) -> int:
+        """The most mana one tap makes for any cost."""
+        return max((len(option) for option in self.options), default=0) + len(self.added)
 
     @property
     def options(self) -> tuple[tuple[ManaType, ...], ...]:
@@ -1118,6 +1129,7 @@ class _Made:
     source: LandManaSource
     ability: AutoPayAbility
     colour: Optional[ManaType]
+    added_by: Optional[str] = None  # the permanent whose trigger adds it to the pool
 
     @property
     def colours(self) -> frozenset:
@@ -1135,10 +1147,12 @@ class _SourceCost:
 
 @dataclass
 class _Payment:
-    """How a cost is paid: the floating units spent, the sources tapped, the
-    mana those taps make beyond the cost (it goes to the pool), and what each
+    """How a cost is paid: the floating units spent, those another permanent
+    adds to the pool as the sources are tapped, the sources tapped, the mana
+    those taps make beyond the cost (it goes to the pool), and what each
     tapped source costs besides {T}."""
     spent: list[ManaUnit]
+    added: list[_Made]
     tapped: list[LandManaSource]
     left_over: list[_Made]
     beyond: list[_SourceCost] = field(default_factory=list)
@@ -1260,8 +1274,11 @@ class ManaSystem:
         """What auto-pay may tap now: the player's untapped lands, then their
         other untapped permanents, leaving out summoning-sick creatures, each
         with the ways it may be tapped (``_auto_pay_abilities``)."""
+        from .queries import is_creature
+
         sources: list[LandManaSource] = []
         battlefield = self.state.zones.get('battlefield')
+        added = tuple(self._added_for_creatures(player_id))
         for obj_id in battlefield.objects if battlefield else []:
             obj = self.state.objects.get(obj_id)
             if obj is None or obj.controller != player_id or obj.state.tapped or summoning_sick(obj, self.state):
@@ -1274,8 +1291,20 @@ class ManaSystem:
                     abilities=abilities,
                     is_snow='Snow' in obj.characteristics.supertypes,
                     is_land=CardType.LAND in obj.characteristics.types,
+                    added=added if added and is_creature(obj, self.state) else (),
                 ))
         return sorted(sources, key=lambda source: not source.is_land)
+
+    def _added_for_creatures(self, player_id: str):
+        """What the player's permanents add when a creature is tapped for mana
+        (Badgermole Cub): (the permanent, the colour)."""
+        battlefield = self.state.zones.get('battlefield')
+        for obj_id in battlefield.objects if battlefield else []:
+            obj = self.state.objects.get(obj_id)
+            if obj is None or obj.controller != player_id or obj.card_def is None:
+                continue
+            for symbol in _ADDED_FOR_CREATURES_RE.findall(obj.card_def.text or ''):
+                yield obj_id, ManaType(symbol)
 
     def get_untapped_lands(self, player_id: str) -> list[LandManaSource]:
         """The lands among ``get_untapped_mana_sources``."""
@@ -1322,6 +1351,8 @@ class ManaSystem:
         for source in self.get_untapped_mana_sources(player_id):
             for colour in source.produces:
                 available[colour] += max(option.count(colour) for option in source.options)
+            for _, colour in source.added:
+                available[colour] += 1
         return available
 
     def can_cast(
@@ -1442,15 +1473,28 @@ class ManaSystem:
                 filled = self._fill_slots(units, slots + extra)
                 if filled is None:
                     continue
-                used = {id(unit) for unit in filled if isinstance(unit, _Made)}
-                tapped = [s for s in ordered if any(id(unit) in used for unit in made[id(s)])]
+
+                def taps() -> list[LandManaSource]:
+                    used = {id(unit) for unit in filled}
+                    return [s for s in ordered if any(id(unit) in used for unit in made[id(s)])]
+
+                # A source of several units may have made an earlier one needless.
+                for s in taps() if any(len(units_made) > 1 for units_made in made.values()) else ():
+                    without = [u for u in units if not (isinstance(u[2], _Made) and u[2].source is s)]
+                    fewer = self._fill_slots(without, slots + extra)
+                    if fewer is not None:
+                        units, filled = without, fewer
+                used = {id(unit) for unit in filled}
+                tapped = taps()
                 beyond = self._beyond_tap(player_id, [(s, made[id(s)][0].ability) for s in tapped], source_ids)
                 if beyond is None:
                     continue
                 return _Payment(
                     spent=[unit for unit in filled if isinstance(unit, ManaUnit)],
+                    added=[unit for unit in filled if isinstance(unit, _Made) and unit.added_by],
                     tapped=tapped,
-                    left_over=[unit for s in tapped for unit in made[id(s)] if id(unit) not in used],
+                    left_over=[unit for s in tapped for unit in made[id(s)]
+                               if id(unit) not in used and not unit.added_by],
                     beyond=beyond,
                 )
         return None
@@ -1477,10 +1521,12 @@ class ManaSystem:
     def _units_made(source: LandManaSource, ability: AutoPayAbility,
                     option: Optional[tuple[ManaType, ...]]) -> list[_Made]:
         """The units ``source`` gives the planner tapped for ``ability``: those
-        of ``option``, or one unit of any of the ability's colours."""
+        of ``option``, or one unit of any of the ability's colours, then what
+        other permanents add to the tap."""
+        added = [_Made(source, ability, colour, added_by) for added_by, colour in source.added]
         if option is None:
-            return [_Made(source, ability, None)]
-        return [_Made(source, ability, colour) for colour in option]
+            return [_Made(source, ability, None)] + added
+        return [_Made(source, ability, colour) for colour in option] + added
 
     def _beyond_tap(
         self, player_id: str, tapped: list[tuple[LandManaSource, AutoPayAbility]], mana_sources: set,
@@ -1580,6 +1626,10 @@ class ManaSystem:
         spent_ids = {id(unit) for unit in plan.spent}
         pool.mana = [unit for unit in pool.mana if id(unit) not in spent_ids]
         self._tap_and_pay_life(player_id, plan)
+        for unit in plan.added:
+            there = next((u for u in pool.mana if u.source_id == unit.added_by and u.color == unit.colour), None)
+            if there is not None:
+                pool.mana.remove(there)
         for unit in plan.left_over:
             pool.add(unit.colour, snow=unit.source.is_snow, source_id=unit.source.land_id,
                      restriction=unit.ability.restriction, restriction_text=unit.ability.restriction_text)
