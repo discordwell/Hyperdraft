@@ -29,6 +29,10 @@ export const act2Look: ActLook = {
     the_bag_man_act2: s("lantern_row", "district", null, "a Lantern Row alley where the bag man walks"),
     coffee_on_the_picket_line_act2: s("cut", "district", null, "the picket line at the Cut"),
     rye_on_the_trolley_act2: s("flats", "street", "trolley", "a trolley stop with a suitcase of rye"),
+    // The new fights (content-noir act2/fights/), one line each.
+    the_mayors_special: s("flats", "street", null, "under the lake trestle, where the campaign train runs"),
+    going_up: s("lantern_row", "room", "cage", "the City Hall elevator, going up"),
+    one_of_each: s("flats", "room", "desk", "the polling place in the Ninth Ward school"),
   },
   names: {
     "the collector": null,
@@ -63,8 +67,18 @@ export const act2Look: ActLook = {
     // Act 2's Mayor Hale and Pale Crawler have their own numbers and the figures painted for the men (Her Mark 4b, rulings 1 and 4).
     mayor_hale: "hale",
     pale_crawler_act2: "pale_crawler",
+    // The new fights' people, each on a man's painting until his own is made (their bodies: stage/noir-cast-act2.ts).
+    mayor_hale_special: "hale",
+    bandsman: "bouncer",
+    committee_lady: "nightbird",
+    well_wisher: "picket_captain",
+    tax_clerk: "bookkeeper",
+    alderman_fitch: "bouncer",
+    honest_abe_zucker: "precinct_dick",
+    repeater: "bootlegger",
   },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
-  facesAs: { inspector: "ostrow" },
+  wears: { cleo: "housekeeper", ninth_ward_voters: "strikers" },
+  facesAs: { inspector: "ostrow", cleo: "housekeeper" },
   voices: [],
 };

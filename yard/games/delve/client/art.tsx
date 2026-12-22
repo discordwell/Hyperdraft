@@ -10,7 +10,8 @@ import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 
 import { familyOf, figure, posesOf } from "./skin/cast.ts";
-import { illustrated, vignette } from "./skin/cards.ts";
+import { vignette } from "./skin/cards.ts";
+import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
 import { keepsake, objects, type KeepsakeLook } from "./skin/keepsakes.ts";
@@ -88,7 +89,7 @@ export const cutFaceBlock = pitch;
 export const cutFace = strata;
 
 export const art: ArtTable = {
-  picture: () => null,
+  picture: key => key.startsWith("card/") ? stillOf(key) : null,
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
@@ -100,7 +101,7 @@ export const art: ArtTable = {
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
     if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
     if (key.startsWith("relic/")) return size => keepsake(keepsakeLook(key)).svg(size, "xMidYMid meet");
-    if (key.startsWith("card/") || key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
+    if (key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
     return missing;
   },
 };
@@ -117,7 +118,7 @@ export const stage: StageTable = {
 
 export const look: Look = {
   block: courseBlock,
-  built: (kind, place) => (size) => construction(kind, place).svg(size, "xMidYMax meet"),
+  built: (kind, place) => (size) => (kind.startsWith("body:") ? figure(`enemy/${kind.slice("body:".length)}`, "defeat") : construction(kind, place)).svg(size, "xMidYMax meet"),
   rings: (heard, of, place) => (size) => {
     const R = Math.min(size.w, size.h) / 2 - 2;
     const cx = size.w / 2;
@@ -145,5 +146,5 @@ export const look: Look = {
   },
   figureArt: (enemy) => `enemy/${enemy}`,
   backdrop: (place) => PLATE[place].replaceAll(".", "/"),
-  cardArt: (card) => illustrated(card) ? `card/${card}` : null,
+  cardArt: (card) => stillOf(`card/${card}`) === null ? null : `card/${card}`,
 };

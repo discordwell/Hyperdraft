@@ -23,6 +23,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
 import { thingPage } from "./wiki.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -807,7 +808,9 @@ function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
 /** What an end does to the cage, under it: the door shut (his chalk), the cage burst (a warning, with how many get out). */
 function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies }) {
   const o = props.o;
-  if (o.does === "none") return null;
+  // Bars put up with nothing in the cage wait for his next turn, said where he ends this one. Regression (the first
+  // player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
+  if (o.does === "none") return o.barsLeft === 0 ? null : <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />;
   const claims = endClaims(o);
   if (o.does === "burst")
     return (
@@ -825,7 +828,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or the hits after it. */
-export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.endsRun));
+export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.does !== "none" || o.barsLeft > 0 || (!o.clears && (o.hits.total > 0 || o.hits.unknown || o.endsRun));
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1075,7 +1078,9 @@ export function CageCounts(props: CageCountsProps) {
 function StepChip(props: { readonly step: NonNullable<CageView["step"]> }) {
   const v = props.step;
   const done = v.now === "kept" || (v.now === "met" && !v.instead);
-  return <Count glyph="liked" chip n={null} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
+  // The thumb alone read as his likes (2026-12-22): on a desk the chip says the word.
+  const phone = useForm() === "phone";
+  return <Count glyph="liked" chip n={phone ? null : "BONUS"} size={phone ? 18 : 15} tone={done ? "his" : "plain"} name="Bonus" attrs={{ "data-step": v.now }} tip={{ title: `Bonus: ${v.name}`, line: stepLine(v) }} />;
 }
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */

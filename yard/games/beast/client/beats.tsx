@@ -41,7 +41,7 @@ import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
@@ -513,7 +513,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     if (foe === null) return [];
     const before = earlier(cue);
-    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS } as const] : [];
+    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
     return [...chase, { beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
   },
@@ -718,19 +718,22 @@ function aimOf(play: Block<BeastEvent>, at: At): number | null {
 /**
  * A play's start: his act for the card, the card's own flight, and his attack for its blows. The act goes to what the card
  * scares, or with no blow of its own to the thing it is about (`aimOf`), and all the card does waits for its blow. With
- * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`).
+ * blows it runs as long as they do: he stays for the last of them (the shell's `Act.at`), and where a thing then runs in,
+ * until it does (`ran`).
  */
 function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   const face = faceOf(play, at);
   const scare = scareOf(play, at);
   const uid = cardOf(play);
-  const act = face === null ? null : actNamed(artSlug(face.card));
+  // With motion off he goes nowhere: the pose he always had.
+  const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
+  const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
   return [
-    { beat: "pose", who: HERO, pose: face === null ? "play" : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
+    { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? [] : [scare]),
-    ...(act === null || at.level === "off" ? [] : [hold(ACT_LEAD, at)]),
+    ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
 }
 

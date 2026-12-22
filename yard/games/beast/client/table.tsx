@@ -31,6 +31,7 @@ import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
+import { cardPicture } from "./pictured.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -1160,7 +1161,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     text: c.text,
     kind: KIND_WORD[c.type] ?? c.type,
     rarity: c.rarity,
-    art: look.cardArt(c.card as string),
+    art: cardPicture(c.card as string),
     glyph: cardGlyph(o, c),
     cost: title.length > LOUD_TITLE_MOST ? null : loud,
     loud,

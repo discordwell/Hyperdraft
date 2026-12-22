@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, staticTotal } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -406,8 +406,15 @@ export type TurnsLeft = {
 export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   let turns = 0;
   let symbolTurns = 0;
+  // One named by a Defeat step who lies beaten (core engine/down.ts) is done with, unless he is up again before the rest is.
+  const lain: DownState[] = [];
   for (const s of progressSteps(es.enc.progress)) {
     if (s.filled) continue;
+    const down = s.def.goals.length === 1 && s.def.goals[0].goal === "defeat" ? lying(es).find((d) => defeats((s.def.goals[0] as { readonly enemy: DefeatTarget }).enemy, d.enemy)) : undefined;
+    if (down !== undefined) {
+      lain.push(down);
+      continue;
+    }
     let best = Infinity;
     let bySymbols = false;
     for (const g of s.def.goals) {
@@ -436,6 +443,8 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     turns += best;
     if (bySymbols) symbolTurns += best;
   }
+  const rest = turns;
+  for (const d of lain) turns += (metChance(d.up, es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
   return { turns, symbolTurns };
 }
 
@@ -453,8 +462,7 @@ function comingHp(es: EncSim, target: DefeatTarget): number {
 /** Rule 55: how many of a summon would arrive on the board as it stands. */
 function arrivals(es: EncSim, op: SummonOp): number {
   if (op.upTo === null) return op.count;
-  const onBoard = es.enc.enemies.filter((e) => e.enemy === op.enemy).length;
-  return Math.max(0, Math.min(op.count, op.upTo - onBoard));
+  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
 
 /**
@@ -572,6 +580,22 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
     v += p * costOf(i);
   });
   return w.waves * v + room;
+}
+
+/**
+ * The liability of those lying beaten who get up again (core engine/down.ts): each as he will stand, times the chance the
+ * case still runs when he does, as a wave that comes on its turn is priced.
+ */
+function lyingToStand(es: EncSim, w: EvalWeights, pace: Pace, named: readonly DefeatTarget[]): number {
+  const down = lying(es);
+  if (down.length === 0) return 0;
+  const left = caseTurnsLeft(es, pace).turns;
+  let v = 0;
+  for (const d of down) {
+    const target = named.some((t) => defeats(t, d.enemy));
+    v += metChance(d.up, es.enc.turn, left) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * standingHealth(es, d.enemy) + w.enemyAlive);
+  }
+  return v;
 }
 
 // ---------------------------------------------------------------------------
@@ -754,8 +778,9 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
   // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
   // in the winning Work is carried out. 0 for the first game, whose modules state none.
-  const mech = mechValue(es);
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech;
+  const owed = OWED * (enc.rack?.length ?? 0);
+  const mech = mechValue(es) + owed;
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - (enc.unpaid === true ? UNPAID : 0);
   let v = w.hp * hp + caseValue(es, w) + mech;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
@@ -776,6 +801,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
     if (i > open && b.onOpen !== undefined) v -= fillArrivals(es, b.onOpen, w, named);
   });
   v -= wavesToCome(es, w, ctx, pace, named);
+  v -= lyingToStand(es, w, pace, named);
   // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
   // player's statuses a stack each.
   v += statusValue({ ...enc.player.statuses, bleeding: 0 }, w.playerStatus) + w.playerStatus.bleeding * playerBleed(stacks(enc.player.statuses.bleeding), caseTurnsLeft(es, pace).turns);
@@ -798,8 +824,13 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mech));
+  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed);
 }
+
+/** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */
+const OWED = 12;
+/** What a closed case that pays nothing is worth less than one that pays. */
+const UNPAID = 15;
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */
 const OPEN_BEND = 50;

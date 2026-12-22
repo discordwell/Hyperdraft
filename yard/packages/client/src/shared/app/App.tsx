@@ -22,7 +22,7 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
 import { PeekLayer } from "../ui/Peek.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
-import { encounterKey } from "../../encounter/keys.ts";
+import { encounterKey, undoes } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
 import { Prologue } from "../../run/hub/Prologue.tsx";
 import { Margin } from "../../run/hub/Margin.tsx";
@@ -35,6 +35,7 @@ import { NewRun } from "../../run/NewRun.tsx";
 import { Over } from "../../run/Over.tsx";
 import { Reward } from "../../run/Reward.tsx";
 import { Room9 } from "../../run/Room9.tsx";
+import { PaidWork } from "../../run/PaidWork.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
 import { hubKey, runKey } from "../../run/keys.ts";
@@ -115,7 +116,7 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "fence":
       return <Fence frame={frame} />;
     case "study":
-      return <Study frame={frame} />;
+      return snap.shown?.screen.view === "study" && snap.shown.screen.paid === true ? <PaidWork frame={frame} /> : <Study frame={frame} />;
     case "room9":
       return <Room9 />;
     case "over":
@@ -177,7 +178,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (asking.current) return;
-      if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
+      if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
