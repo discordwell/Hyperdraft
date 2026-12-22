@@ -127,12 +127,18 @@ def _no_guards(sea, me):
 SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guard against your shots.", _no_guards,
                            art="torpedo_spread",
                            idle=lambda sea, me: "Nobody can guard this turn as it is" if sea.sides[me].unanswerable else "")
-WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 4, 0, "All your boats have +1 power for each shot your side has already fired this "
+WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
                               "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
-LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found.", sonar=1,
-                       art="bottom_crawler_probe", on={"visitor": lambda sea, post, boat: sea.find(boat)}, worth=1.0)
+def _listen(sea, post, boat):
+    if boat.fresh:
+        boat.loaded = False
+    sea.find(boat)
+
+
+LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found. One launched there has "
+                       "no torpedo until its next turn.", sonar=1, art="bottom_crawler_probe", on={"visitor": _listen}, worth=1.5)
 STALKER = _boat("Stalker", 2, 3, 3, keys="silent", art="stalker_sub", worth=0.5)
 SNORKEL_BOAT = _boat("Snorkel Boat", 2, 2, 3, keys="ambush", art="snorkel_stalker", worth=1.0)
 DIESEL_WHISPER = _boat("Diesel Whisper", 2, 2, 3, "When it is found, draw {n} cards.", n=2, art="diesel_whisper",
@@ -147,7 +153,7 @@ def _burst_decoy(sea, boat, n):
 
 RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone: the enemy loses {n} Sonar and you draw a card.", n=2,
                      floor=CRUSH, art="decoy_buoy", on={"found": _burst_decoy}, worth=1.0)
-JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more.", keys="jammer",
+JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more. Enemy aircraft have 1 less power.", keys="jammer",
                     art="pilot_cadet", worth=1.0)
 NIGHT_HUNTER = _boat("Night Hunter", 3, 4, 3, "When it sinks a boat, it goes dark.", art="u_class_stalker",
                      on={"kill": lambda sea, boat: sea.hide(boat)}, worth=1.0)
@@ -309,8 +315,8 @@ def _wave(sea, boat, target, n):
 
 TRITON = _boat("Triton", 6, 6, 8, "When it fires, every other boat at the target's depth takes {n} damage.", n=2,
                floor=CRUSH, art="triton_class", on={"fire": _wave}, worth=1.5)
-CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "When one of your boats dives, {n} damage to the enemy Flagship.",
-                        n=1, art="crush_capacitor", worth=2.0,
+CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "Your boats dive without Sonar. When one dives, {n} damage to the enemy Flagship.",
+                        n=1, keys="free dives", art="crush_capacitor", worth=3.0,
                         on={"own dive": lambda sea, me, boat, n: sea.hurt(sea.flagship(1 - me), n, "Crush-Depth Doctrine")})
 TWIN_SCREWS = _standing("Twin Screws", 2, 1, "What your boats do when they dive, they do twice.", keys="dive twice",
                         art="cold_water_engineer", worth=1.5)
