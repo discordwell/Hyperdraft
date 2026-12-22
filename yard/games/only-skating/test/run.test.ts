@@ -189,7 +189,7 @@ function payOf(g: Game, rides: number, n = 400): { readonly gold: number; readon
     gold: s.run.gold - before.run.gold,
     choices: [...screen.queue.map((q) => q.choice), ...screen.later.map((q) => q.choice)],
     turn,
-    lineAfter: s.run.mech?.[LINE] !== undefined,
+    lineAfter: (s.run.mech?.[LINE] ?? null) !== null,
   };
 }
 

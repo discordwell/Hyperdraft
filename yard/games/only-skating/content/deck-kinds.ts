@@ -23,7 +23,7 @@ const clauses = (c: PoolCard) => (c.fx ?? []).flat();
 const printed = (c: PoolCard): readonly Kind[] => KINDS.filter((k) => (c.symbols ?? []).some((s) => (s[k] ?? 0) > 0));
 
 const isOf = (k: Kind) => (c: PoolCard): boolean => c.kind === k || printed(c).includes(k) || (c.reader !== undefined && COUNTS[c.reader.count] === k);
-const rides = (c: PoolCard): boolean => c.reader?.count === "paidRides" || clauses(c).some((x) => RIDING.has(x.on) || x.do.some((d) => HANGS.has(d.act)));
+const rides = (c: PoolCard): boolean => c.reader?.count === "ridden" || clauses(c).some((x) => RIDING.has(x.on) || x.do.some((d) => HANGS.has(d.act)));
 const mixes = (c: PoolCard): boolean => printed(c).length > 1 || c.reader?.count === "kinds" || clauses(c).some((x) => x.do.some((d) => MIXES.has(d.act)));
 
 /** Whether a card's clauses do, count or wait for one of these. */

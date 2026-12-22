@@ -216,7 +216,7 @@ describe("each word does what its clause says", () => {
   });
 
   it("break: polish on a line that did not ride, caught by polish's example", () => {
-    const takesAny: Mechanic<LineState> = {
+    const takesAny: typeof line = {
       ...line,
       enemyOp: { ...line.enemyOp!, apply: (es, s, ev, n, by) => (ev === "polish" ? void s.cards.splice(-n) : line.enemyOp!.apply(es, s, ev, n, by)) },
     };
@@ -558,7 +558,7 @@ describe("promise 39: no fight is left that she can neither win nor lose", () =>
     const pay = line.endTurn!;
     const grabbed = (es: EncSim): boolean => (lineOf(es)?.grabbedBy ?? null) !== null;
     const noLand = (ps: readonly string[]): string[] => ps.filter((p) => !p.startsWith("land:"));
-    const forbids: Mechanic<LineState> = {
+    const forbids: typeof line = {
       ...line,
       endTurn: {
         ...pay,
@@ -642,7 +642,7 @@ describe("what an intent shows is what lands", () => {
 
   it("break: a size that grows each turn with no words (an oath stack more every turn), caught by the example", () => {
     const turnStart = line.hooks.turnStart!;
-    const ramps: Mechanic<LineState> = {
+    const ramps: typeof line = {
       ...line,
       hooks: {
         ...line.hooks,
