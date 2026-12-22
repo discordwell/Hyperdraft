@@ -122,7 +122,7 @@ export const PEOPLE = {
   bashir: {
     tier: "ship", looks: "lamp",
     fight: rule({
-      n: { out: 8, all: NUMBERS.start.lights }, text: "The first turn, one new hand comes for every {out:word} quarters that have gone out.",
+      n: { out: 8, all: NUMBERS.start.lights }, text: "The first turn, one new hand comes for every {out:word} lights that have gone out.",
       on: {
         turn: (c, _a, n) => {
           const come = Math.floor((n.all - c.s.lights) / n.out);

@@ -33,7 +33,17 @@ function exact(c: Chart): number {
 
 describe("the chart", () => {
   test("keeps every promise about days, first stops, hard fights, kinds and havens", () => {
-    for (const { chart } of charts) expect(faults(chart, soft)).toEqual([]);
+    for (const { act, chart } of charts) expect(faults(chart, soft, act)).toEqual([]);
+  });
+
+  // A run ended in its second fight, on day 4 (2026-12-22).
+  test("in the first act the three fights nearest the way in are soft, and those beside it", () => {
+    for (const { chart } of charts.filter((x) => x.act === 1)) {
+      const days = ways(chart, chart.stops[0]?.id as string, pass), far = (s: Stop): number => days.get(s.id)?.days ?? 99;
+      const fights = chart.stops.filter((s) => s.kind === "fight").sort((a, b) => far(a) - far(b)), hard = fights.filter((s) => !soft(s.group ?? ""));
+      expect(fights.filter((s) => soft(s.group ?? "")).length).toBeGreaterThanOrEqual(3);
+      for (const s of hard) expect(fights.filter((x) => soft(x.group ?? "") && far(x) <= far(s)).length).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("holds the stops of an act, and the boss is farthest right", () => {

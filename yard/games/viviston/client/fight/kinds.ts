@@ -84,31 +84,36 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 }
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
-/** `by`: who has just called it. */
-export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, phone: boolean, e: Eye): void {
-  const { z } = e, p = e.p(f.id), r = e.r(f.id), n = grazes(f);
+/** `by`: who has just called it. `n`: what it scrapes off her this turn. */
+export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye): void {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id);
   if (n > 0) { const m = e.mark(f), x = m.x - 12 * z, y = m.y + 37 * z; drop(t, x, y, 7.5 * z, C.hurt); write(t, `−${n}`, x + 11 * z, y + z, 21 * z, "#ff9384", "left"); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
-  const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : f.kind === "cable" ? `${name}: ${f.hull} to haul in` : name;
+  const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : name;
   const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
+  // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (player four, 2026-12-22).
+  if (f.kind === "cable") { const over = Math.max(phone ? 40 : 76 * z, p.y - r - 40 * z); write(t, name, p.x, over, px, C.bone, "center", "sans", 400); write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, over + 1.25 * px, px, C.lamp, "center", "sans", 400); return; }
   write(t, says, p.x, y, px, f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
   if (by !== null) write(t, `Sent by ${by}`, p.x, y + 1.25 * px, px, C.lamp, "center", "sans", 400);
 }
 
 /** Where a sign stands: its corner and its size. */
 export type Plate = Spot & { readonly w: number; readonly h: number };
-/** What a ship forbids or does without a number, on a sign beside it: where it lies on nothing of `read`, or `had`, where it stood. Where that is. */
-export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye, read: readonly Mark[], page: { readonly top: number; readonly right: number }, had: Plate | null): Plate {
+/** What a ship forbids or does without a number, on a sign beside it: where it lies on nothing of `read`, and on none of the other `ships`, whose it would seem; or `had`, where it stood. Where that is. */
+export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye, read: readonly Mark[], page: { readonly top: number; readonly right: number }, had: Plate | null, color: string = C.lamp, ships: readonly Mark[] = []): Plate {
   const { z } = e, p = e.p(f.id), r = e.r(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
   t.font = font(px);
   const w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px, right = p.x + r + 26 * z, left = p.x - r - 26 * z - w, mid = p.x - w / 2, y = p.y - r * 0.3 - h / 2;
   // The long ship has its windows beside it: its sign hangs over its bow.
-  const free = f.kind === "everythingInItsPlace" ? [{ x: p.x - 60 * z, y: p.y - 82 * z - h }] : [{ x: right, y }, { x: right, y: y + r }, { x: left, y }, { x: left, y: y + r }, { x: mid, y: p.y + r + 46 * z }, { x: mid, y: p.y - r - 24 * z - h }, { x: right, y: y + 2 * r }, { x: left, y: y + 2 * r }, { x: mid, y: p.y + r + 100 * z }];
-  const bad = (q: Spot, i: number): number => i + 1000 * (Math.max(0, 8 - q.x) + Math.max(0, q.x + w - page.right + 8) + Math.max(0, page.top + 4 - q.y)) + read.reduce((n, m) => { const into = m.r + 3 * z - Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)); return n + (into > 0 ? 100 + into * into : 0); }, 0);
+  const free = f.kind === "everythingInItsPlace" ? [{ x: p.x - 60 * z, y: p.y - 82 * z - h }] : [...(color === C.lamp ? [] : [{ x: mid, y: p.y - r - 29 * z - h }]), { x: right, y }, { x: right, y: y + r }, { x: left, y }, { x: left, y: y + r }, { x: mid, y: p.y + r + 46 * z }, { x: mid, y: p.y - r - 24 * z - h }, { x: right, y: y + 2 * r }, { x: left, y: y + 2 * r }, { x: mid, y: p.y + r + 100 * z }];
+  const bad = (q: Spot, i: number): number => i + 1000 * (Math.max(0, 8 - q.x) + Math.max(0, q.x + w - page.right + 8) + Math.max(0, page.top + 4 - q.y)) + read.reduce((n, m) => { const into = m.r + 3 * z - Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)); return n + (into > 0 ? 100 + into * into : 0); }, 0) + 90 * ships.filter((m) => Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - w), Math.max(q.y - m.y, 0, m.y - q.y - h)) < 0.8 * m.r).length;
   const at = had ?? free.map((q, i) => ({ q, n: bad(q, i) })).reduce((a, b) => (b.n < a.n ? b : a)).q;
-  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = C.lamp; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(at.x, at.y, w, h, 3 * z); t.fill(); t.stroke();
-  lines.forEach((q, i) => write(t, q, at.x + w / 2, at.y + (0.98 + 1.18 * i) * px, px, C.lamp));
+  // Between two ships a line says whose it is.
+  const to = { x: Math.max(at.x, Math.min(at.x + w, p.x)), y: Math.max(at.y, Math.min(at.y + h, p.y)) }, far = Math.hypot(to.x - p.x, to.y - p.y) || 1, ring = r + 15 * z;
+  if (far > ring && f.kind !== "everythingInItsPlace") { t.strokeStyle = color; t.lineWidth = 1.8 * z; t.beginPath(); t.moveTo(to.x, to.y); t.lineTo(p.x + ((to.x - p.x) / far) * ring, p.y + ((to.y - p.y) / far) * ring); t.stroke(); }
+  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = color; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(at.x, at.y, w, h, 3 * z); t.fill(); t.stroke();
+  lines.forEach((q, i) => write(t, q, at.x + w / 2, at.y + (0.98 + 1.18 * i) * px, px, color));
   return { x: at.x, y: at.y, w, h };
 }

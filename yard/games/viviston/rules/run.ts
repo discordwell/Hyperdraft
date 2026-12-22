@@ -142,7 +142,7 @@ export function runOf(book: Book): Run {
         difficulty, dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" })), people: [], arms: Array.from({ length: start.arms }, () => "plain"),
-        begins: [], carry: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [] }, story: [], nextUid: book.starter.length + 1, tally: newTally(),
+        begins: [], carry: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: book.starter.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       return w.s;
@@ -392,10 +392,11 @@ class Work {
     }
   }
 
-  /** The signal that was promised in an act before, or one this run has not shown; null when none is left for this act. */
+  /** The signal that a choice promised in an act before, or one this run has not shown; null when none is left for this act. */
   nextSignal(): string | null {
     const { s, book } = this;
-    return s.promises.find((p) => p.act < s.act)?.id ?? anySignal(book, s);
+    const due = s.promises.filter((p) => p.act < s.act);
+    return due.find((p) => !p.waits)?.id ?? anySignal(book, s, due.map((p) => p.id));
   }
 
   fightOver(over: "won" | "lost", result: FightResult): void {
@@ -488,7 +489,7 @@ class Work {
     const ask = s.asks.shift() as AskOf<"home">;
     if (ask.back && s.place.at === "port") s.place.home = false;
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
-    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.hands.promise(id);
+    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id, true);
     this.moment("wentHome");
     this.say(ask.then);
   }
@@ -713,12 +714,16 @@ class Work {
     },
     next: (how) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
     know: (what) => this.know(what),
-    promise: (id) => {
-      const { s } = this;
-      if (!s.shown.signals.includes(id) && !s.promises.some((p) => p.id === id)) s.promises.push({ id, act: s.act });
-    },
+    promise: (id) => this.promise(id, false),
     fight: (rank) => this.meet(rank),
   };
+
+  /** A choice's promise outdoes one that only waits its turn. */
+  promise(id: string, waits: boolean): void {
+    const { s } = this;
+    if (s.shown.signals.includes(id) || s.promises.some((p) => p.id === id && (waits || !p.waits))) return;
+    s.promises = [...s.promises.filter((p) => p.id !== id), { id, act: s.act, ...(waits ? { waits } : {}) }];
+  }
 
   /** A fight that stood on no chart: a group this act has not shown, if there is one. */
   meet(rank: Rank): void {

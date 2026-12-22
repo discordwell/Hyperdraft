@@ -1,6 +1,7 @@
 // Everything the wiki reads of the game comes in here: its book, the fight's records of the foes, and what the story says.
 
 import { FOES, KINDS } from "../content/foes.ts";
+import { BERTH } from "../client/words.ts";
 import { book, tongue } from "../content/game.ts";
 import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { ENDINGS, INSIDE, LAST_MEETING, PROVOST, SEAMS } from "../story/seams.ts";
@@ -14,7 +15,9 @@ import { EXACT_FOES } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 import type { STORY_SAY } from "./words.ts";
 
-export { ACT_NAMES, STOP_NAMES, TITLE, book, tongue };
+export { ACT_NAMES, BERTH, STOP_NAMES, TITLE, book, tongue };
+/** What the end of an act is called, as the chart says it. */
+export const endOf = (act: number): string => (act === ACT_NAMES.length ? BERTH : STOP_NAMES.boss);
 export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, string>>)[id] ?? id;
 
 /** What the story says of things by the ids it gives them. */

@@ -6,7 +6,7 @@ import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
-import { forecast, keys, step } from "../fight/engine.ts";
+import { can, forecast, keys, step } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
 
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
@@ -67,6 +67,14 @@ it("Least Said is hurt by a hand of any size, for no more than it lets through",
   expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
 });
 
+// With 13 hull left on the ship and 24 on a window, the city turned to the window and one hull was missing (player three, 2026-12-22).
+it("the city fires at the last ship itself, however little it has left, and never at a window", () => {
+  const s = board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station"], city: 9, blood: 900 });
+  const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 13 } : f)) };
+  expect((events(worn, "end") as readonly { t: string; to?: string; n?: number }[]).filter((e) => e.t === "city")).toEqual([expect.objectContaining({ to: "f1", n: 9 })]);
+  expect(end(worn).foes.find((f) => f.id === "f1")?.hull).toBe(4);
+});
+
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
 describe("a ship's line is true however dark the city is", () => {
   const every = Object.keys(KINDS).filter((kind) => /scrapes us for \{graze\} a turn/i.test(KINDS[kind]!.text));
@@ -125,4 +133,18 @@ describe("a wound that bleeds in the turn it is made is said to", () => {
     const grabs = keys(K, s).filter((k) => k.startsWith("grab:a0:"));
     expect(grabs.some((k) => atOnce([...events(s, k), ...events(press(s, k), "end")], "a0"))).toBe(/bleeding at once/.test(textOf(PARTS[id]!, null)));
   });
+});
+
+// A person threw a ship at the Tagalong in her own hand and read "Out of reach" (2026-12-22).
+describe("a Tagalong", () => {
+  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
+  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "strike:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
+  it("is out of reach while the big one is loose", () => expect(reach(at({}))).toEqual([false, false, false]));
+  it("is in reach while a hand holds it, though the big one is loose", () => {
+    const s = at({ a0: "f2" });
+    expect(ask(s).caught(s.foes[0]!)).toBe(false);
+    expect(reach(s)).toEqual([true, true, true]);
+    expect(press(s, "strike:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
+  });
+  it("is out of reach again when the hand lets go", () => expect(reach(press(at({ a0: "f2" }), "drop:a0"))).toEqual([false, false, false]));
 });

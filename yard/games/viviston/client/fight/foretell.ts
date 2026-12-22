@@ -2,7 +2,7 @@
 // read from (`Rules.ends`), so that a card and a number can never tell two stories (the lead, 2026-12-22: a wound of 5
 // under a hand of 3 said "Bleeds 5" beside a drop that said 2).
 
-import type { Act, Ev, Fight, Foe, Tried } from "./seam.ts";
+import type { Act, Ev, Fight, Foe, Hand, Tried } from "./seam.ts";
 import { passes } from "./drag.ts";
 import { foeOf, handOf, isWound, thingOf } from "./seam.ts";
 
@@ -24,7 +24,8 @@ export function does(f: Foe, a: Act, end: Tried, caught: boolean): boolean {
   return end.events.some((e) => done(e, f, a));
 }
 /** `caught`: whether the foe is held now. `goesOn`: whether it still does something then, by its own line. `act`: one act of a foe in the words of the fight. */
-export type Ask = { readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string };
+/** `adds`: whose words make a ship lose more than their grip would, and by how much. */
+export type Ask = { readonly adds: (f: Foe) => readonly { readonly name: string; readonly n: number }[]; readonly caught: (f: Foe) => boolean; readonly goesOn: (f: Foe) => boolean; readonly act: (f: Foe, a: Act) => string; /** The grip a hand has as the next turn begins, where that is certain. */ readonly grip: (a: Hand) => number | null };
 
 /** What happens to this as the turn ends; "": nothing that needs saying. */
 export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
@@ -39,7 +40,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       const stops = a.t === "shot" ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = a.t === "shot" ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
       return said([ask.act(foe, a), stops > 0 ? (through > 0 ? `${stops} is stopped, ${through} gets through.` : "It is stopped.") : ""]);
     });
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => `, ${n} of it by ${name}`).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {
@@ -51,7 +52,10 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   if (hand !== undefined && hand.on !== null) {
     const after = handOf(end.state, id);
     if (of("slip", (e) => e.arm === id).length > 0) return "Slips as the turn ends.";
-    return after === undefined || after.on === null ? "Comes free as the turn ends." : after.grip < hand.grip ? `Tires to ${after.grip} as the turn ends.` : "";
+    if (after === undefined || after.on === null) return "Comes free as the turn ends.";
+    // What it will hold with then, and not only that it tires: two caught ships came free at once and nobody had said so (the lead, 2026-12-22).
+    const grip = ask.grip(hand);
+    return grip !== null ? `Grip ${grip} next turn.` : after.grip < hand.grip ? `Tires to ${after.grip} as the turn ends.` : "";
   }
   return "";
 }

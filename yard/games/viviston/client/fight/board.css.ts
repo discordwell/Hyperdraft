@@ -10,7 +10,7 @@ export const CSS = `
 .hff-tell img { float: right; width: 96px; height: 78px; object-fit: cover; margin: -2px -6px 4px 10px; border-radius: 3px 12px 4px 10px; }
 .hff-tell p { margin: 0; } .hff-tell p + p { margin-top: 5px; } .hff-tell .now { color: var(--game-hurt); font-weight: 700; } .hff-tell .next { color: var(--game-faded); }
 .hff-tell[data-form="phone"] { max-width: 210px; font-size: 13px; padding: 6px 10px 7px; } .hff-tell[data-form="phone"] b { font-size: 15px; } .hff-tell[data-form="phone"] img { width: 62px; height: 50px; }
-.hff-note { position: fixed; z-index: 5; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
+.hff-note { position: fixed; z-index: 7; visibility: hidden; border: 0; cursor: pointer; padding: 7px 15px 8px; background: var(--game-lamp, #ffd27a); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 18px/1.2 "Averia Serif", serif; max-width: 330px; text-align: left; text-transform: none; letter-spacing: 0; }
 .hff-note[data-form="phone"] { font-size: 14px; padding: 5px 11px 6px; }
 .hf[data-page="fight"] .hf-says { left: 150px; bottom: auto; top: 66px; max-width: 330px; opacity: .9; }
 .hf[data-form="phone"][data-page="fight"] .hf-says { display: none; }

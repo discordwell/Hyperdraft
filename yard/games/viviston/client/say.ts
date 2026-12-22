@@ -6,18 +6,20 @@ import { tongue } from "../content/game.ts";
 import type { Observation } from "../rules/observe.ts";
 import type { Act, StopKind } from "../rules/types.ts";
 import { PEOPLE } from "../story/people.ts";
-import { SHE_SAYS } from "../story/said.ts";
+import { SHE_SAYS, SHE_SAYS_IN } from "../story/said.ts";
 import type { Fact, Say } from "../story/seams.ts";
-import { ALSO, DELIVERED, ENDINGS, LAST, SEAMS } from "../story/seams.ts";
+import { ALSO, DELIVERED, ENDINGS, INSIDE, LAST, LAST_MEETING, PROVOST, SEAMS } from "../story/seams.ts";
 import type { Signal } from "../story/signals.ts";
 import { SIGNALS } from "../story/signals.ts";
 import type { PageEvent } from "./engine.ts";
-import { SAID } from "./words.ts";
+import { END, SAID } from "./words.ts";
 
 export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
 const plain = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);
 const wentHome = (obs: Observation): boolean => obs.story.some((l) => l.what === "home");
+/** Wilf is the first to go home in any run, whoever that is, and he may come back. */
+const wilfHere = (obs: Observation): boolean => !wentHome(obs) || obs.people.some((p) => p.id === "wilf");
 
 /** Who comes back at a signal that has no painting of its own: their photograph, or the first time we met them. */
 const AGAIN: Readonly<Record<string, string>> = { maudBack: "face/maud", wilfWrites: "face/wilf", wilfBack: "face/wilf", usherAgain: "log/usher", usherLast: "face/usher" } satisfies Partial<Record<keyof typeof SIGNALS, string>>;
@@ -73,8 +75,9 @@ function holds(fact: Fact, obs: Observation): boolean {
     case "mostlyTaken": return joined.length >= 8 && taken * 3 >= joined.length * 2;
     case "mostlyGrown": return joined.length >= 8 && taken * 3 <= joined.length;
     case "stillSmall": return joined.length < 8;
-    case "wilfAboard": case "nobodyHome": return !wentHome(obs);
-    case "wilfHome": return wentHome(obs);
+    case "wilfAboard": return wilfHere(obs);
+    case "wilfHome": return !wilfHere(obs);
+    case "nobodyHome": return !wentHome(obs);
     case "maudAboard": return obs.people.some((p) => p.id === "maud");
     case "usherAboard": return obs.people.some((p) => p.id === "usher");
   }
@@ -87,6 +90,17 @@ export function seamOf(obs: Observation): Told {
   const id = obs.act === 1 ? "toTheRing" : "toTheRoads";
   return { slot: `log/${id}`, picture: SEAMS[id].picture, says: told(SEAMS[id].says, obs) };
 }
+/** What is told once round the last fight, over the page it falls on: before it their last meeting, after it who it was. */
+export type SceneId = "lastMeeting" | "provostHands";
+export function sceneOf(id: SceneId, obs: Observation): Told {
+  const all = id === "lastMeeting" ? [LAST_MEETING] : [INSIDE, PROVOST];
+  return { slot: `log/${id}`, picture: all.at(-1)?.picture ?? "", says: all.flatMap((s) => told(s.says, obs)) };
+}
+/** The scene that this step leads to. */
+export function sceneAfter(events: readonly PageEvent[], now: Observation): SceneId | null {
+  if (now.act !== now.acts) return null;
+  return events.some((e) => e.e === "fightBegun" && e.rank === "boss") ? "lastMeeting" : events.some((e) => e.e === "end" && e.won) ? "provostHands" : null;
+}
 /** The last page. */
 export function endOf(obs: Observation, won: boolean): Told {
   const id = won ? (obs.lights > 0 ? "wonLit" : "wonDark") : ([, "lostInTheLanes", "lostInTheRing", "lostInTheRoads"] as const)[obs.act] ?? "lostInTheRoads";
@@ -94,37 +108,71 @@ export function endOf(obs: Observation, won: boolean): Told {
   return { slot: `log/${id}`, picture: ENDINGS[id].picture, says };
 }
 
+/** What the last turn of a lost fight took, out of how many wounds; nothing where the page no longer knows. */
+export function bledOf(events: readonly unknown[]): string {
+  const bled = (events as readonly { readonly t: string; readonly rib?: number | null; readonly n?: number }[]).filter((e) => e.t === "bleed" && (e.n ?? 0) > 0);
+  const n = bled.reduce((sum, e) => sum + (e.n ?? 0), 0);
+  return n === 0 ? "" : END.bled(n, new Set(bled.flatMap((e) => (typeof e.rib === "number" ? [e.rib] : []))).size);
+}
+
 const AT_STOP: Readonly<Partial<Record<StopKind, Moment>>> = { quiet: "quietWater", port: "port", lifeboat: "lifeboat", graveyard: "graveyard" };
-/** What this step gives her to say, the weightiest first. */
-function moments(events: readonly PageEvent[], act: Act, now: Observation): Moment[] {
+type Gives = { readonly weighty: readonly Moment[]; readonly small: readonly Moment[] };
+/** What this step gives her to say: first what weighs, in its order, and then what may as well pass. */
+function moments(events: readonly PageEvent[], act: Act, now: Observation): Gives {
   const of = <E extends PageEvent["e"]>(e: E): Extract<PageEvent, { e: E }>[] => events.filter((x): x is Extract<PageEvent, { e: E }> => x.e === e);
   const boxes = of("containers");
   const parts = of("part");
   const dark = of("days").some((d) => d.lights > 0);
   const homes = parts.filter((p) => p.what === "home").length;
   const stop = of("stop").at(-1);
-  return [
-    ...(boxes.some((b) => b.n < 0) && now.containers === 1 ? ["lastContainer" as const] : []),
-    ...(dark && now.lights === 0 ? ["lastLight" as const] : []),
-    ...(homes > 0 ? [now.tally.home <= homes ? ("wilfGoesHome" as const) : ("goesHome" as const)] : []),
-    ...(of("arm").length > 0 ? ["armGrown" as const] : []),
-    ...(boxes.some((b) => b.why === "overboard") ? ["overboard" as const] : []),
-    ...parts.flatMap((p): Moment[] => (p.what === "furthered" ? ["partFurther"] : p.what === "joined" ? [tongue.card(p.id, p.way).family === "taken" ? "partTaken" : "partGrown"] : [])),
-    ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : []),
-    ...(of("person").some((p) => p.what === "refused") ? ["lifeboatRefused" as const] : []),
-    ...(of("fightWon").length > 0 ? ["fightWon" as const] : []),
-    ...(of("fightBegun").length > 0 ? ["fightBegins" as const] : []),
-    ...(stop === undefined ? [] : [AT_STOP[stop.kind]].filter((m) => m !== undefined)),
-    ...(dark ? ["lightOut" as const] : []),
-  ];
+  const fights = of("fightBegun").length > 0, wilf = wilfHere(now);
+  const at = stop === undefined ? undefined : AT_STOP[stop.kind];
+  return {
+    weighty: [
+      ...(boxes.some((b) => b.n < 0) && now.containers === 1 ? ["lastContainer" as const] : []),
+      ...(dark && now.lights === 0 ? ["lastLight" as const] : []),
+      ...(homes > 0 ? [now.tally.home <= homes ? ("wilfGoesHome" as const) : ("goesHome" as const)] : []),
+      ...(of("arm").length > 0 ? ["armGrown" as const] : []),
+      ...(boxes.some((b) => b.why === "overboard") ? ["overboard" as const] : []),
+      ...(parts.some((p) => p.what === "overboard") ? ["partOverboard" as const] : []),
+    ],
+    small: [
+      ...parts.flatMap((p): Moment[] => (p.what === "furthered" ? ["partFurther"] : p.what === "joined" ? [tongue.card(p.id, p.way).family === "taken" ? "partTaken" : "partGrown"] : [])),
+      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" ? ["bought" as const] : []),
+      ...(of("person").some((p) => p.what === "refused") ? ["lifeboatRefused" as const] : []),
+      ...(of("fightWon").length > 0 ? ["fightWon" as const] : []),
+      ...(fights ? ["fightBegins" as const, ...(wilf ? ["wilfFightBegins" as const] : [])] : []),
+      ...(at === undefined ? [] : [at]),
+      ...(dark ? ["lightOut" as const] : []),
+      // A signal has words of its own.
+      ...(stop !== undefined && stop.kind !== "signal" ? ["sailing" as const, ...(wilf ? ["wilfSailing" as const] : [])] : []),
+    ],
+  };
 }
-/** Her one line after a step: a choice's own, or the first of the moment's that she has not said in this run. */
+/** How often a small moment is not let pass. */
+const SPEAKS = 0.65;
+/** A number from 0 to 1 that is the same for the same step of the same run: an act taken back and done again says the same. */
+function chance(word: string, now: Observation, told: ReadonlySet<string>): number {
+  let h = 0x811c9dc5;
+  for (const c of `${word}|${now.act}|${now.day}|${now.blood}|${told.size}|${now.deck.map((x) => x.id).join()}|${now.chart.at}|${now.chart.stops[1]?.x}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
+}
+/** Her one line after a step: a choice's own, or one of the moment's that she has not said in this run, this act's before any act's. */
 export function answer(events: readonly PageEvent[], act: Act, now: Observation, before: Observation, told: ReadonlySet<string>): string | null {
   const own = act.do === "choose" && "at" in before.page && before.page.at === "signal" ? thenOf(before.page.id, act.id) : null;
   if (own !== null) return own;
   // Containers she had and has not any more come before anything she might say of them.
   const behind = events.find((e) => e.e === "behind");
   if (behind?.e === "behind") return SAID.behind(behind.n);
-  for (const m of moments(events, act, now)) for (const line of SHE_SAYS[m]) if (!told.has(line)) return line;
+  const { weighty, small } = moments(events, act, now);
+  const from = Math.floor(chance("small", now, told) * small.length);
+  for (const m of [...weighty, ...(chance("pass", now, told) < SPEAKS ? [...small.slice(from), ...small.slice(0, from)] : [])]) {
+    for (const lines of [now.act === 2 || now.act === 3 ? (SHE_SAYS_IN[now.act][m] ?? []) : [], SHE_SAYS[m]]) {
+      const left = lines.filter((x) => !told.has(x));
+      const line = left[Math.floor(chance(m, now, told) * left.length)];
+      if (line !== undefined) return line;
+    }
+  }
   return null;
 }

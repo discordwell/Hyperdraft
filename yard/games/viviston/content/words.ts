@@ -13,7 +13,7 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
   unseen: "In the next fight they do nothing on the first turn",
   rested: "In the next fight we have one hand more on the first turn",
   wounded: `The next fight starts with a wound of ${RULES.wounded} already open`,
-  weak: "We know where this act's boss is thin: the first hand on it there counts double",
+  weak: "We know where the ship at the way out is thin: the first hand on it counts double",
 };
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
@@ -33,23 +33,24 @@ export const RUN_WORDS: RunWords = {
   containers: (n, came) => {
     const got = now(came)?.containers ?? n;
     if (came === "then") return `Take on ${many(n, "container")}, as far as racks are free by then`;
-    return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No rack is free: no container" : `Take on ${many(got, "container")} (${is(got, "rack", "racks")} free)`;
+    return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No rack is free: no container" : `Take on ${got} of ${many(n, "container")} (${is(got, "rack", "racks")} free)`;
   },
   pay: (n) => `Give ${many(n, "container")}`,
   heal: (n, came) => {
     const got = now(came)?.blood ?? n;
     if (came === "then") return `Get ${n} blood back, as far as she needs it by then`;
-    return got === n ? `Get ${n} blood back` : got === 0 ? "Her blood is full: none" : `Get ${got} blood back (then it is full)`;
+    return got === n ? `Get ${n} blood back` : got === 0 ? "Her blood is full: nothing to get back" : `Get ${got} blood back (then it is full)`;
   },
   hurt: (n) => `Lose ${n} blood`,
   // "10 more blood at most" was read as "up to 10". The wording is the lead's, 2026-12-22.
-  bloodMax: (n) => `She can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood`,
+  // What she can hold more comes full, and an offer says so.
+  bloodMax: (n, came) => `She can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood${(now(came)?.blood ?? 0) > 0 ? `, and gets ${now(came)?.blood} now` : ""}`,
   racks: (n, came) => `${many(Math.abs(n), "rack")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
   days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no light is lit` : ""}`,
   lights: (n, came) => {
     const got = now(came)?.lights ?? n;
     if (n < 0) return `${many(-n, "light")} of the city ${n === -1 ? "goes" : "go"} out`;
-    return got === 0 ? "Every light is lit: none" : `${many(got, "light")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : " (then all are)"}`;
+    return got === 0 ? "Every light is lit: none" : `${many(got, "light")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : ", and then all of them are"}`;
   },
   card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no rack is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves us`,

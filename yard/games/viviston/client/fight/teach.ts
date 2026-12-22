@@ -35,8 +35,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (dragging !== null) return null;
   say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
-  say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Hands on it haul it in.");
-  say("window", f.foes.find((x) => x.kind === "station" && lit(x)), "It fires from the lit window.");
+  // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
+  say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
+  // Only while the long ship is there at the end of the turn too: without it no window fires.
+  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x)) : undefined, "It fires from the lit window.");
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
   // A ship that fires or goes off though it is caught speaks for itself.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && !x.acts.some((a) => does(x, a, rules.ends(f), true)));
@@ -47,10 +49,11 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   say("box", box?.rib == null ? undefined : box, "It stops shots at this rib.");
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
-  say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "It slips when the turn ends.");
+  say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !a.limp && a.waits == null && spent(a.id));
-  say("idle", idle ? END : undefined, "What does nothing is spent too.");
+  // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
+  say("idle", idle ? END : undefined, "A hand that does nothing goes with the rest. Another comes.");
   return all[0] ?? null;
 }

@@ -29,7 +29,7 @@ function RuleOf({ r }: { readonly r: Pick<Rule, "id" | "name" | "short"> & { rea
 export function HowShelf() {
   return (
     <div className="hb-how">
-      <section className="hb-turn"><h2>{HOW_SAY.turnOf}</h2><div>{(["hers", "ends"] as const).map((k) => <article key={k}><h3>{HOW_SAY.turn[k]}</h3>{k === "ends" ? <ol>{TURN.ends.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ol> : <ul>{TURN.hers.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul>}</article>)}</div></section>
+      <section className="hb-turn"><h2>{HOW_SAY.turnOf}</h2><div>{(["hers", "ends"] as const).map((k) => <article key={k}><h3>{HOW_SAY.turn[k]}</h3>{k === "ends" ? <ol>{TURN.ends.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ol> : <ul>{TURN.hers.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul>}</article>)}<article><h3>{HOW_SAY.keysOf}</h3><ul>{HOW_SAY.keys.map((l) => <li key={l}>{l}</li>)}</ul></article></div></section>
       <section><h2>{HOW_SAY.words}</h2><ul className="hb-all">{RULED_ALL.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul><div>{FIGHT_RULES.map((r) => <RuleOf key={r.id} r={r} />)}</div></section>
       {(Object.keys(GROUPS_SAY) as (keyof typeof GROUPS_SAY)[]).map((g) => <section key={g}><h2>{GROUPS_SAY[g]}</h2><div>{RULE_LIST.filter((r) => r.group === g).map((r) => <RuleOf key={r.id} r={r} />)}</div></section>)}
       <section><h2>{BEGINS.group}</h2><div>{BEGIN_RULES.map((r) => <RuleOf key={r.id} r={r} />)}</div></section>

@@ -337,14 +337,14 @@ export type RunState = {
   told: { ports: Record<string, Deal[]>; graveyards: Record<string, Thing[]>; lifeboats: Record<string, string[]> };
   /** What she was told of the next act's, because this act has none left. */
   awaits: Exclude<Known, "weak">[];
-  /** Signals still to come because a choice promised them, and the act it was made in. */
-  promises: { readonly id: string; readonly act: number }[];
+  /** Signals still to come from the next act on, and the act they were promised in. One that a choice promised comes before any other; one that `waits` takes its turn among those that anybody can meet. */
+  promises: { readonly id: string; readonly act: number; readonly waits?: true }[];
   /** What the last fight left for the next one, which only the fight reads. */
   carry: Readonly<Record<string, Json>>;
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[] };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[] };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;

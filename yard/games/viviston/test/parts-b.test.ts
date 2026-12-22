@@ -24,7 +24,7 @@ it("every text has its numbers", () => {
   expect(textOf(GROWN.boa, "metal")).toBe("Squeezes nothing until it lets go. Then all of it at once, twice.");
   expect(textOf(GROWN.boa, null)).toBe("Each turn on the same foe doubles its squeeze, up to four times its grip. That counts for catching, too.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is 1, it counts as 7. Comes with a grip of 1.");
-  expect(textOf(GROWN.fatLip, "metal")).toBe("Shots make what it holds larger, not smaller. Each one costs it 2 grip. Whoever fired it is hurt by as much.");
+  expect(textOf(GROWN.fatLip, "metal")).toBe("Shots make a thing or foe it holds larger, not smaller. Each one costs it 2 grip. Whoever fired it is hurt by as much.");
   expect(textOf(GROWN.hush, "own")).toBe("A foe that has stayed caught three turns is out of the fight.");
   expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every foe has stayed caught two turns running, she has won. One turn is enough if none of them was hurt.");
 });

@@ -5,14 +5,15 @@ import type { Spot } from "./arms-types.ts";
 /** Something that is read, and the room it takes round its middle. */
 export type Mark = Spot & { readonly r: number };
 
-/** Of a shot's number, which belongs `at` the end of its shot: that place, or the next free one back along the shot and to its sides. It stays where it was (`had`) while that is as good. */
-export function aside(at: Spot, from: Spot, read: readonly Mark[], had: Spot | undefined, z: number): Spot {
+/** Of a shot's number, which belongs `at` the end of its shot: that place, or the next free one back along the shot and to its sides. It stays where it was (`had`) while that is as good. On another ship (`ships`) it would read as that one's. */
+export function aside(at: Spot, from: Spot, read: readonly Mark[], had: Spot | undefined, z: number, ships: readonly Mark[] = []): Spot {
   const far = Math.hypot(from.x - at.x, from.y - at.y) || 1, x = (from.x - at.x) / far, y = (from.y - at.y) / far;
   let best = at, least = Infinity;
   for (const back of [0, 30, 60, 90, 120, 160]) for (const side of [0, -30, 30, -56, 56]) {
     const p = { x: at.x + (x * back - y * side) * z, y: at.y + (y * back + x * side) * z };
     let bad = back + Math.abs(side) * 1.2 - (had !== undefined && Math.hypot(had.x - p.x, had.y - p.y) < 12 * z ? 24 : 0);
     for (const q of read) { const into = (q.r + 20 * z - Math.hypot(q.x - p.x, q.y - p.y)) / z; if (into > 0) bad += 60 + into * into; }
+    if (ships.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < q.r)) bad += 90;
     if (bad < least) { least = bad; best = p; }
   }
   return best;

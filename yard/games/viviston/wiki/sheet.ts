@@ -5,7 +5,6 @@ import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";
-import { NEVER } from "./shape.ts";
 import { FOE_SAYS, words } from "./words.ts";
 
 /** Turns looked at, the longest round looked for, and the dice thrown to see whether a plan leaves anything to them. */
@@ -25,13 +24,6 @@ const nobody = (f: SeenFoe, turn: number): C => {
 const lower = (x: string): string => x.charAt(0).toLowerCase() + x.slice(1);
 /** An act of its own in its own words. On the board the line points at a hand; here there is none to point at, and its rule says which. */
 const ownSay = (text: string, n: Readonly<Record<string, number>>): string => fill(text, n).replace(/\bthis hand\b/, "a hand");
-/** Lines that differ in one number are one line with all of them: "over 6, 5, 4 or 3". Of a line in two sentences, the first. */
-function together(lines: readonly string[]): string[] {
-  const alike = new Map<string, string[]>();
-  for (const x of lines.map((l) => l.split(". ")[0] as string)) { const n = /\d+/.exec(x)?.[0] ?? "", key = x.replace(/\d+/, "#"); alike.set(key, [...new Set([...(alike.get(key) ?? []), n])]); }
-  return [...alike].map(([key, ns]) => lower(key.replace("#", words.list(ns, "or"))));
-}
-
 /** An act as the sheet has it: `plus` is what it has grown by the time it goes off. */
 type Shown = Act & { readonly plus?: number };
 /** What goes off after some turns, as large as it is by then: the ship's own nights are let pass over it. */
@@ -69,14 +61,13 @@ function sayActs(k: FoeKind, acts: readonly Shown[], share: number, name: (id: s
   return [...lines.filter((x) => x.includes(". ")), rest].filter((x) => x !== "").join(". ") || FOE_SAYS.acts.none;
 }
 
-type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** Every shot of the turn with its number, for each way the dice can choose. */ readonly fired: readonly (readonly number[])[]; /** Turns until its shot goes off: until then it plans nothing new. */ readonly waits: number; /** Its plan goes by what has happened to it. */ readonly minds: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
+type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** Every shot of the turn with its number, for each way the dice can choose. */ readonly fired: readonly (readonly number[])[]; /** Turns until its shot goes off: until then it plans nothing new. */ readonly waits: number; /** Its plan goes by what has happened to it. */ readonly minds: boolean };
 /** A shot that is on its way for some turns. */
 const onItsWay = (a: Act): boolean => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) > 0;
 /** What it does on a turn, and how often each if the dice choose. `gone`: so many turns after the one it was planned on. */
 function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: number, gone: number, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Asked {
   let minds = false;
   const f = standsAt(kind, k, slot, hull, () => { minds = true; }), c = nobody(f, turn);
-  const still = new Set<string>();
   const fired: number[][] = [];
   let waits = 0;
   const seen = new Map<string, { n: number; words: Record<Difficulty, string>; once: boolean; aims: boolean }>();
@@ -86,7 +77,6 @@ function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: numbe
     waits = Math.max(waits, ...planned.filter(onItsWay).map((a) => a.in ?? 0));
     const acts = gone === 0 ? planned : planned.filter((a) => onItsWay(a) && (a.in ?? 0) >= gone).map((a) => ({ ...a, in: (a.in ?? 0) - gone }));
     const words = { hard: sayActs(k, acts, shares.hard, name), regular: sayActs(k, acts, shares.regular, name) };
-    for (const a of acts) if (a.always === true && a.t !== "graze") still.add(sayActs(k, [a], shares.hard, name));
     fired.push(acts.filter((a) => a.rib !== undefined && a.n !== undefined && !onItsWay(a)).map((a) => Math.round((a.n ?? 0) * shares.hard) + (a.plus ?? 0)));
     const had = seen.get(words.hard);
     if (had) had.n++;
@@ -94,7 +84,7 @@ function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: numbe
   }
   const all = [...seen.values()];
   const say = (d: Difficulty): string => (all.length === 1 ? (all[0]?.words[d] ?? "") : FOE_SAYS.either(all.map((a) => a.words[d])));
-  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), fired, waits, minds, still: [...still] };
+  return { words: { hard: say("hard"), regular: say("regular") }, key: [...seen.keys()].sort().join("|"), aims: all.some((a) => a.aims), once: all.some((a) => a.once), fired, waits, minds };
 }
 
 function roundOf(turns: readonly Asked[], hangs: string | null): Round {
@@ -105,7 +95,7 @@ function roundOf(turns: readonly Asked[], hangs: string | null): Round {
   const comesRound = (from: number, every: number): boolean => turns.every((t, i) => i < from + every || t.key === turns[i - every]?.key);
   for (let from = 0; from <= ROUND; from++) for (let every = 1; every <= ROUND; every++) {
     if (!comesRound(from, every)) continue;
-    const moves: Move[] = turns.slice(0, from + every).map((t, i) => ({ words: t.words, when: i < from ? FOE_SAYS.turn(i + 1) : every === 1 ? (from === 0 ? (t.minds ? FOE_SAYS.arrives : FOE_SAYS.each) : FOE_SAYS.after(from)) : FOE_SAYS.turns(i + 1, every) }));
+    const moves: Move[] = turns.slice(0, from + every).map((t, i) => ({ words: t.words, when: i < from ? FOE_SAYS.turn(i + 1) : every === 1 ? (from === 0 ? (t.minds ? FOE_SAYS.first : FOE_SAYS.each) : FOE_SAYS.after(from)) : FOE_SAYS.turns(i + 1, every) }));
     return { if: hangs, moves, picks: `${turns.some((t) => t.minds) ? FOE_SAYS.minds : FOE_SAYS.picks(from, every)}${aims}` };
   }
   return { if: hangs, moves: turns.slice(0, ROUND).map((t, i) => ({ words: t.words, when: FOE_SAYS.turn(i + 1) })), picks: `${FOE_SAYS.noRound}${aims}` };
@@ -132,10 +122,9 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   }
   const low = turnsOf(0, 1);
   const every = [...low, ...[...rounds.values()].flatMap((r) => r.turns)];
-  const still = new Set(every.flatMap((t) => t.still));
   const fired = every.flatMap((t) => t.fired), sizes = fired.flat();
   const fires = sizes.length === 0 ? null : { how: every.some((t) => t.once) ? "blast" as const : "shot" as const, least: Math.min(...sizes), most: Math.max(...sizes), atOnce: Math.max(...fired.map((x) => x.length)) };
   const out = [...rounds.values()].map(({ turns, slots }) => roundOf(turns, rounds.size === 1 ? null : FOE_SAYS.standing(slots)));
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...(still.size === 0 || k.pull >= NEVER ? [] : [FOE_SAYS.still(together([...still]))])] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : [])] };
 }

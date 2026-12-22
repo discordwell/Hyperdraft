@@ -2,14 +2,16 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Can } from "../rules/observe.ts";
-import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
+import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import { faceOf } from "./face.ts";
-import { fit, laid, letters } from "./fit.ts";
+import type { Pile } from "./face.ts";
+import { faceOf, named, piles } from "./face.ts";
+import type { Laid } from "./fit.ts";
+import { below, fit, letters, lettersAt } from "./fit.ts";
 import { Box, Face, Hand, Hands, Mark, Portrait, WreckShape } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
@@ -40,18 +42,6 @@ export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly
   return <PartCard card={card} w={Math.min(w, h / 1.42)} foot={foot} />;
 }
 
-/** Parts that are the same in all that matters on this page, as one: the first of them, and how many. */
-type Pile = { readonly card: CardInDeck; readonly n: number };
-export function piles(cards: readonly CardInDeck[], apart: (c: CardInDeck) => string = () => ""): Pile[] {
-  const all = new Map<string, Pile>();
-  for (const card of cards) {
-    const key = [card.id, card.way, card.both, apart(card)].join("/");
-    const had = all.get(key);
-    all.set(key, had === undefined ? { card, n: 1 } : { ...had, n: had.n + 1 });
-  }
-  return [...all.values()];
-}
-
 // ---------------------------------------------------------------------------
 // After a fight.
 
@@ -70,7 +60,7 @@ export function WrecksPage(props: Props) {
   const gap = phone || cards > 6 ? 8 : 16;
   const room = w - (phone ? 24 : 96) - cols * (phone ? 14 : 44) - gap * cards;
   const cardW = Math.min(phone ? 196 : 206, room / cards);
-  const cardH = h - top - (phone ? 98 : 304);
+  const cardH = h - top - (phone ? 98 : 316);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
       <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(left.length)}</Head>
@@ -151,10 +141,11 @@ export function ArmPage(props: Props) {
 }
 function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; readonly h: number }) {
   const url = painted(`arm/${kind}`);
+  const at = h < 200 ? 0.55 : 0.64;
   return (
-    <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12.5 : 17 }}>
-      <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * 0.64 }} />
-      <span className="hf-words" style={{ top: h * 0.62 }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
+    <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
+      <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * at }} />
+      <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
 }
@@ -180,21 +171,28 @@ export function PartsPage(props: Props) {
   );
 }
 
-/** Where a page of many parts begins: they need more of the page than one or two do. */
-const manyOf = (box: Props["box"]): number => (isPhone(box) ? restOf(box) : box.size.h * 0.41);
+/** Where a page of many parts may begin on a desk, the best place first: the more of them, the smaller she stands over them. */
+const TOPS = [0.41, 0.36, 0.31, 0.27] as const;
+const gapOf = (box: Props["box"]): number => (isPhone(box) ? 6 : 12);
+/** The table of a page of many parts, and where it begins. */
+function tableOf(box: Props["box"], cards: readonly CardOffer[], wide: number, most?: number, foot = 84): Laid & { readonly top: number } {
+  if (isPhone(box)) return { cols: 1, w: 0, h: 0, size: 0, top: restOf(box) };
+  const { h } = box.size;
+  return below(cards.map(faceOf), wide, h - foot, gapOf(box), [TOPS[0] * h, TOPS[1] * h, TOPS[2] * h, TOPS[3] * h], most);
+}
+const wideOf = (box: Props["box"]): number => box.size.w - (isPhone(box) ? 24 : 110);
 /** Many parts at once, with their words where there is room, else as small as they must be. */
-function Many({ props, of, k, control, each }: { readonly props: Props; readonly of: readonly Pile[]; readonly k: (uid: string) => string; readonly control: string; readonly each: (c: CardInDeck) => { readonly over?: Partial<Parameters<typeof Choice>[0]>; readonly foot?: ReactNode } }) {
+function Many({ props, of, table, k, control, each }: { readonly props: Props; readonly of: readonly Pile[]; readonly table: ReturnType<typeof tableOf>; readonly k: (uid: string) => string; readonly control: string; readonly each: (c: CardInDeck) => { readonly over?: Partial<Parameters<typeof Choice>[0]>; readonly foot?: ReactNode } }) {
   const { box, send } = props;
   const phone = isPhone(box);
-  const gap = phone ? 6 : 12;
-  const [w, h] = [box.size.w - (phone ? 24 : 110), box.size.h - manyOf(box) - (phone ? 50 : 96)];
-  const table = laid(phone ? [] : of.map((p) => faceOf(p.card)), w, h, gap);
-  const tile = fit(of.length, w, h, 1.02, phone ? 112 : 168, gap);
+  const gap = gapOf(box);
+  const tile = fit(of.length, wideOf(box), box.size.h - table.top - (phone ? 50 : 96), 1.02, phone ? 112 : 168, gap);
   return (
     <div className="hf-many" style={{ gap }}>
-      {of.map(({ card, n }) => {
+      {of.map(({ card, n, uids }) => {
         const { over, foot } = each(card);
-        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={table.size === 0} {...over}>{table.size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={table.size} times={n} foot={foot} /> : <PartTile card={card} w={tile} times={n} />}</Choice>;
+        const size = lettersAt(table, faceOf(card));
+        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={size === 0} {...(n > 1 && card.from === "start" ? { alike: uids } : {})} {...over}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} foot={foot} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</Choice>;
       })}
     </div>
   );
@@ -212,11 +210,14 @@ export function FurtherPage(props: Props) {
   const will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
   const w = phone ? 200 : 236;
   const h = phone ? 176 : w * 1.42;
+  const of = card === undefined ? piles(obs.deck.filter((c) => can.has(c.uid))) : [];
+  // Both ways of the one pointed at are read at the foot of this page.
+  const table = tableOf(box, of.map((p) => p.card), wideOf(box), undefined, 118);
   return (
-    <Page {...props} at="further" {...(card === undefined ? { rest: manyOf(box) } : {})} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
+    <Page {...props} at="further" {...(card === undefined ? { rest: table.top } : {})} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
       <Head under={pays === "" ? null : pays}>{card === undefined ? FURTHER.title : FURTHER.ways}</Head>
       {card === undefined ? (
-        <Many props={props} of={piles(obs.deck.filter((c) => can.has(c.uid)))} k={(uid) => `pick:${uid}`} control="pick" each={(c) => ({ over: { lit: `card:${c.uid}` } })} />
+        <Many props={props} of={of} table={table} k={(uid) => `pick:${uid}`} control="pick" each={(c) => ({ over: { lit: `card:${c.uid}` } })} />
       ) : (
         <div className="hf-row hf-offer hf-fork">
           <Choice k="way:own" className="hf-take" control="way-own" maybe={{ is: "further", uid: card.uid, way: "own" }} will={will}><b className="hf-tag">{FURTHER.own}</b><Shown card={{ id: card.id, level: 1, way: "own" }} w={w} h={h} /></Choice>
@@ -241,21 +242,20 @@ export function RoomPage(props: Props) {
   const gap = phone ? 6 : 12;
   const cardW = phone ? 128 : 236;
   const wide = w - (page.card === null ? 0 : cardW) - (phone ? 56 : 164);
-  const tall = h - manyOf(box) - (phone ? 50 : 96);
-  const parts = racks.flatMap((r) => (r.holds === "part" ? [faceOf(r.card)] : []));
+  const parts = racks.flatMap((r) => (r.holds === "part" ? [r.card] : []));
   // Every rack has a place of the same size, whatever is in it.
-  const table = laid(phone || parts.length === 0 ? [] : racks.map((_, i) => parts[i % parts.length] as (typeof parts)[number]), wide, tall, gap, 250);
-  const tile = fit(racks.length, wide, tall, 1.02, phone ? 112 : 168, gap);
+  const table = tableOf(box, parts.length === 0 ? [] : racks.map((_, i) => parts[i % parts.length] as (typeof parts)[number]), wide, 250);
+  const tile = fit(racks.length, wide, h - table.top - (phone ? 50 : 96), 1.02, phone ? 112 : 168, gap);
   const cell = table.size > 0 ? table : { w: tile, h: tile * 1.02, cols: Math.min(racks.length, Math.floor((wide + gap) / (tile + gap))) };
   return (
-    <Page {...props} at="room" rest={manyOf(box)}>
+    <Page {...props} at="room" rest={table.top}>
       <Head under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))}>{ROOM.title}</Head>
       <div className="hf-room">
         {page.card !== null && <PartCard card={page.card} w={cardW} />}
         <span className="hf-racked" style={{ gridTemplateColumns: `repeat(${cell.cols}, ${cell.w}px)`, gap }}>
           {racks.map((r, i) => r.holds === "part"
-            ? <Choice key={r.card.uid} k={`over:${r.card.uid}`} className="hf-take" control={`over-${i}`} card={r.card} send={send} peek={table.size === 0} maybe={{ is: "home", uid: r.card.uid }} will={{ goes: i }}>{table.size > 0 ? <PartFits card={r.card} w={cell.w} h={cell.h} size={table.size} /> : <PartTile card={r.card} w={cell.w} />}</Choice>
-            : r.holds === "container" && <Choice key={i} k="over:container" className="hf-take hf-bay" control={`over-${i}`} style={{ height: cell.h }} lit={boxPart(i)} will={{ containers: obs.containers - 1, goes: i }}><Box i={i} size={Math.min(cell.w * 0.44, cell.h * 0.5)} /></Choice>)}
+            ? <Choice key={r.card.uid} k={`over:${r.card.uid}`} className="hf-take" control={`over-${i}`} card={r.card} send={send} peek={lettersAt(table, faceOf(r.card)) === 0} maybe={{ is: "home", uid: r.card.uid }} will={{ goes: i }}>{lettersAt(table, faceOf(r.card)) > 0 ? <PartFits card={r.card} w={cell.w} h={cell.h} size={lettersAt(table, faceOf(r.card))} /> : <PartTile card={r.card} w={Math.min(cell.w, cell.h / 1.02)} />}</Choice>
+            : r.holds === "container" && <Choice key={i} k="over:container" className="hf-take hf-bay" control={`over-${i}`} style={{ height: cell.h }} lit={boxPart(i)} will={{ containers: obs.containers - 1, goes: i }}><Box i={i} racks={racks.length} size={Math.min(cell.w * 0.44, cell.h * 0.5)} /></Choice>)}
         </span>
       </div>
     </Page>
@@ -270,10 +270,12 @@ export function HomePage(props: Props) {
   const gives = [...new Set(page.cards.map((c) => c.gives))];
   // What was promised for it is said once when it is the same for everybody, else on each of them.
   const [all] = gives.length === 1 ? gives : [""];
+  const of = piles(obs.deck.filter((c) => at.has(c.uid)), (c) => `${at.get(c.uid)?.frees}${at.get(c.uid)?.gives}`);
+  const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box));
   return (
-    <Page {...props} at="home" rest={manyOf(props.box)} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
+    <Page {...props} at="home" rest={table.top} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
       <Head under={<>{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}</>}>{HOME.title}</Head>
-      <Many props={props} of={piles(obs.deck.filter((c) => at.has(c.uid)), (c) => `${at.get(c.uid)?.frees}${at.get(c.uid)?.gives}`)} k={(uid) => `home:${uid}`} control="home" each={(c) => {
+      <Many props={props} of={of} table={table} k={(uid) => `home:${uid}`} control="home" each={(c) => {
         const it = at.get(c.uid);
         return { over: { maybe: { is: "home", uid: c.uid }, will: it?.frees === true ? { rack: "free" } : {} }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: <span className="hf-good">{it.gives}</span> } : {}) };
       }} />
@@ -295,7 +297,7 @@ export function LifeboatPage(props: Props) {
 }
 
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
-const Price = ({ n, have, size }: { readonly n: number; readonly have: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} size={size} />)}</span><b>{boxes(n)}</b></span>;
+const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span><b>{boxes(n)}</b></span>;
 /** Something to be had that is no part of the ship, on a card like any other. */
 function Deed({ id, picture, name, w, h, children }: { readonly id: string; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   return (
@@ -327,6 +329,8 @@ export function PortPage(props: Props) {
   const cardW = slipW - priceW - pad * 2 - (phone ? 3 : 8);
   const cardH = slipH - head - pad * 2 - (phone ? 2 : 6);
   const mark = Math.min(cardW * 0.26, cardH * 0.5);
+  // On a phone there is no room for a long one: it is small then, and a tap shows the whole of it.
+  const bare = (card: CardOffer): boolean => letters(faceOf(card), cardW, cardH, 9) === 0;
   return (
     <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="hf-corner-head">{PORT.title}</h1>
@@ -334,7 +338,7 @@ export function PortPage(props: Props) {
         {page.deals.map((d) => {
           const { goods } = d;
           const paid: Will = { containers: obs.containers - d.price };
-          const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: joins(obs.racks.free + d.price <= 0, paid), card: goods.card, send }
+          const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: joins(obs.racks.free + d.price <= 0, paid), card: goods.card, send, peek: bare(goods.card) }
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid } : goods.kind === "blood" ? { will: { ...paid, blood: obs.blood + d.gets } } : { will: paid };
           const can: Can = d.done ? { open: false, why: "done" } : d;
           // What is paid for has no price any more, and its thing the whole slip.
@@ -343,8 +347,8 @@ export function PortPage(props: Props) {
             <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={can} quiet {...over}>
               <span className="hf-slip-head" style={{ height: head }}><span><b>{nameOf(d.who)}</b><Wants can={can} done={PORT.done[goods.kind]}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
               <span className="hf-goods">
-                {!d.done && <Price n={d.price} have={obs.containers} size={phone ? 11 : 24} />}
-                {goods.kind === "part" ? phone ? <PartCard card={goods.card} w={w} tall={cardH / w} wide /> : <PartFits card={goods.card} w={w} h={cardH} />
+                {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} />}
+                {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
                   : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={w} h={cardH} picture={<Face id={goods.id} size={Math.min(cardW * (phone ? 0.26 : 0.32), cardH * 0.62)} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
                   : <Deed id={d.key} name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
@@ -407,7 +411,7 @@ export function GraveyardPage(props: Props) {
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
                 <span className="hf-card hf-salvage" data-family="start" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
                   <svg className="hf-hide" data-family="start" viewBox={`0 0 ${cardW} ${cardH}`} preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true"><path className="fill" d={skinned(t.salvage, cardW, cardH, 0.5)} /><path className="rim" d={skinned(t.salvage, cardW, cardH, 0.5)} /></svg>
-                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * 0.2} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
+                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>
               )}
@@ -415,6 +419,7 @@ export function GraveyardPage(props: Props) {
           </span>
         ))}
       </div>
+      {obs.racks.free > 0 && page.things.some((t) => t.card !== null) && <p className="hf-under-row"><Exchange obs={obs} room={{ open: true, why: null, overboard: false }} /></p>}
     </Page>
   );
 }
@@ -430,7 +435,7 @@ export function SignalPage(props: Props) {
       {words.says.map((line) => <p key={line}>{line}</p>)}
       <div className="hf-choices">
         {page.choices.map((c) => (
-          <Choice key={c.id} k={`choose:${c.id}`} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...named(c.gives)} send={send}>
+          <Choice key={c.id} k={`choose:${c.id}`} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...shows(c.gives)} send={send}>
             <b>{words.choice(c.id)}</b>
             <span>{c.price !== "" && <em className="hf-bad">{c.price}</em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
           </Choice>
@@ -440,14 +445,9 @@ export function SignalPage(props: Props) {
   );
 }
 /** The part or the person a choice gives by name, to be read beside it and seen on her while it is pointed at. */
-export function named(gives: readonly Use[]): Pick<Parameters<typeof Choice>[0], "maybe" | "card" | "peek" | "who"> {
-  for (const u of gives) {
-    const { v, id, way } = u as { readonly v: string; readonly id?: string; readonly way?: Way };
-    if (id === undefined) continue;
-    if (v === "card") { const card: CardOffer = { id, level: way === undefined ? 0 : 1, way: way ?? null }; return { maybe: { is: "card", card }, card, peek: true }; }
-    if (v === "gain") return { maybe: { is: "person", id }, who: id };
-  }
-  return {};
+function shows(gives: readonly Use[]): Pick<Parameters<typeof Choice>[0], "maybe" | "card" | "peek" | "who"> {
+  const { card, who } = named(gives);
+  return card !== undefined ? { maybe: { is: "card", card }, card, peek: true } : who !== undefined ? { maybe: { is: "person", id: who }, who } : {};
 }
 
 export function SeamPage(props: Props) {
@@ -455,8 +455,9 @@ export function SeamPage(props: Props) {
   const { obs } = props.model;
   if (page === null || obs === null) return null;
   const told = seamOf(obs);
+  // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slots={[told.slot]} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+    <StoryPage {...props} at="seam" slots={obs.containers === 0 ? [] : [told.slot]} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
       <h1>{SEAM.after[obs.act] ?? ""}</h1>
       {told.says.map((line) => <p key={line}>{line}</p>)}
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}

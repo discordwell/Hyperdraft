@@ -192,15 +192,29 @@ function waterFaults(days: Days): string[] {
   return all < PROMISES.all[0] || all > PROMISES.all[1] ? [`seeing every stop takes ${all} days`] : [];
 }
 
+/**
+ * How many fights of an act, counted from the way in, are soft though they don't lie beside it. In the first act the
+ * first two she makes are to learn in (the lead, 2026-12-22: a run ended in its second, on day 4). It takes three: she
+ * may pass one by.
+ */
+const GENTLE: readonly number[] = [3];
+/** Where only soft groups stand: beside the way in, and at the nearest fights of the first act. */
+export function gentle(stops: readonly Stop[], act: number, days: Days = daysOver({ stops })): ReadonlySet<string> {
+  const far = (s: Stop): number => (days[0] as readonly number[])[stops.indexOf(s)] as number;
+  const near = stops.filter((s) => s.kind === "fight").sort((a, b) => far(a) - far(b)).slice(0, GENTLE[act - 1] ?? 0);
+  return new Set([...(stops[0] as Stop).lanes.map((l) => l.to), ...near.map((s) => s.id)]);
+}
+
 /** What is wrong with who stands where. */
-function kindFaults({ stops }: Chart, days: Days, soft: (group: string) => boolean): string[] {
+function kindFaults({ stops }: Chart, days: Days, soft: (group: string) => boolean, act: number): string[] {
   const out: string[] = [];
   const by = new Map(stops.map((s) => [s.id, s]));
   const boss = stops.length - 1;
   const [from, back] = [days[0] as readonly number[], days[boss] as readonly number[]];
-  for (const { to } of (stops[0] as Stop).lanes) {
-    const s = by.get(to) as Stop;
-    if (s.kind === "hard" || (s.kind === "fight" && s.group !== null && !soft(s.group))) out.push(`${to} is no first stop`);
+  for (const { to } of (stops[0] as Stop).lanes) if (by.get(to)?.kind === "hard") out.push(`${to} is no first stop`);
+  for (const id of gentle(stops, act, days)) {
+    const s = by.get(id) as Stop;
+    if (s.kind === "fight" && s.group !== null && !soft(s.group)) out.push(`${id} is no early fight`);
   }
   stops.forEach((s, i) => {
     if (s.kind === "hard" && (from[i] as number) + (back[i] as number) <= (from[boss] as number)) out.push(`hard ${s.id} stands on the short way`);
@@ -215,9 +229,9 @@ function kindFaults({ stops }: Chart, days: Days, soft: (group: string) => boole
 }
 
 /** Everything a chart promises and does not keep. */
-export function faults(chart: Chart, soft: (group: string) => boolean): string[] {
+export function faults(chart: Chart, soft: (group: string) => boolean, act: number): string[] {
   const days = daysOver(chart);
-  return [...waterFaults(days), ...kindFaults(chart, days, soft)];
+  return [...waterFaults(days), ...kindFaults(chart, days, soft, act)];
 }
 
 /** The days it takes to see every stop of a chart and end at the boss: very nearly the least there is, which the tests hold it against. */
@@ -292,7 +306,7 @@ export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: n
     for (let j = 0; j < TRIES.kinds; j++) {
       const order = some(d, kinds, kinds.length);
       const placed = stops.map((s, k): Stop => (s.kind === "gate" || s.kind === "boss" ? s : { ...s, kind: order[k - 1] as StopKind }));
-      const first = new Set((placed[0] as Stop).lanes.map((l) => l.to));
+      const first = gentle(placed, act, days);
       const needSoft = placed.filter((s) => s.kind === "fight" && first.has(s.id)).length;
       const softs = some(d, of("fight", true), needSoft);
       if (softs.length < needSoft) continue;
@@ -305,7 +319,7 @@ export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: n
         })),
       };
       if (chart.stops.some((s) => (s.kind === "fight" || s.kind === "hard") && s.group === null)) throw new Error(`act ${act} has too few groups`);
-      if (kindFaults(chart, days, isSoft).length === 0) return chart;
+      if (kindFaults(chart, days, isSoft, act).length === 0) return chart;
     }
   }
   throw new Error("no chart keeps its promises");

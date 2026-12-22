@@ -133,7 +133,7 @@ export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; rea
   // A name of two lines needs more of a small one.
   const at = w < 90 ? 0.57 : 0.66;
   return (
-    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.max(11, w * 0.115) }}>
+    <span className="hf-card hf-tile" data-family={face.family} data-card={card.id} style={{ width: w, height: h, fontSize: Math.min(Math.max(11, w * 0.115), Math.max(8.5, (w * 1.6) / Math.max(...face.name.split(" ").map((s) => s.length)))) }}>
       <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (at + 0.02) }} />
       <Grip face={face} size={Math.max(15, w * 0.25)} />
       {card.way !== null && <span className="hf-way" data-way={card.way}><Mark name={card.way} size={w * 0.16} /></span>}

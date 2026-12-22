@@ -1,0 +1,105 @@
+// What the pages of the stops say, without drawing them.
+
+import { existsSync } from "node:fs";
+import { expect, test, vi } from "vitest";
+import { linesOf, faceOf, named, piles } from "../client/face.ts";
+import { laid, lettersAt } from "../client/fit.ts";
+import { fresh, letGo, update } from "../client/local.ts";
+import { answer, bledOf, picturesOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { SIGNALS } from "../content/signals.ts";
+import { PEOPLE } from "../content/people.ts";
+import { run } from "../content/index.ts";
+import { partsOf, withMaybe } from "../client/her.ts";
+import { along, boxPaint, boxPart } from "../client/racks.ts";
+import type { Part } from "../ship/part.ts";
+import { paintOf, plan } from "../ship/plan.ts";
+import type { CardInDeck } from "../rules/types.ts";
+import { PART_IDS } from "../wiki/pages.ts";
+
+// Her list of parts needs the kinds and not the drawing, which wants a browser.
+vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
+
+const start = run.observe(run.newRun({ seed: 3, difficulty: "hard" }));
+
+// Player one, 2026-12-22: "Nor does the thrown one." of Little Norm stood in red, the colour of a price, and is a gift.
+test("in red stands what somebody asks for, and nothing else", () => {
+  for (const [id, p] of Object.entries(PEOPLE as unknown as Record<string, { fight?: { asks?: unknown }; run?: { asks?: unknown } }>)) expect(linesOf(id).asks !== null, id).toBe(p.fight?.asks !== undefined || p.run?.asks !== undefined);
+});
+
+// Player one, 2026-12-22: "Still Ticking joins us", and nothing said what that was.
+test("a part or a person that a signal gives by name can be read before it is taken", () => {
+  expect(named([{ v: "heal", n: 3 }, { v: "card", id: "stillTicking" }]).card).toEqual({ id: "stillTicking", level: 0, way: null });
+  for (const s of Object.values(SIGNALS)) for (const { gain } of s.choices) for (const u of gain) if (u.v === "card" || u.v === "gain") expect(Object.keys(named([u]))).toHaveLength(1);
+});
+
+// Players two, three and four, 2026-12-22: the small cards had no words, and every one had to be pointed at.
+test("the parts of a long run show their words on the pages of many parts", () => {
+  const ids = [...new Set(start.deck.map((c) => c.id)), "hug", "nip", "boa", "kettleLid", "teaUrn", "coldHands", "dogLead", "letterbox", "niceGun", "tinOpener", "sorryGun", "coatHooks", "bilgePump", "stillTicking", "captainsChair"].filter((id) => { try { return faceOf({ id, way: null }).text !== undefined; } catch { return false; } });
+  const faces = ids.flatMap((id, i) => [faceOf({ id, way: i % 2 === 0 ? null : "own" })]);
+  expect(faces.length).toBeGreaterThan(15);
+  const table = laid(faces, 1728 - 110, 934 * 0.59 - 96, 12);
+  expect(table.size).toBeGreaterThanOrEqual(11);
+  expect(Math.min(...faces.map((f) => lettersAt(table, f)))).toBeGreaterThan(0);
+});
+test("equal parts lie as one, and apart where going home would leave something else", () => {
+  const card = (uid: string, id: string, from: string): CardInDeck => ({ uid, id, level: 0, way: null, from });
+  const deck = [card("a", "palm", "start"), card("b", "palm", "start"), card("c", "palm", "port"), card("d", "sling", "start")];
+  expect(piles(deck).map((p) => [p.card.uid, p.n])).toEqual([["a", 3], ["d", 1]]);
+  expect(piles(deck, (c) => c.from).map((p) => [p.card.uid, p.n])).toEqual([["a", 2], ["c", 1], ["d", 1]]);
+});
+
+test("containers that found no rack are told of", () => {
+  expect(answer([{ e: "behind", n: 2 }, { e: "containers", n: 1, why: "fight" }], { key: "f:end", do: "fight", fight: null }, start, start, new Set())).toMatch(/^2 containers found no rack/);
+});
+
+test("the two scenes of the last fight are told once each, and let go of", () => {
+  const last = { ...start, act: start.acts };
+  expect(sceneAfter([{ e: "fightBegun", group: "x", rank: "boss" }], last)).toBe("lastMeeting");
+  expect(sceneAfter([{ e: "fightBegun", group: "x", rank: "boss" }], start)).toBeNull();
+  expect(sceneAfter([{ e: "end", won: true }], last)).toBe("provostHands");
+  expect(sceneAfter([{ e: "end", won: false }], last)).toBeNull();
+  for (const id of ["lastMeeting", "provostHands"] as const) expect(sceneOf(id, last).says.length).toBeGreaterThan(2);
+  expect(letGo({ ...fresh, scene: "lastMeeting" })?.scene).toBeNull();
+  expect(update({ ...fresh, scene: "lastMeeting" }, { m: "told" }).scene).toBeNull();
+});
+test("who comes back at a signal is looked for in a place of their own first", () => { expect(picturesOf("maudBack")).toEqual(["log/maudBack", "face/maud"]); expect(picturesOf("sister")).toEqual(["log/sister"]); });
+
+// Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
+test("every part has its picture, in all three of its ways", () => {
+  for (const id of PART_IDS) for (const way of ["", "-own", "-metal"]) expect(existsSync(new URL(`../art/part/${id}${way}.webp`, import.meta.url)), `${id}${way}`).toBe(true);
+});
+
+// Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.
+test("a container has one colour, on her side and on every page", () => {
+  for (const [racks, containers, joined] of [[16, 10, 0], [16, 5, 11], [18, 9, 4], [28, 5, 0]] as const) {
+    const parts: Part[] = [
+      ...Array.from({ length: joined }, (_, i): Part => ({ id: `card:${i}`, kind: "gland", origin: "grown", at: along(racks - 1 - i, racks) })),
+      ...Array.from({ length: containers }, (_, i): Part => ({ id: boxPart(i), kind: "container", origin: "cargo", at: along(i, racks) })),
+    ];
+    const { crates, placed } = plan(parts, 1, new Map(), false);
+    for (let i = 0; i < containers; i++) {
+      const crate = crates.find((c) => c.part === placed.find((p) => p.part.id === boxPart(i))?.index);
+      if (crate === undefined) throw new Error(`container ${i} of ${racks} racks is not on her`);
+      expect([racks, i, boxPaint(i, racks)]).toEqual([racks, i, paintOf(crate)]);
+    }
+  }
+});
+
+// Player five, 2026-12-22: "after I took the Davit the hook arm is nowhere to be seen on her". It hung on her far side.
+test("an arm somebody chose hangs on the side she shows, before it is taken and after", () => {
+  const plain = (n: number) => Array<string>(n).fill("plain");
+  const body = (arms: readonly string[]) => ({ racks: 16, containers: 5, deck: [], people: [], arms });
+  const near = partsOf(body(plain(1)))[5]?.around;
+  for (const arms of [[...plain(5), "davit"], [...plain(5), "davit", "crane"]]) {
+    const { parts, look } = withMaybe(body(arms.slice(0, -1)), { is: "arm", kind: arms.at(-1) ?? "" });
+    expect(parts.find((p) => p.id === look)?.around, arms.join(" ")).toBe(near);
+    for (const p of partsOf(body(arms))) if (p.what !== undefined && p.what !== "plain") expect(p.around, arms.join(" ")).toBe(near);
+  }
+});
+
+// Player five, 2026-12-22: the last page of a lost run said who, and not that 24 blood had run out of her wounds in one turn.
+test("a lost run says what its last turn took", () => {
+  expect(bledOf([{ t: "wound", rib: 1, n: 9 }, { t: "bleed", rib: 1, n: 15 }, { t: "bleed", rib: 3, n: 9 }])).toBe("We bled 24 on the last turn, out of 2 wounds.");
+  expect(bledOf([{ t: "bleed", rib: null, n: 5 }])).toBe("We bled 5 on the last turn.");
+  expect(bledOf([])).toBe("");
+});

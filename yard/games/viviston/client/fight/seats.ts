@@ -1,5 +1,5 @@
 // Who hangs where under her. Within a turn a hand keeps its place: one that is gone leaves a gap, and one that springs up comes at
-// the end, where nothing else has to move. Only when there is no room at the end do they all draw together.
+// the end, where nothing else has to move, or in a gap if there is no room at the end. Only when there is no gap either do they all draw together.
 
 export class Seats {
   private turn = -1;
@@ -11,9 +11,10 @@ export class Seats {
     if (turn !== this.turn) this.spread(hands);
     this.turn = turn;
     for (const id of hands) if (!this.at.has(id)) {
-      const last = Math.max(-1, ...this.at.values()) + 1;
-      if (last >= this.among && !fits(last, this.among)) { this.spread(hands); break; }
-      this.at.set(id, last);
+      const last = Math.max(-1, ...this.at.values()) + 1, whose = new Set(hands.flatMap((h) => this.at.get(h) ?? [])), gap = Array.from({ length: last }, (_, i) => i).find((i) => !whose.has(i));
+      if (last < this.among || fits(last, this.among)) this.at.set(id, last);
+      else if (gap !== undefined) this.at.set(id, gap);
+      else { this.spread(hands); break; }
     }
     return { among: this.among, seat: (id) => this.at.get(id) ?? 0 };
   }

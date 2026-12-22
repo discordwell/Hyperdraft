@@ -45,7 +45,7 @@ export type RunWords = {
   pay(n: number): string;
   heal(n: number, came?: Came | "then"): string;
   hurt(n: number): string;
-  bloodMax(n: number): string;
+  bloodMax(n: number, came?: Came | "then"): string;
   racks(n: number, came?: Came | "then"): string;
   days(n: number, came?: Came | "then"): string;
   lights(n: number, came?: Came | "then"): string;
@@ -100,7 +100,7 @@ export const runVerbs = (say: RunWords) => ({
   pay: verb<N, Hands>({ run: (c, p) => c.containers(-p.n), can: (at, p) => at.containers >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * CONTAINER }),
   heal: verb<N, Hands>({ run: (c, p) => c.blood(p.n), idle: whole, words: (p, _t, came) => say.heal(p.n, came), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
   hurt: verb<N, Hands>({ run: (c, p) => c.blood(-p.n), can: (at, p) => at.blood > p.n, words: (p) => say.hurt(p.n), worth: (p, at) => -p.n * dear(at) }),
-  bloodMax: verb<N, Hands>({ run: (c, p) => c.bloodMax(p.n), can: (at, p) => at.bloodMax + p.n >= 20, words: (p) => say.bloodMax(p.n), worth: (p) => p.n * 2 }),
+  bloodMax: verb<N, Hands>({ run: (c, p) => c.bloodMax(p.n), can: (at, p) => at.bloodMax + p.n >= 20, words: (p, _t, came) => say.bloodMax(p.n, came), worth: (p) => p.n * 2 }),
   racks: verb<N, Hands>({ run: (c, p) => c.racks(p.n), can: (at, p) => at.racks + p.n >= at.deck.filter((c) => c.from !== "start").length, words: (p, _t, came) => say.racks(p.n, came), worth: (p) => p.n * RACK }),
   days: verb<N, Hands>({ run: (c, p) => c.days(p.n), can: (at, p) => Math.max(0, p.n - at.lights) * at.dark < at.blood, words: (p, _t, came) => say.days(p.n, came), worth: (p) => -p.n * DAY }),
   lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => at.lights + p.n >= 0, idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p, _t, came) => say.lights(p.n, came), worth: (p) => p.n * DAY }),

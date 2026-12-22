@@ -5,7 +5,7 @@ import type { Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
 import { ACTS, actsOf, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
-import { besideLast, book, calledBy, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
+import { besideLast, book, calledBy, endOf, exactOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
@@ -22,14 +22,14 @@ const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
 const holdable = (id: string): boolean => sheetOf(id).pull < NEVER;
 
 /** What it fires, for the list; nothing of a ship that only begins to once something has happened. */
-const firesOf = ({ fires, minds }: Sheet): string | null => (fires !== null ? SHIPS_SAY.fires(fires, minds) : minds ? null : SHIPS_SAY.firesNot);
+const firesOf = ({ fires, minds }: Sheet): string | null => (fires !== null ? SHIPS_SAY.fires(fires) : minds ? null : SHIPS_SAY.firesNot);
 
 /** One rank of an act's ships. What holds the last way out shows neither name nor picture here. */
 function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
   const ids = Object.keys(foes).filter((f) => rankOf(f) === rank && !besideLast(f) && (groupsWith(f).length > 0 || onlyWith(f).length > 0) && actsOf(f).includes(act));
   return (
     <div className="hb-rank" data-rank={rank}>
-      <h3>{SHIPS_SAY.ranks[rank]}</h3>
+      <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
         const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b></To>;
@@ -103,7 +103,7 @@ function WholeShip({ id }: { readonly id: string }) {
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
         <FoeArt id={id} w={560} />
-        <div><span className="hb-foe-pic hb-on-chart"><FoeShape id={id} w={104} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
+        <div><span className="hb-foe-pic hb-on-chart"><FoeShape id={id} w={104} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${rank === "boss" ? SHIPS_SAY.across(endOf(acts[0] ?? 1)) : SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
       </header>
       <Does id={id} />
       <section>

@@ -46,8 +46,9 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
-/** How often none, one, two or three of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on 30,000 charts of the rules; test/wiki.test.ts draws some and compares. */
-export const BESIDE: readonly number[] = [0.337, 0.503, 0.152, 0.008];
+/** By act, how often none, one, two or three of its fights stand where only some groups may (`soft`; `gentle` in rules/chart.ts). Counted on 10,000 to 30,000 charts of the rules; test/wiki.test.ts draws some and compares. */
+export const BESIDE: readonly (readonly number[])[] = [[0, 0, 0, 1], [0.337, 0.503, 0.152, 0.008], [0.337, 0.503, 0.152, 0.008]];
+const besideIn = (act: number): readonly number[] => BESIDE[act - 1] ?? [];
 /** How many fights an act has, and how often. */
 const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
   const { stops, extra, more } = b.numbers, p = extra.includes("fight") ? more / extra.length : 0;
@@ -107,13 +108,31 @@ export function among(b: Lists, list: readonly string[], n: number): Map<string,
 /** How many common, uncommon and rare ones are shown, on average, by every one of these lists together. */
 export const rarities = (b: Lists, lists: readonly (readonly string[])[], n: number): readonly number[] => lists.map((l) => drawnOf(b, l, n).mean).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
 
+/** The kinds of ship in a group, each with what it carries and how many of it there are. Wrecks of one kind are dealt round: each shows first what the ones before it did not. */
+const kindsIn = (b: Lists, group: string): readonly { readonly parts: readonly string[]; readonly ships: number }[] => {
+  const foes = b.groups[group]?.foes ?? [];
+  return [...new Set(foes)].map((foe) => ({ parts: b.foes[foe]?.parts ?? [], ships: foes.filter((f) => f === foe).length }));
+};
+const binomial = (n: number, k: number): number => Array.from({ length: k }, (_, i) => (n - i) / (i + 1)).reduce((x, y) => x * y, 1);
+/** How many common, uncommon and rare parts the wrecks of a group show on average, when she holds them all. */
+export const onWrecks = (b: Lists, group: string): readonly number[] => kindsIn(b, group).map(({ parts, ships }) => {
+  const all = ships * Math.min(parts.length, showsOf(b, b.groups[group]?.rank ?? "fight")), round = Math.floor(all / Math.max(1, parts.length));
+  const [whole, rest] = [parts.length, all - round * parts.length].map((n) => drawnOf(b, parts, n).mean) as [readonly number[], readonly number[]];
+  return whole.map((x, k) => round * x + (rest[k] as number));
+}).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
+
 /** The chance of each part to be on a wreck she holds of each fight. Kept: only another share of wrecks held changes it. */
 let fromFights: { readonly b: Lists; readonly held: number; readonly of: ReadonlyMap<string, ReadonlyMap<string, number>> } | null = null;
 const fightsOf = (b: Lists, held: number): ReadonlyMap<string, ReadonlyMap<string, number>> => (fromFights?.b === b && fromFights.held === held ? fromFights : (fromFights = { b, held, of: new Map(Object.keys(b.groups).map((g) => [g, fromFight(b, g, held)])) })).of;
 export function fromFight(b: Lists, group: string, held: number): Map<string, number> {
   const g = b.groups[group];
-  const miss = new Map<string, number>();
-  for (const foe of g?.foes ?? []) for (const [id, p] of among(b, b.foes[foe]?.parts ?? [], showsOf(b, g?.rank ?? "fight"))) miss.set(id, (miss.get(id) ?? 1) * (1 - held * p));
+  const miss = new Map<string, number>(), none = new Map<string, number>();
+  for (const { parts, ships } of kindsIn(b, group)) for (let n = 1; n <= ships; n++) {
+    // So many of them held: together they show as many different ones as one wreck would that showed them all.
+    const chance = binomial(ships, n) * held ** n * (1 - held) ** (ships - n);
+    for (const [id, p] of among(b, parts, n * showsOf(b, g?.rank ?? "fight"))) none.set(id, (none.get(id) ?? 1) - chance * p);
+    if (n === ships) { for (const [id, p] of none) miss.set(id, (miss.get(id) ?? 1) * p); none.clear(); }
+  }
   return new Map([...miss].map(([id, m]) => [id, 1 - m]));
 }
 
@@ -139,10 +158,10 @@ function hyper(all: number, good: number, draws: number): number[] {
   const n = Math.min(draws, all), ways = of(all, n);
   return Array.from({ length: draws + 1 }, (_, k) => (k > n ? 0 : (of(good, k) * of(all - good, n - k)) / ways));
 }
-/** How likely it is that `n` of the fights she makes later in an act are soft: those beside the way in all are, the others are dealt from whoever is left. */
-function softLater(b: Lists, soft: number, hard: number, first: boolean, later: number): number[] {
+/** How likely it is that `n` of the fights she makes later in an act are soft: those near the way in all are, the others are dealt from whoever is left. */
+function softLater(b: Lists, act: number, soft: number, hard: number, first: boolean, later: number): number[] {
   const out = new Array<number>(later + 1).fill(0), one = first ? 1 : 0;
-  const may = BESIDE.map((p, n) => (n >= one ? p : 0)), sum = may.reduce((x, p) => x + p, 0);
+  const may = besideIn(act).map((p, n) => (n >= one ? p : 0)), sum = may.reduce((x, p) => x + p, 0);
   for (const [fights, pf] of fightsIn(b)) may.forEach((pn, n) => {
     if (pn === 0) return;
     const near = Math.min(n, soft);
@@ -193,7 +212,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
   /** What the unnamed fights of an act miss, when nobody is met twice: the one she makes first lies beside the way in. */
   const missing = (act: number, first: boolean, later: number, q: (g: string) => number): number => {
     const all = open(act, "fight"), soft = all.filter(isSoft).map(q), hard = all.filter((g) => !isSoft(g)).map(q), one = first ? 1 : 0;
-    return softLater(b, soft.length, hard.length, first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanProduct(hard, later - n)), 0);
+    return softLater(b, act, soft.length, hard.length, first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanProduct(hard, later - n)), 0);
   };
   const ports = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "port", i + 1), numbers.port.deals.part));
   const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
@@ -305,10 +324,10 @@ const shuffled = <T>(d: Die, of: readonly T[]): T[] => {
   return out;
 };
 
-/** The fights of one act in the order she meets them, the first at the end: those beside the way in are dealt from the soft ones, the others from whoever is left. */
-function asDealt(b: Lists, d: Die, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
+/** The fights of one act in the order she meets them, the first at the end: those near the way in are dealt from the soft ones, the others from whoever is left. */
+function asDealt(b: Lists, d: Die, act: number, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
   const pick = (of: readonly (readonly [number, number])[]): number => { let at = d() * of.reduce((x, [, p]) => x + p, 0); return (of.find(([, p]) => (at -= p) < 0) ?? of.at(-1))?.[0] ?? 0; };
-  const near = pick(BESIDE.map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
+  const near = pick(besideIn(act).map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
   const beside = all.filter(soft).slice(0, near), others = shuffled(d, all.filter((g) => !beside.includes(g)));
   const met = [...(first ? beside.slice(1) : beside), ...others.slice(0, Math.max(0, count - beside.length))];
   return [...others.slice(Math.max(0, count - beside.length)), ...shuffled(d, met), ...(first ? beside.slice(0, 1) : [])];
@@ -350,11 +369,15 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         let left = foes.get(key);
         if (left === undefined) {
           left = shuffled(d, groupsOf(b, t.act, t.kind).filter((g) => !named.includes(g)));
-          if (t.kind === "fight") left = asDealt(b, d, left, (g) => b.groups[g]?.soft === true, turns[i - 1]?.act !== t.act);
+          if (t.kind === "fight") left = asDealt(b, d, t.act, left, (g) => b.groups[g]?.soft === true, turns[i - 1]?.act !== t.act);
           foes.set(key, left);
         }
         const g = t.group ?? left.pop();
-        if (g !== undefined) for (const foe of b.groups[g]?.foes ?? []) if (means.held >= 1 || d() < means.held) weighed(d, b.foes[foe]?.parts ?? [], weight, showsOf(b, t.kind), (id) => note(id, true));
+        if (g !== undefined) for (const { parts, ships } of kindsIn(b, g)) {
+          let held = 0;
+          for (let k = 0; k < ships; k++) if (means.held >= 1 || d() < means.held) held++;
+          weighed(d, parts, weight, held * showsOf(b, t.kind), (id) => note(id, true));
+        }
         const who = g === undefined || !pays(b, t) ? null : lockedIn(b, g);
         if (who !== null && !freed.has(who)) { freed.add(who); note(who, true); } else if (t.kind === "hard") meet(() => true);
       } else if (t.kind === "port") {

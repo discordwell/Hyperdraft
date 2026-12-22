@@ -115,7 +115,7 @@ export const coatHooks = part({
     },
   },
   metal: {
-    name: "Barbed", text: "A foe it lets go of bleeds {bleed}.",
+    name: "Barbed", text: "A foe it lets go of bleeds {bleed} while no hand is on it.",
     on: { letGo: (c, _a, n, l) => { const f = c.foe(l.id); if (f) c.bleedFoe(f, n.bleed); } },
   },
 });
@@ -141,7 +141,7 @@ export const doorstop = part({
 
 export const frontDoor = part({
   id: "frontDoor", name: "Somebody's Front Door", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { cost: 1 },
-  text: "A hit on what it holds costs it {cost} grip, and nothing else.",
+  text: "A hit on a thing or foe it holds costs it {cost} grip, and nothing else.",
   job: "counts hits, not how hard they are",
   on: {
     stop: (c, a, n, h) => {
@@ -395,7 +395,7 @@ export const wrongWayUp = part({
 
 export const jackInTheBox = part({
   id: "jackInTheBox", name: "Jack-in-the-Box", family: "taken", rarity: "common", looks: "container", grip: 4, places: 1, n: {},
-  text: "When a container breaks, this comes out of it into her hand, from anywhere.",
+  text: "When a container breaks, this comes out of it into her hand, from the deck or the spent.",
   job: "the hand that comes when cargo is lost",
   on: { lying: (c, card, _n, m) => m.t === "broke" && m.what.kind === "crate" && c.fetch(card) !== undefined },
   own: {
@@ -653,7 +653,7 @@ const shotAt = (c: C, by: string): boolean => {
 };
 export const dinnerGong = part({
   id: "dinnerGong", name: "Dinner Gong", family: "taken", rarity: "uncommon", looks: "bell", grip: 3, places: 1, n: {},
-  text: "When a shot hits what it holds, every other hand on a foe squeezes.",
+  text: "When a shot hits a thing or foe it holds, every other hand on a foe squeezes.",
   job: "gives her a turn inside theirs",
   on: {
     // A shot at a rib tells both what it hit and what it hurt: it is one shot.

@@ -5,11 +5,11 @@ import { Fragment, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
-import { SHOWN, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
+import { SHOWN, onWrecks, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
 import { ACTS, STOPS, entryAt, holdsBack, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
-import { STOP_NAMES, besideLast, book, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
+import { STOP_NAMES, besideLast, book, endOf, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
 import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
@@ -73,7 +73,7 @@ const fought = (k: Stop): k is Rank => RANKS.includes(k);
 function sharesAt(kind: Stop, act: number, waters: readonly Water[]): readonly number[] | null {
   const { port, graveyard, rules } = book.numbers;
   const n = fought(kind)
-    ? kind === "boss" && act === book.numbers.acts ? [] : rarities(book, waters.flatMap((w) => w.chart.stops.flatMap((s) => (s.kind === kind ? (groups[s.group ?? ""]?.foes ?? []).map((f) => book.foes[f]?.parts ?? []) : []))), showsOf(book, kind))
+    ? kind === "boss" && act === book.numbers.acts ? [] : waters.flatMap((w) => w.chart.stops.filter((s) => s.kind === kind).map((s) => onWrecks(book, s.group ?? ""))).reduce<readonly number[]>((x, y) => SHOWN.map((_, i) => (x[i] ?? 0) + (y[i] ?? 0)), [])
     : kind === "port" ? rarities(book, [poolOf(book, "port", act)], port.deals.part)
     : kind === "quiet" ? rarities(book, [poolOf(book, "quiet")], rules.grown)
     : kind === "graveyard" ? rarities(book, [poolOf(book, "graveyard", act)], graveyard.parts)
@@ -96,7 +96,7 @@ function Shares({ kind }: { readonly kind: Stop }) {
   );
 }
 
-/** What else stands a single lane from a stop of this kind. */
+/** What else stands a single lane from a stop of this kind. An act has one way out, so that one is never beside itself. */
 function Beside({ kind }: { readonly kind: Stop }) {
   const waters = useWaters(ALL_ACTS).flat();
   if (waters.length < ENOUGH) return null;
@@ -104,7 +104,7 @@ function Beside({ kind }: { readonly kind: Stop }) {
   return (
     <section>
       <h2>{STOPS_SAY.beside(STOPS_SAY.one[kind])}</h2>
-      <ul className="hb-beside">{STOPS.map((k) => [k, by.get(k) ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([k, p]) => <li key={k}><To to={`t:${k}`} className="hb-from-stop"><Mark name={stopMark(k)} size={24} /><b>{STOP_NAMES[k]}</b></To><Chance p={p} /></li>)}</ul>
+      <ul className="hb-beside">{STOPS.filter((k) => k !== "boss" || kind !== "boss").map((k) => [k, by.get(k) ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([k, p]) => <li key={k}><To to={`t:${k}`} className="hb-from-stop"><Mark name={stopMark(k)} size={24} /><b>{STOP_NAMES[k]}</b></To><Chance p={p} /></li>)}</ul>
       <small className="hb-made">{STOPS_SAY.besideSay(waters.length, STOPS_SAY.each[kind])}</small>
     </section>
   );
@@ -120,7 +120,7 @@ function Who({ rank }: { readonly rank: Rank }) {
           const on = waters[i] ?? [];
           return <li key={g}><Crew group={g} w={rank === "fight" ? 74 : 116} /><small>{on.length < ENOUGH / 2 ? STOPS_SAY.drawing : SHIPS_SAY.often(oneIn(standing(on, rank, g).share), act)}{groups[g]?.soft === true && ` ${SHIPS_SAY.soft}`}</small></li>;
         })}</ul>;
-        return <Fragment key={act}><h3>{act}</h3>{i + 1 < ACTS.length ? all : <Shut keep what={rank === "boss" ? SHIPS_SAY.holdsLast(act) : SHIPS_SAY.shipsOf(act)}>{all}</Shut>}</Fragment>;
+        return <Fragment key={act}><h3>{act}</h3>{i + 1 < ACTS.length ? all : <Shut keep what={rank === "boss" ? SHIPS_SAY.holdsLast(endOf(i + 1)) : SHIPS_SAY.shipsOf(act)}>{all}</Shut>}</Fragment>;
       })}
     </section>
   );

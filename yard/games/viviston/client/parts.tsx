@@ -15,7 +15,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { crewRow } from "./bar.ts";
+import { crewRow, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
@@ -23,7 +23,7 @@ import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
-import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
+import { Her, Tendon, placeOf, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Mark } from "./marks.tsx";
 import type { Will } from "./point.ts";
@@ -74,7 +74,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
-      {!isPhone(box) && at !== "chart" && <Ways />}
+      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways />}
     </div>
   );
 }
@@ -145,20 +145,33 @@ export function Undo() {
 
 type Over = { readonly maybe?: Maybe | undefined; readonly will?: Will | undefined; readonly lit?: string | undefined };
 
+/** Of these cards of hers, the one whose place on her is nearest to this thing on the page. */
+function nearest(uids: readonly string[], el: HTMLElement): string | null {
+  const { left, width } = el.getBoundingClientRect();
+  const far = (uid: string): number => { const at = placeOf(cardPart(uid)); return at === null ? Infinity : Math.abs(at.x - left - width / 2); };
+  return uids.reduce<string | null>((best, uid) => (best === null || far(uid) < far(best) ? uid : best), null);
+}
+
 /**
  * One thing to choose, which says all of itself on its face and so has no tooltip: pointing at it shows it on her and
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
  * with its first tap and takes with its second.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean }) {
-  const { lit, can, card, who, send } = props;
-  // What cannot be had promises nothing: it only shows what it is.
-  const { maybe, will } = can?.open === false ? {} : (props as Over);
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+  const { can, card, who, send } = props;
   const touch = useInputKind() === "touch";
   const el = useRef<HTMLSpanElement>(null);
   const peek = (props.peek === true && card !== undefined) || who !== undefined;
-  const shows = peek || maybe !== undefined || will !== undefined || lit !== undefined;
-  const enter = (): void => { if (shows) point.at({ maybe: maybe ?? null, will: will ?? null, lit: lit ?? null, el: el.current, card: card ?? null, peek: peek && el.current !== null ? { card: card ?? null, ...(who === undefined ? {} : { who }), el: el.current } : null }); };
+  // What cannot be had promises nothing: it only shows what it is.
+  const over: Over = can?.open === false ? {} : props;
+  const { will } = over;
+  const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined;
+  const enter = (): void => {
+    const near = props.alike === undefined || el.current === null ? null : nearest(props.alike, el.current);
+    const lit = near !== null && props.lit !== undefined ? cardPart(near) : props.lit;
+    const maybe = near !== null && over.maybe?.is === "home" ? { ...over.maybe, uid: near } : over.maybe;
+    if (shows) point.at({ maybe: maybe ?? null, will: will ?? null, lit: lit ?? null, el: el.current, card: card ?? null, peek: peek && el.current !== null ? { card: card ?? null, ...(who === undefined ? {} : { who }), el: el.current } : null });
+  };
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
@@ -204,11 +217,14 @@ function Ways() {
 function Further({ card, side }: { readonly card: CardOffer; readonly side: "left" | "right" }) {
   const face = faceOf(card);
   const [w, h] = [430, 92];
+  const left = face.places > 1 ? 62 + 17 * face.places : 62;
+  // Three lines of it stand there; what is longer is written smaller.
+  const long = face.text.length > ((w - left - 18) / 7) * 3;
   return (
-    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h }}>
+    <span className="hf-card hf-further" data-family={card.way === "metal" ? "taken" : "grown"} data-side={side} style={{ width: w, height: h, ...(long ? { fontSize: 12.5 } : {}) }}>
       <Hide family={card.way === "metal" ? "taken" : "grown"} id={`${card.id}/${card.way}`} w={w} h={h} />
       <Grip face={face} size={34} />
-      <span className="hf-words" style={face.places > 1 ? { left: 62 + 17 * face.places } : undefined}><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>
+      <span className="hf-words" style={{ left }}><b>{face.name}: {face.way}</b><span><Does face={face} /></span></span>
     </span>
   );
 }
@@ -258,7 +274,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (
           <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} style={wide === undefined ? undefined : { width: wide }} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
-            {r.holds === "container" || change === "comes" ? <Box i={i} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
+            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
           </i>
         );
       })}
@@ -269,10 +285,10 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 }
 
 /** The quarters still lit, ten to a row: at each row's end stands the mark at which the siege tightens. */
-function Lights({ purse, max, will }: { readonly purse: Purse; readonly max: number; readonly will: Will | null }) {
+function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null }) {
   const to = Math.max(0, will?.lights ?? purse.lights);
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip({ ...BAR.lights, line: `${BAR.lights.line} ${BAR.siege(SIEGE.map((t) => t.lights))}`, math: BAR.harder(now) });
+  const tip = useTip(lightsCard(purse.lights, dark));
   const rows = Math.ceil(max / 10);
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
@@ -311,7 +327,7 @@ export function SoundSwitch({ model, send }: Pick<Props, "model" | "send">) {
 }
 
 /** Everybody aboard, as far as there is room; who has none is told by the "+3". */
-function Crew({ people, phone, steady }: { readonly people: readonly Held[]; readonly phone: boolean; /** Nothing beside them is wider than it will stay. */ readonly steady: boolean }) {
+function Crew({ people, phone, spare, steady }: { readonly people: readonly Held[]; readonly phone: boolean; /** So much wider the numbers beside them get while something is pointed at. */ readonly spare: number; /** Nothing beside them is wider than it will stay. */ readonly steady: boolean }) {
   const at = useRef<HTMLSpanElement>(null);
   const [room, setRoom] = useState(0);
   const now = useRef(steady);
@@ -320,12 +336,12 @@ function Crew({ people, phone, steady }: { readonly people: readonly Held[]; rea
     const el = at.current;
     if (el === null) return;
     // What a press would do makes the numbers wider for a moment: the faces stay where they are, and leave room for it.
-    const measure = (): void => setRoom((was) => (!phone && now.current ? el.clientWidth - WIDER : phone || was === 0 ? el.clientWidth : was));
+    const measure = (): void => setRoom((was) => (!phone && now.current ? el.clientWidth - spare : phone || was === 0 ? el.clientWidth : was));
     measure();
     const eye = new ResizeObserver(measure);
     eye.observe(el);
     return () => eye.disconnect();
-  }, [phone, people.length]);
+  }, [phone, spare, people.length]);
   const size = phone ? 26 : 36;
   const { shown, step, more } = crewRow(people.length, room, size);
   const rest = people.slice(shown);
@@ -337,21 +353,20 @@ function Crew({ people, phone, steady }: { readonly people: readonly Held[]; rea
     </span>
   );
 }
-/** So much wider the bar's numbers get while something is pointed at: two of them with what they become. */
-const WIDER = 96;
-
 function Bar({ box, model, send, obs, goes }: Props & { readonly obs: Observation; readonly goes?: Will }) {
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
   const { purse } = model;
+  // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a word.
+  const tight = !phone && box.size.w < 1600;
   return (
-    <header className="hf-bar" data-region="run-bar" style={{ height: barOf(box) }}>
+    <header className="hf-bar" data-region="run-bar" data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       <Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
-      <Lights purse={purse} max={obs.lightsMax} will={will} />
       <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
-      <Crew people={obs.people} phone={phone} steady={will === null || Object.keys(will).length === 0} />
+      <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} />
+      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} />
       <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}

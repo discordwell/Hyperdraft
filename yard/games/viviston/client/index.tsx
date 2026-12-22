@@ -1,5 +1,6 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
+import { useEffect } from "react";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
@@ -13,7 +14,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
-import { answer } from "./say.ts";
+import { answer, sceneAfter } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
@@ -39,11 +40,22 @@ const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
     dress();
-    // Her own page takes her canvas: the page under it is not drawn meanwhile.
-    return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
+    // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
+    return <>{!((props.model.local?.look === "her" || (props.model.local?.scene ?? null) !== null) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };
-const OverPage = fitted(Over);
+const Overlay = fitted(Over);
+/** The key that opened her page closes it again: the shell gives a game no keys while something lies over the page. */
+const OverPage: View<Shape> = (props) => {
+  const { send } = props;
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && HER_KEYS.includes(e.key.toLowerCase()) && !(e.target instanceof HTMLInputElement)) send({ kind: "local", msg: { m: "look", look: null } }); };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [send]);
+  return <Overlay {...props} />;
+};
+const HER_KEYS = ["h", "d"];
 
 const REWARDS = ["wrecks", "parts", "arm"];
 function route({ obs }: Model): Route {
@@ -82,9 +94,9 @@ export default defineGame<Shape>({
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const says = answer(step.shown.filter((e): e is PageEvent => "e" in e), step.action, step.after, step.before, local.said);
-      return { ...local, says, said: says === null ? local.said : new Set([...local.said, says]), look: null, pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
+      return { ...local, says, said: says === null ? local.said : new Set([...local.said, says]), look: null, pair: null, stop: null, scene: null, soon: sceneAfter(step.shown.filter((e): e is PageEvent => "e" in e), step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
-    onSettle: (_obs, local) => (local.sails === null ? local : { ...local, sails: null }),
+    onSettle: (_obs, local) => (local.sails === null && local.soon === null ? local : { ...local, sails: null, scene: local.soon, soon: null }),
     cancel: letGo,
   },
   cues: {
@@ -113,13 +125,13 @@ export default defineGame<Shape>({
     drawers: {},
     route,
     layer: () => ({ passed: [], open: [] }),
-    over: (model) => (model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
+    over: (model) => (model.local.scene !== null ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
     stage: () => null,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();
       if (key === "e" && model.legal.has(`${FIGHT}end`)) return send({ kind: "act", key: `${FIGHT}end` as never }), true;
-      if (key === "h" || key === "d") return send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } }), true;
+      if (HER_KEYS.includes(key)) return send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } }), true;
       return false;
     },
   },

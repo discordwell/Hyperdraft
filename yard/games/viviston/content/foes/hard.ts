@@ -8,7 +8,7 @@ import { dropsWhenCaught, graze, GRAZES } from "./common.ts";
 
 /** What is it worth to know? One hand that takes hold tells her where, for that turn; every hand on it makes it worse, and catching it is no help. */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 8, small: 5, more: 2, graze: 2 },
+  act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 7, small: 5, more: 2, graze: 2 },
   text: "We can't tell where it will fire until a hand takes hold of it that turn. Every hand on it makes its shots {more} larger. Even caught, it fires, and scrapes us for {graze}.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
@@ -39,7 +39,7 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 }
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
-  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 9, thrown: 11, tires: 1, more: 1, graze: 2 },
+  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 9, thrown: 10, tires: 1, more: 1, graze: 2 },
   text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it does one more. Scrapes us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
@@ -68,7 +68,7 @@ export const ifEveryoneDidThat = foe({
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 10, small: 6, prick: 3, more: 1, graze: 1 },
+  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 9, small: 6, prick: 3, more: 1, graze: 1 },
   text: "Hands on it when the turn ends come away with a wound of {prick} each, bleeding at once, unless it's caught. Each time, its needles grow by {more}. Scrapes us for {graze} a turn, even caught.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });

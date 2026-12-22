@@ -6,13 +6,16 @@ import { rules } from "../client/fight/rules.ts";
 import type { Ev, Fight, Tried } from "../client/fight/seam.ts";
 import { door } from "../fight/door.ts";
 import { forecast, keys, step } from "../fight/engine.ts";
+import { ARMS } from "../content/arms.ts";
+import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
+import { PEOPLE } from "../content/people.ts";
 import type { State } from "../fight/types.ts";
 import { BOOK, K, board } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]` }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]`, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
@@ -58,4 +61,46 @@ test("a caught ship is said to do nothing only when its own line names nothing i
     seen++;
   }
   expect(seen).toBeGreaterThan(10);
+});
+
+test("what a hand's words add to the squeeze is said once, in the ship's card and in its own", () => {
+  const s = board({ hand: ["goodSilver:3", "palm:3", "palm:3"], foes: [{ kind: "picket", hull: 90, acts: [] }], on: { a0: "f1", a1: "f1", a2: "f1" }, turn: 2 }) as unknown as Fight;
+  const lost = rules.ends(s).events.reduce((n, e) => n + (e.t === "hurt" && e.id === "f1" ? (e.n ?? 0) : 0), 0);
+  expect(rules.tell(s, "f1")?.now).toContain(`Loses ${lost} this turn, 3 of it by The Good Silver.`);
+  expect(rules.tell(s, "a0")?.now).toContain("It adds 3 to what all hands on it do together, once.");
+  expect(rules.tell(s, "a1")?.now ?? "").not.toContain("adds");
+});
+
+test("a caught ship is said to come free next turn if and only if it does, and so many new hands come as was said, whatever is on the board", () => {
+  const parts = Object.keys(PARTS), kinds = Object.keys(KINDS).filter((k) => KINDS[k]!.act > 0), people = Object.keys(PEOPLE), places = Object.keys(ARMS);
+  let dice = 20261222, frees = 0, stays = 0, came = 0, unsure = 0, unsaid = 0, off = 0;
+  const roll = (n: number): number => { dice = (Math.imul(dice, 1103515245) + 12345) >>> 0; return (dice >>> 8) % n; }, some = (n: number, of: readonly string[]): string[] => Array.from({ length: n }, () => of[roll(of.length)]!);
+  for (let game = 0; game < 120; game++) {
+    // Every second one of plain hands and few things, as a first run has them.
+    const plain = game % 2 === 0, hands = plain ? ["palm", "greatArm", "seam", "sling"] : parts;
+    let s = board({ hand: some(5, hands), deck: some(7, hands), foes: some(1 + roll(3), kinds), crates: 1 + roll(9), wounds: { [roll(5)]: 3 + roll(9) }, people: plain ? [] : some(roll(4), people), places: plain ? ["plain", "plain", "plain", "plain", "plain"] : some(5, places), seed: 1 + game });
+    for (let act = 0; act < 26 && s.over === null; act++) {
+      const all = keys(K, s), grabs = all.filter((k) => /^grab:a\d+:f/.test(k)), key = roll(6) === 0 ? "end" : grabs.length > 0 && roll(3) > 0 ? grabs[roll(grabs.length)]! : all[roll(all.length)]!;
+      const f = s as unknown as Fight, next = rules.next(f), it = step(K, s, "end"), now = D.ask(s), then = D.ask(it.state), where = `game ${game}, act ${act}`;
+      expect(next === null, where).toBe(it.state.over !== null);
+      if (next !== null) {
+        for (const x of s.foes) if (now.caught(x.id) && it.state.foes.some((q) => q.id === x.id)) {
+          const free = !then.caught(x.id), says = next.free.get(x.id);
+          // With the first hands always; among all there are, one that comes may lend its grip: then nothing is sure, and nothing is said.
+          if (plain || says !== undefined) expect(says !== undefined, `${where}: ${x.kind}`).toBe(free); else if (free) unsaid++;
+          if (says?.grip != null) expect(says.grip, where).toBe(then.gripOn(x.id));
+          if (free) frees++; else stays++;
+        }
+        const drew = (it.events as readonly Ev[]).filter((e) => e.t === "draw").length;
+        const [least, most] = next.hands;
+        // One that brings others as it comes may be drawn by nobody who tried.
+        if (drew < least || drew > most) { expect(plain, `${where}: ${drew} came, said ${least} to ${most}`).toBe(false); off++; }
+        if (least === most) came++; else unsure++;
+        for (const [id, grip] of next.grips) expect(then.power(id), `${where}: ${id}`).toBe(grip);
+      }
+      s = step(K, s, key).state;
+    }
+  }
+  expect(frees).toBeGreaterThan(40); expect(stays).toBeGreaterThan(40);
+  expect(came).toBeGreaterThan(unsure); expect(off).toBeLessThan(0.01 * came); expect(unsaid).toBeLessThan(0.05 * frees);
 });

@@ -7,18 +7,20 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import { faceOf, lineOf, waysOf } from "./face.ts";
-import { fit, laid } from "./fit.ts";
+import { faceOf, lineOf, piles, waysOf } from "./face.ts";
+import { below, fit, laid, lettersAt } from "./fit.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
 import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
-import { piles } from "./pages.tsx";
 import { point } from "./point.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { HER, PAIR } from "./words.ts";
+import type { SceneId } from "./say.ts";
+import { sceneOf } from "./say.ts";
+import { StoryPage } from "./story.tsx";
+import { HER, PAIR, SEAM } from "./words.ts";
 
 /** A mark over her lights its part of her. No tendon goes there: it would lie across all of her. */
 const lights = (part: string) => ({ onPointerEnter: () => point.at({ lit: part }), onPointerLeave: () => point.leave() });
@@ -32,13 +34,14 @@ export function HerPage(props: Props) {
   if (obs === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const top = phone ? 178 : h * 0.5;
-  const view = phone ? within(box, 48, top - 4) : within(box, 78, top - 12);
   const gap = phone ? 5 : 10;
   const of = piles([...obs.deck].sort((a, b) => order(a).localeCompare(order(b))));
-  const [across, down] = [w - (phone ? 24 : 110), h - top - (phone ? 10 : 24)];
-  const table = laid(phone ? [] : of.map((p) => faceOf(p.card)), across, down, gap);
-  const tile = fit(of.length, across, down, 1.02, phone ? 90 : 150, gap);
+  const across = w - (phone ? 24 : 110);
+  // The more parts there are, the smaller she stands over them.
+  const table = phone ? { ...laid([], 0, 0, 0), top: 178 } : below(of.map((p) => faceOf(p.card)), across, h - 24, gap, [h * 0.5, h * 0.44, h * 0.38, h * 0.33]);
+  const { top } = table;
+  const view = phone ? within(box, 48, top - 4) : within(box, 78, top - 12);
+  const tile = fit(of.length, across, h - top - (phone ? 10 : 24), 1.02, phone ? 90 : 150, gap);
   const close = (): void => send({ kind: "local", msg: { m: "look", look: null } });
   return (
     <div className="hf hf-over-all" data-form={box.form ?? "desk"} data-page="her" data-act={obs.act} style={{ width: w, height: h, ["--bar" as string]: `${barOf(box)}px` }}>
@@ -51,7 +54,10 @@ export function HerPage(props: Props) {
         <button type="button" className="hf-plain" data-control="close" onClick={close}><Mark name="close" size={16} />{HER.close}</button>
       </div>
       <div className="hf-many" style={{ top, gap }}>
-        {of.map(({ card, n }) => <On key={card.uid} card={card} peek={table.size === 0} send={send}>{table.size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={table.size} times={n} /> : <PartTile card={card} w={tile} times={n} />}</On>)}
+        {of.map(({ card, n }) => {
+          const size = lettersAt(table, faceOf(card));
+          return <On key={card.uid} card={card} peek={size === 0} send={send}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</On>;
+        })}
       </div>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
@@ -98,9 +104,23 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
   );
 }
 
+/** What is told round the last fight, before the page it falls on. */
+function ScenePage(props: Props & { readonly id: SceneId }) {
+  const { id, model: { obs }, send } = props;
+  if (obs === null) return null;
+  const told = sceneOf(id, obs);
+  return (
+    <StoryPage {...props} at="seam" slots={[told.slot]} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
+      <h1>{SEAM[id]}</h1>
+      {told.says.map((line) => <p key={line}>{line}</p>)}
+    </StoryPage>
+  );
+}
+
 /** Whatever is open over the page. */
 export function Over(props: Props) {
   const { local } = props.model;
+  if (local.scene !== null) return <ScenePage {...props} id={local.scene} />;
   if (local.look === "her") return <HerPage {...props} />;
   return local.pair === null ? null : <div className="hf" data-form={props.box.form ?? "desk"} data-page="pair" style={{ width: props.box.size.w, height: props.box.size.h }}><Pair box={props.box} card={local.pair} send={props.send} /></div>;
 }

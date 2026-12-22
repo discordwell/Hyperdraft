@@ -12,8 +12,8 @@ export function realFight(q: URLSearchParams): { readonly see: () => Fight; read
   const list = (name: string, or: string): string[] => (q.get(name) ?? or).split(",").filter((x) => x !== "");
   const crates = +(q.get("crates") ?? 9);
   let s = door.start({
-    seed: +(q.get("seed") ?? 1), act: 1, rank: "fight", group: "", foes: list("real", "picket,limpet"), deck: list("deck", STARTER.join()).map((x, i) => { const [id = "", way] = x.split("+"); return { uid: `c${i}`, id, level: way === undefined ? 0 : 1, way: (way ?? null) as Way | null, from: "start" }; }),
-    people: list("people", "").map((id) => ({ id, counts: {} })), arms: Array.from({ length: +(q.get("arms") ?? 5) }, (_, i) => list("places", "")[i] ?? "plain"), blood: +(q.get("blood") ?? 70), bloodMax: 70, containers: crates, lights: +(q.get("lights") ?? 38), city: 0, rules: { foeHits: 1 } as never, begins: [], carry: {},
+    seed: +(q.get("seed") ?? 1), act: +(q.get("act") ?? 1) as 1, rank: (q.get("rank") ?? "fight") as "fight", group: "", foes: list("real", "picket,limpet"), deck: list("deck", STARTER.join()).map((x, i) => { const [id = "", way] = x.split("+"); return { uid: `c${i}`, id, level: way === undefined ? 0 : 1, way: (way ?? null) as Way | null, from: "start" }; }),
+    people: list("people", "").map((id) => ({ id, counts: {} })), arms: Array.from({ length: +(q.get("arms") ?? 5) }, (_, i) => list("places", "")[i] ?? "plain"), blood: +(q.get("blood") ?? 70), bloodMax: 70, containers: crates, lights: +(q.get("lights") ?? 38), city: +(q.get("city") ?? 0), rules: { foeHits: 1 } as never, begins: [], carry: {},
   });
   s = { ...s, turn: +(q.get("turn") ?? 1), wounds: s.wounds.map((w, i) => { const n = list("wounds", "").map((x) => x.split(":").map(Number)).find(([r]) => r === i)?.[1]; return n === undefined ? w : { ...w, n, was: n }; }) };
   const hulls = list("hulls", "").map(Number);

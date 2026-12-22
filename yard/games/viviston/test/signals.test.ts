@@ -52,6 +52,13 @@ function toSignal(s: RunState): RunState {
   }
   throw new Error("no signal in this act");
 }
+/** The id of the next signal of this act, or "" where the stop has none left to show. */
+function toSignalOrNot(s: RunState): string {
+  const stop = s.chart.stops.find((x) => x.kind === "signal") as RunState["chart"]["stops"][number];
+  const lane = (s.chart.stops.find((x) => x.id === stop.lanes[0]?.to)?.id ?? "") as string;
+  const there = press({ ...s, at: lane, been: [...s.been, lane], place: { at: "chart" } }, `go:${stop.id}`);
+  return there.place.at === "signal" ? there.place.id : "";
+}
 const nextAct = (s: RunState): RunState => press({ ...s, place: { at: "seam" }, asks: [] }, "on");
 
 describe("signals", () => {
@@ -109,10 +116,29 @@ describe("signals", () => {
     }
   });
 
-  test("the first to go home writes in the next act, wherever they left, and can come back in the third", () => {
-    const port = { ...opens(1), place: { at: "port", deals: [], home: true } } as RunState;
-    const gone = press(port, "home", `home:${port.deck[0]?.uid}`, "leave");
-    const letter = toSignal(nextAct(gone));
+  const port = { ...opens(1), place: { at: "port", deals: [], home: true } } as RunState;
+  const gone = press(port, "home", `home:${port.deck[0]?.uid}`, "leave");
+  const idOf = (s: RunState): string => (s.place.at === "signal" ? s.place.id : "");
+
+  // A postcard came first in act 2 in four runs of five, and the stories of acts 2 and 3 were hardly ever met.
+  test("the first to go home writes from the next act on, in turn with the other signals", () => {
+    const first = Array.from({ length: 60 }, (_, i) => idOf(toSignal(nextAct({ ...gone, dice: { ...gone.dice, seed: i + 1 } }))));
+    const letters = first.filter((id) => id === "wilfWrites").length;
+    expect(letters).toBeGreaterThan(0);
+    expect(letters).toBeLessThan(20);
+    expect(first.filter((id) => book.signals[id]?.acts?.join() === "2").length).toBeGreaterThan(15);
+    // Not in the act they left in, though no other signal is left there.
+    const heard = Object.keys(book.signals).filter((id) => id !== "wilfWrites");
+    expect(toSignalOrNot({ ...gone, shown: { ...gone.shown, signals: heard } })).toBe("");
+    // Sent on purpose, by the choice that says we will hear of it, he comes before any other, though he waited his turn before.
+    const sent = { ...gone, promises: gone.promises.filter((p) => p.id !== "wilfWrites") }, asked = quick.legal(meets(sent, "sister")).map((a) => a.key);
+    expect(asked).toContain("choose:wilf");
+    for (const s of [sent, gone]) expect(idOf(toSignal(nextAct(answer(press(meets(s, "sister"), "choose:wilf")))))).toBe("wilfWrites");
+  });
+
+  test("whoever wrote can come back in the act after", () => {
+    const heard = Object.keys(book.signals).filter((id) => id !== "wilfWrites");
+    const letter = toSignal(nextAct({ ...gone, shown: { ...gone.shown, signals: heard.filter((id) => id !== "wilfBack") } }));
     expect(letter.place).toEqual({ at: "signal", id: "wilfWrites" });
     const back = toSignal(nextAct(press({ ...letter, containers: 3 }, "choose:write")));
     expect(back.place).toEqual({ at: "signal", id: "wilfBack" });

@@ -21,27 +21,43 @@ export const shownAt = (book: Book, at: Parameters<Book["mayShow"]>[1], family: 
 /** `n` different parts of a list, each as likely as its rarity makes it against the others still there. `grown`: the share that has grown further already. */
 export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number, grown = book.numbers.furthered[s.act - 1] ?? 0): CardOffer[] {
   const left = [...new Set(from)];
+  const out: CardOffer[] = [];
+  while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, d, left), grown));
+  return out;
+}
+/** Takes one out of `left`, each as likely as its rarity makes it. */
+function draw(book: Book, d: Die, left: string[]): string {
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
     return isShown(r) ? book.numbers.weight[r] : 0;
   };
-  const out: CardOffer[] = [];
-  while (out.length < n && left.length > 0) {
-    let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
-    let i = left.findIndex((id) => (at -= weight(id)) < 0);
-    if (i < 0) i = left.length - 1;
-    const [id] = left.splice(i, 1) as [string];
-    const r = book.cards[id]?.rarity;
-    if (isShown(r)) s.tally.seen[r]++;
-    const level = d() < grown && book.tongue.more(id) ? 1 : 0;
-    out.push({ id, level, way: level === 1 ? pick(d, ["own", "metal"] as const) : null });
-  }
-  return out;
+  let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
+  const i = left.findIndex((id) => (at -= weight(id)) < 0);
+  return left.splice(i < 0 ? left.length - 1 : i, 1)[0] as string;
+}
+function offer(book: Book, s: RunState, d: Die, id: string, grown: number): CardOffer {
+  const r = book.cards[id]?.rarity;
+  if (isShown(r)) s.tally.seen[r]++;
+  const level = d() < grown && book.tongue.more(id) ? 1 : 0;
+  return { id, level, way: level === 1 ? pick(d, ["own", "metal"] as const) : null };
 }
 
+/**
+ * What the wrecks she holds show. Those of one kind are dealt from one row of its parts: each goes on where the one before
+ * it stopped, and from the end of the row at its head again. So the second first shows what the first did not.
+ */
 export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe: string; readonly parts: readonly string[] }[], rank: Rank, more: number): Wreck[] {
-  return held.map((w) => ({ foe: w.foe, parts: show(book, s, die(s.dice, "wrecks"), w.parts, book.numbers.shows[rank] + more), fate: null }));
+  const d = die(s.dice, "wrecks"), rows = new Map<string, { readonly row: readonly string[]; at: number }>();
+  const lay = (parts: readonly string[]): { readonly row: readonly string[]; at: number } => { const left = [...parts]; return { row: parts.map(() => draw(book, d, left)), at: 0 }; };
+  return held.map(({ foe, parts }) => {
+    const r = rows.get(foe) ?? lay(parts);
+    rows.set(foe, r);
+    const n = Math.min(r.row.length, showsOn(book, foe, rank) + more);
+    return { foe, parts: Array.from({ length: n }, () => offer(book, s, d, r.row[r.at++ % r.row.length] as string, book.numbers.furthered[s.act - 1] ?? 0)), fate: null };
+  });
 }
+/** How many parts a wreck shows after such a fight. A ship that stands in no group and comes only when it is called shows what one does after a plain fight. */
+const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => g.foes.includes(foe)) ? rank : "fight"];
 
 /** Somebody this run has not met, or null when it has met everybody. */
 export function somebody(book: Book, s: RunState): string | null {
@@ -53,9 +69,9 @@ export function somebody(book: Book, s: RunState): string | null {
 }
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !s.shown.people.includes(id));
 
-/** A signal this run has not shown, of those for the act she is in; null when none is left. One that follows from a choice is promised, and not dealt here. */
-export function anySignal(book: Book, s: RunState): string | null {
-  const pool = Object.keys(book.signals).filter((id) => book.signals[id]?.after === undefined && !s.shown.signals.includes(id) && (book.signals[id]?.acts ?? [s.act]).includes(s.act));
+/** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */
+export function anySignal(book: Book, s: RunState, wait: readonly string[] = []): string | null {
+  const pool = Object.keys(book.signals).filter((id) => wait.includes(id) || (book.signals[id]?.after === undefined && !s.shown.signals.includes(id) && (book.signals[id]?.acts ?? [s.act]).includes(s.act)));
   return pool.length > 0 ? pick(die(s.dice, "signals"), pool) : null;
 }
 
@@ -102,6 +118,10 @@ export function layGraveyard(book: Book, s: RunState): Thing[] {
   const d = die(s.dice, "graveyard");
   const { graveyard } = book.numbers;
   const parts = show(book, s, d, buried(book, s.act), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
-  const others = some(d, Object.keys(book.salvage).filter((id) => (book.salvage[id]?.acts ?? [s.act]).includes(s.act)), graveyard.salvage);
+  // Nothing lies there twice in a run until she has seen it all.
+  const all = Object.keys(book.salvage).filter((id) => (book.salvage[id]?.acts ?? [s.act]).includes(s.act));
+  const fresh = some(d, all.filter((id) => !s.shown.salvage.includes(id)), graveyard.salvage);
+  const others = [...fresh, ...some(d, all.filter((id) => !fresh.includes(id)), graveyard.salvage - fresh.length)];
+  s.shown.salvage = [...new Set([...s.shown.salvage, ...others])];
   return [...parts, ...others.map((id): Thing => ({ card: null, salvage: id, hands: book.salvage[id]?.hands ?? 1, lifted: false }))];
 }

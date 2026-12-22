@@ -8,7 +8,8 @@ import type { Pt } from "./shapes.ts";
 import { dealt, smooth } from "./shapes.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
-import { PAINTS, ink } from "./theme.ts";
+import { boxPaint } from "./racks.ts";
+import { ink } from "./theme.ts";
 
 const HAND = <><path d="M13.4 25V12.2M20.4 24V7.4M27.4 24V8.4M34 26V13.6" fill="none" stroke="currentColor" strokeWidth={5.4} strokeLinecap="round" /><path d="M11.4 31.5C8.2 28.4 5.6 25.8 3.6 24.6" fill="none" stroke="currentColor" strokeWidth={5.2} strokeLinecap="round" /><path d="M10.7 23.5H36.7V32C36.7 40.5 31.6 45.4 24 45.4S10.7 40.5 10.7 32Z" fill="currentColor" /></>;
 
@@ -20,9 +21,9 @@ export const Hand = ({ size = 20, open = false }: { readonly size?: number; read
 export const Hands = ({ n, size = 20 }: { readonly n: number | null; readonly size?: number }) =>
   n === null ? null : <span className="hf-hands" data-n={n} aria-label={`${n} ${n === 1 ? "hand" : "hands"}`}>{n === 0 ? <><b style={{ fontSize: size * 0.95 }}>0</b><Hand size={size} open /></> : Array.from({ length: n }, (_, i) => <Hand key={i} size={size} />)}</span>;
 
-/** A shipping container, seen from its side. */
-export function Box({ i, size = 20, gone = false }: { readonly i: number; readonly size?: number; readonly gone?: boolean }) {
-  const paint = PAINTS[(i * 5 + 2) % PAINTS.length] ?? PAINTS[0];
+/** A shipping container, seen from its side: the one in this rack of so many. */
+export function Box({ i, racks, size = 20, gone = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean }) {
+  const paint = boxPaint(i, racks);
   return (
     <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-gone={gone}>
       <rect x={0.6} y={0.6} width={32.8} height={18.8} rx={0.8} fill={paint} />

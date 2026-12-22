@@ -23,8 +23,8 @@ import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt } from "./shapes.ts";
-import { headOf, whoOf, wordsOf } from "./stop.ts";
-import { CHART, STOPS, days, lights } from "./words.ts";
+import { headOf, stopName, whoOf } from "./stop.ts";
+import { CHART, STOPS, days } from "./words.ts";
 
 type At = { readonly x: number; readonly y: number };
 
@@ -117,7 +117,7 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
       <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
         {place.map((n, i) => <i key={i} data-lit={n < Math.min(lit, to)} data-goes={n < lit && n >= to} />)}
       </span>
-      <b>{CHART.city}</b><small>{lights(lit)}</small>
+      <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>
     </div>
   );
 }
@@ -125,7 +125,7 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
 function Stop({ stop, act, at, phone, lit, live, onLook, touch }: { readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; /** Pointed at: by the mouse at this place, or pressed. */ readonly onLook: (id: string, mouse?: PointerEvent) => void; readonly touch: boolean }) {
   const boss = stop.kind === "boss";
   const [w, h] = boss ? (phone ? [84, 48] : [172, 92]) : phone ? [48, 44] : [84, 68];
-  const called = wordsOf(stop.kind, act).name;
+  const called = stopName(stop.kind, act);
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const foe = boss ? (phone ? 78 : 158) : stop.kind === "hard" ? (phone ? 42 : 78) : phone ? 34 : 52;
   const drawn: ReactNode = stop.been ? <i className="hf-spent" /> : stop.group !== null ? (
@@ -206,6 +206,7 @@ export function ChartPage(props: Props) {
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <Sea act={obs.act} seed={`${obs.act}/${stops.map((s) => s.x).join()}`} />
       <div className="hf-chart" style={{ top: -l.bar }}>
+        {!l.phone && <p className="hf-sheet" style={{ top: l.bar + 12 }}>{CHART.sheet(obs.difficulty === "hard", obs.act)}</p>}
         <p className="hf-act" style={{ left: l.phone ? 12 : 40, right: l.phone ? 12 : 40, top: l.bar + (l.phone ? 2 : 10) }}>{headOf(obs.act, stops, local.says)}</p>
         <svg className="hf-lanes" width={box.size.w} height={box.size.h} aria-hidden="true">
           {lanes.map(({ a, b, days: n, line }) => {
@@ -221,7 +222,7 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="rope" d={rope(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
-        <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
+        <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 88)} />
       </div>
       <StopPaper box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
     </Page>
@@ -244,8 +245,9 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
       <aside className="hf-strip hf-paper" data-solid="">
         <ul className="hf-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal"] as const).map((kind) => (
           <li key={kind}>{kind === "fight" || kind === "hard" ? <span className="hf-fleet"><FoeShape id={kind === "fight" ? "picket" : "handsToYourself"} w={kind === "fight" ? 40 : 56} />{kind === "hard" && <Mark name="lock" size={15} />}</span> : <Mark name={STOP_MARK[kind]} size={30} />}<span><b>{STOPS[kind].name}</b><small>{STOPS[kind].line}</small></span></li>
-        ))}</ul>
-        <p className="hf-point">{obs.lights <= 0 ? CHART.dark(obs.dark) : CHART.point} {begins.map((b) => <em key={b}>{b}.</em>)}</p>
+        ))}
+          <li className="hf-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
+        </ul>
       </aside>
     );
   }
@@ -255,27 +257,32 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
   const crowd = foes.length > 3;
   const tight = !phone && box.size.w < 1600;
   const who = crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
-  const words = wordsOf(stop.kind, obs.act);
+  // The one ship at the end of an act is named under the heading, and not again under its picture.
+  const own = stop.kind === "boss" && stop.group !== null ? nameOf(stop.group) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   // A few stand as cards; more of them in two rows, small, their names whole under them.
   const few = !phone && parts.length < 5;
-  const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
-  const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - (tight ? 706 : 810) - who) / cols - 8));
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
+  // What the next fight begins with; where a boss is thin is said of the boss alone.
+  const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
+  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + starts.length > 1;
+  const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
+  const stamp = few ? 122 : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - (tight ? 706 : 810) - (full ? 90 : 0) - who) / cols - 8));
   return (
     <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
-      <section className="hf-there">
-        <h2>{words.name}</h2>
+      <section className="hf-there" data-full={full}>
+        <h2>{stopName(stop.kind, obs.act)}</h2>
+        {own !== null && <p className="hf-order hf-own">{own}</p>}
         <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
-        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : (stop.group === null || stop.kind === "boss") && <p>{words.line}</p>}
-        {begins.length > 0 && stop.group !== null && <p>{begins.map((b) => <em key={b}>{b}. </em>)}</p>}
+        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
+        {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>
       {stop.group !== null && (
         <>
-          <section className="hf-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><FoePicture id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} /><b className="hf-order">{nameOf(f.id)}{f.n > 1 && ` \u00d7${f.n}`}</b></span>)}</section>
+          <section className="hf-who" data-crowd={crowd} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><FoePicture id={f.id} w={phone ? (crowd ? 34 : 46) : crowd ? 62 : foes.length > 2 ? 92 : 104} />{nameOf(f.id) !== own && <b className="hf-order">{nameOf(f.id)}{f.n > 1 && <i className="hf-times"> &times;{f.n}</i>}</b>}</span>)}</section>
           {pays !== null && (
             <section className="hf-may">
               <h3>{CHART.carries}</h3>

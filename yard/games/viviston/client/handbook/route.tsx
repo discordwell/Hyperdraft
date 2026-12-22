@@ -8,7 +8,7 @@ import type { Rank } from "../../rules/types.ts";
 import type { Chance as Odds, Made, Means, Route, Step } from "../../wiki/odds.ts";
 import { groupsOf, howMany, lockedIn, reckon, roll, turnsOf } from "../../wiki/odds.ts";
 import { ACTS, STOPS, entryAt, groupName } from "../../wiki/pages.ts";
-import { STOP_NAMES, book, nameOf } from "../../wiki/source.ts";
+import { STOP_NAMES, book, endOf, nameOf } from "../../wiki/source.ts";
 import { CHECKED, USUAL } from "../../wiki/usual.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { lying, standing, trip } from "../../wiki/waters.ts";
@@ -171,7 +171,7 @@ export function RouteShelf() {
             <ol>
               {steps.map((s, k) => <li key={k}><button type="button" aria-pressed={on(k)} aria-label={`${ODDS_SAY.stop(k + 1, name)}: ${STOP_NAMES[s.kind]}`} title={s.group === undefined ? STOP_NAMES[s.kind] : groupName(s.group)} onClick={() => setSpot(on(k) ? null : { act: i, i: k })}><StopPic step={s} size={38} /><small>{k + 1}</small></button></li>)}
               <li><button type="button" className="hb-more" aria-pressed={on(steps.length)} aria-label={ODDS_SAY.add(name)} title={ODDS_SAY.add(name)} onClick={() => setSpot(on(steps.length) ? null : { act: i, i: steps.length })}>+</button></li>
-              <li className="hb-way-out" title={STOP_NAMES.boss}><StopPic step={{ kind: "boss" }} size={46} /></li>
+              <li className="hb-way-out" title={endOf(i + 1)}><StopPic step={{ kind: "boss" }} size={46} /></li>
             </ol>
             <dl>{ready ? <>
               <div><dt>{ODDS_SAY.days}</dt><dd>{ODDS_SAY.range(at(days, OUT), at(days, 1 - OUT))}</dd></div><div><dt>{ODDS_SAY.left}</dt><dd>{ODDS_SAY.range(l.slow, l.quick)}</dd></div><div><dt>{ODDS_SAY.harder}</dt><dd>{ODDS_SAY.plus(harderAt(l.quick), harderAt(l.slow))}</dd></div>
@@ -201,7 +201,7 @@ export function RouteShelf() {
         <ul>{open.filter((id) => chance(id) > 0).map(row)}</ul>
         {none.length > 0 && <p className="hb-never">{ODDS_SAY.never} {none.map((id, i) => <Fragment key={id}>{i > 0 && ", "}<To to={pageOf(id)} className="hb-word">{nameOf(id)}</To></Fragment>)}.</p>}
         {locked.length > 0 && <Shut what={ODDS_SAY.locked}><ul>{locked.map(row)}</ul></Shut>}
-        <small className="hb-made">{ODDS_SAY.sums(CHECKED.runs, CHECKED.points)}</small>
+        <small className="hb-made">{ODDS_SAY.sums(CHECKED.runs, CHECKED.points)} {ODDS_SAY.follows}</small>
       </section>
 
       <figure className="hb-lamps">

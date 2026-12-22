@@ -9,7 +9,7 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -59,12 +59,12 @@ export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ i
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];
-const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?"], port: ["ports?"], quiet: ["quiet water"], lifeboat: ["lifeboats?"], graveyard: ["graveyards?"], signal: ["signals?"], boss: ["boss(?:es)?"] };
+const STOP_FORMS: Readonly<Record<Stop, readonly string[]>> = { fight: ["fights?"], hard: ["hard fights?", "prison ships?"], port: ["ports?"], quiet: ["quiet water"], lifeboat: ["lifeboats?"], graveyard: ["graveyards?"], signal: ["signals?"], boss: ["(?<!no other )ways? out", "boss(?:es)?", "berth"] };
 const { shows, eat, rules, port, graveyard } = numbers;
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
   fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
   lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
-  signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights),
+  signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights, ACTS.at(-1) ?? "", BERTH),
 };
 
 /** The groups a kind of foe stands in, and of what rank: a ship that only stands alone and hard is a named one. */
@@ -83,10 +83,10 @@ export const onlyWith = (foe: string): readonly string[] => {
   const own = groupsWith(foe), leads = own.map((g) => groups[g]?.foes[0] ?? foe);
   return own.length === 0 ? calledBy(foe) : rankOf(foe) === "boss" && !leads.includes(foe) ? [...new Set(leads)] : [];
 };
-/** What stands behind a press: all of the last ship, down to its name; the turns of the other ships that hold a way out. */
-export const holdsBack = (foe: string): "all" | "turns" | null => (rankOf(foe) !== "boss" ? null : sheetOf(foe).last && !besideLast(foe) ? "all" : "turns");
+/** What stands behind a press: all of the last ship, down to its name, and the turns of whoever stands only beside it. The other ways out lie open (the lead, 2026-12-22). */
+export const holdsBack = (foe: string): "all" | "turns" | null => (besideLast(foe) ? "turns" : sheetOf(foe).last ? "all" : null);
 /** What the wiki calls a ship before anybody asked for its name. */
-const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(ACTS[(actsOf(foe)[0] ?? 1) - 1] ?? "").replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
+const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(BERTH).replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
   const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);

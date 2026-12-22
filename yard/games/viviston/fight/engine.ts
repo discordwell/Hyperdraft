@@ -1797,7 +1797,8 @@ export class Fight implements C {
     this.all("after");
     this.foesAll("after");
     if (s.city > 0) {
-      const f = this.strongest();
+      // The ship it has always fired at, and not a window of it that has more hull left (player three, 2026-12-22).
+      const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
       if (f) {
         this.ev.push({ t: "city", to: f.id, n: s.city });
         this.hurt(f, s.city, "city");

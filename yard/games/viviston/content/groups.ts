@@ -3,6 +3,7 @@
 import type { Group } from "../rules/types.ts";
 
 const fight = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", foes });
+/** One that may stand where she comes first (rules/chart.ts, `gentle`). In act 1 they are the four that cost the dullest players least. */
 const soft = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "fight", soft: true, foes });
 const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "hard", foes });
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
@@ -11,9 +12,9 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // One fires while the other loads: the same hand can't sleep on either.
   lanesTurnAbout: soft(1, "picket", "picket"),
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
-  lanesSaucepans: soft(1, "bumboat", "greaser", "greaser"),
+  lanesSaucepans: fight(1, "bumboat", "greaser", "greaser"),
   // The Limpet wants a hand prised free, the Tagalong wants the Picket held, and the Picket says when.
-  lanesStuck: soft(1, "limpet", "picket", "tagalong"),
+  lanesStuck: fight(1, "limpet", "picket", "tagalong"),
   // What stops the Picket's shot is what the Bailiff takes. Hold the big one and the small one is in reach.
   lanesReceipt: soft(1, "bailiff", "picket", "tagalong"),
   // Break the small ones loose and the Wrecker grows; and they are only in reach while it is held.
@@ -23,15 +24,15 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // The Greaser's wreck is always loose, and the Wrecker is waiting for it.
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
-  lanesFinders: fight(1, "bailiff", "fireship", "wrecker", "tagalong"),
+  lanesFinders: fight(1, "bailiff", "fireship", "wrecker"),
   // It takes hands to free a hand, and one gun or the other fires every turn.
   lanesShortHanded: fight(1, "limpet", "picket", "picket"),
   // Throwing needs hands and the Limpet has the best one.
   lanesButterfingers: fight(1, "limpet", "greaser", "greaser"),
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
-  lanesNothingToday: fight(1, "bumboat", "picket", "tagalong"),
+  lanesNothingToday: soft(1, "bumboat", "picket", "tagalong"),
   // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all.
-  lanesInventory: fight(1, "bailiff", "greaser", "picket"),
+  lanesInventory: soft(1, "bailiff", "greaser", "picket"),
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),

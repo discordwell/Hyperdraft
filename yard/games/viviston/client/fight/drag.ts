@@ -41,20 +41,24 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
   if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
   const loses = (word: string): string => (was === undefined ? word : is === undefined ? `${word}: breaks it` : is.hull === was.hull ? word : `${word}: ${was.hull} to ${is.hull}`);
+  /** A hand that could act and cannot any more. */
+  const done = (id: string): boolean => { const a = handOf(before, id), b = handOf(it.state, id); return a !== undefined && a.acted !== true && (b === undefined || b.acted === true || b.limp === true); };
   switch (m.verb) {
-    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand");
+    // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (player five, 2026-12-22).
+    case "throw": return loses(handOf(before, m.who) === undefined ? "Throw" : "Throws the hand") + (thingOf(before, m.who)?.kind === "wreck" && rules.keeps(rules.paid(before)).includes(m.who) && !rules.keeps(rules.paid(it.state)).includes(m.who) ? ". It won't come home." : "");
     case "strike": return loses("Hit");
     case "use": return loses("Use");
-    case "drop": return "Lets go";
+    // What costs a hand its turn is said while it is still in the air (asked for so by the lead, 2026-12-22).
+    case "drop": return done(m.who) ? "Lets go. That is its turn." : "Lets go";
     case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own shot passes it." : "Stands here";
-    case "sit": return "Sits here";
-    case "pass": return "Takes it over";
+    case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
+    case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     default: {
       if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
       const thing = m.to === null ? undefined : thingOf(before, m.to), kinds: Readonly<Record<string, string>> = { crate: "the container", wreck: "the wreck", shell: "the shell" };
-      return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? "Holds it too" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}`;
+      return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? "Holds it too" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}${thing?.home != null && thingOf(it.state, m.to)?.rib != null ? " before this rib" : ""}`;
     }
   }
 }

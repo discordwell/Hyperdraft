@@ -27,7 +27,8 @@ test("a hand that holds a container, brought to a ship, throws it, as the contai
   expect(does(s, pull(s, "a0", "f1") as string)).toMatch(/^Throw: 36 to \d+$/);
   // Its own place is where it lets go, and the only one.
   expect(taken(s as unknown as Fight, moves(s), "a0").moves.filter((m) => m.verb === "drop").map((m) => m.to)).toEqual([null]);
-  expect(does(s, "drop:a0")).toBe("Lets go");
+  expect(does(s, "drop:a0")).toBe("Lets go. That is its turn.");
+  expect(step(K, s, "drop:a0").state.arms.find((a) => a.id === "a0")?.limp).toBe(true);
 });
 
 test("an empty hand does what it does itself", () => {
@@ -61,11 +62,11 @@ test("a hand that is full says what to do instead, and what it says can be done"
   const no = (hand: readonly string[]) => { const s = board({ hand, foes: ["picket"], crates: 2, wounds: { 2: 5 }, on: { a0: "c1" } }); return { s, it: rules.refuses(s as unknown as Fight, "a0", "w2") }; };
   // Another hand is free: that one, and it can take hold of the wound.
   const two = no(["palm", "palm"]);
-  expect(two.it).toEqual({ text: "This hand is full. Use an empty one.", light: ["a1"] });
+  expect(two.it).toEqual({ text: "The Palm holds a container already. Use an empty hand.", light: ["a1"] });
   expect(keys(K, two.s)).toContain("grab:a1:w2");
   // None is: this one may let go, but it can take hold of nothing more this turn.
   const one = no(["palm"]);
-  expect(one.it).toEqual({ text: "This hand is full. Let go, and a new hand comes next turn.", light: ["slota0"] });
+  expect(one.it).toEqual({ text: "The Palm holds a container already. Let go, and a new hand comes next turn.", light: ["slota0"] });
   expect(keys(K, step(K, one.s, "drop:a0").state)).not.toContain("grab:a0:w2");
 });
 
@@ -76,6 +77,9 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   expect(where(["a0", "a2", "a3", "a4", "a5"], 6)).toEqual([-2, 0, 1, 2, 3]);
   expect(where([...five, "a5", "a6"], 6)).toEqual([-3, -2, -1, 0, 1, 2, 3]);
   expect(where(["a0", "a4"], 6, 2)).toEqual([-0.5, 0.5]);
+  // A gap is taken before anybody moves (player five reached for a hand that had moved aside, 2026-12-22).
+  const four = where(five, 5, 3);
+  expect(where(["a0", "a2", "a3", "a4", "a5"], 5, 3)).toEqual([four[0], ...four.slice(2), four[1]]);
 });
 
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
@@ -134,7 +138,7 @@ test("once a hand has done something and another nothing, the end of the turn sa
   for (const what of ["half", "caught", "slips"]) learnt(what);
   expect(line(f(s), rules, null)).toBe(null);
   const one = step(K, s, "grab:a0:f1").state;
-  expect(line(f(one), rules, null)).toEqual({ what: "idle", at: "end", text: "What does nothing is spent too." });
+  expect(line(f(one), rules, null)).toEqual({ what: "idle", at: "end", text: "A hand that does nothing goes with the rest. Another comes." });
   expect((step(K, one, "end").events as readonly Ev[]).some((e) => e.t === "spent" && e.arm === "a1")).toBe(true);
   expect(line(f(step(K, one, "grab:a1:f1").state), rules, null)).toBe(null);
   learnt("idle");
@@ -148,7 +152,8 @@ test("what one hand holds is taken over both ways: brought to the hand that take
   expect(pull(s, "a1", "a0")).toBe(over);
   // It can hold that hand as well: the two lie side by side.
   expect(taken(s as unknown as Fight, moves(s), "a0").moves.filter((m) => m.to === "a1").map((m) => m.key).sort()).toEqual(["grab:a0:a1", over]);
-  expect(does(s, over)).toBe("Takes it over");
+  expect(does(s, over)).toBe("Takes it over. Both are done for this turn.");
+  expect(step(K, s, over).state.arms.every((a) => a.acted || a.limp)).toBe(true);
   expect(step(K, s, over).state.arms.find((a) => a.id === "a0")?.on).toBe("f1");
   // On the ship itself it takes hold beside the other.
   expect(pull(s, "a0", "f1")).toBe("grab:a0:f1");
@@ -162,7 +167,7 @@ test("where a hand can take over what another holds, and take hold of that hand 
 test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
   const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
-  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this rib$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("what is hers is counted as it is paid: a wreck in The Shy One twice", () => {
@@ -172,4 +177,23 @@ test("what is hers is counted as it is paid: a wreck in The Shy One twice", () =
   const counted = keeps.reduce((n, id) => n + rules.pays(end, id), 0);
   expect(counted).toBe(paid.containers + paid.wrecks.length);
   expect(paid.wrecks.filter((w) => w.foe === "boom")).toHaveLength(2);
+});
+
+test("a hand that took something this turn and is brought to a ship says that it can throw it next turn, and it can", () => {
+  // Player four let the turn end and thought the throw was laid on (2026-12-22).
+  const s = step(K, board({ hand: ["bigLoudOne:9", "palm"], foes: ["picket"], crates: 2, turn: 3 }), "grab:a0:c1").state, f = s as unknown as Fight;
+  expect(keys(K, s).some((k) => k.startsWith("throw:c1:"))).toBe(false);
+  expect(rules.refuses(f, "a0", "f1")?.text).toBe("It can throw this next turn.");
+  const next = step(K, s, "end").state;
+  expect(keys(K, next).some((k) => k.startsWith("throw:c1:f1"))).toBe(true);
+});
+
+test("what a throw costs is said before the hand lets go, and no ship that breaks tonight is to be held on for", () => {
+  // Players five (2026-12-22): a wreck was gone from "Hers now" without a word; and advice was given for a ship that broke in the same turn.
+  const s = board({ hand: ["palm", "palm:9"], foes: [{ kind: "picket", hull: 36 }], things: [{ kind: "wreck", of: "limpet", in: "a0" }], turn: 3 }), f = s as unknown as Fight, id = s.things[0]!.id, key = `throw:${id}:f1`;
+  expect(keys(K, s)).toContain(key);
+  expect(effect(moveOf(key) as Move, f, rules.tries(f, key), rules.ends(f), rules)).toMatch(/^Throw: 36 to \d+\. It won't come home\.$/);
+  const held = (hull: number): string | undefined => { const b = board({ hand: ["palm:9", "palm"], foes: [{ kind: "picket", hull, pull: 5 }, "tagalong"], turn: 2 }), c = step(K, b, "grab:a0:f1").state as unknown as Fight; return rules.refuses(c, "f1", "f2")?.text; };
+  expect(held(36)).toBe("Caught this turn. Hold on, and throw it next turn.");
+  expect(held(4)).toBe("Caught this turn, and it breaks as the turn ends.");
 });

@@ -2,10 +2,10 @@
 
 import type { Observation, SeenStop } from "../rules/observe.ts";
 import { ARRIVES } from "../story/seams.ts";
-import { LAST_STOP, STOPS } from "./words.ts";
+import { BERTH, STOPS } from "./words.ts";
 
-/** What a stop is called: the last of an act has a name of its own. */
-export const wordsOf = (kind: SeenStop["kind"], act: number): { readonly name: string; readonly line: string } => (kind === "boss" ? (LAST_STOP[act - 1] ?? STOPS.boss) : STOPS[kind]);
+/** What a stop is called. */
+export const stopName = (kind: SeenStop["kind"], act: number): string => (kind === "boss" && act === 3 ? BERTH : STOPS[kind].name);
 
 /** Who stands there, each kind once and how many of it. */
 export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; readonly n: number }[] {

@@ -86,6 +86,22 @@ export function named(g: CanvasRenderingContext2D, name: string, wide: number, s
   }
   return it;
 }
+/** What somebody says: in italics, line under line from its corner. */
+export function quote(t: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, px: number, color: string): void {
+  t.save(); spoken(t, px); t.textAlign = "left"; t.textBaseline = "middle"; t.lineJoin = "round"; t.lineWidth = Math.max(2.5, px / 4.6); t.strokeStyle = "rgba(9,16,18,.82)"; t.fillStyle = color;
+  lines.forEach((q, i) => { const at = y + (0.65 + 1.25 * i) * px; t.strokeText(q, x, at); t.fillText(q, x, at); });
+  t.restore();
+}
+const spoken = (t: CanvasRenderingContext2D, px: number): void => { t.font = `italic 400 ${px}px "Averia Serif", serif`; };
+/** The same words in lines no wider than this, and how wide they come out. */
+export function speech(t: CanvasRenderingContext2D, text: string, wide: number, px: number): { readonly lines: readonly string[]; readonly w: number; readonly h: number } {
+  t.save(); spoken(t, px);
+  const lines: string[] = [];
+  for (const word of text.split(" ")) { const last = lines.at(-1), more = last === undefined ? word : `${last} ${word}`; if (last !== undefined && t.measureText(more).width <= wide) lines[lines.length - 1] = more; else lines.push(word); }
+  const w = Math.max(0, ...lines.map((q) => t.measureText(q).width));
+  t.restore();
+  return { lines, w, h: 1.3 * px * lines.length };
+}
 /** The sizes of a name: for a window 934 high, and as they are on a phone. */
 export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
 /** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */

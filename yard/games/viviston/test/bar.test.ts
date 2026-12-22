@@ -1,11 +1,12 @@
 // The frame round every page: the bar over it, and the chart's own words.
 
 import { expect, test } from "vitest";
-import { crewRow, fighting } from "../client/bar.ts";
+import { crewRow, fighting, lightsCard } from "../client/bar.ts";
 import { moved } from "../client/mouse.ts";
-import { headOf, whoOf, wordsOf } from "../client/stop.ts";
+import { headOf, stopName, whoOf } from "../client/stop.ts";
 import { GROUPS } from "../content/groups.ts";
 import { PEOPLE } from "../content/people.ts";
+import { harderAt } from "../rules/siege.ts";
 import { ARRIVES } from "../story/seams.ts";
 
 test("in a fight the bar shows what the board shows, and the day of the run", () => {
@@ -40,8 +41,18 @@ test("the chart says where this is once, as the act begins", () => {
   }
 });
 
-test("the last stop of each act has a name of its own, and of four of a kind there is one picture", () => {
-  expect(new Set([1, 2, 3].map((act) => wordsOf("boss", act).name)).size).toBe(3);
+test("an act ends at the way out, the last at the berth, and of four of a kind there is one picture", () => {
+  expect([1, 2, 3].map((act) => stopName("boss", act))).toEqual(["The way out", "The way out", "The berth"]);
   const last = whoOf((GROUPS["everythingInItsPlace"]?.foes ?? []).map((id) => ({ id, parts: [] })));
   expect(last).toEqual([{ id: "everythingInItsPlace", n: 1 }, { id: "station", n: 4 }]);
+});
+
+// Player four took the city's lights for the enemy's: the card said only what fewer of them cost (2026-12-22).
+test("the card of the lights says what they do for us, and at every count how hard their shots hit now", () => {
+  expect(lightsCard(18, 3)).toEqual({
+    title: "Lights",
+    line: "18 lights of Viviston. In the last fight each fires 1 for us, every turn. One goes out each day.",
+    math: "The siege tightens: with 20 or fewer their shots hit 2 harder; with 10 or fewer, 3 harder.",
+  });
+  for (let n = 0; n <= 40; n++) expect(lightsCard(n, 3).math).toContain(harderAt(n) === 0 ? "with 30 or fewer their shots hit 1 harder." : `their shots hit ${harderAt(n)} harder`);
 });

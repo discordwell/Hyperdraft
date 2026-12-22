@@ -2,7 +2,7 @@
 // she grew it or took it. There is no cost. The one place where a card of the rules becomes a face on the page.
 
 import { tongue } from "../content/game.ts";
-import type { CardOffer, Way } from "../rules/types.ts";
+import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
 import type { CardView } from "../rules/verbs.ts";
 
 export type PartFace = {
@@ -34,3 +34,26 @@ export const waysOf = (id: string): readonly CardOffer[] => (tongue.more(id) ? [
 export const linesOf = (id: string): { readonly gives: string; readonly asks: string | null } => ({ gives: tongue.personGives(id), asks: tongue.personAsks(id) });
 /** The same as one line, for a tooltip. */
 export const lineOf = (id: string): string => tongue.personWords(id);
+
+/** Parts that are the same in all that matters on this page, as one: the first of them, how many, and which. */
+export type Pile = { readonly card: CardInDeck; readonly n: number; readonly uids: readonly string[] };
+export function piles(cards: readonly CardInDeck[], apart: (c: CardInDeck) => string = () => ""): Pile[] {
+  const all = new Map<string, Pile>();
+  for (const card of cards) {
+    const key = [card.id, card.way, card.both, apart(card)].join("/");
+    const had = all.get(key);
+    all.set(key, had === undefined ? { card, n: 1, uids: [card.uid] } : { ...had, n: had.n + 1, uids: [...had.uids, card.uid] });
+  }
+  return [...all.values()];
+}
+
+/** The part or the person that is given by name; neither when it only says what kind it will be. */
+export function named(gives: readonly Use[]): { readonly card?: CardOffer; readonly who?: string } {
+  for (const u of gives) {
+    const { v, id, way = null } = u as { readonly v: string; readonly id?: string; readonly way?: Way };
+    if (id === undefined) continue;
+    if (v === "card") return { card: { id, level: way === null ? 0 : 1, way } };
+    if (v === "gain") return { who: id };
+  }
+  return {};
+}

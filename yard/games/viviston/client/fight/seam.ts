@@ -5,7 +5,7 @@ export type Hand = { readonly id: string; readonly card: string; readonly grip: 
 /** `rib` null: nobody knows yet. `in`: turns until it happens. */
 export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; acts: readonly Act[] };
-export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; stands?: boolean };
+export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
 export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
@@ -18,6 +18,9 @@ export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 
 /** What is said of a thing that is pointed at. */
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
+
+/** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
+export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number> };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -67,8 +70,12 @@ export interface Rules {
   refuses(f: Fight, who: string, to: string): Refusal | null;
   /** The act that does the most for her now, for whoever has to be shown one; null: there is none but to end the turn. */
   best(f: Fight, keys: readonly string[]): string | null;
+  /** What is certain of the beginning of the next turn if this one ends as things lie; null: there is none. */
+  next(f: Fight): Next | null;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
+  /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
+  over(f: Fight): "take" | "in" | "lost" | null;
 }
 
 /** `light`: what the way out has to do with: hands that can do it, or `slot<hand>`, the place where a hand lets go. */

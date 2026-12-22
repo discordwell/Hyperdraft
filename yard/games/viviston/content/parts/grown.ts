@@ -92,7 +92,7 @@ export const nip = part({
     },
   },
   own: { name: "Bigger Bite", grip: 4, text: "Can grab a wound: it doubles, and they come as well." },
-  metal: { name: "Bite Back", grip: 3, text: "Can grab a caught foe: it bleeds {bleeds}, and they come as well." },
+  metal: { name: "Bite Back", grip: 3, text: "Can grab a caught foe: it bleeds {bleeds} while no hand is on it, and they come as well." },
 });
 
 export const takeThis = part({
@@ -105,7 +105,7 @@ export const takeThis = part({
   },
   own: { name: "And This", grip: 4, text: "The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
-    name: "Yours Now", text: "It opens on the foe instead, and bleeds there.",
+    name: "Yours Now", text: "It opens on the foe instead, and bleeds there while no hand is on it.",
     on: {
       hurls: (c, a, _n, id, to) => {
         const f = c.foe(to);
@@ -334,7 +334,7 @@ export const heaveHo = part({
 
 export const fatLip = part({
   id: "fatLip", name: "Fat Lip", family: "grown", rarity: "uncommon", looks: "tongue", grip: 3, places: 1, n: { cost: 1 },
-  text: "Shots make what it holds larger, not smaller. Each one costs it {cost} grip.",
+  text: "Shots make a thing or foe it holds larger, not smaller. Each one costs it {cost} grip.",
   job: "turns being hit into a number",
   on: {
     stop: (_c, _a, _n, h) => {

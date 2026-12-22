@@ -6,6 +6,7 @@ import { CARRIES, PLACED } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
+import { layGraveyard, layWrecks } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
 import { begin, find, must, otherDice, press, quick, wander } from "./quick.ts";
 
@@ -147,6 +148,23 @@ describe("what a fight pays", () => {
     expect(one.asks).toHaveLength(1);
     expect(press(one, ...page.wrecks.slice(1).map((_, i) => `eat:${i + 1}`)).asks).toHaveLength(0);
     expect(press(s, "f:slip").asks).toHaveLength(0);
+  });
+
+  // Two Clerks, or two Porters, always showed the very same two parts.
+  test("of two wrecks of one kind the second first shows what the first did not, and none shows a part twice", () => {
+    const s = begin(1);
+    for (const [foe, { parts }] of Object.entries(book.foes)) for (const rank of ["fight", "hard", "boss"] as const) for (const seed of seeds(6)) {
+      if (parts.length === 0) continue;
+      const [one, two] = layWrecks(book, { ...structuredClone(s), dice: { ...s.dice, seed, rolled: { ...s.dice.rolled } } }, [foe, foe].map((id) => ({ foe: id, parts })), rank, 0).map((w) => w.parts.map((c) => c.id)) as [string[], string[]];
+      for (const w of [one, two]) expect(new Set(w).size, foe).toBe(w.length);
+      const left = parts.filter((id) => !one.includes(id));
+      expect(two.filter((id) => left.includes(id)).length, `${foe}: ${one.join()} then ${two.join()}`).toBe(Math.min(left.length, two.length));
+    }
+    for (const foe of ["clerk", "porter"]) {
+      const parts = book.foes[foe]?.parts ?? [], [one, two] = layWrecks(book, structuredClone(s), [foe, foe].map((id) => ({ foe: id, parts })), "boss", 0);
+      expect([one?.parts.length, two?.parts.length]).toEqual([2, 2]);
+      expect(new Set([...(one?.parts ?? []), ...(two?.parts ?? [])].map((c) => c.id))).toEqual(new Set(parts));
+    }
   });
 
   test("a part takes an empty rack, and with none empty the place of a container or of a part that joined her", () => {
@@ -341,6 +359,20 @@ describe("the stops", () => {
     }
   });
 
+  test("nothing beside the parts lies in a graveyard twice before she has seen all there is", () => {
+    const all = Object.keys(book.salvage).length;
+    for (const seed of seeds(30)) {
+      const s = begin(seed), seen: string[] = [];
+      for (let k = 0; k < 4; k++) {
+        const here = layGraveyard(book, s).flatMap((t) => t.salvage ?? []);
+        expect(new Set(here).size).toBe(book.numbers.graveyard.salvage);
+        const news = here.filter((id) => !seen.includes(id));
+        expect(news.length).toBe(Math.min(here.length, all - seen.length));
+        seen.push(...news);
+      }
+    }
+  });
+
   test("a graveyard: she lifts no more than she has hands, and takes what she lifted", () => {
     for (const seed of seeds(12)) {
       const s = find(isAt("graveyard"), seed * 3);
@@ -351,8 +383,14 @@ describe("the stops", () => {
       if (!("at" in page) || page.at !== "graveyard") return expect.fail("no graveyard");
       expect(page.held).toBeLessThanOrEqual(page.hands);
       let after = press(now, "done");
-      while (after.asks[0]?.ask === "room") after = press(after, "over:container");
-      expect(grafted(after) - grafted(s)).toBe(lifted.filter((t) => t.card).length);
+      // A container makes room, or a part when no container is left.
+      let sent = 0;
+      while (after.asks[0]?.ask === "room") {
+        const over = quick.legal(after).map((a) => a.key).filter((k) => k.startsWith("over:")), box = over.includes("over:container");
+        after = press(after, box ? "over:container" : (over[0] as string));
+        if (!box) sent++;
+      }
+      expect(grafted(after) - grafted(s)).toBe(lifted.filter((t) => t.card).length - sent);
     }
   });
 
@@ -372,8 +410,8 @@ describe("what an offer says before the press is what comes of it", () => {
   const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
   /** What the words promise, read as a player reads them. */
   const promised = (text: string) => ({
-    containers: sum(text, /[Tt]ake on (\d+) container/g) - sum(text, /Give (\d+) container/g),
-    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /She can hold (\d+) more blood/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
+    containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
+    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and gets (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
     over: sum(text, /(\d+) things go overboard/g) + [...text.matchAll(/one thing goes overboard/g)].length,
   });

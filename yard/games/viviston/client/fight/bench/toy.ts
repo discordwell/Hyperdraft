@@ -31,6 +31,8 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   took: () => "",
   refuses: () => null,
   dark: 99,
+  over: () => null,
+  next: () => null,
   words: (_f, a) => R.CARDS[a.card]!.text,
   bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,
   fresh: (a) => R.CARDS[a.card]!.grip,

@@ -24,6 +24,8 @@ export function beats(events: readonly Ev[]): { readonly list: readonly Beat[]; 
   return { list, ms: Math.round(at + 260) };
 }
 export const lasts = (events: readonly Ev[]): number => beats(events).ms;
+/** Milliseconds until this event of them comes; past the last one, until all have. */
+export const comes = (events: readonly Ev[], i: number): number => { const { list, ms } = beats(events); return list[i]?.at ?? ms; };
 
 export type Playing = { readonly ms: number; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 export function play(events: readonly Ev[], _at: (id: string) => Spot): Playing {
@@ -54,7 +56,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "throw": { const b = at(e.to ?? ""); lunge(id, b, 9); s.add({ k: "beam", a: at(id), b, n: 4, color: "#f0ddd2", from: now, life: 0.34 }); s.add({ k: "bits", x: b.x, y: b.y, n: 18, color: "#f8f4ec", from: now + 0.24, life: 0.7, seed: b.x }); break; }
     case "strike": lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": { const p = at(id); s.add({ k: "ring", x: p.x, y: p.y, r: s.radius(id) + 16 * z, color: "#e8cbbf", from: now, life: 0.4 }); break; }
-    case "hurt": if (foe !== undefined) { foe.hull = e.left ?? foe.hull - n; s.shake(id, 1); say(at(id), `−${n}`, "#fff6ea"); bits(at(id), "#8da0b3", 7); } break;
+    case "hurt": if (foe !== undefined) { foe.hull = e.left ?? foe.hull - n; s.shake(id, 1); if (n > 0) say(at(id), `−${n}`, "#fff6ea"); bits(at(id), "#8da0b3", 7); } break;
     case "mend": if (foe !== undefined) { foe.hull += n; say(at(id), `+${n}`, "#a9ecc6"); } break;
     case "break": {
       const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null);

@@ -5,6 +5,7 @@ import { CARDS } from "../content/cards.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
+import { along, boxPart } from "./racks.ts";
 import type { Part } from "./ship.ts";
 import { KINDS } from "./ship.ts";
 
@@ -37,13 +38,10 @@ export function nextRack(body: Pick<Body, "racks" | "containers" | "deck">): num
   return at < 0 ? null : at;
 }
 
-/** Where along her a rack is, 0 the bow. She lies with her bow to the right, so the bar's first rack is her last. */
-const along = (rack: number, racks: number): number => 0.83 - (0.66 * (rack + 0.5)) / racks;
-
 export const cardPart = (uid: string): string => `card:${uid}`;
 export const personPart = (id: string): string => `person:${id}`;
 export const armPart = (i: number): string => `arm:${i}`;
-export const boxPart = (i: number): string => `box:${i}`;
+export { boxPart };
 /** The part that is only being thought about: what is pointed at and not taken yet. */
 export const MAYBE = "maybe";
 
@@ -63,6 +61,9 @@ export function lookOf(card: Pick<CardOffer, "id" | "level" | "way">, id: string
 const personLook = (id: string): string => kindOf((PEOPLE as Readonly<Record<string, { readonly looks: string }>>)[id]?.looks, "nerve");
 const armLook = (kind: string): string => kindOf((ARMS as Readonly<Record<string, { readonly looks: string }>>)[kind]?.looks, "arm");
 
+/** How far around her an arm hangs, on the side she shows. Plain ones hang on both sides; an arm somebody chose is always where it can be seen. */
+const NEAR = 1.45;
+
 /** All of her. */
 export function partsOf(body: Body): Part[] {
   const racks = racksOf(body);
@@ -74,7 +75,7 @@ export function partsOf(body: Body): Part[] {
       return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }) };
     }),
     ...body.people.map((p): Part => ({ id: personPart(p.id), what: p.id, kind: personLook(p.id), origin: "grown", size: 0.8 })),
-    ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: i % 2 === 0 ? 1.45 : -1.45, size: 1.3 })),
+    ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: kind !== "plain" || i % 2 === 0 ? NEAR : -NEAR, size: 1.3 })),
     ...(body.far === undefined ? [] : [{ id: "way", kind: "way", size: body.far }]),
   ];
 }

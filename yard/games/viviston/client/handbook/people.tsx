@@ -20,7 +20,7 @@ const hardIn = (act: number): number => Object.values(book.groups).filter((g) =>
 const bossOf = (id: string): number => arms[id]?.boss ?? 1;
 const kindsOf = (act: number): readonly string[] => ARM_IDS.filter((a) => bossOf(a) === act);
 const BOSSES: readonly number[] = [...new Set(ARM_IDS.map(bossOf))].sort();
-const armsOf = (act: number): string => PEOPLE_SAY.armsOf(act, kindsOf(act).map(nameOf), ARMS_SHOWN);
+const armsOf = (act: number): string => PEOPLE_SAY.armsOf(ACT_NAMES[act - 1] ?? "", kindsOf(act).map(nameOf), ARMS_SHOWN);
 /** Whether its words speak of the hand in it: then it matters which one that is. */
 const forOne = (id: string): boolean => /\bhand in it\b/.test(tongue.personWords(id));
 const open = (id: string): boolean => entryAt.get(`r:${id}`)?.later === false;
@@ -33,7 +33,7 @@ function Lines({ id, linked = false }: { readonly id: string; readonly linked?: 
   return <span className="hb-gives"><span>{say(gives)}</span>{asks !== null && <span className="hb-asks"><i>{PEOPLE_SAY.asks}</i> {say(asks.charAt(0).toLowerCase() + asks.slice(1))}</span>}</span>;
 }
 /** The rule behind the words, where they leave a question. */
-export const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && more === undefined ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
+export const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && (more ?? []).length === 0 ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
 
 /** Whether only hers are shown: kept while another page is open. */
 let kept = false;

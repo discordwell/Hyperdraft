@@ -51,6 +51,8 @@ const risen = (view: Stand, far = 0): Stand => {
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Ship | null = null;
 let seen = "";
+/** The heights of the window between which she is seen. */
+let shown: readonly [top: number, bottom: number] = [0, Infinity];
 function theShip(): Ship | null {
   if (ship !== null) return ship;
   try {
@@ -124,6 +126,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   useLayoutEffect(() => {
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";
+    shown = [(top ?? 0) * box.scale + box.offset.y, bottom === undefined ? Infinity : bottom * box.scale + box.offset.y];
     const at = (y: number): string => `${Math.round(y * box.scale + box.offset.y)}px`;
     const soft = 14 * box.scale;
     el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent ${at(top - 2)}, #000 calc(${at(top)} + ${soft}px), #000 calc(${at(bottom)} - ${soft}px), transparent ${at(bottom + 2)})`;
@@ -159,7 +162,8 @@ export function useTouch(on: boolean): void {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const target = e.target instanceof Element ? e.target : null;
-        const free = target !== null && target.closest("button, [data-solid], [role=dialog], .hf-bar") === null;
+        // Looked at close she reaches far behind the page, where nobody sees her.
+        const free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && target.closest("button, [data-solid], [role=dialog], .hf-bar") === null;
         const part = free ? (ship?.pick(e.clientX, e.clientY) ?? null) : null;
         if (part !== null) point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
         else if (point.get().on !== null) point.leave();
@@ -183,16 +187,19 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     if (el === null) return;
     let frame = 0;
     const t0 = performance.now();
+    // Over some things stands a word: the tendon leaves above it.
+    const tag = el.querySelector(".hf-tag");
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
       const found = part === null ? null : placeOf(part);
       // Of a part looked at close, the place where it is rooted may be out of the picture: then its middle is meant.
       const [top, bottom] = (band ?? [0, box.size.h]).map((y) => y * box.scale + box.offset.y) as [number, number];
-      const at = found === null || (found.y >= top && found.y <= bottom) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
+      const edge = (bottom - top) * 0.1;
+      const at = found === null || (found.y >= top + edge && found.y <= bottom - edge) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
       if (at === null || !el.isConnected) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const r = el.getBoundingClientRect();
       const grown = Math.min(1, (performance.now() - t0) / 260);
-      const from = [r.left + r.width / 2, at.y < r.top ? r.top + 7 : r.bottom - 7] as const;
+      const from = [r.left + r.width / 2, at.y < r.top ? (tag === null ? r.top + 7 : tag.getBoundingClientRect().top - 4) : r.bottom - 7] as const;
       const to = [from[0] + (at.x - from[0]) * grown, from[1] + (at.y - from[1]) * grown] as const;
       const d = tendon(from, to, Math.max(3.5, innerWidth / 330), at.y < r.top ? -0.17 : 0.1);
       path.current?.setAttribute("d", d);

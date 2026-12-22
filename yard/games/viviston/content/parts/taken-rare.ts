@@ -242,18 +242,18 @@ const mirrors = (c: C, a: Hand, n: { readonly more: number }, h: Hit): void => {
 };
 export const sundayBest = part({
   id: "sundayBest", name: "Sunday Best", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { more: 1 },
-  text: "The first hit each turn on what it holds goes back to whoever fired. That tires it by {more} more.",
+  text: "The first hit each turn on a thing or foe it holds goes back to whoever fired. That tires it by {more} more.",
   job: "the only mirror",
   on: { stop: (c, a, n, h) => mirrors(c, a, n, h) },
   own: { name: "Spit and Polish", grip: 3, text: "Sending one back does not tire it." },
-  metal: { name: "Hall of Mirrors", grip: 3, text: "The first on everything she holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
+  metal: { name: "Hall of Mirrors", grip: 3, text: "The first on every thing and foe she holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
 export const goodSilver = part({
   id: "goodSilver", name: "The Good Silver", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 3, more: 2, pull: 1 },
-  text: "Whatever hurts the foe it holds hurts it {x} more.",
+  text: "Whatever hurts the foe it holds hurts it {x} more. All hands' squeeze is one hurt.",
   job: "pays for how often, not how hard",
   on: { hurts: (_c, _a, n, x) => (x > 0 ? x + n.x : x) },
   own: {

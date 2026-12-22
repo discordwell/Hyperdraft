@@ -14,21 +14,28 @@ import { gape, lasts } from "./play.ts";
 import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
 import type { Goes, Living, Shown } from "./stage.ts";
+import { speak } from "./speak.ts";
 import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
-export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void };
+export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; readonly day: number; /** What she said in this run on the other pages. */ readonly said: ReadonlySet<string> };
 export type { Goes, Living };
+
+/** What was said in this run, by her and by them, in every fight of it. The days go back only when another run begins. */
+const run = { day: 0, said: new Set<string>() };
 
 export function Board(p: BoardProps & Rest) {
   const at = useRef<HTMLDivElement>(null), up = useRef<Mounted | null>(null), now = useRef(p);
   now.current = p;
+  if (p.day < run.day) run.said.clear();
+  run.day = p.day;
+  for (const line of p.said) run.said.add(line);
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), say: voice, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      rules, calm: calm(), say: voice, speak, said: run.said, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", under: (x) => her()?.under(x) ?? null, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), paint: (id) => her()?.paint(id) ?? null, lifted: (parts) => now.current.lifted(parts),
