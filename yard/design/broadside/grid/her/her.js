@@ -68,7 +68,7 @@ function step(p) { const a = p.act; p.goes = p.leans = 0; if (!a) return; a.t0 ?
 function volley(p, dt) {
   const r = p.roll, D = U.uDawn.value; if (!r) { D.w *= Math.exp(-dt * 1.5); return } if (!p.act) { p.roll = null; for (const q of r.list) if (!q.done) q.g.at = -1e9; return }
   const t = clock - r.t0; D.x = r.out[0]; D.y = r.out[1]; if (t < r.first) p.heelV += r.s * 0.020 * dt
-  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.later(clock - Math.log(1 - Math.min(0.985, d / q.l * 0.97)) / RUN + 0.15, m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.85, 0.16) }
+  for (const q of r.list) { if (t < q.t || q.done) continue; q.done = true; if (q.g.want !== LOOKS.shut) q.g.want = LOOKS.open; const g = q.g, m = p.body.localToWorld(V(g.x, g.y, g.z)); g.flash = 1; D.z = g.x; D.w = Math.min(1.5, D.w + 0.42); fx.gate(clock, [m.x, m.y, m.z], q.u, q.l, q.w, q.power); p.heelV -= r.s * 0.0060 * q.power; p.shoveV -= r.s * 0.8 * q.power; for (let d = 12; d < q.l; d += 14) track.later(clock - Math.log(1 - Math.min(0.985, d / q.l * 0.97)) / RUN + 0.15, m.x + q.u[0] * d, m.z + q.u[1] * d, 13, 0.85, 0.16) }
   D.w *= Math.exp(-dt * 1.5); if (t > r.end + 0.5) { for (const { i, k } of FALLS_AT(p, r.s)) fx.steam(clock + 0.3, i, k); p.roll = null }
 }
 const FALLS_AT = (p, s) => p.body.falls.filter((f) => f.s === s).map((f) => { const m = p.body.localToWorld(V(f.x, f.y, f.z)), c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return { i: [m.x, m.y, m.z], k: [-s * n, s * c] } })
@@ -80,7 +80,8 @@ function follow(p, dt) {
   p.sway.rotation.x = p.heel + clamp(-p.swing * 0.035, -0.03, 0.03) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = p.shove; U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
   if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-152, k * 62), 22, 0.9, 0); track.stamp(...at(-152, k * 62), 38, 0, 0.8); track.stamp(...at(152, k * 34), 16, 0.7, 0); track.stamp(...at(152, k * 34), 28, 0, 0.6) } }
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
-  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0.42]; g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, busy ? (t < 0.55 ? 24 : 2.4) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
+  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
+     g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
   for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = p.out[i]; U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
@@ -94,6 +95,7 @@ export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
   for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
+  let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)
   shadows()
 }
