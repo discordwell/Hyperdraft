@@ -170,7 +170,8 @@ describe("The Breakwater Light", () => {
 });
 
 describe("The Wire Chief", () => {
-  const s = start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") });
+  // Whoever he rings hits hard, and only the symbols are looked at here.
+  const s = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("snoop") }), (x) => void (x.run.hp = 999));
   const shown = (x: GameState) => view(x).hand.filter((h) => h.card === "snoop").map((h) => ({ counts: h.symbols, dead: h.struck ?? [] }));
 
   it("counts nothing for a symbol you pitched last turn, shows it struck on the card, and counts it again after", () => {
