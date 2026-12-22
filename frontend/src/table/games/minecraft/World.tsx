@@ -428,10 +428,30 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         for (let x = L.spot(n, 0.42)[0]; x < to[0] - 0.55; x += 0.42) out.push({ kind: 3, at: [x, y, z], ux: [0.2, 0, 0], uy: [0, 0, -0.2], col: RED, a: 1 });
       }
     }
+    // where nobody of yours stands guard, those who can reach you there
+    if (hold.source === board.you.id && aim && aimed) {
+      const id = aim.startsWith('thing:') ? aim.slice(6) : null;
+      const n = id ? LANES.findIndex((k) => board.lanes[k].foe.mobs.includes(id) || (id === board.foe.id && board.lanes[k].name === board.foe.stands)) : /^place:(ground|base|torch)/.test(aim) ? Number(aim.slice(-1)) : -1;
+      const lane = n < 0 ? null : board.lanes[n];
+      const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? order(board, lane.foe.mobs) : [];
+      if (raiders.length) {
+        const [mx, my] = places.out('you', n, aimed.kind === 'mine');
+        const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
+        const from = Math.min(...raiders.map((_, i) => places.mob('foe', n, i, raiders.length)[0]));
+        for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });
+        raiders.forEach((k, i) => { if (k !== id) corners(places.mob('foe', n, i, raiders.length), 0.44, 0.4, RED, 0.7); });
+      }
+    }
     return out;
     // `spots` and `free` stand for the question and the standings they were read from
   }, [board, places, hold, spots, free, aim, aimed]);
 }
+
+/** What rises from whom an event is played on. */
+const SPELLS: Record<string, number[]> = {
+  Disfigure: [0x6a3a8a, 0x2a1838, 0xb06ad0], Putrefy: [0x9dbf3a, 0x5a7a2a, 0x2e3a1a], 'Glistening Oil': [0x1f1c30, 0x58e0b0, 0x2f2a48],
+  'Goatman\'s Hex': [0xb04aff, 0xff5a7a, 0x6a2ad0], 'Drag to the Dark': [0x0c0a18, 0x241a3a, 0x3a2a5a],
+};
 
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places) {
@@ -446,7 +466,10 @@ function useHappenings(stage: Stage | null, places: Places) {
     if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source));
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source));
     else if (cast === 'TNT Blast' && at) stage.blast(at);
-    else if (beat.kind === 'hurt' && at) stage.hurt(at, n);
+    else if (beat.kind === 'hurt' && at) {
+      stage.hurt(at, n);
+      if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
+    }
     else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
     else if ((beat.kind === 'heal' || beat.kind === 'wake') && at) stage.rise(at, [0xff8a90, 0xffd45a, 0xffffff]);
@@ -454,6 +477,16 @@ function useHappenings(stage: Stage | null, places: Places) {
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
+  useEffect(() => {
+    const name = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
+    if (!stage || !coming || !name || !SPELLS[name]) return;
+    for (const id of coming.targets) {
+      stage.rise(id, SPELLS[name]);
+      if (name === 'Drag to the Dark') stage.sink(id);
+    }
+    // once for each step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, coming?.n]);
   useEffect(() => {
     if (!stage || !step || (step.kind !== 'mine' && step.kind !== 'work')) return;
     const who = step.by ?? 'you';
