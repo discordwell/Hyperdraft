@@ -208,7 +208,8 @@ const CSS = `
 [data-resting] .shore * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
-[data-form="phone"] .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.7), transparent); }
+[data-form="phone"] .shore [data-region="run-bar"] { background: none; }
+[data-form="phone"] .shore [data-region="run-bar"]::before { content: ""; position: absolute; z-index: -1; inset: ${-PAST}px ${-PAST}px 0; pointer-events: none; background: linear-gradient(0deg, transparent, rgba(${NIGHT}, 0.7) ${TAP}); }
 [data-form="phone"] [data-region="drawer-deck"] { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
