@@ -364,13 +364,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["settle+", "cannonball"], floor: ["fry"], sources: ["source-glow", "source-glow", "source-heat", "source-drift"] }, (w) => w.cast("cannonball", { name: ["fry"] }).cast("settle+"), { food: 1 + 4, hand: HAND(1) }]],
   },
   sinking: {
-    // Sink a follower. Draw a card for every 2 power it had, at least one.
+    // Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one.
     plain: [
-      [{ floor: ["wreckfish"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["wreckfish"] }), { floor: [], hand: HAND(2) }],
-      [{ floor: ["fry"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["fry"] }), { floor: [], hand: HAND(1) }],
+      [{ floor: ["wreckfish"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["wreckfish"] }), { floor: ["fry 1/1", "fry 1/1"], hand: HAND(2) }],
+      [{ floor: ["fry"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["fry"] }), { floor: ["fry 1/1", "fry 1/1"], hand: HAND(1) }],
     ],
-    // Sink a follower. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.
-    practised: [[{ floor: ["wreckfish", "rockfish"], hand: ["sinking+"] }, (w) => w.cast("sinking+", { name: ["wreckfish"] }), { floor: ["rockfish 4/4"], hand: HAND(2) }]],
+    // Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.
+    practised: [[{ floor: ["wreckfish", "rockfish"], hand: ["sinking+"] }, (w) => w.cast("sinking+", { name: ["wreckfish"] }), { floor: ["rockfish 4/4", "fry 1/1", "fry 1/1"], hand: HAND(2) }]],
   },
   "old-bones": {
     // Take a follower back from your spent pile. It costs 1 less for each follower that sank this turn.
@@ -1094,11 +1094,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
   pearlfish: {
     // Guest. When its host leaves or sinks, this keeps all the host had grown.
     plain: [
-      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "sinking"] }, (w) => w.board("wreckfish", "pearlfish").cast("sinking", { name: ["wreckfish"] }), { floor: ["pearlfish 4/4"] }],
+      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "sinking"] }, (w) => w.board("wreckfish", "pearlfish").cast("sinking", { name: ["wreckfish"] }), { floor: ["pearlfish 4/4", "fry 1/1", "fry 1/1"] }],
       [{ floor: ["wreckfish^3"], hand: ["pearlfish", "undertow"] }, (w) => w.board("wreckfish", "pearlfish").cast("undertow", { name: ["wreckfish"] }), { floor: ["pearlfish 4/4"], hand: ["wreckfish"] }],
     ],
     // Guest. When its host leaves or sinks, this keeps all the host had grown and moves into your biggest other follower.
-    practised: [[{ floor: ["wreckfish^3", "krill", "rockfish"], hand: ["pearlfish+", "sinking"] }, (w) => w.board("wreckfish", "pearlfish+").cast("sinking", { name: ["wreckfish"] }), { floor: ["krill 1/1", "rockfish 6/6"] }]],
+    practised: [[{ floor: ["wreckfish^3", "krill", "rockfish"], hand: ["pearlfish+", "sinking"] }, (w) => w.board("wreckfish", "pearlfish+").cast("sinking", { name: ["wreckfish"] }), { floor: ["krill 1/1", "rockfish 6/6", "fry 1/1", "fry 1/1"] }]],
   },
   remora: {
     // Guest. When its host hurts the hunter, draw a card. (Then the turn's two.)
@@ -1165,11 +1165,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "cloak-anemone": {
     // Guest. When its host would sink, this sinks instead. (It leaves the 2 food of its own body, and the host is unhurt.)
     plain: [
-      [{ floor: ["wreckfish"], hand: ["cloak-anemone", "sinking"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4"], food: 2, also: (w) => expect(w.spent).toContain("cloak-anemone") }],
+      [{ floor: ["wreckfish"], hand: ["cloak-anemone", "sinking"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.spent).toContain("cloak-anemone") }],
       [{ floor: ["krill"], hand: ["cloak-anemone"] }, (w) => w.board("krill", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["krill 1/1"], food: 2 }],
     ],
     // Guest. When its host would sink, this sinks instead, and goes back to your hand.
-    practised: [[{ floor: ["wreckfish"], hand: ["cloak-anemone+", "sinking"], deck: ["nip", "scraps", "krill"] }, (w) => w.board("wreckfish", "cloak-anemone+").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4"], food: 2, also: (w) => expect(w.hand).toContain("cloak-anemone+") }]],
+    practised: [[{ floor: ["wreckfish"], hand: ["cloak-anemone+", "sinking"], deck: ["nip", "scraps", "krill"] }, (w) => w.board("wreckfish", "cloak-anemone+").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.hand).toContain("cloak-anemone+") }]],
   },
   "mauve-stinger": {
     // What hits it or blocks it is Stung 2. (An isopod takes 1 of its 2 as the hunt's turn starts.)

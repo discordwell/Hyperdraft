@@ -134,13 +134,13 @@ export const DRIFT: Cards = {
     name: "Sinking", rarity: "common", step: 2, builds: ["bones", "ink"],
     cost: cost(0, "drift"),
     plain: {
-      text: "Sink a follower. Draw a card for every 2 power it had, at least one.",
-      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); draw(k)"],
+      text: "Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one.",
+      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); fry(2); draw(k)"],
       ask: one("mine"),
     },
     practised: {
-      text: "Sink a follower. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.",
-      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); draw(k); grow(big,k)"],
+      text: "Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.",
+      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); fry(2); draw(k); grow(big,k)"],
       ask: one("mine"),
     },
   }),

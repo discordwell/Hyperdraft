@@ -122,7 +122,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   sinking: [
     [{ floor: ["sea-cucumber^6"], hand: ["sinking"], deck: ["nip", "scraps", "krill", "moray"] }, (w) => w.cast("sinking", { name: ["sea-cucumber"] }), { hand: ["krill", "nip", "scraps"] }],
-    [{ floor: ["immortal-jelly"], hand: ["sinking"], deck: ["nip", "scraps"] }, (w) => w.cast("sinking", { name: ["immortal-jelly"] }), { floor: ["immortal-jelly 2/2"], hand: ["nip"] }],
+    [{ floor: ["immortal-jelly"], hand: ["sinking"], deck: ["nip", "scraps"] }, (w) => w.cast("sinking", { name: ["immortal-jelly"] }), { floor: ["fry 1/1", "fry 1/1", "immortal-jelly 2/2"], hand: ["nip"] }],
   ],
   "old-bones": [[{ floor: ["moray", "wreckfish"], hand: ["down-they-go", "old-bones"], deck: ["nip", "scraps"] }, (w) => w.cast("down-they-go", { name: ["moray", "wreckfish"] }).cast("old-bones", { name: ["wreckfish"] }), { paid: 2, hand: ["nip", "scraps", "wreckfish"] }]],
   "splitting-star": [
@@ -185,7 +185,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["ventworm"], hand: ["wreckfish"] }, (w) => w.cast("wreckfish").end(), { dealt: 6 + 3 }],
   ],
   "vent-skate": [
-    [{ floor: ["vent-skate", "eelpout"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 2/2"] }],
+    [{ floor: ["vent-skate", "eelpout"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "fry 1/1", "fry 1/1", "pup 2/2"] }],
     [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4"] }],
     [{ floor: ["vent-skate", "fry", "fry"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["fry", "fry"] }), { floor: ["vent-skate 1/4"] }],
   ],
