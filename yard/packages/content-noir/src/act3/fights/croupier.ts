@@ -23,7 +23,7 @@ const people: readonly EnemyDef[] = [
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [
       action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"),
-      action("comes_up_black", "Black: The House Pays", [{ op: "nextEnergy", n: topCost(1) }]),
+      action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]),
     ]),
   },
 ];

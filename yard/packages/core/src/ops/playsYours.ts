@@ -39,8 +39,8 @@ export const playsYours: OpModule<"playsYours"> = {
   execute(op, ctx, es) {
     if (ctx.source.src !== "enemy") return;
     const him = { unit: "enemy", uid: ctx.source.enemy } as const;
-    for (const card of hisCards(es, op.n)) {
-      const does = turned(es, card, op.throws);
+    // All of them are read before the first is played, as his intent shows them: some count the cards that lie about.
+    for (const { card, does } of hisCards(es, op.n).map((uid) => ({ card: uid, does: turned(es, uid, op.throws) }))) {
       toDiscard(es, card);
       for (const t of does) {
         if (t.does === "block") addBlock(es, him, t.amount);
