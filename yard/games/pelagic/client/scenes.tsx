@@ -59,17 +59,14 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
   );
 }
 
-/** A picture of the story by its art key, and what is said in it. */
-export type Scene = { readonly picture: string; readonly lines: readonly Said[] };
-
-/** What is said in a picture: each speaker's name, and beside it the line. */
-export function Lines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
+/** What is said in a picture: each speaker's name, and beside it the line; one line under another, or all `inRow`. */
+export function Lines(props: { readonly lines: readonly Said[]; readonly phone: boolean; readonly inRow?: boolean }) {
   return (
-    <div data-scene-lines="" style={{ alignSelf: "center", display: "grid", gridTemplateColumns: "auto auto", alignItems: "baseline", columnGap: props.phone ? 8 : 14, rowGap: props.phone ? 1 : 5, fontSize: props.phone ? "var(--fs-md)" : 24, lineHeight: 1.3 }}>
+    <div data-scene-lines="" style={{ alignSelf: "center", display: "grid", gridTemplateColumns: `repeat(${props.inRow === true ? 2 * props.lines.length : 2}, auto)`, alignItems: "baseline", columnGap: props.phone ? 8 : 14, rowGap: props.phone ? 1 : 5, fontSize: props.phone ? "var(--fs-md)" : 24, lineHeight: 1.3 }}>
       {props.lines.map((l, i) => (
         <div key={i} style={{ display: "contents" }}>
           {l.by !== null && (
-            <span data-words="screen" data-intro-by="" className="display" style={{ fontSize: props.phone ? "var(--fs-xs)" : "var(--fs-md)", opacity: 0.85, textAlign: "right" }}>
+            <span data-words="screen" data-intro-by="" className="display" style={{ fontSize: props.phone ? "var(--fs-xs)" : "var(--fs-md)", opacity: 0.85, textAlign: "right", ...(props.inRow === true && i > 0 ? { marginLeft: props.phone ? 12 : 26 } : {}) }}>
               {l.by}
             </span>
           )}
