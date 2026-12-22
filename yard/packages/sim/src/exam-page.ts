@@ -10,12 +10,11 @@ import { fisher, groupBy } from "./reading.ts";
 export type Exam = {
   readonly sat: readonly Sat[];
   readonly short: readonly Sat[];
+  /** Runs that could not be replayed, or that no test player can begin as they began. */
   readonly unread: number;
   readonly titles: Readonly<Record<string, string>>;
   /** Cards by id, as the screen names them. */
   readonly names: Readonly<Record<string, string>>;
-  /** By build, how many acts a run of it has. */
-  readonly acts: Readonly<Record<string, number>>;
   readonly players: readonly string[];
   readonly plan: Plan;
   /** By job, "<rows>|<starts>". */
@@ -55,12 +54,11 @@ type Build = {
 };
 
 function partsOf(x: Exam): Part[] {
-  const key = (s: Sat): string => `${s.game}|${s.difficulty}|${x.acts[s.commit] ?? 0}`;
+  const key = (s: Sat): string => `${s.game}|${s.difficulty}|${s.acts}`;
   const shorts = groupBy(x.short, key);
   const groups = [...groupBy(x.sat, key)];
   return groups.map(([k, runs]): Part => {
-    const { game, difficulty, commit } = runs[0]!;
-    const acts = x.acts[commit]!;
+    const { game, difficulty, acts } = runs[0]!;
     const others = groups.some(([o]) => o !== k && o.startsWith(`${game}|${difficulty}|`));
     const builds = [...groupBy(runs, (r) => `${game}.${r.commit.slice(0, 8)}.${difficulty}`)]
       .sort(([, a], [, b]) => b.length - a.length)
@@ -86,7 +84,7 @@ function partsOf(x: Exam): Part[] {
     const both = new Set(pairs.map((r) => `${r.start ?? ""}|${r.salt}`));
     const count = (rows: readonly KitRow[]): Found => ({ ...foundOf([], rows) });
     const why = whyOf(count(pairs), count(builds.flatMap((b) => b.arm("set")).filter((r) => both.has(`${r.start ?? ""}|${r.salt}`))), wins[0]!.wins.person.rate);
-    return { name: `${x.titles[game] ?? game}, ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, builds };
+    return { name: `${x.titles[game] ?? game} (${game}), ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, builds };
   });
 }
 
@@ -144,7 +142,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
     if (p.builds.some((b) => b.decks.length > 0)) lines.push(`  - ${deckLine(p)}`, ...(p.why !== null ? [`  - ${whyLine(p)}`] : []));
   }
   if (not.length > 0) lines.push(`- Not played yet: ${not.map((p) => `${p.name} (${p.runs.filter((r) => r.won).length} of ${p.runs.length})`).join("; ")}.`);
-  lines.push("", `Left out: ${left} runs of under 40 actions${x.unread === 0 ? "" : `, ${x.unread} that could not be read`}. A run the person left counts as not won. Percentages are 95% intervals. "Like it": it took a third or more of the deck by what its cards did late in the person's run, and stands nearer to all its offers allowed than to blind picking.`);
+  lines.push("", `Left out: ${left} runs of under 40 actions${x.unread === 0 ? "" : `, ${x.unread} that no player can be set to`}. A run the person left counts as not won. Percentages are 95% intervals. "Like it": it took a third or more of the deck by what its cards did late in the person's run, and stands nearer to all its offers allowed than to blind picking.`);
   if (lines.filter((l) => l !== "").length > LINES) lines.push("", "(longer than it should be: name fewer games)");
   return { short: `${lines.join("\n")}\n`, more: moreOf(x, parts) };
 }

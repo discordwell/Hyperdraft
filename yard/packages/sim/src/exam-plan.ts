@@ -40,10 +40,19 @@ export type Plan = {
 };
 
 /** A run a person played, with the start it began from in full. */
-export type Sat = PersonRun & { readonly seed: number; readonly opening: string; readonly tuning: string | null; /** The build's name for its own content (known-cards.ts). */ readonly content: string };
+export type Sat = PersonRun & { readonly seed: number; readonly opening: string; readonly tuning: string | null; /** The build's name for its own content (known-cards.ts). */ readonly content: string; /** How many acts a run of the build has. */ readonly acts: number };
 
 /** Fewer starts than this are too few to look for a deck on: seeds of the test pool are added. */
 export const STARTS = 10;
+
+/** The most times a start is played where no deck is looked for. */
+export const ROLLS = 4;
+
+/** Cards drawn at random at each reward, as the runs that find the cards' worths are played (find-cards.ts). */
+const draft = `random:${TAKE}`;
+
+/** A table of cards costs some 400 runs, so one is made for a build a person played this often, and for a game's most played build. */
+export const TABLE = 5;
 
 const short = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 10);
 export const startId = (s: { readonly game: string; readonly commit: string; readonly seed: number; readonly difficulty: string }): string => `s-${short([s.game, s.commit, s.seed, s.difficulty].join("|"))}`;
@@ -75,26 +84,27 @@ export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan 
     const builds = [...groupBy(ofGame, (s) => `${s.game}.${s.commit.slice(0, 8)}.${s.difficulty}`)].sort(([, a], [, b]) => b.length - a.length);
     const first: Job[] = [];
     const then: Job[] = [];
-    for (const [build, runs] of builds) {
+    for (const [i, [build, runs]] of builds.entries()) {
       const { game, commit, difficulty, tuning, content } = runs[0]!;
       const decks = runs.flatMap((r) => (r.won ? (deckOf(r) ?? []) : []));
       const own = runs.map(bare).sort((a, b) => a.runId.localeCompare(b.runId));
       const have = new Set(own.map((s) => s.setup.seed));
       const fill = decks.length === 0 ? [] : seedsOf("dev", STARTS).filter((seed) => !have.has(seed)).slice(0, Math.max(0, STARTS - own.length)).map((seed) => bare({ game, commit, seed, difficulty, tuning }));
       const all = [...own, ...fill];
-      const salts = Math.max(1, Math.round(deckRuns / all.length));
+      // Where only the wins are to be counted, a person's one or two runs are not made more by playing their starts forty times.
+      const salts = Math.min(decks.length === 0 ? ROLLS : Infinity, Math.max(1, Math.round(deckRuns / all.length)));
       starts[`${build}.own`] = own;
       if (fill.length > 0) starts[`${build}.fill`] = fill;
       const job = (arm: string, on: string, more: Partial<Job> = {}): Job => ({ rows: `${build}.${arm}`, game, commit, what: "runs", player: "strongest", starts: `${build}.${on}`, salts, difficulty, ...more });
       const both = (arm: string, more: Partial<Job> = {}): Job[] => ["own", ...(fill.length > 0 ? ["fill"] : [])].map((on) => job(arm, on, more));
       const table = `t-${short(build)}.json`;
-      const drawn = job("drawn", "own", { what: "drawn", cards: table });
-      const asked = players.map((p) => ({ p, more: p === TOLD ? { cards: table } : { player: p } }));
+      const drawn = job("drawn", "own", { what: "drawn", cards: table, draft });
+      const tabled = players.includes(TOLD) && (i === 0 || runs.length >= TABLE);
+      const asked = players.filter((p) => p !== TOLD || tabled).map((p) => ({ p, more: p === TOLD ? { cards: table } : { player: p } }));
       // Every start once by every player that needs no table, before any start twice.
       for (const { p, more } of asked) if (p !== TOLD) first.push(job(armOf(p), "own", { ...more, salts: 1 }));
       for (const { p, more } of asked) if (p !== TOLD) then.push(job(armOf(p), "own", more));
-      if (players.includes(TOLD) || decks.length > 0) then.push(drawn);
-      if (players.includes(TOLD)) then.push(job(TOLD, "own", { cards: table }));
+      if (tabled) then.push(drawn, job(TOLD, "own", { cards: table }));
       if (decks.length === 0) continue;
       const its = rivals(runs, decks);
       decks.forEach((deck, i) => {
@@ -106,7 +116,7 @@ export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan 
         cards[file] = list;
         then.push(job("set", on, { cards: file }));
       });
-      then.push(...both("random", { draft: `random:${TAKE}` }));
+      then.push(...both("random", { draft }));
       for (const { p, more } of asked) if (fill.length > 0) then.push(job(armOf(p), "fill", more));
     }
     jobs.push(...first, ...then);

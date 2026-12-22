@@ -146,7 +146,7 @@ describe("why it falls short", () => {
 describe("what an exam plays", () => {
   const sat = (seed: number, won: boolean, more: Partial<Sat> = {}): Sat => {
     const at = { game: "made-up", commit: "a".repeat(40), seed, difficulty: "hard", ...more };
-    return { ...person(startId(at), won), opening: "first", tuning: null, content: "Made Up", cards: [offer(["big", "x"], "big")], plays: [{ big: seed }], ...at };
+    return { ...person(startId(at), won), opening: "first", tuning: null, content: "Made Up", acts: 3, cards: [offer(["big", "x"], "big")], plays: [{ big: seed }], ...at };
   };
   const runs = [sat(11, true), sat(12, false), sat(13, true, { plays: [{ big: 1, starter: 9 }], cards: [offer(["small", "x"], "small"), offer(["big", "x"], "big")] })];
   const plan = planOf(runs, { players: ["strongest", "told"], deckRuns: 40 });
@@ -177,6 +177,11 @@ describe("what an exam plays", () => {
     for (const s of Object.values(plan.starts).flat()) expect(Object.keys(s.setup).every((k) => ["seed", "difficulty", "coldOpen", "tuning"].includes(k))).toBe(true);
   });
 
+  it("makes a table of cards for a game's most played build and for no build that was hardly played", () => {
+    const p = planOf([...many(6, (i) => sat(20 + i, false)), ...many(2, (i) => sat(40 + i, true, { commit: "b".repeat(40) }))], { players: ["strongest", "told"], deckRuns: 40 });
+    expect([...new Set(p.jobs.filter((j) => /drawn|told/.test(j.rows)).map((j) => j.rows.split(".")[1]))]).toEqual(["aaaaaaaa"]);
+  });
+
   it("asks for nothing about decks on a build nobody won on", () => {
     const p = planOf([sat(11, false)], { players: ["strongest"], deckRuns: 40 });
     expect(p.jobs.map((j) => j.rows)).toEqual(["made-up.aaaaaaaa.hard.plain", "made-up.aaaaaaaa.hard.plain"]);
@@ -186,18 +191,18 @@ describe("what an exam plays", () => {
 describe("the page", () => {
   const start = (seed: number) => startId({ game: "made-up", commit: "a".repeat(40), seed, difficulty: "hard" });
   const big = [offer(["big", "x"], "big"), offer(["big", "y"], "big")];
-  const sat = many(8, (i): Sat => ({ ...person(start(i), i < 4), commit: "a".repeat(40), seed: i, opening: "first", tuning: null, content: "Made Up", cards: big, plays: [{ big: 3 }] }));
+  const sat = many(8, (i): Sat => ({ ...person(start(i), i < 4), commit: "a".repeat(40), seed: i, opening: "first", tuning: null, content: "Made Up", acts: 3, cards: big, plays: [{ big: 3 }] }));
   const plan = planOf(sat, { players: ["strongest"], deckRuns: 40 });
   const other = [offer(["big", "x"], "x"), offer(["big", "y"], "y")];
   const played = (won: (arm: string) => boolean) => new Map(plan.jobs.map((j) => {
     const arm = j.rows.split(".").at(-1)!;
     return [`${j.rows}|${j.starts}`, plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => row(s.runId, won(arm), salt, arm === "set" ? big : other)))] as const;
   }));
-  const of = (rows: ReadonlyMap<string, readonly KitRow[]>) => page({ sat, short: [], unread: 0, titles: { "made-up": "A Made-up Game" }, names: { big: "The Big One" }, acts: { ["a".repeat(40)]: 3 }, players: ["strongest"], plan, rows, cannot: {}, done: { played: 1, of: 2 } });
+  const of = (rows: ReadonlyMap<string, readonly KitRow[]>) => page({ sat, short: [], unread: 0, titles: { "made-up": "A Made-up Game" }, names: { big: "The Big One" }, players: ["strongest"], plan, rows, cannot: {}, done: { played: 1, of: 2 } });
 
   it("says of a player that loses and never holds the deck that its choosing is at fault, where the deck wins in its hands", () => {
     const { short, more } = of(played((arm) => arm === "set"));
-    expect(short).toContain("**A Made-up Game, Hard.** The person won 4 of 8");
+    expect(short).toContain("**A Made-up Game (made-up), Hard.** The person won 4 of 8");
     expect(short).toMatch(/won 0 of 32 .*FAILED/);
     expect(short).toContain("NEVER wins with one");
     expect(short).toContain("CHOOSING is at fault");
@@ -210,7 +215,7 @@ describe("the page", () => {
 
   it("names a game nobody has played yet, and says how much of the exam there is", () => {
     const { short } = of(new Map());
-    expect(short).toContain("Not played yet: A Made-up Game, Hard (4 of 8)");
+    expect(short).toContain("Not played yet: A Made-up Game (made-up), Hard (4 of 8)");
     expect(short).toContain("1 of the 2 runs it wants are played");
   });
 });

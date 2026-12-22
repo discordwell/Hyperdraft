@@ -72,7 +72,13 @@ async function buildOf(game: string, asked: string): Promise<{ readonly commit: 
   return { commit: kept.commit, content: its.content.name };
 }
 
-type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>>; readonly acts: Readonly<Record<string, number>> };
+type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
+
+/** What the game is called today. */
+function titleOf(game: string): string | null {
+  const file = join(YARD, "games", game, "game.json");
+  return existsSync(file) ? readJson<{ readonly title: string }>(file).title : null;
+}
 
 async function readRuns(runs: string, out: string, games: readonly string[], workers: number): Promise<ReadRuns> {
   const at = join(out, "read");
@@ -82,25 +88,24 @@ async function readRuns(runs: string, out: string, games: readonly string[], wor
   const kept = readdirSync(join(at, "runs")).filter((f) => f.endsWith(".json")).map((f) => readJson<Kept>(join(at, "runs", f)));
   const sat: Sat[] = [];
   const short: Sat[] = [];
-  const [titles, names, acts]: [Record<string, string>, Record<string, string>, Record<string, number>] = [{}, {}, {}];
+  const [titles, names]: [Record<string, string>, Record<string, string>] = [{}, {}];
   let unread = not;
   for (const k of kept) {
     if ("why" in k.read) continue;
     const { facts: f, commit: on } = k.read;
     if (games.length > 0 && !games.includes(f.game)) continue;
     const { commit, content } = await buildOf(f.game, on);
-    titles[f.game] = f.title;
+    titles[f.game] ??= titleOf(f.game) ?? f.title;
     Object.assign(names, f.names);
-    acts[commit] = f.acts;
     if (f.opening === null) {
       unread++;
       continue;
     }
     const start = { game: f.game, commit, seed: f.seed, difficulty: f.difficulty };
-    const run: Sat = { ...start, start: startId(start), opening: f.opening, tuning: f.tuning, content, actions: f.actions, won: f.result === "won", left: f.result === "abandoned" || f.result === "unfinished", cards: f.row.cards, plays: f.plays };
+    const run: Sat = { ...start, start: startId(start), opening: f.opening, tuning: f.tuning, content, acts: f.acts, actions: f.actions, won: f.result === "won", left: f.result === "abandoned" || f.result === "unfinished", cards: f.row.cards, plays: f.plays };
     (f.actions >= PLAYED ? sat : short).push(run);
   }
-  return { sat, short, unread, titles, names, acts };
+  return { sat, short, unread, titles, names };
 }
 
 // ---- playing --------------------------------------------------------------------------------------------------------
