@@ -81,6 +81,8 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
   const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === `lock/${place}` && m.why_not === null);
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
   const monster = sees && card.kind === 'monster';
+  const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
+  const tomorrow = guards && monster && !card.nights && typeof heat === 'number' && heat >= (card.need ?? 0); // hot enough, and laid this turn
   return (
     <>
       <Place
@@ -98,6 +100,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {tomorrow && <span className="scp-lock scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`}>
@@ -111,6 +114,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
               {monster && <i>/{card.need}</i>}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="What this lie burns" /></span>}
+            {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}
             {!!card?.nights && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
         )}
@@ -163,6 +167,7 @@ function Upstairs({ s }: { s: Site }) {
           </span>
         ))}
       </div>
+      {s.phone && <span className="scp-vault-n scp-cut" data-say={SAYS.lockedUp(side.target)} style={box([h.vault[0][0], h.vault[0][3] + 1, h.vault[h.vault.length - 1][2], h.places[0][1]])}><Sign is="lock" /><Stat of={`${who}.score`} label="Locked up" /><i>/{side.target}</i></span>}
       {!s.phone && (
         <>
           {h.deck && <Label r={h.deck} say={SAYS.deck(who === 'you' ? 'Your' : 'Their')}><Sign is="deck" /><Stat of={`${who}.library`} floats={false} /></Label>}
