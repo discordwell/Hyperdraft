@@ -142,3 +142,28 @@ export class Foes {
   /** Whether any foe is still about its blow. */
   moving(): boolean { return this.acts.size > 0; }
 }
+
+/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates. */
+export const NEARER = .1;
+
+/**
+ * Which foes go by one another now: how far each that is on its way steps nearer the viewer (0 to 1), and how far each
+ * that it goes by is behind it. Of two on their way the one further from its own place steps. Regression (2026-12-22,
+ * seen as the Toll-taker went by the Miner): both stood on one line, and the two bodies ran into one.
+ */
+export function passes(foes: readonly { readonly who: string; readonly x: number; readonly home: number; readonly wide: number }[]): { readonly steps: ReadonlyMap<string, number>; readonly passed: ReadonlyMap<string, number> } {
+  const steps = new Map<string, number>(), passed = new Map<string, number>();
+  for (const f of foes) {
+    const away = Math.abs(f.x-f.home);
+    if (away < 1) continue;
+    for (const o of foes) {
+      const lap = 1-Math.abs(f.x-o.x)/((f.wide+o.wide)*.5);
+      if (o === f || lap <= 0 || Math.abs(o.x-o.home) >= away) continue;
+      // It steps out as it leaves its place, and is out for the most of the way by.
+      const step = Math.min(1, lap*2)*Math.min(1, away/(f.wide*.25));
+      steps.set(f.who, Math.max(steps.get(f.who) ?? 0, step));
+      passed.set(o.who, Math.max(passed.get(o.who) ?? 0, step));
+    }
+  }
+  return { steps, passed };
+}

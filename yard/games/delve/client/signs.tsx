@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
+import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
@@ -63,11 +64,14 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
   return out.filter((s) => !out.some((x) => saidBy(s, x) && sameThing(x.on, s.on)));
 }
 
-/** What a foe is doing there once `done` has happened: a lamp's light goes with it, and a pick, a bite and a stone are gone once they have struck or broken. */
+/** The sign that a thing of a foe's has gone to another place: the lamp's light, and the shade with the shield. */
+const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", covers: "turns" };
+/** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
     if (done.some((d) => saidBy(s, d) && s.kind !== "lit" && sameThing(s.on, d.on))) return [];
-    const moved = s.kind === "lit" ? done.findLast((d) => d.kind === "lamp" && d.foe === s.foe) : undefined;
+    const by = MOVES_BY[s.kind as Now];
+    const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
   });
 
@@ -342,7 +346,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   for (const s of props.on.range) {
     // The shade under a shield lies behind the cards, so their numbers stay as clear as ever.
     const r = s.kind === "covers" ? spanBox(s, props.course) : null;
-    if (r !== null) out.push(<span key={`shade-${s.foe}`} data-sign-ground="covers" aria-hidden="true" style={{ ...place(r), background: `linear-gradient(${INK.granite}, ${INK.coal})`, opacity: 0.45, pointerEvents: "none" }} />);
+    if (r !== null) out.push(<span key={`shade-${s.foe}`} data-sign-ground="covers" aria-hidden="true" style={{ ...place(r), background: `linear-gradient(${INK.granite}, ${INK.coal})`, opacity: 0.45, pointerEvents: "none", transition: SLIDES }} />);
   }
   for (const [at, signs] of props.on.block)
     for (const s of signs) {

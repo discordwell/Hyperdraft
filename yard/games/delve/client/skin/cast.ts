@@ -544,12 +544,12 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(p.accent, x+2,base+7-j,1, 2,4-j,3, "leaf");
     }
     if (s.doing === "grab") {
-      // Its long arm, up and out over whatever stands before it, the hook hanging.
-      b(p.hide, -6,base+2,0, 3,17,4, "hide");
-      b(p.hide, -18,base+17,0, 14,3,4, "hide", 1);
-      b(p.accent, -8,base+15,-1, 6,6,6, "hide");
-      b(I.iron, -20,base+9,-1, 4,11,5, "steel");
-      b(I.rime, -18,base+7,-1, 5,3,4, "steel");
+      // Its long arm, straight up and over its own head, the hook hanging there: it clears the back of one that stands in front (2026-12-22).
+      b(p.hide, -5,base+2,0, 3,22,4, "hide");
+      b(p.hide, -12,base+22,0, 9,3,4, "hide", 1);
+      b(p.accent, -7,base+20,-1, 6,6,6, "hide");
+      b(I.iron, -14,base+14,-1, 4,11,5, "steel");
+      b(I.rime, -12,base+12,-1, 5,3,4, "steel");
     }
     if (climber) for (const x of s.doing === "grab" ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
       b(p.hide, x,1,0, 3,base+5,4, "hide");
