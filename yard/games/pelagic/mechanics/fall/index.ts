@@ -16,7 +16,7 @@ import { FALL_CAUSE, fallAmountNow, fallNarrate, fallObserve, fallTell } from ".
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
-import { fallCarried, fallRunClose, fallRunInit, fallSitsOut } from "./run.ts";
+import { fallCarried, fallRunClose, fallRunInit, fallSettle, fallSitsOut } from "./run.ts";
 import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
 import { initFall } from "./state.ts";
@@ -37,7 +37,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   rulesAt: (game) => fallRules(fallTuning(game)),
   check: (game) => [...fallCheck(game), ...foesCheck(game)],
   init: initFall,
-  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried },
+  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle },
   sitsOut: fallSitsOut,
   hub: fallHub,
   settings: fallSettings,

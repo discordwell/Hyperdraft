@@ -375,6 +375,7 @@ export const FALL_EV = {
   strike: "strike", // a striker wounds the hunter; n: damage
   blow: "blow", // a striker's blow lands on what blocks it; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
+  reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
   rise: "rise", // a follower told to rise goes up to her hand; n: its id
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
