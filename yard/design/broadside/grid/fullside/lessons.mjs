@@ -6,7 +6,7 @@ import { LESSONS, WHERE } from './words.mjs'
 export function board(foes, { port = {}, starboard = {}, hand = [], orders = 3, late = [] } = {}) {
   const s = newFight(1, foes.map(([kind, f, l]) => [0, kind, f, l]), { deck: [] })
   s.pieces.forEach((p, i) => { const [, f, l, wait] = foes[i]; Object.assign(p, { f, l, home: l < 0 ? -1 : 1, wait: wait ?? p.wait }); if (p.kind === 'fireboat') p.row = f })
-  for (const [S, guns] of [['L', port], ['R', starboard]]) for (const [n, card] of Object.entries(guns)) s.guns[S][n - 1] = { card: card === 'worn' ? 'shutter' : card, ready: 1, waited: 0, since: 0, holds: card === 'shutter' ? 2 : 1 }
+  for (const [S, guns] of [['L', port], ['R', starboard]]) for (const [n, card] of Object.entries(guns)) s.guns[S][n - 1] = { card: card === 'worn' ? 'shutter' : card, ready: 1, waited: 0, holds: card === 'shutter' ? 2 : 1 }
   s.hand = hand.map((id, i) => ({ uid: `1.${i}`, id })); s.orders = orders; s.late = late; s.over = null
   plans(s); s.pieces.forEach((p, i) => { if (foes[i][4]) p.to = foes[i][4] })
   return s

@@ -19,9 +19,10 @@ export const WORDS = {
   about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN), barge: card('tug', BLUE),
-    double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), lamp: card('rollCall', GOLD, { short: 'Roll' }),
-    grudge: card('grit', RED), trap: card('trapdoor', VIOLET, { short: 'Trap' }),
-    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), tow: card('winch', VIOLET, { goes: 'Along her side' }),
+    // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
+    double: card('doubleCharge', RED, { short: 'Double', text: 'Counts 3 while the wheel is over, and nothing otherwise.' }), breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 1 more for each turn it waits, up to 6. A hit on it costs lights too.' }), lamp: card('rollCall', GOLD, { short: 'Roll', text: 'Counts 1 for each small ship you have out. Does not fire. A hit on it costs lights too.' }),
+    grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts nothing. When it is knocked out, its attacker is hit for 5. Does not fire.' }),
+    fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { text: "Next turn, hit a foe in no gun's row for 1 plus your small ships out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side' }),
     torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 for each gun ready on the side it left.', goes: 'Out past a gun of a side that is ready' }),
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: given.parts[was].text }])),

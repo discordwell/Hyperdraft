@@ -30,10 +30,10 @@ const COMMON = /* glsl */`${GLSL}
     vec3 day = mix(low, mid, smoothstep(0.01, 0.16, e)); day = mix(day, top, smoothstep(0.10, 0.50, e)); day += vec3(1.0, 0.72, 0.42)*near*exp(-e*13.0)*0.34; vec3 half1 = mix(night, vec3(0.10, 0.12, 0.26) + vec3(0.30, 0.20, 0.26)*near*exp(-e*5.0), smoothstep(0.0, 0.45, uGlow)); return mix(half1, day, smoothstep(0.15, 1.0, uGlow)); } // it is blue, then rose, then gold
 `
 
-/** the sky and what hangs in it, behind everything */
+/** the sky and what hangs in it, behind everything, and drawn after everything solid: it is the dearest thing in the picture, and is worked out only where one sees it */
 function sky(own) {
-  const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: own, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: own, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
     fragmentShader: /* glsl */`varying vec2 v; uniform mat4 uBack; ${COMMON}
       float web(vec3 n){ vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return w.x*softs(n.yz) + w.y*softs(n.xz + 7.0) + w.z*softs(n.xy + 13.0); }
       void main(){ vec4 q = uBack*vec4(v, 1.0, 1.0); vec3 d = normalize(q.xyz/q.w - cameraPosition), o = cameraPosition - uBall; float b = dot(o, d), c = dot(o, o) - uBig*uBig, h = b*b - c;
@@ -52,7 +52,7 @@ function sky(own) {
           float grain1 = 1.0 + 0.9*(fine - 0.5) + 1.1*(mid - 0.5) + 0.30*clamp(crack, 0.0, 1.0); vec3 warm = mix(vec3(1.0, 0.54, 0.24)*1.0, vec3(1.0, 0.88, 0.66)*2.6, pow(face, 0.80))*grain1; warm = mix(dot(warm, vec3(0.34))*vec3(0.90, 0.98, 1.14), warm, smoothstep(0.02, 0.42, uGlow)); /* white first: never a warm thing on black */
           vec3 ball = mix(cold, warm*uLampOn.y, on) + vec3(0.72, 0.80, 1.0)*front*0.8*step(0.001, uLampOn.x)*(1.0 - 0.6*uLampOn.x) + vec3(0.80, 0.88, 1.0)*uLampOn.z*(1.6*exp(-away*away*2600.0) + 0.10*exp(-away*away*120.0));
           col = mix(col, ball, edge); }
-        gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` })); m.frustumCulled = false; m.renderOrder = -100; return m
+        gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` })); m.frustumCulled = false; m.renderOrder = 101; return m
 }
 
 /** the sheet she lies on, out to where it meets the sky. Her sound runs over it: every part of her has its own note, and what is seen is where they meet */
@@ -68,7 +68,7 @@ function sheet(own) {
       void main(){ vec2 p = vP.xz; vec3 q = (uInv*vec4(vP, 1.0)).xyz, V = cameraPosition - vP; float D = length(V), near = 1.0/(1.0 + D*D/2.5e5); V /= D; float off = beside(q.xz), px = max(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y))));
         vec2 a = vec2(dot(p, vec2(0.94, 0.34)), dot(p, vec2(-0.34, 0.94))); float band = softs(vec2(a.x/1500.0, a.y/110.0)) - 0.5, wide1 = softs(p/210.0 + 5.0) - 0.5, mid1 = softs(p/37.0 + 2.0) - 0.5, light = 1.0 + band*0.40 + wide1*0.30 + mid1*0.22;
         // her size is in the ice: what one sees of the plates is a grain, and only a few old cracks, kilometers long, are lines
-        vec2 bent = p + 5.0*(vec2(softs(p/11.0), softs(p/11.0 + 9.0)) - 0.5); float pd = px*(0.7 + 0.6*soft(p/2.3)), wide6 = pd > 0.30 ? 4.2 : pd > 0.10 ? 1.4 : pd > 0.033 ? 0.47 : 0.16; vec3 fl = floe(bent, wide6); float u6 = px/wide6, seen = clamp(0.70/(u6 + 1e-4)/1.0 - 0.6, 0.0, 1.0)*smoothstep(0.045, 0.075, u6), crack = smoothstep(0.025*wide6 + px*0.5, 0.0, fl.x)*clamp(0.05/u6, 0.0, 1.0)*seen; vec2 tilt = (vec2(hash(fl.yz + 2.0), hash(fl.yz + 5.0)) - 0.5)*seen; light *= 1.0 + mix(0.55, 0.09, uGlow)*seen*(hash(fl.yz + 11.0) - 0.5); // as fine near the eye as far off: she lies on a field of them
+        vec2 bent = p + 5.0*(vec2(softs(p/11.0), softs(p/11.0 + 9.0)) - 0.5); float pd = px*(0.7 + 0.6*soft(p/2.3)), wide6 = pd > 0.30 ? 4.2 : pd > 0.10 ? 1.4 : pd > 0.033 ? 0.47 : 0.16; vec3 fl = floe(bent, wide6); float u6 = px/wide6, seen = clamp(0.70/(u6 + 1e-4)/1.0 - 0.6, 0.0, 1.0)*smoothstep(0.045, 0.075, u6)*(wide6 > 4.0 ? 0.45 : 1.0), crack = smoothstep(0.025*wide6 + px*0.5, 0.0, fl.x)*clamp(0.05/u6, 0.0, 1.0)*seen; vec2 tilt = (vec2(hash(fl.yz + 2.0), hash(fl.yz + 5.0)) - 0.5)*seen; light *= 1.0 + mix(0.55, 0.09, uGlow)*seen*(hash(fl.yz + 11.0) - 0.5); // as fine near the eye as far off: she lies on a field of them
         vec2 far1 = p + 90.0*(vec2(softs(p/140.0 + 3.0), softs(p/140.0 + 21.0)) - 0.5) + 9.0*(vec2(softs(p/13.0), softs(p/13.0 + 4.0)) - 0.5); vec3 old = floe(far1, 170.0); float some = smoothstep(0.36, 0.54, softs(p/110.0 + 61.0)), rift = smoothstep(0.50 + px*0.7, 0.0, old.x)*clamp(1.1/px, 0.0, 1.0)*some, bank = smoothstep(3.4 + px, 0.5, old.x)*clamp(3.0/px, 0.0, 1.0)*some;
         float e = 1.1, h0 = drift(p); vec3 N = normalize(vec3((h0 - drift(p + vec2(e, 0.0)))*near*0.80 + tilt.x*0.045, 1.0, (h0 - drift(p + vec2(0.0, e)))*near*0.80 + tilt.y*0.045));
         float day = morning(vP), sun = getShadowMask(), nl = max(dot(N, uSun), 0.0);
@@ -84,7 +84,7 @@ function sheet(own) {
         vec3 there = heaven(normalize(vec3(-V.x, 0.012, -V.z))); col = mix(col, there, 1.0 - exp(-D/7000.0 - D*D/(1.2e4*1.2e4)));
         gl_FragColor = vec4(finish(col) + grain(gl_FragCoord.xy)*1.2/255.0, 1.0); }` }))
   const size = new T.Vector2(); m.onBeforeRender = (R, s, cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 }
-  m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = -20; return m
+  m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 100; return m
 }
 
 /** Whoever lives on her: they come out where the morning has come, and stand at the rail. One point is a few of them. list: [door, rail] as [x, y, z] each */
@@ -113,15 +113,15 @@ function stage({ R, cam, space, ship, her }) {
   const mine = new Set(ship.stays?.() ?? []); for (const o of scene.children) if (o !== her && !o.isLight && o !== sun.target && !mine.has(o)) o.visible = false
   const by = friends(), set = [sky(own), sheet(own), by, ...(ship.folk ? [folk(own, ship.folk())] : [])]; scene.add(...set); scene.background = null
   ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true
-  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096)
+  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096); was.auto = sun.shadow.autoUpdate; sun.shadow.autoUpdate = false; let due = 0, ratio = was.ratio = R.getPixelRatio(), slow = [], last = 0 // nothing that throws a shadow moves by more than a breath: half of all there is to draw, twice a second instead of every time
   sun.target.position.set(-10, 0, 14); sun.position.copy(sun.target.position).addScaledVector(LIGHT, 900); sun.target.updateMatrixWorld(); Object.assign(c, { left: -170, right: 170, top: 130, bottom: -130, near: 500, far: 1500 }); c.updateProjectionMatrix()
-  const W = WHEN, eye = {}, half = TO.x * 172 + 40
+  const W = WHEN, eye = {}, eyes = { ...EYE, ...ship.eyes }, half = TO.x * 172 + 40
   /** where the morning is, along the way to the lamp: it comes over the ice fast, walks down her, and goes on */
   const front = (t) => (t < W.takes + 0.6 ? 1e6 : t < W.bow ? lerp(9000, half, 1 - (1 - (t - W.takes - 0.6) / (W.bow - W.takes - 0.6)) ** 3) : t < W.stern ? lerp(half, -half, (t - W.bow) / (W.stern - W.bow)) : -half - (t - W.stern) * 49 - Math.max(0, t - W.stern) ** 3 * 60)
   const pace = own.uWalk.value = 2 * half / (W.stern - W.bow)
   /** the picture t seconds after the press; before it t is below 0. up: how far the eyes have opened, 0 to 1 */
   function at(t, up = 1) {
-    const T1 = Math.max(0, t), q = clamp((t - W.up) / (W.bow + 1.4 - W.up), 0, 1), k = q * q * q * (q * (6 * q - 15) + 10), rest = (1 - clamp((t - W.up) / (W.end - W.up), 0, 1)) ** 2, a = EYE.low, b = EYE.high, aspect = innerWidth / innerHeight; for (const q in a) eye[q] = lerp(a[q], b[q], k)
+    const T1 = Math.max(0, t), q = clamp((t - W.up) / (W.bow + 1.4 - W.up), 0, 1), k = q * q * q * (q * (6 * q - 15) + 10), rest = (1 - clamp((t - W.up) / (W.end - W.up), 0, 1)) ** 2, a = eyes.low, b = eyes.high, aspect = innerWidth / innerHeight; for (const q in a) eye[q] = lerp(a[q], b[q], k)
     eye.x += 5 * smooth(0, W.up, t) * (1 - k) - 9 * rest * k; eye.y += 6 * rest * k; eye.z += 3 * rest * k; eye.pitch -= 0.04 * rest * k + 0.14 * (1 - up)
     cam.fov = 2 * Math.atan(Math.tan(eye.fov * Math.PI / 360) * Math.max(1, 1.5 / aspect)) * 180 / Math.PI; cam.aspect = aspect; cam.near = 1.2; cam.far = 40000; cam.clearViewOffset(); cam.position.set(eye.x, eye.y, eye.z)
     const cp = Math.cos(eye.pitch); cam.lookAt(eye.x + Math.sin(eye.yaw) * cp, eye.y + Math.sin(eye.pitch), eye.z - Math.cos(eye.yaw) * cp); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); own.uBack.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse)
@@ -133,8 +133,10 @@ function stage({ R, cam, space, ship, her }) {
     const sing = smooth(W.first, W.whole, T1) * (1 - smooth(W.stop, W.stop + 0.5, T1)), hush = smooth(0, W.first, T1) * (1 - smooth(W.takes, W.takes + 1, T1))
     ship.dawn?.(her, { night: 1, glow, guns: 1 - smooth(W.stop + 0.6, W.takes + 0.4, t), sing, house: 0.62 * (1 - 0.72 * hush) + 0.4 * sing, lamp: 0.8 * (1 - 0.7 * hush) + 0.5 * sing, age, day, since: (x) => (x * TO.x - s) / pace, lights: by.lights(Math.max(0, t) + 20, day) })
   }
-  return { at, frame(clock) { sun.updateMatrixWorld(); ship.frame(cam, clock); R.render(scene, cam) },
-    leave() { for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
+  /** A machine that is slow in the dark draws fewer pixels before anything has begun: 24 pictures are looked at, and never fewer pixels than the page has */
+  const ease = (t) => { const now = performance.now(), d = now - last; last = now; if (t >= W.takes || ratio <= 1 || d > 400) return; slow.push(d); if (slow.length < 24) return; const mid = slow.sort((a, b) => a - b)[12]; slow = []; if (mid > 22) R.setPixelRatio(ratio = Math.max(1, ratio * 0.8)) }
+  return { at, eyes, frame(clock, t) { ease(t); sun.updateMatrixWorld(); if (clock >= due || clock < due - 1) { due = clock + 0.5; sun.shadow.needsUpdate = true } ship.frame(cam, clock); R.render(scene, cam) },
+    leave() { if (ratio !== was.ratio) R.setPixelRatio(was.ratio); for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); sun.shadow.autoUpdate = was.auto; sun.shadow.needsUpdate = true; for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
 }
 
 /** The first lamp, on the table's own page. Nothing happens until he presses, and nothing says what will. */
@@ -147,8 +149,8 @@ export function dawn(table) {
   const keys = (e) => { if (e.metaKey || e.ctrlKey || e.altKey || over) return; if (['Enter', 'e', 'E', 'q', 'Q'].includes(e.key) && !e.repeat) press(); else if (e.key === ' ') { e.preventDefault(); skip() } e.stopImmediatePropagation() }
   button.addEventListener('click', (e) => { e.stopPropagation(); if (!table.loud) scene.hear(true); press() }); addEventListener('keydown', keys, true); root.classList.add('dawning')
   scene.lend((s) => { q = stage(s); return {
-    frame(dt, clock) { up = Math.min(1, up + dt / 4.5); if (t >= 0 && !held) t = (performance.now() - t0) / 1000 /* by the clock the sound goes by: a slow machine shows fewer pictures and is never late */; q.at(t, up * up * (3 - 2 * up)); line.classList.toggle('on', t > WHEN.says && t < WHEN.says + 9); if (t >= WHEN.end) finish(); q.frame(clock) },
+    frame(dt, clock) { up = Math.min(1, up + dt / 4.5); if (t >= 0 && !held) t = (performance.now() - t0) / 1000 /* by the clock the sound goes by: a slow machine shows fewer pictures and is never late */; q.at(t, up * up * (3 - 2 * up)); line.classList.toggle('on', t > WHEN.says && t < WHEN.says + 9); if (t >= WHEN.end) finish(); q.frame(clock, t) },
     leave() { q.leave(); hush(0.1); removeEventListener('keydown', keys, true); root.classList.remove('dawning', 'sounding', 'risen'); for (const e of [box, line, lids]) e.remove(); delete table.dawning; finish() } } })
-  table.dawning = { eye: EYE, press, skip, at(s) { held = true; up = 1; t = s }, get seconds() { return t } }
+  table.dawning = { get eye() { return q.eyes }, press, skip, at(s) { held = true; up = 1; t = s }, get seconds() { return t } }
   return new Promise((go) => { done = go })
 }

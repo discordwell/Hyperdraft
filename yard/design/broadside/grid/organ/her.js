@@ -11,10 +11,11 @@ export { hear } from './voice.js'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', COLD = '#a8c4f0', HOT = '#ffc98a', S = 50
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI))
-let space, light, clock = 0, she = null
+let phone = false, space, light, clock = 0, she = null
 
 /** a low sun, a blue hour, and a floor of ice under the cells */
-export function begin(s) {
+export function begin(s, o = {}) {
+  phone = !!o.phone
   space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
   light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(ice(), curtains(), splinters(), light); globalThis.setTimeout(tune, 900)
 }
@@ -102,7 +103,7 @@ export function cast(on) { U.uCast.value = on ? 1 : 0 }
 export const stays = () => [light]
 /** The first lamp: she is told how it stands with her, and no longer follows the fight. m: { night, house, lamp } from 0 to 1, lights: [[x, y, z, size, how bright]] of whoever lies by her, age(j) the seconds since part j of 7 spoke, below 0 for not yet, day(x) how far the morning has come there. null: the fight again */
 export function dawn(p, m) {
-  if (m && !p.dawn) { p.body.near(true); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false /* what the fight has put on her, at the size of the board */; p.sway.add(p.lip ??= gallery()) } if (m) { p.dawn = m; p.lip.come(m, clock); return }
+  if (m && !p.dawn) { p.body.near(true, phone); p.put = [...p.children, ...p.sway.children].filter((c) => c !== p.sway && c !== p.body.all && c.visible); for (const c of p.put) c.visible = false /* what the fight has put on her, at the size of the board */; p.sway.add(p.lip ??= gallery()) } if (m) { p.dawn = m; p.lip.come(m, clock); return }
   if (p.dawn) { p.body.near(false); p.lip.removeFromParent(); for (const c of p.put) c.visible = true; U.uCrook.value = 0 } p.dawn = null; for (const q of p.parts) q.shot = -99
 }
 

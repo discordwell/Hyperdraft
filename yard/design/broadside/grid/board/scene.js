@@ -51,16 +51,16 @@ class Paint extends T.Mesh {
 export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), cam = new T.PerspectiveCamera(26, 1, 2, 9000), space = makeSpace(R, { shadow: phone ? 1536 : 2048 })
   pieces.begin(space.scene); ship.begin(space, { phone }); boats.begin(space, { phone })
-  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; space.scene.add(low, high) // what is painted on a cell of hers wins over what stands there
+  const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const marks = new T.Group(); marks.add(low, high); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
-  const deck = new Paint(4); deck.material.depthTest = false // what is lit on her deck: it hangs on her, so it goes and turns with her, and nothing of hers stands before it
+  const deck = new Paint(4); deck.material.depthTest = false; const onDeck = new T.Group(); onDeck.add(deck) // what is lit on her deck: it hangs on her, so it goes and turns with her, and nothing of hers stands before it
   const eye = { x: 0, z: 0, a: 0, seen: 9, far: 1000 } // on an open board: what the picture is centred on, which way is right in it, and how far the camera is
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
   let guest = null // who has the stage for a while instead of the board: { frame(dt, clock), leave() }, ../pieces/dawn.js. The next board takes it back
-  const home = () => { const q = guest; guest = null; q?.leave() }
+  const home = () => { const q = guest; guest = null; if (q) { q.leave(); fit() } }
 
   // ------------------------------------------------ cells and the eye
   const flat = ([x, y]) => B.at(g.kind === 'hex' ? x + Math.floor(y / 2) : x, y)
@@ -105,7 +105,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   function fit() {
-    if (!B) return
+    if (!B || guest) return // a guest has the eye and the sun
     const X = B.wide / 2 + S * 0.15, Z = B.deep / 2 + S * 0.15, ends = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]]
     const look = (d, dx, dy) => { cam.aspect = W / H; cam.near = d * 0.12; cam.far = d * 6 + 3000; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const p = ends.map((e) => px(e)); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] }
     let lo = 200, hi = 9000
@@ -124,7 +124,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const kind = kindOf(b); let p = on.get(b.id); if (p?.kind === kind) return p
     if (p) drop(p) // another fight, and another ship by the same number
     p = b.id === 'me' ? makeHer() : make(kind, { side: b.mine ? 'you' : 'them', square: S * (b.big ?? 1), seed: Number(b.id.replace(/\D/g, '')) })
-    if (b.id === 'me') p.add(deck)
+    if (b.id === 'me') p.add(onDeck)
     p.rides = b.rides
     cut(p); space.scene.add(p); on.set(b.id, p); return p
   }

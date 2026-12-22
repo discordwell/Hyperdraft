@@ -1,7 +1,7 @@
 // body.js: her body for the table, out of ../../awe/organ/her.js. One unit is twenty metres: seven kilometres long and three wide with her guns run out.
 // On the board a point is thirteen metres, so a pipe, a street and a gun are each made as wide as they must be to be seen there.
 import * as T from 'three'
-import { bodyMat, lampMat, clamp, lerp, smooth, rng, wide, HALF, M } from './look.js'
+import { bodyMat, lampMat, clamp, lerp, smooth, rng, wide, HALF, M, weld } from './look.js'
 
 /** faces with a surface of their own (mat) and how much sky they see (occ) */
 export class Geo {
@@ -13,7 +13,7 @@ export class Geo {
     for (let i = 0; i < line.length - 1; i++) { const [r0, y0, mat, o0 = 1] = line[i], [r1, y1, , o1 = o0] = line[i + 1], dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, nr = dy / l, ny = -dr / l
       for (let j = 0; j < seg; j++) { const a0 = lerp(from, to, j / seg), a1 = lerp(from, to, (j + 1) / seg), at = (r, h, a) => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], nn = (a) => [Math.cos(a) * nr, ny, Math.sin(a) * nr], R = Math.max(r0, r1); this.quad(at(r0, y0, a0), at(r0, y0, a1), at(r1, y1, a1), at(r1, y1, a0), [nn(a0), nn(a1), nn(a1), nn(a0)], [[a0 * R, y0], [a1 * R, y0], [a1 * R, y1], [a0 * R, y1]], mat, [o0, o0, o1, o1]) } }
   }
-  bake() { const g = new T.BufferGeometry(), f = (a, n) => new T.BufferAttribute(new Float32Array(a), n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('mat', f(this.m, 1)); g.setAttribute('occ', f(this.o, 1)); return g }
+  bake() { const g = new T.BufferGeometry(), f = (a, n) => new T.BufferAttribute(new Float32Array(a), n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('mat', f(this.m, 1)); g.setAttribute('occ', f(this.o, 1)); return weld(g) }
 }
 
 export const DECK = 18, STREET = 9 // the ledge her pipes stand on, and the avenue between them
@@ -124,9 +124,9 @@ export function build() {
   /** air(it): [how full, 0 to 1, seconds since it fired] of every pipe and gun. A gun is run out as far as it is full */
   const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g) ?? [0, -1]; a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(g.dir[0], 0.02, g.dir[1]).normalize(), L = air(g) ? g.L : 0.001; Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(L, L, L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
   settle(C, blocks, trees); let fine = null
-  /** seen from close by her town is a town: thousands of houses in the place of some hundred blocks */
-  const near = (on) => { close = on; stand(); if (on && !fine) { const F = town(0.24); fine = [put(blockGeo(), 'BLOCK', F.blocks.length), put(treeGeo(), 'TREE', F.trees.length, false)]; settle(F, ...fine) } for (const m of fine ?? []) m.visible = on; blocks.visible = trees.visible = !on }
+  /** seen from close by her town is a town: thousands of houses in the place of some hundred blocks. small: on a phone */
+  const near = (on, small) => { close = on; stand(); if (on && !fine) { const F = town(small ? 0.34 : 0.24); /* on a phone the picture is less than half as large: half as many houses, a little larger, are as small in it */ fine = [put(blockGeo(), 'BLOCK', F.blocks.length), put(treeGeo(), 'TREE', F.trees.length, false)]; settle(F, ...fine) } for (const m of fine ?? []) m.visible = on; blocks.visible = trees.visible = !on }
   all.add(lamps(P)); stand(); breathe(() => [1, -1])
-  const count = (m) => (m.geometry.attributes.position.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
+  const count = (m) => (m.geometry.index.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
   return { all, stand, breathe, near, guns: G, pipes: P, tris }
 }
