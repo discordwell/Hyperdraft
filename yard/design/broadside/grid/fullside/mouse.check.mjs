@@ -17,7 +17,7 @@ async function hand(name, size, touch) {
   const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch })).newPage(), errors = []; page.on('pageerror', (e) => errors.push(e.message))
   const press = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)), said = () => page.evaluate(() => document.querySelector('.tb-guide')?.dataset.tone), picture = (n) => out && page.screenshot({ path: join(out, `${name}-${n}.png`) })
   const spot = (end) => page.evaluate((e) => { const t = window.table, c = document.querySelector('.card').getBoundingClientRect(), k = t.spots(document.querySelector('.card').dataset.uid).find((q) => q.key.endsWith(e)); return { card: [c.x + c.width / 2, c.y + 20], place: k.pts[0] } }, end)
-  const loaded = () => page.evaluate(() => window.table.seen.me.guns.filter((g) => g.id).length)
+  const loaded = () => page.evaluate(() => window.table.seen.me.loads.filter((g) => g.id).length)
   const lay = async (end) => { const s = await spot(end); await press(...s.card); await press(...s.place) }
 
   // The toy opens with the refresher; a wrong move is played out and runs back, a right one goes on.
@@ -34,7 +34,7 @@ async function hand(name, size, touch) {
 
   // A gun that has fired takes no card this turn: it says so, and the card goes nowhere else.
   await page.evaluate((s) => window.table.begin(s), board([['fireboat', 0, -4, 2]], { port: { 2: 'shell', 3: 'shell' }, hand: ['shell'] })); await page.locator('.tb-left [data-key="fire:port"]').click(); await page.waitForTimeout(100)
-  const fired = await page.evaluate(() => { const t = window.table, g = t.seen.me.guns.find((q) => q.open).cell, c = document.querySelector('.card').getBoundingClientRect(); return { card: [c.x + c.width / 2, c.y + 20], gun: t.scene.px(t.scene.flat(g), t.scene.UP) } })
+  const fired = await page.evaluate(() => { const t = window.table, g = t.seen.me.loads.find((q) => q.open).cell, c = document.querySelector('.card').getBoundingClientRect(); return { card: [c.x + c.width / 2, c.y + 20], gun: t.scene.px(t.scene.flat(g), t.scene.UP) } })
   await press(...fired.card); await press(...fired.gun); await page.getByText('open until next turn').waitFor({ timeout: 3000 }); assert.equal(await loaded(), 0)
 
   // Her number is the button that fires, and a fight that an order wins says so.

@@ -31,6 +31,7 @@ export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul
 
 /** Where each card goes: [what stands in the key, where the table shows it]. */
 const free = (s, f, l) => !s.pieces.some((p) => cellsOf(p).some(([a, b]) => a === f && b === l))
+const lid = (s, S, g) => { const c = s.guns[S][g]; return s.parts[g] === 'deck' || c?.card === 'shutter' ? 'shut' : !c ? 'open' : c.ready && CARDS[c.card].shoots ? 'ready' : 'loaded' }
 const guns = (f) => ['L', 'R'].flatMap((S) => GUNS.map((g) => f(S, g))).filter(Boolean)
 const there = (s, f) => s.pieces.filter((p) => p.side === 'foe').map(f).filter(Boolean)
 const PLACES = {
@@ -105,7 +106,9 @@ export function see(s) {
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       power: { port: power(s, 'L'), starboard: power(s, 'R') }, ready: { port: power(s, 'L'), starboard: power(s, 'R') }, orders,
-      guns: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
+      // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
+      guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
+      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small],

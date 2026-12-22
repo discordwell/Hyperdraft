@@ -20,21 +20,21 @@ let chips = [] // what stood in her guns when the turn ended, for as long as it 
 /** The side of her deck a gun is on, in cells from her middle: for marks that stand beside her. */
 const ahead = (me, f, l) => { const [a, b] = me.facing; return [me.at[0] + f * a - l * b, me.at[1] + f * b + l * a] }
 
-/** Which way off the picture a side of hers lies: she turns, and its number must not lie on her guns. */
-function aside(t, me, l) { const [a, b] = [t.scene.px(t.scene.flat(ahead(me, -3, 0))), t.scene.px(t.scene.flat(ahead(me, -3, l)))], x = b[0] - a[0], y = b[1] - a[1]; return Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'west' : 'east') : y < 0 ? 'north' : 'south' }
+/** The number of a side lies off her stern on that side, however she lies: hardly anybody ever stands there. */
+function corner(t, me, l) { const at = t.scene.flat(ahead(me, t.root.classList.contains('phone') ? -4.6 : -3.4, l * 1.75)), [x, y] = t.scene.px(at), [hx, hy] = t.scene.px(t.scene.flat(me.at)); return [at, `${x < hx ? -50 : 50}% ${y < hy ? -50 : 50}%`] }
 
 function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (!future) { for (const c of chips) gun(t, c); return }
-  chips = v.me.guns
+  chips = v.me.loads
   const next = future.turns[0], struck = new Set(next?.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.cell).map((h) => String(h.cell)) ?? [])
   const out = new Set(next?.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.lost).map((e) => String(e.cell)) ?? [])
   const hot = t.over?.startsWith('fire:') ? t.over.slice(5) : null, now = t.over && !hot ? future.seen : v // with a card over a gun: as it would be; with a side about to fire: as it is, and what the shot does
-  for (const g of now.me.guns) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)))
+  for (const g of now.me.loads) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)))
   // a side's number is the button that fires it
   for (const [side, l] of [['port', -1], ['starboard', 1]]) {
     const n = now.me.power[side], shot = t.sides[side]?.shot, gone = shot?.gone?.length ?? 0, weak = shot && !gone && shot.hits.find((h) => !h.dmg), size = weak && v.foes.find((q) => q.id === weak.to)?.hull
-    const e = t.tag(sc.flat(ahead(v.me, -3, l * 1.6)), 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone === 1 ? kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1 : gone}` : size ? `fire: too small for ${size}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side ${aside(t, v.me, l)}${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`)
+    const [at, off] = corner(t, v.me, l), e = t.tag(at, 0, `<button data-key="fire:${side}" class="${side}"><b>${v.me.power[side] || n}</b><span>${v.me.power[side] ? (gone ? `fire: wrecks ${gone === 1 ? kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1 : gone}` : size ? `fire: too small for ${size}` : 'fire') : n ? 'next turn' : side}</span></button>`, `side${v.me.power[side] ? '' : ' none'}${gone ? ' good' : ''}`); e.style.translate = off
     if (!v.me.power[side]) e.querySelector('button').disabled = true
     if (hot === side && shot) { // every gun that goes, every row, who is wrecked, and whom it is too small for
       for (const line of shot.lines) { t.outline(sc.high, [line.from], '#fff3cf', 1, { w: 4, y: sc.UP + 0.6 }); for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5) }
@@ -48,12 +48,12 @@ function marks(t, future) {
   coming(t, future)
 }
 
-/** One gun: empty, open since it fired, laid and ready next turn, or ready. */
+/** One gun: a name and a number, no more. That it is open, loaded or ready she shows herself. */
 function gun(t, g, struck, out) {
   const sc = t.scene
-  if (!g.id) { sc.high.poly(sc.poly(g.cell, 0.52), g.open ? '#ff6673' : '#0b1626', g.open ? 0.35 : 0.42, sc.UP + 0.3); t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
+  if (!g.id) { t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]
-  t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`).style.setProperty('--tone', w.tone)
+  t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
 }
 /** Beside a body, on the side away from her: what stands in the next row is never covered. */
 const outer = (t, q) => { const me = t.seen.me.at, [x] = t.scene.flat(q.at), [hx] = t.scene.flat(me); return Math.abs(x - hx) < t.scene.S * 1.6 ? 'up' : x < hx ? 'west' : 'east' }
