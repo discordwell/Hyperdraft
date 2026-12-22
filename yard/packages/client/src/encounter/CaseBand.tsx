@@ -14,6 +14,8 @@
 // the runner's face on it and what it costs at its end.
 
 import type { CardSymbol, SpendLanding } from "@yard/core";
+import { SYMBOLS } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -315,10 +317,12 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>
     );
+  // Where a room's rule turns every card into wilds (its `now` says so), a step that takes anything shows the one they show.
+  const wild = w.accepts.length === SYMBOLS.length && ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly wild?: true } | null | undefined)?.wild === true;
   return (
     <span className="enc-way">
       <span className="enc-syms">
-        <Accepts accepts={w.accepts} u={u} />
+        <Accepts accepts={wild ? ["wild"] : w.accepts} u={u} />
         <CoinSlot m={m} step={props.step} reduced={props.reduced} />
       </span>
       <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />

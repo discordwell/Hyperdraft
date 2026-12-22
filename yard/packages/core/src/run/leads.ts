@@ -17,7 +17,7 @@ import type { OfferSlot } from "./economy.ts";
 import { economyValue, goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
-import { dealtAct, midpointsOf } from "./deal.ts";
+import { dealtAct, midpointsOf, opensOf } from "./deal.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
@@ -278,8 +278,8 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;
-  // A midpoint the run was not dealt never comes, in this act or a later one.
-  const never = new Set(content.acts.flatMap((a) => midpointsOf(a).filter((l) => l !== dealtAct(a, run).midpoint)).flatMap((l) => routeCases(leadDef(content, l))));
+  // A midpoint or an opening the run was not dealt never comes, in this act or a later one.
+  const never = new Set(content.acts.flatMap((a) => { const of = dealtAct(a, run); return [...midpointsOf(a), ...opensOf(a)].filter((l) => l !== of.midpoint && l !== of.opensOn); }).flatMap((l) => routeCases(leadDef(content, l))));
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
   const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && !never.has(c.id) && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));

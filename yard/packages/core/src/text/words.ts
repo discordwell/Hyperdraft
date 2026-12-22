@@ -7,7 +7,7 @@
 // with it behind the mechanic contract (X4).
 
 import type { Answer, PassPay } from "../content.ts";
-import type { Sym } from "../symbols.ts";
+import type { CardSymbol } from "../symbols.ts";
 import type { Game } from "../rules.ts";
 
 export type Words = {
@@ -329,12 +329,12 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
 /** What you pitch or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
-export const answerThing = (a: { readonly symbol?: Sym | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
-  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : `a ${a.symbol}`;
+export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
+  a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
 
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
-  `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}`;
+  `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
 
 /** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "pitch at His coat pocket". */
 export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `pitch at ${step ?? "what he guards"}`);

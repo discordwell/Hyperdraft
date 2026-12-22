@@ -695,8 +695,9 @@ export function partSymbol(p: PartView): SymbolName {
     case "call":
       return "arrive";
     case "flees":
-    case "getOut":
       return "flee";
+    case "getOut":
+      return p.paid ? "coin" : "flee";
     case "cuff":
       return "cuff";
     case "energy":

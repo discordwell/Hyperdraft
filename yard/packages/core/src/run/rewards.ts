@@ -15,6 +15,7 @@ import { healPlayer } from "../engine/damage.ts";
 import { drive, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
+import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
 import { economyMods, economyValue, goldBounds, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
@@ -367,6 +368,7 @@ export function closeCase(es: EncSim): void {
   const bossWithExtras = def.tier === "boss";
   es.log.open("reward", def.name);
   const way = wayPaid(es);
+  loseKept(es);
   runCloseEffect(es, def.onClose);
   if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
   // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold

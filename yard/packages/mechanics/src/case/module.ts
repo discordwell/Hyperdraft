@@ -173,6 +173,7 @@ export const caseModule: Mechanic = {
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
     hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
     takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
     struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),

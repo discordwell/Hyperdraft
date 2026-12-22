@@ -56,7 +56,7 @@ export const freeClinic: Fight = {
       story: { channel: "door", circles: ["flats", "house"] },
     },
   ],
-  spot: { district: "narrows", spot: [0.6, 0.62] },
+  spot: { district: "narrows", spot: [0.42, 0.7] },
   story: {
     speaker: "bust/landlady", knows: ["flats", "house"],
     cracked: ["He's home. He eats like two of him."],

@@ -7,6 +7,8 @@ import type { CaseStory, LeadStory, Speaker } from "../story/types.ts";
 
 export type FightLead = {
   readonly def: LeadDef;
+  /** The act may open on it (ActDef `others.opens`): dealt for the run's first day, and drawn on no other. */
+  readonly opens?: true;
   /** The one line on its card, and whose face says it. */
   readonly says: string;
   readonly by: Speaker;

@@ -177,9 +177,9 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
 
 /**
  * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
- * hand that would do. `open`: whether you can give it now.
+ * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
-export type AnswerView = { readonly symbol: Sym; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; readonly cards: readonly CardUid[]; readonly open: boolean };
+export type AnswerView = { readonly symbol: CardSymbol; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who

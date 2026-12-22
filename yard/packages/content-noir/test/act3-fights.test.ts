@@ -443,4 +443,46 @@ describe("Act 3's rooms", () => {
     expect(picks.length).toBeGreaterThanOrEqual(held.length - 2);
     expect(picks.length).toBeLessThan(10);
   });
+
+  it("the Wake: five hold your five dearest; one answered gives his back, free, and stands, and one more of the row stands every turn", () => {
+    let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : SWEEP).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+    const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
+    expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    // A lens for the second of them.
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
+    expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBe(900);
+    expect(swings(s)).toEqual([true, true, false, false, false]);
+    for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
+    expect(swings(s)).toEqual([true, true, true, false, false]);
+  });
+
+  it("Lot Thirty-One: a card pays what it costs until the lot is sold, and its own symbols after", () => {
+    const shows = (x: GameState) => seen(x).hand[0]!.symbols;
+    expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
+    let s = start("lot_thirty_one", HEAVY);
+    expect(shows(s)).toEqual(["wild", "wild"]);
+    for (let t = 0; t < 2; t++) s = pitch(s, 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    expect(shows(s)).toEqual(["boot"]);
+    // What was paid over the price went nowhere.
+    expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
+  });
+
+  it("Five Chairs: any card lifts a towel, the tray finds him whoever has been woken, and the rest go home", () => {
+    const find = (x: GameState): GameState => { while (!seen(x).beats[0]!.steps[0]!.filled) x = pitch(x, 1); return x; };
+    const names = (x: GameState) => seen(x).enemies.map((e) => e.name);
+    let s = find(start("five_chairs", SWEEP));
+    expect(names(s)).toEqual(["The Barber", "Alderman Ashworth"]);
+    s = start("five_chairs", SWEEP);
+    const answer = legalActions(game, s).find((l) => l.action.t === "answer")!;
+    s = act(s, answer.key);
+    // Whoever sat up, he sits where the towel was; only Ashworth sends the rest home.
+    const [barber, up, ...towels] = names(s);
+    expect([barber, up === "Man Under a Towel"]).toEqual(["The Barber", false]);
+    expect(towels).toEqual(Array.from({ length: up === "Alderman Ashworth" ? 0 : 4 }, () => "Man Under a Towel"));
+    expect(names(find(s))).toContain("Alderman Ashworth");
+    expect(names(find(s))).not.toContain("Man Under a Towel");
+  });
 });

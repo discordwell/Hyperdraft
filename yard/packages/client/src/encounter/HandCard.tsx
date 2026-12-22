@@ -24,7 +24,8 @@ import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
-import { WantedTag } from "./Holds.tsx";
+import type { HandTag } from "./Holds.tsx";
+import { HandTagWords } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -83,7 +84,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** Who takes it as the turn ends, as things stand. */ readonly wantedBy?: number }) {
+export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -224,7 +225,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
             {slotKey(index)}
           </span>
         )}
-        {props.wantedBy !== undefined && <WantedTag m={m} by={props.wantedBy} />}
+        {props.tag !== undefined && <HandTagWords tag={props.tag} />}
       </div>
     </div>
   );

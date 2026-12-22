@@ -35,7 +35,7 @@ export const tenCards: Fight = {
     people: [],
     enemies: [slot(LID)],
     waves: [],
-    scene: { name: "The Box", pattern: cycle([], [air]) },
+    scene: { name: "The Box", pattern: cycle([], [air]), at: { x: 0.5, lift: 0.5 } },
     beats: [
       together(
         // 8 on Hard.

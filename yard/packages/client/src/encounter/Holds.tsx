@@ -1,5 +1,6 @@
-// Cards of yours that somebody holds (core engine/taken.ts), face up by his plate, and whose hand is on a card of yours
-// as things stand (mechanics case/rooms/act1/light-fingers.ts): the first in his order that is not on its way to the pitch.
+// Cards of yours that somebody holds (core engine/taken.ts), face up by his plate, and the words a room's rule hangs on
+// the cards in your hand: whose hand is on one as things stand (mechanics case/rooms/act1/light-fingers.ts: the first in
+// his order that is not on its way to the pitch), and which it has marked (act3/on-the-air.ts).
 
 import type { CardFaceView, CardUid } from "@yard/core";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -8,22 +9,28 @@ import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 
 /** The rule's own words for it: who, and your hand in the order he would take it. */
-type Wants = { readonly wants: { readonly by: number; readonly cards: readonly CardUid[] } | null };
+type Wants = { readonly by: number; readonly cards: readonly CardUid[] };
+/** Cards of your hand the rule has marked, and the word it hangs on them. */
+type Marked = { readonly cards: readonly CardUid[]; readonly says: string };
 
-/** The card he would take if the turn ended with this pitch, and who he is. */
-export function wantedOf(m: EncounterModel): { readonly by: number; readonly card: CardUid } | null {
-  const wants = m.live ? ((m.enc.mech?.["case"] as { readonly now?: Partial<Wants> } | null | undefined)?.now?.wants ?? null) : null;
-  if (wants === null) return null;
-  const card = wants.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
-  return card === undefined ? null : { by: wants.by, card };
+/** A word hung on a card of your hand: whose doing it is, where it is somebody's, and the word on a desk and on a phone. */
+export type HandTag = { readonly by: number | null; readonly words: string; readonly small: string };
+
+/** What the room's rule hangs on the cards of your hand as things stand: on the one somebody takes if the turn ends with this pitch, and on those it has marked. */
+export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
+  const out = new Map<CardUid, HandTag>();
+  const now = m.live ? (m.enc.mech?.["case"] as { readonly now?: { readonly wants?: Wants | null; readonly marked?: Marked | null } } | null | undefined)?.now : undefined;
+  const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
+  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: `${m.enemyName(now.wants.by)} takes this`, small: "He takes it" });
+  for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, words: now!.marked!.says, small: now!.marked!.says });
+  return out;
 }
 
-/** On the card he wants: what he is about to do. */
-export function WantedTag(props: { readonly m: EncounterModel; readonly by: number; readonly small?: boolean }) {
-  const { m } = props;
+export function HandTagWords(props: { readonly tag: HandTag; readonly small?: boolean }) {
+  const { tag, small } = props;
   return (
-    <span data-wanted-by={props.by} className="enc-wanted" style={{ fontSize: props.small === true ? 11 : 18 }}>
-      {props.small === true ? "He takes it" : `${m.enemyName(props.by)} takes this`}
+    <span data-hand-tag={tag.by ?? "room"} className="enc-wanted" style={{ fontSize: small === true ? 11 : 18 }}>
+      {small === true ? tag.small : tag.words}
     </span>
   );
 }

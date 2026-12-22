@@ -59,7 +59,7 @@ export const otherSloane: Fight = {
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "narrows", spot: [0.56, 0.34] },
+  spot: { district: "narrows", spot: [0.5, 0.78] },
   story: {
     speaker: "bust/nell", knows: ["docks", "flats"],
     cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],

@@ -302,7 +302,8 @@ export type UntagOp = { readonly op: "untag" };
 export type TradeOp = { readonly op: "trade"; readonly with: EnemyId };
 /** Every card of yours that somebody holds comes back to your hand, and costs nothing this turn (engine/taken.ts). */
 export type GiveBackOp = { readonly op: "giveBack" };
-export type GetOutOp = { readonly op: "getOut" };
+/** The fight is over and its case is closed; it pays nothing, or with `paid` what it pays (by its ways, `CaseDef.pays`, where it has them). */
+export type GetOutOp = { readonly op: "getOut"; readonly paid?: true };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
 /** Rules 44-45, 142. */

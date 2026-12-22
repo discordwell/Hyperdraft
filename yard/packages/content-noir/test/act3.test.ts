@@ -33,7 +33,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   // Story v2 C1 (Her Mark 4d): sal_page, the plan's eighth exhibit, which wave c's ruling 9 left for Act 1's C1.
   it("starts from the eight exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
-    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read"]);
+    expect([...BALL_EXHIBITS].sort()).toEqual(["burial_slip", "coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sids_testimony", "sorkin_tickets", "survey_read"]);
     for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId]?.name, f).toBeDefined();
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
     expect(step.startFrom).toEqual([{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }]);
@@ -137,6 +137,8 @@ describe("the finds (story v2 C9, rule 190): what each case gives the kit", () =
   it("names each by the words table, each a kind and a picture", () => {
     expect(Object.fromEntries(finds.map((c) => [c.id, c.find]))).toEqual({
       the_reading_room: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
+      lot_thirty_one: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
+      the_midnight_reading: { kind: "chant", name: "The last hymn on the air" },
       the_man_in_the_rain: { kind: "chalk", name: "Yellow chalk" },
       the_lamplighters_round: { kind: "candle", name: "A lamplighter's taper", picture: "piece/taper" },
       stop_press: { kind: "chant", name: "A hymn verse" },
@@ -149,10 +151,10 @@ describe("the finds (story v2 C9, rule 190): what each case gives the kit", () =
     });
   });
 
-  it("are in Act 3 only: the midpoint, six pool and street cases and the three elites; the Ball, the truck and the house carry none", () => {
+  it("are in Act 3 only: the two midpoints, seven pool and street cases and the three elites; the Ball, the truck and the house carry none", () => {
     expect(finds.every((c) => c.act === 3)).toBe(true);
     expect(finds.filter((c) => c.tier === "elite").map((c) => c.id).sort()).toEqual(["ashworths_mirrors", "every_death_in_harrow", "the_athenaeum_choir"]);
-    expect(finds.filter((c) => c.tier === "normal" && c.id !== "the_reading_room")).toHaveLength(6);
+    expect(finds.filter((c) => c.tier === "normal" && c.id !== "the_reading_room" && c.id !== "lot_thirty_one")).toHaveLength(7);
     for (const id of ["the_civic_improvement_ball", "a_truck_off_pier_nine_act3"]) expect(caseOf(id).find, id).toBeUndefined();
     expect(Object.values(content.cases).filter((c) => c.tier === "boss" && c.find !== undefined)).toEqual([]);
   });

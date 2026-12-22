@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game } from "@yard/core";
-import { actDef, createLog, dealFor, newRun, openingLeads, profileAfterRun, seed } from "@yard/core";
+import { actDef, createLog, dealFor, newRun, openingLeads, opensOf, profileAfterRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 const act1 = noir.content.acts[0];
@@ -19,6 +19,16 @@ describe("the deal", () => {
   it("deals every boss an act lists, by the seed alone where no profile is known", () => {
     const seen = new Set(Array.from({ length: 40 }, (_, i) => boss(three, { seed: seed(i), difficulty: "hard" })));
     expect(seen).toEqual(new Set([act1.boss.fallback, other, third]));
+  });
+
+  it("deals Act 3 every one of its openings to somebody, and draws none of them on another day", () => {
+    const act3 = noir.content.acts[2]!;
+    const opens = Array.from({ length: 60 }, (_, i) => {
+      const { run } = newRun(noir, { seed: seed(i), difficulty: "hard" });
+      return actDef(noir, { ...run, act: 3 }).opensOn;
+    });
+    expect(new Set(opens)).toEqual(new Set(opensOf(act3)));
+    expect(opensOf(act3).filter((l) => act3.pool.includes(l))).toEqual([]);
   });
 
   it("deals the one met longest ago, whatever the seed", () => {

@@ -23,6 +23,8 @@ export const ASHWORTHS_REFLECTION = enemyId("ashworths_reflection");
 export const ASHWORTH = enemyId("ashworth");
 /** Story v2 C9 (the split's ruling 11): the Ashworths' butler, Act 1's man in the study, drawn on `char.butler`. */
 export const GRAVES = enemyId("graves");
+/** Who you let them take in The Client Wants to Go (fights/client.ts), as he is at the last case. */
+export const LUND_MASKED = enemyId("caspar_lund_masked");
 export const VAIL = enemyId("vail");
 export const PENHALLOW = enemyId("penhallow");
 
@@ -84,6 +86,7 @@ export const act3Enemies: readonly EnemyDef[] = [
     pattern: cycle([], [action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach")]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
+  { id: LUND_MASKED, name: "Caspar Lund", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("so_sorry_about_this", "So Sorry About This", [attack(12)], "club")]), triggers: [] },
   // Grows: Bleeding on you.
   {
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 50,

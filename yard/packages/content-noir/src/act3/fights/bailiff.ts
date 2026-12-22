@@ -62,7 +62,7 @@ export const bailiff: Fight = {
       story: { channel: "door" },
     },
   ],
-  spot: { district: "flats", spot: [0.62, 0.66] },
+  spot: { district: "flats", spot: [0.3, 0.14] },
   story: {
     speaker: "bust/super", knows: ["flats"],
     cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],

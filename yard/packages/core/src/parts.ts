@@ -68,7 +68,7 @@ export type PartView =
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
   /** The case closes and pays nothing. */
-  | { readonly part: "getOut" }
+  | { readonly part: "getOut"; readonly paid: boolean }
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
@@ -91,7 +91,7 @@ export type PartView =
   /** Rule 60: boxes a Scene takes off the rival's meter. */
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
-  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
+  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[]; /** How many more it asks by this one's doing, where the step is the same and only longer (StepGrowth). */ readonly grows?: number }
   /** Energy he gives you at the start of your next turn (ops.ts NextEnergyOp). */
   | { readonly part: "energy"; readonly n: number }
   /** The relic he tags next (ops.ts TagOp), `leaves` when it is the last he needs; null with none left. */
@@ -267,7 +267,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       if (key === null) return null;
       const to = rewrittenTo(es, key, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
       if (to === null) return null;
-      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to) };
+      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}) };
     }
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
@@ -282,7 +282,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "tip":
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
     case "getOut":
-      return { part: "getOut" };
+      return { part: "getOut", paid: op.paid === true };
     case "nextEnergy":
       return { part: "energy", n: Math.max(0, evalAmount(es, op.n, ctx)) };
     case "tag": {

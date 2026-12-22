@@ -5,7 +5,7 @@
 import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
-import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { NonEmpty, CardSymbol, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -210,7 +210,7 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
  * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
  */
-export type Answer = { readonly symbol: Sym } | { readonly gold: number; readonly more: number };
+export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -814,7 +814,7 @@ export type ActDef = {
    * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
    * the same. Absent, or a place not named: the one above, every run.
    */
-  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[]; /** Leads the act may open on beside `opensOn`; none of them is drawn on another day, so they stay out of `pool`. */ readonly opens?: readonly LeadId[] };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
