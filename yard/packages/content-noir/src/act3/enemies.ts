@@ -30,7 +30,7 @@ export const PENHALLOW = enemyId("penhallow");
  * Act 3's own rule (docs/yard/four-dollars/fights.md, rules 5 and 6): the people Ashworth has at the glass get up again,
  * half as strong, so clearing a room buys two turns and the case's steps end it.
  */
-const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
+export const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
 
 // First pass (acts-build, 2026-12-06): Act 3's regulars at about 0.85 of section 2.1's HP and hits. The expert reached
 // Act 3 in 63 of 100 runs and died before its boss in 27 of the 38 that did; Act 3's ordinary cases cost it 16 to 20 HP.

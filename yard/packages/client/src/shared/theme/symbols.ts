@@ -704,6 +704,8 @@ export function partSymbol(p: PartView): SymbolName {
     case "tag":
     case "untag":
       return "tag";
+    case "trade":
+      return "swap";
     case "giveBack":
       return "deck";
     case "junk":

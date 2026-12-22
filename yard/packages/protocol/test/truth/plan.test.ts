@@ -45,9 +45,13 @@ function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; re
       }
     }
   };
+  // Changing places is no blow: its own chip shows the health you will have (the Funhouse), so the tag leaves it out.
+  let places = false;
   const visit = (e: GameEvent) => {
     if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
+    if (e.e === "mech" && e.ev === "trade") places = true;
+    else if (e.e === "hp" && e.unit.unit === "player" && places) places = false;
+    else if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
   };
   walk(blocks, false);
   return { hits, fromHand, lost };
