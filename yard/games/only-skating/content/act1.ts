@@ -506,9 +506,9 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
     pool: pool.map(leadOf),
     street: [leadOf(opens[0]!)],
   };
-  // Each act's boss pays a part as it closes (mechanic synthesis 2.11: a boss offers one part of three), beside the
-  // boss part core pays. The Last Park's wins the run and pays nothing.
-  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] : []);
+  // Each act's boss takes a card of her choice out of the deck as it closes, beside the one boss part of three and the
+  // card core pays. The Last Park's wins the run and pays nothing.
+  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
   return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), ...(waves[k] === undefined ? {} : { waves: [{ enemies: waves[k].map((w) => ({ enemy: foe(w), cast: null, ownStep: null })) as unknown as NonEmpty<EnemySlot>, turn: null }] }) })), leads, act: actDef };
 }

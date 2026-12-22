@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
-import { onMap } from "../../../packages/core/src/index.ts";
+import { onMap, relicsOffered } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
@@ -233,7 +233,7 @@ function Reward(props: Dressed) {
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
+  const relics = choice === null ? [] : relicsOffered(choice);
   return (
     <>
       <Bar {...props} />

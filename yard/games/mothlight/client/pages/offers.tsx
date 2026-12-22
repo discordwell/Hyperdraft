@@ -140,7 +140,7 @@ export function Face(props: FaceAt) {
 export function Reward(props: PageProps) {
   const o = pageObs(props.model);
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  if (o !== null && choice !== null && choice.choice !== "card") return <Things {...props} choice={choice} />;
+  if (o !== null && choice !== null && choice.choice !== "card" && choice.choice !== "thing") return <Things {...props} choice={choice} />;
   const { legal } = props.model;
   const cards = choice?.choice === "card" ? choice.options : [];
   const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");

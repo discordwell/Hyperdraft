@@ -9,7 +9,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
-import { AT_FENCE, applyHub, hubOffers, mechOfferCards, mechOfferTier, settleRun } from "../mechanic.ts";
+import { applyHub, AT_FENCE, hubOffers, mechOfferCards, mechOfferTier, mechRelicSuits, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -130,10 +130,13 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const always = eco.fence.ownRelics ?? 0;
   const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
   const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
+  const suits = mechRelicSuits(game, run);
   for (let j = 0; j < eco.fence.relics; j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
+    // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
+    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? relicChoices.filter(suits) : [];
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
+    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : relicChoices, (r) => r);
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;

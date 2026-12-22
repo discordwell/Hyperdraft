@@ -12,6 +12,7 @@ import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { fewestKind, kindOf, lineOffersRelic } from "../mechanics/line/data.ts";
+import { lineSuits } from "../mechanics/line/fit.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
@@ -531,7 +532,7 @@ describe("where the parts come from", () => {
       const sold = shopOf(n);
       expect(sold).toHaveLength(3);
       expect(sold.filter((r) => listed("shop").includes(r)), `seed ${n}`).toHaveLength(1);
-      for (const r of sold) expect([...listed("run"), ...listed("gone"), ...PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)]).not.toContain(r);
+      for (const r of sold) expect([...listed("gone"), ...PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)]).not.toContain(r);
     }
   });
 
@@ -548,6 +549,22 @@ describe("where the parts come from", () => {
       expect(offered([]), k).toContain(k);
       expect(offered([k]), k).not.toContain(k);
     }
+  });
+
+  it("a hard fight, a boss and a shop always offer one part that suits the deck she holds", () => {
+    const hard = Object.values(PARTS).flatMap((p) => (typeof p.from === "object" ? [p.from.fight] : []));
+    expect(hard.length).toBeGreaterThan(5);
+    for (const deck of [DECK, ["brace", "brace", "brace", "brace", "nose_grab", "nose_grab", "ollie", "ollie"]])
+      for (let n = 1; n <= 12; n++) {
+        const s = fightOf(game, fight(hard[n % hard.length]!), deck, { seed: n });
+        s.run.fenceVisits = 1;
+        expect(rollFenceStock(game, s.run).relics.map((r) => r.relic).some(lineSuits(game, s.run)), `shop, seed ${n}`).toBe(true);
+        closeCase({ ...read(game, s), closed: true });
+        const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
+        expect(head?.choice, `seed ${n}`).toMatch(/^(elite|boss)Relic$/);
+        expect(head!.options, `seed ${n}`).toHaveLength(3);
+        expect((head!.options as readonly RelicId[]).some(lineSuits(game, s.run)), `seed ${n}`).toBe(true);
+      }
   });
 
   it("a part that only does something beside something else is not offered without it", () => {

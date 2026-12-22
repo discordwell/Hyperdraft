@@ -11,6 +11,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
+import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
@@ -33,9 +34,11 @@ import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, Gave, PlaceBehind, atPump, gaveOf, ToldLine, fixCloser, fixName, lossLine, lossWhere, overPictures } from "../views.tsx";
+import { FightWon, PlaceBehind, ToldLine, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
+import { FitStrip, fitsOf } from "../fit.tsx";
+import { StashThings } from "../stash.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
@@ -419,8 +422,6 @@ function HomeBehind(props: Props) {
 const PART_PICTURE = 0.32;
 const PART_FRAME = 26;
 const PART_LEAST = 44;
-/** The row of what a win gave unasked (views.tsx `Gave`). */
-const GAVE_H = 56;
 
 function PhoneReward(props: Props) {
   const m = props.model;
@@ -429,14 +430,14 @@ function PhoneReward(props: Props) {
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
   const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
+  const relics = choice === null ? [] : relicsOffered(choice);
+  const fit = o === null || relics.length === 0 ? null : fitsOf(o);
   const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
   // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
-  const gave = home ? [] : gaveOf(m);
-  const top = (won ? (m.beaten?.boss == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (gave.length > 0 ? GAVE_H + PHONE.gap : 0);
+  const top = won ? (m.beaten == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0;
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
@@ -445,24 +446,24 @@ function PhoneReward(props: Props) {
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten?.boss ?? null} phone />}
-      {gave.length > 0 && <Gave parts={gave} from={m.beaten?.boss?.name ?? null} phone />}
+      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-      {choice?.choice === "prizeRelic" && !home && (
+      {choice?.choice === "thing" && (
         <h2 data-region="stash-title" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", flexShrink: 0 }}>
           {STASH_WORD}
         </h2>
       )}
+      {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={CARD} gap={PHONE.gap * 2} />}
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
           {relics.map((x) => (
-            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={partW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} />
+            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={partW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} under={<FitStrip fit={fit?.(x.relic) ?? null} phone left />} />
           ))}
         </div>
       )}
-      <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+      <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
     </Page>
   );
 }
@@ -510,9 +511,10 @@ function PhoneFix(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const legal = m.legal;
-  const back = o?.screen.view === "study" && o.screen.back === true;
+  const study = o?.screen.view === "study" ? o.screen : null;
+  const back = study?.back === true;
   const finish = legal.find((l) => l.action.t === "finishStudy");
-  const cards = o?.screen.view === "study" ? o.screen.upgrades : [];
+  const cards = study?.upgrades ?? [];
   const r = columnRoom(props);
   const size = cards.length <= 3 ? fewCards(r, cards.length) : SMALL;
   return (
@@ -523,15 +525,16 @@ function PhoneFix(props: Props) {
       page={(look) => (
         <Page {...props} region="study" align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="study" />}>
           <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", flexShrink: 0 }}>
-            <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+            <Actions legal={legal} except={(l) => isWork(l) || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
             {back && finish !== undefined && (
               <ActionButton actionKey={finish.key} moveOn="back" style={{ textTransform: "none", minHeight: PHONE.tap }}>
                 Back
               </ActionButton>
             )}
           </div>
+          {study !== null && <WorkAsked study={study} phone />}
           {o !== null && <FixNotes o={o} phone />}
-          <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: legal.find((l) => l.action.t === "upgrade" && l.action.card === c.uid)?.key ?? null, uid: c.uid, at: fixName(c.uid) }))} />
+          <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study!)) }))} />
         </Page>
       )}
     />

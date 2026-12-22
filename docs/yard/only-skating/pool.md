@@ -226,13 +226,18 @@ The last three tables went in as one landing.
 
 ## The parts
 
+A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
+
+A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
+
 Where a part comes from is half of what it does.
 
-- **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Every later stash has one of them among its two.
-- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, at 150 coin each, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
-- **A hard foe's own part** is always one of the two he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, the Oathless Knight the Crossed Ledger, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
+- **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Those she is not given can turn up later like any other part.
+- **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
+- **A hard foe's own part** is always one of the three he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, the Oathless Knight the Crossed Ledger, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
-- **The rest** can turn up at any stash, shop or hard fight.
+- **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
+- **A boss** also takes a card out of her deck, one she picks.
 
 A list with nothing left to give deals an ordinary part.
 

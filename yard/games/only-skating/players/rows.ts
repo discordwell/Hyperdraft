@@ -133,7 +133,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
 
 const STARTS = new Set<string>(STARTER);
 /** The kind most of the cards she took are of, and their share of all she took. */
-function kindOfDeck(deck: readonly string[]): readonly [name: string, share: number] {
+export function kindOfDeck(deck: readonly string[]): readonly [name: string, share: number] {
   const took = deck.map((c) => c.replace("+", "")).filter((c) => !STARTS.has(c) && game.content.cards[c as keyof typeof game.content.cards]?.type !== "junk");
   const by = DECK_KINDS.filter((k) => k.id !== "groove").map((k) => [k.name, took.filter((c) => kindCards.get(k.id)!.has(c)).length / Math.max(1, took.length)] as const).sort((x, y) => y[1] - x[1]);
   return by[0]!;
