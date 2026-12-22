@@ -43,6 +43,8 @@ const GAP = 12;
 const EDGE = 16;
 
 export const BAR_H = 36;
+/** The run bar's height: on a phone, a thumb's. */
+export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
 
 export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
@@ -211,11 +213,14 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, m
   return { page, figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...markChips(marks, page), ...statusChips(p?.statuses ?? e.statuses)], intent: intentOf(e.intent, hidden, page), ...(marks.length === 0 ? {} : { tip: marks.map((m) => m.says).join(" ") }) };
 }
 
+/** Faces drawn with their upgrade beside them, or a press away: an explanation says nothing of it again (phone/face.tsx). */
+export const upgradeShown = new WeakSet<CardFace>();
+
 const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();
 
 /** What a card becomes, for the explanation a right click holds open: none for one upgraded already, nothing said of junk. */
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {
-  if (face.kind === "junk") return null;
+  if (face.kind === "junk" || upgradeShown.has(face)) return null;
   const up = upgrades.get(face);
   return up === undefined ? [] : [{ ...face, upgraded: true, tier: 1, text: up.to.text, cost: up.to.cost, was: up.from }];
 }
