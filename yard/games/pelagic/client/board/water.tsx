@@ -44,7 +44,7 @@ import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy } from "./stand.ts";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
@@ -408,7 +408,7 @@ export function Water(props: Props) {
 
       {/* Her fish. */}
       {b.fish.map((f, i) => (
-        <FishAnchor key={f.id} f={f} pin={pin(`fig:${f.fig}`)} k={k} phone={phone} planning={b.planning} line={[heldLine(b, f), after === null ? null : followerLine(after, f.id, foeName)].filter((x) => x !== null).join(" ")} n={i + 1} picked={pick === f.id} names={naming} on={props.over === DROP.follower(f.id)} onPoint={acting === undefined ? null : (on) => live.hold(on ? { t: "key", key: actOn(f.id) } : null)} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
+        <FishAnchor key={f.id} f={f} wide={roomy(f, u)} pin={pin(`fig:${f.fig}`)} k={k} phone={phone} planning={b.planning} line={[heldLine(b, f), after === null ? null : followerLine(after, f.id, foeName)].filter((x) => x !== null).join(" ")} n={i + 1} picked={pick === f.id} names={naming} on={props.over === DROP.follower(f.id)} onPoint={acting === undefined ? null : (on) => live.hold(on ? { t: "key", key: actOn(f.id) } : null)} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
       {/* While an Act waits, a press on nothing it may name puts its fish back. */}
@@ -423,7 +423,7 @@ export function Water(props: Props) {
 
       {/* What each strike is, at the foe that throws it; what it lands on her, at its end. */}
       {ways.map((w) => (
-        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={math || held !== null || overAct || b.hunter?.view?.stage === 3} board={b} name={(id) => names.get(id) ?? "A follower"} />
+        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && w.lane.reaches > 0)} board={b} name={(id) => names.get(id) ?? "A follower"} />
       ))}
 
       {/* The food: what lies there, and what this turn leaves. */}
@@ -433,7 +433,7 @@ export function Water(props: Props) {
       {b.kin.map((x) => (
         <Pinned key={x.uid} name={`plate:${x.fig}`} at={pin(`plate:${x.fig}`)} k={k} style={{ zIndex: 3 }}>
           <Plate fig={x.fig} p={x.plate} then={x.then} hers={false} size={size} doomed={x.dies !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
-            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} />}
+            {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0 }} size={Math.round(size * 0.8)} />
           </Plate>
@@ -503,13 +503,17 @@ function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; /** Someb
 }
 
 /** What a foe that shows Eat gets of the food, and what it then is: "2 → 4/5"; 0 where nothing is left for it by then. */
-function WillEat(props: { readonly eats: EatView; readonly size: number }) {
+function WillEat(props: { readonly eats: EatView; readonly size: number; /** On a phone what it grows to says that it eats: three of them side by side have no room for both. */ readonly short: boolean }) {
   const { eats: e } = props;
   const small = Math.round(props.size * 0.86);
   return (
     <span data-after="eats" style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: 4, color: e.n === 0 ? "var(--paper)" : "var(--game-glow)", opacity: e.n === 0 ? 0.8 : 1, fontSize: small }}>
-      <Glyph name="eat" size={small} />
-      <span data-value-of={VALUE.foeEats(e.foe)}>{e.n}</span>
+      {!(props.short && e.n > 0 && e.body !== null) && (
+        <>
+          <Glyph name="eat" size={small} />
+          <span data-value-of={VALUE.foeEats(e.foe)}>{e.n}</span>
+        </>
+      )}
       {e.n > 0 && e.body !== null && <Then p={e.body} />}
     </span>
   );
@@ -587,7 +591,7 @@ const followerPage = (kind: string): string => ((game.content.cards as Readonly<
 
 const bare: CSSProperties = { display: "block", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", borderRadius: 24, pointerEvents: "auto" };
 
-function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly names: Names | null; /** The held card is over it. */ readonly on: boolean; /** While an Act waits for one of them: the pointer comes to this one, or leaves it. */ readonly onPoint: ((on: boolean) => void) | null; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
+function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own size it is drawn (stand.ts `roomy`). */ readonly wide: number; readonly pin: Pin | undefined; readonly k: number; readonly phone: boolean; readonly planning: boolean; readonly line: string; readonly n: number; readonly picked: boolean; readonly names: Names | null; /** The held card is over it. */ readonly on: boolean; /** While an Act waits for one of them: the pointer comes to this one, or leaves it. */ readonly onPoint: ((on: boolean) => void) | null; readonly onDown: (e: ReactPointer<HTMLElement>) => void; readonly onPick: () => void }) {
   const { f, k } = props;
   // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
   const tap = props.phone ? PHONE.tap + 8 : 34;
@@ -612,7 +616,7 @@ function FishAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; re
   });
   // What asks for one of hers rings it as a foe is ringed; one named already, of several, is filled.
   const ring: CSSProperties = named ? { ...PLATE.aimed, ...(props.names!.marked.has(f.id) ? { background: "rgba(201,245,101,.34)" } : {}), ...(props.on ? PLATE.landing : {}), borderRadius: "46%" } : {};
-  const size = fishSize(f);
+  const size = { w: fishSize(f).w * props.wide, h: fishSize(f).h * props.wide };
   const card: Record<string, string> = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (
     <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} style={{ zIndex: 2 }} attrs={{ "data-drop": DROP.follower(f.id), "data-named": named ? (props.names!.marked.has(f.id) ? "marked" : "") : undefined }}>

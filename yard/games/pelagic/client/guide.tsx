@@ -28,8 +28,8 @@ const ordered = (s: Seen, kind: OrderKind): boolean => s.obs?.turn?.draft.orders
 /** The words for a hand that drags, and for the keys. */
 const by = (drag: string, keys: string) => (s: Seen): string => (s.input === "keys" ? keys : drag);
 
-/** Everything with a number on it in the water: the words never stand on one. */
-const CLEAR = "[data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone]";
+/** Maren, every creature and number in the water, and where a strike may be met: the words never stand on one. */
+const CLEAR = "[data-tip-clear], [data-plate-of], [data-figure-of], [data-lane] [data-tip], [data-zone], [data-drop^='place:g']";
 const place = (drop: string): string => `[data-drop^="${drop}"]`;
 
 const eat: TutorialStep<Shape> = {
