@@ -127,7 +127,7 @@ def words(st: State, m: Move) -> str:
     if kind == "attack":
         a = side.front.form.attacks[m.n]
         if foe.front is None:
-            return f"{called(st, side.front, me)}: {a.name}. Nobody stands in front: a candle goes out"
+            return f"{called(st, side.front, me)}: {a.name}. Their front is empty: a candle goes out"
         n = C.force(st, me, side.front, a)
         blow = _toll(st, foe.front, n * a.times) + (f", {a.times} times {n}" if a.times > 1 else "")
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
@@ -239,7 +239,10 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
         for g in s.ghosts:
             if ("feed", g[0]) not in does:
                 out.append(Action(f"feed:{g[0]}", f"Feed {_which(st, g[0], me)}", "feed", source=g[0], placement="mouth", disabled_reason=_why_not_feed(side)))
+    stays = C.why_not_step(st, me) if side.front is not None else ""
     for b in side.beings():
+        if stays and b is not side.front:
+            continue  # brought to the front in vain, it is told what keeps it back; what it lacks to grow stands on the wall
         for form in C.forms(st, b):
             why = C.why_not_grow(st, b, form)
             if why:
@@ -253,10 +256,9 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
                        else f"It asks for {(n_lights := C.cost(st, me, a))} light{'s' * (n_lights > 1)}. It holds {len(front.lights)}")
                 out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
                                   targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))
-        why = C.why_not_step(st, me)
-        if why:
+        if stays:
             out += [Action(f"step:{front.id}:{b.id}", f"{called(st, b, me)} comes forward", "step", source=b.id,
-                           targets=(front.id,), disabled_reason=why) for b in side.bench]  # said where it is let go: on the one in front
+                           targets=(front.id,), disabled_reason=stays) for b in side.bench]  # said where it is let go: on the one in front
     return out
 
 
@@ -274,13 +276,13 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
         if d.op == "refill" and side.deck:
             return f"You hold {d.n} cards without it"
         if d.op == "gather":
-            return "Nobody on your bench holds a light" if side.front is not None else "Nobody stands in front"
+            return "None on your bench holds a light" if side.front is not None else "Your front is empty"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
         if d.op == "swap" and side.front is not None and side.front.stuck:
             return "Your creature in front is held fast"
         if d.who == "foe" and foe.front is None:
-            return "Nobody stands in front of you"
+            return "Their front is empty"
         if d.who == "bench unlit":
             return "Every creature on your bench holds a light" if side.bench else "Your bench is empty"
     return {"mine hurt": "None of your creatures is hurt", "bench": "Your bench is empty", "foe bench": "Their bench is empty",

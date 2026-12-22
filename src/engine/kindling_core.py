@@ -841,7 +841,7 @@ def _attack(st: State, who: int, m: Move) -> None:
     st.tell("attack", side=who, id=b.id, on=on.id if on else None, n=m.n)
     if on is None:
         _put_out(st, 1 - who, 1)
-        st.cause = "nobody stood in front"
+        st.cause = "the front was empty"
     else:
         for _ in range(a.times):
             dealt = force(st, who, b, a, on)
