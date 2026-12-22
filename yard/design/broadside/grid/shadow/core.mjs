@@ -67,11 +67,10 @@ export const cellsOf = (f) => (wideOf(f) === 1 ? [[f.x, f.y]] : [[f.x, f.y], [f.
 const midOf = (f) => { const k = (wideOf(f) - 1) / 2; return [f.x + k, f.y + k] }
 /** 0 nobody, 1 she, 10 + i foe i, 40 + i small ship i of hers, 70 + i torpedo i */
 export function grid(s) {
-  const g = new Uint8Array(W * H)
-  s.foes.forEach((f, i) => { const n = wideOf(f); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) g[(f.y + b) * W + f.x + a] = 10 + i })
-  s.torps.forEach((p, i) => { g[p.y * W + p.x] = 70 + i })
-  s.boats.forEach((p, i) => { g[p.y * W + p.x] = 40 + i })
-  for (const n of B.nums(her(s))) g[n] = 1
+  const g = lying(s).lies.slice()
+  for (let i = 0; i < s.foes.length; i++) { const f = s.foes[i], n = wideOf(f); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const c = (f.y + b) * W + f.x + a; if (g[c] !== 1) g[c] = 10 + i } }
+  for (let i = 0; i < s.torps.length; i++) { const c = s.torps[i].y * W + s.torps[i].x; if (g[c] !== 1) g[c] = 70 + i }
+  for (let i = 0; i < s.boats.length; i++) { const c = s.boats[i].y * W + s.boats[i].x; if (g[c] !== 1) g[c] = 40 + i }
   return g
 }
 const free = (g, x, y, n, me = -1) => { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { if (!IN(x + a, y + b)) return false; const c = g[(y + b) * W + x + a]; if (c && c !== me) return false } return true }
@@ -323,10 +322,11 @@ function shoot(s, f) {
 
 /** They go where they said when the turn began. Is the place taken by now, then to the nearest free one. */
 function theyGo(s) {
+  let g = null
   for (const f of s.foes) {
     const K = FOES[f.kind], z = K.wide, to = f.to; f.to = null; if (!to) continue
     if (f.held) { f.held--; f.count = to.count; continue }
-    const g = grid(s), me = 10 + s.foes.indexOf(f); let at = [to.x, to.y]
+    g ??= grid(s); const me = 10 + s.foes.indexOf(f); let at = [to.x, to.y]
     if (!free(g, ...at, z, me)) {
       let best = 99; at = [f.x, f.y]
       for (let x = Math.max(0, f.x - K.go); x <= Math.min(W - z, f.x + K.go); x++) for (let y = Math.max(0, f.y - K.go); y <= Math.min(H - z, f.y + K.go); y++) {
@@ -334,7 +334,7 @@ function theyGo(s) {
         if (far <= K.go && d < best && (f.kind !== 'ferry' || (D[f.face][0] ? y === f.y : x === f.x)) && free(g, x, y, z, me)) { best = d; at = [x, y] }
       }
     }
-    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; say({ t: 'go', id: fid(f), at: midOf(f) }) }
+    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }) }
     if (to.face !== f.face) { const by = ((to.face - f.face + 5) % 4) - 1; f.face = to.face; say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by }) }
     f.count = to.count
   }
@@ -396,7 +396,7 @@ function sail(s) {
   const full = [fullSide(s, 0), fullSide(s, 3)], brings = s.bays.map((c, b) => (blocked(s, b) ? 0 : count(s, b))), like = s.bays.map((c, b) => { let q = c?.card, k = b; while (q && CARDS[q].copies && k % 3) q = s.bays[--k]?.card; return q })
   const p = { shape: 'her', at: [s.x, s.y], face: s.face }, by = s.helm && s.helm.in === 0 ? s.helm.by : 0
   say({ t: 'brings', n: brings, full: { port: full[0], starboard: full[1] } }) // once they have fired: what the page says of her bays and of Fire is read here
-  const guns = () => { for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && brings[b] && (s.fire || CARDS[s.bays[b].card].itself)) look(s, b, brings[b], CARDS[like[b]] ?? {}, full[b < 3 ? 0 : 1]) }
+  const guns = () => { let g = null; for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && brings[b] && (s.fire || CARDS[s.bays[b].card].itself) && look(s, b, brings[b], CARDS[like[b]] ?? {}, full[b < 3 ? 0 : 1], g ??= grid(s))) g = null }
   guns()
   if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums); wake(s, was); guns() }
   else for (let i = 0; i < s.speed && !s.over; i++) {
@@ -418,8 +418,8 @@ function under(s, nums) {
   for (const p of s.boats) if (on(p.x, p.y)) { const g = grid(s); for (let r = 1; r < 9; r++) { const to = D.map(([dx, dy]) => [p.x + dx * r, p.y + dy * r]).find(([x, y]) => IN(x, y) && !g[y * W + x]); if (to) { [p.x, p.y] = to; say({ t: 'shove', id: `s${p.id}`, at: to, by: 'me' }); break } } }
 }
 /** One bay looks out along its rows, near to far. The moment anything of theirs is there it goes off: at the first thing, or in a full side at all of them. */
-function look(s, b, n, C, full) {
-  const o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, met = [], torps = [], g = grid(s), ends = new Map()
+function look(s, b, n, C, full, g) {
+  const o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, met = [], torps = [], ends = new Map()
   for (let far = 2; far < 2 + RULES.reach; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
     const v = g[y * W + x]; if (!v) continue; if (v >= 40 && v < 70) return false // a small ship of hers is in the way: the bay waits
