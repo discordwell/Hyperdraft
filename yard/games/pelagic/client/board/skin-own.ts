@@ -106,7 +106,7 @@ const BREATH = 19;
 function wake(g: G, a: Actor, m: Measure, clock: number): void {
   const n = a.count?.n ?? 0;
   const far = clamp(-n);
-  const from = { x: a.x + a.w * lerp(0.4, 0.16, far), y: a.y + a.h * 0.1 };
+  const from = { x: a.x + a.w * lerp(0.4, -0.18, far), y: a.y + a.h * 0.1 };
   const long = m.W + 6 - from.x;
   if (long < 40) return;
   const left = BREATH * clamp(1 - n / 2);
@@ -283,6 +283,9 @@ function sleeps(g: G, s: Scene, H: Actor): void {
   g.restore();
 }
 
+/** Where Maren is bitten, of her size: all over the round of her mantle, none in the row of another or by her eyes, so that no two of them are a face. */
+const BITTEN = [[-0.21, -0.35], [-0.07, -0.25], [-0.25, -0.18], [-0.11, -0.43], [-0.14, -0.15], [-0.03, -0.36], [-0.28, -0.28], [-0.15, -0.27]] as const;
+
 /** The clean round holes the small sharks have left in somebody. */
 function holed(g: G, a: Actor, n: number): void {
   g.save();
@@ -290,11 +293,9 @@ function holed(g: G, a: Actor, n: number): void {
   g.translate(a.x, a.y);
   g.rotate(a.rot);
   g.scale(a.f, 1);
-  const wide = a.id === "hero" ? 0.13 : 0.24;
   for (let i = 0; i < Math.min(8, n); i++) {
-    const x = (((i * 0.618 + 0.3) % 1) * 2 - 1) * wide * a.w;
-    const y = (((i * 0.382 + 0.55) % 1) * 2 - 1) * wide * 0.7 * a.h;
-    const r = a.id === "hero" ? 9 : 7;
+    const [x, y] = a.id === "hero" ? [BITTEN[i]![0] * a.w, BITTEN[i]![1] * a.h] : [(((i * 0.618 + 0.3) % 1) * 2 - 1) * 0.24 * a.w, (((i * 0.382 + 0.55) % 1) * 2 - 1) * 0.17 * a.h];
+    const r = a.id === "hero" ? 6.5 + 3 * dice(i, 5) : 7;
     for (const [col, by, dy] of [[C.ink, 1.3, 0], [LOSS, 1, 0], [DOOM, 0.78, -0.14 * r]] as const) {
       g.fillStyle = col;
       g.beginPath();

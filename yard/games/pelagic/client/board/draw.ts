@@ -196,7 +196,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
   if (!b.playing) {
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     for (const l of rows) {
       const c = s.actor(FIG.foe(l.way.lane.foe));
       const h = at.get(l.way.lane.foe);

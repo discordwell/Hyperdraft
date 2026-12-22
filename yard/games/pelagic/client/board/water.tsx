@@ -47,14 +47,14 @@ import type { Own } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
+import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import { small as smaller } from "./saddle.ts";
 import type { Corner } from "./stings.ts";
-import { FIRST_CORNER, markSize, stagesAt, stepAside, stingCorners } from "./stings.ts";
+import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hangAt, hunterSize, hunterTag, kinSize, landsAt, lies, restOf, roomy, statusesOn } from "./stand.ts";
 

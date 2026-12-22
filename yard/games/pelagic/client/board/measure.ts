@@ -91,6 +91,17 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
+/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life. */
+export function stagesAt(m: Measure): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
+  const size = letter(m, 16, 11.5);
+  const wide = size * 11.7;
+  const high = size * 1.6 + 3;
+  const y = m.hunterBar.y * m.k;
+  if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
+  const b = y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
+  return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
+}
+
 /** Where a life's left edge stands, in design pixels: about its place, growing toward the open water, and whole on the page. */
 export function lifeLeft(m: Measure, x: number, box: { readonly w: number; readonly more: number }, hers: boolean): number {
   const left = x * m.k - (box.w - box.more) / 2 - (hers ? 0 : box.more);

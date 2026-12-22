@@ -5,7 +5,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
+import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
@@ -51,17 +51,6 @@ export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): 
     const wide = plateWide(px, x.plate, null) / 2;
     return p === undefined ? [] : [[x.fig, { l: p.x * m.k - wide, r: p.x * m.k + wide, t: p.y * m.k - half, b: p.y * m.k + half }]];
   }));
-}
-
-/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life. */
-export function stagesAt(m: Measure): Box {
-  const size = letter(m, 16, 11.5);
-  const wide = size * 11.7;
-  const high = size * 1.6 + 3;
-  const y = m.hunterBar.y * m.k;
-  if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
-  const b = y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
-  return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
 }
 
 /** Both lives, the hunter's stages, and the number of each strike of its. */

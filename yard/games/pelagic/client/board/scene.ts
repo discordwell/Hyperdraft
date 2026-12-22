@@ -376,7 +376,7 @@ export class Scene {
 
   private sync(fresh: boolean): void {
     const { board: b, m } = this;
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     const add = (id: FigureId, art: string, side: "hers" | "hunt", size: Size, to: Pt, from: Pt, skin = false): Actor => {
       const was = this.actors.get(id);
       // One that died in the turn that plays stays gone, however often the page draws the turn again.
@@ -1421,7 +1421,7 @@ export class Scene {
     }
     this.ring6 = ringOf(b, this.spots, this.shut);
     this.mount();
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     const ways = laneWays(b, at, m);
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
@@ -1842,7 +1842,8 @@ export class Scene {
       follow(a, "fresh", fresh ? 1 : 0, 14, dt);
       if (a.count !== null) {
         const { n, then } = this.counts();
-        follow(a.count, "n", n, 4.5, dt);
+        // A band that breaks off a body is watched as it goes.
+        follow(a.count, "n", n, this.board.hunter?.own?.count?.what === "hits" ? 2.2 : 4.5, dt);
         follow(a.count, "then", then, 9, dt);
       }
       a.beat += dt * (1 + Math.hypot(a.v["x"] ?? 0, a.v["y"] ?? 0) * 0.008) * (a.sleep > 0.5 || a.doze > 0.5 ? 0.45 : 1);

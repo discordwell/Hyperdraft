@@ -323,15 +323,15 @@ function oarfish({ body, moves }: Rig) {
       const loose = min(1, max(0, going - (bands - 1 - i)))
       if (!off && !loose) return
       // Cut through it hangs a little further from the head than the one before it, and rocks; then it breaks away, turns
-      // over, and sinks still shining.
+      // over, and drifts up over the fish's own back, still shining: behind it is the edge of the page.
       const nth = max(1, i - (bands - going) + 1), rock = loose * (.16 * sin(t * 3.1 + i * 1.9) + (i % 2 ? .2 : -.2))
       const [bx, by] = line.at((i + 1) * each), [fx, fy] = line.at(i * each), gap = loose * 5.5 * nth / (Math.hypot(bx - fx, by - fy) || 1)
-      const k = max(.001, 1 - ease(off, .7, 1))
+      const k = max(.001, 1 - ease(off, .9, 1))
       middle.set(...line.at((i + .5) * each))
       part.rotation.set(.3 * loose * sin(t * 2.3 + i) + 2.4 * off, 0, rock + 1.5 * off)
       part.scale.setScalar(k)
       adrift.copy(middle).multiplyScalar(k).applyEuler(part.rotation)
-      part.position.set(middle.x + (bx - fx) * gap - 24 * ease(off, 0, .5) - adrift.x, middle.y + (by - fy) * gap - 3 * loose * nth ** .5 - 90 * off ** 1.3 - adrift.y, middle.z - adrift.z)
+      part.position.set(middle.x + (bx - fx) * gap + 120 * off ** 1.6 - adrift.x, middle.y + (by - fy) * gap - 3 * loose * nth ** .5 + 104 * ease(off, 0, 1) - adrift.y, middle.z - adrift.z)
     })
     line.put(head, 0)
     head.rotateZ(-.1 - way(0) * .55 + .3 * coil + .16 * strike + .35 * recoil)

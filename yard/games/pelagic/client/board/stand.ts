@@ -20,8 +20,13 @@ export const fishSize = (f: Pick<Fish, "art">): Size => sizeOf(f.art, "fish");
 export const kinSize = (k: Pick<Kin, "art">): Size => sizeOf(k.art, "kin");
 
 type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art">;
-/** The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top. */
-export function homes(kin: readonly Homed[], m: Measure): ReadonlyMap<number, Pt> {
+/**
+ * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
+ * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
+ */
+export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+  const kin: readonly Homed[] = [...b.kin, ...more];
+  const under = !m.phone && b.hunter !== null && b.hunter.own !== null;
   const at = new Map<number, Pt>();
   const { y, W } = m;
   const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
@@ -40,10 +45,9 @@ export function homes(kin: readonly Homed[], m: Measure): ReadonlyMap<number, Pt
   const feeding = Math.min(3, eats.length);
   const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
-  const rows = [
-    { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
-    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near },
-  ];
+  const high = { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near };
+  const deeper = { x: W - 62, y: low && !under ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
+  const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
   const put = (k: Homed, w: number, first: number): void => {
@@ -52,14 +56,14 @@ export function homes(kin: readonly Homed[], m: Measure): ReadonlyMap<number, Pt
     r.x -= w;
   };
   slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, plate), 0));
-  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low ? 1 : 0));
+  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low && !under ? 1 : 0));
   return at;
 }
 
 /** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
-export function landsAt(b: Pick<Board, "fish" | "kin">, m: Measure): ReadonlyMap<number, Pt> {
+export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
   const over = b.fish.filter((f) => f.goes === "over");
-  const at = homes([...b.kin, ...over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art }))], m);
+  const at = homes(b, m, over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art })));
   return new Map(over.map((f, i) => [f.id, at.get(-1 - i)!]));
 }
 
@@ -427,7 +431,7 @@ export const hunterSize = (b: Pick<Board, "hunter">): Size => (b.hunter === null
 export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {
-  const hs = homes(b.kin, m);
+  const hs = homes(b, m);
   const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
   const by = holders(b);
