@@ -44,7 +44,7 @@ import re
 import sys
 import threading
 import types
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
 import cloudpickle
@@ -258,17 +258,25 @@ def _dumps(game: Game) -> bytes:
     return buf.getvalue()
 
 
+def _caster(game: Game) -> Callable[[], Game]:
+    """What makes copies of ``game`` as it is now. A game that is plain data copies itself: its class has ``copied()``,
+    which gives a whole copy that shares nothing that moves, in microseconds. Any other is pickled once here."""
+    if hasattr(type(game), "copied"):
+        return game.copied().copied
+    blob = _dumps(game)
+    return lambda: pickle.loads(blob)
+
+
 def fork(game: Game) -> Game:
-    return pickle.loads(_dumps(game))
+    return game.copied() if hasattr(type(game), "copied") else pickle.loads(_dumps(game))
 
 
 def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:
-    """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it. The game is
-    pickled once for all of them."""
-    blob = None
+    """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it."""
+    cast = None
     for rng in rngs:
-        blob = blob or _dumps(game)
-        copy = pickle.loads(blob)
+        cast = cast or _caster(game)
+        copy = cast()
         port.redeal(copy, seat, rng)
         object.__setattr__(copy, _WORLD_MARK, seat)
         yield copy
@@ -280,22 +288,20 @@ def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> 
 
 
 class Mold:
-    """A position inside one world, pickled once, from which any number of copies are cast: half the cost of as
-    many forks. The copies are of the position as it was when the mold was made, and carry the world's mark.
+    """A position inside one world from which any number of copies are cast: pickled once, half the cost of as many
+    forks. The copies are of the position as it was when the mold was made, and carry the world's mark (a plain-data
+    game's ``copied()`` copies its ``_core_world_seat`` too).
 
     Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor a mold made: a true game still holds the
     true hidden future.
     """
 
-    __slots__ = ("_blob",)
+    __slots__ = ("cast",)
 
     def __init__(self, world: Game):
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
-        self._blob = _dumps(world)
-
-    def cast(self) -> Game:
-        return pickle.loads(self._blob)
+        self.cast = _caster(world)
 
 
 def fork_world(world: Game) -> Game:

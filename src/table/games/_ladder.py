@@ -18,7 +18,8 @@ def deal_from(registry: Any, setup: Setup, start: Optional[Callable[[Any], Any]]
         start(match.game)
     seats = tuple(match.bots)
     bots = {pid: bot for seat, (pid, bot) in enumerate(match.bots.items()) if seat != setup.you}
-    for bot in bots.values():
-        if hasattr(bot, "clock"):
-            bot.clock = time.monotonic  # a person is waiting: the budget's wall ceiling counts
+    for bot in bots.values():  # a person is waiting: each thinks no longer than its ceiling
+        for thinker in (bot, getattr(bot, "planner", None)):
+            if hasattr(thinker, "clock"):
+                thinker.clock = time.monotonic
     return Dealt(match.game, seats, bots)

@@ -46,7 +46,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
 from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.hearthstone.features import Evaluation, face_damage
@@ -58,10 +58,7 @@ from src.engine.types import CardType
 TIERS = ("regular", "hard")
 # Hearthstone's own budgets (PLAN §1.4: a port unit sets them from its measured costs); how each was set is in
 # the module docstring's "Budgets".
-BUDGETS = {
-    "regular": Budget(search_nodes=96, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=96, beam=8, worlds=4, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
-}
+BUDGETS = tiers(Budget(search_nodes=96, beam=8, worlds=4, replay_lines=3, wall_ceiling_s=HARD_CEILING_S))
 EVALUATION = Evaluation.load()
 
 
@@ -176,11 +173,12 @@ class Bot:
         if difficulty not in TIERS:
             raise ValueError(f"Hearthstone's bot plays {list(TIERS)}, not {difficulty!r}")
         self.seat, self.difficulty, self.rng = seat, difficulty, rng
-        self.planner = PlannerBot(seat, evaluate, BUDGETS[difficulty], rng, threat=threat, prior=prior)
+        self.planner = PlannerBot(seat, evaluate, BUDGETS[difficulty], rng, threat=threat, prior=prior,
+                                  guard=Places)
 
     @property
     def record(self) -> list:
         return self.planner.record
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        return self.planner.decide(game, decision, Places(port))
+        return self.planner.decide(game, decision, port)

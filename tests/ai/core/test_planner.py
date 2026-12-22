@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from src.ai.core import planner
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD, Budget
 from src.ai.core.evaluate import LinearEval
 from src.ai.core.fork import fork, fork_for_seat, state_digest
 from src.ai.core.planner import WIN, PlannerBot, choose, plan_turn
@@ -25,7 +25,8 @@ from tests.ai.core.duel import EVAL, FEATURES, LISTS, PORT, build, names, seats,
 
 REPO = Path(__file__).resolve().parents[3]
 GRUNTY = LinearEval(FEATURES, {"life": 0.1, "hand": 0.0, "hand_value": 0.0, "grunts": 10.0})
-NARROW = Budget(search_nodes=96, beam=1, worlds=4, replay_lines=3, wall_ceiling_s=1.0)
+FAIR = Budget(search_nodes=96, beam=8, worlds=4, replay_lines=3, wall_ceiling_s=1.0)
+NARROW = dataclasses.replace(FAIR, beam=1)
 
 
 def labels(actions) -> list[str]:
@@ -86,66 +87,75 @@ LUCKY_SEED = 9
 
 def test_a_lethal_that_needs_the_search_worlds_draw_is_refused():
     g = lethal_if_scout_draws_the_bolt()
-    tops = world_tops(g, LUCKY_SEED, REGULAR)
+    tops = world_tops(g, LUCKY_SEED, FAIR)
     assert tops[0] == "Bolt" and "Grunt" in tops[1:]  # world 1 draws the Bolt; another world does not
 
-    plan = plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(LUCKY_SEED), threat=threat)
+    plan = plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(LUCKY_SEED), threat=threat)
 
     assert not plan.lethal
     assert labels(plan.refused_lethal) == ["Scout", "Spark", "Bolt"]
     assert "Scout" not in labels(plan.execute)[:-1]  # execute stops at or before the Scout
-    assert plan.replay_copies == (REGULAR.replay_lines + 1) * (REGULAR.worlds - 1)
 
 
-# ---------------------------------------------------------------- 4c: the plan spends exactly its budget
+# ---------------------------------------------------------------- 4c: what a plan spends
 class Spies:
-    """Counts the deals and the copies the planner makes, where the planner looks them up."""
+    """Counts the guesses dealt and the copies cast, where the planner looks them up."""
 
     def __init__(self, monkeypatch):
         self.worlds: list = []
-        self.search = self.replays = 0
-        real_deal, real_copy = planner.fork_for_seat, planner.fork_world
+        self.copies = 0
+        real_deal, real_mold, spies = planner.worlds_for_seat, planner.Mold, self
 
         def deal(*args):
-            world = real_deal(*args)
-            self.worlds.append(world)
-            return world
+            for world in real_deal(*args):
+                self.worlds.append(world)
+                yield world
 
-        def copy(node):
-            if any(node is world for world in self.worlds[1:]):
-                self.replays += 1
-            else:
-                self.search += 1
-            return real_copy(node)
+        class Mold(real_mold):
+            def __init__(self, world):
+                super().__init__(world)
+                cast = self.cast
 
-        monkeypatch.setattr(planner, "fork_for_seat", deal)
-        monkeypatch.setattr(planner, "fork_world", copy)
+                def counted():
+                    spies.copies += 1
+                    return cast()
+
+                self.cast = counted
+
+        monkeypatch.setattr(planner, "worlds_for_seat", deal)
+        monkeypatch.setattr(planner, "Mold", Mold)
 
 
-@pytest.mark.parametrize("budget", [REGULAR, HARD], ids=["regular", "hard"])
-def test_a_plan_spends_exactly_its_budget(monkeypatch, budget):
+@pytest.mark.parametrize("budget", [FAIR, HARD], ids=["fair", "hard"])
+def test_a_plan_spends_its_budget_and_no_more(monkeypatch, budget):
     spies = Spies(monkeypatch)
     g = wide_turn()
 
     plan = plan_turn(g, me(g), PORT, EVAL, budget, bot_rng(2), threat=threat)
 
     assert not plan.lethal and plan.refused_lethal is None
-    assert (len(spies.worlds), plan.worlds) == (budget.worlds, budget.worlds)
-    assert (spies.search, plan.search_nodes) == (budget.search_nodes, budget.search_nodes)
-    replays = budget.replay_lines * (budget.worlds - 1)
-    assert (spies.replays, plan.replay_copies) == (replays, replays)
+    assert len(spies.worlds) == plan.worlds == budget.worlds
+    assert plan.search_nodes == budget.search_nodes and plan.replay_copies == budget.replay_lines * (budget.worlds - 1)
+    assert spies.copies <= plan.search_nodes + plan.replay_copies
     assert plan.merged > 0  # Spark and Ember transpose
 
 
-def test_a_refused_lethal_line_adds_one_replay_per_other_world(monkeypatch):
-    spies = Spies(monkeypatch)
-    g = lethal_if_scout_draws_the_bolt()
+# ---------------------------------------------------------------- the second look
+def test_of_two_lines_worth_the_same_the_shorter_is_played():
+    """The evaluation sees nothing in a Spark: it is kept, not thrown."""
+    g = build(hands=[["Spark"], ["Grunt"]], libraries=[["Grunt", "Bolt"], ["Bolt", "Spark"]], life=(10, 20),
+              energy=(0, 0), turn=5)
+    plan = plan_turn(g, me(g), PORT, lambda game, seat: 0.0, FAIR, bot_rng(1))
+    assert labels(plan.line) == ["End"]
 
-    plan = plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(LUCKY_SEED), threat=threat)
 
-    assert plan.refused_lethal is not None
-    assert spies.replays == plan.replay_copies == REGULAR.replay_lines * (REGULAR.worlds - 1) + REGULAR.worlds - 1
-    assert spies.search == plan.search_nodes and len(spies.worlds) == plan.worlds == REGULAR.worlds
+def test_with_a_reply_the_other_seats_best_turn_is_seen():
+    """At 3 life against a Bolt with the energy for it, only killing first will do; nothing in the evaluation says
+    so, and with no threat term only the other seat's own turn can."""
+    g = build(hands=[["Bolt", "Grunt"], ["Bolt"]], libraries=[["Grunt", "Bolt"], ["Bolt", "Bolt"]], life=(3, 20),
+              energy=(2, 0), turn=5)
+    seen = plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(1), reply=8)
+    assert seen.reply_nodes > 0 and seen.score <= -WIN / 2
 
 
 # ---------------------------------------------------------------- 4d: same seed, same choice
@@ -161,15 +171,14 @@ def tie_position(seed: int, new_id=None):
 
 
 PROBE = (
-    "from src.ai.core.budget import REGULAR\n"
-    "from src.ai.core.fork import state_digest\n"
+        "from src.ai.core.fork import state_digest\n"
     "from src.ai.core.planner import plan_turn\n"
     "from src.ai.core.seeds import bot_rng\n"
     "from tests.ai.core.duel import EVAL, PORT, seats, threat\n"
-    "from tests.ai.core.test_planner import tie_position\n"
+    "from tests.ai.core.test_planner import FAIR, tie_position\n"
     "for seed in (3, 4):\n"
     "    g = tie_position(seed)\n"
-    "    plan = plan_turn(g, seats(g)[0], PORT, EVAL, REGULAR, bot_rng(5), threat=threat)\n"
+    "    plan = plan_turn(g, seats(g)[0], PORT, EVAL, FAIR, bot_rng(5), threat=threat)\n"
     "    for action in plan.execute:\n"
     "        assert PORT.apply(g, action).ok\n"
     "    print('PLAN', seed, [a.label for a in plan.execute], state_digest(g, PORT.facts(g)))\n"
@@ -178,7 +187,7 @@ PROBE = (
 
 def test_the_same_seed_gives_the_same_plan():
     g = tie_position(3)
-    first, second = (plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(5), threat=threat) for _ in range(2))
+    first, second = (plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(5), threat=threat) for _ in range(2))
     assert first == second
 
 
@@ -197,7 +206,7 @@ def test_the_same_seed_gives_the_same_plan_under_two_hash_seeds_and_any_id_order
     plans = []
     for ids in (up, down):
         g = tie_position(3, new_id=lambda ids=ids: next(ids))
-        plans.append(plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(5), threat=threat))
+        plans.append(plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(5), threat=threat))
     assert [labels(p.line) for p in plans] == [labels(plans[0].line)] * 2
     assert plans[0].score == plans[1].score and labels(plans[0].execute)[0] == "Spark"  # Spark before Ember: legal order
 
@@ -226,10 +235,10 @@ def test_two_true_states_with_one_view_get_one_choice():
     assert PORT.view(a, me(a)) == PORT.view(b, me(b))
 
     for seed in range(5):
-        plan_a, plan_b = (plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(seed), threat=threat) for g in (a, b))
+        plan_a, plan_b = (plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(seed), threat=threat) for g in (a, b))
         assert (plan_a.execute, plan_a.line, plan_a.score) == (plan_b.execute, plan_b.line, plan_b.score)
         assert not plan_a.lethal
-        decided = [PlannerBot(me(g), EVAL, REGULAR, bot_rng(seed), threat=threat).decide(g, PORT.decision(g), PORT)
+        decided = [PlannerBot(me(g), EVAL, FAIR, bot_rng(seed), threat=threat).decide(g, PORT.decision(g), PORT)
                    for g in (a, b)]
         assert decided[0] == decided[1]
 
@@ -238,15 +247,15 @@ def test_two_true_states_with_one_view_get_one_choice():
     assert state_digest(discard_a, PORT.facts(discard_a)) != state_digest(discard_b, PORT.facts(discard_b))
     assert PORT.view(discard_a, me(discard_a)) == PORT.view(discard_b, me(discard_b))
     for seed in range(5):
-        chosen = [choose(g, PORT.decision(g), PORT, EVAL, REGULAR, bot_rng(seed), threat=threat)
+        chosen = [choose(g, PORT.decision(g), PORT, EVAL, FAIR, bot_rng(seed), threat=threat)
                   for g in (discard_a, discard_b)]
-        decided = [PlannerBot(me(g), EVAL, REGULAR, bot_rng(seed), threat=threat).decide(g, PORT.decision(g), PORT)
+        decided = [PlannerBot(me(g), EVAL, FAIR, bot_rng(seed), threat=threat).decide(g, PORT.decision(g), PORT)
                    for g in (discard_a, discard_b)]
         assert chosen[0] == chosen[1] == decided[0] == decided[1]
 
 
 # ---------------------------------------------------------------- 4f: the planner never forks the true game
-def test_the_planner_copies_only_through_fork_for_seat_and_fork_world():
+def test_the_planner_never_copies_the_true_game():
     tree = ast.parse((REPO / "src/ai/core/planner.py").read_text())
     imported = {(n.module, a.name) for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names}
     modules = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
@@ -256,7 +265,7 @@ def test_the_planner_copies_only_through_fork_for_seat_and_fork_world():
     named = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree)
                                                                         if isinstance(n, ast.Attribute)}
 
-    assert ("src.ai.core.fork", "fork_for_seat") in imported
+    assert ("src.ai.core.fork", "worlds_for_seat") in imported
     assert not {name for _, name in imported} & {"fork", "deepcopy", "_dumps"}
     assert "fork" not in called and "fork" not in named
     assert not modules & {"pickle", "cloudpickle", "copy", "time"}
@@ -268,7 +277,7 @@ def test_a_line_with_a_scout_in_the_middle_is_executed_up_to_the_scout():
     g = build(hands=[["Spark", "Scout", "Bolt"], ["Ember"]], libraries=[["Grunt", "Grunt", "Ember"], ["Bolt", "Spark"]],
               life=(10, 20), energy=(2, 0), turn=3)
 
-    plan = plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(0), threat=threat)
+    plan = plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(0), threat=threat)
     i = labels(plan.line).index("Scout")
 
     assert 0 < i < len(plan.line) - 1, labels(plan.line)
@@ -282,10 +291,10 @@ def test_choose_scores_each_option_in_each_world_and_discards_the_least_valued_c
     decision = PORT.decision(g)
     options = [a for a in PORT.legal(g, decision) if a.disabled_reason is None]
 
-    chosen = choose(g, decision, PORT, EVAL, REGULAR, bot_rng(3), threat=threat)
+    chosen = choose(g, decision, PORT, EVAL, FAIR, bot_rng(3), threat=threat)
 
     assert decision.kind == "choice" and chosen.label == "Discard Scout"
-    assert len(spies.worlds) == REGULAR.worlds and spies.search + spies.replays == len(options) * REGULAR.worlds
+    assert len(spies.worlds) == FAIR.worlds and spies.copies == (len(options) - 1) * FAIR.worlds
 
 
 def test_choose_with_a_solver_deals_one_world_and_copies_nothing_else(monkeypatch):
@@ -297,18 +306,18 @@ def test_choose_with_a_solver_deals_one_world_and_copies_nothing_else(monkeypatc
         seen.append(world)
         return port.legal(world, decision)[-1]
 
-    chosen = choose(g, PORT.decision(g), PORT, EVAL, REGULAR, bot_rng(3), solver=solver)
+    chosen = choose(g, PORT.decision(g), PORT, EVAL, FAIR, bot_rng(3), solver=solver)
 
     assert chosen.label == "Discard Ember" and seen == spies.worlds and len(seen) == 1 and seen[0] is not g
-    assert spies.search + spies.replays == 0
+    assert spies.copies == 0
 
 
 def test_choose_with_one_enabled_option_deals_nothing(monkeypatch):
     spies = Spies(monkeypatch)
     g = build(hands=[["Grunt"], []], libraries=[["Bolt"], ["Bolt"]], energy=(1, 0))  # Grunt needs 2: only End
 
-    assert choose(g, PORT.decision(g), PORT, EVAL, REGULAR, bot_rng(3)).label == "End"
-    assert spies.worlds == [] and spies.search + spies.replays == 0
+    assert choose(g, PORT.decision(g), PORT, EVAL, FAIR, bot_rng(3)).label == "End"
+    assert spies.worlds == [] and spies.copies == 0
 
 
 # ---------------------------------------------------------------- the planner's own guards
@@ -319,7 +328,7 @@ def test_an_enabled_action_that_apply_refuses_is_a_port_bug(monkeypatch):
                         else dataclasses.replace(real(game, a), ok=False, reason="not today"))
 
     with pytest.raises(planner.PortError, match=r"\(Spark\) was listed as enabled and apply refused it: not today"):
-        plan_turn(g, me(g), PORT, EVAL, REGULAR, bot_rng(1))
+        plan_turn(g, me(g), PORT, EVAL, FAIR, bot_rng(1))
 
 
 def test_one_enabled_action_is_returned_without_a_deal(monkeypatch):

@@ -20,7 +20,7 @@ from ..models import (
     SubmitChoiceRequest, ChoiceResultResponse,
     ReplayResponse,
 )
-from .. import replay_archive, ultra_telemetry
+from .. import agents, replay_archive, ultra_telemetry
 from ..modes.base import broadcast_state
 
 # Card imports
@@ -337,6 +337,8 @@ async def create_match(
     # An Ultra seat is played by an external agent, except in Cats, whose
     # setup plays an Ultra seat with its Hard bot.
     agent_seats = ultra and request.game_mode != "cats"
+    if agent_seats:
+        agents.refuse_unless_allowed()
 
     # Create session
     session = await session_manager.create_session(

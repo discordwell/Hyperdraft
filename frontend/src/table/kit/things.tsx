@@ -1,6 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
@@ -23,7 +23,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
   const { table, hold, aim, preview } = play;
   const standing = ghost ? null : play.standing(id);
   const fate = ghost ? null : preview?.fate(id) ?? null;
-  const coming = table.coming;
+  const doing = table.beat ?? table.coming;
   const live = standing !== null;
   return (
     <div
@@ -36,8 +36,8 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       data-aimed={aim === thing(id) ? '' : undefined}
       data-held={hold?.source === id ? play.by ?? '' : undefined}
       data-fate={fate?.kind}
-      data-acting={coming?.source === id ? '' : undefined}
-      data-struck={coming?.targets.includes(id) ? '' : undefined}
+      data-acting={doing?.source === id ? '' : undefined}
+      data-struck={doing?.targets?.includes(id) ? '' : undefined}
       role={live ? 'button' : 'group'}
       tabIndex={live ? 0 : undefined}
       aria-label={label ?? play.card(id)?.name}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import gc
 import os
+import random
 import subprocess
 import sys
 import types
@@ -12,7 +13,7 @@ from pathlib import Path
 import cloudpickle
 import pytest
 
-from src.ai.core.fork import closure_census, fork, fork_for_seat, fork_world, game_ids, state_digest
+from src.ai.core.fork import Mold, closure_census, fork, fork_for_seat, fork_world, game_ids, state_digest
 from src.ai.core.seeds import bot_rng
 
 REPO = Path(__file__).resolve().parents[3]
@@ -122,3 +123,33 @@ def test_core_imports_no_server_code():
     run = subprocess.run([sys.executable, "-c", probe], cwd=REPO, capture_output=True, text=True,
                          env={**os.environ, "PYTHONPATH": str(REPO)})
     assert (run.returncode, run.stdout.splitlines()[-1:]) == (0, ["[]"]), run.stderr
+
+
+class Counter:
+    """A game of plain data that copies itself."""
+
+    def __init__(self):
+        self.hidden, self.moves, self._core_world_seat = 7, [], None
+
+    def copied(self):
+        copy = Counter()
+        copy.hidden, copy.moves, copy._core_world_seat = self.hidden, self.moves[:], self._core_world_seat
+        return copy
+
+
+def test_a_game_that_copies_itself_is_dealt_and_molded_like_any_other():
+    class Port:
+        def redeal(self, world, seat, rng):
+            world.hidden = rng.random()
+
+    game = Counter()
+    world = fork_for_seat(game, "p1", Port(), random.Random(1))
+    mold = Mold(world)
+    world.moves.append("later")
+    first, second = mold.cast(), mold.cast()
+    first.moves.append("mine")
+
+    assert game.hidden == 7 and world.hidden != 7 and first.hidden == world.hidden
+    assert second.moves == [] and fork_world(second).moves == []
+    with pytest.raises(ValueError):
+        Mold(game)

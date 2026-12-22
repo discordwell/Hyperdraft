@@ -1,12 +1,11 @@
-"""The ladder harness: replay, determinism, no clock, the bar, Holm, the balance shape and the port loop.
+"""Measured matches: replay, determinism, no clock, the balance shape and the port loop.
 
-SCP's legacy bots are the real path (``src/ai/scp/registry.py``); a take-1-or-2
+SCP's quick bots are the real path (``src/ai/scp/registry.py``); a take-1-or-2
 pile game written here drives ``play_port``.
 """
 from __future__ import annotations
 
 import ast
-import importlib
 import itertools
 import json
 import os
@@ -21,15 +20,12 @@ import pytest
 
 from src.ai.core import bench
 from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, RandomLegal
-from src.ai.core.calibration import REFERENCE_CALIBRATION_MS
 from src.ai.core.port import Action, Decision, Outcome, Result
 from src.ai.core.seeds import bot_rng
-from src.ai.scp_adapter import SCPAIAdapter
 
 REPO = Path(__file__).resolve().parents[3]
 SCP = bench.load("scp")
 SCP_DECKS = list(dict.fromkeys(d for p in SCP.pairings() for d in p))
-ladder_cli = importlib.import_module("scripts.ladder")
 
 
 def _games(result: dict[str, Any]) -> list[tuple]:
@@ -37,14 +33,10 @@ def _games(result: dict[str, Any]) -> list[tuple]:
             for g in result["games"]]
 
 
-def _flagged(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {d: row for d, row in result["decks"].items() if row["flagged"]}
-
-
 # ---------------------------------------------------------------- Proof 1: replay
 PROBE = (
     "from src.ai.core import bench\n"
-    "r = bench.run(bench.load('scp'), 'legacy', 'legacy-easy', 20)\n"
+    "r = bench.run(bench.load('scp'), 'quick', 'random', 20)\n"
     "for g in r['games']:\n"
     "    print('GAME', *g['pairing'], g['index'], g['game'], g['outcome'], g['cause'], g['turns'], g['digest'])\n"
 )
@@ -74,8 +66,8 @@ def _first_game_that_differs(first: dict[str, Any], second: dict[str, Any]) -> s
 
 
 def test_the_same_run_twice_gives_the_same_json_but_for_timing():
-    first, second = (bench.run(SCP, "legacy", "legacy-medium", 12) for _ in range(2))
-    strip = [json.dumps({k: v for k, v in r.items() if k != "timing"}) for r in (first, second)]
+    first, second = (bench.run(SCP, "quick", "random", 12) for _ in range(2))
+    strip = [json.dumps({k: v for k, v in r.items() if k != "ms"}) for r in (first, second)]
 
     assert strip[0] == strip[1], _first_game_that_differs(first, second)
     assert first["outcomes"]["error"] == 0 and len(first["games"]) == 24
@@ -83,146 +75,19 @@ def test_the_same_run_twice_gives_the_same_json_but_for_timing():
 
 # ---------------------------------------------------------------- Proof 3: no clock in the path
 def test_clocks_jumping_an_hour_per_call_change_no_game(monkeypatch):
-    plain = bench.run(SCP, "legacy", "legacy-easy", 5)
+    plain = bench.run(SCP, "quick", "random", 5)
     for name in ("perf_counter", "time", "monotonic", "thread_time"):
         hours = itertools.count(0.0, 3600.0)
         monkeypatch.setattr(time, name, lambda hours=hours: next(hours))
-    jumped = bench.run(SCP, "legacy", "legacy-easy", 5)
+    jumped = bench.run(SCP, "quick", "random", 5)
 
     assert _games(jumped) == _games(plain)
-    # The meter did read the jumping thread clock: a call and the calibration before it each read one hour.
-    assert jumped["timing"]["labels"]["legacy"]["p50_ms"] == pytest.approx(REFERENCE_CALIBRATION_MS)
-
-
-# ---------------------------------------------------------------- Proof 4: a planted inversion fails
-def test_easy_relabelled_as_new_hard_fails_criterion_one(tmp_path):
-    result = bench.run(SCP, ("new-hard", SCP.BOTS["legacy-easy"]), "legacy", 200)
-    verdicts = {v.criterion: v for v in bench.bar(result)}
-    path = tmp_path / "vs_legacy.json"
-    path.write_text(json.dumps(result))
-
-    assert result["share"]["pairs"] == 200 and result["share"]["share"] < 0.5
-    assert verdicts["1 against legacy"].status == "fail"
-    assert ladder_cli.main(["bar", "--vs-legacy", str(path)]) == 1
-
-
-def test_ladder_fails_on_easy_placed_on_top_and_passes_in_order(tmp_path, capsys):
-    out = tmp_path / "ladder.json"
-    assert ladder_cli.main(["ladder", "--game", "scp", "--rungs", "legacy-medium,legacy,legacy-easy",
-                            "--pairs", "48", "--out", str(out)]) == 1
-    printed = capsys.readouterr().out
-    steps = json.loads(out.read_text())["steps"]
-
-    assert [(s["upper"], s["lower"], s["inverted"]) for s in steps] == [
-        ("legacy", "legacy-medium", False), ("legacy-easy", "legacy", True)]
-    assert "INVERTED  legacy-easy over legacy" in printed
-
-    assert ladder_cli.main(["ladder", "--game", "scp", "--rungs", "legacy-easy", "legacy-medium", "legacy",
-                            "--pairs", "48", "--out", str(out)]) == 0
-    assert not any(s["inverted"] for s in json.loads(out.read_text())["steps"])
-
-
-def _result(share: Optional[float], low: float, high: float, pairs: int, *, a: str = "new", b: str = "legacy",
-            flagged: tuple[str, ...] = (), errors: int = 0) -> dict[str, Any]:
-    return {"game": "toy", "bots": {"a": a, "b": b},
-            "share": {"share": share, "low": low, "high": high, "pairs": pairs},
-            "outcomes": {"win": 0, "loss": 0, "draw": 0, "error": errors},
-            "decks": {d: {"score": 0.2, "pairs": 10, "up": 0, "down": 9, "p": 0.002, "flagged": d in flagged}
-                      for d in ("X", "Y", *flagged)},
-            "timing": {"labels": {a: {"calls": 3, "p50_ms": 1.0, "p95_ms": 2.0}}}}
-
-
-def test_the_bar_reads_each_criterion():
-    def statuses(*runs):
-        return {v.criterion: v.status for v in bench.bar(*runs)}
-
-    good = _result(0.62, 0.56, 0.68, 200)
-    assert statuses(good, _result(0.97, 0.95, 0.99, 200, b="random"), _result(0.57, 0.51, 0.63, 200, b="regular")) == {
-        "1 against legacy": "pass", "2 every deck": "pass", "3a against random-legal": "pass",
-        "3b against Regular": "pass", "4 puzzles": "not judged", "5 errors": "pass"}
-    assert statuses(good)["3a against random-legal"] == "not judged"
-
-    assert statuses(_result(0.62, 0.54, 0.68, 200))["1 against legacy"] == "fail"   # lower bound
-    assert statuses(_result(0.62, 0.56, 0.68, 199))["1 against legacy"] == "fail"   # too few pairs
-    assert statuses(_result(0.62, 0.56, 0.68, 200, b="legacy-easy"))["1 against legacy"] == "fail"
-    band = {v.criterion: v for v in bench.bar(_result(0.59, 0.54, 0.64, 200))}["1 against legacy"]
-    assert band.status == "fail" and "extension band" in band.detail
-    assert "extension band" not in {v.criterion: v for v in bench.bar(_result(0.59, 0.55, 0.63, 400))}[
-        "1 against legacy"].detail
-
-    assert statuses(_result(0.62, 0.56, 0.68, 200, flagged=("Z",)))["2 every deck"] == "fail"
-    assert statuses(good, _result(0.94, 0.9, 0.97, 200, b="random"))["3a against random-legal"] == "fail"
-    assert statuses(good, None, _result(0.56, 0.50, 0.62, 200, b="regular"))["3b against Regular"] == "fail"
-    assert statuses(good, None, _result(0.57, 0.51, 0.63, 200, b="regular", errors=1))["5 errors"] == "fail"
-
-
-# ---------------------------------------------------------------- Proof 5: criterion 2's Holm test
-def test_a_deck_whose_pairs_all_score_zero_is_flagged():
-    scored = [(("X", "Z"), 0.0)] * 6 + [(("Y", "Z"), 1.0)] * 4
-    table = bench.deck_table(scored, ["X", "Y", "Z"])
-
-    assert {d: (row["score"], row["up"], row["down"], row["p"], row["flagged"]) for d, row in table.items()} == {
-        "X": (0.0, 0, 6, 1 / 64, True),           # 1/64 <= 0.05/3
-        "Y": (1.0, 4, 0, 1.0, False),
-        "Z": (0.4, 4, 6, 386 / 1024, False),     # 386/1024 > 0.05/2: the walk stops here
-    }
-
-
-def test_decks_near_one_half_flag_none():
-    scored = [(("X", "Y"), s) for s in (0.25, 0.75, 0.5, 0.25, 0.75)] + [(("Y", "Z"), 0.5)] * 3
-    table = bench.deck_table(scored, ["X", "Y", "Z"])
-
-    assert {d: (row["score"], row["p"], row["flagged"]) for d, row in table.items()} == {
-        "X": (0.5, 11 / 16, False), "Y": (0.5, 11 / 16, False), "Z": (0.5, 1.0, False)}
-
-
-def test_holm_stops_at_the_first_deck_it_keeps():
-    assert bench.holm({"a": 0.01, "b": 0.03, "c": 0.04}) == {"a"}   # 0.04 <= 0.05, but the walk stopped at b
-    assert bench.holm({"a": 0.01, "b": 0.02, "c": 0.04}) == {"a", "b", "c"}
-    assert bench.sign_p(0, 0) == 1.0 and bench.sign_p(1, 3) == 5 / 16
+    assert jumped["ms"]["quick"]["p50"] == pytest.approx(3_600_000)  # the meter did read the jumping clock
 
 
 @pytest.fixture(scope="module")
 def mirror() -> dict[str, Any]:
-    return bench.run(SCP, "legacy", "legacy", 200)
-
-
-def test_the_scp_mirror_flags_no_deck(mirror):
-    games = mirror["games"]
-
-    assert _flagged(mirror) == {}
-    assert mirror["outcomes"]["error"] == 0
-    # One bot on both seats and one deal, and the legacy SCP bots draw nothing on their seed:
-    # both games of a pair are one game, though bot seeds now go by slot.
-    assert all(g0["digest"] == g1["digest"] for g0, g1 in zip(games[::2], games[1::2]))
-    assert mirror["share"] == {"share": 0.5, "low": 0.5, "high": 0.5, "pairs": 200}
-
-
-class _Idle:
-    async def take_turn(self, player_id, state, game) -> list:
-        return []
-
-
-PLANTED = "SCP_discordwell_gambit"
-
-
-def _idle_with_the_gambit(seed: int, deck: str):
-    """Plays legacy, except that it takes no action while piloting Discordwell's Gambit.
-
-    An Insurgency deck, because legacy's Foundation loses most games to legacy's
-    Insurgency (41 of 240 won, seeds 1000-1009): idling with a Foundation deck
-    such as Dr. Light's gives up so little that the sign test cannot see it.
-    """
-    return _Idle() if deck == PLANTED else SCPAIAdapter("hard")
-
-
-def test_a_pilot_that_idles_with_one_deck_gets_that_deck_flagged():
-    result = bench.run(SCP, ("idle-with-the-gambit", _idle_with_the_gambit), "legacy", 200)
-    flagged = _flagged(result)
-
-    assert PLANTED in flagged
-    assert result["decks"][PLANTED]["score"] < 0.1
-    assert min(result["decks"].values(), key=lambda row: row["p"]) is result["decks"][PLANTED]
+    return bench.run(SCP, "quick", "quick", 200)
 
 
 # ---------------------------------------------------------------- Proof 6: the balance-loop shape
@@ -348,17 +213,12 @@ def test_the_caps_end_a_game_as_a_draw_naming_the_cap():
     assert by_decisions["share"]["share"] == 0.5
 
 
-def test_a_refused_action_is_an_error_and_fails_the_run(monkeypatch, capsys):
+def test_a_refused_action_is_an_error_and_is_not_scored():
     result = bench.run(PileRegistry, "take-three", "random", 2)
 
     assert result["outcomes"] == {"win": 0, "loss": 0, "draw": 0, "error": 4}
     assert result["share"]["share"] is None
     assert all("take3 (take 3); refused: cannot take 3" in g["error"] for g in result["games"])
-
-    monkeypatch.setattr(bench, "load", lambda game: PileRegistry)
-    assert ladder_cli.main(["run", "--game", "pile", "--a", "take-three", "--b", "random", "--pairs", "1"]) == 1
-    assert ladder_cli.main(["run", "--game", "pile", "--a", "random", "--b", "random", "--pairs", "1"]) == 0
-    capsys.readouterr()
 
 
 # ---------------------------------------------------------------- Proof 8: the core's rules hold for bench.py
@@ -376,18 +236,17 @@ def test_bench_imports_no_game():
     assert [m for m in modules if m.startswith("src.") and not m.startswith("src.ai.core.")] == []
 
 
-# ---------------------------------------------------------------- Proof 10: the CLI's help
-@pytest.mark.parametrize("command", ["run", "bar", "ladder"])
-def test_each_subcommand_has_help(command, capsys):
-    with pytest.raises(SystemExit) as stop:
-        ladder_cli.main([command, "--help"])
-    assert stop.value.code == 0
-    assert "--" in capsys.readouterr().out
-
-
-def test_the_script_runs_from_the_repository_root_without_pythonpath():
+# ---------------------------------------------------------------- the yardstick
+def test_the_yardstick_prints_the_same_share_whoever_plays_the_matches(tmp_path):
+    """Two workers or one, a run of the same matches gives the same results, and it runs from the root as it is."""
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    run = subprocess.run([sys.executable, "scripts/ladder.py", "--help"], cwd=REPO, capture_output=True, text=True,
-                         env=env)
-    assert run.returncode == 0, run.stderr
-    assert "ladder" in run.stdout
+    summaries = []
+    for cores in ("1", "2"):
+        out = tmp_path / f"{cores}.json"
+        run = subprocess.run([sys.executable, "scripts/yardstick.py", "scp", "quick", "random", "--games", "8",
+                              "--cores", cores, "--json", str(out)], cwd=REPO, capture_output=True, text=True, env=env)
+        assert run.returncode == 0, run.stdout + run.stderr
+        assert "quick beats random" in run.stdout
+        summaries.append(json.loads(out.read_text())["summary"])
+    assert summaries[0]["pairs"] == 4
+    assert [summaries[0][k] == summaries[1][k] for k in ("share", "first", "turns", "never_played")] == [True] * 4

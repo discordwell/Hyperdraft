@@ -8,8 +8,7 @@ Bots.
 - ``legacy`` is today's hard tier, ``AIEngine(MidrangeStrategy(), "hard")``, the server's
   strategy, frozen under that name until MTG-13's swap; ``legacy-medium`` is its medium tier.
 - ``random`` chooses uniformly among the enabled actions the port lists (``bench.RandomLegal``).
-- ``regular`` and ``hard`` are the new bot (``src.ai.mtg.bot.Bot``, MTG-11): a planner over the whole turn
-  through the port, with the deck's plan and mulligan rule; Regular is the same bot with a smaller budget.
+- ``regular`` and ``hard`` are the served bot (``src.ai.mtg.bot.Bot``) at its two ``Tier``s.
 
 The deal is ``tests/ai/core/conftest.py``'s: ``Game()``, the decks into the libraries, the
 state RNG seeded with the game's seed, both libraries shuffled, and the global ``random`` seeded
@@ -21,8 +20,8 @@ Play.
   ``ai_players`` and the ``AIEngine`` handlers wired as the conftest wires them, each handler
   call metered. Its mulligan is the engine's default rule (``Game._default_mulligan_decision``),
   not the server's land-count rule.
-- A game with a port bot starts with ``PORT.start`` and is played a decision at a time with
-  ``bench.play_port``'s loop and caps. A legacy seat is in ``ai_players``, so the engine answers
+- A game with a port bot starts with ``PORT.start``, by the table's rule (an ability waits on the stack), and is
+  played a decision at a time with ``bench.play_port``'s loop and caps. A legacy seat is in ``ai_players``, so the engine answers
   its pending choices; at its priority, attack, block and mulligan decisions a thin ``_Legacy``
   hands ``AIEngine`` the engine's own legal list and applies its answer by the port's action id
   (an answer the port does not list, such as a cast with the bot's own targets, is applied by its
@@ -229,6 +228,7 @@ def _ended(game: Game, seats: list[str], calls: list[int]) -> Played:
 def _play_port(match: Match, caps: Caps, meter: Meter) -> Played:
     """``bench.play_port``'s loop, but a legacy seat's refused answer is asked again."""
     game = match.game
+    game.state.options.auto_resolve_triggers = False
     PORT.start(game)
     seats = list(match.bots)
     bots = {seat: bot if _is_port(bot) else _Legacy(bot) for seat, bot in match.bots.items()}
@@ -260,14 +260,14 @@ def casts(match: Match) -> list[dict[str, int]]:
         if event.type in (EventType.CAST, EventType.SPELL_CAST):
             oid = event.payload.get("spell_id") or event.payload.get("card_id") or event.payload.get("object_id") \
                 or event.source
-            key = f"cast:{event.id}"
+            key = f"cast:{id(event)}"
         elif (event.type == EventType.ZONE_CHANGE and event.payload.get("from_zone_type") == ZoneType.HAND
               and event.payload.get("to_zone_type") == ZoneType.BATTLEFIELD):
             oid = event.payload.get("object_id")
             obj = state.objects.get(oid)
             if obj is None or CardType.LAND not in obj.characteristics.types:
                 continue
-            key = f"land:{event.id}"
+            key = f"land:{id(event)}"
         else:
             continue
         obj = state.objects.get(oid or "")
