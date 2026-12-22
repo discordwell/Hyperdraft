@@ -14,13 +14,14 @@ import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
-import { anyStatic, byId, canBlock, causeOf, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { ordersTaken } from "./payload.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
 import { sting, weakBy } from "./verbs/mark.ts";
+import { hit, pump } from "./verbs/strike.ts";
 
 /** What a strike with Threads leaves on the one it hits. */
 const THREADS = 2;
@@ -42,7 +43,8 @@ export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => h
 
 /** A follower's strike as it stands now, by its parts, `together` followers striking with it counted: its power, then Shoal. */
 export function strikeParts(es: EncSim, s: FallState, f: Follower, together: number): readonly StrikePart[] {
-  const shoal = has(es, s, f, "shoal") ? (together - 1) * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
+  const others = together - 1 + (floorStatic(es, s, "shoal_dead") > 0 ? s.ledger.turn.sunk : 0);
+  const shoal = has(es, s, f, "shoal") ? others * Math.max(1, anyStatic(es, s, "shoal_each")) : 0;
   const first = firstAdds(es, s, f);
   return [{ by: "power", n: powerOf(es, s, f) }, ...(shoal > 0 ? [{ by: "shoal", n: shoal } as const] : []), ...(first > 0 ? [{ by: "first", n: first } as const] : [])];
 }
@@ -51,7 +53,7 @@ export const strikePower = (es: EncSim, s: FallState, f: Follower, together: num
 /** Whether no kin may step in front of it, `together` followers striking with it counted. */
 export function isClear(es: EncSim, s: FallState, f: Follower, together: number): boolean {
   const crowd = keepsakeStatic(es, s, "mass_clear");
-  return f.clear || (crowd > 0 && together >= crowd) || staticOf(es, s, f, "clear") > 0;
+  return f.clear || (crowd > 0 && together >= crowd) || staticOf(es, s, f, "clear") > 0 || (floorStatic(es, s, "clear_shoal") > 0 && has(es, s, f, "shoal"));
 }
 
 // ---- whom the kin block ----------------------------------------------------------------------------------------------------
@@ -222,11 +224,34 @@ export function guardsOn(es: EncSim, s: FallState, ref: StrikeRef): readonly Fol
   return s.followers.filter((f) => set.has(f.id) && canGuard(es, s, f)).sort((a, b) => a.joined - b.joined);
 }
 
+/** Everyone with a strike to guard who still stands. */
+export function allGuards(s: FallState): readonly Follower[] {
+  const ids = new Set(s.orders.filter((o) => o.guards !== undefined).map((o) => o.follower));
+  return s.followers.filter((f) => ids.has(f.id));
+}
+/** The flags that keep, as the hunt's turn begins, how many guard and how many had gone back to her hand. */
+const GUARDS = "turn.guards";
+const LIFTED = "turn.lifted";
+/** The hunt's turn is about to begin: those whose words say so are bigger beside each other as they guard, and all are counted. */
+export function guardsSet(es: EncSim, s: FallState): void {
+  const guards = allGuards(s);
+  const all = floorStatic(es, s, "guard_all") > 0;
+  for (const f of guards) if (all || staticOf(es, s, f, "guard_each") > 0) pump(es, s, f, guards.length - 1, guards.length - 1, causeOf(f));
+  s.flags[GUARDS] = guards.length;
+  s.flags[LIFTED] = s.ledger.turn.lifted;
+}
+/** The hunt's turn is over: heard where somebody guarded and none of them sank. One that went back to her hand did not sink. */
+export function guardsStood(es: EncSim, s: FallState): void {
+  const n = allGuards(s).length;
+  if (n > 0 && (s.flags[GUARDS] ?? 0) - n <= s.ledger.turn.lifted - (s.flags[LIFTED] ?? 0)) happen(es, s, { what: "survives", who: null, n, cause: ruleCause("guard") });
+}
+
 /** Beckon: her smallest untapped follower must stand in its way, wherever she had put it, and meets the strike first. */
 function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
   const set = guardsOn(es, s, ref);
   const [f] = s.followers.filter((x) => !x.tapped).sort((a, b) => sizeOf(es, s, a) - sizeOf(es, s, b) || b.joined - a.joined);
   if (f === undefined) return set;
+  if (!s.orders.some((o) => o.follower === f.id && o.guards !== undefined)) s.flags[GUARDS] = (s.flags[GUARDS] ?? 0) + 1;
   s.orders = [...s.orders.filter((o) => o.follower !== f.id), { follower: f.id, kind: "g", guards: ref }];
   return [f, ...set.filter((x) => x.id !== f.id)];
 }
@@ -247,10 +272,16 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
     blowHeard(es, s, [...(kin ? hitsKin(es, s, g, e, back) : []), { what: "struck", who, n: takes, foe, cause }]);
+    shellBack(es, s, g, e.uid, Math.min(n, shell));
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
+}
+
+/** What a shell stopped hits the one who struck, where its words say so. */
+export function shellBack(es: EncSim, s: FallState, f: Follower, foe: EnemyUid, stopped: number): void {
+  if (stopped > 0 && staticOf(es, s, f, "shell_back") > 0) hit(es, s, foe, stopped, causeOf(f));
 }
 
 /** What one blow did is heard event by event, and the dead wait for the last: one that goes back to her hand as it is hit goes unhurt. */

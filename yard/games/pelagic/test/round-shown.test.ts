@@ -10,7 +10,7 @@ import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks } from "../mechanics/fall/block.ts";
+import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
@@ -56,6 +56,21 @@ function someOrders(g: Game, s: GameState, roll: (n: number) => number): string 
   return payload;
 }
 
+/** With nobody in the way each strike lands as the number over it, while Maren has the health for it. */
+function numbersHold(at: string, s: GameState): void {
+  const strikes = shownStrikes(read(game, s));
+  const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
+  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends strikes for less or not at all.
+  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
+  let hp = s.run.hp;
+  const lands = strikes.map((x) => {
+    const n = Math.min(hp, x.amount);
+    hp -= n;
+    return n;
+  });
+  expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
+}
+
 type Seen = { ends: number; blocks: number; strikes: number; same: number };
 
 /** One fight with random plays and random orders; every END TURN of it is read ahead and held against what comes. */
@@ -91,11 +106,14 @@ function playOne(seed: number, seen: Seen): void {
       const blocks = kinBlocks(es, f, orders).map((b) => [b.kin, b.striker]);
       const shown = ahead(game, s, { t: "endTurn", payload })!;
       expect([text, JSON.stringify(s) === before]).toEqual([text, true]);
+      numbersHold(at, s);
       const r = step(game, s, { t: "endTurn", payload }, { events: true });
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
       const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, (t.who as { readonly f: number }).f]);
-      expect([text, hers.slice(0, blocks.length)]).toEqual([text, blocks]);
+      // A strike made now as one sets out has its own block, before these or after them.
+      const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
+      expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);
       for (const [kin] of hers) {
         expect([text, kin, blocked.has(kin!)]).toEqual([text, kin, false]);
         blocked.add(kin!);

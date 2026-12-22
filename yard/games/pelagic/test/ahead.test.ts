@@ -9,10 +9,12 @@ import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
+import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Told, ToldOf } from "../mechanics/types.ts";
-import { FALL } from "../mechanics/types.ts";
-import { fightOf, read } from "./helpers/fight.ts";
+import { FALL, FALL_EV } from "../mechanics/types.ts";
+import { fallIn, fightOf, read } from "./helpers/fight.ts";
+import { eat, stage, strike, withHunt } from "./helpers/hunt.ts";
 
 /** A small keyed generator: the test's own picks, the same on every machine. */
 function dice(seed: number): (n: number) => number {
@@ -50,8 +52,8 @@ function fightAt(g: Game, s: GameState): unknown {
 
 const KEYS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true);
 
-/** Plays one random fight, every action told ahead first; `on` hears each, and how long the telling took. */
-function playOne(seed: number, on: (a: Action, s: GameState, ms: number) => void): void {
+/** Plays one random fight, every action told ahead first; `on` hears each. */
+function playOne(seed: number, on: (a: Action) => void): void {
   const roll = dice(seed);
   const deck = ["glow", "drift", "heat", "glow", "drift", "heat"].map((c) => `source_${c}`).concat(Array.from({ length: 14 }, () => KEYS[roll(KEYS.length)]!));
   const fight = FIGHTS[roll(FIGHTS.length)]!;
@@ -61,9 +63,7 @@ function playOne(seed: number, on: (a: Action, s: GameState, ms: number) => void
     const plays = legal.filter((l) => l.action.t !== "endTurn");
     const pick = plays.length > 0 && roll(5) > 0 ? plays[roll(plays.length)]! : legal[roll(legal.length)]!;
     const before = JSON.stringify(s);
-    const t0 = performance.now();
     const said = ahead(game, s, pick.action);
-    const ms = performance.now() - t0;
     expect(JSON.stringify(s)).toBe(before);
     const r = step(game, s, pick.action);
     if (!r.ok) throw new Error(`${pick.key}: ${JSON.stringify(r.rejected)}`);
@@ -73,7 +73,11 @@ function playOne(seed: number, on: (a: Action, s: GameState, ms: number) => void
     expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
     if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
-    on(pick.action, s, ms);
+    if (pick.action.t === "endTurn" && said!.blind.length === 0) {
+      const end = endAhead(read(game, s), pick.action.payload);
+      if (end !== null) expect(end.eats.map((e) => e.n).filter((n) => n > 0), pick.key).toEqual(did.told.filter((t) => t.ev === FALL_EV.huntEats && t.n > 0).map((t) => t.n));
+    }
+    on(pick.action);
     s = r.state;
   }
 }
@@ -87,9 +91,27 @@ describe("what an action is said to do", () => {
     expect(n["mech"]).toBeGreaterThan(20);
   }, 120_000);
 
-  it("is told well within a frame of the screen", () => {
+  it("is told well within a frame of the screen on a busy floor, and so is the whole view", () => {
+    const kin = { squid: { power: 2, toughness: 6, moves: [[eat(2)]] }, crab: { power: 2, toughness: 5, moves: [[strike(2)]] } } as const;
+    const g = withHunt(game, { turns: [[strike(4)], [strike(6), strike(6)]], kin, comes: { 1: ["squid", "crab", "squid", "crab"] } });
+    // Six with words that hear what the others do, two of them carrying guests; keepsakes that hear it too; a hand of ten.
+    const floor = ["king_crab", "sea_lily", "herring_ball", "lanternfish", "vent_skate", "grouper"].map((key) => ({ key, power: 3, toughness: 4 }));
+    const s = stage(g, { fall: 12, floor, hp: 80, deck: KEYS.filter((_, i) => i % 4 === 0), keepsakes: Object.keys(game.content.relics).filter((_, i) => i % 5 === 0) });
+    const f = fallIn(g, s);
+    for (const [i, id] of [[0, 90], [2, 91]] as const) f.followers[i]!.guests.push({ ...structuredClone(f.followers[i]!), id, key: "remora", power: 1, toughness: 1, guests: [] });
+    f.mana.any = 9;
+    const actions = legalActions(g, s).map((l) => l.action);
+    expect(actions.length).toBeGreaterThan(15);
     const took: number[] = [];
-    for (let seed = 101; seed <= 106; seed++) playOne(seed, (_a, _s, ms) => took.push(ms));
+    for (let round = 0; round < 3; round++)
+      for (const a of actions) {
+        const t0 = performance.now();
+        expect(ahead(g, s, a)).not.toBeNull();
+        const t1 = performance.now();
+        fallView(read(g, s), f);
+        // The first round warms the engine up.
+        if (round > 0) took.push(t1 - t0, performance.now() - t1);
+      }
     took.sort((a, b) => a - b);
     expect(took[Math.floor(took.length * 0.9)]!).toBeLessThan(16);
   }, 60_000);
