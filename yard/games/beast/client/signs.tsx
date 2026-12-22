@@ -50,6 +50,14 @@ export function sureOf(plays: readonly (PlayPreview | null)[], of: "does" | "sig
   return (first ?? []).filter((s) => rest.every((r) => r.includes(s))).map((s) => JSON.parse(s) as FoeSign);
 }
 
+/** What the turn's end does with a card held: what every play of it makes alike, and what stands `now` as it stands, where one play of it would leave that (a Lab Rat he has not aimed at yet still forgets what it has). */
+export function endsHeld(plays: readonly (PlayPreview | null)[], now: readonly FoeSign[]): readonly FoeSign[] {
+  if (plays.length === 0) return now;
+  const sure = sureOf(plays, "signs");
+  const same = (a: FoeSign, b: FoeSign): boolean => a.kind === b.kind && a.foe === b.foe;
+  return [...sure, ...now.filter((s) => !sure.some((x) => same(x, s)) && plays.some((p) => p?.signs.some((x) => same(x, s)) === true))];
+}
+
 const INK = PALETTE.ink;
 const place = (r: Rect, more: CSSProperties = {}): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, ...more });
 
@@ -366,6 +374,13 @@ export function Signs(props: SignsProps) {
           </Said>,
         ];
       })}
+      {ending("forgets").flatMap(({ s, faint }) =>
+        loose.filter((t) => t.x.uid === s.foe).map((t) => (
+          <Said key={`forgets-${s.foe}`} tip={{ title: "It forgets as your turn ends", line: `All ${s.n ?? 0} Fright on it is gone tomorrow unless it runs in today.` }} attrs={{ "data-forgets": String(s.n ?? 0), "data-forgets-of": String(s.foe), ...(faint ? { "data-preview": "" } : {}) }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint={faint} u={u}>FORGETS <Glyph name="scare" size={17 * u} />{s.n ?? 0}</Tag>
+          </Said>
+        )),
+      )}
       {loose.map((t) => {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;

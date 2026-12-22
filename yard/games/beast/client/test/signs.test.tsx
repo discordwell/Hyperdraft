@@ -239,13 +239,23 @@ describe("Office Security's net", () => {
   });
 });
 
-describe("the Kennel Dog's barking", () => {
+describe("the Kennel Dog's barking and the Lab Rat's night", () => {
   it("the barking stands on each thing that hears the card held, all the dogs' together, and on none for a quiet card", () => {
     const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "clerk"], ["encore", "duck"], { bars: 20, hard: true });
     const barks = (held: number | null) => tagged(page(f, held), "data-barks-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), / data-barks-n="(\d+)"/.exec(tag)![1]] as const).sort(([a], [b]) => a - b);
     expect([barks(null), barks(1), barks(0)]).toEqual([[], [], [[0, "4"], [1, "4"], [2, "4"]]]);
     const was = [0, 1, 2].map((i) => lineOf(f, i)), then = playIn(f, 0);
     expect([1, 2].map((i) => lineOf(then, i).fright - was[i]!.fright)).toEqual([3 + 4, 3 + 4]);
+  });
+
+  it("a loose Lab Rat says how much Fright it forgets as his turn ends, and none for one the card held runs in", () => {
+    const f = foeFight([{ key: "lab_rat", fright: 6 }, "lab_rat"], ["hello", ["found_you", 0]], { bars: 20 });
+    const forgets = (held: number | null, g = f) => drawn(page(g, held), "data-forgets");
+    expect([forgets(null), forgets(0)]).toEqual([[{ v: "6", then: false }], [{ v: "10", then: true }, { v: "4", then: true }]]);
+    // Held over neither yet, Found You! leaves what stands; played on the first, it runs that one in.
+    expect([forgets(1), forgets(null, playIn(f, 1, 0))]).toEqual([[{ v: "6", then: false }], [{ v: "2", then: false }]]);
+    const night = press(f);
+    expect(lineOf(night.after, 0).fright).toBe(0);
   });
 });
 
