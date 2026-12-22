@@ -816,6 +816,8 @@ describe("a foe's intent as a finger presses it (delve-merge, the phone checks)"
       expect(heads.length, at(s)).toBeGreaterThan(1);
       const chips = (id: string): number => (markup.split(`data-intent-of="${id}"`)[1]!.split("</div>")[0]!.match(/data-chip-glyph=/g) ?? []).length;
       for (const row of tagsWith(markup, { "data-intent-of": null })) {
+        // A row too wide for its place is one plate and one press, its marks a gap apart on it (test/head-rows.test.tsx).
+        if (row.includes("data-intent-joined")) continue;
         expect(row, at(s)).toContain("gap:0");
         rows++;
       }

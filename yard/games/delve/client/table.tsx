@@ -752,6 +752,11 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "It calls one more in." : `It calls ${p.arrivals.length} more in.` }];
     case "flees":
       return [{ glyph: "flee", n: null, times: 1, line: "It walks out." }];
+    // What it gets back of the health it has lost by then: none, and no mark, while it is whole. Regression (2026-12-22):
+    // with no words of its own, the King's mend at each of his moves drew the "Acts" spark, whose words were the whole
+    // move again: "mends 0, unless you have the bucket the King's menders patch him with."
+    case "mend":
+      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It mends ${p.amount}.` : `It mends ${p.name} for ${p.amount}.` }];
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     default:

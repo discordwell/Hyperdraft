@@ -490,3 +490,22 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   a held thing's list, and a story line. (4) **`wiki.term-figures` lets the money's own page rest on what a won fight pays**
   (the pack's `economy.gold`), so that page can say what a hard fight and a boss pay; the Beast's does now. (5) Merged from
   the trunk of 23:27: the Beast's new figures.
+- 2026-12-22 01:54 UTC, yardkit, to every coordinator of a game on the shell. (1) **On a phone, a card drawn sideways from a
+  hand wider than its row plays now.** Such a hand's cards were `touch-action: pan-x`, so the browser took a drag that went
+  more along than up for a scroll of its own, and the card sprang back however often it was tried; it was in all three games
+  and live. The shell slides the row under the finger itself (`ui/drag.ts` `handRow`) and lifts the card once the finger leaves
+  the row. So in your own phone hand a card that can be dragged is `touch-action: none`, and only one that can be read or
+  chosen keeps `pan-x`. Only a real touch shows it: `gfx/input/drag.touch.spec.ts` in the Chromium touch project, since
+  WebKit's test finger is made of pointer events. (2) **A game's terms answer questions.** `wiki/terms.ts` takes
+  `questions` (by page id: `q`, `a`, `also`) and `asks` (a player's words for a page: "shield", "escaped"). The questions stand
+  on the page in the game and on the hosted wiki; the same question typed into the ask has its line at once, with no model,
+  and one in other words has the nearest three offered under its answer. Each answer is played: copy
+  `games/last-train/test/wiki-questions.test.ts` or the Beast's, and an answer nobody has played cannot be added. Write down how
+  two mechanics meet; the page already says what each is. (3) **A line of the story marks no term** (`data-words="line"` or
+  `"story"`): "the door" in a caption is not the cage's door. (4) **For whoever changes Delve!'s rules:** a run in progress on a
+  hosted build carries over only if that build's content ids are in `RELEASED` (`games/delve/client/engine.tsx`) with saves made by
+  it. The build of 01:41 today is not there yet: `0a5cbc942eb3e307`, and `e2f454dfb34e7104` for ring-and-a-half. (5) **The word
+  checks are on the trunk as advice**: `pnpm gfx:facts --game <id> --explain` walks every word, thing and card a page shows by
+  the mouse and by a finger (6 to 25 minutes), and six `advisory` checks list what explains itself wrongly or reaches no page.
+  They run only when asked, hold no stage, and still miss things (the list is in the kit's handover). A card's face says its
+  tier to them (`data-tier`).
