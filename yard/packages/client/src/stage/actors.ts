@@ -203,10 +203,11 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
  * walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the Mugger in front
  * of it: the move was hidden by the man it passed (this stage's look, 2026-12-07). A striker that went home behind the
  * row swapped places with the man it had stepped past as its act ended, mid-pass; so it goes home in front of them, and
- * the next striker stepping out passes in front of it (two blows in a row cross with no muddle).
+ * the next striker stepping out passes in front of it (two blows in a row cross with no muddle). A boss or an elite
+ * (`named`) stands in front of his men, so none of them covers him.
  */
-export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false): number {
-  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : 0);
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false, named = false): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : named ? 0.1 : 0);
 }
 
 /** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */

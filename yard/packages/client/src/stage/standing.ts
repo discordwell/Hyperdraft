@@ -18,6 +18,8 @@ import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 const DEEP = 0.6;
 /** The relief mesh's cells, in the painting's pixels. */
 const CELL = 10;
+/** How far a body's hidden cloth is pushed behind what lies over it, in the painting's pixels. */
+const UNDER = 16;
 /** How far a figure turns with his lean (radians a radian), at most, and how far the breath turns him. */
 const TURN = { lean: 1.1, most: 0.3, idle: 0.045 } as const;
 
@@ -144,7 +146,7 @@ function shapeOf(art: PoseArt, relief: Relief | null, ax: number, ay: number): T
 /** The body's breath and bend (rig.ts `deformAt`), for the mesh and its shadow. `uFigure` is the figure's height in the painting's pixels. */
 const BEND = `
 uniform vec4 uBody;
-uniform float uFigure, uSolid;
+uniform float uFigure, uSolid, uUnder;
 uniform mat4 uJoints[${JOINTS.length}];
 attribute vec3 bone, weight;
 mat4 carried() {
@@ -177,6 +179,8 @@ type Uniforms = {
   readonly uCorners: { value: number };
   /** Whether he is a body of his own, its joints, and its sheet of hidden cloth and backs. */
   readonly uSolid: { value: number };
+  /** How far back the cloth under another part is pushed, in the scene's units. */
+  readonly uUnder: { value: number };
   readonly uJoints: { value: THREE.Matrix4[] };
   readonly uSheet: { value: THREE.Texture | null };
 };
@@ -191,6 +195,10 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>\n${BEND}varying float vUp;\nvarying vec2 vAt, vSheetUv, vSide;\nvarying mat3 vCarried;\nattribute vec2 sheetUv, side;`)
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = mat3(carried()) * normal;")
+      // Cloth that runs in under another part lies behind it at every turn: the last few pixels of depth are not left to the
+      // shapes, which would bite saw teeth into the upper one's edge.
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        if (uSolid > 0.5) gl_Position.z = (projectionMatrix * (mvPosition + vec4(0.0, 0.0, side.y > 0.5 && side.x < 0.75 ? -uUnder : 0.0, 0.0))).z;`)
       .replace("#include <begin_vertex>", "mat4 joints = carried(); vCarried = mat3(joints); vSheetUv = sheetUv; vSide = side; vec3 transformed = (joints * vec4(bent(position), 1.0)).xyz; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying float vUp;\nuniform mat3 normalMatrix;\nuniform sampler2D uRelief;\nuniform float uCarved, uKeep, uHue, uFigure, uSelf;
@@ -344,6 +352,7 @@ export class Standing {
     uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
     uCorners: { value: 0 },
     uSolid: { value: 0 },
+    uUnder: { value: 0 },
     uJoints: { value: JOINTS.map(() => new THREE.Matrix4()) },
     uSheet: { value: null },
   };
@@ -407,13 +416,14 @@ export class Standing {
     this.paint.opacity = o.alpha;
     this.cast.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain);
     const x = (s.x - cx) * unit;
-    const z = rank * DEPTH_STEP - 6;
+    const z = standsAt(rank);
     // The lean is a skew about the feet, as the 2D stage draws it; the turn is a real one, about his own height.
     const yaw = body !== null ? 0 : Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
     const c = Math.cos(yaw);
     const n = Math.sin(yaw);
     const kx = s.sx * unit;
     const ky = s.sy * unit;
+    this.u.uUnder.value = UNDER * ky;
     const over = Math.sin(s.lean + s.turn) * ky;
     const up = Math.cos(s.lean + s.turn) * ky;
     const ct = Math.cos(s.turn) * kx;
@@ -459,7 +469,7 @@ export class Foreground {
   }
   /** Stands it `rank` places forward, as a figure is. */
   show(rank: number): void {
-    this.mesh.position.z = rank * DEPTH_STEP - 6;
+    this.mesh.position.z = standsAt(rank);
     this.mesh.renderOrder = 10 + rank;
   }
   destroy(): void {
@@ -471,3 +481,5 @@ export class Foreground {
 
 /** How far apart in depth neighbours stand, so no one's front reaches through the one before him. */
 const DEPTH_STEP = 1.5;
+/** Where in depth whoever stands `rank` places forward of the furthest back is. */
+export const standsAt = (rank: number): number => rank * DEPTH_STEP - 6;
