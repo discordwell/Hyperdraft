@@ -17,13 +17,14 @@ import type { RiderKey } from "../../content/riders.ts";
 import { isRider } from "../../content/riders.ts";
 import type { TrainRun } from "../types.ts";
 import { ASK_ROWS } from "./ask.ts";
+import type { Bill } from "./bills.ts";
 import { rehang } from "./bills.ts";
 import type { Standing } from "./chart.ts";
 import { standsAt } from "./chart.ts";
 import { offersAt } from "./offers.ts";
 import { leaveOthers, riderChoice, standing, stoodBefore } from "./riders.ts";
 import type { At } from "./steps.ts";
-import { asksWords, canTake, givesWords, stepsWorth, takeSteps } from "./steps.ts";
+import { asksWords, billOf, canTake, givesWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
 
@@ -33,8 +34,8 @@ const ON = "on";
 /** What Ezra's knowing the works is worth at each Unknown stop. */
 export const EZRA_PAYS = 15;
 
-/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said. */
-export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly worth: number };
+/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
+export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly worth: number; readonly bill?: Bill };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -92,14 +93,15 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   const ask = roadOf(r).ask;
   if (ask !== undefined) {
     const row = ASK_ROWS[ask.of];
-    const its = row.choices({ game, run, r, stop: stop.id, choice: ask.of }).map((c): Way => ({ payload: `${ROAD_ACT}it/${c.it}`, name: c.name, asks: c.price, gives: c.gives, can: true, worth: c.worth }));
+    const its = row.choices({ game, run, r, stop: stop.id, choice: ask.of }).map((c): Way => ({ payload: `${ROAD_ACT}it/${c.it}`, name: c.name, asks: c.price, gives: c.gives, can: true, worth: c.worth, ...(c.bill === undefined ? {} : { bill: c.bill }) }));
     const end: Way = { payload: ROAD_ACT + (ask.told === true ? "enough" : "back"), name: ask.told === true ? (row.enough ?? "That's enough") : "Go back", asks: "", gives: "", can: true, worth: ask.told === true ? 0 : NEVER_WORTH };
     return { ...base, ways: [...its, end], asking: true };
   }
   const ways = choices.map((c): Way => {
     const at: At = { game, run, r, stop: stop.id, choice: c.key };
     const can = canTake(at, c.steps);
-    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, worth: can ? stepsWorth(at, c.steps) : 0 };
+    const bill = billOf(at, c.steps);
+    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
   });
   return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: 0 }], asking: false };
 }

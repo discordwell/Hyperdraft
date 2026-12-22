@@ -452,7 +452,8 @@ export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; re
  * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.
  * - `left`: the riders who stood at a Pick-up and were not taken, by key.
  * - `bills`: the cards his bills of sale are nailed to, by uid, in the order nailed. `worked`: how often each card's
- *   carriage has activated this run, by uid, which is how he picks one.
+ *   carriage has activated this run, by uid, which is how he picks one. `stood`: how many fights each card was on the
+ *   train as it ended, and the sum of the carriages it was on, by uid: the train the pages draw between fights.
  * - `tab`: what is still owed at the Company Store, in money.
  * - `fight`: a fight a stop has started, by its key, and what winning it does: "a2-grill/kitchen".
  * - `laid`: the stops of this act's chart the road has turned into another fight, by stop, each with what it was. `late`:
@@ -469,6 +470,7 @@ export type RoadRun = {
   readonly left?: readonly string[];
   readonly bills?: readonly number[];
   readonly worked?: Readonly<Record<string, number>>;
+  readonly stood?: Readonly<Record<string, readonly [fights: number, places: number]>>;
   readonly tab?: number;
   readonly fight?: { readonly key: string; readonly won: string };
   readonly laid?: Readonly<Record<string, { readonly kind: string; readonly case: string | null; readonly why: "asked" | "late" | "tab" }>>;

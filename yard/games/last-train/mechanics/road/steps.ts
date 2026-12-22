@@ -16,7 +16,8 @@ import { trainTuning } from "../train/tuning.ts";
 import { relicWords } from "../train/words.ts";
 import { trainCardWorth } from "../train/worth.ts";
 import { ASK_ROWS } from "./ask.ts";
-import { billWords, nail, namesOf, nextBilled } from "./bills.ts";
+import type { Bill } from "./bills.ts";
+import { billOn, billWords, nail, namesOf, nextBilled } from "./bills.ts";
 import { jumpRow, putAhead, roomAhead } from "./chart.ts";
 import { addCarriages, changeMost, earn, gainCard, loseHealth, money, onRoad, openChoice, roadOf } from "./state.ts";
 import { carriedWords, owedWords, owing } from "./terms.ts";
@@ -198,6 +199,12 @@ export const asksWords = (at: At, steps: readonly Step[]): string => steps.flatM
 export function givesWords(at: At, steps: readonly Step[]): string {
   const bills = steps.filter((s) => s.do === "bill");
   return [...steps.filter((s) => s.do !== "bill"), ...bills].map((s) => givesOf(at, s)).filter((x) => x !== "").join(" ");
+}
+/** The bill of sale it brings, on the cards it would go on now; null for none. The siding's goes on one she keeps. */
+export function billOf(at: At, steps: readonly Step[]): Bill | null {
+  const n = steps.reduce((sum, s) => sum + (s.do === "bill" ? s.n : s.do === "ask" && s.of === "siding" ? 1 : 0), 0);
+  const cards = n === 0 ? [] : nextBilled(at.game, at.run, at.r, n);
+  return cards.length === 0 ? null : billOn(at.game, at.run, cards);
 }
 /** What it is worth to the run, in health a fight. */
 export const stepsWorth = (at: At, steps: readonly Step[]): number => steps.reduce((n, s) => n + worthOf(at, s), 0);
