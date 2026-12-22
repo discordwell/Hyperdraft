@@ -1,9 +1,9 @@
-// What a player plans a run from about the foes: who stands in each fight and their health, the foes whose own rule
-// speaks of what his deck is made of, and the night things of each act. All of it is read from the pack and from the
-// foes' own rules (mechanics/course/foes/), so none of it can fall behind them.
+// What a player plans a run from about the foes beside who stands in each fight and their health, which the kit reads
+// from the pack: what a keeper's fight gives, the foes whose own rule speaks of what his deck is made of, and the night
+// things of each act. All of it is read from the pack and from the foes' own rules (mechanics/course/foes/), so none of
+// it can fall behind them.
 
-import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
-import { enemyMaxHp } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { isNight } from "../mechanics/course/data.ts";
@@ -11,20 +11,10 @@ import { ruleOf } from "../mechanics/course/foes/index.ts";
 
 const FOES: readonly EnemyDef[] = Object.values(game.content.enemies);
 const LAST = game.content.acts.at(-1)!.act;
-const DIFFICULTIES = ["regular", "hard"] as const;
 /** The first act a foe stands in: the act its page is of, and shut with where that is the last. */
 const firstAct = (e: EnemyDef): number => Math.min(...e.acts);
 
-// ---- who stands in a fight ---------------------------------------------------------------------------------------------
-
-/** Some foes in a line, each kind once: "Starving Wolf ×2 (16 each)", "Crawler (33, on Hard 65)". */
-function standing(foes: readonly EnemyId[], fight: CaseDef): string {
-  return [...new Set(foes)].map((id) => {
-    const foe = FOES.find((e) => e.id === id)!, n = foes.filter((x) => x === id).length;
-    const [regular, hard] = DIFFICULTIES.map((difficulty) => enemyMaxHp(game, { difficulty, day: 1 }, foe, fight));
-    return `${foe.name}${n === 1 ? "" : ` ×${n}`} (${regular}${n === 1 ? "" : " each"}${regular === hard ? "" : `, on Hard ${hard}`})`;
-  }).join(", ");
-}
+// ---- what a fight gives ------------------------------------------------------------------------------------------------
 
 /** A keeper's thing, as the fight that gives it says it; what it does to the last boss is said in his own act alone. */
 const given = (fight: CaseDef): string[] =>
@@ -35,19 +25,8 @@ const given = (fight: CaseDef): string[] =>
     return [`Won, it gives ${name.replace(/^The /, "the ")}.${fight.act === LAST ? ` ${KIT_DOES[piece]}` : ""}`];
   });
 
-const KINDS = { normal: "", elite: " (hard fight)", boss: " (boss)" } as const;
-
-/** Every fight of an act by name, the hard fights and the boss last, each with its foes, their health, and the keeper's thing it gives. */
-export function fightsOf(act: number): { readonly name: string; readonly lines: readonly string[] }[] {
-  const order = Object.keys(KINDS);
-  return Object.values(game.content.cases)
-    .filter((c) => c.act === act)
-    .sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier) || (a.name < b.name ? -1 : 1))
-    .map((c) => {
-      const waves = c.waves.map((w) => ` ${w.turn === null ? "Once the room is clear" : `On turn ${w.turn}, or once the room is clear`}: ${standing(w.enemies.map((s) => s.enemy), c)}.`);
-      return { name: `${c.name}${KINDS[c.tier]}`, lines: [`${standing(c.enemies.map((s) => s.enemy), c)}.${waves.join("")}`, ...given(c)] };
-    });
-}
+/** The fights that give a keeper's thing, each by its id with what the plan of a run says of it after its foes. */
+export const KEEPERS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (given(c).length === 0 ? [] : [[c.id, given(c)]])));
 
 // ---- the foes whose own rule names a thing -----------------------------------------------------------------------------
 
