@@ -91,86 +91,86 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue
   // Bodies to stop many small strikes.
   "a1-first-stragglers": { name: "Pack Squid", health: 22, how: "reach",
-    turns: [[grow(1)], [light(2)], [heavy(5)], [light(3)], [heavy(6)]],
-    frenzy: [[light(3), heavy(7)]] },
+    turns: [[grow(1)], [light(2), light(2)], [heavy(5)], [light(3), light(2)], [heavy(6), light(2)]],
+    frenzy: [[light(3), light(2), heavy(7)]] },
   // One strong striker: many small ones are stung.
   "a1-first-threads": { name: "Jelly", health: 22, how: "reach",
-    turns: [[grow(1)], [light(3)], [light(3, "sting")], [heavy(7)], [light(4, "sting")]],
-    frenzy: [[light(4), heavy(7)]] },
+    turns: [[grow(1)], [light(2), light(2)], [light(3, "sting")], [heavy(7)], [light(3, "sting"), light(2)]],
+    frenzy: [[light(3), light(2), heavy(7)]] },
   // Guards early: it comes alone and fast.
   "a1-first-fangs": { name: "Lancetfish", health: 26,
-    turns: [[grow(1)], [light(4)], [heavy(8)], [light(4)], [heavy(9)]],
-    frenzy: [[light(5), heavy(9)]] },
+    turns: [[grow(1)], [light(3), light(3)], [heavy(8)], [light(4), light(3)], [heavy(9), light(3)]],
+    frenzy: [[light(5), light(3), heavy(9)]] },
   // A way past guards that sting.
   "a1-long": { name: "The Long One", health: 38, how: "reach",
-    turns: [[grow(1)], [light(3, "sting")], [heavy(8)], [light(4, "sting")], [heavy(9)], [light(5, "sting")]],
-    frenzy: [[light(5, "sting"), heavy(10)]] },
+    turns: [[grow(1)], [light(3, "sting"), light(2)], [heavy(8), light(2)], [light(4, "sting"), light(2)], [heavy(9), light(2)], [light(5, "sting"), light(3)]],
+    frenzy: [[light(5, "sting"), light(2), heavy(9)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 46,
-    turns: [[grow(1)], [light(5)], [heavy(10)], [eat(3), light(3)], [heavy(11, "through")], [light(6)]],
-    frenzy: [[light(6), heavy(12)]] },
+    turns: [[grow(1)], [light(4), light(2)], [heavy(9)], [eat(3), light(3), light(2)], [heavy(9, "through")], [light(5), light(2)]],
+    frenzy: [[light(5), light(2), heavy(9)]] },
   // An answer to a full pack.
   "a1-biggest": { name: "Carmine's Biggest", health: 38, how: "reach",
-    turns: [[grow(1)], [light(3)], [heavy(9)], [light(4)], [heavy(10)], [light(4), heavy(6)]],
-    frenzy: [[light(5), heavy(10)]] },
+    turns: [[grow(1)], [light(3), light(2)], [heavy(9)], [light(3), light(2)], [heavy(10), light(2)], [light(4), heavy(6)]],
+    frenzy: [[light(5), light(2), heavy(9)]] },
   // Two strikes a turn, so two guards.
   "boss-1": { name: "Broadbill", health: 70,
-    turns: [[grow(1)], [light(4)], [light(4), light(4)], [heavy(11)], [light(5), light(5)], [heavy(13, "through")]],
-    frenzy: [[light(5), light(5)], [heavy(14)]] },
+    turns: [[grow(1)], [light(4), light(2)], [light(4), light(4)], [heavy(11), light(2)], [light(5), light(4)], [heavy(13, "through")]],
+    frenzy: [[light(5), light(4)], [heavy(13), light(3)]] },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 60, dark: true,
-    turns: [[grow(1)], [heavy(8, "beckon")], [light(5), heavy(6)], [heavy(12)], [light(6)]],
-    frenzy: [[light(6), heavy(12, "beckon")]] },
+    turns: [[grow(1)], [heavy(8, "beckon"), light(2)], [light(5), heavy(6)], [heavy(12)], [light(6), light(3)]],
+    frenzy: [[light(6), light(2), heavy(11, "beckon")]] },
   // Do not count on your dead: they leave nothing.
   "a2-first-teeth": { name: "Daggertooth", health: 66,
-    turns: [[grow(1)], [light(6)], [heavy(13, "gape")], [light(7)], [heavy(14, "gape")]],
+    turns: [[grow(1)], [light(6), light(2)], [heavy(13, "gape")], [light(6), light(3)], [heavy(14, "gape")]],
     frenzy: [[light(7), heavy(13, "gape")]] },
   // An answer to a pack that eats what you drop.
   "a2-first-cold": { name: "Cold Squid", health: 58, how: "reach",
-    turns: [[grow(1)], [light(4)], [heavy(9)], [light(5)], [heavy(10)]],
-    frenzy: [[light(5), heavy(11)]] },
+    turns: [[grow(1)], [light(4), light(2)], [heavy(9), light(2)], [light(5), light(3)], [heavy(10)]],
+    frenzy: [[light(5), light(2), heavy(10)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 92,
-    turns: [[grow(1)], [light(6)], [heavy(13)], [rake(2), light(6)]],
-    frenzy: [[light(8), heavy(12)], [rake(2), heavy(15)]] },
+    turns: [[grow(1)], [light(5), light(2)], [heavy(13)], [rake(2), light(6)]],
+    frenzy: [[light(7), heavy(9)], [rake(2), heavy(13)]] },
   // Guards you can afford to lose.
   "a2-red": { name: "Stoplight Loosejaw", health: 90, dark: true,
-    turns: [[grow(1)], [heavy(10, "beckon")], [light(7)], [heavy(14)], [light(7), heavy(8, "beckon")], [heavy(15)]],
+    turns: [[grow(1)], [heavy(10, "beckon"), light(3)], [light(6), light(3)], [heavy(14), light(2)], [light(7), heavy(8, "beckon")], [heavy(15), light(3)]],
     frenzy: [[light(8), heavy(14)]] },
   // Many guards: one wall is not enough.
   "a2-giant": { name: "The Long Arms", health: 98, dark: true, how: "reach",
-    turns: [[grow(1)], [light(4), light(4)], [light(4), light(4), light(4)], [heavy(12)], [light(5), light(5), light(5)], [heavy(14, "through")]],
-    frenzy: [[light(5), light(5), light(5), light(5)]] },
+    turns: [[grow(1)], [light(4), light(3)], [light(4), light(4)], [heavy(12)], [light(5), light(4), light(2)], [heavy(13, "through")]],
+    frenzy: [[light(5), light(4), light(4), light(2)]] },
   // An answer to a new kin every other turn, and to a mouth that leaves nothing.
-  "boss-2": { name: "Auntie Glim", health: 150,
-    turns: [[grow(1)], [light(6)], [heavy(13, "gape")], [light(7), heavy(8, "beckon")], [heavy(15, "gape")], [light(8)]],
-    frenzy: [[light(8), heavy(15, "gape")]] },
+  "boss-2": { name: "Auntie Glim", health: 130,
+    turns: [[grow(1)], [light(6), light(2)], [heavy(12, "gape")], [light(6), heavy(7, "beckon")], [heavy(14, "gape")], [light(7), light(2)]],
+    frenzy: [[light(7), heavy(11, "gape")]] },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 100,
-    turns: [[grow(1)], [light(7)], [eat(4), heavy(14)], [light(8)], [heavy(17)]],
-    frenzy: [[light(8), heavy(16)]], grows: 2 },
+    turns: [[grow(1)], [light(7)], [eat(3), heavy(13)], [light(8)], [heavy(16)]],
+    frenzy: [[light(8), heavy(13)]], grows: 2 },
   // One big hit, not many small ones.
   "a3-first-shells": { name: "Giant Isopod", health: 108,
-    turns: [[grow(1)], [heavy(12)], [light(8)], [heavy(18)], [light(9), heavy(10)]],
-    frenzy: [[light(9), heavy(17)]], grows: 2 },
+    turns: [[grow(1)], [heavy(11)], [light(7)], [heavy(15)], [light(7), heavy(7)]],
+    frenzy: [[light(7), heavy(10)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 98, how: "reach",
-    turns: [[grow(1)], [light(6)], [heavy(15)], [light(7), heavy(8)], [heavy(17)]],
-    frenzy: [[light(8), heavy(16)]], grows: 2 },
+    turns: [[grow(1)], [light(6)], [heavy(14)], [light(6), heavy(7)], [heavy(16)]],
+    frenzy: [[light(7), heavy(13)]], grows: 2 },
   // A finish before it has fed.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 150,
-    turns: [[grow(1)], [light(8)], [heavy(17, "gape")], [eat(6), light(8)], [heavy(19, "gape")], [light(10)]],
-    frenzy: [[light(10), heavy(19, "gape")]], grows: 2 },
+    turns: [[grow(1)], [light(8)], [heavy(17, "gape")], [eat(4), light(8)], [heavy(18, "gape")], [light(10)]],
+    frenzy: [[light(9), heavy(14, "gape")]], grows: 2 },
   // Many guards, or thick ones.
-  "a3-spider": { name: "Long Legs", health: 140, how: "reach",
-    turns: [[grow(1)], [light(7), light(7)], [heavy(16)], [light(8), light(8)], [heavy(18, "through")], [light(8), light(8), light(8)]],
-    frenzy: [[light(9), light(9), heavy(14)]], grows: 2 },
+  "a3-spider": { name: "Long Legs", health: 130, how: "reach",
+    turns: [[grow(1)], [light(5), light(4)], [heavy(14)], [light(5), light(5)], [heavy(14, "through")], [light(5), light(5), light(3)]],
+    frenzy: [[light(5), light(5), heavy(8)]], grows: 2 },
   // A finish, twice.
   "boss-3": { name: "Carmine", health: 150, how: "reach",
-    turns: [[grow(1)], [light(7)], [heavy(16)], [eat(4), light(9)], [heavy(20)], [light(10), heavy(12)]],
-    frenzy: [[light(10), heavy(18)]], grows: 2, second: { health: 90, each: 10 } },
+    turns: [[grow(1)], [light(7)], [heavy(16)], [eat(3), light(7)], [heavy(18)], [light(8), heavy(9)]],
+    frenzy: [[light(8), heavy(11)]], grows: 2, second: { health: 90, each: 10 } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------

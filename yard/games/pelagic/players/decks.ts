@@ -28,8 +28,8 @@ const COMMONS = {
 /** A drafted deck of each build as Act 2 begins, three keepsakes and three cards practised; and what Act 2 adds to it. */
 const DRAFTED = {
   shoal: {
-    cards: "krill+ krill bristlemouth+ bristlemouth bristlemouth little-fry spawning-run+ herring-ball lantern-shark comb-jelly salp humboldt-squid grouper",
-    keepsakes: "bright_pebble mermaids_purse sea_glass", late: "spawn-and-die cleaner-shrimp octopus-squid", more: "cork torn_sail",
+    cards: "krill+ krill bristlemouth+ bristlemouth bristlemouth little-fry spawning-run+ herring-ball lantern-shark comb-jelly salp moray cleaner-shrimp",
+    keepsakes: "bright_pebble mermaids_purse sea_glass", late: "spawn-and-die krill octopus-squid", more: "cork torn_sail",
   },
   rise: {
     cards: "lanternfish+ lanternfish glass-shrimp+ snipe-eel nautilus+ moray undertow comb-jelly false-bottom pyrosome krill follow-the-light grouper",
@@ -44,7 +44,7 @@ const DRAFTED = {
     keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab settle", more: "ash_tray bill_chip",
   },
   gulp: {
-    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider glass-shrimp settle settle+ humboldt-squid moray sea-pigs handsaw-fish",
+    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
 } as const;
