@@ -8,14 +8,20 @@ blank page until a hard reload. So pages and the small JSON files read at
 start-up are revalidated on every load (``no-cache``: the ETag makes that a
 304), and the hashed files, whose names change whenever their content does,
 are kept for a year.
+
+A build may leave a file pressed beside itself (``index-<hash>.js.br``, written once by ``frontend/press.mjs`` with
+brotli at its hardest). ``pressed`` picks that copy for a browser that takes it: smaller than what the proxy in front
+can press while somebody waits, and the proxy leaves an answer alone that says how it is encoded.
 """
 
 from __future__ import annotations
 
+import mimetypes
 import os
 
-from starlette.responses import Response
-from starlette.staticfiles import StaticFiles
+from starlette.datastructures import Headers
+from starlette.responses import FileResponse, Response
+from starlette.staticfiles import NotModifiedResponse, StaticFiles
 from starlette.types import Scope
 
 REVALIDATE = "no-cache"
@@ -24,10 +30,31 @@ FOREVER = "public, max-age=31536000, immutable"
 NO_CACHE = {"Cache-Control": REVALIDATE}
 
 
+def takes_brotli(accepts: str) -> bool:
+    """Whether an ``Accept-Encoding`` header names brotli and does not refuse it (``br;q=0``)."""
+    for one in accepts.lower().split(","):
+        name, _, weight = one.partition(";")
+        if name.strip() == "br":
+            return weight.replace(" ", "").rstrip("0") not in ("q=", "q=0.")
+    return False
+
+
+def pressed(path: str | os.PathLike[str], accepts: str, headers: dict[str, str] | None = None) -> FileResponse:
+    """The answer that sends ``path``, or its brotli copy where the build left one and ``accepts`` takes it."""
+    copy, headers = f"{os.fspath(path)}.br", dict(headers or {})
+    if not os.path.isfile(copy):
+        return FileResponse(path, headers=headers, stat_result=os.stat(path))
+    headers["Vary"] = "Accept-Encoding"
+    if not takes_brotli(accepts):
+        return FileResponse(path, headers=headers, stat_result=os.stat(path))
+    headers["Content-Encoding"] = "br"
+    return FileResponse(copy, headers=headers, stat_result=os.stat(copy), media_type=mimetypes.guess_type(os.fspath(path))[0])
+
+
 class HashedFiles(StaticFiles):
     """A build's ``assets/`` folder, every file named by its content's hash."""
 
     def file_response(self, full_path: str | os.PathLike[str], stat_result: os.stat_result, scope: Scope, status_code: int = 200) -> Response:
-        response = super().file_response(full_path, stat_result, scope, status_code)
-        response.headers["Cache-Control"] = FOREVER
-        return response
+        asked = Headers(scope=scope)
+        response = pressed(full_path, asked.get("accept-encoding", ""), {"Cache-Control": FOREVER})
+        return NotModifiedResponse(response.headers) if self.is_not_modified(response.headers, asked) else response

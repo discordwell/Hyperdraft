@@ -37,7 +37,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
 
   useEffect(() => {
     const el = root.current!;
-    let press: { name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
+    let press: { pointer: number; name: string; el: HTMLElement; x: number; y: number; leafs: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cardAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('[data-card]') ?? null;
     const placeAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
@@ -48,13 +48,17 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       setCarried(null);
     };
     const down = (e: PointerEvent) => {
+      if (live.current.carried) {
+        if (press?.pointer !== e.pointerId && !e.isPrimary) return; // another finger
+        stop();
+      }
       clearTimeout(timer);
       if (e.button !== 0 || (e.target as Element).closest('button, a')) return;
       const at = cardAt(e.target);
       if (live.current.read) setRead(null);
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      press = { name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
+      press = { pointer: e.pointerId, name: at.dataset.card!, el: at, x: e.clientX, y: e.clientY, leafs: touch && at.closest('[data-leaf]') !== null };
       if (touch) {
         timer = setTimeout(() => {
           if (!press) return;
@@ -64,7 +68,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       }
     };
     const move = (e: PointerEvent) => {
-      if (!press) return;
+      if (press?.pointer !== e.pointerId) return;
       const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
       if (!live.current.carried) {
         if (far <= SLACK) return;
@@ -87,6 +91,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (live.current.carried?.over !== over || !live.current.carried) setCarried({ name: press.name, over });
     };
     const up = (e: PointerEvent) => {
+      if (press && press.pointer !== e.pointerId) return;
       clearTimeout(timer);
       const was = press;
       const carrying = live.current.carried;

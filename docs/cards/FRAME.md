@@ -21,6 +21,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
+  Story,                // optional, on the last page in place of the last move: how the whole match went ({ steps, onRound(n) looks back at step n })
   emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
   reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
   turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
@@ -58,6 +59,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing.
 - **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for (`kind: 'pick'`, no source) is pointed out by the first click and given by a second or by the big button; only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
+- **One move at a time.** `table.act` answers when the server has: a move the line loses is sent again until then, and nothing else is made meanwhile. A thing clicked in that time, or the end button, has its turn afterwards; a card dragged and let go says that the last move is not over yet. While a move is on its way `table.moves` is empty.
+- **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
 - **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.

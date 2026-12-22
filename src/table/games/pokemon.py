@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from typing import Any
+from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
@@ -35,6 +35,33 @@ def picture(card: Card) -> str:
 def theirs_to_spread(g: Game, me: int) -> bool:
     """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
+
+
+def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
+    """The Ability that this step uses, as a ``strike`` that does no harm."""
+    begun = next((b for b in after.beats if b["do"] == "ability"), None)
+    if begun is not None:
+        at = [begun["at"]] if begun["at"] and begun["name"] != "Adrena-Brain" else []  # the counters go over at its last answer
+        return {"kind": "strike", "by": begun["on"], "name": begun["name"], "at": at, "n": 0}
+    if action.kind == "evolve" and after.asked is not None and after.asked.source == "Infernal Reign":
+        return {"kind": "strike", "by": action.targets[0], "name": "Infernal Reign", "at": [], "n": 0}
+    return None
+
+
+def _used(before: Game, after: Game, action: Action) -> Optional[tuple[str, str]]:
+    """The Pokémon whose attack or Ability this step is, or is the last answer to, and that one's name."""
+    begun = next((b for b in after.beats if b["do"] in ("attack", "ability")), None)
+    if begun is not None:
+        if begun["name"] == "Genome Hacking":  # there was only one to take
+            theirs = before.face(before.seats[1 - before.mover].active).attacks
+            return begun["on"], next((a.name for a in theirs if a.name != "Genome Hacking"), "")
+        return begun["on"], begun["name"]
+    if (a := before.asked) is None:
+        return None
+    if before.phase == "attack":
+        name = action.label.removeprefix("Use ") if a.source == "Genome Hacking" else a.source
+        return before.seats[a.seat].active.id, name
+    return next(((m.id, a.source) for m in before.seats[a.seat].mons() if (own := before.ability(m)) and own.name == a.source), None)
 
 
 def printed(card: Card) -> dict[str, Any]:
@@ -123,7 +150,23 @@ class Pokemon(TableGame):
             elif what not in TOLD:
                 continue
             out.append(beat)
-        return out
+        return self._with_strike(before, after, action, out)
+
+    def _with_strike(self, before: Game, after: Game, action: Action, beats: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The attack or Ability that does the harm is seen before the harm is: ``strike`` names it, who uses it and whom
+        it hits. Your own counters, put down one by one, carry who puts them instead: nobody waits for each."""
+        first = next((i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters")), None)
+        if (used := _power(before, after, action)) is not None and (first is None or used["name"] == "Psychic Embrace"):
+            return [{**used, "type": TYPES[self._face(before, after, used["by"]).type]}, *beats]
+        if first is None or (used := _used(before, after, action)) is None:
+            return beats
+        by, name = used
+        if before.asked is not None and before.asked.kind == "counter" and beats[first]["kind"] == "counters" and len(beats) == 1:
+            return [{**beats[0], "by": by}]
+        hits = [b for b in beats[first:] if b["kind"] in ("damage", "counters")]
+        strike = {"kind": "strike", "by": by, "name": name, "type": TYPES[self._face(before, after, by).type],
+                  "at": list(dict.fromkeys(b["on"] for b in hits)), "n": sum(b["n"] for b in hits), "weak": bool(hits[0].get("weak"))}
+        return [*beats[:first], strike, *beats[first:]]
 
     @staticmethod
     def _face(before: Game, after: Game, mid: str) -> Card:

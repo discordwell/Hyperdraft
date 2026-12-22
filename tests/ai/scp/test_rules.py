@@ -256,6 +256,49 @@ def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     assert ("take",) not in s.moves()
 
 
+def table(s: Site, side: int, key: str) -> int:
+    """A card of ``side``'s deck, already on the table."""
+    c = hold(s, side, lambda card: card.key == key)
+    s.hand[side].remove(c)
+    s.table[side].append(c)
+    return c
+
+
+def test_who_looks_at_the_portrait_burns_its_heat_and_pays_the_director():
+    s = site("blackfiles", "serpent")
+    portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
+    laid(s, portrait, 1, 2)
+    money, hand = s.money[GUARDS], len(s.hand[THIEVES])
+    s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
+    assert len(s.hand[THIEVES]) == hand - 2 and s.money[GUARDS] == money + 2
+    assert s.cells[1].card == portrait  # looked at, not opened
+
+
+def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
+    s = site("secondchance", "graves")
+    table(s, GUARDS, "ward")
+    is_monster = lambda card: card.kind == MONSTER  # noqa: E731
+    s.acts = 9
+    s.do(("lay", hold(s, GUARDS, is_monster), 1))
+    assert s.cells[1].heat == 0
+    lost = hold(s, GUARDS, is_monster)
+    s.hand[GUARDS].remove(lost)
+    s.score_up(THIEVES, lost)
+    s.do(("lay", hold(s, GUARDS, is_monster), 2))
+    assert s.cells[2].heat == 1
+
+
+@pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
+def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
+    s = site("corridor", "graves")
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
+    table(s, THIEVES, "benefactor")
+    s.money[THIEVES], hand = money, len(s.hand[THIEVES])
+    assert s.lie_burns(-1, 2) == burned
+    s.do(("run", 1))
+    assert (hand - len(s.hand[THIEVES]), s.money[THIEVES]) == (burned, left)
+
+
 def test_a_bot_with_the_match_in_hand_wins_it_now():
     """It used to see the same win at the end of every line and heat another card for turns on end."""
     s = site()

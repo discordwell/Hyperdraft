@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.cards.scp.thieves import RITE
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
 
 SEATS = ("guards", "thieves")
@@ -232,7 +233,8 @@ class Port:
             shot = s.cards[door].door == SHOT
             return make(f"Walk on: {n} of your cards burn" if shot else f"Walk on: {n} heat", chance=blind or shot)
         if verb == "way":
-            return make(f"{s.cards[m[1]].name}: walk past it", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
+            fee = {"redline": f", burning {RITE}", "king": ", and he is gone", "borrowedlock": ", and it is used up"}.get(s.cards[m[1]].key, "")
+            return make(f"{s.cards[m[1]].name}: walk past it{fee}", source=f"k{m[1]}", chance=blind or s.cards[m[1]].key == "redline")
         if verb == "back":
             return make("Turn back", chance=s.watch[THIEVES])
         return make("Open the last door", chance=True)

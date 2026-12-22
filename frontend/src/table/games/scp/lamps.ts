@@ -22,10 +22,11 @@ export const POWER = [0.1, 0.42, 0.8, 1.2, 1.5, 1.7];
 
 export function fittings(s: Site): Fittings {
   const { house: h, phone } = s, half = (h.slots.length > 1 ? Math.abs(h.slots[0] - h.slots[1]) - h.slab : 0) / 2;
+  const [cx0, cy0, cx1, cy1] = h.doors, shown = ([x0, y0, x1, y1]: Rect): Rect => [Math.max(x0, cx0), Math.max(y0, cy0), Math.min(x1, cx1 - 1), Math.min(y1, cy1 - 1)]; // past the picture of the doors it is black
   const slots = h.places.flatMap((_, p) => h.slots.map((_, i): Rect => {
     const [x0, y0, x1, y1] = slotOf(s, p, i), last = i === h.slots.length - 1;
-    if (phone) return [x0 - half, y0 - 6, x1 + (last ? 8 : half), y1 + 2];
-    return [x0 - 10, y0 - (last ? 20 : half), x1 + 10, y1 + (i === 0 ? 14 : half)];
+    if (phone) return shown([x0 - half, y0 - 6, x1 + (last ? 8 : half), y1 + 2]);
+    return shown([x0 - 10, y0 - (last ? 20 : half), x1 + 10, y1 + (i === 0 ? 14 : half)]);
   }));
   return { water: h.water, crop: h.doors, slots, places: h.places, holes: [...h.places, ...h.shafts, ...h.halls, h.boss, ...h.posts, h.gone, ...(h.deck ? [h.deck] : []), ...h.vault, h.drain] };
 }
