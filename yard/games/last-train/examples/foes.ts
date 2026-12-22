@@ -16,7 +16,7 @@
 // Each plays a fight of the pack (content/keys.ts `FIGHTS`, content/fights.ts) on Regular through the real `step`, at the
 // pack's numbers (content/foes.ts, mechanics/train/cards.ts): Daisy at 80 health, 3 energy and a hand of 5. A deck is
 // dealt in its listed order, top first, and an example whose reshuffle matters states it. A foe plays its moves in order,
-// a first move and then its cycle, the second of two a move further on; a move that grows gives it 1 Strength after it,
+// a first move and then its cycle, the second of two a move further on; a move that grows gives it Strength after it,
 // and each Strength adds 1 to each of its hits. A turn's lays are its end of the turn's payload, `{Card}@carriage`
 // (train/payload.ts); a plain end lays nothing. What the train shows is its view (`observed`, train/words.ts
 // `TrainView`): `flatcars.<n>` is carriage n + 1, and its `sits` says why it sits out this turn's pass. A train event is
@@ -76,6 +76,8 @@ const [STAMPEDE, TURNED] = [0, 1].map((i) => FOES.drover.cycle[i]!.does.flatMap(
 const TOWN = FOES.company_town.hp;
 /** The Town's first model as it builds it. */
 const MODEL = FOES.company_town.data.town!.hp;
+/** The Town once it has paid for that model out of its own health. */
+const TOWN_BUILT = TOWN - MODEL;
 
 /** The hand that fells the Company Town or the Hangman Express: 5 energy with Blowdown's 2, 16 Heat, tripled, at 5 damage each. */
 const KILLER: readonly DeckEntry[] = [deal("Blowdown", "blowdown"), deal("ShovelPlus1", "coal_shovel", true), deal("ShovelPlus2", "coal_shovel", true), deal("BoilerPlus", "runaway_boiler", true), deal("BlastPlus", "firebox_blast", true)];
@@ -174,10 +176,11 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       end(["ButtA", 1]),
-      // As the turn ended the carriage hit the Town, the only foe. The model stands in the way now, and this pass hits it.
-      { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN - BUTT_CAR }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
+      // As the turn ended the carriage hit the Town, the only foe, which then built a model out of its own health. The model
+      // stands in the way now, and this pass hits it.
+      { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN_BUILT - BUTT_CAR }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
       play("ButtB", "Town"),
-      { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN - BUTT_CAR - BUTT }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
+      { expect: [{ check: "enemyHp", enemy: "Town", is: TOWN_BUILT - BUTT_CAR - BUTT }, { check: "enemyHp", enemy: "Model", is: MODEL - BUTT_CAR }] },
     ],
   },
 

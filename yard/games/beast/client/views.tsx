@@ -114,10 +114,10 @@ const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Mat
 
 // ---- the bar ------------------------------------------------------------------------------------------------------------
 
-/** Opens the plan over the page (the map drawer), from any page of the run. */
-export function MapButton(props: { readonly send: Props["send"] }) {
+/** Opens the plan over the page (the map drawer), from any page of the run; on the plan's own page it stands pressed. */
+export function MapButton(props: { readonly send: Props["send"]; readonly o: Observation }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} here={props.o.screen.view === "board"} tip={{ title: "The map", line: MAP_LINE }} />;
 }
 
 /**
@@ -152,7 +152,7 @@ function Bar(props: Dressed) {
           <BehindItem o={o} />
           <OwedItem o={o} />
           <AheadItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} />}
+          {o.run.map !== undefined && <MapButton send={props.send} o={o} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
@@ -771,11 +771,25 @@ export const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, b
 /** All a won fight brought: what its purse gained from the fight's start. */
 export const paidAll = (p: Paid): number => p.pay + (p.tier?.n ?? 0) + (p.extra ?? []).reduce((n, x) => n + x.n, 0);
 
+/** One part of what a won fight brought past its cells: what paid it, in a sentence and as a phone's mark, and its number's place on the page. */
+export type PaidPart = { readonly name: string; readonly said: string; readonly short: string; readonly glyph: GlyphName; readonly n: number; readonly field: string; readonly attrs: Readonly<Record<string, string>> };
+
+/**
+ * Every part past the cells, in the order it came: the dares won at the door, what paid as the fight closed (a trophy, the
+ * room's bonus), what a Hard fight or a boss pays, and last what he gave back on this page for the room's bonus.
+ */
+export function paidParts(p: Paid): readonly PaidPart[] {
+  const extra = (p.extra ?? []).map((x, i): PaidPart => ({ name: x.name, said: x.name, short: x.short ?? x.name, glyph: x.glyph, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } }));
+  const t = p.tier;
+  const tier: readonly PaidPart[] = t === undefined ? [] : [{ name: TIER_SAID[t.of].label, said: `the ${TIER_SAID[t.of].said}`, short: TIER_SAID[t.of].label, glyph: t.of === "elite" ? "hard" : "boss", n: t.n, field: VALUE.paidTier, attrs: { "data-paid-tier": t.of } }];
+  return [...extra.filter((x) => x.n >= 0), ...tier, ...extra.filter((x) => x.n < 0)];
+}
+
 /** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
-  const gave = (p.extra ?? []).filter((x) => x.n < 0);
-  const parts = [`${p.pay} for your cells`, ...(p.tier === undefined ? [] : [`${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`]), ...(p.extra ?? []).filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.name}`)];
-  const back = gave.map((x) => `, less ${-x.n} you gave for ${x.name}`).join("");
+  const all = paidParts(p);
+  const parts = [`${p.pay} for your cells`, ...all.filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.said}`)];
+  const back = all.filter((x) => x.n < 0).map((x) => `, less ${-x.n} you gave for ${x.said}`).join("");
   return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
@@ -799,10 +813,7 @@ export function paidLine(p: Paid): string {
 export function CellsPaid(props: { readonly paid: Paid }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
-  const parts = [
-    ...(p.tier === undefined ? [] : [{ name: TIER_SAID[p.tier.of].label as string, n: p.tier.n, field: VALUE.paidTier as string, attrs: { "data-paid-tier": p.tier.of } as Readonly<Record<string, string>> }]),
-    ...(p.extra ?? []).map((x, i) => ({ name: x.name, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } })),
-  ];
+  const parts = paidParts(p);
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
       {p.cells.map((c, i) => (

@@ -69,7 +69,7 @@ export const incline: Fight = {
   kase: {
     id: CASE, name: "The Midnight Incline", act: 3, tier: "boss", street: true,
     mech: says(`The first ${A_LIFE * SLEEPERS.length} you deal him comes out of the sleepers, ${A_LIFE} each. Name one, and he loses that ${A_LIFE} instead.`, `Every ${A_LIFE} he loses is a sleeper`),
-    place: { plate: "bg/district/crown_hill", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. They've had a long day." },
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
     enemies: [slot(CONDUCTOR), slot(ASHWORTH)],

@@ -11,7 +11,7 @@ import { carries, fileAt } from "./carried.ts";
 import { artIdOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
-import { catalogRow, isReal, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
 import { smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
@@ -49,7 +49,7 @@ const body = (file: string): string[] => [`bodies/${file}.bin`, `bodies/${file}.
 function stands(kind: "char" | "person", id: string): string[] {
   const key = kind === "person" ? `person/${id}` : `char/${id}/idle`;
   if (catalogRow(key) === null || !isReal(key)) return [];
-  const file = kind === "person" ? `person.${id}` : `char.${artIdOf(id)}.idle`;
+  const file = kind === "person" ? (paintedFile(key) ?? `person.${id}`) : `char.${artIdOf(id)}.idle`;
   return MADE.includes(file) ? body(file) : [key, `relief/${file}`];
 }
 
