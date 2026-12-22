@@ -48,18 +48,21 @@ function taught(id: string): number[] {
 /** The titles of the examples whose own title names a foe the site leaves out: what each shows, its foe unnamed. */
 const TITLES: Readonly<Record<string, string>> = {
   "smoke-lifts": "A foe in the smoke shows its intent once a Headbutt hits it, next turn once your carriage does, and on a turn nothing hits it the intent stays hidden",
-  "aboard-boards": "Two foes leap aboard at the back: the first stands on your rear carriage, the second on the carriage nearest it",
+  "aboard-boards": "Two foes leap aboard at the back: the first stands on your back carriage, the second on the carriage nearest it",
 };
 
 /**
- * An example's own title in the game's words of 2026-12-21: the titles (examples/*.ts) still say "flatcar", "car" and
- * "fires" for a carriage and what it does. It changes nothing in a title that says neither.
+ * An example's own title in the game's words of 2026-12-21: the titles (examples/*.ts) still say "flatcar", "car", "rear"
+ * and "fires" for a carriage, its place and what it does. It changes nothing in a title that says neither.
  */
 const inWords = (title: string): string =>
   title
     .replace(/\bThe Back Car\b/g, "The Back Carriage")
     .replace(/\bhook car\b/g, "Hook Car")
     .replace(/\b(?:flat)?car(s?)\b/g, "carriage$1")
+    .replace(/\brear carriage\b/g, "back carriage")
+    .replace(/\bthe two rearmost\b/g, "the back two")
+    .replace(/\bfrom the rear\b/g, "from the back")
     .replace(/\bfire(s?)\b/g, "activate$1");
 
 /** The rules' examples, each naming the rules it shows by their numbers in the wiki's book. */
@@ -93,8 +96,8 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   guard: { title: "Block", line: "It gains the number beside it in Block." },
   drag: { title: "Lays Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
-  hook: { title: "Hooks a carriage", line: "It takes your rear carriage off the train." },
-  build: { title: "Builds", line: "It builds a model, or hits you and your rear carriage for the number beside it if it has enough models standing." },
+  hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train." },
+  build: { title: "Builds", line: "It builds a model, or hits you and your back carriage for the number beside it if it has enough models standing." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
@@ -145,7 +148,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Drag",
-        text: "Foes lay Drag on your train. Your last carriages sit out the pass, as many as you have Drag. It never wears off: a highball clears it, and so does beating every foe ahead and alongside.",
+        text: "Foes lay Drag on your train. Your back carriages sit out the pass, as many as you have Drag. It never wears off: a highball clears it, and so does beating every foe ahead and alongside.",
         rules: rules("train.sit-out"),
       },
       {

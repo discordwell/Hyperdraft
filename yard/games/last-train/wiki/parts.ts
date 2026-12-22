@@ -63,7 +63,7 @@ export function foeParts(id: string): OwnPart[] {
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
     lines.push(`Each turn it builds ${one(model)}, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
-    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your rear carriage for ${d.town.shell} each instead.`);
+    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your back carriage for ${d.town.shell} each instead.`);
     lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
