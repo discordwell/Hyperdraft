@@ -67,9 +67,10 @@ export function mountFight(root, canvas, o) {
     // what lands on you, by whom
     const h = new Map(); for (const e of ev) if (e.t === 'hurt') { const k = (e.from ?? e.card ?? 'x') + '|' + (e.answer ? 1 : 0); if (!h.has(k)) h.set(k, { n: 0, s: 0, e }); const q = h.get(k); q.n += e.dmg; q.s += e.stopped }
     if (mine) for (const { n, s: st, e } of h.values()) { const me = e.answer || !e.act ? pathAt(mine.path, mine.of, e.at ?? 0) : p.end, f = e.from && e.answer ? foe(e.from) : null, b = f ? [f.x, f.y] : (e.from && p.ends[e.from]) || me; mark('hurt' + (n ? '' : ' none'), me[0] + (b[0] - me[0]) * 0.4, me[1] + (b[1] - me[1]) * 0.4, `${n ? '−' + n : ''}${st ? `<i>${svg('bumper')}${st}</i>` : ''}`, { rank: 2 }) }
+    if (ev.some((e) => e.t === 'stop' && e.to === 'me')) mark('slow', p.end[0], p.end[1], `${svg('brake')}${K.SLOW}`, { rank: 2, dy: at.phone ? 20 : 34 })
     // what each of the others would do, where it will stand when it honks, if it lands on nobody
     const lands = new Set(ev.filter((e) => e.t === 'hurt' && e.from).map((e) => e.from))
-    for (const f of s.foes) { const u = rules.kindOf(f).guns[0], e = p.ends[f.id]; if (!u || !e || !f.open || lands.has(f.id) || (rules.kindOf(f).chain && f !== s.foes.find((q) => rules.kindOf(q).chain) && hover !== f.id)) continue; const c = Math.cos(e[2] * RAD), q = Math.sin(e[2] * RAD), out = u.side === 'bow' ? 1.9 : 0; mark('aim', e[0] + c * out, e[1] + q * out, `${rules.bite(s, u)}`, { rank: 4, hue: board.hue(f.id) }) }
+    for (const f of s.foes) { const u = rules.kindOf(f).guns[0], e = p.ends[f.id]; if (!u || !e || !f.open || lands.has(f.id) || (rules.kindOf(f).chain && f !== s.foes.find((q) => rules.kindOf(q).chain) && hover !== f.id)) continue; const c = Math.cos(e[2] * RAD), q = Math.sin(e[2] * RAD), out = u.side === 'bow' ? 1.9 : u.side === 'stern' ? -1.9 : 0; mark('aim', e[0] + c * out, e[1] + q * out, `${rules.bite(s, u)}`, { rank: 4, hue: board.hue(f.id) }) }
     for (const d of s.due) { const e = Math.atan2(d.y / K.B, d.x / K.A); mark('late', Math.cos(e) * K.A * 1.03, Math.sin(e) * K.B * 1.03, `${svg('clock')}<b>${d.turn - s.turn}</b>`, { rank: 3, hue: board.hue(d.id) }) }
     if (drag?.kind === 'course' || (s.plan.len !== s.me.len && !held)) mark('speed', p.end[0], p.end[1], `${s.plan.len}${svg('speed')}`, { rank: 6, dy: at.phone ? 26 : 40 })
     lay()

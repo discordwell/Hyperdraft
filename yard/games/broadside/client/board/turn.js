@@ -56,7 +56,7 @@ export function timeline(all) {
       else if (e.t === 'miss') e.z = e.q = T
       else if (e.t === 'dies' || e.t === 'yields') e.z = (last ? last.z : T) + 0.24
       else if (e.t === 'hurt' && l.some((c) => c.t === 'crash' && c.from === e.from)) e.z = T
-      else if (['port', 'starboard', 'bow', 'round'].includes(e.side) && !e.wake && !DULL.has(e.card) && (e.t === 'hit' || e.t === 'hurt' || e.t === 'cover' || e.t === 'smoked')) honk(e, T)
+      else if (['port', 'starboard', 'bow', 'stern', 'round'].includes(e.side) && !e.wake && !DULL.has(e.card) && (e.t === 'hit' || e.t === 'hurt' || e.t === 'cover' || e.t === 'smoked')) honk(e, T)
       else e.z = T + (e.card === 'crash' ? 0.12 : 0)
       knock(e)
       if (e.t === 'hit') last = e

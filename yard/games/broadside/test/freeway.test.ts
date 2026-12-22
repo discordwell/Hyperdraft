@@ -63,3 +63,13 @@ test("with fuel on the road, driving into a wreck is a fire as every crash is", 
   expect(harm(events, "f0", "crash")).toBeGreaterThan(0);
   expect(state.foes[0]!.burn).toBeGreaterThan(0);
 });
+
+test("a weaver honks only out of its back, and whoever that hits drives no farther than the slowest the turn after", () => {
+  const s = road([{ kind: "weaver", x: 1, y: -1.5, plan: { len: 7, turn: 24, lane: 1 } }, { kind: "milk", x: -9, y: 4, plan: still }], [], "dial");
+  const { state } = act(s, "sail:5:0", "end");
+  expect(state.hp).toBeLessThan(70);
+  expect(fight.reach(state)).toEqual({ lo: 4, hi: 4 });
+  expect(fight.reach(act({ ...state, foes: state.foes.slice(1) }, "end").state).hi).toBe(6);
+  // The same way, with you before it.
+  expect(act({ ...s, me: { ...s.me, x: 6 } }, "sail:5:0", "end").state.hp).toBe(70);
+});

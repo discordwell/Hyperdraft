@@ -2,7 +2,7 @@
 // honks once at everything it passes; then the drivers drive the courses they had shown, by the same rule. A turn is one
 // function, so what the page foretells is what happens.
 
-import { abeam, ahead, beside, bit, course, crosses, type Drive, drive, newDrive, norm, pathOf, r3, RAD, rim, type Side, SIDES, sideOf } from "./geo.ts";
+import { abeam, ahead, beside, bit, course, crosses, type Drive, drive, LOOKS, newDrive, norm, pathOf, r3, RAD, rim, type Side, SIDES, sideOf } from "./geo.ts";
 import { begin } from "./begin.ts";
 import { K } from "./numbers.ts";
 import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
@@ -149,6 +149,7 @@ export function rulesOf(book: FightBook) {
   const reach = (s: Fight): { lo: number; hi: number } => {
     const l = s.me.len;
     const more = K.THRUST * s.helm.thrust;
+    if (s.me.slow === s.turn) return { lo: K.SLOW, hi: K.SLOW + more };
     return { lo: Math.max(K.SLOW, l - (rule(s, "brakes") < 0 ? 0 : K.CHANGE) - more), hi: Math.max(l, Math.min(l + K.CHANGE, s.top)) + more };
   };
   /** The most a drive of that length bends, either way. */
@@ -816,10 +817,14 @@ export function rulesOf(book: FightBook) {
         for (const o of others) if (o.hp > 0 && Math.hypot(f.x - o.x, f.y - o.y) - kindOf(o).r <= far && !hidden(s, f.x, f.y, o.x, o.y)) hurtFoe(s, between(s, f.x, f.y, o.x, o.y, o) ?? o, hit * blame, ev, e(last));
         continue;
       }
-      if (u.side === "bow") {
-        const h = b.h[last]!;
+      if (u.side === "bow" || u.side === "stern") {
+        const h = b.h[last]! + LOOKS[u.side];
         let shot = false;
         if (ahead(f.x, f.y, h, s.me.x, s.me.y, K.BODY, far) > 0) shot = honkedAt(s, f, f.x, f.y, hit, ev, e(b.n));
+        if (shot && k.brakes) {
+          [s.me.len, s.me.slow] = [K.SLOW, s.turn + 1];
+          ev.push({ ...e(b.n), t: "stop", to: "me" });
+        }
         if (f.hp <= 0) return;
         for (const o of others) if (o.hp > 0 && ahead(f.x, f.y, h, o.x, o.y, kindOf(o).r, far) > 0 && !hidden(s, f.x, f.y, o.x, o.y)) { hurtFoe(s, between(s, f.x, f.y, o.x, o.y, o) ?? o, hit * blame, ev, e(b.n)); shot = true; }
         if (!shot) ev.push({ ...e(b.n), t: "miss" });

@@ -163,6 +163,7 @@ export const ROADSIDE_WORDS: RoadsideWords = {
 /** What each driver does. "You" is the student; it hits its friends just as hard. */
 export const DRIVER_WORDS: DriverWords = {
   ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
+  back: (reach, hit, brakes) => `Honks out of its back at everything in line within ${reach}, for ${hit}${brakes ? `, and steps on the brakes. If that hits you, you can drive no more than ${K.SLOW} next turn` : ""}`,
   sides: (reach, hit) => `Honks both ways at every ship it passes within ${reach}, for ${hit}`,
   oneSide: (reach, hit) => `Honks at every ship it passes within ${reach}, for ${hit}: from its left side one turn, from its right side the next`,
   everyOther: () => "Its sides are open every other turn",

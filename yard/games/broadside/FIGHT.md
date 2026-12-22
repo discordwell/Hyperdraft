@@ -21,6 +21,8 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `f.plan.lane`: the course is a change of lanes, so it bends one way and back and ends facing as it began. Draw every course with `course(b, at, plan)` from `geo.ts`, never with `drive`.
 - `s.blocks` are the wrecks that stay, `{ id, kind, r, x, y, h }`. The `id` is the driver's own, so its ship is what lies there. They stop whoever drives into them (`crash` or `ram` with `from` or `to` the wreck), a shove moves them (`push`), a prow clears them (`dies`).
 - `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull. With `done: true` it was the last one left and does not come back.
+- `stop` with `to: "me"`: you are made to brake, and drive no farther than `K.SLOW` the turn after (`me.slow` is that turn). The red sign at the end of your drive says so.
+- A gun with `side: "stern"` honks out of the back, in line, from where the driver ends.
 - `fight.wayOf(foe)` is the course a driver has planned, as places on the road. A Lane Hog's changes with every drag, as a Tailgater's does.
 
 ## What each body must show
@@ -29,6 +31,7 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 
 - **On the Phone**: a lit telephone as big as its wheelhouse, held up in front, and a driver whose head hangs over it. The bow is dented and mended with tape: it will not stop, it cannot see you, and its front is what hurts.
 - **Lane Hog**: mirrors as large as doors, turned to you, with your green ship in them, and a driver who looks at you and never at the road. It should be clear that its wheel turns with yours.
+- **Weaver**: a wedge whose whole stern is brake lights, with one horn out of the middle of them. From behind it is a wall of red; from the side and from before there is nothing on it to fear.
 
 ## The examiner's item
 

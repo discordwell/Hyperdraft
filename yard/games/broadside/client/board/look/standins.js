@@ -40,3 +40,12 @@ export const hog = (hull) => plain('hog', { hull, l: 3, w: 1.75, deck: 1.15, cab
   g.with(hull, { r: 0.25 }, () => g.box(-2.6, 1.9, 0, 0.85, 0.16, 3.6, { bev: 0.06 }))
   g.with('#fff1dc', { r: 0.3, d: 0 }, () => { for (const z of [-0.35, 0.35]) g.box(1.7, 1.17, z, 2, 0.03, 0.3, { bev: 0 }) })
 } })
+
+/** Weaver: a wedge with its nose down, and a stern that is all brake lights, with one horn out of the middle of them */
+export const weaver = (hull) => plain('weaver', { hull, l: 2.9, w: 1.35, deck: 1.1, cab: 0.2, cabHigh: 0.65, nose: 1.25, guns: 0, high: 2.8,
+  lamps: [-1, 1].flatMap((s) => [0, 1].map((i) => ({ kind: 'brake', p: [-3.12, 1.35 + i * 0.75, s * 0.95], r: [0.16, 0.3, 0.5], dir: [-1, 0, 0] }))),
+  top: (g) => {
+    g.with(DARKER, { r: 0.4 }, () => g.box(-2.75, 1.1, 0, 0.6, 1.75, 2.9, { bev: 0.12 })); g.with({ c: '#ff2742', g: 2.4, d: 0 }, () => { for (const s of [-1, 1]) for (const i of [0, 1]) g.box(-3.08, 1.2 + i * 0.78, s * 0.92, 0.06, 0.6, 0.95, { bev: 0 }) })
+    g.with(hull, { r: 0.25 }, () => g.box(-2.7, 2.85, 0, 0.9, 0.14, 3.2, { bev: 0.05 }))
+    g.with('#fff1dc', { r: 0.3, d: 0 }, () => g.box(1.6, 1.12, 0, 2.2, 0.03, 0.5, { bev: 0 }))
+  } }).refit([{ side: 2, x: -2.9, y: 1.95, z: 0, s: 1.15 }])

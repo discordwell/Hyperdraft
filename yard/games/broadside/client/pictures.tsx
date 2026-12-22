@@ -35,6 +35,7 @@ const PICTURES = {
   alarm: solid("M24 4C15 4 12 13 12 21C12 29 9 32 6 35H42C39 32 36 29 36 21C36 13 33 4 24 4ZM19 38H29A5 5 0 0 1 19 38Z"),
   dial: <>{line("M9 38A19 19 0 1 1 39 38M24 27L34 15", 4.6)}<circle cx={24} cy={27} r={4.5} fill="currentColor" /></>,
   speed: line("M7 9L21 24L7 39M24 9L38 24L24 39", 6),
+  brake: <>{solid("M16 4H32L44 16V32L32 44H16L4 32V16Z")}<path d="M13 24H35" fill="none" stroke="var(--cut, #fff)" strokeWidth={7} /></>,
   bend: line("M12 43V28C12 19 18 14 26 14H39M29 4L39 14L29 24", 5.4),
   spin: <>{line("M37 17A16 16 0 1 0 40 26", 5.4)}{solid("M42 6V22H26Z")}</>,
   back: line("M6 14H40M31 5L40 14L31 23M42 34H8M17 25L8 34L17 43", 4.6),

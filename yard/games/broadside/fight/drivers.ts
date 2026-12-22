@@ -4,6 +4,7 @@ import type { Gun, Kind } from "./state.ts";
 
 export type DriverWords = {
   ahead(reach: number, hit: number): string;
+  back(reach: number, hit: number, brakes: boolean): string;
   sides(reach: number, hit: number): string;
   oneSide(reach: number, hit: number): string;
   everyOther(): string;
@@ -27,6 +28,7 @@ export function tellOf(k: Kind, hits: (u: Pick<Gun, "hit">) => number, say: Driv
     const hit = hits(u);
     const reach = u.reach ?? 0;
     if (u.side === "bow") words.push(say.ahead(reach, hit));
+    else if (u.side === "stern") words.push(say.back(reach, hit, k.brakes === true));
     else if (u.side === "round") words.push(say.stands(reach, hit));
     else if (u.side === "touch") words.push(k.wish === "follow" ? say.follows(hit) : k.wish === "on" ? say.on(hit) : say.touch(hit));
     else if (!both || u.side === "port") words.push(k.swaps ? say.oneSide(reach, hit) : say.sides(reach, hit));

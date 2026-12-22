@@ -11,7 +11,7 @@ import { Fx, honk, struck, scrape, crash, dying, smoke, burning, thrust } from '
 import { makeTurn, timeline } from './turn.js'
 
 export const F = 4
-const RAD = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), LR = { port: 'left', starboard: 'right', bow: 'front', stern: 'back' }, BIT = { left: 1, right: 2, front: 4 }
+const RAD = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), LR = { port: 'left', starboard: 'right', bow: 'front', stern: 'back' }, BIT = { left: 1, right: 2, front: 4, back: 8 }
 const turnTo = (a, b, t) => a + ((((b - a) % 360) + 540) % 360 - 180) * t
 export const pathAt = (p, of, at) => { const n = p.length / 3 - 1, f = clamp(at * of, 0, n), i = Math.min(n, Math.floor(f)), j = Math.min(n, i + 1), t = f - i; return [lerp(p[i * 3], p[j * 3], t), lerp(p[i * 3 + 1], p[j * 3 + 1], t), turnTo(p[i * 3 + 2], p[j * 3 + 2], t)] }
 
@@ -26,7 +26,7 @@ const DRIVERS = {
   tailgater: { likes: ['red', 'orange', 'yellow'], size: 1.2, high: 2.6, make: (c) => S.tailgater({ hull: c, deck: mix(c, '#ffffff', 0.25) }) },
   camper: { likes: ['yellow', 'sky', 'pink'], size: 1.15, high: 3.8, make: (c) => S.camper({ hull: c }) },
   rig: { likes: ['orange', 'sky', 'pink'], size: 1.4, high: 4.6, make: (c) => S.bigRig({ only: 'cab', hull: c }) }, load: { likes: ['orange'], size: 1.4, high: 3.8, make: (c) => S.bigRig({ only: 'trailer', hull: c }) },
-  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
+  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, weaver: { likes: ['yellow', 'sky', 'orange'], size: 1.05, high: 3.2, make: NEW.weaver }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
   bus: { likes: ['yellow'], size: 1.5, high: 4.6, make: (c) => S.busPart({ front: true, hull: c }) }, trailer: { likes: ['yellow'], size: 1.45, high: 4.4, make: (c) => S.busPart({ hull: c }) },
 }
 const ME = { size: 1, high: 3.4, make: () => { const s = S.student(); s.addGuns(s.sway, [{ side: 0, x: 3.0, y: 2.35, z: 0, s: 1.15 }]); return s } }
@@ -119,7 +119,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   }
   function put3(id, kind, x, y, h) {
     const key = kind + (hues[id] ?? ''); let r = recs[id]; if (r && r.key !== key) { drop(id); r = null }
-    r ??= recs[id] = { id, kind, key, ship: (pool[key] ??= []).pop() ?? look(kind).make(hues[id]), hurt: { left: 0, right: 0 }, seed: Object.keys(recs).length * 1.7, out: { left: 1, right: 1, front: 1 }, fold: 0 }
+    r ??= recs[id] = { id, kind, key, ship: (pool[key] ??= []).pop() ?? look(kind).make(hues[id]), hurt: { left: 0, right: 0 }, seed: Object.keys(recs).length * 1.7, out: { left: 1, right: 1, front: 1, back: 1 }, fold: 0 }
     Object.assign(r, { x, y, h, wreck: false, sink: 0, bank: 0, v: 0, gone: false, slide: null, rope: null, rub: null, gaveUp: false }); r.ship.scale.setScalar(look(kind).size); r.ship.visible = true; world.fleet.add(r.ship); r.ship.damage({ ...r.hurt, bow: 0, power: 0 }); r.ship.blink(0)
     return r
   }
@@ -208,7 +208,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       const p = go.path, m = p.length - 3, g = [p[m], p[m + 1], p[m + 2]], a = (hover === f.id ? 1.25 : lands.has(f.id) ? 0.95 : 0.42) * dim; ends[f.id] = g
       if (f.open) for (const u of k.guns) {
         if (u.side === 'touch') strip(p, 0, 0, k.r, 'them', a * 0.9, { ends: 0, color }); else if (u.side === 'round') { if (!mute[f.id]) disc(g[0], g[1], u.reach, color, a) } else if (mute[f.id] & BIT[LR[u.side]]) continue
-        else if (u.side === 'bow') strip(ahead(g[0], g[1], g[2], u.reach), 0, 0, 0.25, 'them', a * 1.15, { ends: 0, color }); else strip(p, u.side === 'port' ? -1 : 1, 0.3, u.reach, 'them', a * 0.8, { color })
+        else if (u.side === 'bow' || u.side === 'stern') strip(ahead(g[0], g[1], g[2] + (u.side === 'bow' ? 0 : 180), u.reach), 0, 0, 0.25, 'them', a * 1.15, { ends: 0, color }); else strip(p, u.side === 'port' ? -1 : 1, 0.3, u.reach, 'them', a * 0.8, { color })
       } else for (const u of k.guns) if (u.side === 'round') P.ring(g[0] * F, g[1] * F, u.reach * F, { w: 0.14, style: 'dash', period: 1.6, color, k: 0.8 * dim }) // it will stand open there the turn after
       const still = Math.hypot(g[0] - p[0], g[1] - p[1]) < 0.05
       if (!still && !part) P.course(toWorld(p), 'them', { body: r.ship.wid / 2 * size * 0.9, k: 0.95 * dim, color })
@@ -250,7 +250,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       const mineToo = by === 'me', side0 = mineToo ? (e.t === 'bow' ? 'front' : LR[e.side]) : null, loaded = mineToo ? was.ports[e.side ?? 'bow'].filter((l) => !rules.kitOf(was, l.c).stays).length : 1, power = mineToo ? 0.62 + 0.28 * loaded : 1
       let blasts = []; const both = mineToo && ev.some((v) => v !== e && v.q !== undefined && !v.act && v.by === 'me' && Math.abs(v.q - e.q) < 0.03 && v.side !== e.side)
       cue(e.q, () => {
-        const r = recs[by], to = e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to], g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : [to ? facing(r, to) : 'left']
+        const r = recs[by], to = e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to], g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : g === 'stern' ? ['back'] : [to ? facing(r, to) : 'left']
         if (mineToo) quake(0.05 + 0.06 * loaded * (both ? 1.4 : 1)); blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
       })
       show(e.q, 3.4, (q) => { const r = recs[by]; if (r) for (const [side, d] of blasts) r.lean = clamp((r.lean ?? 0) + honk(world.fx, r.ship, side, q, { dist: d, lean: false, power }), -0.3, 0.3) })
@@ -315,12 +315,12 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       const p = planned, f = p?.s.foes.find((q) => q.id === id), bend = id === 'me' ? p?.s.plan.turn : f?.plan?.turn, len = id === 'me' ? p?.s.plan.len : f?.plan?.len, was = id === 'me' ? p?.s.me.len : f?.len, aimed = !busy && p?.aims.has(id)
       s.lamps({ head: aimed ? 1.6 : 0.9, left: !busy && bend < -8 ? blink(clock + r.seed) : 0, right: !busy && bend > 8 ? blink(clock + r.seed) : 0, brake: !busy && len !== undefined && len < was - 0.4 ? 1 : 0, beacon: r.kind === 'rig' ? blink(clock) : 0, red: r.kind === 'bus' ? blink(clock) : 0 })
       if (aimed) for (const q of s.lampAt('head')) fx.flare(q, 2.1 + 0.5 * Math.sin(clock * 9), '#fff2a8', { k: 1.1, turn: clock * 0.6, points: 4 })
-      if (f) { r.fold += (f.open - r.fold) * Math.min(1, dt * 5); for (const q of ['left', 'right', 'front']) r.out[q] += ((f.open && !(f.mute & BIT[q]) ? 1 : 0) - r.out[q]) * Math.min(1, dt * 6) }
+      if (f) { r.fold += (f.open - r.fold) * Math.min(1, dt * 5); for (const q in r.out) r.out[q] += ((f.open && !(f.mute & BIT[q]) ? 1 : 0) - r.out[q]) * Math.min(1, dt * 6) }
       s.unfold?.(r.fold)
       thrust(fx, s, clock, clamp((r.v || 0) / 3) * (busy ? 1 : 0)); smoke(fx, s, clock + r.seed, { vel: Math.min(6, (r.v || 0) * F * 0.35), k: phone ? 0.7 : 1 })
       if (r.burn > 0) { for (let i = 0; i < 4; i++) { const a = (clock * 1.3 + i * 0.27 + r.seed) % 1, q = V((i - 1.5) * 1.1, 1.8 + a * 2.6, Math.sin(i * 9) * 0.6).applyMatrix4(s.matrixWorld); fx.flare(q, 1.3 * (1 - a) + 0.2, i % 2 ? '#ffb13c' : '#ff6a5a', { k: 0.8 * (1 - a), turn: clock * 3 + i, points: 5 }) } burning(fx, s, 'left', clock, { k: 0.5 }) }
       else if (Math.max(r.hurt.left, r.hurt.right) > 0.55) burning(fx, s, r.hurt.left > r.hurt.right ? 'left' : 'right', clock, { k: 0.5 })
-      if (!busy) for (const g of s.guns) { const side = g.side === 'left' ? 'port' : g.side === 'right' ? 'starboard' : 'bow'; let heat = 0; if (id === 'me') heat = p?.s.ports[side].some((l) => !rules.kitOf(p.s, l.c).stays) ? 0.75 + 0.2 * Math.sin(clock * 5 + g.i) : 0.12; else if (f?.open && !(f.mute & BIT[g.side]) && guns(f.kind).some((u) => u.side === side || u.side === 'round' || u.side === 'touch')) heat = 0.5 + 0.3 * Math.sin(clock * 5 + g.i); s.setGun(g, 0, heat, r.out[g.side]) }
+      if (!busy) for (const g of s.guns) { const side = g.side === 'left' ? 'port' : g.side === 'right' ? 'starboard' : g.side === 'back' ? 'stern' : 'bow'; let heat = 0; if (id === 'me') heat = p?.s.ports[side].some((l) => !rules.kitOf(p.s, l.c).stays) ? 0.75 + 0.2 * Math.sin(clock * 5 + g.i) : 0.12; else if (f?.open && !(f.mute & BIT[g.side]) && guns(f.kind).some((u) => u.side === side || u.side === 'round' || u.side === 'touch')) heat = 0.5 + 0.3 * Math.sin(clock * 5 + g.i); s.setGun(g, 0, heat, r.out[g.side]) }
     }
     fx.end()
     if (calm()) shake = punch = 0
