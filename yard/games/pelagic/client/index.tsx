@@ -79,6 +79,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   tutorial,
   forms: ["desk", "phone"],
+  fillsWindow: true,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is the shell's shared panel in the game's faces (the owner, 2026-12-21: "we should have common code
