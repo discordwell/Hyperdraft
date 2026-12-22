@@ -16,6 +16,7 @@ from src.engine import pokemon_core as C
 from src.table.game import Setup
 from src.table.games.pokemon import GAME
 from src.table.match import UNSURE, Match
+from tests.cards.pokemon.test_printed_cards import attack, position
 
 
 def games(seed: int, n: int = 4):
@@ -128,3 +129,55 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
         fell = [b for b in step.beats if b["kind"] == "counters"]
         assert sum(b["n"] for b in fell) == 60
         assert all(b["left"] == max(0, board["cards"][b["on"]]["hp_left"] - b["n"]) for b in fell)
+
+
+def plate(g: C.Game, seat: int, name: str) -> dict:
+    board = GAME.board(g, SEATS[0])
+    active = board["cards"][board["you" if seat == 0 else "foe"]["active"]]
+    return next(a for a in active["attacks"] if a["name"] == name)
+
+
+def test_what_a_pokemon_shows_that_attacks_twice_is_what_both_blows_do():
+    """Dipplin's plate said 20 while the festival made it hit twice, and 40 were lost."""
+    g = position(["Raikou"], [("Dipplin", "G"), "Applin", "Applin", "Applin"], stadium="Festival Grounds")
+    g.seats[0].active.damage = 40  # 80 left
+    a = plate(g, 1, "Do the Wave")
+    assert (a["now"], a["attacks_twice"], a["leaves"], a["knocks_out"]) == (60, True, 0, True)
+    g.mover = 1
+    attack(g, "Do the Wave")
+    assert "attacks_twice" not in plate(g, 1, "Do the Wave")  # one is made: the second is the last
+    attack(g, "Do the Wave")
+    assert g.over
+
+
+@pytest.mark.parametrize("name, energy, attack_name, missing, why", [
+    ("Dreepy", "R", "Petty Grudge", ["Psychic"], "Needs Psychic Energy"),
+    ("Munkidori", "D", "Mind Bend", ["Psychic"], "Needs Psychic Energy"),
+    ("Raikou", "", "Electro Fall", ["Lightning", "Lightning"], "Needs 2 Lightning Energy"),
+    ("Miraidon ex", "L", "Photon Blaster", ["Lightning", "Colorless"], "Needs Lightning and 1 more Energy"),
+    ("Chien-Pao ex", "WW", "Hail Blade", [], None)])
+def test_an_attack_names_the_energy_it_still_needs(name, energy, attack_name, missing, why):
+    """The beads were filled by their number: a Fire Energy showed as the Psychic one an attack asks for."""
+    g = position([(name, energy)], ["Raikou"])
+    a = plate(g, 0, attack_name)
+    assert (a["missing"], a["paid"]) == (missing, not missing)
+    i = next(i for i, x in enumerate(g.attacks(g.seats[0].active)) if x.name == attack_name)
+    assert C.why_attack(g, 0, i) == why
+
+
+def test_what_is_missing_and_what_can_be_paid_agree():
+    for g, _ in games(9, 6):
+        for i, s in enumerate(g.seats):
+            for m in s.mons():
+                assert all(g.can_pay(i, m, a) == (not g.unpaid(i, m, a)) for a in g.attacks(m))
+
+
+def test_an_attack_that_cannot_be_made_this_turn_says_so_though_it_is_paid():
+    """On the first turn Energy given to the Active was previewed as an attack that is ready."""
+    g = position([("Pidgey", "R")], ["Raikou"], turn=1)
+    assert (plate(g, 0, "Gust")["paid"], plate(g, 0, "Gust")["cannot"]) == (True, "No attack on the very first turn")
+    assert "cannot" not in plate(g, 1, "Electro Fall")
+    g = position([("Miraidon ex", "LLL"), "Raikou"], ["Raikou", "Raikou"])
+    attack(g, "Photon Blaster")
+    g.mover, g.turn, g.asked = 0, 7, None
+    assert plate(g, 0, "Photon Blaster")["cannot"] == "Miraidon ex can't attack this turn"
