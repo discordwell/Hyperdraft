@@ -21,6 +21,7 @@ import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { aboardOf } from "./rail/parts.ts";
+import { startPage, startRail, startTrain } from "./start.tsx";
 import { titleLayout } from "./title.tsx";
 import { rewardStrip } from "./pages.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
@@ -144,10 +145,22 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   return high === 0 ? { ...scene, hidden: true } : scene;
 }
 
+/** A start's own pages (start.tsx): its train on its act's line, all of it in the window. */
+function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
+  const { w, h } = box.size;
+  const cars = startTrain(m);
+  const lo = -(box.bleed?.left ?? 0) + STRIP.edge;
+  const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
+  const { units } = trainUnits(cars);
+  const engine = Math.min(0.2 * h * aspectOf(ART.engine), (hi - lo) / units);
+  return runningScene(box, "run", actOf(o), { cars, rail: startRail(w, h), engine, x: lo + (hi - lo - engine * units) / 2 });
+}
+
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
   if (page === "title" || page === "newRun") return titleScene(box);
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
+  if (o !== null && startPage(m) !== null) return startScene(o, m, box);
   return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
 }

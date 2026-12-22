@@ -39,6 +39,7 @@ import { Front, STAGINGS, actStaging, painted } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
+import { START_LINK } from "../start.tsx";
 import { MARK_TIPS, TITLE_LINE, Title, titleLayout } from "../title.tsx";
 
 const YARD = join(import.meta.dirname, "../../../..");
@@ -540,9 +541,9 @@ describe("the title page", () => {
     expect(stale).toContain(`data-why="it was made by another build"`);
     expect(stale).toContain(SAVE_REFUSED.version.replace("'", "&#x27;"));
     expect(stale).not.toContain("Save not loaded");
-    // the page's words: the pitch's line and the controls' words; the rest is pictures and their tooltips
+    // the page's words: the pitch's line, the controls' words and the Slag Run's link; the rest is pictures and their tooltips
     const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS`);
+    expect(words.join(" ")).toBe(`${TITLE_LINE} NEW RUN SETTINGS ${START_LINK}`);
   });
 
   it("stands the engine on the rail under the logo and keeps every part inside the box at each size of the grid", () => {

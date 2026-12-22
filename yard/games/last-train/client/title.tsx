@@ -33,6 +33,7 @@ import { story } from "../bible/story.ts";
 import { LOGO } from "./art.tsx";
 import type { Shape } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
+import { StartLink } from "./start.tsx";
 
 /** The pitch's line, the bible's `title/line`. */
 export const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/line")?.text ?? "";
@@ -127,6 +128,9 @@ export function Title(props: ViewProps<Shape>) {
           </TipButton>
         )}
         {save.kind === "stale" && <SaveRefused save={save} />}
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 16, height: L.marks.railway.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        <StartLink send={props.send} style={{ fontSize: "var(--fs-md)", color: "var(--paper)", pointerEvents: "auto" }} />
       </div>
     </div>
   );

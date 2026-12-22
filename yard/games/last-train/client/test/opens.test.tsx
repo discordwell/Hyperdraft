@@ -224,15 +224,13 @@ describe("a scene over the chart", () => {
     const { store, run } = opened(s);
     const over = (): string | undefined => client.views.over(store.getSnapshot().model)?.name;
     expect(over()).toBe("scene:1");
-    for (let i = 0; i < 9 && over() !== undefined; i++) store.send({ kind: "local", msg: { t: "seam" } });
+    const gift = (): string | undefined => store.getSnapshot().legal.find((l) => (l.key as string).endsWith("buck:pass"))?.key;
+    for (let i = 0; i < 9 && over() !== undefined && over() !== "scene:3"; i++) store.send({ kind: "local", msg: { t: "seam" } });
+    // The last picture holds out Buck's cards, and stands until they are answered.
+    expect(gift()).toBeDefined();
+    expect(store.press(gift()!)).toBeNull();
+    await run(1000);
     expect(over()).toBeUndefined();
-    // Buck's cards are answered on the page itself, and the scene stays gone.
-    const left = store.getSnapshot().legal.find((l) => (l.key as string).endsWith("buck:pass"));
-    if (left !== undefined) {
-      expect(store.press(left.key as string)).toBeNull();
-      await run(1000);
-      expect(over()).toBeUndefined();
-    }
     const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
     expect(store.press(way as string)).toBeNull();
     for (let i = 0; i < 20; i++) {

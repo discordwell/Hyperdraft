@@ -641,6 +641,14 @@ export const story: Bible = {
     { path: "again/a3-first-ties", text: "He's lit the ties again. He's burning up his own line to stop us.", story: true },
     { path: "again/a3-pack", text: "The coyotes are back. I think they like it up there.", story: true },
     { path: "again/a3-smoke", text: "Them again. I'm not going back down that road.", story: true },
+    // The Slag Run opened by itself (content/starts.ts; client/start.tsx): the page it waits on, what the crew say as fire,
+    // cows and the lever's last pull are first there to see, and the page after it.
+    { path: "start/slag/who", text: "You're a cow who stole the Devil's train. Every card you lay is a carriage, and activates each turn.", story: true },
+    { path: "start/slag/fire", text: "An alight carriage activates twice each turn, then burns up.", story: true },
+    { path: "start/slag/cows", text: "Each cow adds 1 to every number on her carriage.", story: true },
+    { path: "start/slag/wide", text: "Pull that lever all the way and the whole train burns.", story: true },
+    { path: "start/slag/won", text: "That's the slag behind us, and it wasn't even our train.", story: true },
+    { path: "start/slag/run", text: "This train was a loan. A run starts with three bare carriages, and you build your own all the way out of Cow Hell.", story: false },
     // 6.1: the chart's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "chart/key/fight", text: "Fight", story: false },
     { path: "chart/key/hard-fight", text: "Hard fight", story: false },

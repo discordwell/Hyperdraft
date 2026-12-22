@@ -39,6 +39,7 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace }
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
+import { startPage } from "./start.tsx";
 import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
@@ -336,7 +337,7 @@ export function rewardStrip(m: Props["model"]): number {
 }
 
 /** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
-function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
+export function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const ground: CSSProperties = { position: "absolute", bottom: 0, background: "var(--ground)" };
   return (
@@ -743,7 +744,7 @@ export function endingPictures(): readonly ScenePicture[] {
 }
 
 /** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
-function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
+export function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
   if (panel.startsWith(ACT_CARD)) {
     const s = actStaging(panelKey(panel), trainNow(o));
     return { picture: s.picture, lines, front: <Front s={s} /> };
@@ -890,6 +891,8 @@ export function DeckDrawer(props: Props) {
 /** Where the model says the page is: the presented observation's screen, the water tower's page after a drink. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.inner.screen.view;
+  // Past its one fight a start is over, won or lost: the reward the fight would pay a run is not offered.
+  if (startPage(m)?.at === "won") return { view: "ending" };
   switch (v) {
     case "encounter":
       return { view: "fight" };
@@ -944,7 +947,7 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
  * was, the pictures of the step before are behind the player. Regression (found in a played run, 2026-12-21): the first
  * switch's scene, seen and gone on from over the chart, stood over it whole again as the run travelled on.
  */
-const picturesOver = (m: Model): readonly ScenePicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
+export const picturesOver = (m: Model): readonly ScenePicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
 
 /** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
 export function SeamOver(props: Props) {

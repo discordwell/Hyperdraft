@@ -44,7 +44,7 @@ import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
-import { offerPrice } from "../mechanics/train/runstate.ts";
+import { TRAIN_ACTS, offerPrice } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
 import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
@@ -388,6 +388,8 @@ export function runParts(m: Model): RunParts {
         continue;
       }
     }
+    // Buck's cards are drawn as cards, over the page (gift.tsx).
+    if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
   return { stops: stopsOpen(m.legal), choice, berth, offer, plain };

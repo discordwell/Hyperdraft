@@ -37,6 +37,7 @@ import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD,
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
+import { START_LINK, StartLink } from "../start.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
 import { KINDS } from "../words.tsx";
@@ -137,7 +138,7 @@ export function PhoneTitle(props: Props) {
   const save = props.model.shell.save;
   const credits = (words.credits ?? []).length > 0;
   const row = [...(save.kind === "ok" ? ["CONTINUE"] : []), "NEW RUN", "SETTINGS", ...(credits ? ["CREDITS"] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length) });
+  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK });
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PhonePoster L={L} alt={words.title} />
@@ -173,6 +174,7 @@ export function PhoneTitle(props: Props) {
           </div>
         )}
       </div>
+      {L.link !== null && <StartLink send={props.send} style={{ ...at(L.link), display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontSize: TITLE_LINE_PX, color: "var(--paper)" }} />}
     </div>
   );
 }
