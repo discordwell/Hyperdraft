@@ -33,10 +33,13 @@
 //   late in the last act. It is known for coming back from anything: every move mends some of the Fright on it, under
 //   half of what the starter lands on one thing in a turn (section 9). Keter.
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
-//   his keys and a door of his own. Alone at first. Shut in, he unlocks his own cell the turn after and changes: his
-//   second form, the Doorman Unlocked, is bigger, hits harder, counts by two, and calls things in (his opener: a guard
-//   and a walker of the yard; then All Doors Open lets through what the run walked past, mechanics/cage/index.ts `open`).
-//   Shut that one in and it is over for good (mechanics/cage/gate.ts).
+//   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
+//   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
+//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time and never on the turn of his
+//   three hits: what the run walked past, then a guard and a walker of the yard (mechanics/cage/index.ts `open`). "All
+//   are one in me": what he let in is part of him, so shutting one of them in frightens him (`allOne`), and his nerve is
+//   in three parts, one a turn at most to his cards (`parts`). Shut that one in and it is over for good
+//   (mechanics/cage/gate.ts).
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -89,11 +92,17 @@ export type ActThreeThing = {
   readonly besides?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
+  /** What it takes in Fright for each thing it let in that is shut in (mechanics/types.ts `ThingData.allOne`). */
+  readonly allOne?: number;
+  /** The equal parts its nerve is in, one a turn at most (mechanics/types.ts `ThingData.parts`). */
+  readonly parts?: number;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
 };
 
+/** The Doorman's door swinging back on him (mechanics/cage/index.ts `swing`): the word a move of his ends in, `n` the Fright. */
+const swing = (n: number): Move["cage"] => ({ ev: "swing", n });
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
@@ -123,6 +132,20 @@ export const ACT_THREE_FIELDS: Readonly<Partial<Record<ActThreeThingKey, number>
  * that one thing runs it in. Rough numbers: the Hard tuning stage sizes them against the drawing player (LN747).
  */
 export const ELITE_TURN = 250;
+
+/**
+ * What answering the Doorman pays (the Hard tuning, 2026-12-22): the Fright of his door swinging back on him where his
+ * Block takes the whole move, and of each thing he let in that is shut in, short of running him in either way. The same for
+ * every deck, so a deck of five cards a turn has a road through 270 nerve and a drawing deck gains little by it.
+ */
+export const DOOR_SWINGS = 45;
+export const ALL_ONE = 75;
+/** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
+const DOORMAN_PARTS = 3;
+/** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
+const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 5, 3);
+const EVERY_DOOR = move("Every Door at Once", "reach", 20, 1, swing(DOOR_SWINGS));
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -184,20 +207,28 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
     moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
   },
-  // A4 r3 (LN696): the Doorman alone, at the last boss's size it stood at (SCP-3125's 116/39), a little under: 8, 6 twice,
-  // then 16, and nothing called.
+  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called.
+  // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
+  // swings back on him where it is blocked, which teaches what his second form asks for.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 105, push: 35, cls: "keter",
-    moves: [move("After You", "club", 8), move("Mind the Door", "club", 6, 2), move("Closing Time", "club", 16)],
+    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter",
+    moves: [move("After You", "club", 8, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 16, 1, swing(DOOR_SWINGS))],
     traits: [HUNDRED_DAYS_ON.gate_one],
   },
-  // His second form (LN696: more health, more dangerous, summons): half again his nerve, counting by two, his opener
-  // calling in a guard and a walker of the yard, then All Doors Open letting through what the run walked past.
+  // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
+  // past, then a guard and a walker of the yard (the case's `calls`).
+  // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before). The calls came on his first two turns and the
+  // three hits of 7 on the fourth, with everyone he had let in still there; now a turn that brings one in is one hit, the
+  // next is his three hits (5 each) or his door (20, 22 before), and shutting one in frightens him. @MEASURE@
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 150, push: 50, cls: "keter", counts: 2,
-    opener: [move("Ring for Service", "reach", 8, 1, { ev: "call", n: 0 }), move("Key to Every Lock", "reach", 8, 1, { ev: "call", n: 1 })],
-    moves: [move("All Doors Open", "reach", 10, 1, { ev: "open", n: 3 }), move("Past, Present, Future", "reach", 7, 3), move("Every Door at Once", "reach", 22)],
-    traits: [HUNDRED_DAYS_ON.gate_two],
+    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS,
+    opener: [move("Ring for Service", "reach", 8, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 8, 1, LETS_IN), EVERY_DOOR],
+    moves: [move("All Doors Open", "reach", 10, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
+    traits: [
+      { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
+      { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
+      HUNDRED_DAYS_ON.gate_two,
+    ],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {
@@ -244,16 +275,20 @@ function effectOf(m: Move): Op[] {
 /** The enemy a thing of Act 3 makes: `beast_a3_<key>`, Act 3's, its opener once, then its moves cycling in order. */
 export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
-  const all = [...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])];
+  // A move may stand in the opener and in the cycle (the same object): one action, listed once.
+  const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
   const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null || m.hit <= 0 ? {} : { how: m.how }) }));
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1)];
-  const opener = defs.slice(0, t.opener?.length ?? 0).map((a) => a.id);
-  const cycle = defs.slice(opener.length, opener.length + t.moves.length);
+  const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
+  const opener = (t.opener ?? []).map(idOf);
+  const cycle = t.moves.map(idOf);
   const data: ThingData = {
     push: t.push,
     cls: t.cls,
     ...(t.hides === true ? { hides: true as const } : {}),
     ...(t.counts === undefined ? {} : { counts: t.counts }),
+    ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
+    ...(t.parts === undefined ? {} : { parts: t.parts }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };
@@ -267,7 +302,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
-    pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!.id, ...cycle.slice(1).map((a) => a.id)] }, swaps: [] },
+    pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
     ...(traits.length === 0 ? {} : { traits }),

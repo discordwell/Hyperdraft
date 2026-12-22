@@ -190,7 +190,7 @@ export function phonePlanGeometry(rows: number, box: Rect): PlanGeometry {
 export const columnsOf = (n: number): readonly number[] => (n <= 1 ? [3] : n === 2 ? [2, 4] : n === 3 ? [1, 3, 5] : [0, 2, 4, 6]);
 
 /** The run page's needs: the bar, the plan's rows and each row's rooms, what the Rest room offers, a heal just taken. */
-export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly offers: readonly ("rest" | "study" | "fence")[]; readonly rested: boolean; readonly plain: number };
+export type RunNeeds = { readonly bar: BarNeeds; readonly rows: number; readonly perRow: readonly number[]; readonly offers: readonly ("rest" | "study" | "fence")[]; readonly rested: boolean; readonly plain: number; /** What waits with the Doorman has words to say (behind.ts `doorsNote`). */ readonly note?: boolean };
 
 /** What an offer's control says (views.tsx `offerWords`), for its width: "Sleep +99", "Make three cards better", "Shop". */
 export const OFFER_WORDS = { rest: "Sleep +99", study: "Make three cards better", fence: "Shop" } as const;
@@ -200,6 +200,8 @@ const offerW = (what: keyof typeof OFFER_WORDS): number => Math.ceil(10 + 22 + 6
 const OR_W = 22;
 const PLAIN_W = 112;
 const RESTED_W = 96;
+/** The least room the note on the Doorman's doors is written in (behind.ts `doorsNote`): two lines of 13 px take nine names. */
+const NOTE_LEAST = 560;
 
 /**
  * The run page: the row over the plan (the heal just taken, or what the Rest room offers, one or the other; any plain
@@ -222,8 +224,12 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
   const width = row.reduce((a, x) => a + x.w, 0) + Math.max(0, row.length - 1) * GAP;
   const room = key.x - GAP - c.x;
   const rowScrolls = width > room + 0.5;
+  // What waits with the Doorman stands between the row and the key, where its words have the room (`NOTE_LEAST`).
+  const noteX = c.x + (row.length === 0 ? 0 : width + GAP);
+  const noted = need.note === true && key.x - GAP - noteX >= NOTE_LEAST;
+  if (noted) parts.push(part("note", "words", { x: noteX, y: c.y, w: key.x - GAP - noteX, h: TAP }, { px: 13 }));
   // The row stands in the middle of the room left of the key, as the desk's choice stands in the middle of the page.
-  let x = rowScrolls ? c.x : Math.round(c.x + (room - width) / 2);
+  let x = rowScrolls || noted ? c.x : Math.round(c.x + (room - width) / 2);
   for (const it of row) {
     const r = it.kind === "words" ? { x, y: c.y + 12, w: it.w, h: 20 } : { x, y: c.y, w: it.w, h: TAP };
     if (r.x + r.w <= key.x - GAP + 0.5) parts.push(part(it.name, it.kind, r, { px: it.px }));
