@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { fightWhere, finger, opened, revision } from "./finger.ts";
+import { fightWhere, finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -49,10 +49,7 @@ test.describe("by finger", () => {
   // Regression (a game's touch player, 2026-12-20): a tap during the foe's turn ended the NEXT turn.
   test("a tap on END TURN during the foe's turn ends the replay and no turn not yet begun", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
-    const tapAt = async (p: Point) => {
-      await f.down(p);
-      await f.up();
-    };
+    const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
     await tapAt(t.end);
     await expect.poll(() => busy(page), { message: "the tap ended the foe's turn" }).toBe(false);
@@ -64,10 +61,7 @@ test.describe("by finger", () => {
   // only skipped the replay; what it was meant for took a second tap.
   test("a tap on the deck during the foe's turn ends the replay and opens the deck, in one tap", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
-    const tapAt = async (p: Point) => {
-      await f.down(p);
-      await f.up();
-    };
+    const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
     test.skip(t.deck === null, "the fight draws no deck control");
     await tapAt(t.deck!);
@@ -114,7 +108,7 @@ test.describe("by mouse, as on the desk", () => {
         if (live.size === 0) return null;
         for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')) {
           const b = el.closest<HTMLButtonElement>("button");
-          if (b === null || b.disabled || el.closest("[data-action-key]") !== null) continue;
+          if (b === null || b.disabled) continue;
           const r = el.getBoundingClientRect();
           const p = { x: r.left + Math.min(r.width / 2, 20), y: r.top + Math.min(r.height / 2, 40) };
           if (document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]") === el) return { ...p, uid: el.dataset["cardUid"]! };
@@ -187,8 +181,7 @@ test.describe("UNDO during the player's own play", () => {
   test("by finger: the first tap takes the play back", async ({ page, browserName }) => {
     const f = await finger(page, browserName);
     const p = await ownPlay(page);
-    await f.down(p.undo);
-    await f.up();
+    await tap(f, p.undo);
     await expect.poll(() => revision(page), { message: "one tap on UNDO took the play back" }).toBe(p.played + 1);
     expect(await busy(page)).toBe(false);
   });
