@@ -1,15 +1,18 @@
 // A fight from its first turn to the card it pays, all of it by a real mouse at 1728 by 934: a source laid and cards cast
 // by a drag onto the water or a foe, fish carried to their places, END TURN, and the reward's card taken; then a fight of
 // Act 2, whose stones are chosen first. The sim's player plays on a headless copy of the engine, and the page's observation is
-// held to it after each. With --loose, random fights in their place, by their seeds: any cards, plays, Acts and orders (loose.ts). On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30] [--fast] [--loose 4]
+// held to it after each. With --loose, random fights in their place, by their seeds: any cards, plays, Acts and orders (loose.ts).
+// With --phone, by a finger on a phone held on its side. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
+//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30] [--fast] [--loose 4] [--phone]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
-import { perform, still } from "../../../../packages/shell/gfx/drive.ts";
+import type { By } from "../../../../packages/shell/gfx/drive.ts";
+import { DESK, perform, still } from "../../../../packages/shell/gfx/drive.ts";
+import { finger } from "../../../../packages/shell/gfx/input/finger.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { ActionKey, GameClient } from "../../../../packages/shell/src/game.ts";
 import type { FrameRecord, ShellHooks } from "../../../../packages/shell/src/page.ts";
@@ -17,7 +20,7 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index.ts";
 import type { PgState, Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" }, fast: { type: "boolean", default: false }, loose: { type: "string", multiple: true } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" }, fast: { type: "boolean", default: false }, loose: { type: "string", multiple: true }, phone: { type: "boolean", default: false } } });
 const manifest = readManifest("pelagic");
 const loaded = await loadClientWith<typeof import("./loose.ts")>(manifest, join(import.meta.dirname, "loose.ts"));
 const { engine } = loaded.client as unknown as GameClient<Shape>;
@@ -26,7 +29,8 @@ const pack = await loadGame(gameRefOf(manifest));
 type Win = { __yard: ShellHooks };
 
 const browser = await launch();
-const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
+const page = await (await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })).newPage();
+const by: By = o.phone ? { kind: "touch", finger: await finger(page, "chromium") } : DESK;
 let faults = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
 page.on("pageerror", (e) => fault("page error", e.message));
@@ -74,7 +78,7 @@ async function playFrom(name: string, start: PgState, next: Player): Promise<voi
       if (!r.ok) { fault(name, key, "the copy refused", r); over = true; break; }
       const hand = byMouse(key);
       try {
-        const how = hand ? await perform(page, key) : "hook";
+        const how = hand ? await perform(page, key, by) : "hook";
         if (!hand) await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key as string);
         await still(page);
         const what = `${key.split(":").slice(0, key.startsWith("mech") ? 3 : 1).join(":")} by ${how}`;

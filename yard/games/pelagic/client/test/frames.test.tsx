@@ -125,7 +125,7 @@ describe("Pelagic's scripted frames", () => {
     const sent: unknown[] = [];
     frames.place(["hand:12", "removal:open", "scene:2"], (m) => sent.push(m));
     expect(sent).toEqual([
-      { kind: "local", msg: { t: "aim", card: 12 } },
+      { kind: "local", msg: { t: "hand", held: { card: 12, way: { way: "whole" }, foe: null, things: [] } } },
       { kind: "local", msg: { t: "scene" } },
       { kind: "local", msg: { t: "scene" } },
       { kind: "local", msg: { t: "removal", open: true } },
