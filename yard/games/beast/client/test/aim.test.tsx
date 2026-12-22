@@ -29,6 +29,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
@@ -200,7 +201,7 @@ function boxOf(markup: string, selector: string): Rect {
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
 it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
-  const s = fightOf("moths", ["hello", "duck"]);
+  const s = plain(fightOf("moths", ["hello", "duck"]));
   const [first, second] = encOf(s).enemies;
   first!.hp = 4;
   second!.hp = 2;

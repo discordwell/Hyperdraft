@@ -365,6 +365,25 @@ describe("promise 20: felling the Company Town ends the fight, its models leave 
     expect(() => promise20(stays)).toThrow(/expected/);
   });
 
+  // Regression: its models cost it nothing and stand in the way, so a train that felled one a turn met the next for ever,
+  // and a fight with the Town ran thirty turns and more.
+  it("the Town pays for each model out of its own health, so felling them fells it; with too little left for the next, it shells", () => {
+    const f = fakeFight([{ key: "company_town", hp: 60, at: "alongside", role: "town" }]);
+    const ctx = ctxOn(f);
+    couple(ctx, f, [1, 2]);
+    const town = () => f.foes[0]!.hp;
+    const fellAll = () => f.foes.filter((x) => x.key === "town_model").forEach((x) => void (x.hp = 0));
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model")]).toEqual([44, 1]);
+    fellAll();
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model")]).toEqual([22, 1]);
+    fellAll();
+    // The third would be 28 and it has 22.
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model"), f.hp]).toEqual([22, 0, 72]);
+  });
+
   it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the back carriage", () => {
     const f = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
     const ctx = ctxOn(f);

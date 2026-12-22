@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/finals.ts";
 import { SQUARE_SIDE, makeFinals } from "../../../tools/art/finals.ts";
+import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
 type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
@@ -94,7 +95,23 @@ const unknown = [...raw.keys()].filter((k) => !asks.has(k));
 const again = new Set(after("--again"));
 const fresh = [...raw.keys()].filter((k) => asks.has(k) && (ledger[k] !== raw.get(k)!.sha || again.has(k)));
 if (unknown.length > 0) console.log(`in no ask list, left alone: ${unknown.join(", ")}`);
+/** The rooms' cuts (room-cuts.ts) into the folder's manifest, for the rooms that are still the picture they were read off. */
+function cutRooms(): void {
+  const file = join(pool, "manifest.json");
+  const was = readFileSync(file, "utf8");
+  const m = JSON.parse(was) as { backgrounds: Record<string, object> };
+  for (const [key, c] of Object.entries(ROOM_CUTS)) {
+    const at = key.replace("bg.case.", "bg/case/");
+    if (m.backgrounds[at] === undefined) continue;
+    if (ledger[key] !== c.raw) console.log(`  !! ${key} was painted again: read its cuts anew (room-cuts.ts)`);
+    else m.backgrounds[at] = { ...m.backgrounds[at], ...(c.occluders === undefined ? {} : { occluders: Object.values(c.occluders) }), ...(c.ways === undefined ? {} : { ways: c.ways }) };
+  }
+  const now = `${JSON.stringify(m, null, 1)}\n`;
+  if (now !== was) save(file, now);
+}
+
 if (fresh.length === 0) {
+  cutRooms();
   console.log(`nothing new: ${raw.size} there, all in`);
   process.exit(0);
 }
@@ -148,7 +165,9 @@ try {
   const cuts = todo.flatMap((key) => {
     const face = seen.get(key)!.face;
     const id = personOf(key);
-    if (!(key.startsWith("person.") || key.endsWith(".idle")) || raw.has(`bust.${id}`) || (key.startsWith("person.") && raw.has(`char.${id}.idle`))) return [];
+    // Old Tuesday had his portrait before he walked in a painting of his own.
+    const portrait = existsSync(join(pool, `bust.${id}.webp`)) && ledger[`char.${id}.idle`] === undefined && ledger[`person.${id}`] === undefined;
+    if (!(key.startsWith("person.") || key.endsWith(".idle")) || portrait || raw.has(`bust.${id}`) || (key.startsWith("person.") && raw.has(`char.${id}.idle`))) return [];
     if (face === null) console.log(`  !! ${key}: no face found; give it one in FACES (arrivals.ts)`);
     return face === null ? [] : [{ from: join(work, `matte/${STYLE}`, `${key}.png`), face, to: join(out, `bust.${id}.webp`) }];
   });
@@ -197,6 +216,7 @@ try {
   }
   for (const key of todo) ledger[key] = raw.get(key)!.sha;
   save(ledgerFile, `${JSON.stringify(sorted(ledger), null, 1)}\n`);
+  cutRooms();
   const [look] = after("--look");
   if (look !== undefined) {
     mkdirSync(look, { recursive: true });
