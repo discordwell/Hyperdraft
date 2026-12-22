@@ -8,6 +8,7 @@ import type { PkBeat, PokemonBoard, Type } from './types';
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 const LASTS = 1150;
+const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 
 /** Cards laid out in the middle, where the one that is held up stands too. */
 const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover', 'discard', 'mulligan']);
@@ -28,7 +29,7 @@ export function Fx() {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
-    }, Math.max(LASTS, ms * END));
+    }, Math.max(seen.kind === 'look' ? READ : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
   const held = shows?.id;
@@ -214,7 +215,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
 
 /** Cards the other side takes, shows or throws away: held up between the two for a moment. */
 function Shown({ beat }: { beat: PkBeat }) {
-  const word = { look: 'The top of your deck', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
+  const word = { look: 'The top of your deck: nothing to take', find: 'Takes', recover: 'Takes back', discard: 'Throws away', mulligan: 'No Basic Pokémon: seven new cards' }[beat.kind as 'find'];
   const arts = beat.arts ?? [];
   return (
     <div className="pk-shown" data-kind={beat.kind}>

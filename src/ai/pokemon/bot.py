@@ -14,9 +14,9 @@ from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
 from src.ai.pokemon.policy import ROWS, Policy, kept
 from src.ai.pokemon.port import PORT, SEATS, Move
-from src.ai.pokemon.think import Effort, Tried, likely, line, options, weigh
+from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, weigh
 from src.ai.pokemon.value import Value
-from src.engine.pokemon_core import Game
+from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
     "regular": Effort(wide=4, deals=6, ahead=0),
@@ -42,7 +42,19 @@ class Bot:
     def move(self, game: Game) -> Move:
         self.tried = []
         moves = options(game)
-        return moves[0] if len(moves) == 1 else self.weighed(game)[0].move
+        if len(moves) == 1:
+            return moves[0]
+        tried = self.weighed(game)
+        return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
+
+    def wasted(self, game: Game, move: Move) -> bool:
+        """A card spent for nothing: one that finds nothing, or that pulls up a Pokémon nobody then attacks. A look at a
+        few turns alone does not see it, for the card is not missed before later."""
+        if move[0] != "play" or game.cards[move[1]].kind not in (ITEM, SUPPORTER):
+            return False
+        does, attacks = comes_to(game, self.me, move, self.policy, self.rng)
+        pulls = len(move) > 2 and game.owner(move[2]) != self.me
+        return not does or (pulls and attacks < 0.5)
 
     def weighed(self, game: Game) -> list[Tried]:
         """The moves, best first."""
