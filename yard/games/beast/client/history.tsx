@@ -395,7 +395,7 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
  * the drawing that stands in for it. Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with
  * two eyes for every thing but the few with a painted picture.
  */
-function Picture(props: { readonly enemy: string; readonly size: number }) {
+export function ThingPicture(props: { readonly enemy: string; readonly size: number }) {
   const figure = look.figureArt(props.enemy);
   const still = useStill(stills, figure);
   const box: CSSProperties = { width: props.size, height: props.size, flex: "none" };
@@ -412,7 +412,7 @@ function Thumb(props: { readonly enemy: EnemyDef; readonly size: number; readonl
   const tip = useTip({ title: props.enemy.name, line: props.line });
   return (
     <span {...tip} role="img" aria-label={props.enemy.name} style={{ display: "inline-flex", borderRadius: 4, background: INK.sheet, border: `1.5px solid ${INK.print}` }}>
-      <Picture enemy={props.enemy.id} size={props.size} />
+      <ThingPicture enemy={props.enemy.id} size={props.size} />
     </span>
   );
 }
@@ -576,7 +576,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   return (
     <div {...(phone ? pageTip : {})} data-book-page={e.id} style={page}>
       <span style={{ display: "inline-flex", flex: "none", background: PALETTE.steel, borderRadius: 2 }}>
-        <Picture enemy={e.id} size={f.picture} />
+        <ThingPicture enemy={e.id} size={f.picture} />
       </span>
       <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1, ...marks }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>

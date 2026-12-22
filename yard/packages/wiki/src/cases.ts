@@ -611,6 +611,11 @@ export function paysText(game: Game, c: CaseDef): string {
     return hi === 0 ? [] : [`${goldText(lo === hi ? lo : { min: lo, max: hi })} ${gold}`];
   };
   const n = eco.offerSize;
+  // A game whose module counts a fight's cards by how it was fought says the least and the most, and its rule (core `Mechanic.offer`).
+  const earned = game.rules.mechanics.defining.offer;
+  const span = earned?.span(game, c.tier);
+  const some = span === undefined || span.least === span.most ? `${span?.least ?? n}` : `${span.least} to ${span.most}`;
+  const rule = earned === undefined || span === undefined || span.least === span.most ? "" : ` (${earned.says.replace(/\.$/, "").replace(/^A/, "a")})`;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
@@ -633,7 +638,7 @@ export function paysText(game: Game, c: CaseDef): string {
     return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${[...head, `1 of ${n} cards, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
+  return `${[...head, `1 of ${some} cards${rule}, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
 }
 
 /**

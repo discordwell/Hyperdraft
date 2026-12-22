@@ -14,6 +14,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { CardsCell, fullestOf } from "../offer.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -338,7 +339,8 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length });
+  const shut = fullestOf(o);
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
@@ -350,6 +352,7 @@ export function PhoneReward(props: Dressed) {
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
         </div>
       )}
+      {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {parts.cards.map((c, i) => {

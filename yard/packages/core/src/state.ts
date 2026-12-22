@@ -640,8 +640,11 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number }
+  /**
+   * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
+   * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
+   */
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number }
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number }
   | { readonly choice: "bossRelic"; readonly key: RngKey }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }

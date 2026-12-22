@@ -264,14 +264,21 @@ export type RewardNeeds = {
   /** The run's opening reward: Nan's picture over her three things. */
   readonly opening: boolean;
   readonly ways: number;
+  /** The fullest cell over the cards it gave (offer.tsx `CardsCell`). */
+  readonly cell?: boolean;
 };
+
+/** The fullest cell's height over its cards, and the narrowest a card is where there are more than three to choose from. */
+export const REWARD_CELL_H = 46;
+const MANY_FACE_LEAST = 88;
 
 /** A trophy offered: its picture, and the control that takes it ("Take" at 14 px). */
 export const TROPHY_PIC = TAP;
 export const TAKE_W = 72;
 
 /**
- * The reward: the heading over the cards offered (each a face of at least 136, a tap raising its whole face and TAKE),
+ * The reward: the heading over the cards offered (each a face of at least 136, or narrower so that four or five all stand
+ * in sight, a tap raising its whole face and TAKE), their cell between where the fight's fullest gave them,
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
  * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
@@ -302,16 +309,21 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   }
   const c = content(size, true);
   parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
-  const room: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.y + c.h - (c.y + 32 + GAP) };
+  const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
+  const under = c.y + 32 + (cellH === 0 ? GAP : cellH + 2);
+  const room: Rect = { x: c.x, y: under, w: c.w, h: c.y + c.h - under };
   let face = { w: 0, h: 0 };
   let cardsScroll = false;
   let trophiesScroll = false;
   if (need.cards > 0) {
-    const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(room.h / 1.4), Math.floor((room.w - (need.cards - 1) * GAP) / need.cards)));
-    face = { w, h: Math.round(w * 1.4) };
+    const many = need.cards > 3;
+    const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
+    const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, across, ...(many ? [] : [Math.floor(room.h / 1.4)])));
+    face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
     cardsScroll = span > room.w + 0.5 || face.h > room.h + 0.5;
     const x0 = cardsScroll ? room.x : Math.round(room.x + (room.w - span) / 2);
+    if (cellH > 0) parts.push(part("cell", "explain", { x: cardsScroll ? room.x : x0 - 3, y: under - cellH, w: Math.min(room.w, span + 6), h: cellH }));
     parts.push(part("offer", "area", room));
     for (let k = 0; k < need.cards; k++) {
       const r = { x: x0 + k * (w + GAP), y: room.y, w, h: face.h };

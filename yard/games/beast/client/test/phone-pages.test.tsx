@@ -34,6 +34,7 @@ import { layoutOf, pageObs } from "../table.tsx";
 import { choiceParts, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { fullestOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { AIM_WHY } from "../phone/play.tsx";
 import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -197,6 +198,7 @@ describe("the run's pages on a phone", () => {
       expect(faces.length, at(s)).toBe(parts.cards.length);
       const l = phoneRewardLayout(box.size, {
         bar: barNeedsOf(o, true),
+        cell: fullestOf(o).length > 0,
         cards: parts.cards.length,
         trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,

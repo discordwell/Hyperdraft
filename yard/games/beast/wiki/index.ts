@@ -132,7 +132,7 @@ export const wikiData: PackWikiData = {
       // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
-      "After a fight you take a card from 3 or skip it. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
+      "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
       `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
@@ -178,7 +178,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
-        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count.",
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count, and the fullest cell counts the cards you choose from: one more than it held.",
         rules: rules("cage.win"),
       },
       {

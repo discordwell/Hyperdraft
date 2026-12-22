@@ -278,6 +278,15 @@ function comes(game: Game, draws: readonly Draw[]): Pick<Offer, "improved" | "no
   return { note: says.join(" ") };
 }
 
+/** How many cards a fight's own page shows where the game's module counts them by how it was fought (core `Mechanic.offer`), and that rule. */
+function earned(game: Game, tier: CaseTier, draws: readonly Draw[], note: string | undefined): Pick<Offer, "span" | "note"> {
+  const offer = game.rules.mechanics.defining.offer;
+  const span = offer?.span(game, tier);
+  if (offer === undefined || span === undefined || span.least === span.most) return {};
+  const n = draws.reduce((a, d) => a + (d.times ?? 1), 0);
+  return { span, note: [offer.says, ...(note === undefined ? [] : [note]), `The chances on this page count ${n} a ${wordsOf(game).fight}.`].join(" ") };
+}
+
 /** A page of cards by act, as the game's module has it where it weighs them. */
 function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number): Offer[] {
   return byAct(
@@ -286,7 +295,9 @@ function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: numb
       const drawn = pageDraws(r, tier);
       const own = r.own.page?.(drawn, tier, act);
       const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
-      return draws.length === 0 ? null : { how: "choose", ...comes(r.game, draws), ...own, draws };
+      if (draws.length === 0) return null;
+      const said = comes(r.game, draws);
+      return { how: "choose", ...said, ...earned(r.game, tier, draws, said.note), ...own, draws };
     },
     every,
   );

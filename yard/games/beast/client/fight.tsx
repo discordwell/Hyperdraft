@@ -51,6 +51,7 @@ import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
 import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, asksOf, breakPreview, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { OfferFan } from "./offer.tsx";
 import { CagePay, CellPay } from "./pay.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
@@ -1348,6 +1349,14 @@ function cellBox(props: { readonly stands: readonly Stand[]; readonly enemies: r
   return { x: x - w / 2, y: first.feet.y - h, w, h };
 }
 
+/** The box of a shut cell by its place among the fight's (`cellGroups`), or null for one not drawn. */
+export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands">; readonly enemyOf: (uid: number) => string; readonly g: Game }, i: number): Rect | null {
+  const group = cellGroups(props.m)[i];
+  const cell = props.l.cells.find((c) => group?.some((uid) => c.includes(thingFigure(uid))));
+  if (cell === undefined) return null;
+  return cellBox({ stands: cell.map((f) => props.l.stands.get(f)!), enemies: cell.map((f) => props.enemyOf(props.l.things.find((t) => t.figure === f)?.uid ?? -1)), g: props.g });
+}
+
 /** The fight's shut cells: each drawn round what stands in it (`cellDrawn`), and what it pays (`pays`, by the cell's place). */
 export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly theatre: boolean; readonly pays: readonly number[] }) {
   const { l } = props;
@@ -1993,6 +2002,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} pays={dealt ? (cage?.pays.shut ?? []) : []} />
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} />
       {dealt && cage !== null && !shutting && <CagePay pays={cage.pays} preview={preview} rect={l.cage} />}
+      {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {
         const uid = e.uid as unknown as number;

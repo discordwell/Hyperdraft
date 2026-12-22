@@ -353,14 +353,15 @@ describe("the pages between fights on a phone", () => {
 
   it("lays the reward, its cards at a read face's width and its trophies' words whole", () => {
     for (const s of SIZES) {
-      for (const cards of [1, 2, 3]) {
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
+      for (const cards of [1, 2, 3, 4, 5]) {
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
-        expect(page.face.w, `${at(s)}: a card's face`).toBeGreaterThanOrEqual(136);
+        expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);
         // A room's bonus (A4) a finger's row of its own above the way out.
-        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
+        const bonus = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bonus: 1 });
         keep(bonus, `the reward, ${cards} cards and a bonus`);
         expect(bonus.parts.find((x) => x.name === "bonus 1")?.r.h, `${at(s)}: the bonus`).toBe(TAP);
       }

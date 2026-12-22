@@ -9,7 +9,7 @@ that belongs to another game.
 
 | | Here, and why in this world |
 |---|---|
-| What a won fight gives | Prize money by the square of each cell's head count, so three shut in together pay nine and three shut in one by one pay three. Then three cards, one or none: still a stand-in. **Next:** as many cards to choose from as the fullest cell held, two at least and five at most, so the choice you get is the cage you dared to fill. |
+| What a won fight gives | Prize money by the square of each cell's head count, so three shut in together pay nine and three shut in one by one pay three. Then a choice of cards, one or none: one card more than the fullest cell held, two at least and five at most, so the choice you get is the cage you dared to fill. One thing shows two, two show three, three show four, four or more show five: each thing he dares to add shows a card more. (As many as the cell held was tried first. The rooms are small, so it gave 2.2 cards a fight, and one thing or two showed the same two cards.) A hard room's lone resident and a boss are a full cell alone, and show three. |
 | What you spend, and where it comes from | Prize money, from full cells and from dares taken on air. Nothing pays by the turn or by the day. |
 | What is for sale, and how much of it | Nan's hatch in the wall: cards a fight could give, two that only she has, and trophies. The counts are still a stand-in. **Next:** the tray lift brings trays, two things on each, bought whole or not at all. |
 | How you get rid of a card | Nan takes one off his hands for prize money, dearer each time. She never takes the last of the four he cannot do without. |

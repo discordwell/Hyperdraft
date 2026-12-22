@@ -69,6 +69,7 @@ import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RE
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
+import { CardsCell, fullestOf } from "./offer.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
@@ -840,6 +841,8 @@ export function CellsPaid(props: { readonly paid: Paid }) {
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
 const REWARD_W = 208;
 const REWARD_REST = 200;
+/** The fullest cell over its cards (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in it is known. */
+export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
 
 /**
  * The cards a fight offers, in one row, as large as the page's room holds up to `REWARD_W`. Regression (seen on the
@@ -861,15 +864,24 @@ function Reward(props: Dressed) {
   const close = o?.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
   const head = rewardHeading(o);
   const opening = o?.screen.view === "reward" && o.screen.opening === true;
+  const shut = fullestOf(o);
   return (
     <Page {...props} region="reward">
-      {(room) => (
+      {(room) => {
+        const cellH = shut.length === 0 ? 0 : rewardCellH(room);
+        const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
+        return (
         <>
           {close !== null && <StoryLine line={close} />}
           {opening && <NanPicture {...nanSize(room)} />}
           {head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
-          {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={rewardSize(parts.cards.length, room)} />}
+          {parts.cards.length > 0 && (
+            <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
+              {cellH > 0 && <CardsCell kinds={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
+              <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} />
+            </div>
+          )}
           {parts.trophies.length > 0 && (
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
               {parts.trophies.map((t) => (
@@ -886,7 +898,8 @@ function Reward(props: Dressed) {
           )}
           <Plain legal={parts.plain} offered={parts.trophies.length} />
         </>
-      )}
+        );
+      }}
     </Page>
   );
 }

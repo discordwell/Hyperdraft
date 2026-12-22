@@ -376,6 +376,19 @@ export type MechFault = { readonly code: string; readonly path: string; readonly
  */
 export const LAST_WAVE_AGAIN = 40;
 
+/**
+ * How many cards a fight's own card reward shows, by how it was fought (`Mechanic.offer`). Relics that change `offerSize`
+ * change this number too. The fight's page and its reward read one number: run/rewards.ts `fightOffer`.
+ */
+export type FightOffer<S extends Json = Json> = {
+  /** The number were the fight won as it stands. */
+  readonly now: (es: EncSim, s: S) => number;
+  /** The least and the most a fight of this tier can give, for a page read before the fight. */
+  readonly span: (game: Game, tier: CaseTier) => { readonly least: number; readonly most: number };
+  /** The rule in a line, for the wiki: "One card more than your fullest cell held." */
+  readonly says: string;
+};
+
 export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly id: MechanicId;
   readonly role: MechanicRole;
@@ -601,6 +614,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * every card even, the draw as before.
    */
   readonly offerWeight?: (game: Game, run: RunState, card: CardId, at: OfferPlace) => number;
+  /**
+   * The defining module's only: how many cards a won fight's own card reward shows, in place of the economy's
+   * `offerSize` (beast, 2026-12-22: one more than its fullest cell held). Absent: `offerSize`.
+   */
+  readonly offer?: FightOffer<S>;
   /**
    * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
    * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
@@ -1163,6 +1181,12 @@ export function mechAimable(es: EncSim, enemy: EnemyUid, card: CardUid): boolean
 export function mechOfferWeight(game: Game, run: RunState): ((card: CardId, at: OfferPlace) => number) | null {
   const weigh = game.rules.mechanics.defining.offerWeight;
   return weigh === undefined ? null : (card, at) => weigh(game, run, card, at);
+}
+
+/** How many cards the defining module gives this fight's own card reward, were it won as it stands; undefined where it leaves that to the economy. */
+export function mechOffer(es: EncSim): number | undefined {
+  const m = es.game.rules.mechanics.defining;
+  return m.offer?.now(es, mechState(es, m));
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */

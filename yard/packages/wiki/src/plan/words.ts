@@ -71,6 +71,7 @@ export function offerCount(plan: RunPlan, o: Offer): string {
   const all = parts.reduce((a, p) => a + p.n, 0);
   if (o.how !== "choose") return list(joined(parts));
   const take = o.take ?? 1;
+  if (o.span !== undefined) return `${take} of ${span(o.span.least, o.span.most)} ${parts[0]!.what.many}`;
   if (all === 1) return `${said[0]}, or none`;
   return `${take} of ${parts.every((p) => p.what.many === parts[0]!.what.many) ? count(all, parts[0]!.what) : list(said)}`;
 }
