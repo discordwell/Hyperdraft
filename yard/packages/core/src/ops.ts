@@ -326,8 +326,8 @@ export const OPS_ALLOWED_IN = {
   passive: PASSIVE,
   spent: PASSIVE,
   intent: INTENT,
-  /** A Scene's actions: an enemy's, and `meter`, rule 60's drain (Sluice Gate Nine's water going down). */
-  scene: [...INTENT, "meter"],
+  /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
+  scene: [...INTENT, "meter", "call"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
