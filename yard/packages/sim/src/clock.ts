@@ -10,7 +10,7 @@
 // boss who builds a bigger helper for each one felled was further from his end after every hit than after none.
 
 import type { EncSim, EnemyUid } from "@yard/core";
-import { enemyDef, loseHp } from "@yard/core";
+import { enemyDef, loseHp, mechFellToWin } from "@yard/core";
 import { simOf } from "./model.ts";
 
 /** Turns that are an ordinary length: of the fights won in seven games, 99 of 100 had ended by turn 14. */
@@ -35,8 +35,13 @@ export function clockAt(es: EncSim, left: (last: readonly EnemyUid[]) => number)
   return { late: es.enc.turn - ORDINARY, last, from: left(last) };
 }
 
-/** The foes whose fall alone would win the fight as it stands, each felled on a copy. Health off one of two who share it is no way on. */
-function lastFoes(es: EncSim): EnemyUid[] {
+/**
+ * The foes whose fall alone would win the fight as it stands: those a module names (core `mechFellToWin`; its helpers may
+ * leave only later in the turn), or else each felled on a copy. Health off one of two who share it is no way on.
+ */
+function lastFoes(es: EncSim): readonly EnemyUid[] {
+  const named = mechFellToWin(es);
+  if (named.length > 0) return named;
   const wins = (uid: EnemyUid, hp: number): boolean => {
     const copy = simOf(es.game, es.state);
     loseHp(copy, { unit: "enemy", uid }, hp);

@@ -831,12 +831,13 @@ function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: P
 
 /**
  * What still stands between the player and the end of the fight, at the leaf's own prices: the nearest to his fall of `last`
- * (clock.ts), the foes who alone end it; with none of them on the board, the foes faced and the steps not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
+ * (clock.ts), the foes who alone end it, and nothing once one has fallen; where there are none, the foes faced and the steps
+ * not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
  */
 export function leftToDo(es: EncSim, w: EvalWeights, ctx: LeafContext, last: Clock["last"]): number {
   const pace = paceOf(es, w);
   const alone = es.enc.enemies.filter((e) => last.includes(e.uid)).map((e) => w.enemyHp * (e.hp + e.block * 0.5) - enemyStatusValue(e, w.enemyStatus, pace));
-  if (alone.length > 0) return Math.min(...alone);
+  if (last.length > 0) return alone.length === last.length ? Math.min(...alone) : 0;
   const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
   const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
   return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, pace, []);

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
-import { addEnemy, caseId, cloneState, legalAction, loseHp, observe, playCard, step } from "@yard/core";
+import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseHp, observe, playCard, settle, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
 import { ORDINARY } from "../src/clock.ts";
@@ -13,7 +13,7 @@ import { rootContext } from "../src/turn-search.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The scaffold with these members laid on its defining module. */
-const ruled = (laid: Pick<Mechanic, "value" | "foeFell"> & { readonly hooks: Mechanic["hooks"] }): Game => {
+const ruled = (laid: Pick<Mechanic, "value" | "foeFell" | "fellToWin"> & { readonly hooks: Mechanic["hooks"] }): Game => {
   const { defining } = scaffold.rules.mechanics;
   return { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining: { ...defining, ...laid, hooks: { ...defining.hooks, ...laid.hooks } } } } } as Game;
 };
@@ -77,32 +77,39 @@ describe("a foe that cannot get past a wall that grows by itself", () => {
 });
 
 describe("a boss whose helper is built again bigger each time it falls", () => {
-  // Every card played also takes 8 off the helper, who comes back with 30 more than he had; the boss's fall ends the fight.
+  // Every card played also takes 8 off the helper, who comes back with 30 more than he had. The boss's fall ends the
+  // fight: by the case's own step, or by a module's rule that sends the helper off only once the card is played.
   const [helper] = Object.values(scaffold.content.enemies);
   const boss = { ...helper!, id: "scaffold_builder" as EnemyId, name: "Scaffold Builder", role: "boss" as const };
+  const standing = (es: EncSim, enemy: EnemyId) => es.enc.enemies.find((e) => e.enemy === enemy);
   const plain = ruled({
     hooks: {
       turnStart: (es) => void (es.enc.player.block += 200),
       cardPlayed: (es) => {
-        const stands = es.enc.enemies.find((e) => e.enemy === helper!.id);
-        if (stands !== undefined) loseHp(es, { unit: "enemy", uid: stands.uid }, 8);
+        const stands = standing(es, helper!.id);
+        if (stands === undefined) return;
+        if (standing(es, boss.id) !== undefined) return loseHp(es, { unit: "enemy", uid: stands.uid }, 8);
+        defeatEnemy(es, stands.uid, "fled");
+        settle(es);
       },
     },
     foeFell: (es, _s, e) => void (e.enemy === helper!.id && es.enc.outcome === null && addEnemy(es, e.enemy, { origin: `again${es.enc.arrived.length}` as never, cast: null, ownStep: null, from: null, hp: e.maxHp + 30 })),
+    fellToWin: (es) => es.enc.enemies.filter((e) => e.enemy === boss.id).map((e) => e.uid),
     value: (es) => EVAL_WEIGHTS.enemyHp * foes(es),
   });
   const first = plain.content.cases[caseId("scaffold_first")]!;
-  const [beat] = first.beats;
-  const game: Game = {
+  const end = first.beats[0]!.steps[0]!;
+  const withBeats = (beats: typeof first.beats): Game => ({
     ...plain,
-    content: {
-      ...plain.content,
-      enemies: { ...plain.content.enemies, [boss.id]: boss },
-      cases: { ...plain.content.cases, [first.id]: { ...first, enemies: [boss, helper!].map((e) => ({ ...first.enemies[0]!, enemy: e.id })), beats: [{ steps: [{ ...beat!.steps[0]!, goals: [{ goal: "defeat", enemy: boss.id }] }] }] } },
-    },
-  };
+    content: { ...plain.content, enemies: { ...plain.content.enemies, [boss.id]: boss }, cases: { ...plain.content.cases, [first.id]: { ...first, enemies: [boss, helper!].map((e) => ({ ...first.enemies[0]!, enemy: e.id })), beats } } },
+  });
+  const byStep = withBeats([{ steps: [{ ...end, goals: [{ goal: "defeat", enemy: boss.id }] }] }]);
+  const { fellToWin: _named, ...unnamed } = byStep.rules.mechanics.defining;
 
-  it("is beaten by hits on him, though the foes on the board have more health after every turn of hits", () => {
+  it.each([
+    ["the case's own step", { ...byStep, rules: { ...byStep.rules, mechanics: { ...byStep.rules.mechanics, defining: unnamed } } } as Game],
+    ["a module's rule", withBeats([])],
+  ])("is beaten by hits on him, though the foes on the board have more health after every turn of hits: %s", (_by, game) => {
     const { ended, hp } = played(game, fight(game, ORDINARY + 5, 90), 100);
     // Three Strikes a turn take his 90 in five turns.
     expect(ended).not.toBeNull();
