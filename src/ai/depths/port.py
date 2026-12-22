@@ -44,6 +44,9 @@ def new_game(fleets, seed: int) -> DepthsGame:
 
 
 # ---------------------------------------------------------------- words
+UNLESS = " unless it is guarded"  # a shot's damage, while somebody may step in
+
+
 def named(sea: Sea, boat: Boat, viewer: int) -> str:
     """What ``viewer`` calls this boat: its card's name, numbered while the side has two of them, or its contact number."""
     mine = boat.side == viewer
@@ -51,7 +54,7 @@ def named(sea: Sea, boat: Boat, viewer: int) -> str:
         return f"contact {boat.contact}"
     if boat.is_flag:
         return "your Flagship" if mine else "their Flagship"
-    name = boat.card.name
+    name = boat.card.name.removeprefix("The ")
     if sum(1 for b in sea.boats.values() if b.side == boat.side and b.card is boat.card and (mine or b.known)) > 1:
         name += f" {boat.contact}"
     return f"{'your' if mine else 'their'} {name}"
@@ -135,6 +138,8 @@ def words(sea: Sea, move: Move, viewer: int) -> str:
     other = sea.boats[move.targets[0]]
     if kind == "fire":
         said = f"{name} fires at {named(sea, other, viewer)}: {_toll(other, sea.reach(boat, other.depth))}"
+        if in_the_way(sea, boat, other) if own else sea.in_the_way(boat, other) and not (move.dark and sea.sides[viewer].sonar < sea.price(boat)):
+            said += UNLESS
         return said + (", and stays dark (1 Sonar)" if own else ", unseen") if move.dark else said
     takes = sea.shot_reach(boat.depth)
     return f"{name} guards: it takes {_toll(boat, takes)} and fires back for {_toll(other, sea.reach(boat, other.depth))}"
@@ -152,16 +157,16 @@ def move_id(move: Move) -> str:
 
 def in_the_way(sea: Sea, shooter: Boat, target: Boat) -> list[Boat]:
     """The boats that may guard this shot as far as the shooter's side can tell: a dark shape counts where it lies."""
+    if sea.unanswered(shooter):
+        return []
     low, high = sorted((shooter.depth, target.depth))
     return [b for b in sea.boats.values() if b.side != shooter.side and b.loaded and
             ((low <= b.depth <= high or b.has("tether")) and b.card.kind == C.BOAT and not b.has("aircraft") if b.known
              else low <= b.depth <= high or b.depth == C.SURFACE)]
 
 
-def _guard_unsure(sea: Sea, move: Move, me: int) -> bool:
+def _guard_unsure(sea: Sea, move: Move) -> bool:
     """Whether a dark shape decides if anybody can guard: then what happens next tells what it is."""
-    if sea.sides[me].unanswerable or sea.boats[move.source].has("drone") and sea.standing(me, "air cover"):
-        return False
     near = in_the_way(sea, sea.boats[move.source], sea.boats[move.targets[0]])
     return bool(near) and not any(b.known for b in near)
 
@@ -175,7 +180,7 @@ def _turns_up(sea: Sea, move: Move) -> bool:
     me = sea.active if sea.shot is None else 1 - sea.active
     if move.depth is not None and any(b.side != me and b.depth == move.depth and not b.known for b in sea.boats.values()):
         return True
-    if move.kind == "fire" and _guard_unsure(sea, move, me):
+    if move.kind == "fire" and _guard_unsure(sea, move):
         return True
     unknown = {b.id for b in sea.boats.values() if b.side != me and not b.known}
     after = sea.copy()
@@ -200,10 +205,12 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             why = f"Costs {price_of(card)}. You have {_count(side.torpedoes, 'Torpedo').replace('Torpedos', 'Torpedoes')} and {side.sonar} Sonar"
         elif kind == "launch":
             why = "There is no room at its depths"
+        elif card.idle is not None and card.idle(sea, me):
+            why = card.idle(sea, me)
         else:
             why = {"dark enemy": "The enemy has no dark boat", "seen enemy": "You see no enemy boat",
-                   "own boat": "You have no other boat than the Flagship", "own empty boat": "All your boats are loaded",
-                   "own damaged boat": "None of your boats is damaged",
+                   "enemy depth": "The enemy has no boat", "own empty boat": "All your boats are loaded",
+                   "own boat below or empty": "You have no other boat that could rise or load",
                    "own boat at Crush": "You have no boat at Crush"}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
     for boat in sea.boats.values():

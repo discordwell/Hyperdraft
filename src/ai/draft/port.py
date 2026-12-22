@@ -202,6 +202,11 @@ def _use(a: Action) -> Optional[str]:
     return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
 
 
+def _shoots_itself(g: D.Game, m: tuple) -> bool:
+    """A harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic): legal, and never meant."""
+    return m[0] == "act" and m[1] in m[3][:1] and not g.obj[m[1]].card.acts[m[2]].specs[0].good
+
+
 class HandPort(DraftPort):
     """The person's port: one decision at a time (module docstring)."""
 
@@ -226,7 +231,7 @@ class HandPort(DraftPort):
             return apart(self.actions(game, D.moves(g)))
         moves: list[Action] = []
         if kind in ("main", "respond"):
-            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass"])
+            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _shoots_itself(g, m)])
         if kind == "main":
             if g.step == "main1":
                 moves += self._sending(game, words)
