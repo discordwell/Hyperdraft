@@ -9,12 +9,12 @@ import type { Overrides } from "./overrides.ts";
 import { applyOverrides } from "./overrides.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame } from "./task.ts";
-import { unfinished, unpackState } from "./deck-score.ts";
+import { seededSet, unfinished, unpackState } from "./deck-score.ts";
 import type { PilotName } from "./deck-score.ts";
 import { mix, unit } from "./model.ts";
 import { est } from "./score-read.ts";
 import type { Pilot, TrialResult, TrialRole } from "./trials.ts";
-import { TrialCache, runTrials, t2Pilot, trialSet, trialsOf } from "./trials.ts";
+import { TrialCache, runTrials, t2Pilot, trialsOf } from "./trials.ts";
 
 /** One card's price in one role's fights, in health a fight. */
 export type RolePrice = {
@@ -36,9 +36,9 @@ export function withCard(state: GameState, card: CardId, tier: number): GameStat
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length);
 
-/** The price of the game's dead card and of every card its rewards draw from, each at the tier the act offers it at. */
-export function cardPrices(game: Game, state: GameState, pilot: Pilot, samples: number): CardPrice[] {
-  const set = trialSet(game, state);
+/** The price of the game's dead card and of every card its rewards draw from, each at the tier the act offers it at, on the trials of `seed`. */
+export function cardPrices(game: Game, state: GameState, pilot: Pilot, samples: number, seed: number): CardPrice[] {
+  const set = seededSet(game, state, seed);
   const fought = set.trials.filter((t) => t.role !== "ready");
   const trials = trialsOf(game, { ...set, trials: fought }, pilot, { cache: new TrialCache() });
   const play = (s: GameState): TrialResult[][] => Array.from({ length: samples }, (_, k) => runTrials(trials, s, null, k));
@@ -61,7 +61,7 @@ export async function cardPrice(job: CardPriceJob): Promise<{ readonly act: numb
   const game = applyOverrides(await loadGame(job.game), job.overrides);
   const o = botOptions(job.spec);
   const state = job.state === null ? newRun(game, { seed: seed(job.seed), difficulty: job.difficulty }) : unpackState(job.state);
-  const prices = cardPrices(game, state, job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples);
+  const prices = cardPrices(game, state, job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples, job.seed);
   return { act: state.run.act, cards: Object.keys(state.run.deck).length, prices, seconds: Math.round((performance.now() - from) / 100) / 10 };
 }
 

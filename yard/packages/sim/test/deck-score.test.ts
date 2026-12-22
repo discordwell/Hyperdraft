@@ -22,12 +22,12 @@ const withFoes = (hp: number): Game => ({
 });
 
 const board = (g: Game): GameState => newRun(g, { seed: seed(7), difficulty: "regular" });
-const score = (g: Game, s: GameState, samples = 6): DeckScore => scoreDeck(g, s, t2Pilot(g, BOT_DEFAULTS), samples);
+const score = (g: Game, s: GameState, samples = 6, sd = 7): DeckScore => scoreDeck(g, s, t2Pilot(g, BOT_DEFAULTS), samples, sd);
 
-/** The deck with every card that hits raised a tier: the same cards at the same places, stronger. */
+/** The deck with every card raised a tier: the same cards at the same places, stronger. */
 const raised = (s: GameState): GameState => ({
   ...s,
-  run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([uid, c]) => [uid, c.card.endsWith("strike") ? { ...c, tier: 1 } : c])) },
+  run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([uid, c]) => [uid, { ...c, tier: 1 }])) },
 });
 
 const lost = (d: DeckScore): number => d.fights.filter((f) => f.role === "plain").reduce((a, f) => a + f.lost.reduce((x, y) => x + y, 0), 0);
@@ -63,6 +63,15 @@ describe("a deck's score", () => {
     expect(whole.through).toBe(whole.throughFull);
     expect(less.throughFull).toBe(whole.throughFull);
     expect(less.through).toBeLessThan(whole.through);
+  });
+});
+
+describe("the trials of a run", () => {
+  it("are its seed's own, so two runs with one deck do not meet one luck", () => {
+    const game = withFoes(90);
+    const s = board(game);
+    expect(score(game, s, 6, 7)).toEqual(score(game, s, 6, 7));
+    expect(score(game, s, 6, 8).fights).not.toEqual(score(game, s, 6, 7).fights);
   });
 });
 

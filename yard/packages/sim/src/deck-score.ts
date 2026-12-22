@@ -11,6 +11,7 @@ import { observe } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
+import { mix } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Walk } from "./route-chain.ts";
@@ -18,7 +19,7 @@ import { boardWalk, chainEconomy, mapWalk, routeChain, startAt } from "./route-c
 import { RouteLoss } from "./route-loss.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
-import type { Pilot, Trial, TrialResult, TrialRole } from "./trials.ts";
+import type { Pilot, Trial, TrialResult, TrialRole, TrialSet } from "./trials.ts";
 import { TrialCache, runTrials, t2Pilot, trialSet, trialsOf } from "./trials.ts";
 
 // ---------------------------------------------------------------------------
@@ -72,10 +73,20 @@ function walkFrom(game: Game, state: GameState): Walk {
   return walk;
 }
 
-/** Scores the deck `state` holds as its act starts, with `samples` of each trial played by `pilot`. */
-export function scoreDeck(game: Game, state: GameState, pilot: Pilot, samples: number): DeckScore {
-  const walk = walkFrom(game, state);
+/**
+ * The act's trials for the run on `seed`. The set's own key is one for every run of a game with no map, so its shuffles
+ * would be too, and their luck would not go away however many runs were scored. By the seed, two ways of drafting still
+ * meet the same shuffles on the same seed.
+ */
+export function seededSet(game: Game, state: GameState, seed: number): TrialSet {
   const set = trialSet(game, state);
+  return { ...set, key: mix(set.key, seed) };
+}
+
+/** Scores the deck `state` holds as its act starts, with `samples` of each trial of `seed` played by `pilot`. */
+export function scoreDeck(game: Game, state: GameState, pilot: Pilot, samples: number, seed: number): DeckScore {
+  const walk = walkFrom(game, state);
+  const set = seededSet(game, state, seed);
   const trials = trialsOf(game, set, pilot, { cache: new TrialCache() });
   const play: ConstructorParameters<typeof RouteLoss>[1]["play"] = (option, k, of) => runTrials(trials, state, option, k, of);
   const economy = chainEconomy(game, observe(game, state));
@@ -176,13 +187,13 @@ export async function deckStarts(job: DeckStartsJob): Promise<DeckRun> {
 /** Who fights the trials: "cheap", the trials' own quick player; "own", the search of the player that played the run. */
 export type PilotName = "cheap" | "own";
 
-/** `spec`: the player whose numbers the pilot fights by; it must be one spec for every deck that is compared. */
-export type DeckScoreJob = On & { readonly state: string; readonly pilot: PilotName; readonly samples: number };
+/** `spec`: the player whose numbers the pilot fights by; it must be one spec for every deck that is compared. `seed`: the run's. */
+export type DeckScoreJob = On & { readonly seed: number; readonly state: string; readonly pilot: PilotName; readonly samples: number };
 
 export async function deckScore(job: DeckScoreJob): Promise<DeckScore & { readonly seconds: number }> {
   const from = performance.now();
   const game = applyOverrides(await loadGame(job.game), job.overrides);
   const o = botOptions(job.spec);
-  const score = scoreDeck(game, unpackState(job.state), job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples);
+  const score = scoreDeck(game, unpackState(job.state), job.pilot === "own" ? t2Pilot(game, o, {}) : t2Pilot(game, o), job.samples, job.seed);
   return { ...score, seconds: Math.round((performance.now() - from) / 100) / 10 };
 }

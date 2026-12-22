@@ -38,7 +38,7 @@ describe("a card's price", () => {
   it("is health lost for a dead card in a deck drawn whole each turn, and is read for every card a reward can hold", () => {
     const state = oneHand();
     const before = JSON.stringify(state);
-    const prices = cardPrices(game, state, t2Pilot(game, BOT_DEFAULTS, {}), 8);
+    const prices = cardPrices(game, state, t2Pilot(game, BOT_DEFAULTS, {}), 8, 5);
     expect(JSON.stringify(state)).toBe(before);
     const dead = prices.filter((p) => p.dead);
     expect(dead.map((p) => p.card)).toEqual([game.content.hardJunk]);

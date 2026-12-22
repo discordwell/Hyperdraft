@@ -115,7 +115,7 @@ if (command === "play") {
   // Seed by seed over every way, so a command stopped early leaves whole pairs.
   todo.sort((a, b) => a.seed - b.seed || a.act - b.act || (a.way < b.way ? -1 : 1));
   console.error(`${todo.length} states to score`);
-  await runJobs("deckScore", todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, state: t.state, pilot, samples })), flags.workers, (i, r) => {
+  await runJobs("deckScore", todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed: t.seed, state: t.state, pilot, samples })), flags.workers, (i, r) => {
     const { way, seed } = todo[i]!;
     append(scoresFile(way, pilot), { way, seed, commit, pilot, ...r });
   });
