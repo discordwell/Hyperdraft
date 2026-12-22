@@ -117,9 +117,9 @@ def test_charging_bull():
 
 
 def test_to_the_moon():
-    f = table([("Fox", 2)], hand=["To the Moon"], cash=2)
+    f = table([("Fox", 2)], hand=["To the Moon"])
     do(f, "play", "To the Moon", "Fox")
-    assert at(f, "Fox").debt == 4 and f.seats[0].cash == 2
+    assert at(f, "Fox").debt == 4 and f.seats[0].cash == 10 - CARDS["To the Moon"].cost + 2
 
 
 def test_rocket_boots():
@@ -186,9 +186,9 @@ def test_weasel():
 
 
 def test_toxic_loan():
-    f = table(theirs=["Fox"], hand=["Toxic Loan"])
+    f = table(theirs=["Fox"], hand=["Toxic Loan"], library=["Hare"])
     do(f, "play", "Toxic Loan", "Fox")
-    assert at(f, "Fox").debt == 3 and f.seats[1].cash == 0
+    assert at(f, "Fox").debt == 3 and f.seats[1].cash == 0 and hand(f) == ["Hare"]
 
 
 def test_bloodhound():
@@ -349,7 +349,7 @@ def test_hyena():
 def test_magpie():
     f = table(["Magpie", ("Hare", 1)], cash=0, library=["Fox"])
     do(f, "use", "Magpie", "Hare")
-    assert hand(f) == ["Fox"] and f.seats[0].cash == 1 and capital(f)[0] == 29
+    assert hand(f) == ["Fox"] and capital(f)[0] == 29
 
 
 def test_zombie_company():
@@ -408,6 +408,15 @@ def test_hummingbird():
     do(f, "send", "Hummingbird")
     do(f, "fight")
     assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Hummingbird"].attack
+
+
+def test_grasshopper():
+    f = table(["Grasshopper"], ["Grizzly"], ["Audit"], hidden=["Undertow"])
+    assert not f.has(at(f, "Grasshopper"), C.SLIPS)
+    do(f, "play", "Audit", "Undertow")
+    do(f, "send", "Grasshopper")
+    do(f, "fight")
+    assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Grasshopper"].attack
 
 
 def test_fox():
