@@ -47,7 +47,7 @@ export const PEBBLE: JunkCardDef = {
  * draws two of them. They are the four readers 6.3 adds for the routes a deck goes out of its way for, the gods' road,
  * the long ride and the mix, so the shop sells what a fight does not.
  */
-export const SHOP_ONLY: readonly CardKey[] = ["owe_it", "pay_them_back", "long_way_round", "lean_on_it"];
+export const SHOP_ONLY: readonly CardKey[] = ["owe_it", "pay_them_back", "lean_on_it"];
 
 /** The 58 cards (the shop's own marked), Sign Here (dealt in the Oathless's fight alone, at rarity "special", so no reward or shop deals it; the debt's), and the junk. */
 const CARDS: readonly CardDef[] = [...CARD_DEFS.map((d) => (SHOP_ONLY.map(card).includes(d.id) ? { ...d, shopOnly: true as const } : d)), SIGN_HERE_DEF, PEBBLE];
