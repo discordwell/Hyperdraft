@@ -773,8 +773,9 @@ export type LineTuning = {
     readonly stickerEnergy: number;
     /** Bolts: what the trick that stays has its points multiplied by. */
     readonly boltsTimes: number;
-    /** Training Wheels: the most a landing is multiplied by. */
+    /** Training Wheels: the most a landing is multiplied by, and how much higher that goes for each ride on the line. */
     readonly timesMost: number;
+    readonly timesRide: number;
     /** The Cleaver: what each landing of a fight deals more than the one before it. */
     readonly cleaver: number;
     /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */

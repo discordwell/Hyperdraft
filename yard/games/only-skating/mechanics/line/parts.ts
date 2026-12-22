@@ -62,6 +62,8 @@ export type PartRow = {
   readonly now?: (h: Held, p: LineTuning["parts"]) => number;
   /** The share of a deck it has to work with to be one for that deck, where most cards of any deck are such cards (`fit.ts` `lineSuits`). */
   readonly wants?: number;
+  /** It throws cards of any deck away or fixes them, so it is for no kind of deck: never the one of a choice that is there because it suits. */
+  readonly tidies?: true;
   /** The number `now` has to come to for the part to be one for that run; without it, any at all. */
   readonly least?: number;
   readonly makes?: readonly string[];
@@ -236,6 +238,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   wood_chipper: {
     works: (c) => c.card.rarity === "starter",
+    tidies: true,
     says: () => "The first card you play each fight leaves your deck for good.",
     did: () => "Gone for good",
     // A weak card fewer after each fight, over the ten or so fights still to come.
@@ -300,6 +303,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   dumpster_key: {
     works: (c) => c.card.rarity === "starter",
+    tidies: true,
     says: () => "When you skip a card, throw one of yours away.",
     did: () => "Thrown away",
     worth: (w) => 2 * w.card,
@@ -337,7 +341,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   training_wheels: {
     works: (c) => rides(c.card),
-    says: (p) => `You can't wipe out. Your multiplier stops at ${p.timesMost}.`,
+    says: (p) => `You can't wipe out. Your multiplier stops at ${p.timesMost}, plus ${p.timesRide} for each ride on this line.`,
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w) => 0.7 * w.rides,
     reads: ["wipe-out"],
@@ -505,6 +509,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   all_nighter: {
     works: (c) => c.tier === 0,
+    tidies: true,
     says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't sleep there any more.`,
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,

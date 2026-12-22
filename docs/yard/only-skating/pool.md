@@ -269,7 +269,7 @@ A part that only does something beside something else you have is not offered to
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 1 fewer each turn. | any boss | The hand is a pocket, and it fills. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
-| **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4. | the run list | Safety with a ceiling. A deck that wins some other way does not care. |  |
+| **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4, plus 5 for each ride on this line. | the run list | Safety with a ceiling that a long ride lifts. A deck that lands at once stays under it. |  |
 | **Dumpster Key** | uncommon | When you skip a card, throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to. |  |
 | **Sponsor's Sticker** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |

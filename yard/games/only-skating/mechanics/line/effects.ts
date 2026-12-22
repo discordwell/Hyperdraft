@@ -953,9 +953,9 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
     ...crowdPart(lineTuning(es.game), s, cards),
   ];
-  // Training Wheels' limit is on the whole of it, so it comes last.
+  // Training Wheels' limit is on the whole of it, so it comes last; each ride on the line lifts it.
   const t = lineTuning(es.game);
-  const most = t.parts.timesMost;
+  const most = t.parts.timesMost + t.parts.timesRide * (s.ridden ?? 0);
   const over = holds(es, "training_wheels") ? timesOf(timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), more)) - most : 0;
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
 }
