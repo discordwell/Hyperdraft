@@ -6,11 +6,11 @@
 // An act: "Sea Spider 3 acts on Whisk 2"; "ink with Nip #5 (Glow) and Settle #7"; "stones: Glow and Heat".
 // A follower is said with its number on the floor ("Bosun 1"), a card with its own ("Nip #5"), as core says a foe.
 
-import type { CardUid, EncSim, EnemyUid, Game, Json, PlayWay } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, PlayWay, TypedAt } from "../../../../packages/core/src/index.ts";
 import { andList, cardId, cardOnScreen, enemyByUid, enemyDef, relicId } from "../../../../packages/core/src/index.ts";
 import type { Refused } from "../how.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
-import type { Cause, Colour, FallAct, FallState, How, Thing, Told, Way, Who } from "../types.ts";
+import type { Cause, Colour, FallState, How, Thing, Told, Way, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { idOf } from "./data.ts";
 import { byId, powerOf, sourcesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
@@ -72,127 +72,133 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
 
 // ---- read back from what is typed ---------------------------------------------------------------------------------------------
 
-/**
- * What a typed play or act is read against: the module's own view in the observation it was typed on, and the cards and
- * foes as the screen names them ("Nip #5", "#5", "Nip"; "Squid 3", "Squid"), each null for one that is not there.
- */
-export type TypedAt = { readonly view: Json; readonly card: (named: string) => CardUid | null; readonly foe: (named: string) => EnemyUid | null };
-
 const plain = (x: string): string => x.toLowerCase().replace(/\s+/g, " ").trim();
 
-/** Every creature of hers by name and number, guests with their hosts. */
-const mineIn = (v: FallView): { readonly id: number; readonly name: string }[] => v.followers.flatMap((f) => [f, ...f.guests]);
+type Named = { readonly t: "thing"; readonly thing: Thing } | { readonly t: "foe"; readonly foe: number } | { readonly t: "colour"; readonly colour: Colour } | { readonly t: "word"; readonly word: string };
 
-type Named = { readonly t: "thing"; readonly thing: Thing } | { readonly t: "foe"; readonly foe: number };
-
-/** One named thing: a follower ("Bosun 1", "Bosun", "1"), a foe ("Squid 3") or a card ("Nip #5", "#5", "Nip"); null for none of them. */
+/** One named thing: a follower ("Bosun 1", "Bosun", "1"), a foe ("Squid 3"), a laid source or a card ("Nip #5", "#5", "Nip"); null for none of them. */
 function thingTyped(typed: string, at: TypedAt): Named | null {
   const v = at.view as unknown as FallView;
   const want = plain(typed);
-  const mine = mineIn(v);
-  const asCard = (uid: number): Named => ({ t: "thing", thing: { t: v.sources.some((x) => x.card === uid) ? "s" : "c", id: uid } });
+  const mine = v.followers.flatMap((f) => [f, ...f.guests]);
+  const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
+  const laid = v.sources.find((x) => want === `#${x.card}` || want === plain(`${x.name} #${x.card}`));
+  if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
     const uid = at.card(typed);
-    return uid === null ? null : asCard(uid);
+    return uid === null ? null : thing("c", uid);
   }
   const numbered = mine.find((f) => want === String(f.id) || want === plain(`${f.name} ${f.id}`));
-  if (numbered !== undefined) return { t: "thing", thing: { t: "f", id: numbered.id } };
-  const foe = at.foe(typed);
+  if (numbered !== undefined) return thing("f", numbered.id);
+  // A name alone is hers where one follower has it, then a foe's, then a card's, then a laid source's.
   const alike = mine.filter((f) => plain(f.name) === want);
-  // A name alone is hers where one follower has it, then a foe's, then a card's.
-  if (alike.length === 1) return { t: "thing", thing: { t: "f", id: alike[0]!.id } };
+  if (alike.length === 1) return thing("f", alike[0]!.id);
+  const foe = at.foe(typed);
   if (foe !== null) return { t: "foe", foe };
   const uid = at.card(typed);
-  return uid === null ? null : asCard(uid);
+  if (uid !== null) return thing("c", uid);
+  const source = v.sources.find((x) => plain(x.name) === want);
+  return source === undefined ? null : thing("s", source.card);
 }
 
-/** A list of named things, "Nip #5, Krill #6 and Spawn and Die #7": each the longest run of words that names one. */
-function thingsTyped(typed: string, at: TypedAt): Named[] | Refused {
-  const words = typed.split(/(\s*(?:,|\+|\band\b)\s*)/);
+const colourTyped = (typed: string): Colour | undefined => COLOURS.find((c) => plain(COLOUR_WORD[c]) === plain(typed) || (typed.length === 1 && c.startsWith(plain(typed))));
+
+/** The words that join named things and name nothing themselves. */
+const JOINING: ReadonlySet<string> = new Set(["and", "on", "at", "with", "for", "as", "naming", "->", "+", ","]);
+/** The words that say how: kept, for the reader to see where they stood. */
+const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "acts", "act"]);
+
+/** What is typed, as the things it names in order: at each place the longest run of words that names one. */
+function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
+  const words = typed.replace(/([,+()]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "" && w !== "(" && w !== ")");
   const out: Named[] = [];
   for (let i = 0; i < words.length; ) {
-    let took: { readonly named: Named; readonly next: number } | null = null;
-    for (let j = words.length; j > i; j -= 2) {
-      const named = thingTyped(words.slice(i, j).join(""), at);
+    let next = 0;
+    for (let j = words.length; j > i && next === 0; j--) {
+      const named = thingTyped(words.slice(i, j).join(" "), at);
       if (named === null) continue;
-      took = { named, next: j + 1 };
-      break;
+      out.push(named);
+      next = j;
     }
-    if (took === null) return { refused: `"${words[i]!.trim()}" is not on the floor, in your hand, in your spent pile or among your sources` };
-    out.push(took.named);
-    i = took.next;
+    if (next === 0) {
+      const word = words[i]!.toLowerCase();
+      const colour = colourTyped(word);
+      if (HOW.has(word)) out.push({ t: "word", word });
+      else if (colour !== undefined) out.push({ t: "colour", colour });
+      else if (!JOINING.has(word)) {
+        // The name as it was meant: up to the next word that joins.
+        const end = words.findIndex((w, k) => k > i && (JOINING.has(w.toLowerCase()) || HOW.has(w.toLowerCase())));
+        return { refused: `"${words.slice(i, end < 0 ? words.length : end).join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` };
+      }
+      next = i + 1;
+    }
+    i = next;
   }
   return out;
 }
 
-/** What follows "on" or "with", as the one foe aimed at and the things named. */
-function aimsTyped(typed: string, at: TypedAt): { readonly target: number | null; readonly things: readonly Thing[] } | Refused {
-  if (typed.trim() === "") return { target: null, things: [] };
-  const named = thingsTyped(typed, at);
-  if (isRefused(named)) return named;
+/** The one foe aimed at and the things named, among what was read. */
+function aimsOf(named: readonly Named[]): { readonly target: number | null; readonly things: readonly Thing[] } | Refused {
   const foes = named.flatMap((x) => (x.t === "foe" ? [x.foe] : []));
-  if (foes.length > 1) return { refused: "a card is aimed at one foe" };
+  if (foes.length > 1) return { refused: "one foe at most is aimed at" };
   return { target: foes[0] ?? null, things: named.flatMap((x) => (x.t === "thing" ? [x.thing] : [])) };
 }
 
-/** `Plays.read`: what is typed after a card's name ("aboard Bosun 1", "on Squid 3", "young"), as the way it is played; null for no words of a play. */
+/** `Plays.read`: what is typed after a card's name ("aboard Bosun 1", "-> Squid 3", "young"), as the way it is played. */
 export function readPlay(typed: string, _card: CardUid, at: TypedAt): PlayWay | Refused | null {
-  const m = /^(?:(young)\b)?\s*(?:(?:aboard|on board|onto) (.+?))?\s*(?:(?:->|\b(?:on|at|with|for|naming)\b) (.+))?$/i.exec(typed.trim());
-  if (m === null) return null;
-  let way: Way = m[1] === undefined ? { way: "whole" } : { way: "young" };
-  if (m[2] !== undefined) {
-    const host = thingTyped(m[2], at);
-    if (host === null || host.t !== "thing" || host.thing.t !== "f") return { refused: `"${m[2]}" is no follower of yours` };
-    way = { way: "guest", host: host.thing.id };
+  const named = scan(typed, at);
+  if (isRefused(named)) return named;
+  let way: Way = { way: "whole" };
+  const rest: Named[] = [];
+  for (let i = 0; i < named.length; i++) {
+    const x = named[i]!;
+    if (x.t !== "word") rest.push(x);
+    else if (x.word === "young") way = { way: "young" };
+    else if (x.word === "aboard" || x.word === "onto") {
+      const host = named[++i];
+      if (host === undefined || host.t !== "thing" || host.thing.t !== "f") return { refused: "a guest goes aboard one of your followers: name it after \"aboard\"" };
+      way = { way: "guest", host: host.thing.id };
+    }
   }
-  const aims = aimsTyped(m[3] ?? "", at);
+  const aims = aimsOf(rest);
   if (isRefused(aims)) return aims;
   const how: How = { way, things: aims.things };
   return { target: aims.target as EnemyUid | null, how: howText(how) };
 }
 
-const colourTyped = (typed: string): Colour | undefined => COLOURS.find((c) => typed !== "" && (c.startsWith(plain(typed)) || plain(COLOUR_WORD[c]) === plain(typed)));
-
 /** `Acts.read`: an act typed whole, as its payload; null for words that begin none. */
 export function readAct(typed: string, at: TypedAt): string | Refused | null {
   const said = typed.replace(/\s+/g, " ").trim();
-  const payload = (a: FallAct): string => actText(a);
 
   const stones = /^stones?(?: are)?:? (.+)$/i.exec(said);
   if (stones !== null) {
-    const words = stones[1]!.split(/\s*(?:,|\+|\band\b|\s)\s*/i).filter((x) => x !== "");
-    const colours = words.map(colourTyped);
-    const wrong = words[colours.indexOf(undefined)];
-    return wrong === undefined ? payload({ act: "stones", colours: colours as Colour[] }) : { refused: `"${wrong}" is no colour: Glow, Drift or Heat` };
+    const words = stones[1]!.split(/[\s,+]+/).filter((x) => x !== "" && x.toLowerCase() !== "and");
+    const wrong = words.find((w) => colourTyped(w) === undefined);
+    return wrong === undefined ? actText({ act: "stones", colours: words.map((w) => colourTyped(w)!) }) : { refused: `"${wrong}" is no colour: Glow, Drift or Heat` };
   }
 
   const ink = /^ink(?: with)?:? (.+)$/i.exec(said);
   if (ink !== null) {
-    const picked: (Colour | undefined)[] = [];
-    // Each card's own colour in brackets after it: taken off as the cards are read, and given back in their order.
-    const bare = ink[1]!.replace(/(#\d+|[A-Za-z' -]+?) ?\((\w+)\)/g, (_all, card: string, colour: string) => {
-      picked.push(colourTyped(colour));
-      return `${card}\u0001`;
-    });
-    const marks = bare.split(/\s*(?:,|\+|\band\b)\s*/i).map((x) => x.endsWith("\u0001"));
-    const named = thingsTyped(bare.replaceAll("\u0001", ""), at);
+    const named = scan(ink[1]!, at);
     if (isRefused(named)) return named;
-    if (named.some((x) => x.t === "foe" || x.thing.t !== "c")) return { refused: "an ink takes cards from your hand" };
-    let k = 0;
-    const cards = named.map((x, i) => {
-      const colour = marks[i] === true ? picked[k++] : undefined;
-      return { card: (x as { readonly thing: Thing }).thing.id, ...(colour === undefined ? {} : { colour }) };
-    });
-    return payload({ act: "ink", cards });
+    const cards: { readonly card: number; readonly colour?: Colour }[] = [];
+    for (const x of named) {
+      const last = cards.at(-1);
+      if (x.t === "colour" && last !== undefined) cards[cards.length - 1] = { card: last.card, colour: x.colour };
+      else if (x.t === "thing" && x.thing.t === "c") cards.push({ card: x.thing.id });
+      else return { refused: "an ink takes cards from your hand" };
+    }
+    return actText({ act: "ink", cards });
   }
 
-  const act = /^(?:(.+?) acts?|act(?: with)? (.+?))(?: (?:->|on|at|with) (.+))?$/i.exec(said);
-  if (act === null) return null;
-  const who = thingTyped(act[1] ?? act[2]!, at);
-  if (who === null || who.t !== "thing" || who.thing.t !== "f") return { refused: `"${act[1] ?? act[2]!}" is no follower of yours` };
-  const aims = aimsTyped(act[3] ?? "", at);
-  if (isRefused(aims)) return aims;
-  return payload({ act: "act", follower: who.thing.id, target: aims.target, things: aims.things });
+  if (!/\bacts?\b/i.test(said)) return null;
+  const named = scan(said, at);
+  if (isRefused(named)) return named;
+  const things = named.filter((x) => x.t !== "word");
+  const [who, ...rest] = things;
+  if (who === undefined || who.t !== "thing" || who.thing.t !== "f") return { refused: "an Act is one of your followers': \"Sea Spider 3 acts\"" };
+  const aims = aimsOf(rest);
+  return isRefused(aims) ? aims : actText({ act: "act", follower: who.thing.id, target: aims.target, things: aims.things });
 }
 
 // ---- what happened, a sentence each --------------------------------------------------------------------------------------------
@@ -303,6 +309,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string | null {
       return `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
+    case FALL_EV.reaches:
+      return `${foeOfTold(es, t, who)}'s strike reaches you for ${n}`;
     case FALL_EV.rise:
       return `${who} rises to your hand`;
     case FALL_EV.huntEats:
