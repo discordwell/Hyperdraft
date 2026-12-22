@@ -63,7 +63,7 @@ type Who = 'you' | 'foe';
 
 const TERMS = {
   Hearth: 'The cards you burned. It holds nine, and gives 1 mana a turn for each, and 1 for its own fire.',
-  Stone: 'A card in the hearth: 1 mana a turn.',
+  Stone: 'A card in the hearth: 1 mana a turn. With each turn there it costs 1 less, if you take it back.',
   Burn: 'Put a card of your hand into your hearth, once a turn.',
   Ember: 'Happens when you burn the card.',
   Glow: 'Works while the card lies in your hearth.',
@@ -122,7 +122,7 @@ function Minion({ id, ghost }: { id: string; ghost: boolean }) {
 
 /** The cards somebody burned, nine places for them. The last ones are dark while they are dimmed. */
 function Hearth({ who, side }: { who: Who; side: Side }) {
-  const { zone, card: find, preview } = usePlay<HearthstoneBoard>();
+  const { zone, card: find, preview, board: { phase } } = usePlay<HearthstoneBoard>();
   const card = (id: string) => (known(find(id)) ? find(id) : undefined);
   const stones = zone(`${who}.hearth`);
   const then = (preview?.board as HearthstoneBoard | undefined)?.[who].face_down;
@@ -131,7 +131,7 @@ function Hearth({ who, side }: { who: Who; side: Side }) {
     <>
       <div className="hs-fire" aria-label={`${side.mana} mana left`}>
         <Stat of={`${who}.mana`} floats={false} /><small>of {side.stones + 1 - side.dim_now}</small>
-        {who === 'you' && side.burns_left > 0 && <em>Burn a card</em>}
+        {who === 'you' && phase === 'main' && side.burns_left > 0 && <em>Burn a card</em>}
         {side.dim_next > 0 && <em>{side.dim_next} dim next turn</em>}
       </div>
       <div className="hs-stones">
@@ -140,6 +140,7 @@ function Hearth({ who, side }: { who: Who; side: Side }) {
             data-dim={i >= stones.length - side.dim_now ? '' : undefined} label={card(s.id)?.name ?? 'A trap, face down'}>
             {down.includes(s.id) && who === 'foe' ? <CardBack>?</CardBack> : <Painting art={card(s.id)?.art} width={70} />}
             {card(s.id) && <Marks card={card(s.id)!} />}
+            {card(s.id) && card(s.id)!.trap === null && <Stat of={`${s.id}.cost`} className="hs-price" floats={false} good="down" label="Costs, taken back" />}
           </Thing>
         ))}
         {Array.from({ length: Math.max(0, side.stones_max - stones.length) }, (_, i) => <i key={i} className="hs-gap" />)}
@@ -193,7 +194,7 @@ function Table({ board }: BoardProps<HearthstoneBoard>) {
       <div className="hs-row" data-who="foe">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} />)}</div>
       <Place name="table" className="hs-row" data-who="you" label="Your side">
         {zone('you.minions').map((m) => <Minion key={m.id} {...m} />)}
-        {said && <p className="hs-said">{said}</p>}
+        {said && <div className="hs-said">{said}</div>}
       </Place>
       <Hearth who="foe" side={board.foe} />
       <Hearth who="you" side={board.you} />
@@ -245,7 +246,7 @@ export default defineGame<HearthstoneBoard>({
     terms: card.keywords ?? [],
   }),
   intro: [
-    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into your hearth. It gives 1 mana every turn from then on. Or take one back.', picture: <div className="hs-intro"><i /><i /><i /></div> },
+    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into your hearth. It gives 1 mana every turn, and gets cheaper there. Take it back when you want it.', picture: <div className="hs-intro"><i /><i /><i /></div> },
     { title: 'Bring the hero to 0', text: 'Play minions, and drag them onto what they should attack. Both deal their Attack to each other.', picture: <div className="hs-intro"><b className="hs-attack">4</b><b className="hs-health">3</b></div> },
   ],
   tell,
