@@ -28,6 +28,7 @@ import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
 
@@ -153,6 +154,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
+  /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts); absent where the rules keep none. */
+  readonly riding?: Riding;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
