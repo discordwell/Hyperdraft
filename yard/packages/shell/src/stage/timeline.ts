@@ -160,7 +160,9 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
  * Lays a replay out on its clock: its panels, then its cues depth first in log order, each with its start and length at
  * `speed`, and the presented view after it. Starts never go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, d: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
+export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, deps: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
+  const f = speedFactor[speed];
+  const d: LayoutDeps<G> = { ...deps, timing: { ...deps.timing, factor: f || 1 } };
   const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), landing: new Map(), posed: new Map(), lastHit: new Map(), gone: 0, blow: null };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
@@ -168,7 +170,6 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
     lay(s, { t: "panel", panel, edge: "end" }, d);
   }
   layLog(replay.shown, [], s, d);
-  const f = speedFactor[speed];
   const total = Math.max(s.t, s.busy) * f;
   const sped = (blows: Readonly<Record<string, readonly BlowAhead[]>>) => Object.fromEntries(Object.entries(blows).map(([who, on]) => [who, on.map((b) => ({ ...b, at: b.at * f, dur: b.dur * f, pause: b.pause * f }))]));
   return { cues: s.cues.map(({ blows, ...c }) => ({ ...c, at: c.at * f, dur: c.dur * f, ...(blows === undefined ? {} : { blows: sped(blows) }) })), total };
