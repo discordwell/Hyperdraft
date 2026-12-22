@@ -53,7 +53,7 @@ const enc = (s: GameState) => {
   return s.screen.enc;
 };
 
-/** Picks laid on the course's first blocks, as many as are in hand, up to four (every place's course holds four). */
+/** Picks laid on the course's first free blocks, as many as are in hand, up to four: a King's Miner's pick may lie on one (2026-12-22). */
 function picksLaid(s: GameState): string {
   const picks = enc(s).piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId("pick"));
   const c = courseIn(s, game);

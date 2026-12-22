@@ -1,6 +1,6 @@
 // The parties' fights (T4 unit acts, round 4, 2026-12-20; mechanic synthesis 2.9, 2.12, 2.13; story 7). The data part
 // reads the three acts' packs and the gods' Bailiffs (content/act1.ts to act3.ts, content/gods.ts) without the game:
-// each of the fifteen parties' fights holds a foe doing what 2.12 says the party does to her turn, every foe's words are
+// each of the sixteen parties' fights holds a foe doing what 2.12 says the party does to her turn, every foe's words are
 // the modules' (types.ts), every fight's spot wears its kinds (LN616), and every fight opens on its line (LN548). The
 // engine part plays each party's act once in a fight of its own on the page, through the pack's game.
 //
@@ -81,6 +81,8 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   turncoats: { asks: "come owing nothing", holds: (d) => has(d, says(DEBT, "sign"), flagged("oath")) },
   // Their hiding is the line's, read by their party (mechanics/line/foes.ts `lineIntentHidden`).
   seers: { asks: "land to see them", holds: (d) => lineOfFoe(d)?.party === "seers" },
+  // Each of the undercity's has a habit of its own (line/habits.ts), and Brother Many comes apart into two who do.
+  undercity: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || (d.traits ?? []).some((t) => t.id === "comes_apart") },
   // A god's Bailiff: his god under the debt, and his hook in that god's coin.
   collectors: { asks: "the feat, or the arm's price", holds: (d) => godOf(d) !== undefined && has(d, flagged(dueFlag(godOf(d)!))) },
 };
@@ -138,10 +140,10 @@ const BOSSES = (Object.keys(FOES) as FoeKey[]).filter((k) => FOES[k].kind === "b
 const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act !== 4);
 
 describe("the parties' acts in their fights (2.12)", () => {
-  it("puts every one of the fifteen parties in a fight of the page", () => {
+  it("puts every one of the sixteen parties in a fight of the page", () => {
     const fought = new Set(PAGE.map((k) => FIGHTS[k]!.party));
     expect(Object.keys(parties).filter((p) => !fought.has(p as PartyId))).toEqual([]);
-    expect(Object.keys(parties)).toHaveLength(15);
+    expect(Object.keys(parties)).toHaveLength(16);
   });
 
   it("gives every fight of a party a foe that does what the party asks", () => {

@@ -100,7 +100,7 @@ export const lightWeight = (c: CourseState, data: (card: string) => CourseCardDa
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
   let n = kind === "light" ? (c.litAlways ? 1 : 0) + Object.values(c.foes ?? {}).filter((f) => f.lamp === true).length : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += kind === "light" ? lightWeight(c, data, b) : feedWeight(c, data(b.card), kind, b.tier);
+  for (const b of c.built) if (countsAt(b, kind) && !(kind === "light" && b.dark === true)) n += kind === "light" ? lightWeight(c, data, b) : feedWeight(c, data(b.card), kind, b.tier);
   return n;
 }
 
@@ -108,7 +108,7 @@ function standingWeight(c: CourseState, data: (card: string) => CourseCardData, 
  * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
  * r3, LN468: `Built.lamp`, counted while the wall stands).
  */
-export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && b.dark !== true && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in

@@ -11,7 +11,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { Action, ActionId, ActNo, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 
@@ -153,7 +153,7 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
 /** Rule 193: the kinds a boss form's variant names as held, the book among them; null for a case no variant reads the kit for. */
 function kitFor(game: Game, id: CaseId): PieceKind[] | null {
   for (const act of game.content.acts) {
-    const v = act.boss.variants.find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
+    const v = bossesOf(act).flatMap((b) => b.variants).find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
     if (v !== undefined) return ["book", ...v.when.flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []))];
   }
   return null;
@@ -240,6 +240,9 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         for (const [i, got] of t.actions) {
           if (i < claim.after) continue;
+          // A move a game's own rule shows, which no order holds, stands in the order's place, and the order runs on
+          // under it (core `FoeRules.move`; 2026-12-22, Delve!'s Crawler over block 1).
+          if (!claim.order.some((want) => is(got, want))) continue;
           seen++;
           if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
         }

@@ -163,12 +163,12 @@ const within = (e: El, root: El): boolean => {
   return false;
 };
 
-/** The run bar's elements in a page's markup. */
+/** The run bar's elements in a page's markup, but for its styles, which draw no word. */
 function barEls(markup: string): El[] {
   const els = elements(markup);
   const bar = els.find((e) => e.attrs["data-region"] === "run-bar");
   if (bar === undefined) throw new Error("no run bar on the page");
-  return [bar, ...els.filter((e) => e !== bar && within(e, bar))];
+  return [bar, ...els.filter((e) => e !== bar && e.tag !== "style" && within(e, bar))];
 }
 
 /** Each number the bar draws under a field (`data-value-of`), as the facts walker reads it: its first number. */

@@ -166,6 +166,7 @@ export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1):
     const span = spanOf(s);
     return span !== null && span[0] < at + width && at <= span[1];
   });
+  // A light on a block, laid this turn or part of what stands there, wears its sign there; one beside the course has its own place.
   const all = [...(uid === null ? [] : [...(on.card.get(uid) ?? []), ...(on.light.get(uid) ?? [])]), ...under, ...along].sort(worstFirst);
   return all.filter((s) => !all.some((x) => saidBy(s, x)));
 }

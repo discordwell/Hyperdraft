@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { applyStatus, toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { CRACKS } from "../content/statuses.ts";
@@ -126,13 +126,13 @@ describe("the King takes the card that hurt most, and its block", () => {
   it("when a carrier falls the card is in her next hand and the block at the right end", () => {
     const f = fight(["pick"], { before: tough });
     const card = uid(f, 0);
-    // The Hall Miner in front has the Pick and its block already, and her Brace's hand fells him.
+    // The Hall Miner in front has the Pick and its block already, and Cracks fell him as his turn starts.
     const s = edit(press(f).next, (es, c) => {
       const [miner, king] = [c.foes![f.foes[0]!]!, c.foes![f.foes[2]!]!];
       Object.assign(miner, { holds: king.holds, n: king.n });
       Object.assign(king, { holds: [], n: 0 });
       es.enc.enemies[0]!.hp = 1;
-      applyStatus(es, { unit: "enemy", uid: f.foes[0] as never }, CRACKS, 5);
+      Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 5 });
     }, game);
     const turn = asShown({ ...f, s, payload: "" });
     expect(turn.signs).toEqual([

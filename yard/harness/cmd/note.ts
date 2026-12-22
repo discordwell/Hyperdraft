@@ -140,7 +140,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(game)) return usage();
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), game);
   if (!existsSync(join(dir, "run.json"))) {
-    console.error(`yard note: no run at ${dir}; \`pnpm yard new\` starts one`);
+    console.error(`yard note: no run at ${dir}; \`pnpm yard stage-new\` starts one`);
     return 2;
   }
   const now = new Date(values.now ?? new Date().toISOString());

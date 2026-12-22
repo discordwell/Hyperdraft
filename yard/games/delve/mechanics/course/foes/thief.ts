@@ -3,11 +3,10 @@
 // whole sack is hers.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
-import type { Built, FoeState } from "../../types.ts";
+import type { Built, FoeState, HeldLight } from "../../types.ts";
 import { THIEF } from "../../../content/act3/foes.ts";
 import { MADE, standMade } from "../keepsakes.ts";
 import { lightWeight } from "../ops/counts.ts";
-import type { HeldLight } from "../ops/lights.ts";
 import { giveLight, lightSet, lightsByAge, takeLight } from "../ops/lights.ts";
 import { harmOf } from "../tally.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
@@ -31,13 +30,13 @@ const brightest = ({ c, data }: FoeCtx) => lightsByAge(c, data).reduce<Built | u
 
 /** The light he took last falls out, lit beside her course at once, or on the wall it was part of; one whose wall is gone is gone with it. */
 function loseOne(x: FoeCtx): void {
-  const { es, c, me } = x;
+  const { es, c, me, data } = x;
   const sack = sackOf(me);
   const light = sack.at(-1);
   if (light === undefined) return;
   pack(me, sack.slice(0, -1));
   if (light !== null) {
-    if (!giveLight(c, light)) return loseOne(x);
+    if (!giveLight(c, data, light)) return loseOne(x);
     x.sign("gives", { light: light.uid });
   } else {
     const uid = standMade(es, c, MADE.lamp, -1);

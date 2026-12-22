@@ -7,6 +7,7 @@ import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
 import { junkCards, HANGOVER } from "./cards/junk.ts";
+import { favorCards, favors } from "./favors.ts";
 import { relics } from "./relics/index.ts";
 import { acts, packs } from "./acts.ts";
 import { wineCellarExample } from "./examples/wine-cellar.ts";
@@ -17,8 +18,9 @@ export const content: Content = {
   name: "noir",
   economy,
   tuning,
-  cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...packs.flatMap((p) => p.cards)]),
+  cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...favorCards, ...packs.flatMap((p) => p.cards)]),
   relics: indexById([...relics, ...packs.flatMap((p) => p.relics)]),
+  favors: indexById(favors),
   enemies: indexById(packs.flatMap((p) => p.enemies)),
   cases: indexById(packs.flatMap((p) => p.cases)),
   people: indexById(packs.flatMap((p) => p.people)),
@@ -51,6 +53,7 @@ export const examples: readonly Example[] = [wineCellarExample];
 export * from "./cards/starter.ts";
 export * from "./cards/index.ts";
 export * from "./cards/junk.ts";
+export * from "./favors.ts";
 export * from "./relics/index.ts";
 export * from "./act1/index.ts";
 export * from "./act2/index.ts";

@@ -186,7 +186,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
  * The raised card: its whole face over the stage above its tab, its controls beside it. While it is aimed, the face
  * steps aside so the stage and its targets show, and PICK A TARGET stays.
  */
-function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly tab: Rect; readonly spendable: boolean }) {
+export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly tab: Rect; readonly spendable: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const keyWord = useInputKind() === "touch" ? "" : "P: ";

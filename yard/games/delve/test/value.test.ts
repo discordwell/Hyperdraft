@@ -710,8 +710,8 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
 ];
 /** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
 const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
-  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card))))",
-  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card))))",
+  "if (!c.litAlways && c.built.some((x) => isLight(data(x.card)) && x.dark !== true))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && isLight(data(x.card)) && x.dark !== true))",
 ];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
