@@ -8,8 +8,8 @@
 // the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
-// opening hand can answer: no thing's first move is past 10 alone, the boss's and the Head of the Table's first moves
-// call one more in and hit nothing, and SCP-914's hits nothing. Every number is a draft's; A6 tunes them.
+// opening hand can answer: no thing's first move is past 10 alone, the boss's first move
+// calls one more in and hits nothing, and SCP-914's hits nothing. Every number is a draft's; A6 tunes them.
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
 // (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
@@ -37,7 +37,7 @@
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars
-// (mechanics/cage/data.ts, section 9), `call` (the Head of the Table, SCP-914, SCP-049, O-5), and `burn` (the last cell
+// (mechanics/cage/data.ts, section 9), `call` (SCP-914, SCP-049, O-5), and `burn` (the last cell
 // shut comes open: the Masked Man). SCP-914 on 1:1 mends 8 of its nerve.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
@@ -123,9 +123,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
   // (mechanics/cage/foes/masked.ts).
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
-  // The thing at the head of the table calls one more to the meeting, then minutes it and tables it. While it is loose no
+  // The thing at the head of the table minutes it, then tables it. While it is loose no
   // two aimed cards go in a row (mechanics/cage/foes/head.ts).
-  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
+  head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Two cards a turn reach it
   // (mechanics/cage/foes/vents.ts), so its hits grow by 5 a turn and it is a race: 5, 10, 15 and 20, from 5, 8, 11 and 14;
   // its push is 12, from 14 (2026-12-22). It costs a reader 10 health on Hard, and 12 one who doesn't mind its rule.
