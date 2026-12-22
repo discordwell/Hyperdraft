@@ -197,8 +197,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   return sent ? [...new Set(on)] : null;
 }
 
-/** Whether a thing is kept out of the cage now, by its own rule or another's. */
-export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => asking(s).some((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true);
+/** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
+export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
+  const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);
+  return by.find((uid) => uid !== th.uid) ?? by[0] ?? null;
+}
+export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
 
 /** Everything that ran in together is in. */
 export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
