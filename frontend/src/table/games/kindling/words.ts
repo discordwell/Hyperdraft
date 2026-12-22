@@ -22,15 +22,20 @@ const and = (xs: Need[]) => {
   return said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}` : said[0] ?? '';
 };
 
+/** What a card does, each power and each attack on a line of its own. */
+function apart(card: Card): string {
+  let text = card.text;
+  for (const p of card.powers ?? []) text = text.replace(p, `${p}\n`);
+  for (const a of card.attacks ?? []) text = text.replace(`${a.name} (`, `\n${a.name} (`);
+  return text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+}
+
 export function about(card: Card, _id: string, board: KinBoard): About {
   const lines: string[] = [];
-  if (card.text) lines.push(card.text);
+  if (card.text) lines.push(apart(card));
   if (card.kind === 'creature') {
-    const into = card.can_become?.map((b) => b.form) ?? card.grows_into ?? [];
-    for (const f of into) {
-      const form = board.cards[f];
-      if (form?.needs) lines.push(`${form.name}: ${and(form.needs)}.`);
-    }
+    const into = (card.can_become?.map((b) => b.form) ?? card.grows_into ?? []).map((f) => board.cards[f]).filter((f) => f?.needs);
+    if (into.length) lines.push(`Grows into ${into.map((f) => `${f.name} with ${and(f.needs!)}`).join(', or into ')}.`);
     if (card.haunts?.length) lines.push(...card.haunts.map((h) => `${h.name}: ${h.text}`));
   }
   const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : 'A charm';

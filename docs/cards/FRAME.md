@@ -18,7 +18,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
-  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', banner: () => null,
+  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```

@@ -95,6 +95,9 @@ export function Build({ run, does, show }: PartProps<Settled>) {
             {!playing && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
         } />
         <Rest names={rest} cards={run.cards} phone={phone} />
+        {run.prize && (
+          <div className="dr-prize"><div data-card={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="tiny" /></div><span><b>{run.prize}</b> starts in your hand</span></div>
+        )}
         {swap && (
           <div className="dr-swap">
             <div data-card={swap.in}><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>

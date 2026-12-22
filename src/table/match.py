@@ -92,6 +92,7 @@ class Match:
         self._past: list[_Past] = []
         self._undo_refusal = "Nothing to undo"
         self._barred: set[tuple[tuple[str, ...], str]] = set()  # (moves so far, move id) that broke there
+        self.now: Optional[Standing] = None  # until the cards are dealt
         self._told: frozenset = frozenset()  # the skipped effects that were told: (card, what it was doing, turn)
         self._hand_on = threading.RLock()  # held while a move is made: a bot moves in its own thread
         with faults.told() as skipped:
@@ -355,7 +356,7 @@ class Match:
             for who, steps in self._seen.items():
                 del steps[len(was.seen[who]):]
             del self.log[logged:], self.faults[told_of:]
-            self._fault(f"{move.label}: this card broke, so the move was taken back", move.id)
+            self._fault(f"{self._aloud(was.game, move)} broke, so the move was taken back", move.id)
             self._bar(move.id)
             return "This card broke. The move was taken back."
         if not result.ok:
@@ -406,6 +407,25 @@ class Match:
             self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
         self._publish()
 
+    def _aloud(self, game: Any, move: Action) -> str:
+        """``move`` as everybody may hear of it: a move taken back has shown nobody the card it was made with."""
+        try:
+            heard = self.rules.heard(game, move)
+        except Exception:  # what broke the move may break its words
+            heard = ""
+        return f"{heard}: this card" if heard else "A card"
+
+    def _pointed(self, who: str, seat: str, move: Action, before: Any, board: dict[str, Any]) -> tuple[Optional[str], tuple[str, ...]]:
+        """The source and the targets of a move of ``seat`` as ``who`` is told of them, without the cards only ``seat``
+        sees: in some games a card's id says which card it is."""
+        hidden = {move.source, *move.targets} - {None, *board["cards"]}
+        if hidden and who != seat:
+            hidden &= {*self.rules.board(before, seat)["cards"], *self.rules.board(self._game, seat)["cards"]}
+            hidden -= set(self.rules.board(before, who)["cards"])
+        else:
+            hidden = set()
+        return None if move.source in hidden else move.source, tuple(t for t in move.targets if t not in hidden)
+
     def _show(self, who: str, seat: str, move: Action, before: Any, quiet: bool) -> None:
         """The steps ``who`` reads of a move of ``seat``: the move, then what happened inside it."""
         steps, by, told = self._seen[who], "you" if who == seat else "foe", self.rules.during(self._game, who)
@@ -413,9 +433,10 @@ class Match:
         label = own.label if own else move.label if who == seat else self.rules.heard(before, move)
         spoken = bool(label) and not quiet
         if spoken:
+            board = own.board if own and own.board else self.rules.board(self._game, who)
+            source, targets = self._pointed(who, seat, move, before, board)
             steps.append(Step(
-                len(steps), by, move.kind, label, source=move.source, targets=tuple(move.targets), placement=move.placement,
-                board=own.board if own and own.board else self.rules.board(self._game, who),
+                len(steps), by, move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
                 beats=self.rules.beats(before, self._game, move, who)))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
@@ -499,7 +520,16 @@ class Match:
             self._told |= {what}
             self.faults.append({"where": f"{fault.card}: {fault.doing}", "after": str(len(self.moves)),
                                 "trace": fault.trace})
-            self._add(None, "fault", f"{fault.card or 'Something'} broke: its {fault.doing} was skipped")
+            self._add(None, "fault", {who: f"{fault.card if fault.card and self._knows(who, fault.card) else 'Something'} broke: "
+                                           f"its {fault.doing} was skipped" for who in self._seen})
+
+    def _knows(self, who: str, card: str) -> bool:
+        """Whether ``who`` has seen a card of this name in the move being made or on the board around it. A card may trip
+        in a hand, where only its owner knows of it."""
+        steps = self._seen[who]
+        steps = steps[max(0, len(self.now.seen[who]) - 1) if self.now else 0:]
+        boards = [self.rules.board(self._game, who), *(s.board for s in steps if s.board)]
+        return any(card in s.label for s in steps) or any(c.get("name") == card for b in boards for c in b["cards"].values())
 
     def _fault(self, words: str, where: str) -> None:
         """Keep the crash being handled, with how to get back to it, and tell the person ``words`` if there are any.
@@ -513,10 +543,12 @@ class Match:
             self.log.append(f"fault:{words}")
             self._add(None, "fault", words)
 
-    def _add(self, by: Optional[str], kind: str, label: str, *, undoes: Optional[dict[str, int]] = None) -> None:
-        """One more step of the table's own for everybody who reads this match. ``by`` is the seat it is about."""
+    def _add(self, by: Optional[str], kind: str, label: str | dict[str, str], *, undoes: Optional[dict[str, int]] = None) -> None:
+        """One more step of the table's own for everybody who reads this match. ``by`` is the seat it is about; ``label``
+        may be one for each reader."""
         for who, steps in self._seen.items():
-            steps.append(Step(len(steps), None if by is None else "you" if by == who else "foe", kind, label,
+            steps.append(Step(len(steps), None if by is None else "you" if by == who else "foe", kind,
+                              label if isinstance(label, str) else label[who],
                               board=self.rules.board(self._game, who), undoes=undoes[who] if undoes else None))
 
     # ---------------------------------------------------------------- again

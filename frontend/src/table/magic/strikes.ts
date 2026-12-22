@@ -51,8 +51,9 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');
   for (const [, to, n] of hits) {
     const who = (['you', 'foe'] as const).find((w) => board[w].id === to);
-    const [path, was] = who ? [`${who}.life`, board[who].life] : [`${to}.damage`, board.cards[to]?.damage ?? 0];
-    if (who || board.cards[to]) set[path] = (set[path] ?? was) + (who ? -n : n);
+    const loyalty = board.cards[to]?.loyalty;
+    const [path, was, sign] = who ? [`${who}.life`, board[who].life, -1] : typeof loyalty === 'number' ? [`${to}.loyalty`, loyalty, -1] : [`${to}.damage`, board.cards[to]?.damage ?? 0, 1];
+    if (who || board.cards[to]) set[path] = (set[path] ?? was) + sign * n;
   }
   // No line from the frame: the creature goes there itself.
   return { ...(raw as Beat), targets: [], says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
