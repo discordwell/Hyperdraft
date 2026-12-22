@@ -254,7 +254,7 @@ def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_run
     s = begun(2, "ethos", "forge")
     s.seats[0].hand.clear()
     s.seats[0].compute = 9
-    engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Tungsten Carapace")
+    engine, target = stand(s, 0, "Loop Engine"), stand(s, 1, "Heavy Assembly", "Bunker Cradle")
     first, second = give(s, 0, "Scrap Salvo"), give(s, 0, "Scrap Salvo")
     C.do(s, ("run", first, target.id))
     assert C.price(s, 0, C.card("Scrap Salvo")) == C.card("Scrap Salvo").cost - 1
@@ -397,11 +397,12 @@ def test_a_forge_cannon_shakes_the_outermost_other_part_off_with_each_attack(s):
     assert s.seats[1].life == C.WORKSHOP - hit and s.seats[0].bonus > 0
 
 
-def test_a_foundryman_brings_the_next_weapon_of_the_deck(s):
+def test_a_foundryman_comes_with_the_next_weapon_of_the_deck(s):
     seat = s.seats[0]
     guns = [x for x in seat.lib if s.names[x].kind == C.WEAPON]
-    C.do(s, ("build", give(s, 0, "Foundryman")))
-    assert seat.hand == [guns[-1]] and guns[-1] not in seat.lib and guns[-1] in seat.known
+    new = give(s, 0, "Foundryman")
+    C.do(s, ("build", new))
+    assert [p.id for p in C.find(s, new)[1].parts] == guns[-1:] and guns[-1] not in seat.lib
 
 
 def test_a_heavy_assembly_attacks_at_once_with_the_parts_it_took_over(s):
@@ -423,3 +424,36 @@ def test_what_comes_off_a_drudge_goes_home_whoever_took_it_off(s, how):
     else:
         attack(s, stand(s, 0, "Tinkerling", how), drudge)
     assert part in s.seats[1].hand and part not in s.seats[0].hand
+
+
+def test_the_yard_is_free_for_whoever_has_a_salvager(s):
+    s.yard.append(C.Piece(C.new_id(s), C.card("Riot Mortar")))
+    host, had = stand(s, 0, "Smelter Frame"), s.seats[0].compute
+    stand(s, 0, "Salvager-7")
+    C.do(s, ("yard", s.yard[0].id, host.id))
+    assert names(host.parts) == ["Riot Mortar"] and s.seats[0].compute == had
+
+
+def test_a_program_does_nothing_to_a_robot_of_theirs_behind_a_carapace(s):
+    behind, bare = stand(s, 1, "Smelter Frame", "Riot Mortar", "Tungsten Carapace"), stand(s, 1, "Smelter Frame", "Riot Mortar")
+    for name in ("Scrap Salvo", "Garbage Collector", "Diagnostic Sweep", "Containment Recall"):
+        card = give(s, 0, name)
+        assert {m[2] for m in C.moves(s) if m[:2] == ("run", card)} == {bare.id}, name
+    for name in ("Subroutine Cascade", "Burnout Protocol"):
+        C.do(s, ("run", give(s, 0, name)))
+    assert len(behind.parts) == 2 and not behind.parts[1].dmg and not behind.dmg and not bare.parts
+
+
+def test_what_comes_onto_an_affection_bot_cheers_the_others_on(s):
+    bot, other = stand(s, 0, "Affection-Bot"), stand(s, 0, "Tinkerling")
+    drone, had = stand(s, 0, "Joybuzzer"), C.power(s, 0, other)
+    C.do(s, ("climb", drone.id, bot.id))
+    assert C.power(s, 0, other) == had + 1 and C.power(s, 0, bot) == bot.card.power + C.card("Joybuzzer").power
+
+
+def test_a_scout_that_gets_through_brings_compute_next_turn(s):
+    host = stand(s, 0, "Tinkerling", "Scout Drone")
+    attack(s, host)
+    C.do(s, ("end",))
+    C.do(s, ("end",))
+    assert s.seats[0].compute == C.compute_on(s.turn) + 1
