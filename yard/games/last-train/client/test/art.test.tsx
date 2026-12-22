@@ -682,12 +682,15 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
     }
   });
 
+  // Wide open's nine cards (2026-12-22) are painted whole, measured within the cast's band (art/tables.ts `enamelled`).
+  const ENAMELLED: readonly string[] = ["buckshot", "cow_tipping", "cowhand", "kerosene", "kitchen_car", "powder_car", "trip_hammer", "well_done"];
+
   it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
     const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
     const strong = (await jobs()).flatMap((j) => {
       const card = carOf(j.file);
       const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
-      return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
+      return paint === undefined || paint === "bone" || ENAMELLED.includes(card!) ? [] : [{ ...j, word: colour[paint] }];
     });
     expect(strong.length).toBeGreaterThan(40);
     for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
