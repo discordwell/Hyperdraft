@@ -11,6 +11,8 @@
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
 import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import type { Clock } from "./clock.ts";
+import { timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
 
 export type EvalWeights = {
@@ -522,9 +524,10 @@ export type WaveDue = number | readonly [number, number] | null;
  * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
  * hand there, what it is worth in play (its value per turn times the turns the case has left after this one); and
  * each wave's turn as the root saw it (game2-players, 2026-12-04), so a coin tossed inside a leaf's enemy turn (rule
- * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result.
+ * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result. In a fight
+ * past its ordinary length, `clock` (clock.ts).
  */
-export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null };
+export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };
 
 export const NO_CONTEXT: LeafContext = { habits: new Map(), dues: null };
 
@@ -777,28 +780,24 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
 /**
  * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
  * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here. What the fight
- * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts).
+ * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts), and past a fight's
+ * ordinary length so does the time (clock.ts).
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);
+  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
+  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx));
+  return v + lastingValue(es) - late;
 }
 
-/** What the fight itself is worth at a leaf. */
-function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
+/** The foes an unfilled step's Defeat way names, where the weights set them apart. */
+function namedFoes(es: EncSim, w: EvalWeights): readonly DefeatTarget[] {
+  return w.defeatTarget === 0 ? [] : progressSteps(es.enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
+}
+
+/** `v` less the foes the player faces: those standing, and those a step, a beat or a wave still brings. */
+function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {
   const enc = es.enc;
-  const hp = es.run.hp;
-  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
-  // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
-  // in the winning Work is carried out. 0 for the first game, whose modules state none.
-  const owed = OWED * (enc.rack?.length ?? 0);
-  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
-  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
-  const mech = mechValue(es) + owed;
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
-  let v = w.hp * hp + caseValue(es, w) + mech - paid;
-  const pace = paceOf(es, w);
-  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
     // Two who are one man (EnemyDef.shares) are not there to be beaten: health off them is no way on.
@@ -819,6 +818,31 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   });
   v -= wavesToCome(es, w, ctx, pace, named);
   v -= lyingToStand(es, w, pace, named);
+  return v;
+}
+
+/** What still stands between the player and the end of the fight, at the leaf's own prices: the steps not filled and the foes faced. */
+export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+  const steps = w.stepFilled * progressSteps(es.enc.progress).length;
+  return steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), namedFoes(es, w));
+}
+
+/** What the fight itself is worth at a leaf. */
+function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
+  const enc = es.enc;
+  const hp = es.run.hp;
+  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
+  // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
+  // in the winning Work is carried out. 0 for the first game, whose modules state none.
+  const owed = OWED * (enc.rack?.length ?? 0);
+  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
+  const mech = mechValue(es) + owed;
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
+  let v = w.hp * hp + caseValue(es, w) + mech - paid;
+  const pace = paceOf(es, w);
+  const named = namedFoes(es, w);
+  v = facing(v, es, w, ctx, pace, named);
   // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
   // player's statuses a stack each.
   v += statusValue({ ...enc.player.statuses, bleeding: 0 }, w.playerStatus) + w.playerStatus.bleeding * playerBleed(stacks(enc.player.statuses.bleeding), caseTurnsLeft(es, pace).turns);
@@ -840,8 +864,10 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
-  // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);
+  // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
+  // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
+  const dogged = hounded(es) ? HOUNDED : 0;
+  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */

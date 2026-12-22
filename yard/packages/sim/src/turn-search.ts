@@ -23,7 +23,8 @@
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
 import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
+import { clockAt } from "./clock.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, leftToDo, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
@@ -612,12 +613,20 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
   return params.habitSamples <= 0 ? 0 : total / params.habitSamples;
 }
 
+/** The root's LeafContext: its Habits and waves (`knownAtRoot`), and past an ordinary length the fight's clock (clock.ts). */
+export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
+  const ctx = knownAtRoot(game, root, params, counter);
+  const es = simIn(game, root);
+  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));
+  return clock === undefined ? ctx : { ...ctx, clock };
+}
+
 /**
- * The root's LeafContext: each Habit in hand at its worth in play over the
+ * Each Habit in hand at its worth in play over the
  * turns the case has left after this one (eval.ts caseTurnsLeft), with this
  * turn's symbol work taken off the turns symbols count for.
  */
-export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
+function knownAtRoot(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
   const es = simIn(game, root);
   // Each wave's turn as the root shows it (rule 178): a coin the leaves' enemy turns toss is read at even odds.
   const dues = es.enc.waves.map((w) => w.due);

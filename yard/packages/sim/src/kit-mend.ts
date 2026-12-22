@@ -44,8 +44,50 @@ export function withLasting(text: string): Mended {
   return { text: `import { lastingValue } from "./lasting.ts";\n${text.replace(EVALUATE, () => outer + inner)}` };
 }
 
+/** Where eval.ts reads the foes the player faces: from the first line to the one the second begins. */
+const FACED = ["  for (const e of enc.enemies) {\n    const target = named.some(", "  // The player's Bleeding is priced"] as const;
+const CHARGED = `  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n`;
+const UNDER_THE_WIN = "  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);\n";
+
+/**
+ * The text of a build's eval.ts, the mend before made, in which a fight past its ordinary length pays for its time
+ * (clock.ts) and an open leaf pays for being hounded as a won one does, or why it cannot be.
+ */
+export function withClock(text: string): Mended {
+  if (text.includes("timeCost(")) return { text };
+  const at = text.indexOf(FACED[0]);
+  const end = text.indexOf(FACED[1], at);
+  const start = text.indexOf("function fightValue(");
+  if (start < 0 || at < start || end < 0 || !text.includes(CHARGED)) return { why: "its leaf is not written as the mend expects" };
+  const faced = `function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n${text.slice(at, end)}  return v;\n}\n\n`;
+  const left = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {\n  return w.stepFilled * progressSteps(es.enc.progress).length - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);\n}\n\n`;
+  let made = text.slice(0, start) + faced + left + text.slice(start, at) + "  v = facing(v, es, w, ctx, pace, named);\n" + text.slice(end);
+  made = made.replace(CHARGED, () => `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;\n  const clock = (ctx as { clock?: Clock }).clock;\n  return v + lastingValue(es) - (clock === undefined || es.enc.outcome !== null ? 0 : timeCost(clock, leftToDo(es, w, ctx)));\n`);
+  if (text.includes("(hounded(es) ? HOUNDED : 0)")) {
+    if (!text.includes(UNDER_THE_WIN)) return { why: "its open leaf is not held under the win as the mend expects" };
+    made = made.replace(UNDER_THE_WIN, () => `  const dogged = hounded(es) ? HOUNDED : 0;\n${UNDER_THE_WIN.replace("(v,", "(v - dogged,").replace("- paid)", "- paid - dogged)")}`);
+  }
+  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${made}` };
+}
+
+/** Both mends of the leaf. */
+const withLeaf = (text: string): Mended => {
+  const kept = withLasting(text);
+  return "why" in kept ? kept : withClock(kept.text);
+};
+
+const ROOT = "export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {\n";
+
+/** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
+export function withClockAtRoot(text: string): Mended {
+  if (text.includes("clockAt(")) return { text };
+  if (!text.includes(ROOT)) return { why: "its rootContext is not written as the mend expects" };
+  const outer = `${ROOT}  const ctx = knownAtRoot(game, root, params, counter);\n  const es = simIn(game, root);\n  const clock = clockAt(es.enc.turn, () => leftToDo(es, params.weights, ctx));\n  return clock === undefined ? ctx : ({ ...ctx, clock } as LeafContext);\n}\n\n`;
+  return { text: `import { clockAt } from "./clock.ts";\nimport { leftToDo } from "./eval.ts";\n${text.replace(ROOT, () => outer + ROOT.replace("export function rootContext", "function knownAtRoot"))}` };
+}
+
 /** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
-const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts"] as const;
+const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"] as const;
 const LAID_WHERE_MISSING = "own-table.ts";
 
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */
@@ -64,7 +106,7 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): voi
     writeFileSync(part, text);
     renameSync(part, to);
   };
-  const mended = ([["model.ts", withRestKeys], ["eval.ts", withLasting]] as const).map(([name, mend]) => {
+  const mended = ([["model.ts", withRestKeys], ["eval.ts", withLeaf], ["turn-search.ts", withClockAtRoot]] as const).map(([name, mend]) => {
     const made = mend(readFileSync(join(src, name), "utf8"));
     if ("why" in made) throw new Error(`this build's search cannot be mended (packages/sim/src/${name}): ${made.why}`);
     return [name, made.text] as const;
