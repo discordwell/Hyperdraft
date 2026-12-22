@@ -67,8 +67,6 @@ const SPARKS = 40;
 /** Where the lights a streak sets afloat lie about Pip: aside, and toward you. Clear of the plate at Pip's feet, and of the moon's road. */
 const AFLOAT = [[-1.0, -0.6], [2.1, -0.45], [0.62, -1.2], [-1.35, 0.3], [2.55, 0.2], [-0.72, -2.2], [2.3, -1.7], [0.7, -2.8], [-1.5, -1.6], [2.9, -0.9], [0.1, -3.2], [-1.3, -3.4], [2.7, -2.8], [0.9, -4.4]] as const;
 
-const DEEP = 1e3;
-
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
 /** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too; and the lamp of its own each is lit by. */
@@ -105,12 +103,7 @@ function actor(art: string) {
   const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
-  // The water's face, for one that goes down through it; far below everyone else.
-  const water = new THREE.Plane(new THREE.Vector3(0, 1, 0), DEEP);
-  if (pip === null) model.root.traverse((node) => {
-    if (node instanceof THREE.Mesh) for (const m of [node.material].flat() as THREE.Material[]) m.clippingPlanes = [water];
-  });
-  return { group, moves, water, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  return { group, moves, line: foe?.line ?? null, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -118,7 +111,6 @@ export type Show = ReturnType<typeof makeShow>;
 export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, unlit = 0) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
-  renderer.localClippingEnabled = true;
   const night = makeNight(act, beacons, unlit);
   const scene = new THREE.Scene(), stage = new THREE.Group();
   scene.add(stage);
@@ -134,6 +126,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const afloat = new THREE.Scene();
   afloat.add(float.root);
   const cast = new Map<string, ReturnType<typeof actor>>();
+  /** Bodies built before they come, unseen on the stage, and how far each is on: put together, its colours sent to be compiled, whole. */
+  const spare: { readonly a: ReturnType<typeof actor>; step: "built" | "sent" | "whole" }[] = [];
+  const nowhere = new THREE.WebGLRenderTarget(1, 1);
   const at = new THREE.Vector3();
   let half = 4, width = 0, height = 0;
 
@@ -156,6 +151,41 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return [sway + (x - sway) * k, HORIZON + (ground - HORIZON) * k, k];
   }
 
+  /**
+   * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once. All the steps
+   * at once, as a boss came back in its next shape, held the page still for seconds on a slow machine. False: nothing left.
+   */
+  function prepare(arts: readonly string[]): boolean {
+    const next = spare.find((s) => s.step !== "whole");
+    if (next === undefined) {
+      const need = arts.find((art, i) => arts.slice(0, i + 1).filter((x) => x === art).length > spare.filter((s) => s.a.art === art).length);
+      if (need === undefined) return false;
+      const a = actor(need);
+      a.group.visible = false;
+      stage.add(a.group);
+      spare.push({ a, step: "built" });
+    } else if (next.step === "built") {
+      // As the water's mirror has it, and as the screen has it.
+      for (const target of [nowhere, null]) {
+        renderer.setRenderTarget(target);
+        renderer.compile(next.a.group, camera, scene);
+      }
+      next.step = "sent";
+    } else if (renderer.info.programs?.every((p) => (p as unknown as { isReady(): boolean }).isReady()) ?? true) {
+      // Drawn once where nobody sees it, alone, which hands its shapes to the screen.
+      const others = stage.children.filter((o) => o.visible && !(o instanceof THREE.Light));
+      for (const o of others) o.visible = false;
+      next.a.group.visible = true;
+      renderer.setRenderTarget(nowhere);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      next.a.group.visible = false;
+      for (const o of others) o.visible = true;
+      next.step = "whole";
+    }
+    return true;
+  }
+
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
   function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
@@ -176,14 +206,16 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       let a = cast.get(s.id);
       if (a?.art !== s.art) {
         if (a !== undefined) release(a.group);
-        a = actor(s.art);
+        const ready = spare.findIndex((x) => x.a.art === s.art);
+        a = ready < 0 ? actor(s.art) : spare.splice(ready, 1)[0]!.a;
         stage.add(a.group);
         cast.set(s.id, a);
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
       const down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground);
-      a.water.constant = s.sunk > 0 ? -ground : DEEP;
+      a.sinks = s.sunk > 0;
+      a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
       group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
@@ -302,13 +334,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     night.reflect(renderer, ground, () => {
       stage.scale.y = -1;
       stage.position.y = ground * 2;
-      for (const { water } of cast.values()) water.set(water.normal.setY(-1), water.constant === DEEP ? DEEP : ground);
+      for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
       air.mirror(true);
       renderer.render(scene, camera);
       air.mirror(false);
       stage.scale.y = 1;
       stage.position.y = 0;
-      for (const { water } of cast.values()) water.set(water.normal.setY(1), water.constant === DEEP ? DEEP : -ground);
+      for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);
     });
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
@@ -319,7 +351,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   }
 
   return {
-    size, draw, half: () => half,
+    size, draw, prepare, half: () => half,
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */
     plays: (id: string, name: string) => cast.get(id)?.moves.plays(name) ?? false,
     stands: (id: string) => cast.get(id)?.stands ?? ([0, 0] as const),
@@ -328,6 +360,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       for (const s of [scene, afloat, night.scene]) release(s);
       for (const m of Object.values(night.maps)) m.dispose();
       night.destroy();
+      nowhere.dispose();
       renderer.dispose();
     },
   };

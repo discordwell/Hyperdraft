@@ -73,18 +73,20 @@ export const PIERCED = 11;
 function enamel(ragged: boolean, inside: boolean) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: inside || ragged ? THREE.DoubleSide : THREE.FrontSide });
   const lamps = { value: Array.from({ length: LAMPS }, () => 1) }, flash = { value: 0 }, thin = { value: 0 }, clock = { value: 0 }, hole = { value: new THREE.Vector3() };
+  // The water's face, for one that goes down through it: shown is what has x times its height over the scene's floor, and y, above 0.
+  const line = { value: new THREE.Vector2(0, 1) };
   material.customProgramCacheKey = () => (ragged ? "foe-ragged" : "foe");
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { lamps, flash, thin, clock, hole });
-    shader.vertexShader = `attribute vec4 finish; uniform float lamps[${LAMPS}]; varying vec3 coating; ${ragged ? "varying vec4 weft;" : ""}\n${shader.vertexShader}`
+    Object.assign(shader.uniforms, { lamps, flash, thin, clock, hole, line });
+    shader.vertexShader = `attribute vec4 finish; uniform float lamps[${LAMPS}]; varying vec3 coating; varying float high; ${ragged ? "varying vec4 weft;" : ""}\n${shader.vertexShader}`
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        coating = vec3(finish.xy, finish.z * lamps[int(finish.w + .5)]);${ragged ? "weft = vec4(position, step(10.5, finish.w));" : ""}`);
-    shader.fragmentShader = `varying vec3 coating; uniform float flash;
+        coating = vec3(finish.xy, finish.z * lamps[int(finish.w + .5)]); high = (modelMatrix * vec4(position, 1.)).y;${ragged ? "weft = vec4(position, step(10.5, finish.w));" : ""}`);
+    shader.fragmentShader = `varying vec3 coating; varying float high; uniform float flash; uniform vec2 line;
       ${ragged ? `varying vec4 weft; uniform float thin, clock; uniform vec3 hole;
       float knit(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 k = vec4(1., 57., 113., 0.); float n = dot(i, k.xyz);
         vec4 a = fract(sin(vec4(n, n + 1., n + 57., n + 58.)) * 43758.5453), b = fract(sin(vec4(n + 113., n + 114., n + 170., n + 171.)) * 43758.5453);
         vec4 c = mix(a, b, f.z); vec2 d = mix(c.xy, c.zw, f.y); return mix(d.x, d.y, f.x); }` : ""}\n${shader.fragmentShader}`
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      .replace("#include <clipping_planes_fragment>", `if (high * line.x + line.y < 0.) discard;
         ${ragged ? `float worn = thin > .001 ? knit(weft.xyz * .11 + vec3(0., -clock * .5, 0.)) * .66 + knit(weft.xyz * .27) * .34 - thin : 1.;
         float burned = hole.z * weft.w > .01 ? length(weft.xy - hole.xy) / hole.z - .78 - .44 * knit(vec3(weft.xy * .22, clock * .7)) : 1.;
         if (min(worn, burned) < 0.) discard;` : ""}`)
@@ -105,7 +107,7 @@ function enamel(ragged: boolean, inside: boolean) {
         outgoingLight = mix(outgoingLight, vec3(1.9, 0.63, 0.45) + 0.32 * outgoingLight, flash);
         #include <opaque_fragment>`);
   };
-  return { material, lamps: lamps.value, flash, thin, clock, hole: hole.value };
+  return { material, lamps: lamps.value, flash, thin, clock, hole: hole.value, line: line.value };
 }
 
 const parsed = new Map<string, THREE.Color>();
@@ -331,6 +333,8 @@ export type Model = {
   plays(name: string): boolean;
   /** How far up each of its lamps is turned, by number. */
   readonly lamps: readonly number[];
+  /** Where the water cuts it off (`enamel`). three's own clipping planes would do, but a body is then never compiled ahead as it is drawn. */
+  readonly line: THREE.Vector2;
 };
 
 function makeKit(act: number, options: { readonly ragged: boolean; readonly inside: boolean }) {
@@ -468,5 +472,5 @@ export function assemble(key: string, act: number, build: Build, options: { read
   kit.unit = k;
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
-  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps };
+  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line };
 }

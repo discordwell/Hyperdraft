@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EnemyId, GameState } from "../../../../packages/core/src/index.ts";
+import { createLog, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
 import { makeFoe } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
@@ -79,4 +82,35 @@ it("draws every foe for a screen without WebGL, each pose unlike the others", ()
   }
   for (const key of keys) drawn.add(sheet(`enemy/${key}`)!);
   expect(drawn.size).toBe(keys.length);
+});
+
+it("knows everyone who can still come into a fight before they come, so that their bodies are built by then", () => {
+  const came = new Set<string>();
+  // Struck down at once, and struck to half first; with energy held as they fall, and with none.
+  for (const [id, room] of Object.entries(game.content.cases)) for (const left of [() => 1, (most: number) => Math.floor(most / 2) + 2]) for (const energy of [0, 9]) {
+    const state = newRun(game, { seed: seed(3), difficulty: "hard", deck: Array.from({ length: 12 }, () => ({ card: cardKey("flash"), upgraded: false })) });
+    state.run.act = Number(/_(\d)_/.exec(id)![1]) as ActNo;
+    startEncounter({ game, state, log: createLog(false) }, { caseId: room.id, soured: false, street: null });
+    let now: GameState = state;
+    for (let turns = 0; turns < 60 && now.screen.screen === "encounter"; turns++) {
+      const { enc } = now.screen as { enc: { enemies: { hp: number; maxHp: number; enemy: EnemyId; uid: number }[]; player: { energy: number } } };
+      now.run.hp = now.run.maxHp;
+      enc.player.energy = energy;
+      for (const e of enc.enemies) e.hp = Math.min(e.hp, left(e.maxHp));
+      const before = observe(game, now), keeper = room.tier === "boss";
+      if (before.screen.view !== "encounter") break;
+      const known = comingAfter(before.screen.enemies.map((e) => e.enemy), keeper).slice(), there = new Set(before.screen.enemies.map((e) => e.uid));
+      const next = step(game, now, (before.legal.find((l) => l.key.startsWith("play:")) ?? before.legal.find((l) => l.key.startsWith("endTurn"))!).action);
+      if (!next.ok) throw new Error(next.rejected.reason);
+      now = next.state;
+      const after = observe(game, now);
+      if (after.screen.view !== "encounter") break;
+      for (const e of after.screen.enemies) if (!there.has(e.uid)) {
+        came.add(e.enemy);
+        expect(known, `${e.enemy} comes in ${id}`).toContain(e.enemy);
+        known.splice(known.indexOf(e.enemy), 1);
+      }
+    }
+  }
+  expect([...came].sort()).toEqual(["2_bell", "2_chorister", "2_organist", "2_pane", "2_pipe", "3_drop", "3_keeper", "3_last", "3_lit", "3_ring", "3_total", "1_port", "1_star"].map((k) => `moth_${k}`).sort());
 });

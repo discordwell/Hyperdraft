@@ -2,6 +2,7 @@
 // the fight. Where a screen has no graphics for it, the shell's painted stage takes its place.
 
 import { useLayoutEffect, useRef, useState } from "react";
+import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { useDesignBox } from "../../../../packages/shell/src/app/box.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import type { StageCue, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
@@ -12,6 +13,7 @@ import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
+import { comingAfter } from "./heirs.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -175,6 +177,8 @@ export function Crossing(props: StageProps) {
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
     let opened = false;
+    /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
+    let coming: readonly string[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe;
 
@@ -234,6 +238,8 @@ export function Crossing(props: StageProps) {
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
+      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().tier === 2).map((id) => `enemy/${id}`);
+      met = false;
       if (held) { director.snap(); fray.clear(); }
       draw();
     };
@@ -273,6 +279,11 @@ export function Crossing(props: StageProps) {
         drawn();
         previous = now;
         drew = true;
+      }
+      // While you think, a step at a time.
+      if (active && !met && !moving && !latest.current.frozen && replay.progress() === null && now - stepped >= 80) {
+        met = !show.prepare(coming);
+        stepped = clock.now();
       }
       return active;
     });
