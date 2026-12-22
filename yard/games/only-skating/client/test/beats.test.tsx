@@ -197,6 +197,29 @@ describe("a landing", () => {
   });
 });
 
+describe("the golden hand", () => {
+  /** A line of `n` tricks landed. */
+  const landed = (n: number, level: MotionLevel = "light") => take(edit(game, lineOfThree(level).state, (es) => {
+    const l = es.enc.mech![LINE] as unknown as { cards: { plain: boolean }[] };
+    l.cards = Array.from({ length: n }, () => ({ ...l.cards[0]!, plain: false }));
+  }), "endTurn:land:1", level);
+  const cueOf = (land: ReturnType<typeof landed>) => only(land.laid.filter((c) => isMech(c, LINE, LINE_EV.hand)), "hands");
+
+  it("comes once the blow has landed: a high five for five tricks and a fist bump for six, held until its coin is paid, and a click ends it", () => {
+    for (const [n, pose] of [[5, "high_five"], [6, "fist_bump"]] as const) {
+      const land = landed(n), cue = cueOf(land);
+      expect(cue.at).toBeGreaterThan(land.laid.findLast((c) => c.beats.some((b) => b.beat === "hit" && b.who !== FIG.hero))!.at);
+      expect(cue.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose }, { beat: "hold", press: "ends" }]);
+      const pays = land.laid.find((c) => c.seq > cue.seq && c.beats.length > 0)!;
+      expect(pays.beats).toMatchObject([{ beat: "pose", pose: "five_over" }, { beat: "status", who: FIG.hero, glyph: "gold", delta: 20 }]);
+    }
+  });
+
+  it("with motion off, holds the two hands together long enough to be seen", () => {
+    expect(cueOf(landed(5, "off")).beats).toMatchObject([{ beat: "pose", pose: "high_five", ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill }]);
+  });
+});
+
 describe("a ride and their turn", () => {
   it("holds on the line's count", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);

@@ -373,6 +373,8 @@ export const LINE_EV = {
   trick: "trick",
   /** A landing; n: the bar, packed (`packBar`); about.foe: the foe landed on; about.shares: the cards by share. */
   landed: "landed",
+  /** The golden hand comes down for the landing just dealt (line/hand.ts), and its coin after it; n: the tricks in the line. */
+  hand: "hand",
   /** Four or more of a kind landed: an Ultimate (LN509); n: the kind's index in `KINDS`. */
   ultimate: "ultimate",
   /** A ride; n: the closing-in hit dealt (0 when held). */
@@ -574,6 +576,8 @@ export type LineTuning = {
   readonly spot: { readonly grindBlock: number; readonly flipSaves: number; readonly handsOff: number; readonly ultimateExtra: number };
   /** The codex arm's own line rules (3): the length rule, and Block for riding with two of a kind. */
   readonly codex: { readonly lengthPer: number; readonly secondKind: number; readonly perRide: number; readonly twoOfKindBlock: number };
+  /** The golden hand (line/hand.ts): how many tricks in one landed line bring it, and the coin it leaves. */
+  readonly hand: { readonly tricks: number; readonly coin: number };
   /** Velvet's floor (2.10, promise 30). */
   readonly velvetFloor: number;
   /** The board parts' numbers (6.3), by what each does. */
