@@ -6887,6 +6887,18 @@
   },
   "bg/case/yes_or_no": {
    "raining": false
+  },
+  "bg/case/bread_over_the_wall": {
+   "raining": false
+  },
+  "bg/case/knock_three_times": {
+   "raining": false
+  },
+  "bg/case/the_judges_private_bottle": {
+   "raining": false
+  },
+  "bg/case/the_old_mans_last_box": {
+   "raining": false
   }
  },
  "casts": {

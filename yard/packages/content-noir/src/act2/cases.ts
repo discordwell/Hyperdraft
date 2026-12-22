@@ -49,9 +49,9 @@ export const mollyB: CaseDef = {
   scene: { name: "Pier Nine", pattern: null },
   // In order: the door stops the line, the crate shows what is in it, and the stencil says where it goes.
   beats: inOrder(
-    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the loading door", at: 0.38 } }),
-    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.24, pose: "boot" }),
-    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.22, pose: "look" }),
+    step("the_loading_door", "The loading door", [symbols(3, "boot", "key")], { at: 0.32, pose: "force", faces: "left", subject: { thing: "the loading door", at: 0.2 } }),
+    step("a_crate_cracked", "Crack a crate", [symbols(3, "boot", "lens")], { at: 0.32, pose: "boot", subject: { thing: "the crates in the net", at: 0.45 } }),
+    step("the_stencil", "Where it's headed", [symbols(3, "lens", "book")], { at: 0.32, pose: "look", subject: { thing: "the crates in the net", at: 0.45 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
