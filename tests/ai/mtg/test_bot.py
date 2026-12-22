@@ -213,7 +213,6 @@ def test_a_land_that_becomes_any_type_becomes_one_its_deck_uses(level):
 
 
 def test_regular_kills_what_would_kill_it():
-    """At 4 life with removal in hand and the mana for it, facing 5 power: it passed its own turn and died (2026-12-22)."""
-    game, you, _foe = lay({"life": 4, "hand": ["Shoot the Sheriff"], "board": ["Swamp", "Swamp"]}, {"board": ["Fire Elemental"]})
-    decision = PORT.decision(game)
-    assert Bot(you, "regular", random.Random(2)).decide(game, decision, PORT).label.startswith("Cast Shoot the Sheriff")
+    """It passed its own turn with the removal in hand and the mana for it, and died of the attack it did not look at (2026-12-22)."""
+    _, _, did = _plays({"life": 1, "hand": ["Requiting Hex"], "board": ["Swamp"]}, {"board": ["Hired Claw"]}, "regular")
+    assert did and did[0].startswith("Cast Requiting Hex")

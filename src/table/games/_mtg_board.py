@@ -16,8 +16,10 @@ from src.engine.cost_query import get_effective_mana_cost
 from src.engine.mana import ManaCost, summoning_sick
 from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 is_creature)
+from src.engine.spree import get_spree_modes
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
+from src.engine.warp import is_warp_pending, parse_warp_cost
 from src.table.game import Happening
 from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
@@ -156,7 +158,11 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         now = get_effective_mana_cost(obj, seat, state).to_string()
         if now != printed.mana_cost:
             out.update(cost=now, printed=printed.mana_cost)
-        out["modes"] = mode_texts(game, obj.id)
+        costs = [m.resolved_extra_cost() for m in get_spree_modes(obj)]
+        out.update(also=_also(obj, text), modes=[said if cost.is_free() else f"{cost.to_string()}: {said}"
+                                                 for cost, said in zip(costs, mode_texts(game, obj.id))])
+    elif obj.zone == ZoneType.GRAVEYARD and (again := game.priority_system._get_harmonize_cost(obj)) is not None:
+        out.update(cost=again.to_string(), printed=printed.mana_cost)
     if is_creature(obj, state) or CardType.CREATURE in printed.types:
         out.update(power=get_power(obj, state), toughness=get_toughness(obj, state), base=None if printed.power is None else [printed.power, printed.toughness])
     if obj.zone == ZoneType.BATTLEFIELD:
@@ -164,13 +170,29 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
-            level=_level(obj), ward=_ward(game, obj),
+            level=_level(obj), ward=_ward(game, obj), warped=parse_warp_cost(text).to_string() if is_warp_pending(obj) else None,
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+_BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
+
+
+def _also(obj: Any, text: str) -> list[dict[str, str]]:
+    """What else a card in the hand can be cast for than its cost: {how, cost, name (of an Adventure)}. A Spree card's
+    modes each cost something on top."""
+    out = []
+    if (warp := parse_warp_cost(text)) is not None:
+        out.append({"how": "warp", "cost": warp.to_string()})
+    if (beside := _BESIDE.search(text.partition("// Adventure")[2])) is not None:
+        out.append({"how": "adventure", "name": beside[1], "cost": beside[2]})
+    if get_spree_modes(obj):
+        out.append({"how": "spree", "cost": ""})
+    return out
 
 
 def _ward(game: Any, obj: Any) -> Optional[str]:
@@ -251,7 +273,7 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     source = choice.source_id if choice is not None and choice.source_id in game.state.objects else None
     if source and words.sees(source):
         show(source)
-    prompt = _asks(choice.prompt) if choice is not None else f"Put {most} on the bottom of your library"
+    prompt = _asks(choice.prompt) if choice is not None else f"Put {most} card{'s' * (most > 1)} on the bottom of your library"
     return {**ask, "prompt": prompt, "source": source, "options": listed, "picked": list(me["picked"]) if me else [],
             "least": least, "most": most}
 

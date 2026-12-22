@@ -25,7 +25,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'All nine decks can win now.', at: '2026-12-22T14:25:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The loser’s half unravels.', at: '2026-12-22T12:37:00Z' } },
+    news: { said: 'Regular fights for its life.', at: '2026-12-22T15:20:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Far fewer clicks in their turn.', at: '2026-12-22T14:45:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
