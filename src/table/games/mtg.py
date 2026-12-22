@@ -52,6 +52,8 @@ from src.ai.mtg import registry
 from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
+from src.cards.mtg import CARDS
+from src.engine.types import EventLog
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
@@ -167,12 +169,17 @@ def _readers(game: Any) -> list[str]:
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
+    #: Nothing in the rules reads what has happened longer ago than the move it happened in.
+    passing = {"GameState.event_log": EventLog(), "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
         return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:

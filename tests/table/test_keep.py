@@ -73,6 +73,8 @@ def test_a_field_the_rules_have_gained_begins_as_in_a_new_match(game):
     text = rules.position(match.game)["position"]
     kinds, _ = json.loads(text)
     for n, (module, name, *fields) in enumerate(kinds):
+        if "<locals>" in name:  # a function
+            continue
         asked = inspect.signature(getattr(importlib.import_module(module), name)).parameters
         for field in (f for f in fields if f not in asked or asked[f].default is not inspect.Parameter.empty):
             at = 2 + fields.index(field)
@@ -97,8 +99,11 @@ def _without(body, kind: int, at: int):
             w = w[:at] + w[at + 1:]
         return [w[0], *map(look, w[1:])] if w else w
 
+    def numbered(w) -> bool:
+        return type(w) is list and w != [] and (w[0] not in "tfpeg" or any(map(numbered, w[1:])))
+
     out = look(body)
-    return None if any(type(d) is list and d and d[0] not in "tf" for d in dropped) else out
+    return None if any(map(numbered, dropped)) else out
 
 
 def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(tmp_path, other_rules, monkeypatch):
@@ -115,11 +120,13 @@ def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(tmp_path, o
 
 def test_no_name_in_a_position_leads_out_of_our_own_code():
     shared = table_game("cats")._shared
-    for bad in (["g", "os", "system"], ["g", "src.table.store.os", "system"], ["e", "builtins", "print", "x"], ["c", "subprocess", "run", 0, [], [], None, None]):
+    a_cat = next(iter(shared.cards))
+    for kinds, body in (
+            ([], ["g", "os", "system"]), ([], ["g", "src.table.store.os", "system"]), ([], ["g", "src.table.store", "os.system"]), ([], ["i", "os"]),
+            ([["subprocess", "Popen", "args"]], ["o", 0, "true"]), ([["subprocess", "run.<locals>.x", 0, []]], ["c", 0, []]),
+            ([["src.table.store", "Path"]], ["k", 0]), ([], ["p", a_cat, "__init__", "__globals__", ["faults"]])):
         with pytest.raises(keep.Unfit):
-            keep.read(json.dumps([[], bad]), shared, None)
-    with pytest.raises(keep.Unfit):
-        keep.read(json.dumps([[["subprocess", "Popen", "args"]], ["o", 0, "true"]]), shared, None)
+            keep.read(json.dumps([kinds, body]), shared, None)
 
 
 def test_a_step_that_was_only_half_written_is_not_missed(tmp_path):
