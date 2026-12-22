@@ -108,12 +108,17 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
   return steps;
 }
 
-/** From the close or the walk home to the office, then its case file open (the board's leads, each with FOLLOW). */
+/**
+ * From the close or the walk home to the office, then its case file open (the board's leads, each with FOLLOW); or to
+ * whoever calls at the office that morning, who is answered first.
+ */
 async function toCaseFile(page: Page): Promise<void> {
-  for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0; i++) {
+  const caller = page.locator("[data-region=caller]");
+  for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
     await page.keyboard.press("Escape");
     await waitIdle(page);
   }
+  if ((await caller.count()) > 0) return;
   if ((await page.locator("[data-region=case-file]").count()) === 0) {
     await page.keyboard.press("f");
     await waitIdle(page);

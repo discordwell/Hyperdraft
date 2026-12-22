@@ -32,9 +32,9 @@ const ballroomDark: Place = { ...ballroom, dark: true, ways: [{ id: MIRROR, at: 
 const OUT_THE_SIDE_DOOR = "out_the_side_door";
 
 /**
- * Story v2 C8 (the split's ruling 9): the exhibits Augie may have gathered by the act's opening, each worth 1 on Serve the
- * papers, at most 3 from the group (rule 141): five from Act 1, five from Act 2, and those a lead
- * stamped Evidence turns up.
+ * Story v2 C8 (the split's ruling 9): the exhibits Augie may have gathered by the Ball, each worth 1 on Serve the papers, at most
+ * 3 from the group (rule 141): what Act 1's and Act 2's cases give, and
+ * those no case does (exhibits.ts).
  */
 export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SAL_PAGE, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES, SIDS_TESTIMONY, BURIAL_SLIP, ...KIND_EXHIBITS, FELDS_NAMES];
 

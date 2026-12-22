@@ -91,7 +91,7 @@ export const rngKeys = {
   coin: (enc: EncounterKey, wave: number) => key(`coin/${enc}/w${wave}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast) and for a later wave's enemy (rule 176), by the arrival's origin. */
   arrivalCast: (enc: EncounterKey, origin: EnemyOrigin) => key(`cast/${enc}/arrival/${origin}`),
-  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "openings", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
+  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "opens", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** What a caller's answer gives (content `Callers`), by the caller. */
   caller: (id: string, what: "cards" | "relics" | "favor") => key(`caller/${id}/${what}`),
