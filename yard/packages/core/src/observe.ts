@@ -1673,7 +1673,9 @@ function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameter
   if (o.gives === "lead") return { gives: "lead", lead: leadViewOf(game, state, { lead: o.lead, lastDay: state.run.day + leadLifespan(game, state.run, leadDef(game.content, o.lead)), soured: false }) };
   if (o.gives !== "exhibit") return o;
   const flag = game.content.flags[o.flag]!;
-  return { gives: "exhibit", flag: o.flag, name: flag.name ?? flag.meaning, text: flag.meaning, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
+  // It is not yours yet: "the letters …", where the flag means "You have the letters …".
+  const text = capitalize(flag.meaning.replace(/^You have /, ""));
+  return { gives: "exhibit", flag: o.flag, name: flag.name ?? text, text, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
 }
 
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {

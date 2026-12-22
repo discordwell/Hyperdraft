@@ -27,7 +27,7 @@ const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], on
 export const nightExchange: Fight = {
   kase: {
     id: NIGHT_EXCHANGE, name: "The Night Exchange", act: 2, tier: "normal", street: false,
-    mech: says(`Three lines light each turn. Spend a line's symbol to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, {
+    mech: says(`Three lines light each turn. Fill one to take the call. From turn 2, each one you leave ringing hits you for ${LOUD}.`, `${LOUD} for each line left ringing`, {
       rule: {
         id: "lines",
         rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },
@@ -42,29 +42,29 @@ export const nightExchange: Fight = {
     scene: { name: "Harrow Telephone, Third Floor", pattern: cycle([], [action("rings_in_your_ear", "Rings in Your Ear", [attack({ base: 0, per: LOUD, of: ringing })], "reach")]) },
     beats: [
       together(
-        line("rosa_at_midnight", "Rosa", 1, ["lips"], gold(10)),
-        line("nell_pacek", "Nell Pacek", 1, ["key"], [{ op: "heal", amount: 6 }]),
+        line("rosa_at_midnight", "Rosa", 2, ["lips", "book"], gold(12)),
+        line("nell_pacek", "Nell Pacek", 2, ["key", "lens"], pay({ grant: "maxHp", amount: 2 })),
         line("a_wrong_number", "A wrong number", 1, ["boot"], gold(3)),
       ),
       together(
-        line(CROWN_HILL_1, "Crown Hill 1", 1, ["lens"], []),
+        line(CROWN_HILL_1, "Crown Hill 1", 2, ["lens", "lips"], []),
         line("sorkin", "Sorkin, who owes you", 1, ["key"], gold(12)),
-        line("the_ledgers_night_desk", "The Ledger's night desk", 1, ["book"], pay({ grant: "deck", does: "upgrade", n: 1 })),
+        line("the_ledgers_night_desk", "The Ledger's night desk", 2, ["book", "boot"], pay({ grant: "deck", does: "upgrade", n: 1 })),
       ),
       together(
         line("doc_hennessy", "Doc Hennessy", 2, ["lens", "book"], pay({ grant: "deck", does: "remove", n: 1 })),
-        line("rosa_at_two", "Rosa again", 1, ["lips"], gold(10)),
+        line("rosa_at_two", "Rosa again", 2, ["lips", "key"], gold(12)),
         line("a_drunk", "A drunk, singing", 1, ["boot"], gold(3)),
       ),
       together(
-        line(CROWN_HILL_2, "Crown Hill 1", 1, ["book"], []),
+        line(CROWN_HILL_2, "Crown Hill 1", 2, ["book", "key"], []),
         line("gorski", "Gorski", 2, ["lips", "boot"], [owes(LOCAL_12)]),
         // She says thank you.
         line("a_girl_crying", "A girl, crying", 1, ["lips"], []),
       ),
       together(
         line("a_line_cut_off_in_1921", "A line cut off in 1921", 3, ["lens", "key", "book"], pay({ grant: "card", tier: "rare" })),
-        line("rosa_at_four", "Rosa, closing up", 1, ["lips"], gold(10)),
+        line("rosa_at_four", "Rosa, closing up", 2, ["lips", "boot"], gold(12)),
         line("the_time_lady", "The time lady", 1, ["boot", "lens", "lips", "key", "book"], gold(2)),
       ),
     ],

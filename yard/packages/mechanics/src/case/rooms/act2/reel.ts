@@ -1,13 +1,14 @@
 // The Roxy (fights.md 49): the picture is your draw pile, and it is dark while it runs. Each man has a number, and once
-// the pile is down to it he can see you, whatever you have done to him. When it has run out the lights stay up.
+// the pile is down to it he can see you, whatever you have done to him. It runs by itself between your turns, whatever you
+// do with your cards. When it has run out the lights stay up.
 
 import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
-import { enemyByUid, showMove } from "@yard/core";
+import { enemyByUid, showMove, toDiscard } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** What each of them does while he can see you and while he can't, by enemy; and the cards left at which the first of them can, the second, and so on. */
-type Data = { readonly finds: Readonly<Record<EnemyId, ActionId>>; readonly looks: ActionId; readonly under: readonly number[] };
+/** What each of them does while he can see you and while he can't, by enemy; the cards left at which the first of them can, the second, and so on; and how many run by between two turns. */
+type Data = { readonly finds: Readonly<Record<EnemyId, ActionId>>; readonly looks: ActionId; readonly under: readonly number[]; readonly runs: number };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
 /** Each man's number, by who he is in this room; and whether the lights are up. */
@@ -35,7 +36,15 @@ const COUNTED = 20;
 
 export const reelRule: RoomRule<Reel | null> = {
   id: "reel",
-  hooks: { afterDraw: runs, cardDrawn: (es, s) => runs(es, s), cardPlayed: (es, s) => runs(es, s), cardDone: (es, s) => runs(es, s) },
+  hooks: {
+    // The end of the reel first: what you know of the next cards still holds.
+    turnStart: (es, s) => {
+      if (es.enc.turn === 1 || s?.up === true) return;
+      for (const card of es.enc.piles.unseen.slice(-dataOf(es).runs)) toDiscard(es, card);
+      runs(es, s);
+    },
+    afterDraw: runs, cardDrawn: (es, s) => runs(es, s), cardPlayed: (es, s) => runs(es, s), cardDone: (es, s) => runs(es, s),
+  },
   foes: {
     move: (es, s, foe, picked) => (s === null || s.at[foe] === undefined ? picked : doesNow(es, s, foe)),
     traits: (es, s, foe) => {

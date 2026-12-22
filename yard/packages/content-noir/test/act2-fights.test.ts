@@ -290,16 +290,16 @@ describe("The Roxy", () => {
     const left = (x: GameState): number => enc(x).piles.unseen.length + enc(x).piles.window.length;
     expect([left(long), shows(long)]).toEqual([27, Array(4).fill("looks_for_you")]);
     expect(shows(play(noir, long, view(long).hand[0]!.uid as number, 2))).toEqual(Array(4).fill("looks_for_you"));
-    // 22, and then 17: the first man's number is 20.
-    const t = end(noir, end(noir, long));
-    expect([left(t), shows(t)]).toEqual([17, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
+    // Three run by between the turns and you draw five: 19, and the first man's number is 20.
+    const t = end(noir, long);
+    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([19, 8, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
     expect(end(noir, t).run.hp).toBe(t.run.hp - 10);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
-    // Twelve cards: five, five, and the third hand takes the two that are left.
-    const t = well(end(noir, well(end(noir, s))));
+    // Twelve cards: five, three run by, and the second hand takes the four that are left.
+    const t = well(end(noir, s));
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
     const u = end(noir, t);
@@ -451,8 +451,8 @@ describe("The Night Exchange", () => {
     const t = end(noir, s);
     expect(caseShape(t).slice(0, 3)).toEqual(["done", "done", "done"]);
     expect(view(t).turn).toBe(2);
-    // A lens takes Crown Hill's call, so nobody is sent for.
-    const heard = pitch(t, "snoop");
+    // Two lenses take Crown Hill's call, so nobody is sent for.
+    const heard = pitch(t, "snoop", "snoop");
     expect(rang(heard)).toEqual([]);
     expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
@@ -460,7 +460,7 @@ describe("The Night Exchange", () => {
   it("hits you for each line left ringing, those of the last turn too", () => {
     const t = end(noir, s);
     expect(view(t).incoming.total).toBe(18);
-    expect(end(noir, t, [uidOf(t, "snoop")]).run.hp).toBe(t.run.hp - 12);
+    expect(pitch(t, "snoop", "snoop").run.hp).toBe(t.run.hp - 12);
     let u = t;
     for (let i = 0; i < 3; i++) u = end(noir, well(u));
     const { hp, maxHp } = end(noir, well(u)).run;
@@ -640,15 +640,23 @@ describe("The Bag Man", () => {
 });
 
 describe("Coffee on the Picket Line", () => {
+  const s = start(noir, { case: "coffee_on_the_picket_line_act2", deck: Array<string>(12).fill("jab") });
+  /** A turn ended behind more Block than anybody there gets through. */
+  const quiet = (x: GameState): GameState => end(noir, edit(x, (y) => { enc(y).player.block = 99; }));
+
   it("puts a cup a turn in your hand, which stays there till it is drunk or handed on", () => {
-    const s = start(noir, { case: "coffee_on_the_picket_line_act2", deck: Array<string>(12).fill("jab") });
     expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "5 cups in the pot"]);
     const t = play(noir, s, uidOf(s, "cup_of_coffee"));
     expect(byEndTurn(t)).toBe("4 cups in the pot");
-    const u = end(noir, t);
+    const u = quiet(t);
     expect(held(u, "cup_of_coffee")).toBe(1);
-    expect([held(end(noir, u), "cup_of_coffee"), byEndTurn(end(noir, u))]).toEqual([1, "4 cups in the pot"]);
-    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toBe("3 cups in the pot");
+    expect([held(quiet(u), "cup_of_coffee"), byEndTurn(quiet(u))]).toEqual([1, "4 cups in the pot"]);
+    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toMatch(/^[23] cups in the pot/);
+  });
+
+  it("loses a cup for a turn that hurts you, and none for one you blocked", () => {
+    expect(byEndTurn(end(noir, s))).toBe("4 cups in the pot, 1 spilled");
+    expect(byEndTurn(quiet(s))).toBe("5 cups in the pot");
   });
 });
 

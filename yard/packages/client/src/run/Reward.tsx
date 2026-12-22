@@ -240,7 +240,7 @@ function PlainOffer(props: { readonly sym: SymbolName; readonly name: string; re
     <div className="relic-offer" data-thing={props.sym} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
       <ActionButton actionKey={props.actionKey} className="ware ware-relic" moveOn="take">
         <span className="relic-face on-paper">
-          <span className="emblem">
+          <span className="emblem" style={{ ["--cut" as string]: "var(--paper)" }}>
             <Sym name={props.sym} size={72} style={{ width: "100%", height: "100%" }} />
           </span>
           <span className="nm">{props.name}</span>

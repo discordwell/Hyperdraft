@@ -19,12 +19,14 @@ const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
   ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(looks, finds) });
 /** The cards left in your draw pile at which the first of them sees you, the second, and so on along the row. */
 const NUMBERS = [20, 15, 10, 5];
+/** The cards of it that run by between two turns, whatever you do. */
+const RUNS = 3;
 
 export const theRoxy: Fight = {
   kase: {
     id: THE_ROXY, name: "The Roxy", act: 2, tier: "normal", street: false,
-    mech: says("Your draw pile is the picture. Each man can see you once it's down to his number. When it's out, the lights come up.", "Your draw pile is the picture", {
-      rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id }, looks: looks.id, under: NUMBERS },
+    mech: says(`Your draw pile is the picture, and ${RUNS} more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can.`, "Your draw pile is the picture", {
+      rule: { id: "reel", finds: { [DICK]: flashlight.id, [GUNMAN]: shoots.id }, looks: looks.id, under: NUMBERS, runs: RUNS },
     }),
     // Turned round: the fire door is on Augie's side.
     place: { plate: "bg/case/the_roxy", mirror: true, ways: [] },
