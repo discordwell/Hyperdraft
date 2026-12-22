@@ -210,7 +210,8 @@ export const plan: Plan = {
     // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
     // its fifteen), counted here so the plan and the pack agree.
     enemies: 8 + 10 + 16 + 19,
-    encounters: 28 + 19 + 17,
+    // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
+    encounters: 30 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
