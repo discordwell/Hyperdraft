@@ -1,6 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import { initEncMech, mechAimable, mechRefusal, runFightClose } from "../mechanic.ts";
+import type { PlayedTo } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -16,7 +17,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand, usedUpAsPlayed } from "./zones.ts";
+import { formDrawPile, removeFromHand, toDiscard, toDrawTop, toExhausted, toHandOrDiscard, usedUpAsPlayed } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -158,7 +159,10 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   // Rules 35 and 141: a step of the open beat that is already complete at the
   // start (starting progress that fills it) fills now.
   settle(es);
+  // A foe that comes late (content `EnemySlot.late`) is just in: it shows the move it makes a turn later.
+  const late = new Set(def.enemies.flatMap((slot, i) => (slot.late === true ? [`s${i}`] : [])));
   if (enc.outcome === null) showIntents(es, 1);
+  for (const e of enc.enemies) if (late.has(e.origin)) e.justIn = true;
   log.close();
 
   if (enc.outcome === null) startPlayerTurn(es);
@@ -187,14 +191,16 @@ export function finishEncounter(es: EncSim): void {
     log.emit({ e: "cardRemoved", card: card.uid });
   }
   enc.pending = null;
+  // The modules close on the fight closed: a card one loses for the run now leaves the deck at once (zones.ts loseForRun).
+  const closed: EncSim = { ...es, closed: true };
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
-    runFightClose(es);
+    runFightClose(closed);
     closeCase(es);
   } else {
     // A lost fight's module state reaches the run too (ask beast T7-lost-cells: the lost ending read the cells of the
     // fights won and left out the fight it was lost in), so the over screen reads the run as it stood. Rule 99.
-    runFightClose(es);
+    runFightClose(closed);
     es.state.screen = { screen: "over", result: "lost" };
     log.emit({ e: "runEnded", result: "lost" });
   }
@@ -225,7 +231,8 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
-  if (needsTarget(face) && aimable(es).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
+  // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
+  if (es.game.rules.mechanics.defining.plays === undefined && needsTarget(face) && aimable(es, uid).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
   return mechRefusal(es, uid, face);
 }
 
@@ -258,8 +265,8 @@ export function needsTarget(face: CardFace): boolean {
  * ctx { source: card, target, paired as it left the hand }. The frame's `done`
  * moves it on via finishCardPlay.
  */
-export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): void {
-  const { face, ctx } = startCardPlay(es, uid, target);
+export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  const { face, ctx } = startCardPlay(es, uid, target, how);
   runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
 }
 
@@ -282,7 +289,7 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
  */
-export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null): { readonly face: CardFace; readonly ctx: EffectCtx } {
+export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx } {
   const { enc, log } = es;
   const face = faceOf(es.game, es.run, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
@@ -307,13 +314,27 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null)
     if (paired) enc.turnState.bothPaired.push(uid);
     if (dead) enc.turnState.bothDead.push(uid);
   }
-  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired };
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, ...(how === undefined ? {} : { how }), subject: null, paired };
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
+}
+
+/** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */
+function landAt(es: EncSim, uid: CardUid, to: PlayedTo): void {
+  switch (to) {
+    case "hand":
+      return toHandOrDiscard(es, uid);
+    case "top":
+      return toDrawTop(es, uid);
+    case "discard":
+      return toDiscard(es, uid);
+    case "exhausted":
+      return toExhausted(es, uid);
+  }
 }
 
 /**
  * Rule 16 / 5 / 6: after the text finishes, to the discard pile, Habits in
- * play, or Exhausted. The play has then finished (V2), a card that missed
+ * play, or Exhausted, or where the defining module sends it. The play has then finished (V2), a card that missed
  * fires `cardMissed` (V35), and then a card with a `drink` operation fires
  * `drinkPlayed` (V23), Hip Flask or not (rule 173). `ctx` is the context its
  * effect ran with.
@@ -321,18 +342,22 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null)
 export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const { piles } = es.enc;
   if (piles.resolving !== uid) throw new Error(`card ${uid} is not resolving`);
-  piles.resolving = null;
   const def = defOf(es.game, es.run, uid);
   const face = faceOf(es.game, es.run, uid);
-  if (def.type === "habit") {
-    piles.habits.push(uid);
-    es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "habits", index: piles.habits.length - 1 });
-  } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
-    piles.exhausted.push(uid);
-    es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
-  } else {
-    piles.discard.push(uid);
-    es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });
+  const to = mechPlayedTo(es, uid);
+  if (to !== null) landAt(es, uid, to);
+  else {
+    piles.resolving = null;
+    if (def.type === "habit") {
+      piles.habits.push(uid);
+      es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "habits", index: piles.habits.length - 1 });
+    } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
+      piles.exhausted.push(uid);
+      es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
+    } else {
+      piles.discard.push(uid);
+      es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });
+    }
   }
   es.enc.turnState.played += 1;
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
@@ -404,6 +429,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const [gone] = es.enc.enemies.splice(at, 1);
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  runFoeGone(es, uid);
 }
 
 /**
@@ -429,11 +455,12 @@ export function staysAtZero(game: Game): boolean {
 }
 
 /**
- * The enemies a card can aim at now (rule 71): those the defining module names (`aimable`), or with none named every
- * one on the board, but one a game keeps at 0 (`atZero: "stays"`), which nothing aims at until its module removes it.
+ * The enemies a card in hand can aim at now (rule 71): those the defining module names for it (`aimable`), or with none
+ * named every one on the board, but one a game keeps at 0 (`atZero: "stays"`), which nothing aims at until its module
+ * removes it.
  */
-export function aimable(es: EncSim): EnemyState[] {
-  if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid) === true);
+export function aimable(es: EncSim, card: CardUid): EnemyState[] {
+  if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid, card) === true);
   return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
 }
 
@@ -474,6 +501,7 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
     added.justIn = true;
+    runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
     if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
   }

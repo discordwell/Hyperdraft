@@ -23,6 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -371,6 +372,7 @@ function init(es: EncSim): Json {
   // Keepsake point `fightStart` (Stone Annex's longer course; the things that stand with no card, S24): the course's
   // length, with the keepsakes writing what stands to the state.
   c.len = atPoint("fightStart", { es, c, n: c.len });
+  foesEnter(es, c);
   return c as unknown as Json;
 }
 
@@ -509,6 +511,8 @@ function observe(es: EncSim, s: Json): Json {
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
       snaps: snapsOf(es.game, e.enemy),
+      // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
+      ...askOf(c, e.uid),
     })),
     example: example(es, c),
   };
@@ -718,6 +722,7 @@ export const course: Mechanic = {
       const t = courseTuning(es.game);
       countFallen(es, c);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
+      foesEnter(es, c);
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
       // took is counted for Crust of Bread.
       rowTurnStart(c, es.run.hp);
@@ -750,6 +755,7 @@ export const course: Mechanic = {
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
       stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
       foesTurnStarts(c, es.run.hp);
+      foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? []);
     },
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
@@ -825,6 +831,7 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
+  foes: FOE_RULES,
   enemyOp: {
     apply: (es, s, ev, n) => {
       if (ev === "rime") rime(es, st(s), n);

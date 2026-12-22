@@ -1,0 +1,73 @@
+// The contract of a foe's own question (2026-12-22, the foes' round: "a rule for each thing, not more health"). A foe
+// is one file here, `foes/<key>.ts`, that fills in the hooks it needs; foes/index.ts holds the table and asks them, and
+// nothing in the Work, the course or the row names a foe.
+//
+// One path: what a foe does is done once, in its hook, and said once, with `x.sign`. The page's marks before Work are
+// those same signs, heard on the copy of the turn the forecast plays (forecast.ts `preview`, `foesTurn`), so a mark
+// cannot say another thing than the fight does.
+//
+// What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
+
+import type { EncSim, FoeAttack } from "../../../../../packages/core/src/index.ts";
+import type { AtBlock, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, Tallied } from "../../types.ts";
+
+/** What every hook of a foe is given. */
+export type FoeCtx = {
+  readonly es: EncSim;
+  readonly c: CourseState;
+  readonly foe: FoeRef;
+  /** Its own state in the fight, which it alone writes; the page reads all of it but `own`. */
+  readonly me: FoeState;
+  readonly hard: boolean;
+  /** The move it makes in the foes' turn to come, by name; null when it makes none (it has lost it, or came in this turn). True in the dark too: a mark on Wren's own things is never hidden. */
+  readonly move: string | null;
+  /** The foes of its own kind that stand before it in the line: 0 for the first of them. */
+  readonly nth: number;
+  /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
+  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+  /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
+  readonly strike: (amount: number, flags?: readonly string[]) => void;
+};
+
+/** A Work that has ended, as `counted` reads it. */
+export type WorkDone = {
+  /** The cards laid this Work with their blocks, left to right. */
+  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number }[];
+  /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
+  readonly noise: number;
+  /** Everything the Work took from a foe, card by card, in order. */
+  readonly tally: readonly Tallied[];
+};
+
+/**
+ * A foe's hooks, in the turn's order. `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
+ * asked while it has none (`FoeCtx.move` null). The rest are what it is, and are asked always.
+ */
+export type Foe = {
+  /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
+  readonly enters?: (x: FoeCtx) => void;
+  /** Blocks no card may be laid on now. */
+  readonly shuts?: (me: FoeState, len: number) => readonly number[];
+  /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
+  readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** The Work comes to a block, before it fires, an empty one too. */
+  readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
+  readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
+  readonly landed?: (x: FoeCtx, hit: FoeHit, dealt: Dealt, tally: readonly Tallied[]) => void;
+  /** A laid card has fired for the last time this Work. */
+  readonly fired?: (x: FoeCtx, at: AtBlock) => void;
+  /** The Work has ended, before the noise is heard and the hand goes. */
+  readonly counted?: (x: FoeCtx, done: WorkDone) => void;
+  /** The move it shows for its next turn, by name, given the one its order chose. */
+  readonly shows?: (x: FoeCtx, picked: string) => string;
+  /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote. Rise and the rest come after. */
+  readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
+  /** Its turn has come: its question before its move, or in place of it (true). */
+  readonly acts?: (x: FoeCtx) => boolean | void;
+  /** Its move is made and it stands. */
+  readonly after?: (x: FoeCtx) => void;
+  /** It has fallen, by any cause. It is off the board already. */
+  readonly falls?: (x: FoeCtx) => void;
+};

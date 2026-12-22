@@ -8,9 +8,11 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { shutBy } from "./foes/index.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
+import { foeName } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -344,6 +346,8 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
     holds: (b, uid, fits) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      const by = shutBy(c, b);
+      if (by !== null) return `${foeName(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
       const there = `${named(s.uid)} is on block ${b + 1}`;
       return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
