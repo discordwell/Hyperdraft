@@ -12,7 +12,7 @@ Trust Fund is +1/+1 on every clean Trader, and Elephant costs 1 less for each of
 
 Hawk raises the Rate for both, and only they pay. With Landlord what they pay comes to you.
 
-Piggy Bank takes the Cash you could not spend; break it the turn an Elephant and something more fit.
+Piggy Bank takes the Cash you could not spend and makes one Trader that much bigger, for good. Break it on one that slips past or tramples.
 
 Hot Tip digs for the card the game is about: Crash behind, Monopoly ahead.
 

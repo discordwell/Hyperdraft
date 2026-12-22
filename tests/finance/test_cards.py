@@ -59,7 +59,8 @@ def test_umbrella():
     do(f, "play", "Umbrella", "Fox")
     do(f, "play", "Forced Sale", "Fox")
     fox = at(f, "Fox")
-    assert fox.debt == 0 and not fox.has(C.INSURED) and capital(f) == (30, 30)
+    assert fox.debt == 0 and not fox.has(C.INSURED) and not fox.gear and capital(f) == (30, 30)
+    assert "Umbrella" in [card.name for _, card in f.seats[0].discard] and size(f, "Fox")[1] == CARDS["Fox"].health
     f.kill(fox)
     f.settle()
     assert at(f, "Fox") is None
@@ -258,13 +259,13 @@ def test_squirrel():
 
 
 def test_piggy_bank():
-    f = table(["Piggy Bank"], cash=4)
+    f = table(["Piggy Bank", "Hare"], cash=4)
     do(f, "end")
     do(f, "end")
     assert at(f, "Piggy Bank").mark == 4
-    cash = f.seats[0].cash
-    do(f, "use", "Piggy Bank")
-    assert f.seats[0].cash == cash + 4 and at(f, "Piggy Bank") is None
+    before = size(f, "Hare")
+    do(f, "use", "Piggy Bank", "Hare")
+    assert size(f, "Hare") == (before[0] + 4, before[1] + 4) and at(f, "Piggy Bank") is None
 
 
 def test_cash_cow():

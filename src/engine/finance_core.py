@@ -208,7 +208,7 @@ class Ask:
 
 class Floor:
     __slots__ = ("seats", "active", "phase", "day", "turn", "tape", "extra", "sent", "blocks", "fought", "ask",
-                 "winner", "cause", "count", "log", "first", "_core_world_seat")
+                 "winner", "cause", "count", "log", "first", "quiet", "_core_world_seat")
 
     def __init__(self) -> None:
         self.seats = [Seat(), Seat()]
@@ -226,6 +226,7 @@ class Floor:
         self.winner: Optional[int] = None
         self.cause = ""
         self.count = 0                                 # pieces made during the match (tokens)
+        self.quiet = False                             # on a copy for looking ahead: no face-down order springs
         self.log: Optional[list[dict[str, Any]]] = None  # what the last move did, in order; None while a bot thinks
 
     def copy(self) -> "Floor":
@@ -234,7 +235,7 @@ class Floor:
         f.first, f.active, f.phase, f.day, f.turn = self.first, self.active, self.phase, self.day, self.turn
         f.tape, f.extra = self.tape[:], self.extra[:]
         f.sent, f.blocks, f.fought, f.ask = self.sent[:], dict(self.blocks), self.fought, self.ask
-        f.winner, f.cause, f.count, f.log = self.winner, self.cause, self.count, None
+        f.winner, f.cause, f.count, f.quiet, f.log = self.winner, self.cause, self.count, self.quiet, None
         return f
 
     def copied(self) -> "Floor":
@@ -437,6 +438,17 @@ class Floor:
         p.words = p.words | card.keywords
         self.tell("wear", id=p.id, gear=cid, card=card.name)
 
+    def wear_out(self, p: Piece, word: str) -> None:
+        """The gear that gave ``p`` the keyword ``word`` has done its work and goes, with its numbers."""
+        spent = [g for g in p.gear if word in g[1].keywords]
+        p.gear = tuple(g for g in p.gear if g not in spent)
+        for cid, card, owner in spent:
+            p.attack -= card.attack
+            p.health -= card.health
+            p.credit -= card.credit
+            if not cid.startswith("t"):
+                self.seats[owner].discard.append((cid, card))
+
     def came(self, p: Piece) -> None:
         for fn, q in self.hooks("comes"):
             if q is not p:
@@ -484,6 +496,7 @@ class Floor:
                     p.words = p.words - {INSURED}
                     p.damage = 0
                     self.clear(p)
+                    self.wear_out(p, INSURED)
                     self.tell("insured", id=p.id)
                     if self.health(p) > 0:
                         continue
@@ -516,7 +529,7 @@ class Floor:
         """The hidden orders, of the seat whose turn it is not, that wait for this: one after another, each at what
         ``what()`` names by then (None: there is nothing left for it, and it goes on waiting)."""
         s = self.seats[1 - self.active]
-        for h in list(s.hidden):
+        for h in () if self.quiet else list(s.hidden):
             card = h.card
             if card.springs != moment or self.winner is not None:
                 continue
@@ -982,6 +995,20 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
     return None
 
 
+def may_spring(f: Floor, move: Move) -> bool:
+    """Whether ``move`` is one a face-down order of the other seat can wait for, and one lies there."""
+    if f.phase != "main" or not f.seats[1 - f.active].hidden:
+        return False
+    return move[0] in ("fight", "borrow") or move[0] == "play" and any(
+        cid == move[1] and card.kind == TRADER for cid, card in f.seats[f.active].hand)
+
+
+def drew(before: Floor, after: Floor) -> bool:
+    """Whether a card came out of a library, or should have, between two positions."""
+    return after.ask is not None or any(
+        a.library != b.library or a.dry != b.dry for a, b in zip(before.seats, after.seats))
+
+
 def turns_up(f: Floor, move: Move) -> bool:
     """Whether ``move`` shows something its seat cannot see yet: a card out of a library, or a face-down order that may
     spring. The move is tried on a copy, so no card has to say so itself."""
@@ -990,13 +1017,8 @@ def turns_up(f: Floor, move: Move) -> bool:
         return True
     if kind in ("swap", "pick", "repay", "send", "back", "block", "unblock"):
         return False
+    if not f.quiet and may_spring(f, move):
+        return True
     g = f.copy()
-    watched = g.seats[1 - g.active].hidden if g.phase == "main" else []
-    if watched:
-        if kind in ("fight", "borrow"):
-            return True
-        if kind == "play" and any(cid == move[1] and card.kind == TRADER for cid, card in g.seats[g.active].hand):
-            return True
-    before = [(len(s.library), s.dry) for s in g.seats]
     apply(g, move)
-    return g.ask is not None or before != [(len(s.library), s.dry) for s in g.seats]
+    return drew(f, g)

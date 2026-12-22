@@ -90,7 +90,7 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
         v += piece_worth(f, p, w)
         debt += p.debt
     for p in s.fixtures:
-        v += text_worth(p.card) + (0.8 * p.mark if p.card.use is not None else 0.0)
+        v += text_worth(p.card) + (1.1 * p.mark if p.card.use is not None else 0.0)
     c = s.capital
     if debt:
         # What the Debt will cost: tonight if this seat is still on the move, and a share of the day after.
