@@ -16,7 +16,7 @@ import { is } from "./family.ts";
 import type { Family, Slot } from "./family.ts";
 import { falls } from "./walls.ts";
 import type { ScaleWord } from "../scales.ts";
-import type { Who } from "../../types.ts";
+import { WHO_WORDS } from "../who.ts";
 
 /**
  * Landslide grows with the Cairns, the word scales.ts `SCALES.cairn` gives Drive Home. Written out and typed, since a
@@ -24,16 +24,6 @@ import type { Who } from "../../types.ts";
  * evaluates with this family still undefined; the type holds it to the list.
  */
 const CAIRNS: ScaleWord = "course:Cairns standing on the course";
-
-/** The foes an op names, as the object of a sentence (words.ts says the course's own ops the same way). */
-const WHO_OBJECT: Readonly<Record<Who, string>> = {
-  front: "the front foe",
-  farthest: "the farthest foe",
-  every: "every foe",
-  lit: "every lit foe",
-  night: "every night thing",
-  arrived: "every foe that came in this fight",
-};
 
 const COUNT_WORDS = ["one", "two", "three", "four"] as const;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -64,7 +54,7 @@ export const STONE_OPS: Family<"cairnfall"> = {
     words: (op, s) => {
       const one = FED_WORDS.cairn[0];
       const hits = COUNT_WORDS.map((w, i) => (i === 0 ? `${rise(1)} hit of ${s.n(op.size)} for ${w} ${one}` : `${rise(i + 1)} for ${w}`));
-      return `throw down every ${one} on the course to the discard pile. ${cap(WHO_OBJECT[op.who])} takes ${hits.join(", ")}, and more for each one after`;
+      return `throw down every ${one} on the course to the discard pile. ${cap(WHO_WORDS[op.who])} takes ${hits.join(", ")}, and more for each one after`;
     },
     // A move never stands, so it yields nothing while standing; the search prices its hits, and the Cairns it throws
     // down, by the state the Work leaves (value.ts prices the Cairns standing).

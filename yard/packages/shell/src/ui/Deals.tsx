@@ -117,6 +117,8 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
 /**
  * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
  * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx).
+ * Before he has met any, a game may have one small line there in its place (`DealDress.words.closed`). Regression (a fresh
+ * player of Delve!, 2026-12-22): six unknown marks in a panel, the widest thing on the page, told him nothing he could use.
  */
 export function DealWall(props: { readonly shown?: boolean } = {}) {
   const deals = useStore().dealsNow();
@@ -124,6 +126,12 @@ export function DealWall(props: { readonly shown?: boolean } = {}) {
   const phone = useForm() === "phone";
   const wall = useRef<HTMLDivElement>(null);
   if (deals === null) return null;
+  if (words.closed !== undefined && deals.offered.length === 0 && !deals.wall.some((m) => m.seen))
+    return (
+      <span className="small" {...(props.shown === false ? { "aria-hidden": true, style: { visibility: "hidden" } } : { "data-region": "deals-closed" })}>
+        {words.closed}
+      </span>
+    );
   const size = phone ? 34 : 44;
   return (
     <div ref={wall} {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>

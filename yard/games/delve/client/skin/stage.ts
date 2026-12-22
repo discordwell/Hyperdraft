@@ -198,6 +198,8 @@ export class FightStage {
       return;
     }
     const { t, dur } = driver.time.of(d);
+    /** When each blow of an attack that starts here lands. */
+    const landsOf = (who: string) => (d.blows?.[who] ?? []).map(b => driver.time.of({ at: b.at, dur: b.dur, replay: d.replay }).t);
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
       if (b.beat === "own" && b.move === WAKES_UP) {
@@ -213,7 +215,7 @@ export class FightStage {
       const run = runOf(b);
       if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined, ontoOf(b));
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
-      if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, hits: d.beats.reduce((n, x) => x.beat === "attack" && x.who === b.who ? x.hits : n, 0), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene) });
+      if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene) });
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
       if (b.beat === "arrive" && this.boss.here && !this.boss.is(b.who)) this.boss.enters(b.who, t, dur);
       if (b.beat === "own" && b.move === SPILLS) this.spill(b.who, b.n ?? 0, t, dur);
@@ -224,16 +226,13 @@ export class FightStage {
       if (rig === undefined) continue;
       if (b.beat === "attack") {
         const own = d.beats.flatMap(x => x.beat === "own" && x.who === b.who ? [BOSS_BLOWS[x.move]] : [])[0];
-        this.foes.begin(rig.who, own ?? blowsOf(rig.art), b.hits, t, t+dur);
+        this.foes.begin(rig.who, own ?? blowsOf(rig.art), landsOf(b.who), t);
         if (b.hits > 0) actor.clearWay(t);
       }
       else if ([...this.lasts.values()].some(l => l.onto?.who === rig.who && Math.abs(t-l.lands) < STRUCK)) this.foes.takes(rig.who, REELS.blow, t, REELS.ms);
       else this.foes.struck(rig.who);
     }
-    if (d.beats.some(b => b.beat === "hit" && b.who === HERO)) {
-      this.foes.landed(t, dur);
-      this.boss.landed(t, dur);
-    }
+    if (d.beats.some(b => b.beat === "hit" && b.who === HERO)) this.foes.landed(t);
     actor.ground = this.ground();
     const struck = d.beats.some(b => b.beat === "attack" && b.who === HERO && b.hits > 0);
     let acts = false;

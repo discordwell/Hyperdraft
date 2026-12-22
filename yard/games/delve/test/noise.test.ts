@@ -12,9 +12,10 @@ import check, { contractFaults } from "../../../harness/checks/mechanic/contract
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
-import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, arrivedOf, marksOf, noise, noiseOre, oneOf, sparedWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
+import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, marksOf, noise, noiseOre, oneOf, sparedWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
 import type { NoiseKeepsake } from "../mechanics/noise/keepsakes.ts";
 import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/keepsakes.ts";
+import { cameLate } from "../mechanics/course/foes/arrive.ts";
 import { noisePort } from "../mechanics/course/ops/noise.ts";
 import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
@@ -833,24 +834,24 @@ describe("A3 r1 S43: Hush lowers the fight's noise, as its Work ends", () => {
   });
 });
 
-describe("A3 r1 S44 and the port: each arrival is recorded, and the course reads the marks and the arrivals", () => {
-  it("an arrival that came is recorded by its uid and level; the port names it while it stands and not once it falls", () => {
+describe("A3 r1 S44 and the port: each arrival is recorded, and the course reads the marks and who came in", () => {
+  it("an arrival that came is recorded by its uid and level; it is named as one that came in while it stands and not once it falls", () => {
     const s = work(fight("first"), "dug:3").state;
     const came = fightOf(s, fixture).came!;
     expect(came).toHaveLength(1);
     expect(came[0]!.level).toBe(1);
     const es = read(s);
     expect([noisePort(es).marks(), marksOf(es)]).toEqual([1, 1]);
-    expect(noisePort(es).arrived()).toEqual([came[0]!.uid]);
+    expect(cameLate(es)).toEqual([came[0]!.uid]);
     expect(es.enc.enemies.map((e) => e.uid)).toContain(came[0]!.uid);
     const felled = edit(s, (x) => void (x.enc.enemies = x.enc.enemies.filter((e) => e.uid !== came[0]!.uid)));
-    expect(arrivedOf(read(felled))).toEqual([]);
+    expect(cameLate(read(felled))).toEqual([]);
   });
 
   it("a foe the room began with is not an arrival", () => {
     const es = read(fight("first"));
     expect(es.enc.enemies.length).toBeGreaterThan(0);
-    expect(arrivedOf(es)).toEqual([]);
+    expect(cameLate(es)).toEqual([]);
   });
 });
 

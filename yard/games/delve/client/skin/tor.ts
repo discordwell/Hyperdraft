@@ -8,7 +8,7 @@
 import { TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
-import { Boss, both, burst, clamp, corner, fall, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
+import { Boss, both, burst, clamp, corner, fall, flights, out, part, put, sprite, turned, type Body, type Doing, type Stands, type Thrown } from "./boss.ts";
 import { plain, standIn, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { solid } from "./paint.ts";
@@ -23,7 +23,7 @@ const ROLLS = 460, COMES = 220, NEXT = 80, BREAKS = 400;
 /** How long (ms) the ground jumps under a blow, a block of the course is up and down again, and a furrow lies open. */
 const SHOCK = 260, TOSSED = 240, FURROW = 900;
 /** How far through its wind-up its rocks are out of its hands, and through the time from one blow to the next. */
-const HURLED = .5, AGAIN = .46;
+const HURLED = .4, AGAIN = .46;
 
 /** Its fall from its start (ms): the crack is down to the ground, its halves have leaned apart and give way, the last block lies, the hole is dark, the small one is at her feet, and its eye goes out. */
 const FALL = { cracked: 520, parts: 1020, dark: 1620, small: 2160, out: 2380, all: 2600 } as const;
@@ -97,7 +97,6 @@ export class Tor extends Boss {
   /** The ground jumps from here, as a blow of its lands: so hard, of a slam. */
   private shocks: { readonly t0: number; readonly x: number; readonly hard: number }[] = [];
   private showers: Shower[] = [];
-  private toLand = 0;
   private rams: { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number } | null = null;
   private snaps: { readonly t0: number; readonly x: number } | null = null;
   private gathers = -Infinity;
@@ -110,7 +109,7 @@ export class Tor extends Boss {
     this.boulders = this.plates = none;
     this.shocks = [];
     this.showers = [];
-    this.toLand = this.gone = 0;
+    this.gone = 0;
     this.rams = this.snaps = null;
     this.gathers = -Infinity;
   }
@@ -120,26 +119,16 @@ export class Tor extends Boss {
     this.plates = count(this.plates, platesAt(k.guard));
   }
 
-  override does({ move, hits, t, dur, from, to, spots }: Doing) {
-    this.toLand = 0;
+  override does({ move, lands, t, dur, from, to, spots }: Doing) {
     if (move === TOR_GATHERS) this.gathers = t;
     if (move === TOR_SNAPS) this.snaps = { t0: t+dur, x: to };
-    if (hits === 0) return;
+    if (lands.length === 0) return;
     if (move === TOR_SLAMS) this.shocks.push({ t0: t+dur, x: to, hard: 1 });
     if (move === TOR_RAMS) {
       this.rams = { t0: t+dur*.34, t1: t+dur, from, to };
       this.shocks.push({ t0: t+dur, x: to, hard: .7 });
     }
-    if (move === TOR_HAILS) {
-      this.showers = [{ t0: t+dur*HURLED, t1: t+dur, from, to, over: Math.max(to, spots.at(-1) ?? to) }];
-      this.toLand = hits-1;
-    }
-  }
-  override landed(t: number, dur: number) {
-    const last = this.showers.at(-1);
-    if (this.toLand === 0 || last === undefined) return;
-    this.toLand--;
-    this.showers.push({ ...last, t0: t+dur*AGAIN, t1: t+dur });
+    if (move === TOR_HAILS) this.showers = flights(lands, t, HURLED, AGAIN).map(s => ({ ...s, from, to, over: Math.max(to, spots.at(-1) ?? to) }));
   }
 
   override moving(now: number): boolean {
@@ -194,7 +183,7 @@ export class Tor extends Boss {
   override before(v: View, home: number, y: number, height: number) {
     const k = this.cell(height, v.unit);
     this.shocks = this.shocks.filter(s => v.t < s.t0+2*SHOCK);
-    this.showers = this.showers.filter(s => v.t < s.t1+2*TOSSED);
+    if (this.showers.every(s => v.t >= s.t1+2*TOSSED)) this.showers = [];
     this.steps(v, home, y, height);
     this.comeTo(v, home, y, height, k);
     // Turf and earth go up on both sides of what it comes down on, and out along the ground.
