@@ -21,6 +21,7 @@ export function make(kind, { square = 50, guns = 5 } = {}) {
   p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
+export function cast(on) { U.uCast.value = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }
 /** what her guns are: { starboard: ['shut' | 'open' | 'loaded' | 'ready', ...], port, bow, stern }, each from the bow. A list shorter than her guns goes for groups of them */
 export function arm(p, sides) { for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)]] ?? LOOKS.shut }) } }

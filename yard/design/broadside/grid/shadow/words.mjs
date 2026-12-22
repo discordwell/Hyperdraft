@@ -8,12 +8,13 @@ const foe = (id, more = {}) => { const { name, text, piece } = given.foes[id]; r
 export const LESSONS = given.lessons ?? []
 export const WHERE = given.where ?? { paragraphs: [] }
 export const FIGHTS = Object.fromEntries(given.lineups.map((l) => [l.id, l]))
+export const NOTES = given.notes
 export const WORDS = {
   title: given.title, hull: 'lights', first: given.first, turn: given.turn,
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),
-    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), about: card('turnabout', VIOLET, { short: 'Turn' }), shutter: card('shutter', GREEN),
+    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
   },
   kinds: {
