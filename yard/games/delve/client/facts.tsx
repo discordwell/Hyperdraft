@@ -871,11 +871,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
   // chip lay over the wall's after tag).
   moment("a wall on the face", () => {
-    // An Old Tunnel (fight 2): the wolves of the opening break a wall in its first Work; the Risen Stone leaves it standing.
-    let s = enter(fight(2), { variant });
+    // An Old Tunnel (fight 2): two Braces take what the Risen Stone would break the wall with.
+    let s = enter(fight(2), { variant, deck: kinds("brace", "brace", "wall", "cairn", "pick", "mattock") });
     const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
     if (face === undefined) throw new Missed("the course has no face");
-    s = press(lay(s, "Drystone Wall", face), KEY.work);
+    s = press(lay(layRow(s, "Brace", "Brace"), "Drystone Wall", face), KEY.work);
     const c = courseOf(s);
     if (c?.blocks.find((b) => b.at === face)?.stands?.wall !== true) throw new Missed("no wall stands on the face");
     if ((c?.seam.ore ?? 0) <= 0) throw new Missed("the seam under the wall is dry");
