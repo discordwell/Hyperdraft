@@ -30,12 +30,12 @@ WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieve
 ACTIONS = [4, 3]
 GAIN = 2
 START_MONEY = 5
-START_HAND = [5, 6]  # the guards go first, and the thieves live by their hand
+START_HAND = 5
 HAND_LIMIT = 6
 CELLS = 4  # places 1..CELLS; place 0 is the office
 OFFICE = 0
 DOORS_EACH = 3
-TARGET = [6, 8]
+TARGET = [6, 9]
 LIE_BURNS = 1  # and one more for each heat
 MOST_HEAT = 5  # on one laid card
 BAIL = 2  # what the Hostile Benefactor takes for each card a lie would burn
@@ -901,7 +901,7 @@ def deal(guards: tuple[Card, list[Card]], thieves: tuple[Card, list[Card]], seed
     s.plus, s.marks, s.seen, s.watch = {}, set(), set(), [False, False]
     s.run, s.asks, s.once, s.flags, s.over = None, [], set(), {}, None
     for side in (GUARDS, THIEVES):
-        s.draw(side, START_HAND[side])
+        s.draw(side, START_HAND)
         for c, f in s.hook(side, "start"):
             f(s, c)
     s.log = None

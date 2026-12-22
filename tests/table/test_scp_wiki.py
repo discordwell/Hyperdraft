@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_how_a_match_is_won():
     s = site()
-    assert s.seat == GUARDS and s.money == [C.START_MONEY] * 2 and len(s.hand[THIEVES]) == C.START_HAND[THIEVES]
-    assert len(s.hand[GUARDS]) == C.START_HAND[GUARDS] + 1, "the guards go first, and a turn begins with a card"
+    assert s.seat == GUARDS and s.money == [C.START_MONEY] * 2 and len(s.hand[THIEVES]) == C.START_HAND
+    assert len(s.hand[GUARDS]) == C.START_HAND + 1, "the guards go first, and a turn begins with a card"
     s.acts = 20
     c = hold(s, GUARDS, lambda card: card.kind == MONSTER)
     s.score[GUARDS] = C.TARGET[GUARDS] - s.cards[c].worth

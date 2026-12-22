@@ -290,7 +290,7 @@ def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
 
 @pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
 def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
-    s = site("corridor", "graves")
+    s = site("corridor", "wreckers")
     laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
     table(s, THIEVES, "benefactor")
     s.money[THIEVES], hand = money, len(s.hand[THIEVES])

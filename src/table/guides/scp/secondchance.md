@@ -2,7 +2,7 @@
 
 You may lose a monster early: that pays 2 money and a card. Take it back with The Rewritten Report, with its points, and lock it up the turn after, for it comes with 2 heat.
 
-Do not let them get near 8. Keep one Report for the moment they have 6 or more.
+Do not let them get near 9. Keep one Report for the moment they have 6 or more.
 
 ## Lines
 
