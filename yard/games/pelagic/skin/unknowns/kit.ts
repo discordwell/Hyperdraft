@@ -4,7 +4,7 @@ import { p, sequence, type Act } from '../palette.ts'
 import type { Motion } from '../poses.ts'
 import { eyeOf, placement, profile, type Held } from '../profile.ts'
 import type { Knot } from '../sculpt.ts'
-import { at, band, blob, coat, glow, line, ring, stroke, type At } from '../scenes/kit.ts'
+import { at, band, blob, coat, food as morsel, glow, line, ring, stroke, type At } from '../scenes/kit.ts'
 import { gradient, oval, path, planes, sea } from '../sea.ts'
 
 /**
@@ -56,8 +56,9 @@ export function actor(id: Animal, act: Act, x: number, y: number, width: number,
 }
 /** A lid over the eye of one drawn so by `actor`: `shut` from open to asleep. */
 export function lid(id: Animal, act: Act, x: number, y: number, width: number, color: string, shut = 1, { flip = false, angle = 0 }: Stand = {}) {
-  const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = see.r*h*1.16, low = round(r*(2*shut-1)*.8)
-  return at(x,y,at(round(see.x*width),round(see.y*h),path(`M${round(-r)} ${low}A${round(r)} ${round(r)} 0 1 1 ${round(r)} ${low}Q0 ${round(low+r*.42)} ${round(-r)} ${low}Z`,color,line(),4)),angle,1,flip)
+  const see = eyeOf(id)!, art = profile(id,act), h = width*art.h/art.w, r = see.r*h*1.2, low = round(r*(1.6*shut-.8)), half = round(Math.sqrt(r*r-low*low))
+  const skin = path(`M${-half} ${low}A${round(r)} ${round(r)} 0 ${low > 0 ? 1 : 0} 1 ${half} ${low}Q0 ${round(low+r*.4)} ${-half} ${low}Z`,color,line(),4)
+  return at(x,y,at(round(see.x*width),round(see.y*h),skin),angle,1,flip)
 }
 /** Its outline alone, in one colour. */
 export function shade(id: Animal, act: Act, x: number, y: number, width: number, color: string, { flip = false, angle = 0, ...held }: Held & Stand = {}) {
@@ -89,10 +90,12 @@ export function ledge(act: Act, edge: readonly At[], id = 'rock') {
   const [lip,body,deep] = { blue: ['#a9b663','#4f7a52','#1c4438'], sparks: ['#9d88ab','#5f4d6e','#2b2142'], bottom: ['#e6dfe6','#a596b3','#5d5170'] }[act]
   const top = edge.map(([x,y],i) => i ? `T${x} ${y}` : `M${x} ${y}Q${round((x+edge[1]![0])/2)} ${y-14} `).join('').replace(' T',' ')
   const [x0] = edge[0]!, [x1] = edge.at(-1)!
-  return gradient(id,[lip,body,deep]) + path(`${top}V${H+20}H${x0}Z`,`url(#${id})`) + stroke(top,p.core,7,act === 'sparks' ? .4 : .7)
+  return gradient(id,[lip,body,deep]) + path(`${top}V${H+20}H${x0}Z`,`url(#${id})`) + stroke(top,act === 'blue' ? p.core : p.pearl,7,act === 'sparks' ? .4 : .7)
 }
 export const fine = 6
 export const faint = (art: string, a: number) => `<g opacity="${a}">${art}</g>`
+/** A morsel of what falls, its outline as fine as the figures'. */
+export const food = (x: number, y: number, r: number) => at(x,y,morsel(0,0,round(r/.7)),0,.7)
 export const lamp = (x: number, y: number, r: number, color: string = p.glow) =>
   glow(x,y,r*4.4,r*4.4,color,.6) + glow(x,y,r*2,r*2,color) + oval(x,y,r,r,p.foam)
 
@@ -129,4 +132,4 @@ export const use = (id: string, x: number, y: number, k = 1, angle = 0, flip = f
 export const define = (id: string, art: string) => `<defs><g id="${id}">${art}</g></defs>`
 
 export { at, band, blob, coat, cos, glow, gradient, oval, p, path, ring, round, sequence, sin, stroke, PI, type At }
-export { bubbles, food, freckles, inked, line, shape } from '../scenes/kit.ts'
+export { bubbles, inked, line, shape } from '../scenes/kit.ts'

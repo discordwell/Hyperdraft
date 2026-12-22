@@ -1,5 +1,5 @@
 import { eyeOf } from '../profile.ts'
-import { actor, at, band, blob, coat, cos, define, faint, fine, food, glow, lamp, ledge, line, lit, octopus, oval, p, path, PI, round, sequence, shade, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
+import { actor, at, blob, coat, cos, define, faint, fine, food, glow, ledge, line, lit, octopus, oval, p, path, PI, round, sequence, shade, shape, sin, stroke, trail, use, water, type Picture } from './kit.ts'
 
 /** Three flakes of what falls: loose, soft and none of them round. */
 const flakes = define('fleck',path('M-20 2Q-16 -14 -4 -10Q4 -20 14 -10Q24 -2 14 8Q6 18 -6 12Q-18 14 -20 2Z',p.pearl) + oval(-3,-3,7,5,p.foam)) +
@@ -42,9 +42,7 @@ export const sparks: Readonly<Record<string,Picture>> = {
         if (i%4 === 2) light += glow(s.x,s.y,96*fat+30,70*fat+24,hue,.55)
       }
     }
-    const thread = (d: string) => stroke(d,line(),8) + stroke(d,'#f3d6ff',4)
-    const jelly = thread(`M${-A*.7} ${B*.5}C-520 260 -470 420 -620 470S-700 560 -640 600`) + thread(`M${-A*.62} ${B*.62}C-380 360 -330 460 -430 540S-420 640 -350 650`) +
-      '<radialGradient id="jelly" cx=".42" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#c9f2ee" stop-opacity=".22"/><stop offset="1" stop-color="#e6c9ff" stop-opacity=".6"/></radialGradient>' +
+    const jelly = '<radialGradient id="jelly" cx=".42" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#c9f2ee" stop-opacity=".22"/><stop offset="1" stop-color="#e6c9ff" stop-opacity=".6"/></radialGradient>' +
       path(`M${-A-8} -40C${-A} ${-B*1.25} ${A*.7} ${-B*1.32} ${A} -34Q${A+30} 0 ${A} 34C${A*.7} ${B*1.32} ${-A} ${B*1.25} ${-A-8} 40Q${-A+60} 0 ${-A-8} -40Z`,'url(#jelly)',p.foam,5) +
       stroke(`M${-A+50} 0Q-120 34 140 0T${A-30} 0`,'#fff',26,.2) + light + `<g fill="none" stroke-linecap="round">${combs}</g>` + stroke('M-300 -176Q-140 -272 60 -272',p.foam,15,.85)
     const striped = (id: string, x: number, y: number, w: number, art: string, a: number) => `<linearGradient id="${id}-hue" x1="${x}" y1="${y}" x2="${x+w}" y2="${y+w*.5}" gradientUnits="userSpaceOnUse" spreadMethod="repeat">${[...rainbow,rainbow[0]!].map((c,i) => `<stop offset="${(i/7).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` +
@@ -66,29 +64,27 @@ export const sparks: Readonly<Record<string,Picture>> = {
       const a = r()*2*PI, d = Math.sqrt(r()), k = 3+9*r()*r()
       burst += oval(930+400*d*cos(a),390+310*d*sin(a),k,k,i%3 ? p.glow : p.foam,.95)
     }
-    const wake = trail([[650,650],[720,600],[770,520],[800,440]],34).map(s => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i(r()),.95) }).join('')
-    function i(n: number) { return n > .4 ? p.glow : p.foam }
+    const wake = trail([[650,650],[720,600],[770,520],[800,440]],34).map((s,i) => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i%5 < 3 ? p.glow : p.foam,.95) }).join('')
     const puff = Array.from({ length: 9 },(_,n) => { const k = 4+4*r(); return oval(430+34*cos(n*2.4)*r(),262+30*sin(n*2.4)*r(),k,k,n%2 ? p.glow : p.foam) }).join('')
     const W = 560, ghost = at(930,400,oval(-see.x*W,see.y*W*.79,64,64,'#a8f0dc') + oval(-see.x*W,see.y*W*.79,50,50,'#6fd0b8') + oval(-see.x*W-14,see.y*W*.79+14,12,12,p.foam),8)
     return lit(water('sparks',{ pool: [930,400,900,520], far: ['passage',.9], foot: .9, top: .45, shine: .4, light: '#a8f0dc' }) + glow(930,390,600,480,'#a8f0dc',.95) + glow(930,390,400,320,p.core,.9) +
       faint(shade('agnes','sparks',930,400,W,p.foam,{ flip: true, angle: 8 }),.9) + ghost + burst + wake +
-      actor('viperfish','sparks',1330,300,700,{ flip: true, strike: 1, angle: 4 }) + stroke('M1196 210L1170 150M1236 196L1240 134M1156 246L1104 214',p.foam,9,.9) +
+      actor('viperfish','sparks',1330,300,700,{ flip: true, strike: 1, angle: 4 }) +
       actor('bosun','sparks',170,800,340,{ recoil: .3 }) + glow(430,262,110,100,'#a8f0dc',.9) + octopus('sparks',250,470,400,{ arms: { 4: { to: [[330,440],[400,400],[436,340],[430,290]] } } }) + puff +
       actor('agnes','sparks',540,700,360,{ angle: 14, strike: .4 }) + actor('whisk','sparks',600,190,210,{ recoil: 1 }))
   },
   // The pack's lights are going away down the canyon, and here is the one they did not wait for.
   'a2-left': () => {
     const r = sequence(12)
-    const pack = trail([[1000,250],[1130,350],[1290,520],[1480,690],[1760,860]],70).map((s,i) => {
-      const x = s.x+(r()-.5)*150*(1-.4*s.t), y = s.y+(r()-.5)*150*(1-.4*s.t), k = .3*(1-s.t)**1.5+.04
-      return i%3 ? use('far',x,y,k,40+20*r(),false,.95-.4*s.t) : glow(x,y,70*k+8,70*k+8,p.red,.95) + use('flashing',x,y,k,40+20*r(),false,.95-.3*s.t)
+    const pack = trail([[960,90],[1120,250],[1290,450],[1480,660],[1760,860]],84).map((s,i) => {
+      const x = s.x+(r()-.5)*210*(1-.5*s.t), y = s.y+(r()-.5)*170*(1-.5*s.t), k = .42*(1-s.t)**1.4+.04
+      return use('far',x,y,k,38+20*r(),false,.95-.45*s.t) + (i%3 ? '' : glow(x-14*k,y-12*k,70*k+10,70*k+10,p.red,.95) + oval(x-14*k,y-12*k,14*k+2,14*k+2,'#ff9a9a'))
     }).join('')
-    const pearls = [[690,752],[724,770],[660,778],[700,790]].map(([x,y]) => food(x!,y!,21)).join('')
-    return lit(water('sparks',{ pool: [600,600,640,420], far: ['passage',.9], foot: 1, top: .75, shine: .62, light: '#ffdcae' }) + define('far',actor('pack_squid','sparks',0,0,300)) + define('flashing',shade('pack_squid','sparks',0,0,300,p.red)) + pack +
+    return lit(water('sparks',{ pool: [580,600,680,430], far: ['passage',.9], foot: 1, top: .75, shine: .62, light: '#ffdcae' }) + define('far',actor('pack_squid','sparks',0,0,300)) + pack +
       ledge('sparks',[[-20,810],[300,790],[700,800],[1060,850],[1210,1010]]) + oval(620,846,540,34,'#1d1536',.5) +
-      octopus('sparks',330,590,480,{ arms: { 5: { to: [[430,640],[500,720],[570,730],[600,690]] } } }) + food(604,664,26) + actor('bosun','sparks',960,640,450,{ flip: true, angle: -3 }) +
-      actor('kit_deserter','sparks',650,540,560,{ angle: 80 }) + path('M556 300Q560 246 606 252Q640 226 668 262Q706 268 700 312Q660 296 628 304Q590 296 556 300Z',coat('#e4daee','#a693c4'),line(),fine) +
-      shape(blob([[640,744],[690,728],[748,744],[764,800],[730,836],[660,836],[630,796]]),coat('#7a6a9c','#b9a4d8'),fine) + pearls + stroke('M636 772Q700 812 760 776',line(),5,.8) +
-      stroke('M770 400q24 -14 20 -40M790 440q34 -16 34 -50M520 430q-26 -12 -24 -40',p.foam,7,.7) + actor('whisk','sparks',1080,360,200,{ angle: 24 }))
+      octopus('sparks',330,590,480,{ arms: { 4: { to: [[480,540],[600,470],[730,436],[800,462],[806,520],[768,530]] }, 5: { to: [[430,640],[500,720],[570,730],[600,690]] } } }) + food(604,664,30) +
+      actor('kit_deserter','sparks',650,540,560,{ angle: 80 }) + actor('bosun','sparks',980,650,450,{ flip: true, angle: -3 }) + path('M556 300Q560 246 606 252Q640 226 668 262Q706 268 700 312Q660 296 628 304Q590 296 556 300Z',coat('#e4daee','#a693c4'),line(),fine) +
+      shape(blob([[640,744],[690,728],[748,744],[764,800],[730,836],[660,836],[630,796]]),coat('#7a6a9c','#b9a4d8'),fine) + [[690,752],[728,768],[656,776],[700,792]].map(([x,y]) => food(x!,y!,23)).join('') + stroke('M636 776Q700 822 760 780',line(),5,.8) +
+      stroke('M520 430q-26 -12 -24 -40M496 346q-22 -14 -18 -38',p.foam,7,.7) + actor('whisk','sparks',846,336,230,{ flip: true, angle: -16 }))
   },
 }

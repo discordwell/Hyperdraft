@@ -1,5 +1,5 @@
 import { eyeOf } from '../profile.ts'
-import { actor, at, band, coat, define, faint, fine, food, glow, lamp, ledge, lit, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stroke, swim, trail, use, water, type Picture } from './kit.ts'
+import { actor, at, band, coat, define, faint, fine, food, glow, lamp, ledge, line, lit, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stroke, swim, trail, use, water, type Picture } from './kit.ts'
 
 /** A small lanternfish as the school shows it: a dark back over a lit side, and its light round it. */
 const spark = define('spark',glow(0,6,74,46,p.glow,.75) + path('M-34 0L-52 -15L-46 0L-52 15ZM-36 0Q-10 -21 22 -13Q38 -8 42 1Q32 15 6 15Q-18 13 -36 0Z','#24524a',p.ink,3) +
@@ -81,11 +81,14 @@ export const blue: Readonly<Record<string,Picture>> = {
   // Six of them are right there. Whisk is looking for them, and Maren has half of the trick already.
   'a1-hatchets': () => {
     const see = eyeOf('hatchetfish')!
+    const looking = (x: number, y: number, w: number, look: readonly [number, number], a: number, flip: boolean) => {
+      const r = w*.086
+      return at(x,y,at(see.x*w*(flip ? -1 : 1),see.y*w*.8,oval(0,0,r*1.22,r*1.22,line()) + oval(0,0,r,r,'#e4dc62') + oval(look[0]*r*.34,look[1]*r*.34,r*.64,r*.64,p.pupil) + oval(look[0]*r*.34-r*.24,look[1]*r*.34-r*.26,r*.22,r*.2,p.foam)),a)
+    }
     // One that has put its light out against the light: an eye, and the least edge of a fish.
     const gone = (x: number, y: number, w: number, look: readonly [number, number], a = 0, flip = false, seen = .2) => {
-      const h = w*.8, r = w*.086
       return faint(shade('hatchetfish','blue',x,y,w,p.foam,{ flip, angle: a }),seen) + faint(shade('hatchetfish','blue',x,y,w-14,'#b9dc74',{ flip, angle: a }),seen*1.6) +
-        at(x,y,at(see.x*w*(flip ? -1 : 1),see.y*h,[[r*1.22,p.ink],[r,'#e4dc62']].map(([k,c]) => oval(0,0,k as number,k as number,c as string)).join('') + oval(look[0]*r*.34,look[1]*r*.34,r*.64,r*.64,p.pupil) + oval(look[0]*r*.34-r*.24,look[1]*r*.34-r*.26,r*.22,r*.2,p.foam)),a)
+        looking(x,y,w,look,a,flip)
     }
     const maren = octopus('blue',900,745,430,{ arms: { 4: { to: [[985,690],[1040,600],[1090,560],[1120,580]] } } })
     const slow = actor('hatchetfish','blue',1215,700,300,{ flip: true, angle: 6 })
@@ -94,7 +97,7 @@ export const blue: Readonly<Record<string,Picture>> = {
       actor('bosun','blue',320,690,430,{ strike: .8 }) + gone(620,700,200,[-1,.1],-6,true) + actor('whisk','blue',700,395,330,{ recoil: .4 }) +
       '<linearGradient id="half" x2="0" y2="1"><stop offset=".3" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient><mask id="fading" maskUnits="objectBoundingBox"><path d="M0 0H1960V1000H0Z" fill="url(#half)"/></mask>'.replace('id="half"','id="half" gradientUnits="userSpaceOnUse" y1="450" ').replace('x2="0" y2="1"','x1="0" x2="0" y2="960"') +
       faint(maren,.24) + `<g mask="url(#fading)">${maren.replaceAll('id="maren','id="half-maren').replaceAll('#maren','#half-maren').replaceAll('"smaren','"shalf-maren').replaceAll('#smaren','#shalf-maren')}</g>` +
-      faint(slow,.3) + `<g mask="url(#fading)">${slow}</g>` + glow(1200,790,150,70,p.core,.9))
+      faint(slow,.3) + `<g mask="url(#fading)">${slow}</g>` + looking(1215,700,300,[-.8,-.5],6,true) + glow(1200,790,150,70,p.core,.9))
   },
   // Bosun looks into the hold, and the hold looks at Bosun. Whisk has found the other end of it.
   'a1-boat': () => {
@@ -118,7 +121,7 @@ export const blue: Readonly<Record<string,Picture>> = {
     return lit(water('blue',{ pool: [800,430,820,440], far: ['fight',.42], foot: .85, top: .15, shine: .62 }) +
       ledge('blue',[[-20,760],[420,790],[860,800],[1300,770],[1990,800]]) + oval(790,852,560,46,p.ink,.45) +
       at(810,640,boat,-7,.98) + shape(ring(1216,520,52,56),'#b98556',8) + oval(1216,520,38,42,'#1a0f1c') +
-      '<clipPath id="port"><path d="M1216 478a38 42 0 0 0 0 84V900H1700V200H1216Z"/></clipPath><g clip-path="url(#port)">' + shape(band([[1190,520],[1270,508],[1350,540],[1376,620],[1322,684],[1240,676],[1226,618],[1262,590]],33,5),coat(eel,'#d8cf9a'),fine) + '</g>' + stroke('M1250 494Q1340 506 1366 580','#b5ad78',7,.8) +
+      '<clipPath id="port"><path d="M1216 478a38 42 0 0 0 0 84V900H1700V200H1216Z"/></clipPath><g clip-path="url(#port)">' + shape(band([[1190,520],[1280,512],[1362,560],[1392,660],[1352,752],[1270,770],[1222,716],[1252,664],[1290,684]],36,4),coat(eel,'#d8cf9a'),fine) + '</g>' + stroke('M1262 494Q1356 520 1380 610','#b5ad78',7,.8) +
       actor('bosun','blue',560,430,330,{ angle: 24 }) + actor('whisk','blue',1140,330,240,{ recoil: 1 }) +
       octopus('blue',215,560,400,{ arms: { 4: { to: [[290,500],[350,500],[384,540],[366,580]] }, 5: { to: [[300,640],[360,690],[420,690],[436,650]] } } }) + food(372,556,20) + food(210,868,26) + food(300,890,20) + food(140,880,18))
   },
