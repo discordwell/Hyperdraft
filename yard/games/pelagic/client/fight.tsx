@@ -39,7 +39,7 @@ import { measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { Water, useHeld, useMath } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { faceOf, printedFaceOf, withCounts } from "./cards.tsx";
+import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { armsOut, colourAt, dropOn, giveInk, keyOver, markedOf, namesOf, ridesOf, solePlay, taken, takes, waysOf } from "./play.ts";
 import { Ink, inkPainter } from "./ink.tsx";
@@ -327,10 +327,10 @@ const PEEK_LIFT = 0.26;
  * rules at a phone's least size; and picked up there it is the card in the hand, so a tap on it puts it back. Regression
  * (Pelagic's screen, 2026-12-22): it stood over its slot, hid the squid behind it, and a tap on its picture struck that squid.
  */
-function Peek(props: { readonly card: HandCard; readonly at: Point; readonly size: { readonly w: number; readonly h: number }; readonly onPut?: (() => void) | undefined; readonly why?: string | undefined }) {
+function Peek(props: { readonly card: HandCard; readonly view: HandView | null; readonly at: Point; readonly size: { readonly w: number; readonly h: number }; readonly onPut?: (() => void) | undefined; readonly why?: string | undefined }) {
   return (
     <div data-peek="" aria-hidden="true" onClick={props.onPut} style={{ position: "absolute", left: props.at.x, top: props.at.y, width: props.size.w, height: props.size.h, zIndex: 100, pointerEvents: props.onPut === undefined ? "none" : "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-      <Card face={faceOf(props.card, -1)} w={props.size.w} h={props.size.h} zone="peek" playable={props.card.playable} kindWord={false} />
+      <Card face={faceInHand(props.card, -1, props.view)} w={props.size.w} h={props.size.h} zone="peek" playable={props.card.playable} kindWord={false} />
       {/* A desk's tooltip says it over the card; a phone's tap opens none. */}
       {props.why !== undefined && (
         <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
@@ -701,7 +701,7 @@ export function Fight(props: Props) {
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
-    if (h !== undefined) return withCounts(faceOf(h, h.uid), viewOf(h.uid)?.counts ?? []);
+    if (h !== undefined) return faceInHand(h, h.uid, viewOf(h.uid));
     const f = fall.followers.find((x) => x.id === uid);
     return f === undefined ? null : printedFaceOf(f.kind, f.tier);
   };
@@ -815,7 +815,7 @@ export function Fight(props: Props) {
           // every card, and those she can play light up as her turn starts.
           const idle = free && !can;
           const lifts = can || (idle && inks && view !== null);
-          const face = <Card face={withCounts(faceOf(h, h.uid), view?.counts ?? [])} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : lifts ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
+          const face = <Card face={faceInHand(h, h.uid, view)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : lifts ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
           const one = can && !asked ? solePlay(t, view, true) : null;
           const control = spending ? (
             <ActionButton actionKey={spendKey} control={CONTROL.spend(h.uid)} style={style} attrs={spent ? { ...fan, "data-selected": "true" } : fan}>
@@ -871,11 +871,11 @@ export function Fight(props: Props) {
         })}
         {/* What the play she holds would draw or look at: a back for each, for nobody knows them. */}
         {after !== null && after.unknown.draws > 0 && row[0] !== undefined && !handScrolls && <Backs n={after.unknown.draws} face={faceOf(row[0], row[0].uid)} x={handEnd + 8} w={l.hand.w} foot={slots[0]!.y + slots[0]!.h} card={{ w: slots[0]!.w * 0.62, h: slots[0]!.h * 0.62 }} />}
-        {!phone && peeked !== null && <Peek card={peeked.card} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
+        {!phone && peeked !== null && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
       </div>
       <MoreCards side="left" n={outside.left} rect={l.hand} />
       <MoreCards side="right" n={outside.right} rect={l.hand} />
-      {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} at={{ x: 4, y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
+      {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: 4, y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
       <DragLayer faceOf={handFace} brief={phone} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : null)} clear={() => (boards ? 0 : aiming !== null && aiming.over !== null && aiming.over !== DROP.stage && !(inks && colourAt(aiming.over) !== undefined))} />
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>

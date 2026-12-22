@@ -21,7 +21,7 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { Body, EatView, FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
@@ -397,7 +397,10 @@ export type CardHead = {
   readonly words: string;
   readonly cost: ManaCost | null;
   readonly kind: CardKind;
-  readonly body: { readonly power: number; readonly toughness: number } | null;
+  /** As printed, or, for a card in her hand, as it would join now, each number with how it stands to the printed one. */
+  readonly body: ({ readonly power: number; readonly toughness: number } & Partial<PlateNumbers>) | null;
+  /** It costs nothing now, whatever it was printed at: said as 0. */
+  readonly free?: boolean;
 };
 
 /**

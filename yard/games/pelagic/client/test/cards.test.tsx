@@ -11,10 +11,12 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, CardFaceView, CardId } from "../../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
+import { engine } from "../engine.tsx";
 import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
-import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
+import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
 import { marks } from "../../skin/marks.ts";
-import { GLYPHS } from "../shape.tsx";
+import { GLYPHS, mechOf } from "../shape.tsx";
 import client from "../index.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { skins } from "../skin.tsx";
@@ -136,5 +138,22 @@ describe("what the client gives the shell's explanations and wiki", () => {
       expect(client.upgradesOf!(up[up.length - 1]!, null as never), `${def.id} at the top`).toEqual([]);
     }
     expect(client.upgradesOf!({ ...client.wiki!.cardFace!(POOL[0]!.id)!, id: "no-such-card" }, null as never)).toBeNull();
+  });
+});
+
+describe("a card in her hand", () => {
+  it("shows the body it would join with now and what it costs now, and what is printed where nothing changed them", () => {
+    // Regression (the player of 2026-12-22): a Lanternfish back in the hand grown was 3/3 by the engine and 1/1 on its card.
+    const w = new Water({ hand: ["lanternfish^2", "undertow", "krill"], floor: ["grouper"] });
+    const o = engine.observe({ inner: w.state, draft: null, spending: false });
+    const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+    const fall = mechOf(o)!.fall;
+    expect(fall.hand.some((v) => v.body !== null && v.body.now.power !== v.body.printed.power)).toBe(true);
+    for (const h of hand) {
+      const view = fall.hand.find((x) => x.card === (h.uid as number))!;
+      const head = faceInHand(h, h.uid as number, view).head!;
+      if (view.body !== null) expect(head.body, h.name).toMatchObject({ ...view.body.now, powerIs: view.body.now.power > view.body.printed.power ? "more" : "printed" });
+      expect(head.cost, h.name).toEqual(view.cost?.now ?? null);
+    }
   });
 });

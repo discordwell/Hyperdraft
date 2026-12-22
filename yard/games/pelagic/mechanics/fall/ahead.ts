@@ -81,14 +81,18 @@ function stingsAfter(game: Game, after: GameState): readonly StingAhead[] {
   return told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t)));
 }
 
-/** Null where the action is not legal. For END TURN, `after` is the state as the hunt's turn has ended and before the next draw. */
-export function ahead(game: Game, state: GameState, action: Action): Ahead<GameState> | null {
+/**
+ * Null where the action is not legal. For END TURN, `after` is the state as the hunt's turn has ended and before the next
+ * draw. `unread`: foes whose move she has not seen though this state would show it, as it stands only in a forecast (a Glow
+ * follower she still holds).
+ */
+export function ahead(game: Game, state: GameState, action: Action, unread: readonly EnemyUid[] = []): Ahead<GameState> | null {
   if (state.screen.screen !== "encounter") return null;
   const now = encSim({ game, state, log: createLog(false) });
   const s = fallOf(now);
   if (s === null || problemOf(now, s, action) !== null) return null;
 
-  const blind = now.enc.enemies.filter((e) => mechHidesIntent(now, e.uid)).map((e) => e.uid);
+  const blind = now.enc.enemies.filter((e) => unread.includes(e.uid) || mechHidesIntent(now, e.uid)).map((e) => e.uid);
   const copy = cloneState(state);
   redrawPiles(copy, SCREEN_SEED);
   const told: Told[] = [];

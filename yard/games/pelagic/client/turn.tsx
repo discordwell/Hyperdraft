@@ -12,8 +12,8 @@
 // - `gangOf`: the settings between fights (ask T4-settings-client).
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
-import type { EncSim, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, gameForRun, legalAction, payloadsOf } from "../../../packages/core/src/index.ts";
+import type { EncSim, EnemyUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
@@ -229,12 +229,20 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead |
   if (a === null || a.after.screen.screen !== "encounter") return null;
   const now = nowOf(inner, a, action?.t === "play" ? (action.card as number) : null);
   const next = redraft(draft, a.after);
-  const outcome = next === null ? null : outcomeOf(a.after, next);
+  // A light she only holds has shown her nothing yet. Regression (the player of 2026-12-22): Lanternfish held over the
+  // floor gave her exact life after a dark hunter's turn, and back in the hand it cost nothing to have looked.
+  const outcome = next === null ? null : outcomeOf(a.after, next, unreadBy(inner));
   // Nothing of the turn is known for sure past a card nobody has seen, where it does something as it comes or is still to be picked.
   const doubt = now.fall.look !== null || (now.unknown.from !== null && now.unknown.from < now.told.length);
   const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(a.after)));
   return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
 }
+
+/** The foes whose move is dark to her on this state. */
+export const unreadBy = (inner: GameState): readonly EnemyUid[] => {
+  const es = quiet(inner);
+  return es.enc.enemies.filter((e) => mechHidesIntent(es, e.uid)).map((e) => e.uid);
+};
 
 /** What the turn comes to, where it ends the fight. */
 export function verdictOf(o: Outcome | null, hunter: number | null): "wins" | "dies" | null {
@@ -335,15 +343,15 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
 /**
  * What ending the turn with this draft does, up to the end of the hunt's turn: the engine's own run of it on a copy, and
  * each figure's numbers read off that. A look at the deck may be waiting: her orders stand all the same. Null off her
- * turn, or where the module refuses the draft.
+ * turn, or where the module refuses the draft. `unread`: foes dark to her still, on a state she only looks ahead to.
  */
-export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null {
+export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly EnemyUid[] = []): Outcome | null {
   if (!drafting(inner) || inner.screen.screen !== "encounter") return null;
   const g = played(inner);
   const at: GameState = { ...inner, screen: { ...inner.screen, enc: { ...inner.screen.enc, pending: null } } };
   const es = quiet(at);
   const s = fallOf(es);
-  const a = runAhead(g, at, { t: "endTurn", payload: payloadText(draft) });
+  const a = runAhead(g, at, { t: "endTurn", payload: payloadText(draft) }, unread);
   if (a === null || s === null) return null;
   const strikers: Record<number, StrikerAhead> = Object.fromEntries(strikesAhead(es, s, draft.orders).map((x) => [x.striker, x]));
   const read = afterOf(es, a, strikers);
@@ -356,7 +364,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     hunt: a.hunt,
     huntEats: late.reduce((n, t) => n + (t.ev === FALL_EV.huntEats ? t.n : 0), 0),
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
-    strikes: shownStrikes(es).map((x): StrikeAhead => {
+    strikes: shownStrikes(es).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = read.hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, guards: h?.guards ?? [] };
     }),
