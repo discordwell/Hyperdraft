@@ -36,9 +36,12 @@
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
 .dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * 1.28); }
 .dp-plate[data-then] b { color: #8e2715; }
+.dp-plate[data-maybe] b { color: #ffb39a; }
+.dp-plate[data-maybe] svg { height: .8em; width: auto; }
 .dp-plate[data-was] { --s: calc(var(--s0) * .72); opacity: .8; }
 .dp-price { display: inline-flex; align-items: center; gap: calc(var(--s) * .08); }
 .dp-eye { height: calc(var(--s) * .6); width: auto; filter: drop-shadow(0 1px 3px rgb(2 8 12 / .8)); }
+.dp-eye[data-then] { height: calc(var(--s) * .86); animation: t-in .15s; }
 .dp-to { height: calc(var(--s) * .5); width: auto; }
 .dp-guard { height: calc(var(--s) * 1.12); width: auto; filter: drop-shadow(0 2px 4px #06202a); }
 .dp-loss { display: inline-flex; flex-direction: column; align-items: center; gap: .06em; font: 400 calc(var(--s) * .95)/1 var(--dp-face); color: #f6efd8; text-shadow: 0 2px 6px #04202a, 0 0 3px #04202a; }
@@ -54,7 +57,7 @@
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
 .t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
-.dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .2s; white-space: nowrap; }
+.dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
@@ -124,6 +127,7 @@
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .78; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
 .t-play[data-watching] .dp-hand { transform: translateY(26px); }
+.dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(58px); } /* it is not needed now, and the water below is */
 .dp-hand { transition: transform .25s; }
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
@@ -180,6 +184,7 @@
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
+.t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
@@ -208,7 +213,8 @@
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
   .dp .t-pile-count { font-size: 16px; }
-  .dp-orders { top: 46px; left: 8px; gap: 6px; }
+  .dp-orders { top: 78px; left: 8px; gap: 6px; }
+  .dp:is([data-held=boat], [data-shot]) .dp-hand { transform: none; }
   .dp-orders[data-side=foe] { right: 8px; top: 76px; }
   .dp-order { width: 32px; height: 32px; }
   .dp-sun { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
