@@ -100,7 +100,7 @@ def reference_blocks(snapshot: Snapshot, attacks, score=default_score):
 
 
 def reference_attack(snapshot: Snapshot, score=default_score):
-    """(best value for the attacker, creatures sent): every attack, the defender's best blocks,
+    """(best value for the attacker, creatures sent): every attack, the defender's best blocks or none,
     then every crack-back at the player against the attacker's best blocks."""
     able = [u.id for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
     targets = attack_targets(snapshot)
@@ -109,8 +109,11 @@ def reference_attack(snapshot: Snapshot, score=default_score):
         attacks = tuple((a, t) for a, t in zip(able, where) if t is not None)
         reply = plan_blocks(snapshot, attacks, score)
         value = score(reply.outcome, snapshot.attacker)
-        if not reply.outcome.lost:
-            nxt = _next_turn(snapshot, attacks, reply.outcome)
+        for outcome in (reply.outcome, resolve(snapshot, attacks, ())):
+            if reply.outcome.lost or outcome.lost:
+                continue
+            nxt = _next_turn(snapshot, attacks, outcome)
+            value = min(value, score(outcome, snapshot.attacker))
             theirs = [u.id for u in nxt.units if u.seat == nxt.attacker and u.can_attack]
             for size in range(len(theirs) + 1):
                 for chosen in itertools.combinations(theirs, size):

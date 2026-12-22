@@ -14,7 +14,7 @@ from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.mana import ManaCost, summoning_sick
-from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
+from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 is_creature)
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -177,7 +177,7 @@ def _ward(game: Any, obj: Any) -> Optional[str]:
     """What aiming at it costs its controller's opponent besides."""
     aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
     prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
-              if (i.description or "").startswith("Ward") and i.filter(aimed, game.state)]
+              if (i.description or "").startswith("Ward") and accepts(i, aimed, game.state)]
     return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
 
 
