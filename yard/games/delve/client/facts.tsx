@@ -689,7 +689,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
+  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is

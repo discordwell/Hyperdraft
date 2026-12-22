@@ -322,7 +322,7 @@
     {
       "id": "noise.one-a-work",
       "by": "noise",
-      "text": "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
+      "text": "One Work wakes one arrival, however many marks it passed. While three things it woke are here or on their way, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
       "kind": "exact",
       "examples": [
         "one-a-work"
@@ -331,7 +331,7 @@
     {
       "id": "noise.draws-in",
       "by": "noise",
-      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.",
+      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.",
       "kind": "exact",
       "examples": [
         "draws-in"

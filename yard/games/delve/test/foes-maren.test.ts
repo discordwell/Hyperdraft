@@ -64,7 +64,7 @@ describe("The Mason", () => {
   it("opens on First Step and calls a Stair Watch only when none stands", () => {
     const first = asShown(foeFight([{ key: "maren", move: "First Step" }], [], HARD));
     const him = read(first.next, game).enc.enemies[0]!;
-    expect([first.lost, him.block, him.hp]).toEqual([12, 16, 431]);
+    expect([first.lost, him.block, him.hp]).toEqual([12, 16, 689]);
     const call: FoePut = { key: "maren", move: "Call the Watch" };
     expect(read(asShown(foeFight([call], [], HARD)).next, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_watch", "delve_maren"]);
     expect(read(asShown(foeFight([call, { key: "watch" }], [], HARD)).next, game).enc.enemies).toHaveLength(2);

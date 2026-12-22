@@ -50,11 +50,11 @@ describe("the dark drawing in, on the page", () => {
     expect(marks(render(after(2)))).toBe(0);
     const page = render(after(4));
     expect(marks(page), "the fight's own two, never the one the noise woke").toBe(2);
-    expect(page).toContain(html("None of the fight's own foes is nearer to falling. In 2 turns the dark draws in: every foe gains Rise 1, then twice as much each turn, until one is."));
+    expect(page).toContain(html("None of the fight's own foes has fallen or lost a quarter of its health in 4 turns. In 2 turns the dark draws in: every foe gains Rise 1, then twice as much each turn, until one has. Take 4 more health off this one and it stops."));
   });
 
   it("says how much comes next once it runs", () => {
-    expect(render(after(8))).toContain(html("Next turn the dark draws in: every foe gains Rise 8, then twice as much each turn, until one is."));
+    expect(render(after(8))).toContain(html("Next turn the dark draws in: every foe gains Rise 8, then twice as much each turn, until one has."));
   });
 
   it("is on a phone's page too", () => {

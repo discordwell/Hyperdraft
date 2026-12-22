@@ -38,7 +38,7 @@ import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, STOCK_INK, SoldMark, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -381,15 +381,16 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
+  const ink = wareInk(stock);
   return (
     <>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.r.w, height: props.r.h }}>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
-            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
+            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%", ...ink.words }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
                 <Words text={r.text} />
               </span>
@@ -440,10 +441,13 @@ function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null
   const line = removalLine(s.removal, price, s.gold);
   const tip = useTip({ title: "Take a card out", line, ...whyMore(s.removal === "short", line, "Take a card out") }, { focusable: false });
   const as = held === null ? "rest" : s.takeOut(held.uid) === null ? "dark" : "lit";
+  const ink = wareInk(s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open");
   return (
-    <span {...tip} data-removal={s.removal} data-lit={as} {...(s.removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={{ ...at(props.r), ...OUT_TILE, background: "var(--paper)", color: "var(--on-paper)", opacity: s.removal === "open" ? 1 : STOCK_INK.short, ...lightOf(as, over) }}>
-      <Glyph name="out" size={30} />
-      <span>Take a card out</span>
+    <span {...tip} data-removal={s.removal} data-lit={as} {...(s.removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={{ ...at(props.r), ...OUT_TILE, color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)"), ...lightOf(as, over) }}>
+      <span style={ink.picture}>
+        <Glyph name="out" size={30} />
+      </span>
+      <span style={ink.words}>Take a card out</span>
       {s.removal !== "used" && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
           <Glyph name="gold" size={16} />

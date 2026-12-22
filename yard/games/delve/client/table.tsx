@@ -17,6 +17,7 @@ import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
+import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
@@ -1087,7 +1088,8 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
  */
 export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   const d = noise?.draws ?? null;
-  return d === null || !d.foes.includes(uid) ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: drawsWords(d) } }];
+  const foe = d?.foes.find((x) => x.uid === uid);
+  return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
 /** The Lake Serpent's coils, as its health bar is cut into them. */
@@ -1575,6 +1577,42 @@ export function byMark(part: string): string[] {
   return out.map((x) => x.trim()).filter((x) => x !== "");
 }
 
+/**
+ * An op as it hits with `rise` Rise on Wren: the size of each hit it says is that much more, as core adds it to each hit
+ * (Spit on Your Hands, Keld's Gloves). Regression (a player at the hosted copy, 2026-12-22): a card in the hand said its
+ * hit without it, and only a card laid said what it dealt.
+ */
+function withRise(op: CourseOp, rise: number): CourseOp {
+  if (rise === 0) return op;
+  const up = (s: OpSize): OpSize => ({ ...s, plus: s.plus + rise });
+  switch (op.op) {
+    case "hit":
+    case "hits":
+    case "hitStanding":
+    case "hitPerStatuses":
+    case "cairnfall":
+    case "stone":
+    case "hitBack":
+      return { ...op, size: up(op.size) };
+    case "topple":
+      return { ...op, more: up(op.more) };
+    case "spendOre":
+      return { ...op, then: op.then.map((o) => withRise(o, rise)) };
+    default:
+      return op;
+  }
+}
+
+/** The ops whose one hit is a count's worth ("5 a Cairn"): the Rise is added once, after the count. */
+const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitGuard"]);
+const countedRise = (line: string, op: CourseOp, rise: number): string => (rise === 0 || !COUNTED_HITS.has(op.op) ? line : line.replace(/\{glyph:hit\}(?:=|\d+×?)(?:\{glyph:[^}]+\})?/, `$&+${rise}`));
+
+/** Whether an op hits, so Wren's Rise is on its card. */
+const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withRise(op, 1) !== op;
+
+/** Wren's Rise in the fight on the page; 0 outside one. */
+const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
+
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
 const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand"]);
 
@@ -1582,7 +1620,7 @@ const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statu
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
  * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
  */
-export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: LaidCounts, dealt?: readonly Struck[], own: number = tier, guards?: readonly number[]): string {
+export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: LaidCounts, dealt?: readonly Struck[], own: number = tier, guards?: readonly number[], rise = 0): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
@@ -1610,7 +1648,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   let lifted = lifts.length < 2;
   for (const op of data.ops) {
     const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.mends : "count" in op ? counted?.[op.count] : undefined;
-    const line = opLine(op, tier, t, read, own);
+    const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
     if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
       if (!lifted) parts.push(`${g("tier")}+${lifts.reduce((a, b) => a + b, 0)} ${NEXT}`);
@@ -1845,6 +1883,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // A laid card raised by the row reads at the tier it fires at, numbers and words (T7 r1 p1 fixer, 2026-12-09,
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
   const tier = firesAt ?? base + kept;
+  // What a card not laid would hit for with the Rise Wren has now; a laid card's hits are the preview's (`dealt`).
+  const rise = keeps && dealt === undefined && data?.ops.some(hitsWithRise) === true ? riseOf(o) : 0;
   const text = def === undefined || (tier === base && back === 0) ? null : cardText(played, def, tier - lift, held, own);
   const higher = (n: number): string => `${n === 1 ? "a tier" : `${n} tiers`} higher for the rest of this fight.`;
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : [])].join(" ");
@@ -1857,8 +1897,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${guardSaid(data)}${peek}` },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
 
@@ -2123,7 +2163,20 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
   const fired = m.view?.fired ?? 0;
   const fires = o.turn?.fires.length ?? 0;
   const newest = fired > 0 && fired >= fires && m.obs !== null && sameFight(o.inner, m.obs.inner) ? m.obs : o;
-  const items = courseOf(newest)?.beside ?? courseOf(o)?.beside ?? [];
+  const here = courseOf(o)?.beside ?? [], next = courseOf(newest)?.beside ?? here;
+  // What a foe takes from there on its own turn stands until it does (2026-12-22, the Lamp-thief: her light went as the last
+  // card fired): one that stood there already, and one this Work set there.
+  const deck = newest.inner.run.deck, played = playedGame(o.inner);
+  const setThere = (uid: number): CourseView["beside"][number] | undefined => {
+    const c = deck.find((x) => (x.uid as unknown as number) === uid), data = c === undefined ? null : cardData(played, c.card);
+    return c !== undefined && data !== null && goesBeside(data, courseTuning(played)) ? { uid, name: c.name, n: 0, grows: 0 } : undefined;
+  };
+  const taken = newest === o ? [] : (o.turn?.after.signs ?? []).flatMap(({ kind, on }) => {
+    if ((kind !== "takes" && kind !== "eats") || !("light" in on) || next.some((b) => b.uid === on.light)) return [];
+    const b = here.find((x) => x.uid === on.light) ?? setThere(on.light);
+    return b === undefined ? [] : [b];
+  });
+  const items = [...here.flatMap((b) => next.find((x) => x.uid === b.uid) ?? taken.find((x) => x.uid === b.uid) ?? []), ...[...next, ...taken].filter((b) => !here.some((x) => x.uid === b.uid))];
   return items.map((b) => ({ ...b, card: newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid)?.card ?? null }));
 }
 

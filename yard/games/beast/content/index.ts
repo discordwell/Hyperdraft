@@ -19,7 +19,7 @@ import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
-import { CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
+import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
 import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
@@ -233,7 +233,7 @@ const words: Partial<Words> = {
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
-  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.

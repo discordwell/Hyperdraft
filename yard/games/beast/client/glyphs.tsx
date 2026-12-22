@@ -115,6 +115,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // His pick (Last One In, A Hundred Days): his chalk ring round the one the card would take, and an arrow down to it.
   pick: { svg: chalk("M12 9.2a6.4 6.4 0 1 0 .01 0", 2) + chalk("M12 1.8v5M9.8 4.8L12 7l2.2-2.2", 1.6), title: "Picked" },
 
+  // A guard's net on its hoop, with his cards in it.
+  net: { svg: line("M3 6.4h18M4.6 6.4c0 8.4 2.6 14 7.4 14s7.4-5.6 7.4-14M9 6.4c0 6 1 10.6 3 13.6M15 6.4c0 6-1 10.6-3 13.6M5.2 11.4h13.6M7 16h10", 1.6), title: "In the net" },
   // A thing not in the cage: a figure on open floor.
   loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
 
@@ -154,8 +156,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
   // A nerve in three parts, one of them gone.
   parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
-  // A thing that counts his cards: an eye over the strokes it keeps.
-  tally: { svg: line("M3 7.4c3-4 15-4 18 0-3 4-15 4-18 0Z", 1.7) + dot(12, 7.4, 1.9) + line("M6 14v7M10 14v7M14 14v7M18 14v7M3.6 20.4L20.4 14.6", 1.9), title: "Counts your cards" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },

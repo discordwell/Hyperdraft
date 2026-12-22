@@ -19,7 +19,8 @@
 // - Fence Walker: long thin stilt-legged things that step over the fence like a garden wall.
 // - Floodlight Moth: moths as big as cars, battering the floodlights.
 // - Storm Drain Arm: long grey arms up out of a storm drain as wide as a car.
-// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; Cut the Bars as the Night Guard's.
+// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one steps in front of whatever a card is aimed at
+//   (mechanics/cage/foes/gate_guard.ts).
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
@@ -57,12 +58,12 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import type { CageEnemyEv, Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
+import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
-import { tallyTrait } from "../../mechanics/cage/tally-words.ts";
+import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -97,8 +98,8 @@ export type ActThreeThing = {
   readonly allOne?: number;
   /** The equal parts its nerve is in, one a turn at most (mechanics/types.ts `ThingData.parts`). */
   readonly parts?: number;
-  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
-  readonly tally?: Tally;
+  /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
+  readonly bag?: number;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -147,8 +148,8 @@ export const ALL_ONE = 75;
 const DOORMAN_PARTS = 3;
 /** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
 const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 5, 3);
-const EVERY_DOOR = move("Every Door at Once", "reach", 20, 1, swing(DOOR_SWINGS));
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 2, 3);
+const EVERY_DOOR = move("Every Door at Once", "reach", 17, 1, swing(DOOR_SWINGS));
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -168,25 +169,29 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // Drain Hands' build (10/4; 3x2, 7): 4 twice, then 9.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 17, push: 7, cls: "euclid", moves: [move("Snap", "bite", 4, 2), move("Lunge", "bite", 9)] },
-  // Office Chair's (8/3; 5, 5), wider: 6, then a grab at each ankle.
-  crawler: { name: "Shutter Crawler", role: "regular", nerve: 14, push: 5, cls: "safe", moves: [move("Squeeze Under", "reach", 6), move("Grab an Ankle", "reach", 4, 2)] },
-  // Night Guard's (14/5; 6, 9) without the cut: a step over, then a stab down from the top of the fence.
-  fence_walker: { name: "Fence Walker", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Step Over", "club", 8), move("Stab Down", "club", 12)] },
-  // Hall Moth's (8/4; 4, 6), a car's size (12/5): 5, then 9.
-  big_moth: { name: "Floodlight Moth", role: "regular", nerve: 20, push: 9, cls: "safe", moves: [move("Batter", "fist", 5), move("Dive at the Light", "fist", 9)] },
+  // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
+  // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 8, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
+  // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
+  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
+  // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
+  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), move("Stab Down", "club", 14)] },
+  // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
+  big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 20, push: 7, cls: "euclid", moves: [move("Grab", "reach", 5), move("Feel About", "reach", 4, 3)] },
-  // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
-  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
-  // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 32, push: 12, cls: "euclid", moves: [move("Sit and Stare", "bite", 7), move("Fetch", "bite", 4, 3)] },
+  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
+  // Night Guard's (14/5; 6, 9), with no cut: what he does to the cage is to stand in front of it.
+  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
+  // It sits, for 0, while it has company, and fetches when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
+  // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
+  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0), move("Fetch", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
-  // It has an arm for every extra card he draws (2026-12-22).
-  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", tally: { of: "drawn", free: 1 }, moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
+  // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
+  // five on Hard. 32 before, when it counted his draws as well.
+  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 44, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 6), move("Roll Over", "reach", 4, 3), move("Wall of Hide", "reach", 12)] },
+  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), move("Roll Over", "reach", 5, 3), move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
@@ -211,28 +216,30 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
     moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
   },
-  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called.
+  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
+  // over (`FREE_CARDS`).
   // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
   // swings back on him where it is blocked, which teaches what his second form asks for.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter",
-    moves: [move("After You", "club", 8, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 16, 1, swing(DOOR_SWINGS))],
-    traits: [HUNDRED_DAYS_ON.gate_one],
+    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter", bag: FREE_CARDS,
+    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 3, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
+    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
   // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before). The calls came on his first two turns and the
   // three hits of 7 on the fourth, with everyone he had let in still there; now a turn that brings one in is one hit, the
-  // next is his three hits (5 each) or his door (20, 22 before), and shutting one in frightens him.
+  // next is his three hits (5 each with three cards over) or his door (20, 22 before), and shutting one in frightens him.
   // Arrivals on Hard: the plain player won 45% of 47 in 9 turns (34 to 39% on 41 of them, old to new, within 14 either
   // way), the drawing one 85% of 26 in 7 (28 of 32 in 4 or 5 before). Read before 2026-12-22's better card faces.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS,
-    opener: [move("Ring for Service", "reach", 8, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 8, 1, LETS_IN), EVERY_DOOR],
-    moves: [move("All Doors Open", "reach", 10, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
+    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
+    opener: [move("Ring for Service", "reach", 5, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
+    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
+      bagTrait(FREE_CARDS),
       HUNDRED_DAYS_ON.gate_two,
     ],
   },
@@ -272,7 +279,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
 
 /** A move's operations: its hit (none for a move that hits nothing), the cage's word it also says, and its mend. */
 function effectOf(m: Move): Op[] {
-  const hit: Op[] = m.hit > 0 ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
+  // A move that lands says how; one of 0 is sized by its thing's own rule (the Extra Dog's, mechanics/cage/foes).
+  const hit: Op[] = m.how !== null ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
   return [...hit, ...word, ...mend];
@@ -283,7 +291,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
-  const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null || m.hit <= 0 ? {} : { how: m.how }) }));
+  const defs = all.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}a3_${key}_${i + 1}`), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1)];
   const idOf = (m: Move): ActionDef["id"] => defs[all.indexOf(m)]!.id;
   const opener = (t.opener ?? []).map(idOf);
@@ -295,13 +303,13 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.counts === undefined ? {} : { counts: t.counts }),
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
-    ...(t.tally === undefined ? {} : { tally: t.tally }),
+    ...(t.bag === undefined ? {} : { bag: t.bag }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };
   // A4 r3 (the integrator; LN698, LN741): a thing with a field shows it as a trait, in the field's own words.
   const field = ACT_THREE_FIELDS[key];
-  const own = [...(field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }]), ...(t.tally === undefined ? [] : [tallyTrait(t.tally)])];
+  const own = field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }];
   const traits: TraitDef[] = [...own, ...(t.traits ?? [])].map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
   return {
     id: actThreeThingId(key),

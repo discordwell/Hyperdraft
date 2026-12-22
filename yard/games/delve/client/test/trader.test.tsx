@@ -11,6 +11,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
@@ -56,6 +57,13 @@ function storeOf(s: DelveState): Store<Shape> {
 
 const pageOf = (store: Store<Shape>, w = 1440, h = 900): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf(w, h) })));
+
+/** Her page on a phone held across. */
+const onPhone = (store: Store<Shape>): string => {
+  const b = boxFor({ w: 844, h: 390 }, "phone");
+  if (!b.ok) throw new Error("no box on a phone");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+};
 
 const withGold = (s: DelveState, gold: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, gold } } });
 
@@ -422,6 +430,21 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
         expect(faint(runs), `${gold} gold, ${w}x${h}`).toEqual([]);
       }
     }
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22): a keepsake out of reach was dimmed twice, by the page and by
+  // the shell's disabled button, to a quarter of its ink, and its name could not be read.
+  it("reads the name of every ware the gold does not reach, on the desk and on a phone", () => {
+    const base = withGold(frame(FRAME.trader), 40);
+    const fence = fenceOf(base);
+    expect(Math.min(...fence.relics.map((r) => r.price))).toBeGreaterThan(40);
+    const phone = wordsOn(onPhone(storeOf(base)), css);
+    for (const [on, runs] of [["desk", read(storeOf(base))], ["phone", phone]] as const)
+      for (const name of [...fence.relics.map((r) => r.name), ...(on === "desk" ? ["Take a card out"] : [])]) {
+        const said = runs.filter((r) => r.text === name);
+        expect(said, `${on}: ${name}`).toHaveLength(1);
+        expect(said[0]!.ratio, `${on}: ${name}, ${said[0]!.ink} on ${said[0]!.under}`).toBeGreaterThanOrEqual(4.5);
+      }
   });
 
   it("reads her page after a trade, a buy and her removal, the card she took out in the tile's place", () => {

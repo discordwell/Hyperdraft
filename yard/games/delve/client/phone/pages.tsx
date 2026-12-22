@@ -518,7 +518,7 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 // ---- the trader -----------------------------------------------------------------------------------------------------
 
-/** The room over the trader's wares for their slips: her own shelf's caption at 12 px, a half price's mark. */
+/** The room over the trader's wares: her line and her own shelf's caption at 12 px. */
 export const WARE_CAP = lineH(12) + 2;
 /** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
 export const WARE_PRICE = 26;

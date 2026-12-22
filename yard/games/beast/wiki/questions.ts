@@ -15,7 +15,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -81,24 +81,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
     },
   ],
-  "t:counts-your-cards": [
+  "t:bag": [
     {
-      id: "draw-price",
-      q: "Does it cost anything to draw more cards?",
-      a: "No, drawing is free, and so is playing. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
-      also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
+      id: "bag-size",
+      q: "How many cards should my deck have?",
+      a: `Up to ${bagFree} cards cost you nothing. The last boss counts your deck, and for each card over ${bagFree} each of its hits lands 1 harder, so take one more only if it is worth that.`,
+      also: ["Is a big deck bad?", "Can I have too many cards?", `What does 22/${bagFree} on my deck mean?`, `What does ${bagFree + 3} +3 on my deck mean?`, "Does the size of my deck matter?"],
     },
     {
-      id: "stop-counting",
-      q: "How do I stop a thing counting my cards?",
-      a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
-      also: ["What do I do about a thing that counts my cards?", "How do I beat the Typewriter?", "How do I beat the Thing up the Flagpole?"],
-    },
-    {
-      id: "own-panic-off",
-      q: "How do I get rid of the cage's own panic?",
-      a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
-      also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the cage's panic last until next turn?"],
+      id: "bag-lower",
+      q: "How do I make my deck smaller before the last boss?",
+      a: "The Shop takes a card out of your deck for prize money, and skipping a card keeps the deck as it is. Once the last boss has counted your deck, no card takes that off it.",
+      also: ["How do I bring the count of my deck down?", "Can I undo the bag check?", "How do I get under the free cards?"],
     },
   ],
   "t:jittery": [
@@ -113,7 +107,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "caged-hurt",
       q: "Can a thing in the cage still hurt me?",
-      a: "A thing in the cage can hurt you only if the cage bursts. Then it gets out and makes its move that same turn. Once the door shuts on it, it is out of the fight.",
+      a: "A thing in the cage can hurt you only if it gets out. When the cage bursts, everything in it gets out and makes its move that same turn. A few things get out in other ways, and each says how on it. Once the door shuts on it, it is out of the fight.",
       also: ["Do things in the cage attack?", "Why did the thing in my cage hit me?", "Does a caged thing still get its move?"],
     },
     {
@@ -221,7 +215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a thing's rule may put in a move of its own. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {
@@ -287,7 +281,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out of the cage is Cornered. It hits ${share(cage.cornerBps)} again as hard for each time it got out, until a door shuts on it.`,
+      a: `A thing that got out in a burst is Cornered. It hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],

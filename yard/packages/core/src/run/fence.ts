@@ -98,7 +98,7 @@ export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
  * the rest from the reward pool, which never holds them; the last `fence.fixed`
- * of the reward cards come a tier up.
+ * of the reward cards come a tier up, and the first `fence.attacks` are attacks.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -108,8 +108,11 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
   const part = shelfParts(eco.fence);
-  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
+  const attacks = eco.fence.attacks ?? 0;
+  const offered = eco.fence.cards - (eco.fence.shopOnly ?? 0) - (eco.fence.fixed ?? 0);
+  if (attacks < 0 || attacks > offered) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${offered} cards a fight could offer`);
+  const pools = { attack: rewardCards(game).filter((c) => c.type === "attack"), reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
+  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   if (eco.fence.trade !== undefined) cards.forEach((c, i) => (cards[i] = asTraded(game, c)));
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
@@ -118,8 +121,12 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     cards[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
   }
   const relics: FenceStock["relics"] = [];
-  const relicChoices = relicPool(game, run, ["common", "uncommon", "rare", "fence"]);
+  // A shop that always has some of its own (content `Fence.ownRelics`) draws those first and none of them after.
+  const always = eco.fence.ownRelics ?? 0;
+  const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
+  const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
   for (let j = 0; j < eco.fence.relics; j++) {
+    const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
     const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
     if (relic === undefined) break;

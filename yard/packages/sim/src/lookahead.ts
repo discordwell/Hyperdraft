@@ -202,9 +202,9 @@ export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams):
     .slice(0, p.options);
 }
 
-/** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible and with no run spread. */
+/** The bot rollouts are played with: the cheap T2, the bot's weights and variant. */
 export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
-  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null, spread: null });
+  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout } });
 }
 
 /**

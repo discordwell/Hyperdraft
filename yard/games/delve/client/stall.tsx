@@ -35,7 +35,7 @@ import { DROP, VALUE, ZONE } from "./shape.tsx";
 import { TraderRoom } from "./skin/theatre.tsx";
 import { faceFor, faceOf, playedGame } from "./table.tsx";
 import type { Stock } from "./views.tsx";
-import { BAR, CARD, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine } from "./views.tsx";
+import { BAR, CARD, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine, wareInk } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -285,6 +285,7 @@ function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null;
   const as: Lit["as"] = held === null ? "rest" : can ? "lit" : "dark";
   const stock: Stock = s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open";
   const glyph = Math.round(size.w * 0.42);
+  const ink = wareInk(stock);
   const costs = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: price, on: [s.takeOut(held.uid)!] }) : {};
   return (
     <span className="col" data-removal={s.removal} data-lit={as} style={{ alignItems: "center", gap: 4 }}>
@@ -294,11 +295,11 @@ function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null;
         </span>
       ) : (
         <span {...tip} {...(s.removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(as, over) }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) dashed var(--hot)", background: "var(--paper)", color: "var(--on-paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)" }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)") }}>
+            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)", ...ink.picture }}>
               <Glyph name="out" size={Math.round(glyph * 0.6)} />
             </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
               Take a card out
             </span>
           </span>

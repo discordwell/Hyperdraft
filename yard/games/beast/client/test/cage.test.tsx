@@ -30,7 +30,6 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
-import { PileCount } from "../fight.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -175,7 +174,7 @@ function numbersIn(markup: string): { readonly n: number; readonly field: string
 
 /** What the turn holds for each field the parts may draw, as the facts' `truth` gives it. */
 function truthOf(t: CageTurn): Readonly<Record<string, number>> {
-  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.own]: t.cage.own, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
+  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
   if (t.cage.hype !== null) out[VALUE.hype] = t.cage.hype;
   if (t.cage.noise !== null) out[VALUE.noise] = t.cage.noise;
   for (const x of t.cage.things) {
@@ -188,12 +187,6 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
   return out;
-}
-
-/** A room with a thing that counts his cards (mechanics/cage/rules.ts `tallied`), `plays` cards that draw one each played. */
-function counted(room: string, plays: number): GameState {
-  const start = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
-  return Array.from({ length: plays }).reduce<GameState>((s) => play(s, "head_count"), start);
 }
 
 /** The parts drawn from each fight the tests read. */
@@ -212,7 +205,6 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   return [
     { name: "the first turn", state: first },
-    { name: "a thing that counts his cards", state: counted("a2_typing", 7) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -242,21 +234,6 @@ describe("the cage's parts on a fight", () => {
         expect(x.n, `${s.name}: ${x.field}`).toBe(truth[x.field!]);
       }
     }
-  });
-
-  it("draw what a thing has counted under it, the cage's own panic beside its push, and under the draw pile what the next card gives it", () => {
-    const state = all.find((s) => s.name === "a thing that counts his cards")!.state;
-    const { markup, t } = parts(state);
-    expect(t.cage.own).toBeGreaterThan(0);
-    expect(numbersIn(markup).find((x) => x.field === VALUE.own)?.n).toBe(t.cage.own);
-    const { nextDraw } = parts(counted("a3_pole", 2)).t.cage;
-    const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: nextDraw })));
-    expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, 2]]);
-    const chip = numbersIn(markup).find((x) => x.path.some((a) => a["data-mark"] === "tally"));
-    expect(chip?.n).toBe(t.cage.things.flatMap((x) => x.marks).find((m) => m.id === "tally")!.n);
-    // Where nothing counts, none of it is there.
-    const first = parts(all[0]!.state);
-    expect([first.t.cage.own, first.t.cage.nextDraw, numbersIn(first.markup).some((x) => x.field === VALUE.own)]).toEqual([0, null, false]);
   });
 
   it("mark a short cage short, in the hazard ink, and nothing short while the bars hold", () => {
@@ -413,7 +390,8 @@ describe("the cage's parts on a fight", () => {
         for (const a of els) if (a["data-control"] !== undefined || a["data-status"] !== undefined || a["data-mark"] !== undefined || a["data-pick"] !== undefined) expect(anchored(a), JSON.stringify(a)).toBe(true);
         const words = els.flatMap((a) => [a["data-tip"] ?? "", a["data-tip-line"] ?? "", a["aria-label"] ?? ""]).join(" ") + texts.map((x) => x.text).join(" ");
         // The voice page's trade words stay out of the game's own words (WORDS.md rule 9; docs/yard/beast/words/VOICE.md).
-        expect(words, s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
+        // A thing's class is a sign of its own on its chip, named there and nowhere else.
+        expect(words.replace(/\bits class, (?:Keter|Euclid)\b/g, ""), s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
         // A count's sentence is said to the player, never in the module's first person.
         expect(words, s.name).not.toMatch(/\b(my|I|me)\b/);
       }

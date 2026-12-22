@@ -8,6 +8,7 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey } from "../../types.ts";
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
+import { foes } from "../foes/index.ts";
 import { trophies } from "../trophies.ts";
 import { aims } from "./aims.ts";
 import { build } from "./build.ts";
@@ -27,11 +28,11 @@ import { volume } from "./volume.ts";
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
-/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, then the dares' cage side. */
+/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, the dares' cage side, and what the things do themselves. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
   // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
-  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares];
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares, foes];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -87,6 +88,7 @@ export const at = {
   frightened: run("frightened"),
   ran: run("ran"),
   door: run("door"),
+  out: run("out"),
   burst: run("burst"),
   held: run("held"),
   turnEnd: run("turnEnd"),
@@ -97,6 +99,7 @@ export const at = {
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
   room: fold("room", "room"),
+  hears: fold("hears", "n"),
   noisePanic: fold("noisePanic", "rough"),
   push: fold("push", "push"),
   heads: fold("heads", "heads"),

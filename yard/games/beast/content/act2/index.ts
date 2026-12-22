@@ -80,6 +80,8 @@ export type Piece = {
   readonly calls?: NonEmpty<ActTwoThingKey>;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
+  /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
+  readonly plain?: readonly ActTwoThingKey[];
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -91,8 +93,17 @@ const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
 
 /** The door the office's alarm brings Security in by, at the back of the room. */
 const ALARM_DOOR: Way = { id: wayId("alarm_door"), at: { x: 0.95, lift: 0.06 } };
+// The ways of the second waves of 2026-12-22: the hall's far door by the shelters, the control room's own door, and the
+// door the burned cage stands by.
+const HALL_DOOR: Way = { id: wayId("hall_door"), at: { x: 0.95, lift: 0.06 } };
+const CONTROL_DOOR: Way = { id: wayId("control_door"), at: { x: 0.95, lift: 0.06 } };
+const BURNED_DOOR: Way = { id: wayId("burned_door"), at: { x: 0.95, lift: 0.06 } };
 
-/** Act 2's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`). */
+/**
+ * Act 2's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
+ * White Room, Her Desk, the Quiet Room, Burned Open, the middle room and the last guard post have company chosen for what
+ * the things ask together. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`).
+ */
 export const ACT_TWO_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the top of the stairs, Ruth behind him. Together.
   { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security", "security"], people: [RUTH_BEHIND] },
@@ -108,17 +119,18 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk", "clerk"], then: { things: ["security"], via: ALARM_DOOR } },
   // Four of Lab Four's small things.
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
-  // The thing in the white room, alone with its tally.
-  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white"] },
-  // Row 4. The typewriters on her row.
-  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "typewriter"] },
-  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet"] },
+  // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
+  // Row 4. The typewriters on her row, and a clerk filing what they type.
+  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
+  // What eats every sound, and two of Lab Four's small things hiding behind it.
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hides: ["specimen"] },
   // The clerk under the one desk.
   { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
   { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
-  // The men in masks by the burned cage.
-  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["masked", "masked"] },
+  // A man in a mask by the burned cage with two of Lab Four's small things running from him, then another by the door.
+  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"], then: { things: ["masked"], via: BURNED_DOOR } },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
@@ -127,12 +139,18 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
   { key: "a2_rot", scene: "a2-rot", kind: "hard", things: ["scp_106"] },
-  // The middle room, the hall outside the shelters: two guards come to hold Ruth, who stands behind him.
-  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "security"], people: [RUTH_BEHIND] },
-  // The last guard post: her guards three deep, the Thing from the Bottom hiding behind them.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security", "security"], people: [RUNNER_HIDING] },
-  // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"] },
+  // The middle room, the hall outside the shelters: a guard and a clerk come to hold Ruth, who stands behind him, then
+  // one more guard.
+  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], then: { things: ["security"], via: HALL_DOOR }, people: [RUTH_BEHIND] },
+  // The last guard post: her guards three deep, two at the door and one behind it, the Thing from the Bottom hiding
+  // behind them.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], then: { things: ["security"], via: CONTROL_DOOR }, people: [RUNNER_HIDING] },
+  // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
+  // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
+  // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
+  // 27); from 30 to 44 health, 69% and 94%.
+  // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], calls: ["security"], plain: ["security"] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
@@ -166,6 +184,7 @@ function caseOf(p: Piece): CaseDef {
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
+    ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };

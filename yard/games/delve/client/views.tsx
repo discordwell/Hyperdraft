@@ -1317,6 +1317,25 @@ export type Stock = "open" | "sold" | "short";
 /** How strongly a card she sells is inked, by what it is now. */
 export const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
 
+/** An ink let through to what is under it, by `n` of 1. */
+const thin = (ink: string, n: number): string => (n === 1 ? ink : `color-mix(in srgb, ${ink} ${Math.round(n * 100)}%, transparent)`);
+
+/**
+ * How a ware that is no card (a keepsake, the take-out tile) is inked: its paper, its frame and its picture as a
+ * card's are, and its words whole until it is sold, so the name of a keepsake the gold does not reach reads. Its button
+ * takes no dimming of the shell's own (`button`: theme/css.ts dims a disabled button that holds no card). Regression (a
+ * player at the hosted copy, 2026-12-22): both dimmed it, to a quarter of its ink, and its name could not be read.
+ */
+export function wareInk(stock: Stock) {
+  const n = STOCK_INK[stock];
+  return {
+    button: { opacity: 1 },
+    paper: (line: "solid" | "dashed", ink: string) => ({ border: `var(--stroke) ${line} ${thin(ink, n)}`, background: thin("var(--paper)", n) }),
+    picture: { opacity: n },
+    words: { opacity: stock === "sold" ? n : 1 },
+  } as const;
+}
+
 /** The tooltip's first line on a ware she sells for gold, by what it is now: a card, or a keepsake (`thing`). */
 export function stockLine(stock: Stock, price: number, gold: number, thing: "card" | "keepsake" = "card"): string {
   if (stock === "sold") return thing === "card" ? "You bought it. It's in your deck now." : "You bought it. You keep it for the rest of the run.";
@@ -1351,15 +1370,16 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const pic = Math.round(props.size.w * 0.62);
+  const ink = wareInk(stock);
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} style={bare}>
+      <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
             </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
               {r.name}
             </span>
           </span>

@@ -12,7 +12,7 @@
 // points (keepsakes.ts). At the search's leaf a told arrival is priced as the leaf prices the same enemy standing
 // (`value`), and its events have words of their own (`tell`).
 
-import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
@@ -34,8 +34,8 @@ export type Came = { readonly uid: number; readonly level: number };
 /**
  * `enc.mech.noise` as A3 r1 widens it (types.ts `NoiseState`, the contract's): each arrival that came, and the noise of
  * rings heard this fight in units (Sacking Cloth). Both absent in a fight saved before the pool: none. `least` is the
- * least health each foe standing has had as a turn started, by its uid, and `still` the Works in a row that brought none
- * that counts below it (`drawsIn`).
+ * health each foe that must fall (`mustFall`) had, by its uid, as the count of Works that bring none nearer to falling last
+ * started again, and `still` that count (`drawsIn`).
  */
 export type NoiseFight = NoiseState & { came?: Came[]; rung?: number; alone?: number; least?: Record<string, number>; still?: number };
 
@@ -112,10 +112,12 @@ function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, cl
   // with the King's Folk. The marks still count, and the act's count still hears every noise.
   // As the room would be cleared under fork won-fight's "comes" (`clearedSay`), the mark wakes as that arm says.
   const quiet = !clearing && es.enc.outcome === null && !ownFoesLeft(es, n);
-  if (!spared && !quiet) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
+  // One already owed only comes heavier, so it is no more than the fight has.
+  const enough = n.owed === null && full(es, n);
+  if (!spared && !quiet && !enough) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
   // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
   // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
-  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : markedWords(passed)));
+  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : enough ? enoughWords(passed, t.mostAtOnce) : markedWords(passed)));
   if (es.enc.outcome !== null) return;
   if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
   if (holds(es.run, "crackedbell")) {
@@ -151,10 +153,11 @@ export function calledOf(es: EncSim): { readonly n: number; readonly fresh: numb
  * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
  * with the noise one short of a mark the searching player laid no edge a Temper would ring for: at the Great Tor it laid
  * Find the Grain on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
- * share is nothing where the next mark wakes nothing: the fight's own foes are down, or Felt Boots spare its first.
+ * share is nothing where the next mark wakes nothing: the fight's own foes are down, the noise has all it may at once,
+ * or Felt Boots spare its first.
  */
 export function towardNext(es: EncSim, n: NoiseFight): number {
-  if (!ownFoesLeft(es, n) || (n.marks === 0 && holds(es.run, "feltboots"))) return 0;
+  if (!ownFoesLeft(es, n) || full(es, n) || (n.marks === 0 && holds(es.run, "feltboots"))) return 0;
   const t = noiseTuning(es.game);
   const share = (n.heard % markUnits(t)) / markUnits(t);
   return share * arrivalCost(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, levelOf(n) + 1));
@@ -169,6 +172,17 @@ export function towardNext(es: EncSim, n: NoiseFight): number {
 function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
   const came = new Set((n.came ?? []).map((c) => c.uid));
   return es.enc.enemies.some((e) => !came.has(e.uid));
+}
+
+/**
+ * Whether the noise has all it may at once (`mostAtOnce`): what it woke that stands, and what is told and not yet in.
+ * 2026-12-22 (the players' reading: a Mender's fight with seven or eight Stone Hounds in line): a mark woke one more
+ * however many stood, so a player behind a wall who felled none of them had five beside the Shield-bearer by turn 8 and
+ * nine by turn 11 (Hard, dev seed 1004266). The marks still count, so the next to wake comes heavier.
+ */
+function full(es: EncSim, n: NoiseFight): boolean {
+  const came = new Set((n.came ?? []).map((c) => c.uid));
+  return es.enc.enemies.filter((e) => came.has(e.uid)).length + n.told.length >= noiseTuning(es.game).mostAtOnce;
 }
 
 /**
@@ -195,30 +209,39 @@ function bolderAlone(es: EncSim, n: NoiseFight): void {
  * last of the fight's own foes, so two wolves nobody struck kept it from ever running (Caught Out, seed 2000150, Hard: a
  * wall at 823 on turn 8 and 31,639 on turn 40, a wolf in from the dark every third turn and felled as it came).
  *
+ * Nearer is a quarter of its full health lost since the count last started again, or fallen. At first any blow that
+ * brought a foe lower than ever was enough, and a deck whose standing things took 4 a turn off a Miner of 300 and a Mender
+ * of 500 stood in front of them unhurt for 60 turns (A Mender at the Wall and The Keystone, the measurer's seeds 1004308
+ * and 1004364, 2026-12-22). A foe has four quarters to lose and its count never goes back up, so a fight ends.
+ *
  * It doubles because a wall fed by lights mends by more each Work, and Rise that only climbs falls behind it. It is no
- * turn limit: any blow that brings a foe lower than it has been yet stops it, and a foe that mends as fast as it is struck
- * is no nearer. A fight saved before it has no `least`: its count starts at its next turn.
+ * turn limit: a blow that is worth something stops it. A fight saved before it has no `least`: its count starts at its next
+ * turn.
  */
 function drawsIn(es: EncSim, n: NoiseFight): void {
   if (es.enc.outcome !== null) return;
-  const counts = mustFall(es, n);
   const was = n.least;
-  const hp = new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp]));
-  const nearer = was === undefined || Object.entries(was).some(([uid, least]) => counts(Number(uid)) && (hp.get(Number(uid)) ?? 0) < least);
+  const standing = new Map(es.enc.enemies.map((e) => [e.uid as number, e]));
+  const nearer = was === undefined || Object.keys(was).map(Number).some((uid) => !standing.has(uid) || toLose(n, standing.get(uid)!) <= 0);
   n.still = nearer ? 0 : (n.still ?? 0) + 1;
-  n.least = Object.fromEntries([...hp].map(([uid, now]) => [uid, Math.min(now, was?.[uid] ?? now)]));
+  n.least = Object.fromEntries(mustFall(es, n).map((e) => [e.uid, nearer ? Math.min(e.hp, was?.[e.uid] ?? e.hp) : (was[e.uid] ?? e.hp)]));
   const more = drawnRise(noiseTuning(es.game), n.still);
   if (more > 0) for (const e of es.enc.enemies) changeStacks(es, { unit: "enemy", uid: e.uid }, RISE, more);
 }
 
+/** The health a foe has still to lose before it has lost a quarter of its full health since the count last started again. */
+const toLose = (n: NoiseFight, e: EnemyState): number => Math.ceil(e.maxHp / 4) - ((n.least?.[e.uid] ?? e.hp) - e.hp);
+
 /**
- * Whether a foe, by its uid, is one that must fall for the fight to end: any foe the noise did not wake, while one of
- * those stands, since the dark sends another for each it woke that falls; any foe at all once none does.
+ * The foes that must fall for the fight to end: those of its own (it opened with them or they came in a wave) while one
+ * stands, and any foe at all once none does. The noise sends another for each it woke that falls, and a foe that calls
+ * others in (the Foreman his Watch, the King his Miners) calls the next. An arrival of either kind is told by its origin
+ * (core `arrivalOrigin`: "<moment>/<kind>#<n>").
  */
-function mustFall(es: EncSim, n: NoiseFight): (uid: number) => boolean {
+function mustFall(es: EncSim, n: NoiseFight): readonly EnemyState[] {
   const woke = new Set((n.came ?? []).map((c) => c.uid));
-  const own = ownFoesLeft(es, n);
-  return (uid) => !own || !woke.has(uid);
+  const own = es.enc.enemies.filter((e) => !woke.has(e.uid) && !e.origin.includes("/"));
+  return own.length > 0 ? own : es.enc.enemies;
 }
 
 /** The Rise every foe gains as a turn starts after `still` Works in a row that brought none nearer to falling (`drawsIn`). */
@@ -368,6 +391,8 @@ export type NoiseView = {
   /** Each arrival told, with the fewest and the most turns from now it may come in (the roll is never shown). */
   readonly told: readonly (ArrivalView & { readonly soonest: number; readonly latest: number })[];
   readonly next: ArrivalView;
+  /** Whether the noise has all it may at once: the next mark wakes nothing while it does. */
+  readonly full: boolean;
   /** Listening Stick (noise@told): what the mark after the next would wake; null without it. */
   readonly after: ArrivalView | null;
   /** The dark drawing in on a fight that stands still, from `DRAWS_SHOWN` turns before its first Rise; null else. */
@@ -375,10 +400,11 @@ export type NoiseView = {
 };
 
 /**
- * The dark drawing in (`drawsIn`), as a turn shows it: the turns until every foe gains Rise, how much, the foes that count
- * (one of them nearer to falling stops it), and whether they are the fight's own beside others the noise woke.
+ * The dark drawing in (`drawsIn`), as a turn shows it: the turns until every foe gains Rise, how much, the Works in a row
+ * that brought none nearer to falling, the foes that count, each with the health it has to lose to stop it, and whether
+ * they are the fight's own beside others that came in.
  */
-export type DrawsView = { readonly turns: number; readonly rise: number; readonly foes: readonly number[]; readonly own: boolean };
+export type DrawsView = { readonly turns: number; readonly rise: number; readonly still: number; readonly foes: readonly { readonly uid: number; readonly more: number }[]; readonly own: boolean };
 
 /** How many turns before its first Rise the dark's drawing in shows. */
 const DRAWS_SHOWN = 3;
@@ -388,15 +414,13 @@ function drawsView(es: EncSim, n: NoiseFight): DrawsView | null {
   const still = n.still ?? 0;
   const turns = Math.max(1, t.drawsInAfter - still);
   if (still === 0 || turns > DRAWS_SHOWN || es.enc.outcome !== null) return null;
-  const counts = mustFall(es, n);
-  const all = es.enc.enemies.map((e) => e.uid as number);
-  const foes = all.filter(counts);
-  return { turns, rise: drawnRise(t, still + turns), foes, own: foes.length < all.length };
+  const foes = mustFall(es, n).map((e) => ({ uid: e.uid as number, more: Math.min(e.hp, toLose(n, e)) }));
+  return { turns, rise: drawnRise(t, still + turns), still, foes, own: foes.length < es.enc.enemies.length };
 }
 
 /** The dark drawing in, said: in the text game's lines, and on the page by each foe that counts. */
 export const drawsWords = (d: DrawsView): string =>
-  `${d.own ? "None of the fight's own foes is" : "No foe is"} nearer to falling. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one is.`;
+  `${d.own ? "None of the fight's own foes" : "No foe"} has fallen or lost a quarter of its health in ${d.still} turns. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one has.`;
 
 function arrivalView(game: Game, run: RunState, kind: string, level: number): ArrivalView {
   const w = weightOf(game, run, kind, level);
@@ -442,6 +466,12 @@ export const markedWords = (passed: number): string =>
 
 /** A mark once the fight's own foes are down: heard, and nothing more comes to this fight (the A3 r1 fixer). */
 export const quietWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing more comes to this fight.`;
+
+/** What the noise has at once, as a rule and a mark say it: "Three things it woke are here or on their way". */
+const allItHas = (most: number): string => `${most === 3 ? "three" : most} things it woke are here or on their way`;
+
+/** A mark once the noise has all it may at once (`full`): heard, and nothing wakes for it. */
+export const enoughWords = (passed: number, most: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but ${allItHas(most)}, and nothing more wakes.`;
 
 /** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
 export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
@@ -494,11 +524,11 @@ const RULES: readonly MechRule[] = [
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
-  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3." },
+  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",
-    text: `There is no safe place to wait. When ${T.drawsInAfter} Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.`,
+    text: `There is no safe place to wait. When ${T.drawsInAfter} Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
   },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
   // 2026-12-22 (Brace the Door): `Told.held`.
@@ -647,6 +677,7 @@ export const noise: Mechanic = {
       owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn) })),
       next: comes(level + 1),
+      full: full(es, n),
       after: holds(es.run, "listening") ? comes(level + 2) : null,
       draws: drawsView(es, n),
     };
@@ -656,9 +687,9 @@ export const noise: Mechanic = {
     const v = view as unknown as NoiseView;
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
-    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${v.full ? "nothing wakes while so many it woke are here or on their way" : `${weightText(v.next)} wakes`}.`];
     // Listening Stick: the one after it, which the next time after wakes.
-    if (v.after !== null && v.after !== undefined) lines.push(`The time after that, ${weightText(v.after)} wakes.`);
+    if (v.after !== null && v.after !== undefined && !v.full) lines.push(`The time after that, ${weightText(v.after)} wakes.`);
     // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");

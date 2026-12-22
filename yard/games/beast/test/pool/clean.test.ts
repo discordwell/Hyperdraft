@@ -18,7 +18,7 @@ import { cageObserve } from "../../mechanics/cage/words.ts";
 import { dare } from "../../mechanics/dare/index.ts";
 import type { CageState, DareState, TrophyKey } from "../../mechanics/types.ts";
 import { DARE, POOL_WORDS, key } from "../../mechanics/types.ts";
-import { ruleCtx } from "../../mechanics/cage/index.ts";
+import { ruleCtx } from "../../mechanics/cage/data.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageEvents, cageIn, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, thingAt, toHand, withRisk } from "../helpers/cage-fixture.ts";
 
@@ -241,15 +241,6 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
     expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise this turn (24 now), but never past its nerve. Quiet.");
   });
 
-  it("Duck+ pays for the cage's own panic it takes off, and says so before", () => {
-    const s = stand("three", [["duck", 1]], { caged: { 0: 0 }, change: (_es, c) => void (c.own = 5) });
-    const after = play(s, uidOf(s, 0)).state;
-    // Half of 5, rounded down, stays: it took 3.
-    expect([cageIn(after).own, blockIn(after)]).toEqual([2, 5 + 2 * 3]);
-    const enc = observe(fixture, s).screen;
-    expect(enc.view === "encounter" && enc.hand[0]!.text).toContain("for each panic calmed (11 now)");
-  });
-
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
     const s = stand("three", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 1, 1: 0 } });
     const ducked = play(s, uidOf(s, 1)).state;
@@ -335,13 +326,6 @@ describe("There, There holds one big clean break", () => {
     // The fight first leaves the Eyes 6 of their 11: half of the 11, less the 5 it took, is none.
     const fought = put(s, "cage_match").state;
     expect([pushIn(fought), pushIn(put(fought, "there_there").state)]).toEqual([6 + 4, 4]);
-  });
-
-  it("it calms that thing and none of the cage's own panic, which is on no thing", () => {
-    for (const tier of TIERS) {
-      const after = cageIn(put(stand("eyes", [["there_there", tier]], { caged: { 0: 3 }, change: (_es, c) => void (c.own = 4) }), "there_there").state);
-      expect([after.panic, after.own]).toEqual([{}, 4]);
-    }
   });
 
   it("it is for the turn: a thing let out and caught again pushes its whole push", () => {
@@ -497,11 +481,6 @@ describe("Don't Flinch: a dare on a clean break", () => {
       const block = edit(s, (es) => void (es.enc.player.block = 99), game);
       expect(end(block)).toEqual({ money: 0, owed: 7 });
     }
-  });
-
-  it("lost by the cage's own panic too, with every head in it at its nerve", () => {
-    const s = taken(0, "mixed", { caged: { 2: 0 }, change: (_es, c) => void ((c.bars = 60), (c.own = 1)) });
-    expect(end(edit(s, (es) => void (es.enc.player.block = 99), game))).toEqual({ money: 0, owed: 7 });
   });
 
   it("the turn's end says how it will go, before it goes: won clean, lost with panic", () => {

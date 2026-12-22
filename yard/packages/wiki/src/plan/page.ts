@@ -42,7 +42,10 @@ const MARKS: Readonly<Record<Stop["as"], string>> = {
 const SPRITE = `<svg class="pl-sprite" aria-hidden="true">${Object.entries(MARKS).map(([k, d]) => `<symbol id="pl-m-${k}" viewBox="0 0 16 16">${d}</symbol>`).join("")}</svg>`;
 const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" aria-hidden="true"><use href="#pl-m-${as}"/></svg>`;
 
-const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="pl-shut"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
+const SHUT = "pl-shut";
+/** A page's text without what stands behind a press on it. */
+export const openText = (html: string): string => html.replace(new RegExp(`<details class="${SHUT}">.*?</details>`, "gs"), "");
+const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
 
 // ---------------------------------------------------------------------------
 // The way

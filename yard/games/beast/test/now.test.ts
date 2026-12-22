@@ -10,7 +10,7 @@ import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
-import { ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
@@ -71,8 +71,7 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       c.bars = 11;
       c.noise = 8;
       c.drawn = 2;
-      // 2026-12-22: panic on no thing, which a calm takes too (Reaction Shot said its number without it), and a loud card before it (Encore).
-      c.own = 3;
+      // 2026-12-22: a loud card before it (Encore).
       c.loudest = 6;
       Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
       es.enc.player.block = 9;

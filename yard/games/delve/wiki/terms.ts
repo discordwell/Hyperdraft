@@ -905,6 +905,7 @@ export const terms: GameTerms = {
         "Each multiple of 3 is a mark. The rings on the seam's face count the noise toward the next one.",
         "After a Work in which the dark heard you, a tell warns you at the start of the next turn, and something comes in a turn or two later.",
         "One Work wakes one thing, however many times the dark heard you in it.",
+        "While three things it woke are here or on their way, a mark wakes nothing.",
       ],
       rules: ["noise.mark", "noise.bill", "noise.one-a-work"],
     }),
@@ -987,8 +988,8 @@ export const terms: GameTerms = {
       short: "Each point adds 1 to every hit its holder makes, for the rest of the fight.",
       page: [
         "While only foes the noise woke stand, each of them gains Rise at the start of each turn, one more each turn: 1, then 2, then 3.",
-        "When 6 Works in a row bring no foe nearer to falling, the dark draws in. Every foe then gains Rise at the start of each turn: 1, then 2, then 4, twice as much each turn, until a foe is hurt below the least health it has had, or falls.",
-        "A foe the noise woke does not count for that while one of the fight's own stands.",
+        "When 6 Works in a row bring no foe nearer to falling, the dark draws in. Every foe then gains Rise at the start of each turn: 1, then 2, then 4, twice as much each turn, until a foe has lost a quarter of its full health since that last happened, or falls.",
+        "A foe the noise woke, or another foe called in, does not count for that while one of the fight's own stands.",
         ...madeLines("Rise", T.rise),
       ],
       rules: ["noise.one-a-work", "noise.draws-in"],

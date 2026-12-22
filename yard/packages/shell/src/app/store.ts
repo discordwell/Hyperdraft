@@ -23,6 +23,9 @@ export const INTRO_OPEN = "the introduction is drawn over the page";
 /** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
 
+/** How long a replay waits at most for its scene (`Views.waits`), in ms: a stage that never draws never stops a fight. */
+export const WAIT_MOST_MS = 12_000;
+
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
 
@@ -154,6 +157,19 @@ export class Store<G extends GameShape> {
    * play was undone, since the play's `onStep` had counted no picture of it seen (2026-12-19).
    */
   private undoLocals: (LocalOf<G> | undefined)[] = [];
+  /**
+   * What the replay playing waits for (`ReplayerDeps.held`): the player, at a panel that holds it (`Views.over`), or the
+   * scene (`Views.waits`), and since when.
+   */
+  private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
+  /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
+  private hurried = false;
+  /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
+  private waited = false;
+  /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
+  private readonly stoodAt = new Map<FigureId, number>();
+  /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
+  hasStage = false;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -176,6 +192,7 @@ export class Store<G extends GameShape> {
       cues: deps.game.cues,
       obs: () => this.session?.obs() ?? null,
       motion: () => this.settings.motion,
+      held: () => this.held(),
       strict: deps.strict,
     });
     this.replayer.setSpeed(this.settings.speed);
@@ -332,11 +349,42 @@ export class Store<G extends GameShape> {
     }
   }
 
+  /** Reads whether the replay waits now, and tells the page when that changed. */
+  private held(): boolean {
+    const now = this.waitsFor();
+    if (now === (this.wait?.for ?? null)) return now !== null;
+    this.wait = now === null ? null : { for: now, since: this.deps.clock.now() };
+    queueMicrotask(() => this.emit());
+    return now !== null;
+  }
+
+  private waitsFor(): "panel" | "scene" | null {
+    if (this.screen !== "game" || this.session === null) return null;
+    const m = this.modelNow();
+    if (this.game.views.over(m)?.holds === true) return "panel";
+    // A held clock moves no figure to its place, and nothing is waited for.
+    const waits = this.game.views.waits;
+    if (waits === undefined || this.waited || this.deps.clock.frozen()) return null;
+    const now = this.deps.clock.now();
+    const w = this.wait?.for === "scene" ? this.wait : null;
+    if (w !== null && now - w.since > WAIT_MOST_MS) {
+      this.waited = true;
+      return null;
+    }
+    const stood = (id: FigureId): number | null => {
+      if (!this.hasStage) return Number.POSITIVE_INFINITY;
+      const at = this.stoodAt.get(id);
+      return at === undefined ? null : now - at;
+    };
+    return waits(m, { stood, hurried: this.hurried }) ? "scene" : null;
+  }
+
   private shellState(): ShellState {
     const s = this.session;
     return {
       screen: this.screen,
-      busy: this.replayer.busy(),
+      // A replay that waits behind a panel is the player's to go on from: the page is at rest.
+      busy: this.replayer.busy() && this.wait?.for !== "panel",
       replayKind: this.replayer.kind(),
       inert: this.isInert(),
       drawer: this.drawer,
@@ -358,11 +406,15 @@ export class Store<G extends GameShape> {
   private build(): Snapshot<G> {
     const shell = this.shellState();
     const obs = this.session?.obs() ?? null;
+    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], shown: this.shownObs ?? obs };
+  }
+
+  /** The game's model of this moment. */
+  private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
+    const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const shown = this.shownObs ?? obs;
-    const model = this.game.slice.model({ obs, shown, view, legal, local: this.local, shell, profile: this.profileNow() });
-    return { shell, model, obs, legal, shown };
+    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
   }
 
   // -------------------------------------------------------------------------
@@ -392,7 +444,7 @@ export class Store<G extends GameShape> {
 
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other";
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
   }
 
   private isInert(): boolean {
@@ -499,6 +551,8 @@ export class Store<G extends GameShape> {
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
+    this.hurried = false;
+    this.waited = false;
     const s = this.session;
     // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
     if (c.ended !== null && s !== null && s.mode === "run" && s.runKept()?.end === undefined && this.counts(s.variant())) {
@@ -562,7 +616,8 @@ export class Store<G extends GameShape> {
    * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
    */
   skipToEnd(): void {
-    if (this.replayer.busy()) this.replayer.finish();
+    if (this.wait?.for === "scene") this.hurried = true;
+    else if (this.replayer.busy()) this.replayer.finish("waits");
     this.emit();
   }
 
@@ -574,7 +629,9 @@ export class Store<G extends GameShape> {
 
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
-    this.replayer.skip();
+    // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
+    if (this.wait?.for === "scene") this.hurried = true;
+    else this.replayer.skip();
     this.emit();
   }
 
@@ -585,7 +642,8 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
-    else if (this.replayer.busy()) this.replayer.finish();
+    else if (this.wait?.for === "scene") this.hurried = true;
+    else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
   }
 
@@ -601,6 +659,12 @@ export class Store<G extends GameShape> {
    */
   nothingToUndo(): "yet" | "kept" {
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
+  }
+
+  /** The step an undo would take back, by the action's name as the game says it, or null for none. */
+  undoName(): string | null {
+    const key = this.session?.undoKey() ?? null;
+    return key === null ? null : this.session!.nameOf(key);
   }
 
   undo(): boolean {
@@ -636,6 +700,9 @@ export class Store<G extends GameShape> {
     const same = next === null ? this.present === null : this.present !== null && next.size === this.present.size && [...next].every((x) => this.present!.has(x));
     if (same) return;
     this.present = next;
+    const now = this.deps.clock.now();
+    for (const id of [...this.stoodAt.keys()]) if (next?.has(id) !== true) this.stoodAt.delete(id);
+    for (const id of next ?? []) if (!this.stoodAt.has(id)) this.stoodAt.set(id, now);
     this.emit();
   }
 

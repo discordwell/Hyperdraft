@@ -26,6 +26,7 @@ export function initLine(es: EncSim): LineState {
     keepBlock: false,
     printed: emptyBar(),
     tricksThisTurn: 0,
+    mult: 0,
     windUps: 0,
     paidRides: 0,
     rode: false,
@@ -47,15 +48,23 @@ export function initLine(es: EncSim): LineState {
     landedOn: [],
     mostTaken: [],
     receiver: false,
+    reached: 0,
     doubled: false,
     landings: 0,
+    paid: 0,
+    chipped: null,
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,
+    rides: 0,
+    plays: 0,
+    flinch: [],
+    aimers: [],
+    bailed: false,
   };
 }
 
 /**
- * Empties the line after a landing: its cards, points, bar, Wind Ups and paid rides; the closing-in count back to 0;
+ * Empties the line after a landing: its cards, points, bar, what cards added to the multiplier, Wind Ups and paid rides; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
  * landing). Grip stays (session) or goes (codex). Her Block kept for the next turn stays (Scab Over played this turn).
  * The codex arm's locked tricks come back to the discard pile.
@@ -65,6 +74,7 @@ export function freshLine(es: EncSim, s: LineState): void {
   s.trickPoints = 0;
   s.plainPoints = 0;
   s.bar = emptyBar();
+  s.mult = 0;
   s.windUps = 0;
   s.paidRides = 0;
   s.closing = 0;
