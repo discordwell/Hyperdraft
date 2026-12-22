@@ -80,6 +80,7 @@ class TableGame:
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
     looks: int = 3  # in how many deals a move that turns something up is previewed; what they agree on is shown as sure
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
+    lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -144,6 +145,28 @@ class TableGame:
     def tell(self, board: dict[str, Any]) -> str:
         """``board`` in words for an AI, which sees no picture. The cards' own texts are told beside it, once each."""
         return telling.position(board)
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        """What is different between two boards of one side, in words for an AI, a line each and what matters most first."""
+        return telling.changes(before, after)
+
+    def news(self, game: Any) -> bool:
+        """Whether the move just made, which turned something up, told so much that a guest's line stops there to be thought over."""
+        return True
+
+    def line(self, moves: Sequence[Action]) -> list[str]:
+        """The words of a line that is not played yet. Its labels were made in one deal of what is hidden: a game whose labels
+        would name there what is only guessed says less."""
+        return [m.label for m in moves]
+
+    def guessed(self, game: Any, action: Action) -> str:
+        """What an AI is told of a move the other side would make in ``game``, a deal of what is hidden: its label. A game whose
+        labels speak from the mover's side, or name what is only guessed in this deal, says it as the other side would hear it."""
+        return action.label
+
+    def hidden(self, game: Any, seat: str, foe: str) -> Optional[str]:
+        """What ``seat`` can work out about what it cannot see, in words. None: the odds of ``unseen`` are told."""
+        return None
 
     def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
         """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
