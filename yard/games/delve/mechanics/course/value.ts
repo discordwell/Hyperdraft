@@ -535,8 +535,8 @@ function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
 
 /**
  * What the foes' own questions hold against her (`FOES_TERM`; 2026-12-22), in health, `turns` the fight's left:
- *   - a card a foe carries: one turn's fire of it. No more, since the King takes what hurt him most: priced over the
- *     fight, his best answer was the best card kept in the hand for good, and a card he takes has struck once first;
+ *   - a card a foe carries: one turn's fire of it. No more: the King takes what hurt him most, so a price over the fight
+ *     would have her best card wait in the hand for good, and what he takes has struck once first;
  *   - a block he carried off: what a block gained is worth, the other way (`WIDER_TURNS`);
  *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
  *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;
