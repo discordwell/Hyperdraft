@@ -164,10 +164,10 @@ export function slate(p: T.Object3D): T.Group {
 }
 /** A paper with a line to sign on, and the pen. */
 export function contract(p: T.Object3D): T.Group {
-  const g = group(p); box(g, P.vellum, 0, 0, 0, 92, 118, 1.6, .5); for (const y of [59, -59]) rod(g, P.linen, [-48, y, 2], [48, y, 2], 5); for (let i = 0; i < 7; i++) box(g, P.tomb, (i%3)*-4, 42-i*9, 1.2, 72-(i%3)*8, 2.4, .5);
-  for (const s of [-1, 1]) rod(g, P.violet, [-34-s*7, -34, 2], [-34+s*7, -20, 2], 1.8); box(g, P.violet, 8, -36, 1.4, 58, 2.2, .6);
-  const q = group(g, 20, -33, 3); q.rotation.set(.5, .2, -.5); rod(q, P.brass, [0, 0, 0], [0, 12, 0], .3, 1.6); rod(q, P.bone, [0, 10, 0], [0, 70, 0], 1.6, .5);
-  for (const s of [-1, 1]) for (let i = 0; i < 13; i++) plate(q, i%2 ? P.wax : P.edge, [[0, 26+i*4], [s*(12-Math.abs(i-5)*.7), 36+i*4], [s*(10-Math.abs(i-5)*.7), 40+i*4], [0, 32+i*4]], -.4, .8, 0);
+  const g = group(p); box(g, ink(0xeadfc6), 0, 0, 0, 92, 118, 1.6, .5); for (const y of [59, -59]) rod(g, P.linen, [-48, y, 2], [48, y, 2], 5); for (let i = 0; i < 7; i++) box(g, P.tomb, (i%3)*-4, 42-i*9, 1.2, 72-(i%3)*8, 2.4, .5);
+  for (const s of [-1, 1]) rod(g, ink(0x7d2be0), [-34-s*7, -34, 2], [-34+s*7, -20, 2], 1.8); box(g, ink(0x7d2be0), 8, -36, 1.4, 58, 2.2, .6);
+  const q = group(g, 20, -33, 3); q.rotation.set(.5, .2, -.5); rod(q, P.brass, [0, 0, 0], [0, 12, 0], .3, 1.6); rod(q, P.wax, [0, 10, 0], [0, 70, 0], 1.6, .5);
+  for (const s of [-1, 1]) for (let i = 0; i < 13; i++) plate(q, ink(i%2 ? 0x3b2a66 : 0x553f8c), [[0, 26+i*4], [s*(12-Math.abs(i-5)*.7), 36+i*4], [s*(10-Math.abs(i-5)*.7), 40+i*4], [0, 32+i*4]], -.4, .8, 0);
   weather(g, 120, -60); return g;
 }
 /** A weight, and no doubt about it. */
