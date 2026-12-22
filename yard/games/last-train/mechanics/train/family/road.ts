@@ -6,7 +6,7 @@
 // - `restedOn`: the cards made better as she rests. `standsUp`: her health when it would reach 0, once a run.
 // - `knowsUnknown` is the module's `sees` (index.ts).
 
-import type { EconomyField, EncSim, Game, RunState, Sim } from "../../../../../packages/core/src/index.ts";
+import type { CaseTier, EconomyField, EncSim, Game, RunState, Sim } from "../../../../../packages/core/src/index.ts";
 import { emitMech, raiseTier, rngKeys, rollBelow, wordsOf, workable } from "../../../../../packages/core/src/index.ts";
 import { boltedHolds, boltedOf } from "../bolted.ts";
 import type { StandingName, TrainRun } from "../../types.ts";
@@ -53,21 +53,28 @@ export function restedOn(sim: Sim): void {
   }
 }
 
+/** The first last stand the run has not had yet, by the key of what gives it, and the health it is; null with none. */
+function nextStand(game: Game, run: RunState, tier: CaseTier | null = null): { readonly key: string; readonly n: number } | null {
+  const had = (run.mech?.[TRAIN] as unknown as TrainRun | undefined)?.done ?? [];
+  const each = boltedOf(game, run, tier).map((b) => ({ key: b.key, n: boltedHolds([b], "lastStand", 0) }));
+  return each.find((b) => b.n > 0 && !had.includes(b.key)) ?? null;
+}
+
+/** The health she would stand up again with, were hers to reach 0 now; 0 where she would not. */
+export const standsUpWith = (game: Game, run: RunState): number => nextStand(game, run)?.n ?? 0;
+
 /** Her health would reach 0: it is what the first last stand the run has not had yet makes it. Whether she stands. */
 export function standsUp(es: EncSim): boolean {
   const { run } = es;
   const mine = run.mech?.[TRAIN] as unknown as TrainRun | undefined;
-  const had = mine?.done ?? [];
-  for (const b of boltedOf(es.game, run, es.enc.tier)) {
-    const n = boltedHolds([b], "lastStand", 0);
-    if (mine === undefined || n <= 0 || had.includes(b.key)) continue;
-    const { [b.key]: _had, ...owed } = mine.owed ?? {};
-    run.mech = { ...run.mech, [TRAIN]: { ...mine, done: [...had, b.key], ...(mine.owed === undefined ? {} : { owed }) } };
-    const delta = n - run.hp;
-    run.hp = n;
-    es.log.emit({ e: "hp", unit: { unit: "player" }, delta, after: n, cause: "heal" });
-    emitMech(es, TRAIN, "standsUp", n, () => trainTell({ by: TRAIN, ev: "standsUp", n }, wordsOf(es.game)) ?? "");
-    return true;
-  }
-  return false;
+  const stand = nextStand(es.game, run, es.enc.tier);
+  if (mine === undefined || stand === null) return false;
+  const { key, n } = stand;
+  const { [key]: _had, ...owed } = mine.owed ?? {};
+  run.mech = { ...run.mech, [TRAIN]: { ...mine, done: [...(mine.done ?? []), key], ...(mine.owed === undefined ? {} : { owed }) } };
+  const delta = n - run.hp;
+  run.hp = n;
+  es.log.emit({ e: "hp", unit: { unit: "player" }, delta, after: n, cause: "heal" });
+  emitMech(es, TRAIN, "standsUp", n, () => trainTell({ by: TRAIN, ev: "standsUp", n }, wordsOf(es.game)) ?? "");
+  return true;
 }

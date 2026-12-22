@@ -15,7 +15,7 @@ import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { block, move } from "../content/foes/rows.ts";
+import { block, hit, move } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
@@ -347,6 +347,17 @@ describe("what the page promises, played", () => {
     const hurt = edit(s, (es) => void (es.run.hp = 30), own);
     const { said, state } = endsAsSaid(own, hurt);
     expect([said.daisy.sure, state.run.hp]).toEqual([false, 39]);
+  });
+
+  // Regression (the turns above, 2026-12-22): with Fourth Stomach on and a card nobody knows coupling, she was said to have
+  // 7 at most, fell to 0 and stood up again with 25.
+  it("a pass that may take her last health and stand her up again leaves her no more than is said", () => {
+    const own = gameWith({}, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside", smoke: true }, cycle: [move("Shoot", null, [hit(9)])] } }));
+    const { s } = fightWith(own, { foes: "second", hand: [], fittings: ["fourth_stomach"] });
+    const hurt = edit(s, (es) => void (es.run.hp = 3), own);
+    const { said, state } = endsAsSaid(own, hurt);
+    expect([said.daisy.sure, state.run.hp]).toEqual([false, 25]);
+    expect(said.daisy.n).toBeGreaterThanOrEqual(25);
   });
 
   // Regression (random trains, 2026-12-22): a carriage that burned a Cinder as it was destroyed was taken for the hand's own

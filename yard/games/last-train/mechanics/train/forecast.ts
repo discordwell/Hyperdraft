@@ -22,6 +22,7 @@ import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
+import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
 import { layPayload } from "./lays.ts";
 import { tierOf } from "./side.ts";
@@ -578,6 +579,9 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }
 
+/** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
+const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayHeal(game, state, played) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
+
 /** Whether anything that may be on the train by the next pass can heal her, or a card just played (`played`). */
 function mayHeal(game: Game, state: GameState, played: boolean): boolean {
   const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
@@ -613,7 +617,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   };
   /** Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where something may heal her, no more is known than the most she can have. */
   const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(same((x) => x.daisy.n) ? [] : [r.beforeDraw])];
-  const daisy = hers.length === 0 ? { sure: true } : { n: mayHeal(game, state, before.guess !== null) ? state.run.maxHp : Math.max(...hers.map((x) => x.daisy)), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
+  const daisy = hers.length === 0 ? { sure: true } : { n: mostOf(game, state, before.guess !== null, Math.max(...hers.map((x) => x.daisy))), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => {
       const uid = e.uid as number;
@@ -792,7 +796,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     if (enc === null) {
       const ends = over(state, stood, after.run.hp);
       if (guess === null) return { turn: { ...ends, now }, drew, mixed };
-      const daisy = { ...ends.daisy, n: mayHeal(game, state, true) ? state.run.maxHp : guess.daisy, sure: false, falls: false };
+      const daisy = { ...ends.daisy, n: mostOf(game, state, true, guess.daisy), sure: false, falls: false };
       return { turn: { ...ends, foes: foesOf(stood), daisy, heat: { ...ends.heat, sure: false }, won: false, now }, drew, mixed };
     }
     const turn = aheadOf(game, after, payload, before);
@@ -817,7 +821,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const hpOf = (uid: string): number => enemies.find((e) => String(e.uid) === uid)?.hp ?? 0;
   // A Cinder that comes up burns her as the turn ends, whatever else it does.
   const hers = most((x) => x.daisy, state.run.hp);
-  const spared = chance ? { n: Math.max(hers.n, ...all.map((x) => x.daisy.n + x.daisy.cinders)), sure: false } : hers;
+  const spared = chance ? { n: Math.max(hers.n, standsUpWith(game, state.run), ...all.map((x) => x.daisy.n + x.daisy.cinders)), sure: false } : hers;
   const { fire } = t;
   return {
     ...t,
