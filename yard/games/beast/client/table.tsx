@@ -31,6 +31,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -46,7 +47,7 @@ import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, LostBy, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
+import { HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
@@ -773,6 +774,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
+        case "kennel_dog":
+          return dueOf(x) === null ? null : "listens";
         case "scp_096":
           return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
         case "scp_914": {
@@ -1496,6 +1499,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 export function lostTip(by: LostBy, counts: number): string {
   if (by === "watched") return "It can't move while you look at it. Your last card was aimed at it, so it loses its next move, until you play anything else.";
   if (by === "fell") return "It fell off whoever ran in, so it loses its next move.";
+  if (by !== null && typeof by === "object") return waitsBehind(by.behind);
   const why = by === "prize" ? "It holds a prize, so it loses its next move." : by === "stopped" ? "It stopped 1 short of its nerve, so it loses its next move." : by === "turn" ? "The Doorman hits this turn, so it waits its turn and makes no move." : "It loses its next move.";
   return counts > 0 ? `${why} It still counts that move: its Counted goes up by ${counts}.` : why;
 }
@@ -1512,14 +1516,17 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], lost: LostBy):
  * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
  * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
  * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
- * nothing on him or on the hand said the next card was that one.
+ * nothing on him or on the hand said the next card was that one. The Block a taken card is worth to him stands beside it
+ * (SCP-3125's part, 2026-12-22).
  */
 export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
   const field = turn?.field?.by === uid ? turn.field : null;
   const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
   if (n === 0) return i;
   const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
-  return { chips: [...(i?.chips ?? []), chip], unread: i?.unread ?? false };
+  const block = (field?.block ?? 0) * n;
+  const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
+  return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
 }
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
@@ -1528,7 +1535,8 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
 /**
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
- * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null for a thing with none.
+ * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
+ * another and what it would hit for; else each part. Null for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
@@ -1542,6 +1550,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
   const i = e.intent;
   if (i === null) return null;
   const data = e.enemy === undefined ? null : thingDataOf(g, e.enemy);
+  if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting, countedWhy(e.enemy, g))), unread: false };
