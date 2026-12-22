@@ -8,7 +8,7 @@
 // file: the terms its words say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { modulesOf, relicText, rulesOf } from "@yard/core";
+import { enemyMaxHp, initialRun, modulesOf, relicText, rulesOf, seed } from "@yard/core";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -31,6 +31,16 @@ export function hiddenAct(game: Game): number {
 /** A foe the static wiki hides until asked: one first met in the hidden act. */
 export function spoilerFoe(game: Game, def: EnemyDef): boolean {
   return def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game);
+}
+
+/** A foe's page: its health, then a move a line, with Hard's of each where they are others. */
+function foeText(game: Game, d: EnemyDef, health: string): string {
+  const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
+  const move = (m: ReturnType<typeof foeMoves>[number]): string => {
+    const said = m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`;
+    return m.hard === null ? said : `${said} (on Hard: ${m.hard})`;
+  };
+  return [`${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}.`, ...foeMoves(game, d).map(move)].join("\n");
 }
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -65,7 +75,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
     // A move's words name it already ("Howl: gains 2 Rise", "Bite 8"); one that does not is named first.
-    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: [`${health} ${d.hp}.`, ...foeMoves(game, d).map((m) => (m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`))].join("\n"), extra: [] })),
+    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health), extra: [] })),
     ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));

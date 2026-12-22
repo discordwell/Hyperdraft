@@ -27,6 +27,7 @@ import type { ActTwoKey } from "./act2/foes.ts";
 import { ACT_TWO_KEYS, sizedTwo } from "./act2/foes.ts";
 import type { Act3Key } from "./act3/foes.ts";
 import { ACT3_ENEMIES, ACT3_FOE_KEYS } from "./act3/foes.ts";
+import { onHard } from "./hard.ts";
 import { RISE } from "./statuses.ts";
 
 // ---- the parts of a move, at the simulation's numbers ----------------------------------------------------------------
@@ -185,15 +186,15 @@ const placeSize = (place: Place, lengths: readonly number[]): Scale => (lengths[
  * the course's tuning lists them): resized where its place's course is longer than draft-1 sized it for.
  */
 export function sizedFor(key: SizedKey, lengths: readonly number[]): EnemyDef {
-  return isKept(key) ? defOf(key, placeSize("fell", lengths)) : sizedTwo(key, placeSize("salt", lengths));
+  return onHard(key, isKept(key) ? defOf(key, placeSize("fell", lengths)) : sizedTwo(key, placeSize("salt", lengths)));
 }
 
-/** Every foe of the pack, act by act, sized for the courses as decided. */
+/** Every foe of the pack, act by act, sized for the courses as decided, each with what it gains on Hard (hard.ts). */
 export const ENEMIES: readonly EnemyDef[] = [
   ...KEPT_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths)),
-  ...ACT_ONE_ENEMIES,
+  ...ACT_ONE_ENEMIES.map((e, i) => onHard(ACT_ONE_FOE_KEYS[i]!, e)),
   ...ACT_TWO_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths)),
-  ...ACT3_ENEMIES,
+  ...ACT3_ENEMIES.map((e, i) => onHard(ACT3_FOE_KEYS[i]!, e)),
 ];
 
 /**

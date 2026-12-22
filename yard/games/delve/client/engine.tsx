@@ -383,7 +383,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * its saves are test/fixtures/hosted-eb09ef6e1.
  * 2026-12-22: the hosted 2e6225981, the first tuning round (d1ac…, and 615f… its ring-and-a-half). One corrected
  * sentence of the Fold's rule moves the hash after it. Its saves are test/fixtures/hosted-2e6225981. The build with
- * the sentence corrected (ebb4…, 048c…) is listed too: its saves are test/fixtures/hosted-41bbb23b6.
+ * the sentence corrected (ebb4…, 048c…) is listed too: its saves are test/fixtures/hosted-41bbb23b6. Hard's foes grow
+ * in the pack after these; test/fixtures/hosted-dcf312bf7 holds more saves of the first round's pack (d1ac…, 615f…).
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
   [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8"]],
