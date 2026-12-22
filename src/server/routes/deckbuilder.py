@@ -5,7 +5,7 @@ API endpoints for deck building, card search, and deck management.
 """
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 
 from src.cards import ALL_CARDS
@@ -15,7 +15,7 @@ from src.cards.set_registry import (
 )
 from src.decks.deck import validate_deck, Deck, DeckEntry
 from src.engine.types import CardType, Color
-from ..services.deck_storage import deck_storage
+from ..services.deck_storage import deck_storage, is_deck_id
 from ..services import game_registry as gr
 from ..models import CardDefinitionData
 
@@ -65,6 +65,13 @@ class SaveDeckRequest(BaseModel):
     mainboard: list[DeckEntryData]
     sideboard: list[DeckEntryData] = Field(default_factory=list)
     format: str = Field(default="Standard")
+
+    @field_validator("deck_id")
+    @classmethod
+    def _a_deck_s_id(cls, deck_id: Optional[str]) -> Optional[str]:
+        if deck_id is not None and not is_deck_id(deck_id):
+            raise ValueError("not a deck's id")
+        return deck_id
 
 
 class DeckResponse(BaseModel):
