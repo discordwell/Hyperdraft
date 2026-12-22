@@ -85,7 +85,7 @@ function skyOf(comes: Board["comes"], m: Measure): Edge {
   const at = kin.map(({ k, turn }, i): Waits => {
     const s = sizeOf(k.art, "kin");
     const h = Math.min(92, s.h);
-    return { x: m.hunter.x - (m.phone ? 150 : 176) - i * pitch, y: h * 0.5 - 22, art: k.art, name: k.name, h, turn };
+    return { x: m.hunter.x - (m.phone ? 188 : 176) - i * pitch, y: h * 0.5 - 22, art: k.art, name: k.name, h, turn };
   });
   return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
 }
