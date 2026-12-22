@@ -376,7 +376,7 @@ describe("the plan's worked encounter by the page's keys", () => {
     const marked = engine.observe(page);
     expect(marked.fight!.reserved).toBe(2);
     expect(marked.fight!.energy).toBe(1);
-    expect(marked.fight!.forecast!.map((f) => [f.at, f.card as number])).toEqual([[0, SHOVEL], [1, HAMMER]]);
+    expect(marked.fight!.end!.cars.slice(0, 2).map((w) => [w.flatcar, w.card, w.when])).toEqual([[1, SHOVEL, "laid"], [2, HAMMER, "laid"]]);
     expect(marked.legal.map((l) => l.key as string)).toContain(liftKey(SHOVEL));
     expect(engine.name(marked, `${END}${SHOVEL}@1,${HAMMER}@2` as ActionKey)).toBe("End turn: lay Coal Shovel on flatcar 1 and Steam Hammer on flatcar 2");
     expect(engine.name(marked, layKey({ card: SHOVEL, flatcar: 1 }))).toBe("Lay Coal Shovel on flatcar 1");

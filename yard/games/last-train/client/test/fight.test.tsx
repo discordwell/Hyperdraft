@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../../packages/core/src/index.ts";
-import { createCard, createLog, encSim, legalAction, newRun, observe, payloadForecast, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CINDER, card } from "../../content/keys.ts";
 import type { ActionKey, DesignBox, GameClient, GameShape, Legal } from "../../../../packages/shell/src/game.ts";
@@ -23,6 +23,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { aimOf } from "../../mechanics/train/aim.ts";
+import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
@@ -75,7 +77,7 @@ function look(s: LtState): LtObs {
     }
     for (const l of lays) legal.push({ key: liftKey(l.card), action: { t: "lift", card: l.card } });
   } else for (const l of o.legal) legal.push(inner(l.key, l.action));
-  const fire = (key: string) => (turn && ok(key) ? (payloadForecast(es, key.slice("endTurn:".length)) ?? null) : null);
+  const ahead = (key: string) => (turn && ok(key) ? turnAhead(game, s.inner, key.slice("endTurn:".length)) : null);
   return {
     inner: o,
     lays: s.lays,
@@ -87,8 +89,9 @@ function look(s: LtState): LtObs {
       energy: enc.energy - reserved,
       reserved,
       highballCost: highballCost(ctx),
-      forecast: fire(endKey(lays, false)),
-      forecastHighball: fire(endKey(lays, true)),
+      end: ahead(endKey(lays, false)),
+      highball: ahead(endKey(lays, true)),
+      aim: aimOf(ctx),
     },
   };
 }
@@ -160,7 +163,12 @@ function drawn(store: Store<Shape>, box: DesignBox): string {
 
 // ---- the fights ---------------------------------------------------------------------------------------------------
 
-const first = newRun(game, { seed: seed(7), difficulty: "regular" });
+/** The Yard Bull's fight, a foe ahead that lays Drag, on a new run's first turn. */
+const first = (() => {
+  const s = newRun(game, { seed: seed(7), difficulty: "regular" });
+  startEncounter({ game, state: s, log: createLog(false) }, { caseId: "a1_gate" as never, soured: false, street: null });
+  return s;
+})();
 if (first.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
 const hand0 = (g: GameState): number[] => (g.screen.screen === "encounter" ? g.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : []);
 
@@ -319,11 +327,11 @@ describe("the fight page", () => {
     const store = storeOf(coupledAndMarked);
     const o = store.getSnapshot().model.obs!;
     const els = elements(drawn(store, boxes[1]!.box));
-    const first = o.fight!.forecast?.[0];
+    const first = o.fight!.end?.cars[0];
     const ringed = els.filter((e) => e.attrs["data-next-to-fire"] === "true").map((e) => e.attrs["data-card-zone"]);
     expect(first).toBeDefined();
     expect(ringed.length).toBe(1);
-    expect(ringed[0]).toMatch(new RegExp(`^(car|lay):${first!.at + 1}$`));
+    expect(ringed[0]).toMatch(new RegExp(`^(car|lay):${first!.flatcar}$`));
   });
 
   it("lays a picked card by a press on its flatcar too", () => {
@@ -509,7 +517,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     // lay the same Drag after both.
     expect((end(false)?.drag ?? 0) - (end(true)?.drag ?? 0)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
-    expect(tip.attrs["data-tip-line"]).toBe(DRAG_LINE);
+    expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
     expect(DRAG_LINE).toMatch(/every pass, turn after turn, until a highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });

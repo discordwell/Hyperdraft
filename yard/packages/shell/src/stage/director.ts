@@ -348,6 +348,8 @@ export type DirectorEnv = {
   back?(who: FigureId, pose: string): number | null;
   /** Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`). */
   head?(who: FigureId, pose: string): { readonly x: number; readonly up: number } | null;
+  /** Whether a figure is drawn where it stands (actors.ts `seen`): false while its picture is still coming. Absent: it is. */
+  seen?(who: FigureId): boolean;
 };
 
 function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
@@ -763,6 +765,16 @@ export class Director {
    * A figure comes into the fight from the stage's edge on its `from` side, walking to its place in strides and
    * brightening as it goes.
    */
+  /**
+   * A figure whose picture came only once its walk in had run walks in now, so it is still seen to arrive: nothing for
+   * one that stands already, is on its way, or rides on another.
+   */
+  enter(who: FigureId, t: number): void {
+    const r = this.rigs.get(who);
+    if (r === undefined || this.reduced || r.rides !== null || r.leaveAt !== null || this.standing.has(who) || !r.slot.still(t)) return;
+    this.walkIn(r, r.slot.final(), t, r.side === 1 ? "left" : "right");
+  }
+
   private walkIn(r: Rig, x: number, t: number, from: "left" | "right"): void {
     if (this.reduced) {
       r.slot.place(x);
@@ -1610,7 +1622,9 @@ export class Director {
    * statuses wait for it there, as they waited for it to come in (ask T7-presence-walk, the second game's slice,
    * 2026-12-09: when a foe fell and the rest closed up, each one's parts jumped to its new place at once while it walked
    * there for 0.35 to 0.9 s, about 115 px apart). A new size moves every figure at once (`relayout`): standing there
-   * already, none of them leaves the count.
+   * already, none of them leaves the count. Nor is one counted before its picture is here. Regression (the fourth game,
+   * 2026-12-21, seen by two players): each foe's plate and intent stood over empty ground for up to five seconds, since
+   * a figure was counted as standing once its walk had run, drawn or not.
    */
   present(t: number): FigureId[] {
     for (const [who, at] of this.standing) {
@@ -1621,7 +1635,7 @@ export class Director {
       else if (Math.abs(r.slot.final() - at) > HAIR_PX * this.scale()) this.standing.delete(who);
     }
     for (const r of this.rigs.values()) {
-      if (this.standing.has(r.who) || r.leaveAt !== null || this.arrivals.has(r.who)) continue;
+      if (this.standing.has(r.who) || r.leaveAt !== null || this.arrivals.has(r.who) || this.env.seen?.(r.who) === false) continue;
       if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.set(r.who, r.slot.final());
     }
     return [...this.standing.keys()].sort();
@@ -1643,6 +1657,7 @@ export class Director {
         if (!this.reduced && t < r.leaveAt) return false;
         continue;
       }
+      if (this.env.seen?.(r.who) === false) return false;
       if (!r.slot.still(t) || Math.abs(r.slot.at(t) - r.slot.final()) >= 0.5) return false;
       // Home from a blow within half a pixel: the walk home's last ease is not waited for.
       if (Math.abs(r.lunge.at(t) - r.lunge.final()) >= 0.5 || !r.alpha.still(t)) return false;

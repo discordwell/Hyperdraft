@@ -131,7 +131,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...(i.local.saying === undefined ? {} : { saying: i.local.saying }), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -154,6 +154,10 @@ export const slice: Slice<Shape> = {
         const { removing: _shut, ...rest } = local;
         return msg.open ? { ...rest, removing: true } : rest;
       }
+      case "details": {
+        const { details: _shut, ...rest } = local;
+        return msg.on ? { ...rest, details: true } : rest;
+      }
     }
   },
   // A drink at Water opens its page with what it healed; the pictures the step plays are its own, so none of them has
@@ -173,10 +177,17 @@ export const slice: Slice<Shape> = {
     const berthed = berthSetBy(a, step.after);
     const picked = step.after.inner.screen.view === "board" ? pickedBy(step.shown) : null;
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? []);
-    return { aim: null, rest: healed === null ? null : { heal: healed, straight: straightBy(step.before, step.after) }, seamAt: 0, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }) };
+    return { aim: null, rest: healed === null ? null : { heal: healed, straight: straightBy(step.before, step.after) }, seamAt: 0, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
   },
-  onSettle: (obs, local) => (local.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === local.aim) ? local : { ...local, aim: null }),
+  onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
+  onSettle: (obs, local) => {
+    const { ending, saying, ...played } = local;
+    const at = ending === undefined && saying === undefined ? local : played;
+    return at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim) ? at : { ...at, aim: null };
+  },
   cancel,
+  // The working shown or not is the player's own habit: kept on this device, across runs.
+  device: { write: (l) => ({ details: l.details === true }), read: (raw, l) => ((raw as { readonly details?: unknown } | null)?.details === true ? { ...l, details: true } : l) },
 };
 
 /** A fight's pay as a frame's tag (`won:<scrip>:<healed>:<the fight>`), which `frames.place` opens. */

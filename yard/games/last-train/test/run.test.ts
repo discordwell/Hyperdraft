@@ -151,7 +151,7 @@ function chainsEnd(run: Run): void {
   // shovel) and fires the shovel but not the first rod. The first rod then fires the shovel again, in its own chain, and
   // its fire ends on flatcar 3, where the second rod moved it.
   expect(fired(rods.f)).toEqual([1, 2, 1, 2, 3, 4]);
-  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6, 3]);
+  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6, 2]);
 
   const shifts = train([
     [1, "coal_shovel"],
@@ -303,7 +303,7 @@ function switchFires(off: Leave): void {
     ]);
     ctx.s.drag = 1;
     expect(off(ctx, 3, to)).toBe(3);
-    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 2, 73, 2]);
+    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 2, 73, 0]);
     expect(to === "hook" ? ctx.s.hook : to === "hand" ? f.hand : f.discard).toEqual([3]);
   }
 }

@@ -145,13 +145,13 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight: foeWeight(foe.uid as number, at) }];
 }
 
-/** A train event's own beats (contract.md section 5). */
-function trainBeats(e: Mech): readonly Beat[] {
+/** A train event's own beats (contract.md section 5). `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
+function trainBeats(e: Mech, inTurn: boolean): readonly Beat[] {
   const n = flatcarOf(e);
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
     case "couple":
-      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: ZONE.lay(n), to: ZONE.car(n) }];
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }];
     case "loose":
     case "uncouple":
     case "pull": {
@@ -178,17 +178,20 @@ function trainBeats(e: Mech): readonly Beat[] {
   }
 }
 
-function eventBeats(e: LtEvent, at: At): readonly Beat[] {
+function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
     case "laid":
       return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.lay(e.flatcar) }];
     case "lifted":
       return [{ beat: "card", uid: e.card, from: ZONE.lay(e.flatcar), to: ZONE.hand }];
+    // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
+    case "words":
+      return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
   }
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
-      return g.by === TRAIN ? trainBeats(g) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? trainBeats(g, within.some((b) => b.block === "play")) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       const through = g.amount - (g.taken ?? 0) - g.absorbed;
@@ -224,7 +227,7 @@ function eventBeats(e: LtEvent, at: At): readonly Beat[] {
 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
-    if (cue.t === "event") return eventBeats(cue.event, at);
+    if (cue.t === "event") return eventBeats(cue.event, at, cue.within);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     const b = cue.block;
     switch (b.block) {

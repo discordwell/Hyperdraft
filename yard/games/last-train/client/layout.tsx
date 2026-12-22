@@ -435,8 +435,9 @@ export const CAPTION = { least: 300, most: 560, high: 64, gap: 12 } as const;
  * a stretch CAPTION.least wide. The line stands clear of what the fight shows (screen.dress, L61-dress: a caption that
  * covers an intent, a status, a plate, a card or a control fails the gate).
  */
-export function captionRoom(l: TrainLayout): Rect | null {
+export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | null {
   const taken: Rect[] = [
+    ...more,
     l.hero.plate,
     l.hero.box,
     l.heat,

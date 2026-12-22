@@ -4,12 +4,17 @@
 // action has one control on its page (gestures.tsx). A unit that needs this changed writes it in its notes.
 
 import { createElement } from "react";
-import type { View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
-import type { Shape } from "./shape.tsx";
+import { lineHold } from "./said.ts";
+import type { Model, Shape } from "./shape.tsx";
+import { ART, FIG, pageObs } from "./shape.tsx";
+import { encounterOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
 import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
 
@@ -21,6 +26,30 @@ function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
   const View = (p: ViewProps<Shape>) => createElement(p.box.form === "phone" ? phone : desk, p);
   View.displayName = desk.displayName ?? desk.name;
   return View;
+}
+
+/**
+ * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss has
+ * said the line he comes with (a press goes on from the line, never from a foe not yet there). Regression (two players'
+ * looks, 2026-12-21): foes stood on the board as bare plates for up to five seconds, and the Devil had lost a fifth of
+ * his health before he was seen at all.
+ */
+function fightWaits(m: Model, at: Waiting): boolean {
+  const v = m.view?.inner.encounter ?? null;
+  const enc = encounterOf(pageObs(m));
+  if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < enc.enemies.length) return false;
+  const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
+  if (stood.some((ms) => ms === null)) return true;
+  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
+}
+
+/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
+function figuresAhead(m: Model): readonly string[] {
+  const run = pageObs(m)?.inner.run;
+  if (run === undefined) return [];
+  const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));
+  const cars = [...new Set(run.deck.map((c) => String(c.card)))].filter(hasOwnCar).map(ART.car);
+  return [ART.hero, ART.engine, ART.caboose, ART.empty, ...foes, ...cars];
 }
 
 export const views: Views<Shape> = {
@@ -40,4 +69,6 @@ export const views: Views<Shape> = {
   over,
   stage: stageScene,
   keys: fightKeys,
+  waits: fightWaits,
+  soon: figuresAhead,
 };

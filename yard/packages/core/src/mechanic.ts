@@ -332,6 +332,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
+  /**
+   * An act of its inside the player's turn that is no card's play and no end of the turn, by its own payload
+   * (`mech:<id>:<payload>`): taken wherever `problem` is null, on a turn with no choice open. `legalActions` does not list
+   * it, as it lists no end of the turn past the module's menu, so the searches play as they did; a page that offers one
+   * asks here. (A card laid over a coupled car, the old one back in the hand to use this turn: last-train, 2026-12-21.)
+   */
+  readonly inTurn?: { problem(es: EncSim, s: S, payload: string): string | null; apply(es: EncSim, s: S, payload: string): void };
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
   /**

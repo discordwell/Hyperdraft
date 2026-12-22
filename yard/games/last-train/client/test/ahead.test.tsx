@@ -1,0 +1,117 @@
+// The numbers the fight's page draws for the turn as it is laid out (client/ahead.tsx), read off the drawn page and held
+// to what the client's engine then does when that end is pressed: each foe's plate, Daisy's, the Heat, the Cinders on
+// HIGHBALL, the foe the sight stands on. The reading itself is held to many turns of every fight in test/ahead.test.ts;
+// this holds that the page says it, whole, and follows what the player rests on.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { fight as fightId, card, fitting } from "../../content/keys.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import { game } from "../../content/index.ts";
+import { fightStart, trainOf } from "../../players/record.ts";
+import { countAfter, shownAhead } from "../ahead.tsx";
+import { Fight } from "../fight.tsx";
+import { client } from "../index.tsx";
+import type { LtState, Shape } from "../shape.tsx";
+
+/** Every element of a page's markup, by its attributes. */
+const elements = (markup: string): { readonly attrs: Readonly<Record<string, string>> }[] =>
+  [...markup.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m) => ({ attrs: Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])) }));
+
+const desk = boxFor({ w: 1728, h: 934 });
+const box = desk.ok ? desk.box : null!;
+
+function storeOf(s: LtState): Store<Shape> {
+  const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+  store.loadFixture(s);
+  return store;
+}
+const page = (store: Store<Shape>) => elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) }))));
+
+const start = (key: FightKey, deck: readonly CardKey[], flatcars = 5, relics: readonly FittingKey[] = []): LtState => ({
+  inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 }),
+  lays: [],
+  seam: [],
+});
+
+/** Presses a key of the client's engine. */
+function press(s: LtState, key: string): LtState {
+  const r = client.engine.step(s, key as never);
+  if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+  return r.state;
+}
+const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
+
+/** The numbers the page says each figure is left with, by figure. */
+const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? e.attrs["data-after"]!]));
+
+describe("the turn the page shows", () => {
+  const deck: CardKey[] = ["coal_shovel", "steam_hammer", "rivet_gun", "brace", "headbutt", "hot_box", "scalding_jet"];
+  for (const key of ["a1_heelers", "a1_hangman", "a2_repo", "a3_outriders"] as const)
+    it(`is what the engine then does, number by number: ${key}`, () => {
+      let s = start(key, deck);
+      for (let turn = 0; turn < 5; turn++) {
+        // Lay what can be laid, from the back forward, so some carriages are laid and some are played over turns.
+        for (let k = 0; k < 2; k++) {
+          const lay = keysOf(s).filter((x) => x.startsWith("lay:")).at(-1);
+          if (lay !== undefined) s = press(s, lay);
+        }
+        if (s.inner.screen.screen !== "encounter") break;
+        const store = storeOf(s);
+        const said = saidOf(page(store));
+        const o = client.engine.observe(s);
+        const enc = o.inner.screen.view === "encounter" ? o.inner.screen : null!;
+        const next = press(s, keysOf(s).find((x) => x.startsWith("endTurn:") && !x.endsWith(":hb"))!);
+        const after = client.engine.observe(next);
+        const then = after.inner.screen.view === "encounter" ? after.inner.screen : null;
+        for (const e of enc.enemies) {
+          const id = `e${e.uid}`;
+          const hp = then?.enemies.find((x) => x.uid === e.uid)?.hp ?? null;
+          expect(said[id] ?? "as it is", `${key} turn ${turn} ${id}`).toBe(hp === null ? "falls" : hp === e.hp ? "as it is" : String(hp));
+        }
+        if (then !== null) {
+          expect(said["hero"], `${key} turn ${turn}: Daisy`).toBe(String(after.inner.run.hp));
+          const heat = trainOf(next.inner)!.heat;
+          expect(said["heat"] ?? null, `${key} turn ${turn}: Heat`).toBe(countAfter(o.fight!.train.heat, { n: heat, sure: true }));
+        }
+        s = next;
+        if (then === null) break;
+      }
+    });
+
+  it("follows HIGHBALL while it is rested on, says its Cinders on the control, and a card held over a carriage as if it were laid", () => {
+    let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
+    s = press(s, keysOf(s).find((x) => /^endTurn:\d+@1$/.test(x))!);
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const f = m.obs!.fight!;
+    const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
+    expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
+    expect(shownAhead(m, null, null, () => false)).toBe(f.end);
+    expect(shownAhead(m, { on: "highball" }, null, () => false)).toBe(f.highball);
+    const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
+    const lay = { card: Number(card1), flatcar: Number(flatcar) };
+    const held = shownAhead(m, null, lay, () => false)!;
+    expect(held).toEqual(client.engine.observe(press(s, `lay:${lay.card}@${lay.flatcar}`)).fight!.end);
+    expect(held).not.toEqual(f.end);
+  });
+
+  it("keeps the numbers of the end pressed while it plays out, and lets them go at the next choice", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const store = storeOf(s);
+    const before = store.getSnapshot().model.obs!.fight!.end;
+    const after = press(s, "endTurn:");
+    const step = { key: "endTurn:" as never, action: { t: "inner" as const, action: { t: "endTurn" as const, payload: "" } }, before: client.engine.observe(s), after: client.engine.observe(after), shown: [], lines: [], ended: null };
+    const local = client.slice.onStep!(step, client.slice.init());
+    const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" } });
+    expect(shownAhead(m, null, null, () => false)).toEqual(before);
+    expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
+  });
+});

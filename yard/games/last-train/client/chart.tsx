@@ -173,15 +173,25 @@ const MONEY = new RegExp(`\\b${W.money ?? "gold"}\\b`, "g");
  * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
-export function chartWords(map: MapFacts): MapFacts {
+export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
+  // The last stop is named by who waits there. Regression (a player's look, 2026-12-21): it said "End of the line" on
+  // the Devil's own chart, even when pointed at.
+  const boss = act === null ? undefined : bossName(act);
   return {
     ...map,
+    ...(boss === undefined ? {} : { kinds: { ...map.kinds, [LAST_STOP]: boss } }),
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
       const says = s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
       return { ...s, says };
     }),
   };
+}
+
+/** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
+export function bossName(act: number): string | undefined {
+  const a = game.content.acts.find((x) => x.act === act);
+  return a === undefined ? undefined : game.content.cases[a.boss.fallback]?.name;
 }
 
 /** The trouble marks a stop can carry (content/fights.ts, a case's `marks`: story strings chart/mark/*), by trouble. */
@@ -212,10 +222,29 @@ export function Mark(props: { readonly mark: string; readonly size: number }) {
   );
 }
 
-/** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id). */
-export function underOf(map: MapFacts): Readonly<Record<string, ReactNode>> {
+/** The most room the last stop's figure and name take under it. */
+const WAITING = { w: 96, h: 58 } as const;
+
+/** Who waits at the end of the line, drawn and named under the act's last stop. */
+function Waiting(props: { readonly act: number }) {
+  const boss = game.content.acts.find((x) => x.act === props.act)?.boss.fallback;
+  const foe = boss === undefined ? undefined : game.content.cases[boss]?.enemies[0]?.enemy;
+  const name = bossName(props.act);
+  return name === undefined || foe === undefined ? null : (
+    <span data-waiting={foe} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK }}>
+      <span style={{ width: WAITING.w, height: WAITING.h }}>
+        <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
+      </span>
+      <span className="display" style={{ fontSize: 15, lineHeight: 1.1, textAlign: "center" }}>{name}</span>
+    </span>
+  );
+}
+
+/** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id); under the last, who waits there (`act`). */
+export function underOf(map: MapFacts, act: number | null = null): Readonly<Record<string, ReactNode>> {
   return Object.fromEntries(
     map.stops.flatMap((s) => {
+      if (s.kind === LAST_STOP && act !== null) return [[s.id, <Waiting key={s.id} act={act} />] as const];
       const marks = marksOf(s);
       if (marks.length === 0) return [];
       return [
@@ -616,11 +645,11 @@ function underMap(m: Model, o: Observation, parts: RunParts): { readonly h: numb
 }
 
 /** The act's chart on its sheet, in `box`: the shell's map in the chart's inks, each stop's marks hung under it. */
-export function ChartSheet(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly x: number; readonly y: number; readonly w: number; readonly h: number }) {
+export function ChartSheet(props: { readonly act: number; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly x: number; readonly y: number; readonly w: number; readonly h: number }) {
   const inset = 8;
   return (
     <div data-region="chart" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, borderRadius: 6, background: PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 0 0 0 6px ${CAB_WALL}, 0 0 0 8px ${DEVIL}` }}>
-      <RunMap map={chartWords(props.map)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map)} style={{ position: "absolute", left: inset, top: inset }} />
+      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
     </div>
   );
 }
@@ -687,7 +716,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
     <>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
       <ChartHead o={o} map={map} top={props.top} />
-      {map !== null && <ChartSheet map={map} open={parts.stops} x={PAD} y={y} w={w - 2 * PAD} h={Math.max(0, h - y - under.h - 8)} />}
+      {map !== null && <ChartSheet act={o.run.act} map={map} open={parts.stops} x={PAD} y={y} w={w - 2 * PAD} h={Math.max(0, h - y - under.h - 8)} />}
       {under.nodes}
     </>
   );

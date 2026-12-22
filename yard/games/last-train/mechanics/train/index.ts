@@ -41,7 +41,7 @@ import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { parsePayload, trainPayloads } from "./payload.ts";
+import { parsePayload, swingProblem, trainPayloads } from "./payload.ts";
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
@@ -52,7 +52,7 @@ import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
 import { ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
-import { couple, whistle } from "./whistle.ts";
+import { couple, swing, whistle } from "./whistle.ts";
 import { hearOpeningDraw, playCard } from "./acts.ts";
 
 /** Long Siding's price (8.3): the cards it takes off each turn's draw. */
@@ -195,6 +195,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
       seeds: (es, all) => payloadsIn(es.game).search.seeds(es, all),
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
     },
+  },
+  inTurn: {
+    problem: (es, s, payload) => swingProblem(ctxOf(es, s), payload),
+    apply: (es, s, payload) => swing(ctxOf(es, s), payload),
   },
   standing: (_es, s) =>
     Object.keys(s.cars)
