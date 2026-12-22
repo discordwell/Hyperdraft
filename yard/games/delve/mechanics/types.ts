@@ -104,7 +104,7 @@ export type Size = { readonly m: number; readonly plus: number; readonly d?: num
 /**
  * What a count reads, as the Work counts it (ops/counts.ts `countOf`, the one reader; A3 r1 S10, S11, S15b):
  * - a `FeedKind`: the things of that kind standing (a light: set this fight, on the course or beside it);
- * - `edges`: the edges laid this Work that Temper counts (Temper's, Edge on Edge's);
+ * - `edges`: the edges laid this Work that Temper counts;
  * - `oreDug`: the ore dug this fight, the seam's and the loose;
  * - `oreBeyond`: Burst the Vein's count: the ore dug this fight beyond the seam's own (LN167 R5), and in a Work each ore
  *   dug in it too, the seam's own included, once each (2026-12-22; ops/dig.ts, the books);
@@ -270,8 +270,8 @@ export type PoolOp =
   | { readonly op: "tierKeep"; readonly at: "next" | "self"; readonly n: Whole }
   /** 2026-12-22, while this stands: after each Work in which an edge to its right fired, every edge fires `n` tiers higher for the rest of the fight (Keld's Mark). */
   | { readonly op: "edgesKeep"; readonly at: "right"; readonly n: Whole }
-  /** S15: the card there, if an edge, fires once more for each of `count` laid this Work (Edge on Edge: the edges). */
-  | { readonly op: "timesPer"; readonly at: "next"; readonly count: Count }
+  /** 2026-12-22: after this Work the edges left in the hand fire from it, the widest first, one for each edge in the unbroken row just right of this card (Edge on Edge). */
+  | { readonly op: "edgesFromHand" }
   /** 2026-12-22: the card there is an edge this Work, counts as `n` edges more, and gains as many tiers (Draw the Edge; ops/edges.ts `edgesOf`). */
   | { readonly op: "asEdge"; readonly at: "next"; readonly n: Whole }
   // ---- walls (family `walls`, part P-mason: S17 to S21; the cards round of 2026-12-22) ----

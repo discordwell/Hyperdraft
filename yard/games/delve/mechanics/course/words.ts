@@ -230,7 +230,6 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "tierPer") return before.at === "next" ? `, and ${n} more` : `. The next card gains ${n} more`;
     if (before.op === "twice") return before.at === "next" ? ` and gains ${tiers(n)}` : `, and the next one gains ${tiers(n)}`;
     if (before.op === "spread") return `, and it gains ${tiers(n)}`;
-    if (before.op === "timesPer") return `. Edge or not, it gains ${tiers(n)}`;
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }

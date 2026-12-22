@@ -1638,7 +1638,7 @@ const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withR
 const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
 
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
-const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand"]);
+const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand", "edgesFromHand"]);
 
 /**
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
@@ -1774,7 +1774,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // The cards of the hand wear the mark they put on what they change (2026-12-22): laid, a card shows a phone its sign
   // alone, and Crust of Bread and Clear the Rubble wore the spike, Set Aside and Bright as Day a plain card.
   if (has("keep")) return "kept";
-  if (has("fireHand")) return "fires";
+  if (has("fireHand") || has("edgesFromHand")) return "fires";
   if (has("exhaustJunk")) return "exhausted";
   if (has("mend") && has("hitPer")) return "health";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";

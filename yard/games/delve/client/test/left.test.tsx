@@ -99,6 +99,32 @@ describe("the cards left in the hand", () => {
     expect(t.after.foes[0]!.hp).toBeLessThan(without.after.foes[0]!.hp);
   });
 
+  // 2026-12-22, asked for in these words: "the edges in the hand that will fire lift a little and light up as soon as the
+  // row is laid that way, in the order they will fire", and "whatever breaks the row puts their light out at once".
+  it("Edge on Edge: the hand's edges that will fire are lit in their order as the row lies, one goes dark as a card breaks it, and the forecast's foes take their hits", () => {
+    const kinds = ["edgeonedge", "pick", "pick", "brace", "hammer", "mattock"] as const;
+    const lit = (page: string, uids: readonly number[]) => uids.flatMap((uid, i) => {
+      const from = page.indexOf(`data-hand-card="${uid}"`), next = page.indexOf("data-hand-card=", from + 20);
+      const k = from < 0 ? null : /data-will-fire="(\d+)"/.exec(page.slice(from, next < 0 ? undefined : next));
+      return k === null ? [] : [[kinds[i], Number(k[1])]];
+    });
+    for (const box of ["desk", "phone"] as const) {
+      const on = (...lays: (readonly [number, number])[]) => { const { s, uids } = dealt(kinds, lays); return lit(render(s, box), uids); };
+      expect(on([0, 0])).toEqual([]);
+      expect(on([0, 0], [1, 1])).toEqual([["mattock", 1]]);
+      expect(on([0, 0], [1, 1], [2, 2])).toEqual([["hammer", 2], ["mattock", 1]]);
+      expect(on([0, 0], [1, 1], [3, 2], [2, 3])).toEqual([["mattock", 1]]);
+      expect(on([0, 0], [3, 1], [1, 2], [2, 3])).toEqual([]);
+    }
+    const { s } = dealt(kinds, [[0, 0], [1, 1], [2, 2]]), r = engine.step(s, KEY.work);
+    if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight ended");
+    const after = turnOf(s).after.foes, plain = turnOf(dealt(kinds, [[3, 0], [1, 1], [2, 2]]).s).after.foes;
+    const left = r.state.inner.screen.enc.enemies;
+    const sum = (xs: readonly { readonly hp: number }[]) => xs.reduce((n, x) => n + x.hp, 0);
+    expect(sum(after)).toBeLessThan(sum(plain));
+    expect(after.filter((f) => !f.down).map((f) => [f.uid, f.hp])).toEqual(left.filter((e) => after.some((f) => f.uid === (e.uid as number))).map((e) => [e.uid, e.hp]));
+  });
+
   it("while a card that acts on the hand is held, the hand shows what laying it would do; any other card held leaves the row's own", () => {
     const { s, uids } = dealt(["aside", "pick", "brace", "brace"], []);
     const t = turnOf(s);
