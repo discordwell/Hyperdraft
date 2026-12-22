@@ -149,6 +149,33 @@ describe("the Devil, aboard, kicks the carriage he stands on loose and walks up 
   });
 });
 
+describe("a carriage a foe's word takes, in company", () => {
+  const tipper = { data: { at: "aboard" }, cycle: [move("Tip", "fist", [word("tip")])] } as const;
+
+  it("its cows climb onto the one behind, and its fire goes with it", () => {
+    const { game, s } = against({ tipper }, { hand: [], cars: ["brace", "brace", "brace"] });
+    const on = edit(aboard(game, s, { 2: 0 }), (_es, t) => {
+      t.cows = { [String(t.cars["2"])]: 3 };
+      t.alight = { [String(t.cars["2"])]: 2 };
+    }, game);
+    const { said, state } = endsAsSaid(game, on);
+    const t = trainIn(state, game);
+    expect([said.acts[0]!.takes, t.cows, t.alight]).toEqual([2, { [String(t.cars["3"])]: 3 }, {}]);
+    expect(told(endTurn(on, "", game), "burnUp", "tip")).toEqual([["tip", 2, 0]]);
+  });
+
+  it("another foe that stood on it stands on none", () => {
+    const { game, s } = against({ sawyer: { data: { at: "ahead" }, cycle: [move("Saw", null, [word("cut")])] }, rustler: { data: { at: "aboard" }, cycle: [move("Wait", null, [block(1)])] } }, { hand: [], cars: ["brace", "brace"] });
+    expect(train(game, endsAsSaid(game, aboard(game, s, { 2: 1 })).state)).toEqual({ cars: [1], boarders: {} });
+  });
+
+  it("what its loss sets off can win the fight in the foes' own turn", () => {
+    const { game, s } = against({ tipper: { ...tipper, hp: 8 } }, { hand: [], cars: ["powder_car", "brace"] }, { powder_car: { coupled: [{ do: "on", hears: "lost", who: "self", then: [one(8)] }] } });
+    const { said } = endsAsSaid(game, aboard(game, s, { 1: 0 }));
+    expect([said.acts[0]!.takes, said.won]).toEqual([1, true]);
+  });
+});
+
 // ---- another foe called --------------------------------------------------------------------------------------------
 
 describe("the Ramrod calls in a Fence Rider, one at a time", () => {
