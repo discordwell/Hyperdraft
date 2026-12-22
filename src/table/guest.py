@@ -195,7 +195,7 @@ class Seat:
                 continue
             said.append(f"- {'They: ' if step.by == 'foe' else ''}{step.label}")
             if step.by == "foe" and step.board and before.board:
-                said += [f"   - {c}" for c in telling.changes(before.board, step.board)[:NEWS_LINES]]
+                said += [f"   - {c}" for c in telling.changes(before.board, step.board, self.match.rules.unsaid)[:NEWS_LINES]]
         return said
 
     def handbook(self, part: str = "") -> str:
@@ -238,7 +238,7 @@ class Seat:
                 here, world = self.match.next_moves(ids[-1], self.seat, world)
             move = telling.find(here, said)
             if move is None:
-                return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
+                return ids, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}. There one could: " + "; ".join(
                     telling.short(m.id) for m in here if not m.disabled_reason)[:600]
             ids.append(move.id)
         return ids, None
@@ -256,7 +256,7 @@ class Seat:
         stop = after["reason"] or stop
         said = [("Would happen" if after["sure"] else "Would happen (what depends on hidden cards reads ?)") + " after "
                 + "; ".join(m.label for m in after["moves"]) + ":"]
-        said += [f"- {c}" for c in telling.changes(before, after["board"])] or ["- nothing you can see"]
+        said += [f"- {c}" for c in telling.changes(before, after["board"], match.rules.unsaid)] or ["- nothing you can see"]
         if stop:
             said.append(f"It stops there: {stop}")
         return "\n".join(said)

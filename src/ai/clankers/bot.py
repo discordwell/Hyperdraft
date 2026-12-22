@@ -598,6 +598,15 @@ def play_on(s: C.State, me: int, rng: random.Random, last: int = 999, level: Lev
     return 0.5 if s.winner is None else float(s.winner == me)
 
 
+def tried(s: C.State, me: int, moves: list[str], seed: int, last: int, level: Level) -> float:
+    """What ``moves`` of ``me`` come to in one deal of what it cannot see, both sides then played on by ``level`` until turn ``last``."""
+    w = C.clone(s)
+    w.log = None
+    deal_hidden(w, me, random.Random(seed))
+    Bot(SEATS[me], level, random.Random(seed), sees=True)._play(w, moves)
+    return play_on(w, me, random.Random(seed), last, level)
+
+
 def chance(worth: float) -> float:
     return 1 / (1 + math.exp(-max(-30.0, min(30.0, worth / SCALE))))
 

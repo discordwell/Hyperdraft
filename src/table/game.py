@@ -80,6 +80,7 @@ class TableGame:
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
     looks: int = 3  # in how many deals a move that turns something up is previewed; what they agree on is shown as sure
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
+    unsaid: frozenset[str] = frozenset()  # what of ``board()`` follows from the rest: an AI is not told when it changes
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):

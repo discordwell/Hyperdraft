@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import random
 import re
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
-from src.ai.clankers.bot import HARD, Bot, play_on
-from src.ai.clankers.port import HAND, PORT, SEATS, ClankersGame
+from src.ai.clankers.bot import HARD, QUICKER, Bot, play_on, tried
+from src.ai.clankers.port import HAND, PORT, SEATS, SEND_ALL, ClankersGame
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.engine import clankers_core as C
@@ -15,6 +15,7 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
+PLAYER, AHEAD = QUICKER, 4  # who plays a guest's lines on for both sides, and for how many turns
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -26,6 +27,10 @@ def picture(name: str) -> str:
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
     passing = {"State.log": []}
+    unsaid = frozenset({
+        "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+        "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack", "why_it_may_not_attack",
+        "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
@@ -40,8 +45,8 @@ class Clankers(TableGame):
         return deal_from(registry, setup)
 
     def heard(self, game: ClankersGame, action: Action) -> str:
-        """The other side does not hear which card of the opening hand goes back."""
-        return "Puts a card back under the deck" if action.kind == "back under" else action.label
+        """The other side does not hear which card of the opening hand goes back, and what is "their" to the one is "your" to it."""
+        return "Puts a card back under the deck" if action.kind == "back under" else re.sub(r"\b[Tt]heirs?\b|\b[Yy]ours?\b", _turned, action.label)
 
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
@@ -184,21 +189,32 @@ class Clankers(TableGame):
         for line in Bot(seat, HARD, random.Random(seed)).lines(world.state, 6):
             then, moves = world.copied(), []
             for m in line:
-                d = PORT.decision(then)
-                move = next((a for a in PORT.legal(then, d) if a.id == m), None) if d is not None and d.seat == seat else None
+                d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
+                move = next((a for a in HAND.legal(then, d) if a.id == m and not a.disabled_reason), None) if d and d.seat == seat else None
                 if move is None:
                     break
                 moves.append(move)
-                if move.chance or not PORT.apply(then, move).ok:
+                if move.chance or not HAND.apply(then, move).ok:
                     break
             if moves and tuple(moves) not in out:
                 out.append(tuple(moves))
         return out
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
-        """The chance of ``seat`` once a quick player has gone on for both for as long as Hard looks ahead. To the end of the
-        match it told the better line less often."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed), game.state.turn + HARD.ahead)
+        """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
+        better line less often."""
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), game.state.turn + AHEAD, PLAYER)
+
+    def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
+        moves = [a.id for a in line]
+        if SEND_ALL in moves:  # a move of the person's port alone
+            return super().try_line(game, seat, line, seed)
+        return tried(game.state, SEATS.index(seat), moves, seed, game.state.turn + AHEAD, PLAYER)
+
+
+def _turned(whose: re.Match) -> str:
+    word = whose[0]
+    return word.replace("their", "your").replace("Their", "Your") if word[0] in "tT" else word.replace("your", "their").replace("Your", "Their")
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:

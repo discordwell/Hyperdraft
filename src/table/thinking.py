@@ -188,7 +188,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
         rate = f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else ""
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(m.label for m in w.line)}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
-        told += [f"   - {c}" for c in telling.changes(before, shown["board"])[:14 if n == 1 else 6]]
+        told += [f"   - {c}" for c in telling.changes(before, shown["board"], rules.unsaid)[:14 if n == 1 else 6]]
         if n == 1 and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
             told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards
         said.append("\n".join(told))
@@ -198,17 +198,18 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
                       "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
 
 
-def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[Action]:
-    """``bot`` plays ``seat``'s moves in ``game`` until the move is somebody else's; the moves it made."""
+def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[tuple[Action, str]]:
+    """``bot`` plays ``seat``'s moves in ``game`` until the move is somebody else's; the moves it made, each as the others hear of it."""
     port, made = match.rules.port, []
     while len(made) < MOST_MOVES and time.monotonic() < until:
         d = port.decision(game)
         if d is None or d.seat != seat or port.outcome(game) is not None:
             break
         move = bot.decide(game, d, port)
+        heard = match.rules.heard(game, move)
         if not port.apply(game, move).ok:
             break
-        made.append(move)
+        made.append((move, heard))
     return made
 
 
@@ -234,7 +235,7 @@ def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck:
         dealt += 1
         over = port.outcome(world)
         lost += over is not None and over.winner == foe
-        seen.update({m.label for m in made if m.kind not in telling.ENDS})
+        seen.update({heard for m, heard in made if m.kind not in telling.ENDS})
     if not dealt:
         return ""
     usual = ", ".join(f"{label} ({n} of {dealt})" for label, n in seen.most_common(5))

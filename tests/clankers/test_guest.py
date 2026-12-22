@@ -1,0 +1,90 @@
+"""What a visiting AI is told at Clankers."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.clankers.port import HAND, PORT, ClankersGame, new_game
+from src.engine import clankers_core as C
+from src.table import telling
+from src.table.game import Setup
+from src.table.games.clankers import GAME, Clankers
+from src.table.guest import Guest, Seat
+from src.table.match import Match
+
+
+def opening(seed: int, name: str) -> ClankersGame:
+    """An opening hand that holds two of ``name``, the first seat to move."""
+    game = new_game(seed, "forge", "bulwark")
+    s = game.state
+    hand, lib = s.seats[0].hand, s.seats[0].lib
+    for x in [x for x in [*hand, *lib] if s.names[x].name == name][:2]:
+        if x in lib:
+            other = next(y for y in hand if s.names[y].name != name)
+            lib[lib.index(x)], hand[hand.index(other)] = other, x
+    return game
+
+
+def test_an_opening_hand_with_two_alike_to_put_back_is_one_whole_line():
+    """The line broke off at the second of two cards alike, and the hand was weighed as if nothing more went back (2026-12-22)."""
+    game = opening(3, "Big Swing")
+    s = game.state
+    assert [s.names[x].name for x in s.seats[0].hand].count("Big Swing") == 2
+    lines = GAME.lines(game, "p1", "forge", 1.0, 1)
+    twice = [line for line in lines if sum("Big Swing" in m.label for m in line) == 2]
+    assert twice and all(line[-1].kind == "keep" for line in lines)
+
+
+def seated(seed: int) -> tuple[Match, Seat]:
+    match = Match("1" * 16, Setup("clankers", ("forge", "mirth"), 1, "regular", seed, {}, 0))
+    return match, Seat(match, Guest("CODE-2345"))
+
+
+def played(match: Match, until) -> None:
+    rng = random.Random(4)
+    for _ in range(400):
+        if match.ended is not None or until(match):
+            return
+        able = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        ahead = [a for a in able if a.kind in ("build", "weld", "send", "fight", "hold", "keep", "yard")]
+        match.act(rng.choice(ahead or able).id, match.mover)
+
+
+def test_the_other_side_hears_whose_robot_is_meant():
+    """"They: Block their Salvager-7": it was the reader's own (2026-12-22)."""
+    match, chair = seated(5)
+    met = 0
+    for _ in range(60):
+        played(match, lambda m: any("their " in a.label for a in m.legal(m.mover) if not a.disabled_reason))
+        if match.ended is not None:
+            break
+        mover = match.mover
+        move = next(a for a in match.legal(mover) if not a.disabled_reason and "their " in a.label)
+        reader = next(s for s in match.seats if s != mover)
+        assert match.act(move.id, mover) is None
+        heard = next(s for s in reversed(match.seen[reader]) if s.by == "foe" and s.kind == move.kind).label
+        assert "their " not in heard and heard == move.label.replace("their ", "your ").replace("theirs", "yours"), heard
+        met += 1
+    assert met
+
+
+def test_a_weld_there_is_no_compute_for_says_so():
+    """It said only that this is no move there, and the AI asked for it again (2026-12-22)."""
+    match, chair = seated(7)
+    refused = lambda m: m.mover == "p1" and next((a for a in m.legal("p1") if a.kind == "weld" and "Costs" in (a.disabled_reason or "")), None)
+    played(match, refused)
+    move = refused(match)
+    ids, why = chair.meant([f"{move.id} c99"])
+    assert not ids and move.disabled_reason in why
+
+
+def test_a_part_that_is_welded_on_is_told_as_being_there():
+    """It was told as gone "out of sight", among what follows from it: its price on every robot, who may still attack (2026-12-22)."""
+    match, chair = seated(9)
+    weld = lambda m: m.mover == "p1" and next((a for a in m.legal("p1") if a.kind == "weld" and not a.disabled_reason), None)
+    played(match, weld)
+    move = weld(match)
+    told = chair.attempt([move.id])
+    assert f"[{telling.short(move.source)}]" in told and f"-> on [{telling.short(move.targets[0])}]" in told
+    assert "cost on" not in told and "out of sight" not in told
