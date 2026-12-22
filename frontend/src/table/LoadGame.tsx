@@ -31,7 +31,7 @@ export function useGameModule(id: string | null): Loaded {
   return loaded;
 }
 
-export function Dressed({ game, page, children }: { game: GameModule; page: 'door' | 'match'; children: ReactNode }) {
+export function Dressed({ game, page, children }: { game: GameModule; page: 'door' | 'match' | 'run'; children: ReactNode }) {
   useEffect(() => {
     const was = document.title;
     document.title = `${game.name} · HYPERDRAFT`;

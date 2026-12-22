@@ -121,6 +121,13 @@ def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path
     assert again.seen == match.seen
 
 
+def test_a_match_nobody_has_moved_in_is_there_after_a_restart(tmp_path):
+    """Opened, left at its first hand, and the server started again: it answered 500 for ever (2026-12-22)."""
+    match = seat_two("draft", 3)
+    store.save(match, tmp_path)
+    assert store.load(match.id, tmp_path)[0].seen == match.seen
+
+
 def _tools(client: TestClient):
     def call(tool: str, **given) -> str:
         said = client.post("/mcp", headers={"accept": "application/json, text/event-stream"}, json={
