@@ -9,6 +9,7 @@ import { withTracks } from "./tracks.ts";
 import { cards } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
+import { FLAGS, INTRO, SPEAKERS, endingOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
@@ -46,15 +47,12 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 
 const content: Content = {
   name: "moult", economy, tuning,
-  cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_watchman")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")], others: { bosses: ["a1_wallfish", "a1_hornet"].map((c) => ({ variants: [], fallback: caseId(c) })) } }],
+  cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: SPEAKERS, flags: FLAGS,
+  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_watchman")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")], others: { bosses: ["a1_wallfish", "a1_hornet"].map((c) => ({ variants: [], fallback: caseId(c) })) }, ending: endingOf(1) }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),
   map: road(FIGHTS, FOES),
-  intro: {
-    lines: ["Hanger Wood is full of big beasts this year, and the dealers pay for plate by the pound.", "Your Shell stays on from turn to turn. Once a turn, for 1 energy, you can moult: throw all of it off, and every hit after that does 1 more for each 5 Shell you threw."],
-    who: "Dame Gunnora Tull", doing: "cracking big beasts for the plate dealers",
-  },
+  intro: INTRO,
 };
 
 export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS) } }, statuses, words };

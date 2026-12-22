@@ -7,9 +7,10 @@
 import type { CardId, EncSim, Game, GameState, HubActs, HubOffer, Json, MapState, MapStop, Mechanic, MechFault, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   addBlock, applyStatus, byItemRoll, cardId, createCard, deckCards, drawFrom, favorId, favorsOf, gainFavor, gainGold, gainPlace, giveRelic, healRun, loseBlock, lowerMostHealth, modulesOf, raiseMostHealth, raiseTier, relicId, relicPool, removableAt,
-  rngKeys, seed, stopAt, topTier,
+  rngKeys, seed, setFlag, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "../content/people.ts";
+import { brokeFlag } from "../content/story.ts";
 import { MOULT } from "./kinds.ts";
 import { TUNING } from "./moult.ts";
 
@@ -341,6 +342,8 @@ export function withRoad(inner: Mechanic): Mechanic {
     run: {
       ...inner.run!,
       close: (es, s, r) => {
+        // Which boss it was, for the scenes after it (content/story.ts).
+        if (es.enc.tier === "boss") for (const { enemy } of es.game.content.cases[es.enc.caseId]?.enemies ?? []) if (es.game.content.flags[brokeFlag(enemy)] !== undefined) setFlag(es, brokeFlag(enemy));
         const next = (inner.run?.close(es, s, r) ?? r) as unknown as Road;
         const owed = (next.owed ?? []).flatMap((o) => (typeof o.lasts === "number" ? (o.lasts > 1 ? [{ ...o, lasts: o.lasts - 1 }] : []) : o.lasts === "act" && o.act !== es.run.act ? [] : [o]));
         return { ...next, owed } as unknown as Json;
