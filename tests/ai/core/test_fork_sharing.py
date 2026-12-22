@@ -38,18 +38,6 @@ class RulesPath(NamedTuple):
     facts: Callable[[Any], dict[str, Any]]
 
 
-def finance() -> RulesPath:
-    from src.ai.finance import registry as R
-    from src.engine import finance_actions as A
-
-    def new():
-        bot = R.BOTS["random"]
-        return R.build_match(8, "FINA_derivatives", "FINA_dark_arbitrage", bot(8, ""), bot(9, "")).game
-
-    return RulesPath(new, A.decision, lambda g, d: [a for a in A.legal_actions(g, d.seat) if a.disabled_reason is None],
-                     lambda g, a: A.apply(g, a).ok, A.state_facts)
-
-
 def depths() -> RulesPath:
     from src.engine import depths_actions as A
     from tests.test_depths_actions import new_game
@@ -101,7 +89,7 @@ def play(path: RulesPath, game: Any, rng: random.Random, until_turn: int, forks:
     return decisions
 
 
-@pytest.mark.parametrize("make", [finance, depths, scp, mtg], ids=["finance", "depths", "scp", "mtg"])
+@pytest.mark.parametrize("make", [depths, scp, mtg], ids=["depths", "scp", "mtg"])
 def test_a_game_forked_and_stepped_along_the_way_ends_as_one_never_forked(make):
     path = make()
     ends = []

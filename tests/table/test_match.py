@@ -165,3 +165,12 @@ def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
 
 def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
+
+
+@pytest.mark.parametrize("game", [g for g in GAMES if g != "cats"])  # its Hard is quick, and has a ceiling of its own
+def test_the_opponent_is_on_the_clock(game):
+    """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second
+    or three, because it was handed to a wrapper that had no use for it."""
+    match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
+    for bot in match.bots.values():
+        assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
