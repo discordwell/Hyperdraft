@@ -153,7 +153,10 @@ export function posesOf(id: string, role: string): readonly string[] {
 
 /** The file of a figure's painting in `pose`, without its ending. */
 export function paintingFile(id: string, role: string, pose: string): string {
-  return role === "person" ? `person.${id}` : `char.${artIdOf(id)}.${pose}`;
+  if (role !== "person") return `char.${artIdOf(id)}.${pose}`;
+  // Someone who stands by with no painting of his own (Benny at the Gilded Bell) is the man he fights as, at rest.
+  const as = personEntry(id) === undefined ? catalogRow(`person/${id}`)?.parent : null;
+  return (as != null ? catalogRow(as)?.file : undefined) ?? `person.${id}`;
 }
 
 const INK = pixiColor(skin.color.ink);

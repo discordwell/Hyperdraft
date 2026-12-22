@@ -70,18 +70,33 @@ class Cutter:
     """SAM's mask for a few clicks on a painting."""
 
     def __init__(self, art, models):
-        self.art, self.models, self.seen, self.net = art, models, {}, None
+        self.art, self.models, self.seen, self.net = art, models, {}, {}
+
+    def run(self, file, given):
+        if file not in self.net:
+            o = ort.SessionOptions()
+            o.intra_op_num_threads = 4
+            self.net[file] = ort.InferenceSession(os.path.join(self.models, file), o)
+        return self.net[file].run(None, given)
 
     def look(self, name):
+        """What SAM makes of a painting. It takes seconds and 1 GB, so it is kept beside the models until the painting changes."""
         if name not in self.seen:
-            if self.net is None:
-                o = ort.SessionOptions()
-                o.intra_op_num_threads = 6
-                self.net = [ort.InferenceSession(os.path.join(self.models, f), o) for f in ("vision_encoder.onnx", "prompt_encoder_mask_decoder.onnx")]
-            im = np.asarray(Image.open(os.path.join(self.art, name + ".webp")).convert("RGBA")).astype(np.float32) / 255
+            file = os.path.join(self.art, name + ".webp")
+            with open(file, "rb") as f:
+                kept = os.path.join(self.models, "../seen", f"{name}.{zlib.crc32(f.read()):08x}.npz")
+            if os.path.exists(kept):
+                with np.load(kept) as z:
+                    self.seen[name] = [z[k].astype(np.float32) for k in ("a", "b", "c")]
+                return self.seen[name]
+            im = np.asarray(Image.open(file).convert("RGBA")).astype(np.float32) / 255
             rgb = cv2.resize(im[..., :3] * im[..., 3:] + 0.5 * (1 - im[..., 3:]), (1024, 1024), interpolation=cv2.INTER_AREA)
             x = ((rgb - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
-            self.seen[name] = self.net[0].run(None, {"pixel_values": x})
+            self.seen[name] = self.run("vision_encoder.onnx", {"pixel_values": x})
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            half = f"{kept[:-4]}.{os.getpid()}.npz"
+            np.savez(half, **{k: v.astype(np.float16) for k, v in zip("abc", self.seen[name])})
+            os.replace(half, kept)
         return self.seen[name]
 
     def mask(self, name, size, inside, outside):
@@ -89,7 +104,7 @@ class Cutter:
         e = self.look(name)
         points = np.array(list(inside) + list(outside), np.float32).reshape(-1, 2) * np.array([1024 / W, 1024 / H], np.float32)
         labels = np.array([1] * len(inside) + [0] * len(outside), np.int64)
-        iou, m, _ = self.net[1].run(None, {
+        iou, m, _ = self.run("prompt_encoder_mask_decoder.onnx", {
             "input_points": points[None, None], "input_labels": labels[None, None], "input_boxes": np.zeros((1, 0, 4), np.float32),
             "image_embeddings.0": e[0], "image_embeddings.1": e[1], "image_embeddings.2": e[2],
         })
@@ -172,7 +187,7 @@ def cut(cutter, name, spec):
             continue
         m = np.zeros((H, W), bool)
         for q in [c, *c.get("more", [])]:
-            if q["in"]:
+            if q.get("in"):
                 got = cutter.mask(name, (W, H), q["in"], q.get("out", [])) & solid
                 if "within" in q:
                     got &= drawn(q["within"], H, W)
@@ -183,7 +198,7 @@ def cut(cutter, name, spec):
         if "near" in c:
             _, _, far = reach_of(chain_of(part, spec["joints"]), H, W)
             m &= far < c["near"]
-        if any(q["in"] for q in [c, *c.get("more", [])]):
+        if c.get("snap") or any(q.get("in") for q in [c, *c.get("more", [])]):
             m = snap(m, im[..., :3], solid)
         for o in parts.values():
             m &= ~o
@@ -373,8 +388,8 @@ def along(P, chain):
     return seg, t, [np.hypot(*(chain[i + 1] - chain[i])) for i in range(len(chain) - 1)]
 
 
-def weigh(part, P, j, tall, foot):
-    """How much each joint carries each point of a part."""
+def weigh(part, P, j, tall, foot, skirt=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
 
     def trunk():
         o = np.zeros((len(P), len(BONES)))
@@ -390,8 +405,28 @@ def weigh(part, P, j, tall, foot):
     if part[:4] == "prop":
         w[:, BONE["hand" + part[-1]]] = 1
         return w
+    def leg(side):
+        """Hip, knee, ankle: his seat stays with him, his shin and shoe go together."""
+        o = np.zeros((len(P), len(BONES)))
+        hip, knee, ankle = (np.array(q, float) for q in j["leg" + side])
+        # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
+        up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
+        bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
+        top = ramp(0.09 * tall, 0.02 * tall, up)
+        o[:, BONE["hips"]], o[:, BONE["leg" + side]], o[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
+        return o
+
     if part == "body":
-        return trunk()
+        w = trunk()
+        if skirt:
+            # A coat's skirts, a robe or a gown go with the legs under them: each side with its own, and the cloth between
+            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks.
+            at = [np.interp(P[:, 1], [q[1] for q in j[k]], [q[0] for q in j[k]]) for k in ("legA", "legB")]
+            b = ramp(0, 1, (P[:, 0] - at[0]) / np.maximum(at[1] - at[0], 0.04 * tall))[:, None]
+            low = max(j["legA"][0][1], j["legB"][0][1])
+            t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
+            w = w * (1 - t) + t * ((1 - b) * leg("A") + b * leg("B"))
+        return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
         w = trunk() * (1 - t[:, None])
@@ -404,13 +439,7 @@ def weigh(part, P, j, tall, foot):
         return w
     side = part[-1]
     if part[:3] == "leg":
-        # Hip, knee, ankle: his seat stays with him, his shin and shoe go together.
-        hip, knee, ankle = (np.array(q, float) for q in j[part])
-        up = np.hypot(*(P - hip).T)
-        bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
-        top = ramp(0.09 * tall, 0.02 * tall, up)
-        w[:, BONE["hips"]], w[:, BONE[part]], w[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
-        return w
+        return leg(side)
     seg, t, long = along(P, j[side])
     r = 0.028 * tall
     b = [BONE["up" + side], BONE["lo" + side], BONE["hand" + side]]
@@ -489,13 +518,31 @@ def reaches(part, parts, m, z, over, j, tall):
         # The collar goes on round behind the neck, so a head that turns opens nothing.
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
     if part[:4] == "prop":
-        under |= shut & solid & ~m & over
+        # It is whole behind the hand, the head or the shoulder it passes, and runs in under nothing else.
+        under = (under & over) | (shut & solid & ~m & over) | joined(m, parts, part)
     if part == "head":
         # The neck goes on down inside the collar, no wider than it shows.
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
     return under
+
+
+def joined(m, parts, part):
+    """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
+    out = np.zeros_like(m)
+    _, bits = cv2.connectedComponents(m.astype(np.uint8))
+    near = grow(m, 4)
+    for p, q in parts.items():
+        if p == part or not (q & near).any():
+            continue
+        ends = m & grow(q, 5)
+        if len(np.unique(bits[ends])) < 2:
+            continue
+        hull = np.zeros(m.shape, np.uint8)
+        cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
+        out |= (hull > 0) & ~m
+    return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 
 def inside(mask):
@@ -632,6 +679,8 @@ def build(name, spec, cutter, readings, out):
                 k = cv2.GaussianBlur(q.astype(np.float32), (0, 0), 5)
                 z = np.where(arm, z * (1 - k) + k * (mid + most * np.tanh((z - mid) / most)), z)
     low = ndi.minimum_filter(z, size=15)
+    # A leg under a coat swings, so it lies behind all of the coat that is near it.
+    deep = ndi.minimum_filter(np.where(visible, z, z[visible].max()), size=max(15, round(0.07 * tall)))
 
     points, back_, other_, weights, whose, triangles, tiles = [], [], [], [], [], [], []
     base, over = 0, np.zeros((H, W), bool)
@@ -653,11 +702,14 @@ def build(name, spec, cutter, readings, out):
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
         # Nor has it rags: where a sleeve swings out from behind him, its hidden edge is a hem.
         full = m | (cv2.GaussianBlur(full.astype(np.float32), (0, 0), 5) > 0.5)
+        # Nor does any of it stand alone: cloth that joins nothing that shows would float when the arm over it lifts.
+        _, lab = cv2.connectedComponents(full.astype(np.uint8))
+        full &= np.isin(lab, np.unique(lab[m]))
         ys, xs = np.where(full)
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c])
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
@@ -681,7 +733,7 @@ def build(name, spec, cutter, readings, out):
         points.append(np.c_[G, np.r_[zf, zb]])
         back_.append(np.r_[np.zeros(n), np.ones(len(P2))])
         other_.append(np.r_[hid, np.zeros(len(P2))])
-        weights.append(weigh(part, G, j, tall, foot))
+        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts))
         whose.append(np.full(len(G), len(tiles) - 1))
         triangles.append(np.r_[T, T2[:, [0, 2, 1]] + n] + base)
         base += len(G)

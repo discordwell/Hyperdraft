@@ -78,7 +78,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 **For the whole pose**, when needed:
 
 - `"holds": "A"` names the hand with the weapon, or the fist that strikes. A blow then comes out of where the weapon was.
-- `"clasp": true` says both hands hold one thing.
+- `"clasp": true` says both hands hold one thing. The hand in `holds` moves it, and the other stays where it is painted on it.
+  A man who has it on his shoulder in one hand has no `clasp` in that pose (the sandhog in `idle`).
 - `"strike": {"wound": …, "past": …}` is a blow of his own, where the common one does not suit (types in `../body.ts`).
 
 ## What makes a body good, and what made one fail
@@ -90,7 +91,15 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   `polys` across the gap; the other leg, named first, keeps its own (Big Sal, the Goon).
 - **Clicks on a robe take the whole robe.** Click the hand, and hold the sleeve with `within` (the chorister).
 - **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton).
-- **A thing in both hands needs `clasp`**, or it leaves one of them on the way home (the chorister's book).
+- **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way
+  home (the chorister's book, the picket captain's sign).
+- **What breaks a thing in two is what is cut after it.** A handle behind a fist or a head is carried on straight between its
+  two ends, so give the ends as pieces of one prop and let the hand keep its fingers (the sandhog's pick).
+- **A thing let go hangs on `root`** (`"joints": {"propA": "root"}`), or on `chest` where he falls with it: a book in the air,
+  a sign in pieces, a cap knocked off.
+- **A leg ends at the coat's own hem.** Draw its top along the hem; a straight line across it takes a strip of the coat along,
+  and the hem comes out ragged (the flatfoot).
+- **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
 - **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
