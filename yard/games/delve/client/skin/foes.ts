@@ -116,8 +116,12 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
 
-/** The ring of Standing Stones as it turns: the one that was struck, and each that comes up a place. */
-export const RING = { struck: "grind", next: "shuffle" } as const satisfies Record<string, BlowName>;
+/**
+ * The ring of Standing Stones as it turns, from the blow that sends one to its back: what the struck one does and what
+ * each that comes up a place does, and for how long. The next has come up before a second blow of the same card lands
+ * (packages/shell/src/stage/timing.ts `hit`); the struck one is still on its way behind them.
+ */
+export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blow: "shuffle", ms: 190 } } as const satisfies { readonly after: number } & Record<"struck" | "next", { readonly blow: BlowName; readonly ms: number }>;
 
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;

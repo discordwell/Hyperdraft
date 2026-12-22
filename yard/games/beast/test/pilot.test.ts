@@ -195,8 +195,8 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and two fresh: the noise runs him in calm, and the door shuts",
-    at: { fight: "a2_overtime", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }, { fright: 0 }], bars: 4 },
+    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and one fresh: the noise runs him in calm, and the door shuts",
+    at: { fight: "a2_filing", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
       expect(cellsAfter(t)).toBe(1);

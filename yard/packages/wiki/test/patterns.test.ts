@@ -56,7 +56,7 @@ describe("the check of a foe's moves on its page", () => {
   });
 
   it("holds the moves of a foe met later, and of what one comes back as, behind the press", () => {
-    const back = { foldsFrom: 2, comesBack: { trait: "back", as: { [later.id]: [shape.id] } } };
+    const back = { foldsFrom: 2, comesBack: { [later.id]: [shape.id] } };
     expect(faults(back, [later, shape])).toEqual([]);
     const open = faults(back, [later, shape], (html) => html.replace('<details class="spoiler">', "<details>"));
     expect(open).toEqual([later, shape].map((f) => `${f.name}: its page is to be held back until asked, and stands open`));

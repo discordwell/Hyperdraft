@@ -94,7 +94,7 @@ export type Foe = {
   /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
   readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */
-  readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
+  readonly shuts?: (x: FoeSelf, card: Pick<CardInfo, "aimed">) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
   /**
