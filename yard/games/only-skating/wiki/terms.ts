@@ -470,7 +470,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Blessing",
       kind: "term",
       forms: ["blessing", "blessings"],
-      short: `${session ? "A gift of the dark gods that sleeps until its debt is paid." : "A gift of the dark gods that works at once, and is a debt."} You may take ${d.perAct} an act and ${d.perRun} a run.`,
+      short: `A gift of the dark gods that works at once, and is a debt. You may take ${d.perAct} an act and ${d.perRun} a run.`,
       rules: only("debt.offer", "debt.debt", "debt.asleep", "debt.price", "debt.blessings"),
     },
     {
@@ -479,7 +479,7 @@ export function termsFor(g: Game): GameTerms {
       kind: "term",
       // "asleep" is left out: the story says it of Scuff ("Scuff asleep against her bag").
       forms: ["awake"],
-      short: session ? "A blessing wakes when its debt is paid, and only then does it work." : "Every blessing is awake: it works from the moment you take it.",
+      short: "Every blessing is awake: it works from the moment you take it.",
       rules: only("debt.asleep", "debt.pay", "debt.price"),
     },
     {
@@ -489,7 +489,7 @@ export function termsFor(g: Game): GameTerms {
       forms: ["debt", "debts"],
       // T7 r5 p1 (first-timer 1): the cut a won fight takes was said nowhere on the page but the screen reader's.
       short: session
-        ? `What a blessing costs: a crack in your board, and its god's Bailiff in every fight until you land the feat the gods ask while he stands. Every fight you win while it is unpaid takes ${d.cut.maxHp} of your most health.`
+        ? `What a blessing costs: a crack in your board, and its god's Bailiff in every fight until you land the feat the gods ask while he stands.`
         : "What a blessing costs: a crack in your board. Its god's Bailiff judges a line of yours before your next fight.",
       rules: only("debt.debt", "debt.bailiff", "debt.pay", "debt.line", "debt.feat", "debt.cut"),
       glyph: "debt",
