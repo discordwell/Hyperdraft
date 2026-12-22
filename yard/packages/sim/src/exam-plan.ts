@@ -44,7 +44,17 @@ export type Plan = {
 };
 
 /** A run a person played, with the start it began from in full. */
-export type Sat = PersonRun & { readonly seed: number; /** The first fight, where the seed alone gives another: the person's profile chose it. Else null. */ readonly opening: string | null; readonly tuning: string | null; /** The build's name for its own content (known-cards.ts). */ readonly content: string; /** How many acts a run of the build has. */ readonly acts: number };
+export type Sat = PersonRun & {
+  readonly seed: number;
+  /** The first fight, where the person's profile chose another than the seed alone gives. */
+  readonly opening: string | null;
+  /** The game's tuning, where it was not the one a run has that names none. */
+  readonly tuning: string | null;
+  /** The build's name for its own content (known-cards.ts). */
+  readonly content: string;
+  /** How many acts a run of the build has. */
+  readonly acts: number;
+};
 
 /** Fewer starts than this are too few to look for a deck on: seeds of the test pool are added. */
 export const STARTS = 10;
