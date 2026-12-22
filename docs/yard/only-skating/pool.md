@@ -124,7 +124,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Victory Lap** | none | uncommon | Style, 1 | The first time you shuffle your deck each turn, gain 2 energy. | and draw 2 cards | Every card you take makes the lap longer. | `shuffle` |
 | **Noise Complaint** | none | uncommon | Style, 1 | When you ride on, every foe loses 4 health for each trick in the line. | 6 health | A long line hurts them while it is still up. |  |
 | **Do a Kickflip!** | flip | common | 0, joins no line | Put a Kickflip in your hand for this fight. | two Kickflips | What everybody shouts at a skater. The deck fills with Kickflips as the fight goes on. |  |
-| **Hush Money** | none | uncommon | 0, joins no line | Pay 20 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
+| **Hush Money** | none | uncommon | 0, joins no line | Pay 10 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
 | **Hair Trigger** | flip | rare | Style, 1 | Every third trick in a turn adds 2 to the multiplier and lands the line. Your turn goes on. | costs 0 | A turn becomes a burst of landings. | `land` |
 
 ### Landing 3
@@ -191,8 +191,8 @@ The last three tables went in as one landing.
 | **Disaster** | spin | common | 1, two spins, +8 | Ride: wipe out. | Ride: wipe out and add 15 to the line. | A dare to land now. | `wipe` |
 | **Juggling Act** | flip | rare | 1, a flip, +6 | Put a flip on the bar for each card left in your hand. | two flips for each | A full hand is a full bar. | `inHand` |
 | **Duck!** | none | common | 1, joins no line | Gain Block equal to half of what is coming at you. Draw 1 card. | costs 0 | A small card on a small turn, a wall on a bad one. | `coming` |
-| **Steeze** | flip | uncommon | Style, 1 | At the start of your turn, put a flip on the bar for each Style you have in play. | costs 0 | A reason for the third Style. | `styles` |
-| **Encore** | flip | rare | 2, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
+| **Steeze** | flip | uncommon | Style, 1 | At the start of your turn, put two flips on the bar for each Style you have in play. | costs 0 | A reason for the third Style. | `styles` |
+| **Encore** | flip | rare | 1, a flip, +2 | Do the trick before it again for each Style you have in play. | costs 1 | What all those Styles were for. | `styles` |
 | **Fingerflip** | flip | uncommon | 0, a flip, +0 | Spend 2 Grip to do the trick before it again. | Spend all your Grip, again for every 2. | Grip buys a second go. |  |
 | **Cover Shot** | spin | uncommon | 1, a spin, +5 | When you land a 720, gain 15 coin. | 5 coin for each spin on the bar | A small quest that pays. | `coin` |
 | **Too Cool** | none | common | Style, 1 | When you land, gain 3 Block for each card left in your hand. | when you land or ride on | The cards she did not need keep her safe. | `inHand` |
@@ -215,7 +215,7 @@ The last three tables went in as one landing.
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Did You See That?** | spin | uncommon | Style, 1 | When you land a 720, halve what every foe deals until your next turn. | costs 0 | Spin's own shield. |  |
-| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain that much coin. | twice that much | Somebody is paying for this. | `coin` |
+| **Whiplash Claim** | none | uncommon | Style, 1 | When you lose health, gain twice that much coin. | costs 0 | Somebody is paying for this. | `coin` |
 | **Salad Grind** | grind | uncommon | 1, a grind, +3, Block 4, Snap | Heal 4 health. | 3 health for each kind on the bar | The one card that mends. Salad is good for you. |  |
 | **Bluntslide** | grind | uncommon | 1, a grind, +2, Block 3 | Gain Block equal to the points of the trick before it. | twice the points | A flip's points become a wall. |  |
 | **Nightmare Flip** | flip | common | 1, two flips, +12 | A Pebble goes on top of your draw pile for this fight. | in your discard pile | Power now for a stone in the next hand. |  |

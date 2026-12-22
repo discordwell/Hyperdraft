@@ -105,8 +105,8 @@ describe("the pool's words", () => {
           "+3 to the line. A spin. Discard your hand to put a spin on the bar for each card.",
         ],
         [
-          "Pay 20 coin to halve what every foe deals until your next turn.",
-          "Pocket. Pay 20 coin to halve what every foe deals until your next turn.",
+          "Pay 10 coin to halve what every foe deals until your next turn.",
+          "Pocket. Pay 10 coin to halve what every foe deals until your next turn.",
         ],
         [
           "+3 to the line. A grind. Gain 4 Block for each foe standing.",
@@ -301,8 +301,8 @@ describe("the pool's words", () => {
           "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
         ],
         [
-          "Style. At the start of your turn, put a flip on the bar for each Style you have in play.",
-          "Style. At the start of your turn, put a flip on the bar for each Style you have in play.",
+          "Style. At the start of your turn, put two flips on the bar for each Style you have in play.",
+          "Style. At the start of your turn, put two flips on the bar for each Style you have in play.",
         ],
         [
           "+2 to the line. A flip. Do the trick before it again for each Style you have in play.",
@@ -357,7 +357,7 @@ describe("the pool's words", () => {
           "Style. When you land a 720, halve what every foe deals until your next turn.",
         ],
         [
-          "Style. When you lose health, gain that much coin.",
+          "Style. When you lose health, gain twice that much coin.",
           "Style. When you lose health, gain twice that much coin.",
         ],
         [
@@ -588,10 +588,10 @@ describe("landing often, and never", () => {
     const ridden = (fixed: readonly CardKey[]): number => hp(ride(edit(game, played(["barricade"], "bite", fixed), (es) => void (es.enc.player.block = 0))));
     expect(ridden(["barricade"]) - ridden([])).toBe(4);
   });
-  it("Hush Money: 20 coin, and every foe hits for half", () => {
+  it("Hush Money: 10 coin, and every foe hits for half", () => {
     const s = at(["hush_money"], "bite");
     const after = cast(s, "hush_money").state;
-    expect(read(game, after).run.gold).toBe(80);
+    expect(read(game, after).run.gold).toBe(90);
     expect(hp(after) - hp(ride(after))).toBeLessThan(hp(s) - hp(ride(s)));
   });
 });
@@ -883,8 +883,8 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     expect(coming).toBeGreaterThan(0);
     expect([block(after), hand(after)]).toEqual([Math.floor(coming / 2), hand(s)]);
   });
-  it("Steeze: a flip for each Style in play, itself too", () => {
-    expect(line(ride(played(["steeze", "too_cool", "seeing_stars"]))).bar.flip).toBe(3);
+  it("Steeze: two flips for each Style in play, itself too", () => {
+    expect(line(ride(played(["steeze", "too_cool", "seeing_stars"]))).bar.flip).toBe(6);
   });
   it("Encore: the trick before it again for each Style", () => {
     expect(line(played(["too_cool", "steeze", "kickflip", "encore"])).cards.map((c) => c.key)).toEqual(["kickflip", "encore", "kickflip", "kickflip"]);
@@ -953,9 +953,9 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     const s = (keys: readonly CardKey[]): number => { const x = grip(played([...keys, "nine_hundred"], "bite"), 5); return hp(x) - hp(land(x)); };
     expect(s(["did_you_see_that"])).toBeLessThan(s([]));
   });
-  it("Whiplash Claim: a coin for each health lost; fixed, two", () => {
-    const paid = (fixed: readonly CardKey[] = []): number => gold(played(["whiplash_claim", "break_a_leg"], "dummy", fixed)) - 100;
-    expect([paid(), paid(["whiplash_claim"])]).toEqual([4, 8]);
+  it("Whiplash Claim: two coin for each health lost", () => {
+    const paid = (): number => gold(played(["whiplash_claim", "break_a_leg"])) - 100;
+    expect(paid()).toBe(8);
   });
   it("Salad Grind: 4 health back, once; fixed, 3 for each kind", () => {
     const hurt = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => edit(game, at(keys, "dummy", fixed), (es) => void (es.run.hp -= 20));
