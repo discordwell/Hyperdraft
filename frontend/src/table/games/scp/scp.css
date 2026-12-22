@@ -90,7 +90,7 @@
 .scp-stake small { font: 700 calc(18 * var(--u)) var(--t-display); }
 .scp-stake b { display: flex; align-items: center; gap: .18em; font-size: calc(46 * var(--u)); }
 .scp-stake b .scp-sign { font-size: .8em; }
-.scp-stake em, .scp-risk em { margin-left: .4em; padding: .2em .5em; border-radius: 3px; background: var(--hot); color: #fff; font-size: .42em; font-style: normal; }
+.scp-stake em, .scp-risk em, .scp-price em { margin-left: .4em; padding: .2em .5em; border-radius: 3px; background: var(--hot); color: #fff; font-size: .42em; font-style: normal; }
 .scp-stake[data-sure] { background: none; }
 .scp-stake[data-sure] b { padding: .16em .4em; border-radius: 4px; background: rgb(12 30 33 / .82); }
 .scp-life { display: inline-flex; gap: calc(4 * var(--u)); }
@@ -308,7 +308,7 @@
 .scp-guards { position: absolute; left: calc(1262 * var(--u)); top: calc(118 * var(--u)); width: calc(420 * var(--u)); display: flex; flex-direction: column; gap: calc(26 * var(--u)); align-items: flex-start; }
 .scp-place { position: absolute; right: 0; top: calc(6 * var(--u)); padding: .4em .7em; border-radius: 4px; background: #2f6d63; color: #f2eddb; font-size: calc(26 * var(--u)); box-shadow: inset 0 0 0 calc(3 * var(--u)) #2f6d63, inset 0 0 0 calc(5 * var(--u)) #f2eddb; }
 .scp-strength { font-size: calc(136 * var(--u)); }
-.scp-said small { display: block; margin-top: calc(6 * var(--u)); font: 500 calc(18 * var(--u))/1.15 var(--t-font); }
+.scp-said small { display: table; margin: calc(7 * var(--u)) auto 0; padding: calc(4 * var(--u)) calc(12 * var(--u)); border-radius: 3px; background: rgb(28 30 28 / .78); font: 500 calc(19 * var(--u))/1.2 var(--t-font); }
 .scp-said:not(:has(small)) { top: calc(40 * var(--u)); }
 .scp-ahead { display: flex; align-items: center; gap: calc(12 * var(--u)); font-size: calc(32 * var(--u)); }
 .scp-ahead-door { display: inline-flex; align-items: center; justify-content: center; gap: .15em; min-width: calc(58 * var(--u)); height: calc(78 * var(--u)); padding: 0 .25em; border: calc(4 * var(--u)) solid var(--cut); border-bottom: 0; border-radius: 3px 3px 0 0; font-size: .82em; }
@@ -506,3 +506,4 @@
 .scp-says p { position: absolute; z-index: 60; width: max-content; max-width: 270px; margin: 0; padding: 9px 13px; translate: -50% -100%; border-radius: 5px; background: #f6f2e6; box-shadow: 0 2px 3px rgb(0 0 0 / .3), 0 10px 26px rgb(0 0 0 / .4); color: #2b2a25; font: 500 15px/1.35 var(--t-font); text-wrap: balance; pointer-events: none; animation: scp-in .12s; }
 .scp-says p[data-under] { translate: -50% 0; }
 .scp-money .t-stat { font-variant-numeric: proportional-nums; }
+.scp-price em { font-size: .62em; }

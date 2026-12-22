@@ -58,12 +58,12 @@ const price = (n: number | null): ReactNode => (n === null ? null : n === 0 ? <s
 
 /** A way on, on a strip of tape. */
 function Way({ move, door }: { move: Move; door: Card | undefined }) {
-  const { board } = usePlay<Scp>(), n = priceIn(move.label), who = move.source ? board.cards[move.source]?.name : undefined;
+  const { board } = usePlay<Scp>(), n = priceIn(move.label), dies = door?.door === 'shot' && (n ?? 0) > board.you.hand_size, who = move.source ? board.cards[move.source]?.name : undefined;
   const face = () => {
     switch (move.kind) {
       case 'break': return <><Sign is="crowbar" /><span>Break it<small>{move.why_not ?? who}</small></span>{!move.why_not && price(n)}</>;
       case 'way': return <><Sign is="walk" /><span>Walk past<small>{who}</small></span></>;
-      case 'take': return <><Sign is="walk" /><span>Walk on</span><span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" /></> : <>+{n}<Sign is="heat" /></>}</span></>;
+      case 'take': return <><Sign is="walk" /><span>Walk on</span><span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em>you lose</em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
       case 'back': return <><Sign is="back" /><span>Turn back</span></>;
       case 'open': return <><Sign is="ajar" /><span>{board.run?.office ? 'Take one' : 'Open it'}</span></>;
       case 'close': return <><Sign is="close" /><span>Close it</span>{price(n)}</>;
