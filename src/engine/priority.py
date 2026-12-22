@@ -2445,10 +2445,10 @@ class PrioritySystem:
         return True
 
     def _can_play_land(self, player_id: str) -> bool:
-        """Check if a player can play a land."""
-        if self.turn_manager:
-            return self.turn_manager.can_play_land(player_id)
-        return False
+        """Check if a player can play a land: in their own main phase, with nothing on the stack."""
+        if self.stack and not self.stack.is_empty():
+            return False
+        return bool(self.turn_manager and self.turn_manager.can_play_land(player_id))
 
     def _max_affordable_x(
         self,

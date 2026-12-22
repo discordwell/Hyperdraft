@@ -17,7 +17,7 @@
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
-.yg-pits g[data-open] .yg-bed { fill: var(--yg-gold); }
+.yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
 .yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
 
@@ -165,7 +165,8 @@
 .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) { font-size: 17cqw; padding: .2em .3em; gap: .25em; }
 .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) .yg-sign { width: .9em; height: .9em; }
 .yg-face-numbers[data-low] { top: auto; bottom: 4cqw; }
-.yg-face[data-size=large] .yg-face-numbers .yg-chip { font-size: 21cqw; }
+.yg-face[data-size=large] .yg-face-numbers { flex-wrap: wrap; width: 106cqw; }
+.yg-face[data-size=large] .yg-face-numbers .yg-chip { font-size: 15.5cqw; }
 .yg-face[data-size=large] .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) { font-size: 13cqw; }
 .yg-face-name { position: absolute; inset: auto 5cqw 5cqw; padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 .t-inspect .yg-face-name { display: none; }
@@ -196,7 +197,7 @@
 
 /* ---- an attack: two numbers that meet */
 .yg-fight { position: absolute; z-index: 12; display: grid; justify-items: center; gap: calc(5 * var(--s)); transform: translate(-50%, -50%); pointer-events: none; }
-.yg-big { display: flex; align-items: center; gap: .1em; padding: .1em .2em .02em; background: #f6eedd; color: #b8202f; font: 400 calc(80 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .07em 0 #c4b8a2, 0 .2em .3em rgb(20 20 50 / .45); }
+.yg-big { display: flex; align-items: center; gap: .1em; padding: .1em .2em .02em; background: #f6eedd; color: #b8202f; font: 400 calc(68 * var(--s))/1 Nib, var(--t-font); box-shadow: 0 .07em 0 #c4b8a2, 0 .2em .3em rgb(20 20 50 / .45); }
 .yg-big[data-tone=guard] { color: #1f3585; }
 .yg-big .yg-sign { width: .56em; height: .56em; }
 .yg-big:first-child { animation: yg-from-above .3s cubic-bezier(.4, 0, .3, 1.5); }
@@ -280,6 +281,7 @@
 .yg-question { position: absolute; inset: auto calc(24 * var(--s)) calc(34 * var(--s)) auto; z-index: 14; display: grid; justify-items: end; gap: calc(16 * var(--s)); pointer-events: none; }
 .yg-question > * { pointer-events: auto; }
 .yg-question .yg-says { max-width: calc(760 * var(--s)); }
+.yg-question .yg-says:not([data-reads]) { max-width: calc(400 * var(--s)); text-align: right; text-wrap: balance; }
 .yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
 .yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
 .t-table:has(.yg-court[data-reads]) .t-inspect:not([data-pinned]) { display: none; } /* its words stand over it */
@@ -320,13 +322,16 @@
 .yg-guessed[data-right] { background: #1c7a5e; box-shadow: 0 .1em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .5); }
 
 /* ---- cards held out to be picked from */
-.yg-buried { position: absolute !important; left: -999px; top: 0; width: 1px; height: 1px; }
+/* Not drawn, but it stands: how a picked monster comes is asked right under this point, over your set cards. */
+.yg-buried { position: absolute !important; left: 50%; top: 41%; width: 0; height: 0; visibility: hidden; }
 .yg-tray { position: absolute; left: 50%; top: 50%; z-index: 18; display: grid; gap: 12px; width: max-content; max-width: min(1100px, calc(100% - 16px)); max-height: 82%; padding: 14px 20px 20px; overflow: auto; transform: translate(-50%, -54%); background: rgb(28 33 64 / .95); color: #fff6e2; box-shadow: 0 20px 60px rgb(10 10 40 / .5); animation: yg-in .16s; }
+/* While your own card is held the cards to pick from stay over the river: what you hold, and where it could be set, stay free. */
+.yg-tray[data-held] { top: 0; max-height: calc(var(--yg-river) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
 .yg-tray-head { display: flex; align-items: center; gap: 12px; }
 .yg-tray-head strong { font-size: 19px; }
-.yg-tray-head .t-button { margin-left: auto; min-height: 34px; background: rgb(255 246 226 / .14); color: inherit; }
+.yg-tray-head .t-button { flex: none; margin-left: auto; min-height: 34px; background: rgb(255 246 226 / .14); color: inherit; }
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }
@@ -381,7 +386,7 @@
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
-.yg[data-phone] .yg-question .yg-says { max-width: 100%; }
+.yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
 .yg[data-phone] .yg-answer { width: 104px; }
 .yg[data-phone] .yg-question[data-many] .yg-answer { width: 78px; }
@@ -403,12 +408,15 @@
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 20cqw; padding: .16em .24em .08em; }
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 @media (max-width: 700px) { .t-table:has(.yg-court:not([data-turned])) .t-announce-card { left: 50%; top: 32%; } .t-choice:has(.yg-guess) .t-choice-row { flex-wrap: nowrap; gap: 6px; } .t-choice:has(.yg-guess) .t-choice-one { flex: 1; padding: 8px 6px; } }
-.yg[data-phone] .yg-big { font-size: 44px; }
+.yg[data-phone] .yg-big { font-size: 38px; }
 .yg[data-phone] .yg-chain { left: 50%; top: 32%; margin-left: -80px; width: 160px; }
 .yg[data-phone] .yg-back .yg-chip { font-size: 12px; }
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }
 .yg[data-phone] .yg-tray { width: calc(100% - 12px); padding: 12px; }
+.yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
+.yg[data-phone] .yg-tray-head span { order: 1; flex-basis: 100%; }
+.yg[data-phone] .yg-tray-head strong { max-width: calc(100% - 130px); }
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }

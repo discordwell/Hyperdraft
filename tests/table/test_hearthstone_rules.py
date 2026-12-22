@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.ai.hearthstone.port import Hearth
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, OPENING, Illegal, Move,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, OPENING, Illegal, Move,
                                          new_game)
 from src.cards.hearth.decks import CLASSES, deck
 from src.table.games.hearthstone import GAME
@@ -106,6 +106,10 @@ def test_a_turn_as_the_wiki_tells_it():
     g.do(END)
     assert len(s.hand) == HAND_MAX and s.grave[-1].id == lost
     s.deck, s.hand = [], []
+    oldest, second, last = lay(game, me, "old_river", "coal_thrower", "lantern_goblin")
+    g.do(END), g.do(END)
+    assert [c.id for c in s.hand] == [oldest, second] and [x.card.id for x in s.hearth] == [last] and s.life == LIFE
+    s.hearth = []
     for hurt in (1 + 2, 1 + 2 + 3 + 4):
         g.do(END), g.do(END)
         assert s.life == LIFE - hurt and DRAWS == 2
@@ -251,6 +255,7 @@ def test_winning_as_the_wiki_tells_it():
 def test_the_start_as_the_wiki_tells_it():
     g = new_game((deck("Mage"), deck("Rogue")), 3)
     assert [len(g.sides[i].hand) for i in (g.first, 1 - g.first)] == list(OPENING)
+    late = Hearth(g.clone())
     back = ids(g.sides[g.first].hand)[:3]
     for i in back:
         g.do(Move("toss", i))
@@ -260,6 +265,13 @@ def test_the_start_as_the_wiki_tells_it():
     assert g.active == 1 - g.first
     g.do(Move("done"))
     assert g.phase == "main" and g.active == g.first
+    g = late.core
+    g.do(Move("done")), g.do(Move("done"))
+    mana = []
+    for _ in range(4):
+        mana.append(g.sides[g.active].mana)
+        g.do(END)
+    assert mana == [FIRE, FIRE + LATE_FIRE, FIRE, FIRE]
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():

@@ -123,11 +123,14 @@ class Clankers(TableGame):
                 "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
                 "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
-                "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None}
+                "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None,
+                "workshop_if_they_all_strike_back": max(0, C.struck_back(s)) if s.active == i and s.phase == "main" else None}
 
         you, foe = side(me), side(1 - me)
         for p in s.yard:
-            part(p)
+            cards[part(p)]["cost_on"] = {r.id: C.price(s, s.active, p.card, r, yard=True) for _, r in C.weld_targets(s, s.active, p.card)}
+        if s.paid and s.paid[0] in cards:
+            cards[s.paid[0]]["paid"] = s.paid[1]
         q = s.asks[0] if s.asks and s.phase != "over" else None
         return {
             "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],
@@ -296,6 +299,9 @@ def _told(board: dict[str, Any]) -> str:
             out.append("  machines: " + ", ".join(name(x) for x in ids(s["machines"])))
         if ids(s["programs_run"]):
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
+        back = s["workshop_if_they_all_strike_back"]
+        if isinstance(back, int) and back < s["workshop"]:
+            out.append(f"  if every robot that stands on the other side now attacks next turn, and whoever is ready then blocks, the workshop is at {back}")
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
         elif ids(s["hand"]):

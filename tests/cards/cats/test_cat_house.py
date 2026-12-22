@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.cat_house.judge import Judge, features
 from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
@@ -371,3 +372,20 @@ def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
             assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
             assert [move_of(h, m) for m in moves] == E.legal(h)
             assert PORT.apply(h, rng.choice(moves)).ok
+
+
+def test_the_judge_of_one_match_says_what_its_features_weigh():
+    """``Judge`` adds up for speed what ``features`` names for learning: the two must stay one thing."""
+    names = list(DECKS.values())
+    for seed in range(12):
+        rng, weigh = random.Random(seed), random.Random(seed)
+        a, b = names[seed % len(names)], names[(seed * 5 + 1) % len(names)]
+        h, met = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), []
+        while h.phase != E.OVER:
+            if h.phase == E.LEAD:
+                met.append(h.copy())
+            E.play(h, rng.choice(E.legal(h)))
+        weights = {name: weigh.uniform(-1, 1) for at in met for name in features(at)}
+        for at in met:
+            odds = sum(weights[name] * x for name, x in features(at).items())
+            assert Judge(at, weights).odds(at) == pytest.approx(odds)
