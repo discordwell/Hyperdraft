@@ -57,6 +57,8 @@ import type { HeadMark, HeadRow } from "./phone/fight.tsx";
 import { columnOf, headFootLeast, headRows, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, headNamed, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { SignTag, signsListed, signsOf, signsOn, tagOf, whoIn } from "./signs.tsx";
+import type { FoeSign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -335,7 +337,7 @@ export const stageWordsInk = (_place: Place): string | undefined => undefined;
  * What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, the place's stage, how its
  * row is drawn beside its neighbours' (phone/fight.tsx `headRows`), and what a joined row's press opens on a phone.
  */
-type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
+type HeadProps = { readonly sign?: FoeSign | null; readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: HeadProps) {
@@ -349,6 +351,8 @@ function FoeHead(props: HeadProps) {
         // On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20).
         <IntentRow figure={props.figure} intent={props.intent} u={u} {...(phone ? { style: { gap: 0 } } : {})} />
       )}
+      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). */}
+      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }} />}
     </div>
   );
 }
@@ -1257,6 +1261,9 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }) };
   });
   const named = namedFirst(marksAll);
+  // What this Work makes of each foe, and what each will do to another (signs.tsx).
+  const signs = signsOn(signsOf(m));
+  const who = whoIn(m);
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
     const uid = e.uid as unknown as number;
@@ -1302,22 +1309,25 @@ export function Fight(props: Props) {
         const changed = next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null || next.back.length > 0);
         const foeAfter = changed || (next?.bite ?? 0) > 0 ? next : null;
         const phoneTag = phone !== null && changed ? next : null;
+        const signed = signs.foe.get(uid);
+        const sign = tagOf(signed);
+        const told = signsListed(signed, who, "thing");
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves);
-        const rows = phone === null ? [] : chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn));
+        const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         return (
           <FoeParts key={uid} figure={fig}>
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} page={foePage(e.enemy)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
             )}
-            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} />}
+            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}) }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], says: { words: said, rows, page: foePage(e.enemy) } } })} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
             {phoneTag !== null && <AfterTag figure={fig} after={phoneTag} r={f.plate} won={after?.won === true} justIn={e.justIn} />}
           </FoeParts>
         );
