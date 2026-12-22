@@ -32,6 +32,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
+import { waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
 
@@ -78,10 +79,14 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
   /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
   readonly calls?: NonEmpty<ActTwoThingKey>;
+  /** Its calls bring one in each time they are made, or never (`CaseData.again`). */
+  readonly again?: true;
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
+  /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
+  readonly inTurn?: true;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -139,8 +144,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["specimen", "masked", "specimen"] },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
-  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
-  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
+  // one more only where he aimed at it that turn (mechanics/cage/foes/scp_914.ts); one came on turn 1 whatever he played.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"], again: true },
   // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
   { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
   // SCP-106, alone, rotting the bars off the cage.
@@ -151,8 +157,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], people: [RUTH_BEHIND] },
   // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
   // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
-  // where it cost 15.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], people: [RUNNER_HIDING] },
+  // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
+  // less than 7 there, and seven runs that came in with 15 health or less ended in it.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], inTurn: true, people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
@@ -194,6 +201,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(p.again === undefined ? {} : { again: p.again }),
     ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);
@@ -207,7 +215,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: p.things.map((k, i): EnemySlot => (p.inTurn === true && i > 0 ? { ...slot(k), opensWith: waitIds(`a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
@@ -279,7 +287,7 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
 
 // ---- the scenes by row ------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
+/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). A key ending in `.after` is the room once its fight is over. */
 function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
@@ -329,7 +337,7 @@ const SCENES: readonly RowScene[] = [
     const s = sceneOf(p.scene);
     const before: RowScene = { id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, beforeTheFight(s)) };
     const after = afterTheFight(s);
-    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(s.key, after) }];
+    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(`${s.key}.after`, after) }];
   }),
 ].sort((a, b) => a.row - b.row);
 

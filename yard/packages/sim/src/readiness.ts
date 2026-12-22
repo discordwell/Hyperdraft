@@ -3,10 +3,18 @@
 // health lost, a lost fight counted as all of it. Lower is better.
 //
 // Below it, the rule by which it was tested as a measure that cards could be chosen by, and what came of it on 22 December
-// 2026 (three games, five ways of drafting, 60 seeds): NO. It put 23 of 25 clear pairs of ways in the order of their wins
-// and told a won run of one way from a lost one in 64 of 100 pairs. But it set two the other way round, one of them with an
-// interval clear of 0 (read on two seeds), and the rule allows none such. So no player drafts by it. Two weaknesses it showed: where nearly every deck loses these fights the
-// number is the same for all, and at a late start only the best runs of a weak way are left to be compared.
+// 2026 (three games, five ways of drafting, 60 seeds): NO, by a thread. It put 23 of 25 clear pairs of ways in the order of
+// their wins and told a won run of one way from a lost one in 64 of 100 pairs. But it set two the other way round, one of
+// them with an interval clear of 0, and the rule allows none such. So no player drafts by it.
+//
+// That one reversal says little against the measure. It was read on two seeds, and on both the two ways ended alike: one
+// seed both lost, one both won. Had the rule left out pairs with fewer than three shared seeds, the answer would have been
+// YES. The rule was written before the runs, so the NO stands. To take the measure up again, write a rule with such a floor
+// and play fresh seeds.
+//
+// What the test showed to be weak: where nearly every deck loses these fights the number is the same for all; at a late
+// start only the best runs of a weak way are left to be compared; and of a last act with more than one boss only the one it
+// lists first is fought, which in one of the three games was the boss of 74 of the 154 runs that came to that act.
 
 import type { Game, GameState } from "@yard/core";
 import type { DeckScoreJob, FightRead } from "./deck-score.ts";
@@ -57,7 +65,8 @@ export async function readinessJob(job: DeckScoreJob): Promise<Readiness & { rea
 // ---------------------------------------------------------------------------
 // The test
 
-export type Ended = { readonly way: string; readonly seed: number; readonly won: boolean };
+/** `unscored`: the acts whose start the run kept and nobody has scored yet. */
+export type Ended = { readonly way: string; readonly seed: number; readonly won: boolean; readonly unscored: readonly number[] };
 export type Stood = { readonly way: string; readonly seed: number; readonly act: number; readonly loss: number };
 /** One game's runs, and the score of every act's start that is read: `loss` is `lostIn(row, "ready")` (score-read.ts). */
 export type Tested = { readonly game: string; readonly runs: readonly Ended[]; readonly starts: readonly Stood[] };
@@ -132,6 +141,20 @@ export function within(ts: readonly Tested[], way: string, tries = 2000): Within
   return { share: whole.right / whole.pairs, lo: q(0.025), hi: q(0.975), pairs: whole.pairs, won: whole.won, lost: whole.lost };
 }
 
+/**
+ * What is missing before the rule may be read: a seed one way has played and another has not, and a kept start with no score
+ * in an act that is read. Rows go missing when a command is stopped, the longest runs first, and one row can turn the answer.
+ */
+export function gaps(t: Tested): string[] {
+  const seeds = new Set(t.runs.map((r) => r.seed)).size;
+  const read = new Set(t.starts.map((s) => s.act));
+  return [...new Set(t.runs.map((r) => r.way))].sort().flatMap((way) => {
+    const mine = t.runs.filter((r) => r.way === way);
+    const bare = mine.flatMap((r) => r.unscored).filter((act) => read.has(act)).length;
+    return [...(mine.length < seeds ? [`${t.game}, ${way}: ${mine.length} of ${seeds} seeds played`] : []), ...(bare > 0 ? [`${t.game}, ${way}: kept starts with no score: ${bare}`] : [])];
+  });
+}
+
 const CLEAR = 0.05;
 
 /** The rule, written before the runs were played. `pairs`: every reading; the verdict looks at the clear ones. */
@@ -145,8 +168,10 @@ export type Ruling = {
   /** Reversed with the score's own interval clear of 0. */
   readonly reversedClear: number;
   readonly within: Within | null;
-  readonly yes: boolean;
+  /** Null while rows are missing (`gaps`): the rule is for whole rows. */
+  readonly yes: boolean | null;
   readonly fails: readonly string[];
+  readonly gaps: readonly string[];
 };
 
 export function rule(ts: readonly Tested[], drafter: string): Ruling {
@@ -154,16 +179,18 @@ export function rule(ts: readonly Tested[], drafter: string): Ruling {
   const sure = pairs.filter((p) => p.p < CLEAR);
   const ordered = sure.filter((p) => (p.score?.mean ?? 0) > 0).length;
   const reversed = sure.filter((p) => (p.score?.mean ?? 0) < 0).length;
-  const reversedClear = sure.filter((p) => clear(p.score) === -1).length;
+  const against = sure.filter((p) => clear(p.score) === -1);
+  const reversedClear = against.length;
   const different = new Set(sure.map((p) => `${p.game}|${p.a}|${p.b}`)).size;
   const w = within(ts, drafter);
   const fails = [
     ...(sure.length < 8 ? [`${sure.length} clear readings, and it needs 8`] : []),
     ...(ordered < 0.9 * sure.length ? [`it orders ${ordered} of ${sure.length} clear readings, fewer than nine in ten`] : []),
-    ...(reversedClear > 0 ? [`it reverses ${reversedClear} with an interval clear of 0`] : []),
+    ...(reversedClear > 0 ? [`it reverses ${reversedClear} with an interval clear of 0 (${against.map((p) => `${p.game} act ${p.act}, ${p.a} over ${p.b}, read on ${p.score!.n} seeds`).join("; ")})`] : []),
     ...(w === null ? [`${drafter} has no two runs to compare`] : w.share < 0.6 ? [`within ${drafter} it is right in ${(100 * w.share).toFixed(0)} of 100 pairs, fewer than 60`] : w.lo <= 0.5 ? [`within ${drafter} its interval reaches ${(100 * w.lo).toFixed(0)}, not above 50`] : []),
   ];
-  return { pairs, clear: sure.length, different, ordered, reversed, reversedClear, within: w, yes: fails.length === 0, fails };
+  const missing = ts.flatMap(gaps);
+  return { pairs, clear: sure.length, different, ordered, reversed, reversedClear, within: w, yes: missing.length > 0 ? null : fails.length === 0, fails, gaps: missing };
 }
 
 const n2 = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : x.toFixed(2));
@@ -188,6 +215,10 @@ export function sayRuling(ts: readonly Tested[], drafter: string): string {
   out.push("", `clear readings: ${r.clear}, of ${r.different} different pairs. Ordered as the wins are ${r.ordered}, reversed ${r.reversed} (${r.reversedClear} with an interval clear of 0)`);
   out.push(`within ${drafter}: of a won and a lost run at one act, the won one had lost less in ${sayWithin(r.within)}`);
   for (const t of ts) for (const act of [...new Set(t.starts.map((s) => s.act))].sort((x, y) => x - y)) out.push(`  ${t.game} act ${act}: ${sayWithin(within([{ ...t, starts: t.starts.filter((s) => s.act === act) }], drafter))}`);
-  out.push("", r.yes ? "YES by the rule" : `NO by the rule: ${r.fails.join("; ")}`);
+  for (const t of ts) {
+    const read = new Set(t.starts.map((s) => s.act));
+    for (const act of [...new Set(t.runs.flatMap((x) => x.unscored))].filter((a) => !read.has(a)).sort((x, y) => x - y)) out.push(`  ${t.game} act ${act}: not read, no start of it has a score`);
+  }
+  out.push("", r.yes === null ? `No verdict, rows are missing: ${r.gaps.join("; ")}` : r.yes ? "YES by the rule" : `NO by the rule: ${r.fails.join("; ")}`);
   return out.join("\n");
 }

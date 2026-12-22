@@ -117,6 +117,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   dug: "course.dug",
   quiet: "course.quiet",
   rang: "course.rang",
+  passedOn: null,
   loosed: "course.loosed",
   packed: "course.quiet",
   walled: "course.walled",

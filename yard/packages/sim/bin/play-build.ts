@@ -87,7 +87,7 @@ function count(a: Args, k: string, otherwise: number, least = 1): number {
   return Number(v);
 }
 
-type Build = { readonly commit: string; readonly yard: string; readonly kit: string };
+type Build = { readonly commit: string; readonly yard: string; readonly kit: string; readonly noClock?: true };
 
 /** The build to play: a kept copy with the kit laid in it, or this tree, whose kit is its own folder. */
 function buildOf(a: Args, game: string): Build {
@@ -96,8 +96,9 @@ function buildOf(a: Args, game: string): Build {
   const commit = text(a, "commit") ?? hostedCommit(game);
   const kept = keptBuild({ repo: REPO, commit, yard: YARD });
   if ("why" in kept) throw new Say(kept.why);
-  mendBuild(kept.yard);
-  return { ...kept, kit: layKit(kept.yard) };
+  const { clock } = mendBuild(kept.yard);
+  if (!clock) console.error(`${commit.slice(0, 9)}: its search does not take the clock of a long fight (src/clock.ts), so its player may stand still in one; its rows say so`);
+  return { ...kept, kit: layKit(kept.yard), ...(clock ? {} : { noClock: true }) };
 }
 
 function hostedCommit(game: string): string {
@@ -263,7 +264,7 @@ async function play(a: Args): Promise<void> {
     workers: count(a, "workers", capacity()),
     limitMs: count(a, "limit", 60) * 60_000,
     onRow: (r, start) => {
-      const row: KitRow = { v: 1, game, commit: build.commit, player: name, ...r, kit };
+      const row: KitRow = { v: 1, game, commit: build.commit, player: name, ...r, kit, ...(build.noClock === undefined ? {} : { noClock: true }) };
       const other = mine.find((m) => m.plays !== row.plays);
       if (other !== undefined) throw new Say(`${file} holds runs of "${name}" that was another player then (${other.plays}; now ${row.plays}): write to a new file`);
       appendFileSync(out, `${JSON.stringify(row)}\n`);

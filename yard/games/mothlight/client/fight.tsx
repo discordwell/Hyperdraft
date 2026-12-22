@@ -34,7 +34,7 @@ import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
-import { wickOf } from "../mechanics/wick.ts";
+import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
 import { useWhyNot } from "./wiki.tsx";
 import { Loss, outcomeOf, useOver } from "./outcome.tsx";
@@ -145,16 +145,18 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const ones = wickOf(enc)?.ones ?? [1];
+  const rule = wickOf(enc);
+  const ones = rule?.ones ?? [1];
+  const flame = rule?.spark ?? WICK_TUNING.spark;
   const wick = ones.includes(enc.energy);
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : `End with exactly ${numbers(ones)} energy for 2 Flame.`}` });
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? `The wick lights. Gain ${flame} Flame.` : `End with exactly ${numbers(ones)} energy for ${flame} Flame.`}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
         {dress?.endTurn}
         <span>END TURN</span>
         <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : `${numbers(ones)} energy → +2 Flame`}</small>}
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? `Wick lit • +${flame} Flame` : `${numbers(ones)} energy → +${flame} Flame`}</small>}
       </span>
     </ActionButton>
   );
@@ -253,7 +255,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
@@ -324,7 +326,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
-      {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
+      <div data-at-once="" style={{ display: "contents" }}>
+        {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
+      </div>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {tried !== null && <Loss at={hero} n={tried.you} />}
@@ -341,7 +345,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (
-          <div key={e.uid}>
+          <div key={e.uid} data-at-once="">
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }} />

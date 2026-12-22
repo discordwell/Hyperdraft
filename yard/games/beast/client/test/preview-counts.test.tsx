@@ -101,7 +101,7 @@ describe("a card's preview (LN675)", () => {
       }
     expect(held).toBeGreaterThan(KIND_KEYS.length);
     expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
-  });
+  }, 900_000); // Every card of the pool at both faces: 450 s on a full machine.
 
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
@@ -217,8 +217,9 @@ describe("the counts by his plate, with a card held", () => {
     const markup = render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: pv, held: o.hype }));
     expect(markup).toMatch(ghost(pv.hype!));
     expect(markup).toContain(`data-hype-after="${pv.hype}"`);
-    // Nothing held, nothing drawn: Hype stands only once he has some.
-    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).not.toContain("Hype");
+    // Nothing held, nothing drawn but the room's own bonus: Hype stands only once he has some.
+    const { step: _bonus, ...cage } = t.cage;
+    expect(render(createElement(CageCounts, { cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).toBe("");
   });
 
   it("draw the Stick of Chalk's Fright a card takes", () => {

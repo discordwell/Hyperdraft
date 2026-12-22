@@ -29,10 +29,11 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
-import { playOf, stoppedBy, struckBy } from "./plays.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import type { LastBeat } from "./plan.ts";
+import { lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
-import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { courseOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -85,9 +86,14 @@ const HOLD = {
   next: 70,
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
   freezes: 640,
-  /** A Standing Stone is at the back of the ring, and the next one faces her (2026-12-22). */
-  rounds: 400,
   spills: 480,
+  /** The Cracks of one that fell have run on to another, whose count then goes up (2026-12-22). */
+  cracksOn: 420,
+  /** A foe's last act, from its fall to its blow (2026-12-22): a Crawler up its thread and down on Wren, a Watch's spear, and a Lake Eel into the water and to her, with so much for each block it runs over. It has begun under the blow that felled it. */
+  letsGo: 270,
+  hurls: 270,
+  runsBack: 300,
+  runsOver: 70,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
 } as const;
@@ -331,6 +337,18 @@ const takesNothing = (foe: number, at: At): readonly Beat[] => [
   { beat: "sound", sound: "hit.guarded" },
 ];
 
+/**
+ * The ring turns under the blow that sends a Standing Stone to its back (2026-12-22, the coordinator: "the ring's 0.3 s
+ * more a hit goes"): it starts as the blow lands and the replay waits for none of it. The rules' sign comes after the hit.
+ */
+function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1);
+  const till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x)));
+  const turns = rest.slice(0, till < 0 ? undefined : till).some((x) => !isBlock(x) && x.e === "mech" && ((s) => s?.kind === "rounds" && s.foe === foe)(signIn(x)));
+  return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
+}
+
 /** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Guard and walls took it all. */
 function hitBeat(e: Of<"hit">): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -382,10 +400,26 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "digs", "frost", "gnaws", "bursts"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
 const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "drops" || s.kind === "runs";
+
+/** A felled foe's last act (2026-12-22): from the blow that fells it to its own is one move, which its fall's beat is a part of. */
+function lastBeat(sign: FoeSign): LastBeat {
+  const who = foeFigure(sign.foe), run = sign.kind === "runs" && "block" in sign.on ? Array.from({ length: (sign.on.to ?? sign.on.block) - sign.on.block + 1 }, (_, i) => (sign.on as { readonly block: number }).block + i).reverse() : [];
+  const [move, ms] = sign.kind === "drops" ? [LETS_GO, HOLD.letsGo] : sign.kind === "runs" ? [RUNS_BACK, HOLD.runsBack + run.length * HOLD.runsOver] : [HURLS, HOLD.hurls];
+  return { beat: "own", move, who, ms, run };
+}
+/** The act of the foe a blow fells begins as the blow lands: `n`, how long it goes on once it has fallen. */
+function beginsLast(cue: EventCue, foe: number, at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1), till = rest.findIndex((x) => !isBlock(x) && (isFire(x) || isFoeHit(x))), soon = rest.slice(0, till < 0 ? undefined : till).flatMap(flat);
+  const fell = soon.findIndex((x) => x.e === "defeated" && (x.enemy as unknown as number) === foe), last = fell < 0 ? null : lastActOf(soon.slice(fell + 1), foe);
+  if (last === null) return [];
+  const beat = lastBeat(last);
+  return [{ ...beat, n: beat.ms, ms: 0 } as LastBeat];
+}
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
@@ -401,10 +435,9 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const off = "level" in at && at.level === "off";
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
-  if (sign.kind === "rounds") return [{ beat: "own", move: ROUNDS, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.rounds }];
   if (!strikes(sign)) return [];
-  // What one does as it falls (2026-12-22): it is down on the stage by then, so its blow is seen on Wren alone, after a moment to read its line.
-  if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return [{ beat: "hold", ms: HOLD.moves }];
+  // What one does as it falls is on its way since it fell (`lastBeats`), and lands now. With motion off it is seen on Wren alone, after a moment to read its line.
+  if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return off ? [{ beat: "hold", ms: HOLD.moves }] : [];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   const d = standing(sign.foe, at);
@@ -443,6 +476,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "packed":
       if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
       return [{ beat: "hold", ms: HOLD.packed }];
+    case "passedOn": {
+      const to = e.about?.foe as number | undefined;
+      const { list, i } = placeOf(cue);
+      const fell = list.slice(0, i).flatMap(flat).findLast((x) => x.e === "defeated");
+      return to === undefined ? [] : [{ beat: "own", move: CRACKS_ON, who: foeFigure(fell?.e === "defeated" ? (fell.enemy as number) : to), n: to, ms: "level" in at && at.level === "off" ? 0 : HOLD.cracksOn }];
+    }
     case "rang": {
       const prev = before(cue)[0];
       return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];
@@ -496,7 +535,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      return isFoeHit(e) && e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e)];
+      if (!isFoeHit(e)) return [hitBeat(e)];
+      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...beginsLast(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
@@ -507,8 +547,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
-    case "defeated":
+    case "defeated": {
+      const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
+      if (last !== null) return [lastBeat(last), { beat: "sound", sound: "case.floor" }];
       return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];
+    }
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
@@ -523,9 +566,13 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
+/** What strikes Wren in her own Work finds her out in her row, and not at home over her plate. */
+const whereSheIs = (beats: readonly Beat[]): readonly Beat[] =>
+  beats.map((b) => (b.beat === "hit" && b.who === HERO ? { ...b, who: HERO_OUT } : b.beat === "attack" && b.at.includes(HERO) ? { ...b, at: b.at.map((who) => (who === HERO ? HERO_OUT : who)) } : b));
+
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
-    if (cue.t === "event") return eventBeats(cue, at);
+    if (cue.t === "event") return "level" in at && at.level !== "off" && !cue.within.some((x) => x.block === "enemyAct") ? whereSheIs(eventBeats(cue, at)) : eventBeats(cue, at);
     if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     return [];
   },

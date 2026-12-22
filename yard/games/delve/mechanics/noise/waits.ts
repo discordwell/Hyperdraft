@@ -4,7 +4,7 @@
 //
 //   who    the first that the noise had told, or owed for the winning Work, as heavy as it was told
 //   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise had
-//          told, by the course's `digOnLevels` for one she dug on for
+//          told; by health alone for one she dug on for (`Wait.more`), so all of its price is the number the page shows
 //   when   the start of `waitTurn`, never the first turn, shown from it as any told arrival is
 //   where  with the act's boss; or in the next fight she walks into, for one woken between fights (`sendAhead`'s room). Won
 //          before he is in, that fight sends him on to the boss too; where it is the boss's own, he joins who waits there
@@ -23,8 +23,13 @@ export function waitsIn(run: Pick<RunState, "act" | "mech">, room: WaitRoom = "b
   return (room === "boss" ? r.waits : r.next) ?? null;
 }
 
-/** He who waits once `more` have gone to join him, `grows` levels heavier for each past the first. */
-export const joined = (waits: Wait | null, more: readonly Wait[], grows = 1): Wait | null => more.reduce<Wait | null>((w, x) => (w === null ? x : { ...w, level: w.level + grows }), waits);
+/** He who waits once `others` have gone to join him: `grows` levels heavier for each past the first, and with what they had past their level's health. */
+export const joined = (waits: Wait | null, others: readonly Wait[], grows = 1): Wait | null =>
+  others.reduce<Wait | null>((w, x) => {
+    if (w === null) return x;
+    const more = (w.more ?? 0) + (x.more ?? 0);
+    return { ...w, level: w.level + grows, ...(more > 0 ? { more } : {}) };
+  }, waits);
 
 /** He who waits in the room of the fight that opens (`room`: the boss's own, or any other), told, with the turn he comes on. */
 export function toldIn(t: Pick<NoiseTuning, "waitTurn">, run: Pick<RunState, "act" | "mech">, room: WaitRoom, own: Json | null): Told[] {
