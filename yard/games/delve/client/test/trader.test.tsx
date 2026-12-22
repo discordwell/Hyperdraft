@@ -18,11 +18,10 @@ import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
 import { CARD_CSS } from "../../../../packages/shell/src/ui/card/style.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, tradeLine, waysToPay } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
 import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
@@ -34,6 +33,7 @@ import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -388,6 +388,34 @@ describe("a trade by presses", () => {
       }
   });
 
+  // The same player: a Rubble let go on the take-out tile went back without a word. It shakes where it lies, and her line
+  // says what the opened deck says of it; a card one of hers refuses shakes too, and stays picked.
+  it("shakes a card that a drop does not take, and says why", () => {
+    const drop = (s: DelveState, uid: number, why: string | null) => {
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "refused", uid, why } });
+      return store;
+    };
+    const rubble = s0.pack.find((c) => c.uid === RUBBLE)!;
+    const says = staysIn(s0, rubble, engine.observe(base).inner);
+    expect(says).toBe("Rubble never leaves your deck.");
+    const poor = withGold(base, 10);
+    expect(staysIn(stall(poor), starter, engine.observe(poor).inner)).toBe(removalLine("short", fenceOf(poor).removalPrice, 10));
+    for (const draw of [pageOf, onPhone]) {
+      const out = drop(base, RUBBLE, says);
+      expect(draw(out)).toContain(`>${html(says)}<`);
+      expect(count(draw(out), "animation:delve-refused-1")).toBe(1);
+      expect(out.getSnapshot().model.picked).toBeNull();
+      out.send({ kind: "local", msg: { t: "refused", uid: RUBBLE, why: says } });
+      expect(count(draw(out), "animation:delve-refused-0"), "again").toBe(1);
+      const hers = drop(base, RUBBLE, null);
+      expect(draw(hers)).toContain(`>${html("Tansy won't trade for Rubble.")}<`);
+      expect(hers.getSnapshot().model.picked).toEqual({ mine: RUBBLE, hers: null });
+      press(out, { mine: starter.uid });
+      expect(draw(out)).not.toContain("animation:delve-refused");
+    }
+  });
+
   // The same player: her tag said a card for a card, and 11 of the 16 cards took 75 gold too, which nothing told apart.
   it("marks each starting card with the gold it takes, and says both prices under hers while the pack holds both kinds", () => {
     const starters = s0.pack.filter((c) => (c.worth?.gold ?? 0) > 0);
@@ -415,7 +443,7 @@ describe("a trade by presses", () => {
 
 // ADDENDUM-13 item 3 (2026-12-20): the Mac's browser check found her page "a bare slate page". It stands in a place of
 // her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `doorstep`): the house's door at
-// night and her handcart, each with its lamp, at the page's two sides; between them, the night and the yard. It stands
+// night, with its lamp, at the page's left; past it, the night and the yard. It stands
 // under her wares and the pack, and keeps LN9 as the difficulty page's scene does (new-run.test.tsx).
 /** The sizes the game is played at. */
 const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
@@ -430,8 +458,9 @@ function sceneAt(w: number, h: number) {
 
 describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
   const base = frame(FRAME.trader);
-  // The door, the cart and their lamps: inks the night, the bluffs and the yard never use.
-  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep, INK.mist].map((ink) => new Set(ramp(ink)));
+  // The door and its lamp, and what her handcart was drawn in: inks the night, the bluffs and the yard never use. Her cart's
+  // hood was mist, as the night's small stars are, so mist is not among them.
+  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep].map((ink) => new Set(ramp(ink)));
 
   it("draws her page over her scene, at every size", () => {
     for (const [w, h] of SIZES) {
@@ -454,14 +483,15 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
     }
   });
 
-  it("stands her door and her cart, and their lamps, at the page's two sides at every size", () => {
+  // Regression (a player at the hosted copy, 2026-12-22): her cart stood behind the pack, and the wheels that showed under
+  // a short last row read as somebody's boots. Nothing stands behind the pack.
+  it("stands her door and its lamp at the page's left, and nothing behind the pack, at every size", () => {
     for (const [w, h] of SIZES) {
       const { r, side } = sceneAt(w, h);
       const at = r.pixels.flatMap((ink, i) => (PIECES.some((p) => p.has(ink)) ? [i % r.w] : []));
-      expect(at.filter((x) => x >= side && x < r.w - side), `${w}x${h}, ${side} texels free at each side`).toEqual([]);
+      expect(at.filter((x) => x >= side), `${w}x${h}, ${side} texels at the left`).toEqual([]);
       const door = r.pixels.filter((ink) => ramp(INK.wine).includes(ink)).length;
-      const cart = r.pixels.filter((ink) => ramp(INK.mantleDeep).includes(ink)).length;
-      expect([door, cart].every((k) => k > 5), `${w}x${h}: door ${door}, cart ${cart}`).toBe(true);
+      expect(door, `${w}x${h}`).toBeGreaterThan(5);
     }
   });
 });

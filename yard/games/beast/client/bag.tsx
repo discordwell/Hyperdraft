@@ -58,15 +58,21 @@ export function planNote(o: Observation | null, open: readonly string[]): string
   return says.length === 0 ? null : says.join(" ");
 }
 
+/** What the deck's bar item counts: his count of it between fights, the cards alone in one. */
+export function deckCount(o: RunSeen, fight = false): string {
+  const b = bagOf(o);
+  return b === null || fight ? `${o.run.deck.length}` : bagCount(b);
+}
+
 /** What the deck's bar item says before anything else. */
 const DECK_LINE = "Every card you own.";
 
-/** The deck on the bar, which opens its drawer: his count of it between fights, the cards alone in one. */
+/** The deck on the bar, which opens its drawer. */
 export function DeckItem(props: { readonly o: RunSeen; readonly open: () => void; readonly fight?: boolean }) {
   const n = props.o.run.deck.length;
   const b = bagOf(props.o);
   const tip = b === null ? { title: `Your deck, ${n} cards`, line: DECK_LINE } : { ...bagTip(b), line: `${DECK_LINE} ${bagTip(b).line}` };
-  return <BarItem glyph="deck" n={b === null || props.fight === true ? n : bagCount(b)} valueOf={VALUE.deck} label={b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}`} control={CONTROL.deck} onClick={props.open} tip={tip} />;
+  return <BarItem glyph="deck" n={deckCount(props.o, props.fight)} valueOf={VALUE.deck} label={b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}`} control={CONTROL.deck} onClick={props.open} tip={tip} />;
 }
 
 /** The words of a `BagLine`, for the phone's layouts too, which keep them their room: at the first stop, his sentence before them. */

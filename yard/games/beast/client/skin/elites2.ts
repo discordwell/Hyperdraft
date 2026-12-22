@@ -652,8 +652,11 @@ function clockworks(kit: Kit) {
     drive.rotation.z = rightAngle + PI + (20 * rightAngle + travel - PI) / 14;
     pulley.rotation.z = drive.rotation.z;
     const select = Math.min(1, a * 1.55);
-    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select;
-    output.rotation.y = 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
+    const even = Math.max(kit.stands('ajar', t), kit.stands('gapes', t));
+    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) * (1 - even) + 2 * step * select;
+    // On 1:1 its output stands open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
+    const open = .62 * kit.stands('ajar', t) * (1 + .07 * sin(t * 9)) + 1.9 * kit.stands('gapes', t);
+    output.rotation.y = Math.max(open, 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2);
     body.rotation.z += .066 * a ** 3 - .01 * sin(t * 12);
   });
 }

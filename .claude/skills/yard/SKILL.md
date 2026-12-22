@@ -34,7 +34,9 @@ Its lead works from its folder, `yard/games/X/`, and what he said of it in `BRIE
 | | |
 |---|---|
 | `pnpm yard play --game X` | builds this checkout and serves it |
-| `pnpm yard playable --game X` | types, 60 whole runs, the build, one run played in a browser: can it be played through? The only thing that holds a build |
+| `pnpm yard playable --game X` | types, 60 whole runs, the build, one run played in a browser: can it be played through? `--cards`: each card played once too, for what it asks. The only thing that holds a build |
+| `pnpm yard touch --game X` | every card and control used once in a browser, and what leads nowhere, worst first |
+| `pnpm yard look --game X` | a browser that stays open: `run act 3 boss` opens that moment of a run, `state <card>` a card in the hand, then `press`, `drag`, `key`; a picture after each |
 | `pnpm yard owner-runs` | his runs, as the site recorded them |
 | `pnpm play --game X` | the game as text, the quickest try |
 | `pnpm sim:runs --game X --skill expert --runs 100` | is it too easy? half a minute |
