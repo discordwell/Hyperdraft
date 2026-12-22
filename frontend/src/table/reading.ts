@@ -41,11 +41,15 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
         if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
       }, HOVER_MS);
     };
+    // A board that changes under a mouse lying still is not a mouse that points at something.
+    const at = { x: NaN, y: NaN };
+    const move = (e: PointerEvent) => Object.assign(at, { x: e.clientX, y: e.clientY });
     const over = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const target = e.target as Element;
+      const still = e.clientX === at.x && e.clientY === at.y;
       setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
-      soon(e.buttons ? null : readable(target));
+      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : readable(target));
     };
     const out = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -92,6 +96,8 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       part.addEventListener('contextmenu', menu);
       part.addEventListener('click', click, true);
     }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerdown', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
@@ -105,6 +111,8 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
         part.removeEventListener('contextmenu', menu);
         part.removeEventListener('click', click, true);
       }
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
     };

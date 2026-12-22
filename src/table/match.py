@@ -27,7 +27,6 @@ from src.table.ids import Counter, counted
 
 log = logging.getLogger(__name__)
 
-PREVIEW_WORLDS = 3  # a move that turns something up is looked at in this many deals of what the person cannot see
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 
 
@@ -216,7 +215,7 @@ class Match:
 
     def _other_deals(self, seat: str, moves: list[Action]) -> list[tuple[Any, Counter]]:
         """The further deals a preview looks at, with ``moves`` made in each."""
-        worlds = [self._deal_again(seat, n) for n in range(1, PREVIEW_WORLDS)]
+        worlds = [self._deal_again(seat, n) for n in range(1, self.rules.looks)]
         for world in worlds:
             for made in moves:
                 self._make(world, seat, made.id)
