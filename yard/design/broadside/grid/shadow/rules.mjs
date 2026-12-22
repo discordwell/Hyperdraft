@@ -22,7 +22,7 @@ export const DECKS = {
 }
 /** Three fights in a row: ../board/voyage.js. What can be offered has a home: none of it is good in every deck. */
 export const VOYAGE = {
-  fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 2,
+  fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 1,
   cards: ['roll', 'breath', 'hands', 'echo', 'hook', 'winch', 'deep', 'escort', 'tug'],
   parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }],
 }

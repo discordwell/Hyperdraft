@@ -40,7 +40,7 @@
     "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug beside that bay stops it.",
     "brink": "Few lights are left. Once a fight she can put them out: no foe fires, and the wheel answers at once.",
     "dark": "Her lights are out. No foe fires, none gets further than two spaces, and the wheel answers at once.",
-    "leave": "Nobody big is left. After this turn the small ones break off."
+    "leave": "They have had enough. After this turn they break off."
   },
   "cards": {
     "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
@@ -71,9 +71,9 @@
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 2, "text": "Goes for your small ships, then for a loaded bay. Hits for 2 every other turn.", "asks": "What will you feed it?", "piece": "fighters" },
     "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Sits astern, where no card can take the hit. Hits for 3 every other turn.", "asks": "When do you swing?", "piece": "tow" },
     "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 4, "text": "Comes at your emptier side. Hits for 4 every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
-    "laden": { "was": "new", "name": "Laden Freighter", "size": 9, "hits": 4, "text": "Throws its ice past every card, for 4. It is 1 less each time, down to 6. Crush it and three lights come back.", "asks": "What is your best side?", "piece": "rammer" },
-    "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "text": "Runs only along its own line, and lays a new one when that cannot reach her. Hits for 6, or knocks out a whole side.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
-    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 5, "hits": 3, "text": "Never moves. Every other turn it sends a torpedo or a Toll Boat.", "asks": "How do you reach it?", "piece": "carrier" }
+    "laden": { "was": "new", "name": "Laden Freighter", "size": 10, "hits": 4, "text": "Throws its ice past every card, for 4. It is 2 less each time, down to 4. Crush it and three lights come back.", "asks": "What is your best side?", "piece": "rammer" },
+    "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 4, "hits": 6, "text": "Runs only along its own line, and lays a new one when that cannot reach her. Hits for 6, or knocks out a whole side.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
+    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 5, "hits": 3, "text": "Never moves. Every other turn it sends a torpedo or one of its three Toll Boats.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
     "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }

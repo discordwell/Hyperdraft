@@ -69,8 +69,8 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
     for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
   })
   let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
-  for (let i = 0; i < 40; i++) s = rules.step(s, 'end').state
-  assert.equal(rules.see(s).me.at[0] - x, 80)
+  for (let i = 0; i < 12; i++) s = rules.step(s, 'end').state
+  assert.equal(rules.see(s).me.at[0] - x, 24)
 })
 test('a lifted card is taken by a bay or refused with a reason', () => { // 22 December: a fresh player laid a Tug on a bay that had one, and nothing was said
   everyFight((s) => {
@@ -105,4 +105,10 @@ test('a foe that is hit for too little stands there whole, and that is told once
   let s = board([['freighter', 6, 9, 0, { held: 9 }]], { bays: { 4: 'double' }, orders: 1 }), told = []; s = rules.step(s, 'fire').state
   for (let i = 0; i < 4 && !rules.over(s); i++) { s = rules.step(s, 'end').state; told.push(rules.see(s).foes[0]?.again) }
   assert.deepEqual(told.slice(0, 2), [2, 0])
+})
+
+test('a fight ends: a Depot Ship left alone breaks off once its boats are out', () => { // 22 December: it sent them for ever, and 2 fights of 100 did not end
+  let s = board([['depot', 4, -8, 1]]), n = 0
+  while (!rules.over(s) && n++ < 30) s = rules.step(s, 'end').state
+  assert.equal(rules.over(s), 'won')
 })
