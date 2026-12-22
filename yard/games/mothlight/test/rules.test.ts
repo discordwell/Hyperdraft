@@ -21,6 +21,15 @@ describe("1. Lights", () => {
     return { ...lanternOf(over.run), gold: over.run.gold };
   };
 
+  // "A number on the page": three guests of three never felt what the dark gives the foes (2026-12-22).
+  it("the dark costs a card of the first hand from Act 2 on, and of no other", () => {
+    const hands = (room: string, lit: number) => {
+      const s = fight(Array.from({ length: 20 }, () => "fold"), { room, lit });
+      return [s, play(s, "endTurn:")].map((x) => page(x).hand.length);
+    };
+    expect([hands("1_pier", 0), hands("2_pier", 1), hands("2_pier", 0), hands("3_pier", 0)]).toEqual([[5, 5], [5, 5], [4, 5], [4, 5]]);
+  });
+
   it("sets the next fight's lights by the first row that applies", () => {
     expect(won(1, {})).toMatchObject({ lit: 3, last: "lit" });
     expect(won(2, {})).toMatchObject({ lit: 0, last: "out" });

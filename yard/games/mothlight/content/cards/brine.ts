@@ -26,7 +26,7 @@ export const brineCards: CardDef[] = [
   card("prism", "Prism", "uncommon", 1, (up) => [status("exposed", 2), status("bleeding", 8 + 3 * up), does("spread", 1, true)],
     ["Apply $0 and $1. Every other foe gains all the marks this one has.",
     "Apply $0 and $1. Every other foe gains all the marks this one has."]),
-  card("spines", "Urchin Spines", "uncommon", 1, (up) => [status("bleeding", 7 + 2 * up), hit(just(brine), scale(marks, 1 + up))],
+  card("spines", "Urchin Spines", "uncommon", 1, (up) => [status("bleeding", 5 + 2 * up), hit(just(brine), scale(marks, 1 + up))],
     "Apply $0. Deal $1~it."),
   card("shells", "Razor Shells", "uncommon", 1, (up) => [status("bleeding", 3), block(just(up ? own("allBleeding") : brine))],
     "Apply $0. Gain $1."),

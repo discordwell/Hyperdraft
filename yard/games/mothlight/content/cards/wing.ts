@@ -22,7 +22,7 @@ export const wingCards: CardDef[] = [
   card("diver", "Kingfisher", "common", 1, (up) => [hit(16), when(kill, oil(1), draw(2), ...(up ? [does("back")] : []))],
     ["Deal $0. If it fells the foe, gain $1.0 and draw $1.1.",
     "Deal $0. If it fells the foe, gain $1.0, draw $1.1 and take this card back."]),
-  card("stream", "Slipstream", "uncommon", 3, (up) => [hit(15, 2 + up)],
+  card("stream", "Slipstream", "uncommon", 3, (up) => [hit(12, 2 + up)],
     "Deal $0. Costs 1 less for each card you played this turn.", { less: () => ({ by: just(plays) }) }),
   habit("dance", "Moth Dance", "uncommon", 1, () => [does("firefly", 2)], (up) => [...(up ? [turnStart([does("firefly", 2)])] : []), on("free", [sweep(5)])],
     ["Put $0 in your hand. Whenever you play a card that costs nothing, deal $t0.0.",

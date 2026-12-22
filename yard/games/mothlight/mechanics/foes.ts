@@ -82,8 +82,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
   thief: { title: "Thief", says: () => "Drops what it took when it falls." },
-  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with. The number it shows counts what you hold now.` },
-  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left. The number it shows counts what you hold now." },
+  drinks: { title: "Drinks light", says: (t) => `Hits ${t.n} harder for each energy you end your turn with.` },
+  fears: { title: "Fears light", says: () => "Hits half as hard if you end your turn with energy left." },
   tolls: { title: "Tolls", says: (t) => `Hits ${t.n} harder for each card left in your hand.` },
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
   rights: { title: "Rights itself", says: (t) => `Falls for good if you hold exactly 1 energy. If not, it gets up once with ${t.n} health.` },
@@ -256,12 +256,26 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
 const moveText = (es: EncSim, e: EnemyState, id: ActionId): string =>
   actionText({ game: es.game, combat: { es, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false } } }, actionDef(enemyDef(es.game.content, e.enemy).pattern, id, es.run.difficulty), "enemy");
 
+/**
+ * Its next move by the energy your turn would end with. Three of three guests took a blow twice the one they read, because
+ * the plate said "counts what you hold now" (2026-12-22): both numbers stand there instead.
+ */
+function byEnergy(es: EncSim, e: EnemyState, ...ends: readonly [string, number][]): string {
+  if (e.intent === null) return "";
+  const said = ends.map(([what, energy]) => {
+    const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+    at.enc.player.energy = energy;
+    return `With ${what}: ${moveText(at, enemyByUid(at, e.uid)!, e.intent!.action)}.`;
+  });
+  return ` ${said.join(" ")}`;
+}
+
 const risingWords = (es: EncSim): string => `Nothing hurts it until your next turn. ${atOnce(es) ? "It makes its move all the same." : "It makes no move before then."}`;
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
-  const mark = (t: Trait, n: number | null, says?: string): Mark[] => {
-    const d = traitDef(t, nameOf(es, e.enemy));
-    return [{ id: d.id, title: d.name, n, says: says ?? d.says }];
+  const says = (t: Trait): string => traitDef(t, nameOf(es, e.enemy)).says;
+  const mark = (t: Trait, n: number | null, said = says(t)): Mark[] => {
+    return [{ id: t.is, title: traitDef(t, "").name, n, says: said }];
   };
   const pattern = enemyDef(es.game.content, e.enemy).pattern;
   const move = (id: ActionId): string => moveText(es, e, id);
@@ -282,7 +296,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "counts": case "arms":
         return mark(t, mine.n);
       case "drinks":
-        return mark(t, t.n * light(es, s));
+        return mark(t, t.n * light(es, s), says(t) + byEnergy(es, e, ["none", 0], ["1", 1]));
       case "tolls":
         return mark(t, t.n * left(es, s));
       case "asleep":
@@ -301,7 +315,9 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.n * others(es, e).length);
       case "returns":
         return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!));
-      case "fears": case "cornered": case "mends": case "leads":
+      case "fears":
+        return mark(t, null, says(t) + byEnergy(es, e, ["none", 0], ["any", 1]));
+      case "cornered": case "mends": case "leads":
         return mark(t, null);
       case "answers": {
         const base = chosen(pattern, e.cursor.taken - 1);

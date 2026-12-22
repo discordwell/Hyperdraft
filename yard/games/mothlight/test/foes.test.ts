@@ -77,6 +77,8 @@ function end(state: GameState): GameState {
 }
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
+/** A whole hand, as with a lit lantern, and none of its Flame. */
+const plain = (state: GameState): GameState => { if (state.screen.screen === "encounter") state.screen.enc.player.statuses.grit = 0; return state; };
 
 describe("whom a card reaches, and with how much", () => {
   it("Guard takes the first card you aim each turn, and no other", () => {
@@ -91,7 +93,7 @@ describe("whom a card reaches, and with how much", () => {
   });
 
   it("Crust halves a hit and loses one to each, till it is gone", () => {
-    let s = fight("2_shore", ["flash", "flash", "flash", "flash", "flash", ...FILL]);
+    let s = plain(fight("2_shore", ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit: 1 }));
     const crust = marks(s)["crust"]!;
     s = play(s, "play:1:e1");
     expect(hps(s)[0]).toBe(foes(s)[0]!.maxHp - 3);
@@ -144,7 +146,7 @@ describe("the number a card shows", () => {
   });
 
   it("tells each hit apart where the shell gives way between them", () => {
-    const s = play(fight("2_shore", ["flash", "flash", "flash", "flash", "spark", ...FILL]), "play:1:e1", "play:2:e1", "play:3:e1", "play:4:e1");
+    const s = play(plain(fight("2_shore", ["flash", "flash", "flash", "flash", "spark", ...FILL], { lit: 1 })), "play:1:e1", "play:2:e1", "play:3:e1", "play:4:e1");
     expect(page(s).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2, 2 and 3 damage.");
     expect(hps(s)[0]! - hps(play(s, "play:5:e1"))[0]!).toBe(7);
   });
@@ -185,6 +187,11 @@ describe("what your cards do to its blow", () => {
     const none = play(s, "play:1", "play:2", "play:3");
     expect(at(s)).toEqual([at(none)[0]! + 12, Math.ceil(at(none)[1]! / 2)]);
     expect(marks(s)).toEqual({ drinks: 12 });
+    // Three guests read the number for the energy they held as the whole blow (2026-12-22): the mark says both.
+    const said = (state: GameState) => foes(state).map((f) => (page(state).mech as { foes: FoesView }).foes.foes[f.uid]!.find((m) => /drinks|fears/.test(m.id))!.says.match(/\d+(?=\. With|\.$)/g)!.map(Number));
+    expect(said(s)).toEqual(said(none));
+    expect(said(s).map(([dark]) => dark)).toEqual(at(none));
+    expect(said(s).map(([, one]) => one)).toEqual(at(play(s, "play:1", "play:2")));
     end(s);
     end(none);
   });
@@ -197,7 +204,7 @@ describe("what your cards do to its blow", () => {
   });
 
   it("Counts your cards over the turns, and the fifth costs you a hit Block can take", () => {
-    const s = fight("2_nave", ["fold", "flash", "flash", "flash", "flash", "flash", "fold", "fold", "fold", "fold"], { hp: 200 });
+    const s = fight("2_nave", ["fold", "flash", "flash", "flash", "flash", "flash", "fold", "fold", "fold", "fold"], { hp: 200, lit: 1 });
     const four = play(s, "play:2:e2", "play:3:e2", "play:4:e2", "play:5:e2");
     expect(marks(four)).toEqual({ counts: 1 });
     expect(four.run.hp).toBe(200);
@@ -444,7 +451,7 @@ describe("a boss in its shapes", () => {
     expect(most(late, "blow") >= most(early, "blow") + 6 || most(late, "shadows") >= 3).toBe(true);
   });
   it("the Eclipse's second shape is the one your light calls", () => {
-    const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5] });
+    const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5], lit: 1 });
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
     expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
   });
