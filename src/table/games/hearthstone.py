@@ -11,7 +11,7 @@ from typing import Any, Optional, Sequence
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.bot import MORE, carried_on, keeps, standing, tried, turns
+from src.ai.hearthstone.bot import MORE, carried_on, keeps, reached, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
 from src.ai.hearthstone.win import Eyes
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
@@ -23,6 +23,9 @@ from src.table.games._ladder import deal_from
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+EAGER = 200  # positions looked at for a win in each of these turns, where the quick player might walk past one
+BLOW = 16  # so much more life than what stands ready can deal was lost in one turn 1 time in 100
+REPLY = 1500  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards that count what the match has seen and the table does not show.
 COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
@@ -312,11 +315,20 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD, EAGER)
 
     def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [m for a in line for m in HAND.moves(a)]
-        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed, EAGER)
+
+    def at_risk(self, game: Hearth, seat: str) -> bool:
+        g, me = game.core, SEATS.index(seat)
+        return g.phase == "main" and g.sides[me].life + g.sides[me].armor <= _threat(g, me) + BLOW
+
+    def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
+        me = SEATS.index(seat)
+        return slain(reached(game.core, me, tuple(m for a in line for m in HAND.moves(a)), seed), me, judge(), EAGER, REPLY)
 
     def sure(self, game: Hearth, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         until = time.monotonic() + seconds

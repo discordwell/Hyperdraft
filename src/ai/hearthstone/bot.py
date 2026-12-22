@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.hearthstone.judge import Judge, judge
-from src.ai.hearthstone.win import Eyes
+from src.ai.hearthstone.win import Eyes, Search, Sight
 from src.engine.hearthstone_core import CARDS, STEALTH, Game, Illegal, Minion, Move
 
 END = Move("end")
@@ -25,6 +25,7 @@ ENOUGH = 0.01  # a move has to better the position by this much
 ALIKE = 2  # of the lines tried out, how many may use the same cards
 MORE = 3  # so many times the plans tried out are looked through for those that do not lose at once
 FEW = 3  # with fewer plans than this that do not lose at once, more are looked for
+NEAR, FAR = 4, 10  # how much life may be left by what ``Search.far`` counts for a win to be looked for: in every turn played on; once
 A_TRY = 75  # so many positions looked at for a win take as long as playing one world on
 
 
@@ -259,9 +260,8 @@ def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
     return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
 
 
-def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int) -> float:
-    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
-    no such move, the quick player goes on from there."""
+def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
+    """Where ``line`` leads in the deal ``seed`` makes of what is hidden, up to where the deal has no such move."""
     from src.ai.hearthstone.port import redeal
     g = game.clone()
     redeal(g, me, random.Random(seed))
@@ -272,9 +272,31 @@ def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int,
             g.do(mv)
         except Illegal:
             break
-        if mv.kind == "end":
-            ahead -= 1
-    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead)
+    return g
+
+
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int, eager: int = 0) -> float:
+    """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
+    no such move, the quick player goes on from there."""
+    g = reached(game, me, line, seed)
+    if g.turn != game.turn:
+        ahead -= 1
+    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead, eager)
+
+
+def slain(g: Game, me: int, weigh: Judge, eager: int, nodes: int) -> Optional[bool]:
+    """Whether the other side has a win in the turn after this one of ``me``'s, which the quick player finishes where it is not
+    over. None: ``carried_on`` sees that win too. Uses ``g`` up."""
+    if not g.over and g.active == me:
+        g = quick_turn(g, weigh)
+        if not g.over:
+            g.end_turn()
+    if g.over or g.active == me or g.phase == "mulligan":
+        return None
+    if wins_now(g, eager, NEAR):
+        return None
+    end = quick_turn(g.clone(), weigh)
+    return None if end.over and end.winner != me else wins_now(g, nodes, FAR)
 
 
 def quick_turn(g: Game, weigh: Judge) -> Game:
@@ -298,14 +320,37 @@ def quick_turn(g: Game, weigh: Judge) -> Game:
     return g
 
 
-def carried_on(g: Game, me: int, weigh: Judge, turns: int) -> float:
+def full_turn(g: Game, weigh: Judge, width: int, nodes: int) -> Game:
+    """The seat to act plays the turn that looks best to a search, up to where it would end it."""
+    me = g.active
+    while not g.over and g.active == me:
+        best = plans(g, me, weigh, width, nodes, None)[0]
+        if not best.moves:
+            break
+        g = best.game
+        if not g.blind:
+            break
+        g = g.clone()
+        g.blind = False
+    return g
+
+
+def wins_now(g: Game, nodes: int, near: int) -> bool:
+    """Whether the seat to act is seen to win in this turn of a dealt world, where nothing is hidden."""
+    search = Search(g.active, ((), ()), nodes)
+    return search.far(g) <= near and search.line(Sight(g, ((),))) is not None
+
+
+def carried_on(g: Game, me: int, weigh: Judge, turns: int, eager: int = 0, near: int = NEAR, width: int = 0, nodes: int = 0) -> float:
     """``me``'s chance after ``turns`` more turns of either side, the one running included. Uses ``g`` up."""
     while g.phase == "mulligan":
         for id in toss(g, g.active):
             g.do(Move("toss", id))
         g.do(Move("done"))
     while True:
-        g = quick_turn(g, weigh)
+        if eager and g.ask is None and wins_now(g, eager, near):
+            return float(g.active == me)
+        g = full_turn(g, weigh, width, nodes) if width else quick_turn(g, weigh)
         turns -= 1
         if g.over or turns <= 0:
             mover = g.active
@@ -325,6 +370,8 @@ class Level:
     ahead: int = 4  # turns of either side each of them is played on
     seconds: float = 2.0  # when a person waits
     sure: int = 0  # positions looked at for a win this turn, and as many again for a way not to lose in the next; 0: it looks for neither
+    eager: int = 0  # positions looked at for a win in each turn played on
+    twice: int = 0  # deals in which the best plans are looked at once more, for a win the other side has after them
 
 
 LEVELS = {
@@ -377,11 +424,18 @@ class Bot:
                     break
                 deal = self.rng.getrandbits(40)
                 for i in alive:
-                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal)
+                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal, e.eager)
                     count[i] += 1
             alive.sort(key=lambda i: -total[i] / max(1, count[i]))
             if r < rounds - 1:
                 alive = alive[:(len(alive) + 1) // 2]
+        if e.twice and game.phase == "main":
+            first = sorted(range(len(lines)), key=lambda i: (-count[i], -total[i] / max(1, count[i])))[:4]
+            mean = [total[i] / max(1, count[i]) for i in first]
+            seeds = [self.rng.getrandbits(40) for _ in range(e.twice)]
+            for k, i in enumerate(first):
+                mean[k] *= 1 - sum([bool(slain(reached(game, me, lines[i], deal), me, self.weigh, e.eager, 1500)) for deal in seeds]) / e.twice
+            return lines[first[mean.index(max(mean))]]
         return lines[alive[0]]
 
     def move(self, game: Game) -> Move:
