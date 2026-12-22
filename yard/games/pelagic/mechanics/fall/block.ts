@@ -245,13 +245,12 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
 
 /**
  * The fight the hunter's strikes are read in with her orders standing so: this one, or where its strikes hang on them
- * (own.ts `heeds`) a copy on which her turn has ended with those that strike and eat, as its own turn begins. Pure.
+ * (own.ts `heeds`) a copy on which her turn has ended with these orders, as its own turn begins. Pure.
  */
 function asItHunts(es: EncSim, s: FallState, orders: readonly Order[]): EncSim {
   if (s.flags[ENDED] === 1 || !ownHeeds(es, s)) return es;
   const at = copyOf(es);
-  const did = orders.flatMap(({ follower, kind }) => (kind === "s" || kind === "e" ? [{ follower, kind }] : []));
-  fallTurnEnd(at, fallOf(at)!, { payload: payloadText({ orders: did, spend: [] }), heard: [] });
+  fallTurnEnd(at, fallOf(at)!, { payload: payloadText({ orders, spend: [] }), heard: [] });
   return at.enc.outcome === null ? at : es;
 }
 
@@ -329,7 +328,7 @@ const COMES = "turn.comes";
 const strikeOf = (es: EncSim, s: FallState, foe: EnemyUid): { readonly ref: StrikeRef; readonly n: number } => ({ ref: foe === theHunter(es) ? hunterRef((s.flags["turn.strikes"] ?? 1) - 1) : (foe as number), n: s.flags[COMES] ?? 0 });
 
 /** A strike of `n` meets one guard. Returns what goes on past it. */
-function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, o: { readonly through: number | null; readonly gape: boolean; readonly threads: number }): number {
+function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, o: { readonly through: number | null; readonly gape: boolean; readonly threads: number; readonly sword: boolean }): number {
   const kin = isKin(es, e);
   const cause = foeCause(es, e.uid);
   const who = { f: g.id } as const;
@@ -349,7 +348,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
-  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g);
+  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 
@@ -410,7 +409,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     // What the guard before it set off may have taken it off the floor.
     const g = byId(s, id);
     if (g === null || n <= 0) continue;
-    n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads });
+    n = meets(es, s, e, g, n, { through: word("through") ? throughLoss(tuning, met) : null, gape: word("gape"), threads, sword: word("sword") });
     met += 1;
     if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
   }
