@@ -1,13 +1,12 @@
-// The game's sounds, each drawn in the page by its own synth (packages/shell/src/game.ts `AudioSound`). So far the golden
-// hand's alone: it is the one moment that has to be heard. The rest of the table, and the beds, are the audio stage's.
+// The golden hand's own two sounds, drawn in the page by its synth (packages/shell/src/game.ts `AudioSound`): what audio.ts
+// lays over the shell's nine.
 
-import type { AudioSound, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioSound, EventOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { Greeting } from "../mechanics/line/hand.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
-import { bedAt } from "./audio.ts";
 import type { Shape } from "./shape.tsx";
 import { trickFor } from "./skin/plays.ts";
 import { FIVE_PARTS } from "./skin/tricks.ts";
@@ -138,10 +137,9 @@ function golden(greeting: Greeting): AudioSound {
   };
 }
 
-export const audio: GameAudio<Shape> = {
-  sounds: { high_five: golden("high_five"), fist_bump: golden("fist_bump") },
-  beds: {},
-  event: (e) => (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.hand ? (handAt(lineTuning(game), e.n)?.greeting ?? null) : null),
-  at: bedAt(game),
-  bed: () => null,
-};
+export const HAND_SOUNDS: Readonly<Record<Greeting, AudioSound>> = { high_five: golden("high_five"), fist_bump: golden("fist_bump") };
+
+/** The sound of a golden hand, by the event that sends it, or null for any other event. */
+export function handSound(e: EventOf<Shape>): Greeting | null {
+  return e.e === "mech" && e.by === LINE && e.ev === LINE_EV.hand ? (handAt(lineTuning(game), e.n)?.greeting ?? null) : null;
+}

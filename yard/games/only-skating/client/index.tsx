@@ -19,7 +19,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { armOf } from "../mechanics/state.ts";
 import { termsFor } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
-import { audio } from "./sounds.ts";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
@@ -159,7 +159,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),
-  // The golden hand's sound alone so far (sounds.ts); no bed under any page.
+  // The shell's nine sounds over one track (audio.ts).
   audio,
   hooks: null,
 };
