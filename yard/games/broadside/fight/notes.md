@@ -49,3 +49,12 @@ The pool, first batch (eleven)
 - Fake Left aims everybody at the end of the course as it is drawn when the card is spent. Leave, or stay with Game of Chicken loaded and Rubberneck in hand.
 - Forgot Something never takes back another of itself, or two of them would play for ever.
 - Bottled Up lets a whole side go quiet, small horns too: a turn is its price.
+
+The pool, second batch (twelve)
+- What He Said reads the card before it, so the order in a side is worth a thought; it sees past others of itself, and a card that stays gives it nothing.
+- Blind Spot asks whether a gun can honk now, not whether there is one: High Beams, a shut Camper and a Paper Boy's off side all open one.
+- Taste of Your Own takes a whole side: it is as strong as what it meets, and drivers hit for ten and more.
+- Litterbug makes every ticket in the hand a cone. It is the first card that wants a bad hand.
+- With Hit and Run the ship goes off to the side it stands on, so she passes it door to door right after.
+- Not My Fault doubles their honks at each other, a Tailgater's crash into a friend among them, not the cones a Milk Truck leaves.
+- U-Turn acts when it is spent, so what is drawn after it is a true course.
