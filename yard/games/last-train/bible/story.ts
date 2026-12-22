@@ -150,9 +150,9 @@ const act1: Scene[] = [
   // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts): what they go for is
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
-    // What they do, in the order they do it (a player's run, 2026-12-22: "They always go for the back carriage." was said
-    // as both of them bit Daisy).
-    opening: say("stoker", "CowTrans heelers! They bite, then go for the back carriage."),
+    // What the two of them do on turn 1 and by turns after it (a player's run, 2026-12-22: "They always go for the back
+    // carriage." was said as both of them bit Daisy); short enough for a phone.
+    opening: say("stoker", "CowTrans heelers! One bites you, one bites the back carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
     opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),

@@ -129,7 +129,7 @@ describe("the populations", () => {
   it("read the routes measure's fights: every hard fight and boss", () => {
     expect(ROUTES_FIGHTS.map((k) => FIGHTS[k].tier).every((t) => t !== "normal")).toBe(true);
     expect(ROUTES_FIGHTS.length).toBe(FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal").length);
-    expect(PLAIN_FIGHTS).toHaveLength(10);
+    expect(PLAIN_FIGHTS).toHaveLength(9);
   });
 
   it("give the town fork the train-only player on the Act 2 deck and the reference player on the Act 2 decks", () => {

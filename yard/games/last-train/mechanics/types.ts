@@ -315,7 +315,8 @@ export type RunTally = {
  * - `drawn`: cards drawn this turn, the opening draw's included; `drawnPast`: those a train act drew.
  * - `repeats`: repeat fires this turn. `boilers`: Runaway Boiler clauses to pay at the whistle.
  * - `highballs`: the cars that ran in each highball this turn (the whistle's and a hand's), told to the ash at the whistle.
- * - `thrown`: Cinders thrown this turn by acts, told to the ash at the whistle.
+ * - `thrown`: Cinders thrown by acts and not billed yet, told to the ash at the whistle: this turn's, and any a carriage
+ *   threw in the foes' turn before it.
  * - `third`: the Dining Car's third card has paid this turn, by the car's card uid as text.
  * - `gauged`: Pressure Gauge has paid this turn. `aimed`: the player has moved the sight this turn.
  * - `ending`: the turn's end is under way, from the whistle's start through the foes' turn: a card a train act draws and

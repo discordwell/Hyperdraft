@@ -127,11 +127,35 @@ const flatcarOf = (e: Mech): number | null => (e.about?.block === undefined ? nu
 /** What the turn's end tells at the start of each of its steps past a car's loss: what was done for the last car lost ends there. */
 const STEPS: ReadonlySet<string> = new Set(["couple", "burned", "held", "highball", "throw", "later", "laterEnergy"]);
 
+/** One draw a reading is played on: the page's own (0), another by its number, or the fight's Cinders all first or all last. */
+type Draw = number | "cinders first" | "cinders last";
+/** The most cards a hand holds, so the most a turn's start draws: a pile of fewer has the discard pile shuffled in under it. */
+const HAND = 10;
+
+/** The hidden piles drawn again from public information, as `draw` has them. */
+function redraw(copy: GameState, draw: Draw): void {
+  redrawPiles(copy, typeof draw === "number" && draw !== 0 ? seed(draw) : SCREEN_SEED);
+  if (typeof draw === "number" || copy.screen.screen !== "encounter") return;
+  const { piles } = copy.screen.enc;
+  const isCinder = (uid: CardUid): boolean => copy.run.deck[uid]?.card === CINDER;
+  const rest = piles.unseen.filter((uid) => !isCinder(uid));
+  const cinders = piles.unseen.filter(isCinder);
+  if (draw === "cinders last") {
+    piles.unseen = [...rest, ...cinders];
+    return;
+  }
+  if (piles.window.length + piles.unseen.length < HAND) {
+    cinders.push(...piles.discard.filter(isCinder));
+    piles.discard = piles.discard.filter((uid) => !isCinder(uid));
+  }
+  piles.unseen = [...cinders, ...rest];
+}
+
 /** The copy the page plays forward: what is hidden drawn again from public information, a hidden intent left out. */
-function publicCopy(game: Game, state: GameState, sample: number, log: EventLog): { readonly es: EncSim; readonly hidden: ReadonlySet<number> } {
+function publicCopy(game: Game, state: GameState, draw: Draw, log: EventLog): { readonly es: EncSim; readonly hidden: ReadonlySet<number> } {
   const real = encSim({ game, state, log: createLog(false) });
   const copy = cloneState(state);
-  redrawPiles(copy, sample === 0 ? SCREEN_SEED : seed(sample));
+  redraw(copy, draw);
   const es = encSim({ game, state: copy, log });
   const hidden = new Set<number>();
   for (const e of es.enc.enemies) {
@@ -172,8 +196,8 @@ type Read = {
 
 type Write<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[] ? U[] : T[K] };
 
-/** Plays the payload on a copy drawn from `sample`, and the next turn's end after it where a carriage burns up then, and reads each event as it is told. */
-function readOn(game: Game, state: GameState, payload: string, sample: number): Read {
+/** Plays the payload on a copy drawn as `draw` says, and the next turn's end after it where a carriage burns up then, and reads each event as it is told. */
+function readOn(game: Game, state: GameState, payload: string, draw: Draw): Read {
   /** What the copy's log hands each event and each block to: the turn's reader, then the next end's. */
   let on: (e: GameEvent) => void = () => {};
   let opened: (block: EventBlock["block"]) => void = () => {};
@@ -189,7 +213,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
     close: () => closed(blocks.pop()!),
     take: () => [],
   };
-  const { es, hidden } = publicCopy(game, state, sample, log);
+  const { es, hidden } = publicCopy(game, state, draw, log);
   const now = es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ uid: e.uid as number, hp: e.hp, justIn: e.justIn }));
   const known = new Set(now.map((e) => e.uid));
   const s = es.enc.mech?.[TRAIN] as unknown as TrainState;
@@ -490,8 +514,10 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean 
   return reads && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }
 
-/** The other draws a pass that turns on the draw is played on: a number that is the same on every one is said, any other is not sure. */
+/** The other draws a play that draws is read on: a number that is the same on every one is said, any other is not sure. */
 const SAMPLES: readonly number[] = [1, 2, 3];
+/** Those a pass that turns on the draw is read on: with every Cinder that can come up and with none, for a few draws of a big pile hold none. */
+const DRAWS: readonly Draw[] = ["cinders first", "cinders last", ...SAMPLES];
 
 /**
  * What ending the turn on `payload` leaves when the player next acts; null off a turn, and for an end the train refuses.
@@ -501,7 +527,7 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
   if (state.screen.screen !== "encounter") return null;
   if (payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), payload) !== null) return null;
   const r = readOn(game, state, payload, 0);
-  const others = !r.won && !r.daisy.falls && turnsOnTheDraw(game, state, payload) ? SAMPLES.map((n) => readOn(game, state, payload, n)) : [];
+  const others = !r.won && !r.daisy.falls && turnsOnTheDraw(game, state, payload) ? DRAWS.map((d) => readOn(game, state, payload, d)) : [];
   const same = (f: (x: Read) => unknown): boolean => others.every((x) => f(x) === f(r));
   /**
    * A foe's health in a reading: sure, or no more than it is as far as the foes' turn (a hidden act can change what the

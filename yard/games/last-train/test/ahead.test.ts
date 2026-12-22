@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
-import { FIGHT_KEYS, FITTING_KEYS, CARD_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
 import type { PlayNow, TurnAhead } from "../mechanics/train/forecast.ts";
@@ -421,6 +421,25 @@ describe("what the page promises, played", () => {
       const payload = `${cinder}@1,${mail}@2,${hopper}@3`;
       const d = done(s, payload);
       if (hold(`seed ${n}`, turnAhead(game, s, payload)!, d) === false && flat(d.events).some((e) => e.e === "mech" && e.ev === "burned" && (e.about?.card as number) === cinder)) burned++;
+    }
+    expect(burned).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-22): the pass was read on four draws, and in a draw pile of twenty all four often missed the one
+  // Cinder that then came up, so 13 the Ash Hopper dealt was not in a number the page had said as sure.
+  it("a pass that may draw the one Cinder of a big draw pile is not said as sure", () => {
+    let burned = 0;
+    for (let n = 1; n <= 120; n++) {
+      const s = fightStart(game, { caseId: fight("a1_gate"), deck: [{ card: card("ash_hopper"), tier: 0 }, { card: CINDER, tier: 0 }, ...Array.from({ length: 22 }, () => ({ card: card("brace"), tier: 0 }))], hp: 80, maxHp: 80, flatcars: 6, seed: n });
+      const hopper = handOf(s).find((u) => keyOf(s, u) === "ash_hopper");
+      if (hopper === undefined || handOf(s).some((u) => keyOf(s, u) === CINDER)) continue;
+      const payload = `${hopper}@1`;
+      const d = done(s, payload);
+      const sure = hold(`seed ${n}`, turnAhead(game, s, payload)!, d);
+      if (flat(d.events).some((e) => e.e === "mech" && e.ev === "burned")) {
+        expect(sure).toBe(false);
+        burned++;
+      }
     }
     expect(burned).toBeGreaterThan(0);
   });
