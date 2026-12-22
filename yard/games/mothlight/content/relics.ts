@@ -47,7 +47,7 @@ export const relics = [
   relic("tide", "Rip Tide", "uncommon", "On turn 1, deal 9 damage to every foe.", [first(sweep(9))]),
   relic("honey", "Honey Pot", "uncommon", "When you win a fight, heal 3.", [{ on: "caseClosed", when: null, effect: [{ op: "heal", amount: 3 }] }]),
   relic("trimmer", "Wick Trimmer", "uncommon", "Whenever the wick catches, draw a card.", [on("catch", [draw(1)])]),
-  relic("lens", "Ground Lens", "uncommon", "First Light hits every foe.", [rule("lens")]),
+  relic("lens", "Ground Lens", "uncommon", "First Light and Afterglow hit every foe.", [rule("lens")]),
   relic("whale", "Whalebone", "uncommon", "When your Block stops a whole attack, gain 2 Flame.", [rule("whale", 2)]),
   relic("warmnest", "Warm Nest", "uncommon", "Whenever you play a Cocoon, put a Firefly in your hand.", [on("played", [firefly], exactly(own("cocoon"), 1))]),
   relic("float", "Glass Float", "uncommon", "After a turn of 3 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 3 })]),

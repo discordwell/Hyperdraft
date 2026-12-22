@@ -229,7 +229,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Rip Tide** `tide` | uncommon | On turn 1, deal 9 damage to every foe. | Nothing | all six |  |
 | **Honey Pot** `honey` | uncommon | When you win a fight, heal 3. | Nothing | all six |  |
 | **Wick Trimmer** `trimmer` | uncommon | Whenever the wick catches, draw a card. | Cross 1 often | the Wick | 2 |
-| **Ground Lens** `lens` | uncommon | First Light hits every foe. | The first card of a run stays worth playing | the Wick, the Tide | small |
+| **Ground Lens** `lens` | uncommon | First Light and Afterglow hit every foe. | The first card of a run stays worth playing | the Wick, the Tide | small |
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
 | **Glass Float** `float` | uncommon | After a turn of 3 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |

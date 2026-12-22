@@ -430,12 +430,12 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   return evalCondition(es, need.is, ctx);
 };
 
-const BEAM = key("beam");
+const GROUND = [key("beam"), key("wake")];
 const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
-/** First Light under the Ground Lens, which hits every foe. */
+/** First Light and Afterglow under the Ground Lens, which hit every foe. */
 function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
-  if (card !== BEAM || !run.relics.includes(LENS)) return face;
+  if (!GROUND.includes(card) || !run.relics.includes(LENS)) return face;
   let out = wide.get(face);
   if (out === undefined) wide.set(face, (out = { ...face, effect: face.effect.map((op) => (op.op === "damage" ? { ...op, target: { sel: "allEnemies" } } : op)) }));
   return out;

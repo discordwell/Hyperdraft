@@ -771,11 +771,13 @@ describe("Small things", () => {
     expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 3]);
   });
 
-  it("sends First Light to every foe through the Ground Lens, with no foe chosen", () => {
-    const s = fight(["beam", ...FILL], { room: "1_pier", relics: ["lens"] });
+  it("sends First Light and Afterglow to every foe through the Ground Lens, with no foe chosen", () => {
+    const s = fight(["beam", "wake", ...FILL], { room: "1_pier", relics: ["lens"] });
     const [flat, left] = nums("beam") as [number, number];
     expect(says(s, "First Light")).toBe(`Deal ${flat + 2 * left} damage to every foe.`);
     expect(lost(play(s, "play:1"))).toEqual([flat + 2 * left, flat + 2 * left]);
+    const [after] = nums("wake") as [number];
+    expect(lost(play(s, "play:2"))).toEqual([after, after]);
   });
 
   it("gives the Glass Float's energy after a turn of three cards, not four", () => {
