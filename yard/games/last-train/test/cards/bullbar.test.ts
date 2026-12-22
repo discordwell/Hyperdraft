@@ -30,7 +30,7 @@ describe("the Bull Bar's cards", () => {
     },
     beef_up: { says: "Play: For the rest of this fight, whenever you gain Block, gain # more. Couple: Whenever you gain Block, gain # more." },
     barbed_wire: {
-      says: "Play: Gain # Block. Until your next turn, a foe takes # damage each time it hits. Couple: A foe that climbs aboard a carriage, or hits one, takes # damage.",
+      says: "Play: Gain # Block. Until your next turn, a foe takes # damage each time it hits. Couple: A foe that boards or hits a carriage takes # damage.",
       grows: [SCALE_COUNTS.hurt],
     },
     circle_the_wagons: { says: "Play: Gain # Block for each carriage on your train. Couple: Gain # Block for each carriage on your train that makes Block.", grows: [SCALE_COUNTS.cars] },
@@ -42,8 +42,8 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.block],
     },
     holy_cow: {
-      says: "Play: Until your next turn, foes' hits deal nothing to you or your train. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and deals nothing.",
-      plus: "Play: Until your next turn, foes' hits deal nothing to you or your train. Draw # cards. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and hits deal nothing until your next turn.",
+      says: "Play: Until your next turn, foes' hits deal nothing. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and deals nothing.",
+      plus: "Play: Until your next turn, foes' hits deal nothing. Draw # cards. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and hits deal nothing until your next turn.",
     },
     cowlossus: { says: "Play: Deal # damage for every # health you have. Couple: A foe that goes for a carriage goes for this one. It isn't destroyed until it has taken # damage.", grows: [SCALE_COUNTS.health] },
   });

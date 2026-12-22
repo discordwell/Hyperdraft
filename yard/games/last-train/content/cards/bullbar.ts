@@ -23,8 +23,8 @@ export const BULL_BAR_CARDS = {
       [{ do: "block", n: 7 }, { do: "hit", n: 7 }],
     ],
     coupled: [
-      [{ do: "block", n: 2 }, { do: "hit", n: 2, per: "blockCars" }],
       [{ do: "block", n: 2 }, { do: "hit", n: 3, per: "blockCars" }],
+      [{ do: "block", n: 2 }, { do: "hit", n: 4, per: "blockCars" }],
     ],
   },
   buffer_stop: {
@@ -71,7 +71,7 @@ export const BULL_BAR_CARDS = {
       [{ do: "on", hears: ["boarded", "struck"], then: [{ do: "hit", n: 7, to: "heard" }] }],
       [{ do: "on", hears: ["boarded", "struck"], then: [{ do: "hit", n: 12, to: "heard" }] }],
     ],
-    own: { played: "Gain {block} Block. Until your next turn, a foe takes {hit} damage each time it hits.", coupled: "A foe that climbs aboard a carriage, or hits one, takes {hit} damage." },
+    own: { played: "Gain {block} Block. Until your next turn, a foe takes {hit} damage each time it hits.", coupled: "A foe that boards or hits a carriage takes {hit} damage." },
   },
   circle_the_wagons: {
     name: "Circle the Wagons", rarity: "uncommon", cost: [1, 1], paint: "bone",

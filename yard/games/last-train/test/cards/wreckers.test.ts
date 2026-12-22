@@ -25,25 +25,25 @@ describe("the Wreckers' cards", () => {
     },
     straw_cow: {
       says: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, however hard.",
-      plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, however hard, and this card comes back to your hand.",
+      plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, however hard, and you get this card back.",
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
     insurance_job: {
-      says: "Play: Destroy your back carriage. If you do, gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw a card next turn.",
-      plus: "Play: Destroy your back carriage. If you do, gain # energy and draw # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw # cards next turn.",
+      says: "Play: Destroy your back carriage for # energy and # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw a card next turn.",
+      plus: "Play: Destroy your back carriage for # energy and # cards. Couple: Whenever another carriage is destroyed, gain # energy and draw # cards next turn.",
     },
     scrap_heap: { says: "Play: Deal # damage, and # more for each carriage destroyed this fight. Couple: Deal # damage for each carriage destroyed this fight.", grows: [SCALE_COUNTS.lost] },
     wrecking_crane: { says: "Play: Deal # damage. Destroy your back carriage to deal # more. Couple: Destroy the carriage ahead. If you do, deal # damage." },
     spare_parts: {
-      says: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: The first other carriage destroyed each turn couples again as your next turn starts.",
-      plus: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: Whenever another carriage is destroyed, it couples again as your next turn starts.",
+      says: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: The first other carriage destroyed each turn couples again next turn.",
+      plus: "Play: Couple the last # cards in your discard pile on your empty carriages. Couple: Whenever another carriage is destroyed, it couples again next turn.",
     },
     ghost_car: {
-      says: "Play: Your last # destroyed carriages couple again on empty ones. Couple: Deal # damage, and # more for each time it has been destroyed this fight. When it's destroyed, it couples again as your next turn starts.",
+      says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more each time it was destroyed this fight. If destroyed, it couples again next turn.",
       grows: [SCALE_COUNTS.lost],
     },
     rolling_blaze: { says: "Play: Set your whole train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice." },
-    udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy every other carriage and deal # damage to every foe for each." },
+    udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy the others. Deal every foe # damage for each." },
   });
 });
 

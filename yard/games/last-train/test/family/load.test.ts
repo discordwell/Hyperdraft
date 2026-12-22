@@ -170,7 +170,7 @@ describe("Herd Instinct: every cow counts as aboard every carriage", () => {
   it("coupled, every carriage's numbers count every cow, and each says so where it stands", () => {
     const f = fightWith(game, { hand: [], cars: ["brace", "stokers_pride", "brace"] });
     const s = herd(game, f, { 1: 1, 3: 2 });
-    expect(chips(game, s).slice(0, 3)).toEqual(["Gain 5 Block.", "Every cow counts as aboard every carriage.", "Gain 5 Block."]);
+    expect(chips(game, s).slice(0, 3)).toEqual(["Gain 5 Block.", "Every cow counts for every carriage.", "Gain 5 Block."]);
     expect(blockIn(game, endsAsSaid(game, s).state)).toBe(5 + 5);
     // The cows stand where they stood.
     expect(cowsIn(game, s)).toEqual([[1, 0, 2], 0]);
@@ -211,7 +211,7 @@ describe("Herd Instinct: every cow counts as aboard every carriage", () => {
   });
 
   it("says so", () => {
-    expect(playedSays({ do: "cows", who: "front", n: 2 }, { do: "while", what: "sharedHerd", till: "turnEnd" })).toBe("Put 2 cows aboard your front carriage. This turn, every cow counts as aboard every carriage.");
+    expect(playedSays({ do: "cows", who: "front", n: 2 }, { do: "while", what: "sharedHerd", till: "turnEnd" })).toBe("Put 2 cows aboard your front carriage. This turn, every cow counts for every carriage.");
   });
 });
 

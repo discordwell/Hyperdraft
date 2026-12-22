@@ -49,7 +49,10 @@ export const WRECKERS_CARDS = {
       [{ do: "on", hears: "lost", who: "others", then: [{ do: "next", what: "energy", n: 1 }, { do: "next", what: "draw", n: 1 }] }],
       [{ do: "on", hears: "lost", who: "others", then: [{ do: "next", what: "energy", n: 1 }, { do: "next", what: "draw", n: 2 }] }],
     ],
-    own: { coupled: "Whenever another carriage is destroyed, gain {next} energy and draw {next#2|cards} next turn." },
+    own: {
+      played: "Destroy your back carriage for {energy} energy and {draw|cards}.",
+      coupled: "Whenever another carriage is destroyed, gain {next} energy and draw {next#2|cards} next turn.",
+    },
   },
   scrap_heap: {
     name: "Scrap Heap", rarity: "uncommon", cost: [1, 1], paint: "azure",
@@ -84,7 +87,7 @@ export const WRECKERS_CARDS = {
       [{ do: "on", hears: "lost", who: "others", first: 1, then: [{ do: "return", who: "heard", to: "train" }] }],
       [{ do: "on", hears: "lost", who: "others", then: [{ do: "return", who: "heard", to: "train" }] }],
     ],
-    own: { coupled: ["The first other carriage destroyed each turn couples again as your next turn starts.", "Whenever another carriage is destroyed, it couples again as your next turn starts."] },
+    own: { coupled: ["The first other carriage destroyed each turn couples again next turn.", "Whenever another carriage is destroyed, it couples again next turn."] },
   },
   ghost_car: {
     name: "Ghost Car", rarity: "rare", cost: [1, 1], paint: "bone",
@@ -97,8 +100,8 @@ export const WRECKERS_CARDS = {
       [{ do: "hit", n: 8, per: "lostSelf", plus: 5 }, { do: "on", hears: "lost", who: "self", then: [{ do: "return", who: "self", to: "train" }] }],
     ],
     own: {
-      played: "Your last {couple} destroyed carriages couple again on empty ones.",
-      coupled: "Deal {hit.plus} damage, and {hit} more for each time it has been destroyed this fight. When it's destroyed, it couples again as your next turn starts.",
+      played: "Your last {couple} destroyed carriages couple again.",
+      coupled: "Deal {hit.plus} damage, and {hit} more each time it was destroyed this fight. If destroyed, it couples again next turn.",
     },
   },
   rolling_blaze: {
@@ -122,5 +125,6 @@ export const WRECKERS_CARDS = {
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "destroy", who: "others" }, { do: "hit", n: 10, per: "took", to: "all" }] }],
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "destroy", who: "others" }, { do: "hit", n: 15, per: "took", to: "all" }] }],
     ],
+    own: { coupled: "When this carriage is destroyed, destroy the others. Deal every foe {hit} damage for each." },
   },
 } satisfies CardRows;

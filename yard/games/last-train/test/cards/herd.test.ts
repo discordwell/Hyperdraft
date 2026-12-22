@@ -42,18 +42,18 @@ describe("the Herd's cards", () => {
     },
     sacred_cow: { says: "Play: Gain # Block. Until your next turn, no carriage can be boarded or destroyed. Couple: Gain # Block. The carriage ahead can't be boarded or destroyed." },
     nobody_left_behind: {
-      says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
-      plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
+      says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
+      plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
       grows: COWS,
     },
-    herd_instinct: { says: "Play: Put # cows aboard your front carriage. This turn, every cow counts as aboard every carriage. Couple: Every cow counts as aboard every carriage.", grows: COWS },
+    herd_instinct: { says: "Play: Put # cows aboard your front carriage. This turn, every cow counts for every carriage. Couple: Every cow counts for every carriage.", grows: COWS },
     calving_season: {
       says: "Play: Each carriage gains a cow for every cow aboard it. Couple: The carriage ahead gains a cow for every two cows aboard it, and at least one.",
       plus: "Play: Each carriage gains # cows for every cow aboard it. Couple: The carriage ahead gains a cow for each cow aboard it, and at least one.",
       grows: COWS,
     },
     mad_cow: {
-      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, this carriage deals # damage back and a cow climbs aboard it.",
+      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard.",
       grows: [SCALE_COUNTS.cows, SCALE_COUNTS.hurt],
     },
   });

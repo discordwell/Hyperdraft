@@ -546,7 +546,7 @@ export const LOAD: Family<
     },
     sharedHerd: {
       stack: "any",
-      says: (a) => alone(`${a.till === undefined ? "" : a.till === "turnEnd" ? "this turn, " : `${LASTS[a.till]}, `}every cow counts as aboard every carriage`),
+      says: (a) => alone(`${a.till === undefined ? "" : a.till === "turnEnd" ? "this turn, " : `${LASTS[a.till]}, `}every cow counts for every carriage`),
       worth: () => HERD * COW,
     },
     cowsCount: { stack: "times", says: (a) => alone(`every cow counts ${times(a.n)}`), worth: (a) => (a.n - 1) * HERD * COW },
