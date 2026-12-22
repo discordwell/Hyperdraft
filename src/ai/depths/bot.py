@@ -49,9 +49,9 @@ class Bot:
         return port.action(sea, move)
 
     def _turn(self, sea: C.Sea) -> list[C.Move]:
-        late = self._late()
-        sure = self.thinker.sure(sea, self._late(0.25)) if self.level.effort.wins else None
-        return [sure] if sure is not None else self.thinker.turn(sea, late)
+        soon, late, last = self._late(0.2), self._late(0.8), self._late()
+        sure = self.thinker.sure(sea, soon) if self.level.effort.wins else None
+        return [sure] if sure is not None else self.thinker.turn(sea, late, last)
 
     def _late(self, part: float = 1.0) -> Callable[[], bool]:
         if self.clock is None:

@@ -28,7 +28,7 @@ class Win:
         self.left = 0  # positions it may still look into
         self.late: Callable[[], bool] = lambda: False
         self.shapes: dict[str, Card] = {}  # the blank that stands for each dark shape
-        self.missing: dict[Any, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
+        self.missing: dict[int, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
 
     def found(self, sea: Sea, nodes: int, late: Callable[[], bool]) -> bool:
         """Whether a line that surely wins was found in ``nodes`` positions."""
@@ -148,13 +148,13 @@ class Win:
         missing = max(0, need - _at_once(sea))
         return 1 + (made + 3 * missing if self.short else missing), 1
 
-    def _tries(self, sea: Sea, made: int) -> list[list[tuple[Any, Sea]]]:
+    def _tries(self, sea: Sea, made: int) -> list[list[tuple[int, Sea]]]:
         """For each move the positions after it that are not yet proved. A move that wins stands alone, one that may lose is left out."""
         tries = []
         for move in different(sea, moves(sea)):
             if move.kind == "end":
                 continue
-            open_: dict[Any, Sea] = {}
+            open_: dict[int, Sea] = {}
             for after in self._outcomes(sea, move):
                 key = place(after)
                 if key not in self.missing:
@@ -170,7 +170,7 @@ class Win:
                 tries.append(list(open_.items()))
         return tries
 
-    def _search(self, sea: Sea, at: Any, made: int, wins: int, losses: int) -> None:
+    def _search(self, sea: Sea, at: int, made: int, wins: int, losses: int) -> None:
         """Look into a position until its numbers reach these, by going again and again to where the least is missing."""
         self.left -= 1
         tries = self._tries(sea, made)
@@ -232,7 +232,7 @@ def doomed(sea: Sea, nodes: int, late: Callable[[], bool] = lambda: False) -> bo
     return Win(world, True).found(world, nodes, late)
 
 
-def _likeness(sea: Sea, id_: Any) -> object:
+def _likeness(sea: Sea, id_: Any) -> Any:
     boat = sea.boats.get(id_)
     if boat is None:
         return id_
@@ -253,11 +253,11 @@ def different(sea: Sea, listed: list[Move]) -> list[Move]:
     return kept
 
 
-def place(sea: Sea) -> tuple:
-    """What tells one position of a turn from another."""
+def place(sea: Sea) -> int:
+    """What tells one position of a turn from another. A search holds tens of thousands, so it is a number and not all of it."""
     me = sea.sides[sea.active]
-    return (tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
-            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner)
+    return hash((tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
+            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner))
 
 
 def _after(sea: Sea, move: Move) -> Sea:
@@ -324,7 +324,7 @@ def most(sea: Sea) -> int:
     sight = seen or side.sonar >= sea.price(flag) - jammers or any([name in hand for name in SHOWS_IT])
 
     order, blow, dark = hand.count("Dive Order"), hand.count("Emergency Blow"), "Whisper Below" in hand
-    loads = hand.count("Quick Reload") + blow
+    loads, admirals = hand.count("Quick Reload") + blow, hand.count("Wolf Admiral")
     leaders, doctrine = ours.count("Pack Leader"), force.count("Wolfpack Doctrine")
     late = side.shots * hand.count("Wolfpack Doctrine")  # it counts the shots before it too
     wing = ours.count("Fleet Carrier") + (sea.light + hand.count("Dawn Sortie")) * ours.count("Fleet Admiral")
@@ -349,17 +349,19 @@ def most(sea: Sea) -> int:
             continue
         for _ in range(order):
             depths |= {min(card.floor, d + 1) for d in depths}
-        more = leaders + (wing if "drone" in card.keys else 0)
+        more = leaders + (wing if "drone" in card.keys else 0) + (jammers if "aircraft" in card.keys else 0)
         hit = _strongest(sea, boat, depths, flag.depth, dark) + more if sight else 2 if card.name == "Triton" else NONE
         if "ram" in card.keys:  # what is left over after a kill hits the Flagship wherever it is
             hit = max(hit, sea.power(boat) + more)
-        times = hand.count("Wolf Admiral") + int(boat.loaded) + int(card.name == "Shadow Vector" and moving)
+        times = admirals + int(boat.loaded) + int(card.name == "Shadow Vector" and moving)
         if card.name == "The Ace":
             kills += (times + loads) * (len(sea.boats) - len(boats))
         (shots if times else empty).extend([(hit, "pack" in card.keys)] * max(1, times))
     sea.lit = lit
     if sight:
-        shots += [(c.power + leaders + side.shots * (1 + doctrine), "pack" in c.keys) for c in cards if "quick" in c.keys]
+        for c in cards:
+            if "quick" in c.keys:
+                shots += [(c.power + leaders + side.shots * (1 + doctrine), "pack" in c.keys)] * (1 + admirals - int(c.name == "Wolf Admiral"))
         shots += [(1 + wing, False)] * (3 * hand.count("Drone Swarm") + 2 * hand.count("Fleet Carrier"))
         total += 4 * hand.count("Heavy Torpedo") + 4 * hand.count("Ditching Run")
     again = max(shots + empty)[0], any([pack for _, pack in shots + empty])

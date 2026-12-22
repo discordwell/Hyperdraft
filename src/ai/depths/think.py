@@ -5,6 +5,9 @@ more than a person in its seat. A turn is found in three passes: a beam over its
 as well as the other side can; then, for the best few ends of the turn, the other side's best shots back; and the best
 few of those are played on, for some turns of both sides, in many deals (``carry_on``), the worse half dropping out
 each round. What a position is worth is learned (``judge.py``).
+
+Two things are looked for by themselves, since the beam may not reach them (``win.py``): a win this turn that nothing can stop,
+before anything else; and at the end whether the best line leaves the other side such a win in what is in sight.
 """
 from __future__ import annotations
 
@@ -166,12 +169,14 @@ class Thinker:
             self.win = short
         return self.win.move(sea)
 
-    def turn(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> list[Move]:
+    def turn(self, sea: Sea, late: Callable[[], bool] = lambda: False, last: Optional[Callable[[], bool]] = None) -> list[Move]:
         """The moves of the turn from here, the last of them ``end`` unless it wins."""
-        return self.lines(sea, 1, late)[0]
+        return self.lines(sea, 1, late, last)[0]
 
-    def lines(self, sea: Sea, n: int, late: Callable[[], bool] = lambda: False) -> list[list[Move]]:
-        """The best ``n`` ways to go on, best first: a turn of its own, or one answer to a shot."""
+    def lines(self, sea: Sea, n: int, late: Callable[[], bool] = lambda: False,
+              last: Optional[Callable[[], bool]] = None) -> list[list[Move]]:
+        """The best ``n`` ways to go on, best first: a turn of its own, or one answer to a shot. After ``late`` it only looks
+        whether the best of them leaves its Flagship to what is in sight, until ``last``."""
         if sea.shot is not None:
             return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
@@ -192,7 +197,7 @@ class Thinker:
         if self.effort.lines > 1 and len(found) > 1:
             found = self._tried(sea, found[:self.effort.lines], late) + found[self.effort.lines:]
         if self.effort.sight:
-            safe = self._safe(root, found + [line for _, line, _ in kept[self.effort.ends:]], late)
+            safe = self._safe(root, found + [line for _, line, _ in kept[self.effort.ends:]], last or late)
             found = safe + [line for line in found if line not in safe]
         return [line + [END] for line in found[:n]]
 
