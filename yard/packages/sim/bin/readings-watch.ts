@@ -24,7 +24,7 @@ import { availableParallelism } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { atEnd } from "../../tmp/src/index.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { checked, fetched, hosted, look, readOne } from "../src/readings-watch.ts";
+import { checked, fetched, hosted, lastFacts, look, readOne } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -93,9 +93,12 @@ function running(pid: number): boolean {
   }
 }
 
-/** Plays and writes one reading, in a process that ends with this one. One that runs past its time by a third is stopped. */
+/**
+ * Plays and writes one reading, in a process that ends with this one. It may wait for the machine's worker slots as long
+ * as it may play; one that is not done a third of its time after that is stopped.
+ */
 function read(h: Hosted, dir: string, last: string | null): Promise<void> {
-  const flags = ["--game", h.game, "--commit", h.commit, "--minutes", String(minutes), "--workers", String(workers), "--rows", join(state, "rows", `${h.game}-${h.commit.slice(0, 12)}`), "--to", dir, ...(last === null ? [] : ["--last", last])];
+  const flags = ["--game", h.game, "--commit", h.commit, "--before", h.before ?? "none", "--minutes", String(minutes), "--workers", String(workers), "--rows", join(state, "rows", `${h.game}-${h.commit.slice(0, 12)}`), "--to", dir, ...(last === null ? [] : ["--last", last])];
   const child = spawn(process.execPath, [join(YARD, "packages/sim/bin/reading.ts"), ...flags], { cwd: YARD, stdio: ["ignore", "ignore", "pipe", "ipc"] });
   let said = "";
   child.stderr!.on("data", (b: Buffer) => {
@@ -103,7 +106,7 @@ function read(h: Hosted, dir: string, last: string | null): Promise<void> {
     appendFileSync(join(state, "reading.log"), b);
   });
   return new Promise((done, fail) => {
-    const late = setTimeout(() => child.kill("SIGTERM"), (minutes * 4 * 60_000) / 3 + 120_000);
+    const late = setTimeout(() => child.kill("SIGTERM"), (minutes * 7 * 60_000) / 3 + 120_000);
     child.on("error", fail);
     child.on("close", (code, signal) => {
       clearTimeout(late);
@@ -135,9 +138,8 @@ if (once !== undefined) {
     process.exit(1);
   }
   if (to === undefined) process.exit((await readOne(w, h)) ? 0 : 1);
-  const kept = join(resolve(to), `${h.game}.json`);
   mkdirSync(resolve(to), { recursive: true });
-  await read(h, resolve(to), existsSync(kept) ? kept : null);
+  await read(h, resolve(to), lastFacts(w, h));
   say(`${h.game}: ${h.commit.slice(0, 9)} is read, in ${to}`);
 } else {
   say(`watching ${w.remote}/${w.main}: every ${number("every", 120)} s, at most ${minutes} minutes of play a build, ${workers} runs at once`);

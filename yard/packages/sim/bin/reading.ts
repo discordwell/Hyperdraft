@@ -1,14 +1,17 @@
 // Reads one build of a game: both test players play it for a stated time, and a page of at most ten plain lines says
 // what they found (src/reading.ts the facts, src/reading-words.ts the lines, src/reading-plan.ts which runs).
 //
-//   node packages/sim/bin/reading.ts --game ID [--commit SHA | --tree] [--minutes 35] [--workers W] --rows DIR --to DIR [--last FILE.json]
+//   node packages/sim/bin/reading.ts --game ID [--commit SHA | --tree] [--before SHA|none] [--minutes 35] [--workers W] --rows DIR --to DIR [--last FILE.json]
 //
 //   --commit SHA    the build (default: the one origin/main hosts); --tree: this checkout as it stands
-//   --minutes M     the time it plays for, all told (default 35). 0: read the rows that are there and play nothing
-//   --workers W     runs at once (default: the machine's worker slots)
+//   --before SHA    the build to say what changed since, played on the same seeds (default: the one origin/main hosted
+//                   before; none: say nothing of it)
+//   --minutes M     the time it plays for, all told, from its first worker slot (default 35). 0: read the rows that are there and play nothing
+//   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
 //   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
-//   --last FILE     the facts of the build read before this one (default: DIR/ID.json as it was, if of another build)
+//   --last FILE     the facts of that build's own reading: where the same players made them, it is not played again
+//                   (default: DIR/ID.json as it was, if it is that build's)
 
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -17,20 +20,22 @@ import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
 import { git } from "../../../harness/run/lanes.ts";
-import { capacity } from "../../lock/src/index.ts";
+import type { Lease } from "../../lock/src/index.ts";
+import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
-import type { Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
-import { HANGS, factsOf, pilotOf, usualSeconds } from "../src/reading.ts";
+import type { Before, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
+import { HANGS, factsOf, kitOf, knownFrom, pilotOf, usualSeconds } from "../src/reading.ts";
 import type { Chunk, DeckKind, Design } from "../src/reading-plan.ts";
-import { deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
+import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
 import { page } from "../src/reading-words.ts";
+import { brought, releases } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
 const RUNNER = join(YARD, "packages/sim/bin/play-build.ts");
 
-const TAKES = ["game", "commit", "minutes", "workers", "rows", "to", "last"];
+const TAKES = ["game", "commit", "before", "minutes", "workers", "rows", "to", "last"];
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i++) {
   const name = process.argv[i]!.replace(/^--/, "");
@@ -61,8 +66,15 @@ if (process.send !== undefined) {
 // ---- the build -----------------------------------------------------------------------------------------------------
 
 const tree = args.has("tree");
-const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `origin/main:yard/games/${game}/release.json`])) as { commit: string }).commit);
-const commit = git(REPO, ["rev-parse", `${asked}^{commit}`]).trim();
+const HOSTED = "refs/remotes/origin/main";
+function fail(why: string): never {
+  throw new Error(why);
+}
+const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`])) as { commit: string }).commit);
+const commit = brought(REPO, "origin", asked) ?? fail(`no commit ${asked} here or at origin`);
+/** The build before: hosted before this one, or the hosted one where this one is not hosted. */
+const beforeAsked = args.get("before") ?? releases(REPO, HOSTED, game).find((c) => c !== commit) ?? "none";
+const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);
 const kept = tree ? { yard: YARD } : keptBuild({ repo: REPO, commit, yard: YARD });
 if ("why" in kept) throw new Error(kept.why);
 const at = (...path: string[]): string => join(kept.yard, ...path);
@@ -70,6 +82,7 @@ const load = async (file: string): Promise<Record<string, unknown>> => (await im
 
 const manifest = JSON.parse(readFileSync(at("games", game, "game.json"), "utf8")) as { title: string; pack: { module: string; export: string } };
 const content = (await load(join(kept.yard, "..", manifest.pack.module)))[manifest.pack.export] as Game;
+const paid = (content.content.economy as { readonly passPays?: unknown }).passPays !== undefined;
 const cardName = (id: string): string => (content.content.cards as Readonly<Record<string, { readonly name: string }>>)[id]?.name ?? id;
 
 /** The kinds of deck the game's plan names (`archetypes` in games/ID/bible/plan.ts), or none. */
@@ -112,6 +125,15 @@ else if (!tree && (whose.game !== game || whose.commit !== commit)) throw new Er
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
 let pilot: Pilot | null = readJson<Pilot>("pilot.json");
 let settled: Design | null = readJson<Design>("design.json");
+const builtOn = (c: string): string => git(REPO, ["log", "-1", "--format=%cs", c]).trim();
+const lastFile = args.get("last") ?? join(to, `${game}.json`);
+/** Kept with the rows: the file it came from may by now hold this build's own facts. */
+const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
+if (last !== null && last.commit === before) writeWhole(file("last.json"), JSON.stringify(last));
+/** What the build before's own reading says, if the players of this one made it. */
+const known = (): Before | null => (last === null || last.commit !== before || pilot === null ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
+/** Why the build before cannot be played by these players; then nothing is said of what changed. */
+let beforeCannot: string | null = readJson<string>("before-cannot.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
 
 /** A chunk's runs that ended, and those that failed: a run that failed once and ended the next time ended. */
@@ -133,8 +155,9 @@ const whole = (c: Chunk): boolean => {
 
 const limit = minutes * 60_000;
 const spentBefore = readJson<{ ms: number }>("spent.json")?.ms ?? 0;
-const began = Date.now();
-const spent = (): number => spentBefore + (Date.now() - began);
+/** When it held its first worker slot: waiting for one is no part of its time. */
+let began: number | null = null;
+const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - began);
 
 const kinds: readonly DeckKind[] = decks?.kinds ?? [];
 /** This build's sim cannot set a player's cards: only the plain runs are played. */
@@ -145,7 +168,7 @@ const left = given.filter((c) => !whole(c));
 function take(): Chunk | null {
   if (left.length > 0) return left.shift()!;
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, before: before !== null && beforeCannot === null && known() === null, design: settled, gone: spent() / limit });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -157,7 +180,7 @@ function take(): Chunk | null {
     writeWhole(file("design.json"), JSON.stringify(settled));
     c = ask();
   }
-  if (c === null || typeof c === "string" || (plainOnly && c.arm.arm !== "plain")) return null;
+  if (c === null || typeof c === "string" || (plainOnly && (c.arm.arm === "drawn" || c.arm.arm === "set"))) return null;
   given.push(c);
   appendFileSync(file("given.jsonl"), `${JSON.stringify(c)}\n`);
   return c;
@@ -174,13 +197,13 @@ atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 /** What the longest chunk took, for judging whether another still fits: a guess until one is done. */
 let longest = Math.min(20_000, limit / 4);
 
-function run(c: Chunk): Promise<void> {
+function run(c: Chunk, slots: Lease): Promise<void> {
   const from = Date.now();
-  const which = tree ? ["--tree"] : ["--commit", commit];
+  const which = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
   const child = spawn(process.execPath, [RUNNER, "--game", game, ...which, ...flagsOf(c.arm, kinds), "--seeds", c.seeds, "--from", String(c.from), "--runs", String(c.runs), "--workers", "1", "--limit", String(patience(c)), "--out", file(`${c.file}.jsonl`)], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
-    env: { ...process.env, YARD_LOCK_SLOTS: String(Math.max(workers, capacity())) },
+    env: { ...process.env, ...slots.env },
   });
   children.add(child);
   let said = "";
@@ -193,7 +216,11 @@ function run(c: Chunk): Promise<void> {
       if (signal === null && code !== null) longest = Math.max(longest, Date.now() - from);
       writeWhole(file("spent.json"), JSON.stringify({ ms: spent() }));
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
-      if (cannot !== undefined && c.arm.quick) {
+      if (c.arm.arm === "before" && !stopping && !whole(c)) {
+        beforeCannot = cannot ?? said.trim().split("\n").at(-1) ?? "";
+        writeWhole(file("before-cannot.json"), JSON.stringify(beforeCannot));
+        console.error(`${c.file}: the build before is left out: ${beforeCannot}`);
+      } else if (cannot !== undefined && c.arm.quick) {
         pilot = { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 };
         writeWhole(file("pilot.json"), JSON.stringify(pilot));
         console.error(`${c.file}: no quick player on this build: ${cannot}`);
@@ -210,28 +237,53 @@ function run(c: Chunk): Promise<void> {
 }
 
 let stopping = false;
+/**
+ * Plays chunks on as many worker slots as the machine gives it, up to `workers`, and gives back one it holds above its
+ * share as a chunk ends. It holds them as one job from first to last: asking anew for each chunk, it stood behind every
+ * other job each time and played nothing on a full machine.
+ */
 async function play(): Promise<void> {
+  process.env["YARD_LOCK_SLOTS"] = String(Math.max(workers, capacity()));
+  let wake = (): void => {};
+  const slots = lease(workers, { what: "reading", onGrant: () => wake() });
+  const tooLong = setTimeout(() => slots.release(), limit);
+  try {
+    await slots.ready();
+  } catch {
+    return;
+  } finally {
+    clearTimeout(tooLong);
+  }
+  began = Date.now();
   const running = new Set<Promise<void>>();
   const clock = setTimeout(() => {
     stopping = true;
     children.forEach((c) => c.kill("SIGTERM"));
+    wake();
   }, Math.max(0, limit - spent()));
-  const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
+  const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
   try {
-    for (;;) {
+    for (let over = false; ; ) {
       // The last runs are given the time to end: runs cut by the clock would be the long ones, and those are mostly won.
-      while (running.size < workers && !stopping && limit - spent() > 1.5 * longest) {
-        const c = take();
-        if (c === null) break;
-        const p: Promise<void> = run(c).finally(() => running.delete(p));
-        running.add(p);
+      while (!over && running.size < slots.held) {
+        const c = stopping || limit - spent() <= 1.5 * longest ? null : take();
+        if (c === null) over = true;
+        else {
+          const p: Promise<void> = run(c, slots).finally(() => {
+            running.delete(p);
+            if (slots.excess > 0 && slots.held > 1) slots.give(1);
+          });
+          running.add(p);
+        }
       }
-      if (running.size === 0) return;
-      await Promise.race(running);
+      if (over && running.size === 0) return;
+      if (over) slots.setWant(running.size);
+      await Promise.race([...running, new Promise<void>((ok) => (wake = ok))]);
     }
   } finally {
     clearTimeout(clock);
     clearInterval(told);
+    slots.release();
   }
 }
 if (limit > spent()) await play();
@@ -245,24 +297,23 @@ if (allPlayed().length + allFailed().length + refused.size === 0) {
   process.exit(1);
 }
 
-const factsFile = join(to, `${game}.json`);
-const lastFile = args.get("last") ?? factsFile;
-const before = existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null;
 const facts = factsOf({
   game,
   title: manifest.title,
   commit,
-  built: git(REPO, ["log", "-1", "--format=%cs", commit]).trim(),
+  built: builtOn(commit),
   read: new Date().toISOString().slice(0, 10),
   minutes: Math.max(1, Math.round((readJson<{ ms: number }>("spent.json")?.ms ?? 0) / 60_000)),
   played: allPlayed(),
   failed: allFailed(),
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
+  before: before === null ? null : { commit: before, built: builtOn(before), known: known() },
+  paid,
   unmarked: decks?.unmarked ?? null,
   cardName,
 });
-const text = page(facts, before !== null && before.commit !== commit ? before : null);
-writeWhole(factsFile, `${JSON.stringify(facts, null, 1)}\n`);
+const text = page(facts);
+writeWhole(join(to, `${game}.json`), `${JSON.stringify(facts, null, 1)}\n`);
 writeWhole(join(to, `${game}.md`), text);
 console.log(text);
