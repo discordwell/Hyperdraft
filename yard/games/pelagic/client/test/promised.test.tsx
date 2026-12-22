@@ -2,7 +2,7 @@
 // screen must show before she lets go of anything"; the owner, 2026-12-21: "precise combat calculations"). Random
 // fights with any cards (test/loose.ts): every key the page's `ahead` answers is let go in the engine, and the two are held
 // together: what it tells, her floor and each figure, the foes, the food and the mana, and the turn planned from there.
-// Where a card nobody has seen comes in, what was told before it is held, and the rest wherever no doubt is shown.
+// Where a card nobody has seen comes in it is held all the same: the stand-in's own name is all that is not.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/promised.test.tsx
 
@@ -73,10 +73,8 @@ describe("a key held over the water", () => {
           const known = now.unknown.from ?? said.length;
           expect(did.slice(0, known), where).toEqual(said.slice(0, known));
           const over = next.state.inner.screen.screen !== "encounter";
-          if (a.doubt) {
-            count("doubt");
-            continue;
-          }
+          // Even where what comes of a look is not known, this is how the key leaves the fight.
+          if (a.doubt) count("doubt");
           expect(now.won, where).toBe(over);
           if (over) {
             count("won");
@@ -88,7 +86,7 @@ describe("a key held over the water", () => {
           // The turn from there: her fish stay where they were put, and END TURN does what was shown while the key was held.
           expect(a.draft, where).toEqual(next.state.draft);
           const then = engine.observe(next.state).plan;
-          if (now.unknown.draws > 0) count("draws");
+          if (now.unknown.draws > 0) count(now.fall.look === null ? "draws" : "looks");
           // Which card nobody has seen is given up at the hand's limit is not known, and never named.
           const named = (x: Outcome | null) => (x === null || now.unknown.draws === 0 ? x : { ...x, told: x.told.map((t) => (t.ev === FALL_EV.spend ? t.ev : t)) });
           expect({ blocks: a.blocks, outcome: named(a.outcome) }, where).toEqual({ blocks: then?.blocks ?? [], outcome: named(next.state.draft === null ? null : outcomeOf(next.state.inner, next.state.draft, unreadBy(s.inner))) });
@@ -101,6 +99,6 @@ describe("a key held over the water", () => {
     console.log(JSON.stringify(met), cards.size);
     // A seventh that joins is rarer than the rest, and rarer the more cards the pack has.
     expect(met["makes room"] ?? 0, "makes room").toBeGreaterThan(0);
-    for (const what of ["play", "mech:fall:act", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "doubt", "draws"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
+    for (const what of ["play", "mech:fall:act", "mech:fall:ink", "mech:fall:stones", "joins", "sinks", "leaves", "kin gone", "draws", "looks"]) expect(met[what] ?? 0, what).toBeGreaterThan(5);
   });
 });
