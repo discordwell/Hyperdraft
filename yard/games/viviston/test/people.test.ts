@@ -55,6 +55,14 @@ describe("what everybody says", () => {
 const paid = (s: State) => { const r = resultOf(K, s); return { containers: r.containers, wrecks: r.wrecks.map((w) => w.foe) }; };
 
 describe("tam", () => {
+  // Player seven, 2026-12-22: the hands beside it let go first, the ship was free by then, and Hold Still kept nothing.
+  it("Hold Still keeps what two hands had caught between them, whichever lets go first, as after a ship that tidies up", () => {
+    const [f1, tidies] = [{ ...POST, pull: 14 }, { kind: "wipeYourFeet" }];
+    for (const hand of [["palm:9", "holdStill:9"], ["holdStill:9", "palm:9"]]) {
+      const tam = end(board({ hand, foes: [f1], on: { a0: "f1", a1: "f1" }, turn: 3, people: ["tam"] })), tidied = end(board({ hand, foes: [f1, tidies], on: { a0: "f1", a1: "f1" }, turn: 2 }));
+      for (const s of [tam, tidied]) expect([held(s, "a0") ?? null, held(s, "a1") ?? null, ask(s).caught(s.foes[0]!)], hand.join()).toEqual([null, null, true]);
+    }
+  });
   const o: Board = { hand: ["palm", "palm"], foes: [POST, { ...POST, hull: 60 }], on: { a0: "f1" }, crates: 1, turn: 3, people: ["tam"] };
   it("hurts them all as the third turn ends, and what is on them lets go", () => {
     const s = night(press(board(o), "grab:a1:c0"));

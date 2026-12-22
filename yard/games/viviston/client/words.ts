@@ -113,7 +113,7 @@ export const ROOM = {
   title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, lost: "We hold more than she has racks for.", goes: "Overboard", container: "A container",
 } as const;
 
-export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;
+export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard", onHer: "On her:" } as const;
 export const ARM = {
   title: "She grows another arm",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
@@ -145,7 +145,7 @@ export const GRAVES = {
   overboard: (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard for it`,
   behind: (n: number): string => `${boxes(n)} ${n === 1 ? "stays" : "stay"} here: no rack is free`,
 } as const;
-export const SIGNAL = { leave: "Go on" } as const;
+export const SIGNAL = { leave: "Go on", none: "Sail on" } as const;
 export const SEAM = {
   after: ["", "The Lanes are behind us", "The Ring is behind us"],
   mends: (n: number): string => `+${n} blood`, on: "Go on",

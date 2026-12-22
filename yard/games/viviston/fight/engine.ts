@@ -979,6 +979,13 @@ export class Fight implements C {
     if (a.grip === 0 && a.on !== null) this.slip(a);
     this.were = were;
   }
+  /** Hands that are made to let go together: a ship they had caught between them is caught for each of them, whoever goes first. */
+  together(letGo: () => void): void {
+    const { were } = this;
+    this.were ??= this.caughtNow();
+    letGo();
+    this.were = were;
+  }
   private caughtNow(): ReadonlySet<string> {
     return new Set(this.s.foes.filter((f) => this.caught(f)).map((f) => f.id));
   }
@@ -1814,7 +1821,7 @@ export class Fight implements C {
     this.foesAct();
     if (s.over !== null || this.lost()) return;
     this.workAll("late");
-    this.all("foesDone");
+    this.together(() => this.all("foesDone"));
     if (s.over !== null) return;
     // 6. Hands tire.
     this.tireAll();

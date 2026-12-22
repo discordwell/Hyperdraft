@@ -42,15 +42,24 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   }
   const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
   if (foe !== undefined) {
-    const caught = ask.caught(foe), loses = sum(of("hurt", (e) => e.id === foe.id)), breaks = of("break", (e) => e.id === foe.id).length > 0, acts = foe.acts.filter((a) => does(foe, a, end, caughtIn({ caught: (_, x) => ask.caught(x) }, f))).map((a) => {
-      const stops = a.t === "shot" ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = a.t === "shot" ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
-      return said([ask.act(foe, a), stops > 0 ? (through > 0 ? `${stops} is stopped, ${through} gets through.` : "It is stopped.") : ""]);
+    const caught = ask.caught(foe), loses = sum(of("hurt", (e) => e.id === foe.id)), breaks = of("break", (e) => e.id === foe.id).length > 0, done = foe.acts.filter((a) => does(foe, a, end, caughtIn({ caught: (_, x) => ask.caught(x) }, f)));
+    // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", player five, 2026-12-22).
+    const at = new Set(["block", "wound", "blank"].flatMap((t) => of(t, (e) => e.by === foe.id && typeof e.rib === "number").map((e) => e.rib as number)));
+    const goes = (a: Act): Act => (a.t === "shot" && typeof a.rib === "number" && at.size === 1 ? { ...a, rib: [...at][0]! } : a);
+    const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
+    const acts = shown.map((a) => {
+      const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;
+      const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(of("wound", (e) => e.by === foe.id && e.rib === a.rib)) : 0;
+      return said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""]);
     });
+    // Her wounds bleed before the ships act: a turn was planned on "Does nothing this turn" when it was only that she would not live to see it (player five, 2026-12-22).
+    const first = end.state.over === "lost" && !end.events.some((e) => ["wound", "block", "blank", "unknown", "act"].includes(e.t) && e.by !== undefined);
+    if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Fires ${e.n ?? 0} at ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)}.`); }
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (player five, 2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => `, ${n} of it by ${name}`).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => `, ${n} of it by ${name}`).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

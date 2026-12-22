@@ -56,7 +56,7 @@ export const RUN_WORDS: RunWords = {
   lose: (name) => `${name} leaves us`,
   further: () => "One part grows further",
   twin: () => "It has a twin, as it was before",
-  home: () => "Somebody goes home",
+  home: () => "One of our parts goes home, and we say which",
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
   person: (came) => {
     const it = now(came);

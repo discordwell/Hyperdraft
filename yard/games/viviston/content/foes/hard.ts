@@ -178,7 +178,7 @@ export const wipeYourFeet = foe({
       run: (c, f) => {
         c.memo(f, "opened", c.s.arms.filter((a) => a.on !== null).length);
         const crates = c.s.things.filter((x) => x.kind === "crate" && x.home === null);
-        for (const a of c.s.arms.slice()) if (a.on !== null) c.letGo(a, "made");
+        c.together(() => { for (const a of c.s.arms.slice()) if (a.on !== null) c.letGo(a, "made"); });
         for (const x of crates) c.stow(x);
       },
     },

@@ -156,6 +156,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-photo-back { display: grid; place-items: center; text-align: center; background: radial-gradient(60% 50% at 78% 88%, #b79f7a55, transparent 70%), radial-gradient(70% 60% at 12% 8%, #a98f6a44, transparent 70%), linear-gradient(168deg, #e4dac6, #d3c6ae); } .hf-photo-back b { max-width: 80%; font: italic 400 1em/1.15 var(--font-display); color: #55534f; opacity: .86; transform: rotate(-5deg); } .hf-portrait.hf-photo-back { border-color: transparent; background-clip: border-box; background-origin: border-box; }
 .hf-foe-shape { display: block; background: currentColor; mask: no-repeat center / contain; }
 .hf-growth { position: absolute; right: 60px; bottom: 92px; width: 190px; height: 190px; background: no-repeat center / cover; border-radius: 50%; border: 3px solid ${T("flesh", 60)}; box-sizing: border-box; }
+.hf-growth-says { position: absolute; right: 274px; bottom: 92px; height: 190px; width: 330px; margin: 0; display: flex; flex-direction: column; justify-content: center; text-align: right; text-wrap: balance; font-size: 16px; opacity: .8; }
+.hf-growth-says i { display: block; margin-top: 4px; font-size: 18px; }
 .hf-hands { display: inline-flex; align-items: center; gap: 1px; } .hf-hands b { font-family: var(--font-display); line-height: 1; }
 .hf-way { position: absolute; right: 6%; top: 5%; color: var(--game-teal); } .hf-way[data-way="metal"] { color: #54687a; } .hf-card[data-family="taken"] .hf-way { color: #b9e0d6; }
 .hf-words { position: absolute; left: 10.5%; right: 8%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }

@@ -22,6 +22,9 @@ export type Told = { readonly title: string; readonly words: string; /** A foe: 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
 export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number> };
 
+/** A ship out of reach. `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
+export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
+
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
   tries(f: Fight, key: string): Tried;
@@ -34,6 +37,8 @@ export interface Rules {
   caught(f: Fight, foe: Foe): boolean;
   /** Whether its own line names something it goes on with though it is caught. */
   goesOn(kind: string): boolean;
+  /** Why no hand can take hold of a ship as things lie; null: one can, or has it. */
+  reach(f: Fight, foe: Foe): Reach | null;
   /** What stands in front of a rib. */
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */

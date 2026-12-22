@@ -85,9 +85,11 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 /** `by`: who has just called it. `n`: what it scrapes off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
-export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye): void {
+export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
   if (n > 0) { const m = e.mark(f); write(t, `scrapes ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
+  // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
+  if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : name;

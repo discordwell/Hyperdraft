@@ -616,7 +616,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
   cable: () => {
     const t = board({ hand: ["palm:1", "palm:9", "palm", "palm+metal"], foes: ["cable"], on: { a0: "f1", a1: "f1" }, things: [{ kind: "crate", in: "a2" }] });
     expect(hullOf(end(t))).toBe(hullOf(t) - 2);
-    for (const k of [`throw:${t.things[0]?.id}:f1`, "strike:a3:f1"]) expect(hullOf(press(t, k)), k).toBe(hullOf(t));
+    for (const k of [`throw:${t.things[0]?.id}:f1`, "strike:a3:f1"]) expect(allowed(t, k), k).toBe(false);
   },
   cutter: () => {
     const t = board({ hand: ["palm:5", "palm:5", "palm:3"], deck: DECK, foes: ["cutter", {}], on: { a0: "f2", a1: "f2", a2: "f2" } }), s = end(t), cut = s.arms.find((a) => a.id === "a0");

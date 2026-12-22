@@ -409,7 +409,7 @@ export const PEOPLE = {
     }),
   },
   ifeoma: {
-    tier: "signal", looks: "eye", great: true,
+    tier: "plain", looks: "eye",
     fight: rule({
       n: { x: 20 }, text: "Once a fight, her blood falls under {x}: no foe acts, and every hand is rested.",
       on: {

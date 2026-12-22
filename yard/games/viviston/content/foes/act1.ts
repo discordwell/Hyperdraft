@@ -32,7 +32,7 @@ export const greaser = foe({
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
   act: 1, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
-  text: "Takes the thing we've held longest, and leaves with it a turn later. With no thing in our hands, it fires.",
+  text: "Takes the thing we've held longest, and leaves with it a turn later, unless it's caught or broken by then. With no thing in our hands, it fires.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
     look: (c, f) => {

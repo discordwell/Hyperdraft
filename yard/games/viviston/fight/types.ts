@@ -634,6 +634,8 @@ export interface C {
   swap(a: Hand, from: string, to: string): void;
   /** It lets go of everything, or of `id` alone. A hand that cannot let go does not, for `made`. */
   letGo(a: Hand, why?: Why, id?: string): void;
+  /** Everything let go of in there goes at once: a ship several hands had caught is caught for each of them. */
+  together(letGo: () => void): void;
   /** So many new hands come, though every place is full. */
   draw(hands: number): readonly Hand[];
   /** Hands more, or fewer, at the next draw. `by`: whose doing it is, for the page. */

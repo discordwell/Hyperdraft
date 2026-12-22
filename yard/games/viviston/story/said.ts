@@ -13,11 +13,11 @@ export const SHE_SAYS = {
   wilfSailing: ["Wilf says his knees hurt. We've told him."],
   fightWon: ["Is that all of them? Oh, good.", "Has anybody got a cloth?", "They started it. Very nicely, but they did."],
 
-  partTaken: ["It's cold. It'll warm up.", "It still says No Smoking on it."],
+  partTaken: ["The new one's cold. It'll warm up.", "The new one still says No Smoking on it."],
   partGrown: ["It itches. That means it's taking.", "Who did that? It's quite good."],
   partFurther: ["Oh, that's what it's for."],
   armGrown: ["There's another one. Whose is it?", "Give it a minute. It's only just got here."],
-  wreckEaten: ["It's mostly iron. There's some soup.", "Chew."],
+  wreckEaten: ["The wreck's mostly iron. There's some soup.", "Chew."],
   wreckStripped: ["It'll do for the delivery. It's about the right size."],
   overboard: ["There goes somebody's furniture.", "That's one more letter to write."],
   partOverboard: ["It's all right. It floats."],
@@ -25,7 +25,7 @@ export const SHE_SAYS = {
 
   lightOut: [
     "They've put one out. Or they've gone to bed. We'll say they've gone to bed.",
-    "That was the one with the cinema.",
+    "The light that went out was the one with the cinema.",
   ],
   lastLight: ["That was the last one. Keep going the same way."],
   sailing: [
@@ -57,7 +57,7 @@ export const SHE_SAYS = {
   /** A big throw of a container. */
   boxThrown: ["Sign here.", "It did say fragile."],
   containerDropped: ["That was somebody's wardrobe."],
-  noHandFree: ["Has anybody got a hand? Anybody?", "That's all of them. What's that one doing?"],
+  noHandFree: ["Has anybody got a hand? Anybody?", "That's all our hands. What's that one doing?"],
   bloodLow: ["We can't feel the back.", "Could everybody lie down who isn't doing anything?", "Who's steering?"],
   /** The last ship, as it comes open down one side. Who it is, is told when it's over (`INSIDE` in seams.ts). */
   brokenOpen: ["There's somebody running about in there. Just the one."],

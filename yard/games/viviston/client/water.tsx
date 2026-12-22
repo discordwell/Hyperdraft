@@ -50,7 +50,6 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
       });
     }
     if (place === "signal") return <g>{HALO}<circle cx="905" cy="250" r="210" className="halo call" /><circle cx="905" cy="250" r="5.5" className="lamp call" /></g>;
-    if (place === "lifeboat") return <g transform="translate(1190 690) rotate(-7) scale(1.7)">{HALO}<circle cx="0" cy="-34" r="74" className="halo" /><path d="M-54 0Q-40 26 0 26T54 0Z" className="hulk" /><path d="M-26 0V-16M-4 0V-22M20 0V-15M0 -20V-42" className="crane" /><circle cx="0" cy="-42" r="3.2" className="lamp" /></g>;
     return null;
   }, [place, act]);
 }

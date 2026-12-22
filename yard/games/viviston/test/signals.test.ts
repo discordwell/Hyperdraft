@@ -177,6 +177,14 @@ describe("what she is told", () => {
   });
 });
 
+// Great-Aunt Ifeoma was written, painted and ruled, and nothing in the run ever brought her (2026-12-22).
+test("everybody who is written has a way aboard", () => {
+  const said = JSON.stringify(book.signals);
+  const freed = Object.values(book.foes).map((f) => f.frees);
+  const way = { plain: () => true, ship: (id: string) => freed.includes(id), signal: (id: string) => said.includes(JSON.stringify({ v: "gain", id })) };
+  expect(Object.entries(book.people).filter(([id, p]) => !way[p.tier](id)).map(([id]) => id)).toEqual([]);
+});
+
 test("words print their numbers from the rule", () => {
   expect(fill("{x} blood, {h|hand|hands}, {o|hand|hands}, {x:word} and {o:times}, {t:times}. {t:times} more.", { x: 3, h: 2, o: 1, t: 2 })).toBe("3 blood, 2 hands, 1 hand, three and once, twice. Twice more.");
   expect(() => fill("{y}", { x: 1 })).toThrow();

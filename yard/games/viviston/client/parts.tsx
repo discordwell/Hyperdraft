@@ -70,7 +70,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon box={box} band={view.band} />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
-      {model.local.says !== null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
+      {model.local.says !== null && model.local.scene === null && at !== "end" && at !== "chart" && <p className="hf-says">{model.local.says}</p>}
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
@@ -90,7 +90,7 @@ export function Peeked({ box }: { readonly box: DesignBox }) {
   const r = peek.el.getBoundingClientRect();
   const [x0, x1, y0] = [(r.left - box.offset.x) / box.scale, (r.right - box.offset.x) / box.scale, (r.top - box.offset.y) / box.scale];
   const left = x1 + 10 + w < box.size.w ? x1 + 10 : x0 - w - 10;
-  const at = { left, top: Math.max(barOf(box) + 4, Math.min(box.size.h - h - 8, y0 - h * 0.35)) };
+  const at = { left, top: Math.max(barOf(box) + 4, Math.min(box.size.h - h - (phone ? 8 : 84), y0 - h * 0.35)) };
   if (peek.card !== null) return <div className="hf-onher" style={at}><PartCard card={peek.card} w={w} /></div>;
   return peek.who === undefined ? null : <Note id={peek.who} w={w} at={at} />;
 }

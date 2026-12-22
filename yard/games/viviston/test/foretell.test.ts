@@ -42,7 +42,7 @@ test("whatever has been done, the cards say what the end of the turn then does",
         const text = says(s, f.id), left = after.foes.find((x) => x.id === f.id);
         if (left !== undefined && !end.events.some((e) => e.t === "mend" && e.id === f.id)) expect(f.hull - number(text, /Loses (\d+)/)).toBe(left.hull);
         // It says a shot when, and only when, one is fired.
-        expect(text.includes("[shot]")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t)));
+        expect(text.includes("[shot]") && !text.includes("bleed to death")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "block", "blank", "unknown"].includes(e.t)));
         seen++;
       }
       for (const a of s.arms) if (a.on !== null) expect(says(s, a.id).includes("Slips")).toBe(end.events.some((e) => e.t === "slip" && e.arm === a.id));
@@ -111,4 +111,20 @@ test("the Cable's card says how much of it comes in, and never that it does noth
   expect(at(0, 6)).toBe("");
   expect(at(2, 6)).toBe("2 comes in this turn.");
   expect(at(3, 3)).toBe("All of it is in as the turn ends.");
+});
+
+test("under a Reading Lamp a ship's shots are told at the rib they come to, and what is stopped of them once", () => {
+  // Player five (2026-12-22): "Shoots 10, at the second rib. 8 is stopped, 12 gets through."
+  const shot = (rib: number, n: number) => ({ t: "shot", rib, n }) as const;
+  const s = board({ hand: ["readingLamp", "palm"], foes: [{ kind: "picket", hull: 90, acts: [shot(0, 10), shot(1, 10), shot(4, 7)] }], wounds: { 3: 9 }, on: { a0: "w3" }, turn: 2, blood: 60 });
+  const text = foretell(s as unknown as Fight, "f1", ends(s), { adds: () => [], caught: () => false, goesOn: () => false, act: (_, a) => `[${a.n} at ${a.rib}]`, who: (kind) => kind, grip: () => null });
+  expect(text).toBe("[10 at 3] [10 at 3] [7 at 3]");
+  expect(ends(s).events.filter((e) => e.t === "wound").map((e) => e.rib)).toEqual([3, 3, 3]);
+});
+
+test("a ship is not said to do nothing when it is only that we bleed to death first", () => {
+  const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", rib: 1, n: 10 }] }], wounds: { 3: 21 }, blood: 20, turn: 2 });
+  expect(ends(s).state.over).toBe("lost");
+  expect(says(s, "f1")).toBe("[shot] But we bleed to death before that.");
+  expect(says({ ...s, blood: 60 }, "f1")).toBe("[shot]");
 });

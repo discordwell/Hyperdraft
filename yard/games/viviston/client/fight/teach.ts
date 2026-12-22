@@ -23,7 +23,8 @@ export const stays = (said: Line & { readonly turn: number | null }, now: Line |
 /** Where a line stands that is about the end of the turn: beside its button. */
 export const END = "end";
 /** What is new on the board now and has never been spoken of: the first of these. */
-export function line(f: Fight, rules: Rules, dragging: string | null): Line | null {
+/** `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. */
+export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map()): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what)) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
   const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.findIndex((w, i) => w.n > 0 && !held(`w${i}`));
@@ -34,6 +35,9 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (dragging !== null) return null;
+  // What it had taken lies there again, for this turn: said before all else, and where it came from (player six, 2026-12-22; the words were asked for so by the lead).
+  const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
+  say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now."} It dropped our ${it?.kind === "crate" ? "container" : it?.kind}.`);
   say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
@@ -49,7 +53,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   say("box", box?.rib == null ? undefined : box, "It stops shots at this rib.");
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
-  say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
+  // When this end of the turn wins it, what she holds is hers, whatever slips (player six, 2026-12-22).
+  say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
   const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !a.limp && a.waits == null && spent(a.id));
