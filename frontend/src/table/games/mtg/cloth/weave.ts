@@ -88,8 +88,8 @@ export interface Woven {
   on: OffscreenCanvas;
   off: OffscreenCanvas;
 }
-/** What a sheet has round its figure, in pixels, for the dark thread; and under it, for the threads that hang. */
-export const PAD = 6;
+/** What a sheet has round its figure, in pixels, for the dark thread and the light one outside it; and under it, for the threads that hang. */
+export const PAD = 8;
 export const HANG = 52;
 
 /** The figure of a painting, `tall` units high at `k` pixels a unit. */
@@ -108,9 +108,11 @@ export function figure(painting: ImageBitmap, cut: Cut, k: number, seed: number)
   wool(c, w, h, cut, r);
   const on = new OffscreenCanvas(w, h), o = on.getContext('2d')!;
   o.lineJoin = 'round';
-  o.lineWidth = PAD;
-  o.strokeStyle = INK;
-  o.stroke(shape);
+  for (const [colour, width] of [['#d9c79a', 9.5], [INK, 6]] as const) {
+    o.lineWidth = width;
+    o.strokeStyle = colour;
+    o.stroke(shape);
+  }
   o.drawImage(body, 0, 0);
   return { on, off: unpicked(on, r) };
 }

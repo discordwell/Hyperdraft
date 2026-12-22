@@ -699,6 +699,7 @@ class Site:
 
     def _do_way(self, c: int) -> None:
         run = self.run
+        self.tell("way", place=run.place, card=run.path[run.at], by=c)
         self.cards[c].on["go"](self, c, run.path[run.at])
 
     def _do_take(self) -> None:

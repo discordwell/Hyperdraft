@@ -38,10 +38,9 @@ import { ActionMenu, ChoiceModal } from '../components/actions';
 import { GameViewLayout, getMode } from '../components/brand';
 import { Timeline } from '../components/lab';
 import { PipelineView, type PipelineEvent, type PipelineStage } from '../components/lab';
-import { HSGameView } from './HSGameView';
 import { PKMGameView } from './PKMGameView';
 import { YGOGameView } from './YGOGameView';
-import { SCPGameView } from './SCPGameView';
+import { SCPBoard } from '../components/game/SCPBoard';
 import { matchAPI } from '../services/api';
 import type { CardData, LegalActionData, GameLogEntry, PlayerData } from '../types';
 import { DRAFT } from '../routes';
@@ -611,11 +610,6 @@ export function GameView() {
     [gameState?.game_log, gameState?.players],
   );
 
-  // Route to HS view for hearthstone-engine games
-  if (gameState?.game_mode === 'hearthstone') {
-    return <HSGameView />;
-  }
-
   // Route to PKM view for pokemon-engine games
   if (gameState?.game_mode === 'pokemon') {
     return <PKMGameView />;
@@ -654,7 +648,7 @@ export function GameView() {
   }
 
   if (gameState?.game_mode === 'scp') {
-    return <SCPGameView />;
+    return <SCPBoard gameState={gameState} />;
   }
 
   // Loading state

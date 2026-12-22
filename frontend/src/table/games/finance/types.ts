@@ -65,6 +65,12 @@ export interface Day {
   their_rate: number | null;
 }
 
+/** The Rate that a day's flag shows: what is paid on it, when a card has moved it for everybody who has yet to pay. */
+export function rateOn(day: Day | undefined): number | null {
+  const paid = [num(day?.your_rate), num(day?.their_rate)].filter((r): r is number => r !== null);
+  return paid.length && paid.every((r) => r === paid[0]) ? paid[0] : num(day?.rate);
+}
+
 export interface Attack {
   done: boolean;
   line: string[];

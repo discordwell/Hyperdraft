@@ -1,8 +1,9 @@
 /** How each animal strikes: it goes there and does what it does. A bull charges, a hawk dives, a shark bites. */
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { FinanceBoard } from './types';
+import { picture, sprite } from './art';
+import { list, type FinanceBoard } from './types';
 
 type Way = 'charge' | 'pounce' | 'dive' | 'bite' | 'roll' | 'slam' | 'peck';
 
@@ -41,6 +42,31 @@ const MARKS: Record<Way, JSX.Element> = {
   peck: <path d="M-8 -30L8 -30M0 -38L0 -22M18 0L34 0M26 -8L26 8M-22 14L-6 14M-14 6L-14 22" />,
 };
 
+/** An order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. */
+export function Throws() {
+  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const own = useRef<HTMLDivElement>(null);
+  const now = beat?.kind === 'throw' && !still() ? beat : null;
+  const draw = String(now?.thrown ?? ''), at = list(now?.at).slice(0, 8);
+  useLayoutEffect(() => {
+    const start = (document.querySelector('.t-announce-face') ?? el(coming?.by === 'foe' ? 'thing:foe' : 'place:home'))?.getBoundingClientRect();
+    const base = own.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    [...own.current?.children ?? []].forEach((it, i) => {
+      const goal = el(`thing:${at[i]}`)?.getBoundingClientRect();
+      if (!start || !goal || typeof it.animate !== 'function') return;
+      const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height * 0.3 - base.top}px`, to = `${goal.left + goal.width / 2 - base.left}px ${goal.top + Math.min(goal.height * 0.42, 130) - base.top}px`;
+      it.animate([
+        { translate: from, scale: '.7', rotate: '0deg', opacity: 0.4 }, { translate: from, scale: '1.15', rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
+        { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: 0.62 }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
+      ], { duration: 560, delay: i * 45, fill: 'both' });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now]);
+  if (!now) return null;
+  const s = sprite(draw);
+  return <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>;
+}
+
 /** Plays the blow of the beat that is happening, over the board. */
 export function Blows() {
   const { table: { beat, beats, coming }, board, el } = usePlay<FinanceBoard>();
@@ -55,7 +81,8 @@ export function Blows() {
     const middle = { x: b.left + b.width / 2, y: b.top + Math.min(b.height * 0.45, 140) };
     const { frames, ms, at: lands } = path(way, middle.x - a.left - a.width / 2, middle.y - a.top - a.height * 0.45);
     by.animate(frames.map((f) => ({ ...f, zIndex: 40 })), { duration: ms, easing: 'ease-in-out' });
-    setMark({ way, ...middle, wait: ms * lands, n });
+    const base = by.closest('.fi')?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    setMark({ way, x: middle.x - base.left, y: middle.y - base.top, wait: ms * lands, n });
     if (beat.back) by.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.5)' }, { filter: 'brightness(1)' }], { duration: 200, delay: ms * lands });
     at.animate([{ rotate: '0deg' }, { rotate: '5deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], { duration: 260, delay: ms * lands });
     // eslint-disable-next-line react-hooks/exhaustive-deps
