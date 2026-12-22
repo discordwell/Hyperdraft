@@ -3,6 +3,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
+import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, always, attack, cycle, defeat, says, step, summon, symbols, together } from "../../dsl.ts";
 
@@ -21,7 +22,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const people: readonly EnemyDef[] = [
   {
     // 150 on Hard.
-    id: CRALE, name: "Amos Crale", acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: always("takes_your_measure", "Takes Your Measure", [attack({ base: HITS, per: A_HEAD, of: { count: "beaten" } })], "club"),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Puts a Shoulder In", [attack(8)], "fist") },
@@ -36,16 +37,16 @@ export const undertaker: Fight = {
     people: [],
     enemies: [slot(CRALE), slot(BEARER), slot(BEARER)],
     waves: [],
-    scene: { name: "Crale and Sons", pattern: cycle([], [action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)])]) },
+    scene: { name: "Crale and Sons", pattern: cycle([], [action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)])]), at: { x: 0.94, lift: 0.1 } },
     beats: [
       together(
-        step("the_register", "The register", [symbols(3, "book", "lens")], { at: 0.2, pose: "book" }),
+        step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
         // 5 on Hard.
-        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "key", "boot")], { at: 0.28, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.4 } }),
+        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.28, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.4 } }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
-    optional: null, rival: null, onClose: [], followUps: [],
+    optional: null, rival: null, onClose: [eliteTake], followUps: [],
   },
   enemies: people,
   leads: [
@@ -54,7 +55,7 @@ export const undertaker: Fight = {
       says: "Crale and Sons buried nine of mine this month, Augie. I only sent them seven. And he never had any sons.",
       by: "bust/doc",
       pin: "bust/doc",
-      story: { channel: "tag", circles: ["morgue", "docks"] },
+      story: { channel: "tag" },
     },
   ],
   spot: { district: "narrows", spot: [0.18, 0.8] },

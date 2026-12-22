@@ -38,6 +38,7 @@ export const act3Def: ActDef = {
   calendar: [{ from: 5, flag: LEAGUE_KNOWS }, { from: 9, flag: TENANTS_OUT }],
   // Put a lieutenant down on your own stairs, and there is a policeman everywhere you go.
   joins: { flag: STRAND_DOWN, enemy: FLATFOOT },
+  gold: { normal: { min: 16, max: 28 }, elite: { min: 34, max: 50 } },
   opening: act3Opening,
   // Run-whole.md R9: the ending, after the last boss pays nothing.
   ending: act3Ending,

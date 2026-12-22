@@ -5,6 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
 import { action, always, attack, cycle, defeat, says, setFlag, step, summon, symbols, together } from "../../dsl.ts";
+import { GROWS } from "../../act1/fights/fight.ts";
 import { LT_STRAND, owes } from "../../favors.ts";
 import { PAY_BOOK, STRAND_DOWN } from "../flags.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
@@ -16,14 +17,14 @@ const GUEST = enemyId("guest_on_the_stairs");
 /** What a night in the cell is worth to you, beside the day it takes. */
 const A_NIGHTS_SLEEP = 20;
 /** How many the landing holds. */
-const GUESTS = 4;
+const GUESTS = 3;
 /** Everything Augie has gathered that a policeman would look at twice, the Ball's exhibits and the pay book. */
 const EXHIBITS = [...BALL_EXHIBITS, PAY_BOOK] as const;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  { id: STRAND, name: "Lt. Strand", acts: [3], role: "caller", hp: 200, triggers: [], pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
+  { id: STRAND, name: "Lt. Strand", named: true, acts: [3], role: "caller", hp: 200, triggers: [], pattern: always("the_cuffs", "The Cuffs", [{ op: "cuff", heals: A_NIGHTS_SLEEP }]) },
   { id: GUEST, name: "Masked Guest", acts: [3], role: "minion", hp: 46, triggers: [], pattern: cycle([], [action("reaches_past_him", "Reaches Past Him", [attack(12)], "reach")]) },
 ];
 
@@ -31,6 +32,7 @@ export const strandAtMyDoor: Fight = {
   kase: {
     id: CASE, name: "Strand at My Door", act: 3, tier: "normal", street: false,
     mech: says("Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell.", "No Attacks. Talk to him."),
+    grows: GROWS,
     place: { plate: "bg/case/somebodys_been_in_her_room", mirror: true, ways: [] },
     opening: { who: { by: "enemy", enemy: STRAND }, says: "Make it easy on both of us, Augie." },
     people: [],
@@ -66,7 +68,7 @@ export const strandAtMyDoor: Fight = {
     cracked: ["I turned round. I wish you'd let me not."],
     swap: [{ when: [{ cond: "flag", flag: STRAND_DOWN, set: true }], then: { cracked: ["That's a policeman you've got on your floor, Augie."] } }],
     passed: ["That's a policeman you've got on your floor, Augie."],
-    left: ["You slept like a child, Augie. Go home."],
+    unpaid: ["You slept like a child, Augie. Go home."],
     hands: {},
   },
 };

@@ -49,7 +49,7 @@ export const noirWords: Words = {
   fightBegins: "A case begins",
   fightWon: "Case closed",
   fightPassed: "Case closed by beating everyone",
-  fightLeft: "Out of the case, with nothing paid,",
+  fightUnpaid: "You go home with nothing",
   pass: "close",
   passed: "closed",
   ruleNumbers: true,

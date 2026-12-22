@@ -639,7 +639,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterEnded": {
         // Rule 181: a case passed by fighting closes too, for the same rewards.
         const when = numbered ? ` on turn ${e.turn}` : "";
-        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "left" ? `${w.fightLeft ?? "Out of the fight, with nothing paid,"}${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "unpaid" ? `${w.fightUnpaid ?? "The fight is over, and it pays you nothing"}${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
         break;
       }
       case "gold":

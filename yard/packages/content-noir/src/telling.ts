@@ -33,7 +33,7 @@ export function arrivalsOf(content: Content, events: readonly LogEntry[]): Arriv
 export function didOf(before: Observation, action: Action, last: EncounterResult | null): Did | null {
   if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
   // Out of a case with nothing paid, there is no reward screen between it and the next day.
-  if (before.screen.view === "encounter" && last?.way === "left") return { kind: "case", case: last.case, way: last.way };
+  if (before.screen.view === "encounter" && last?.way === "unpaid") return { kind: "case", case: last.case, way: last.way };
   if (before.screen.view === "study") return { kind: "dayOff", off: "study" };
   if (before.screen.view === "fence") return { kind: "dayOff", off: "fence" };
   if (action.t === "offDuty") return { kind: "dayOff", off: action.what };

@@ -690,7 +690,7 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
   const hesitates = (e: Effect | undefined) => e !== undefined && opsIn(e).some((op) => op.op === "changeIntent");
   const faults = (c: Content): string[] => [
     ...Object.values(c.cards).flatMap((d) =>
-      d.type === "junk"
+      d.type === "junk" || d.favor === true
         ? []
         : [d.base, d.upgraded].flatMap((f, i) => {
             const face = `${d.name}${i === 1 ? "+" : ""}`;

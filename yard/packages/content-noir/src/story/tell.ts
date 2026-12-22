@@ -20,7 +20,7 @@ export function arrivalShow(story: Story, lead: LeadId): ArrivalShow | null {
 
 /** A case's close speech, with its swap read after the case's onClose. */
 export function howOf(c: CaseStory, way: EncounterWay, flags: ReadonlySet<FlagId>): string[] {
-  if (way === "left") return [...(c.left ?? [])];
+  if (way === "unpaid") return [...(c.unpaid ?? [])];
   const pick = (v: { readonly cracked: Words; readonly passed?: Words }): Words => (way === "passed" ? v.passed ?? v.cracked : v.cracked);
   const swapped = c.swap?.find((s) => holds(s.when, flags));
   return [...pick(swapped !== undefined ? swapped.then : c)];
@@ -29,7 +29,7 @@ export function howOf(c: CaseStory, way: EncounterWay, flags: ReadonlySet<FlagId
 /** The found thing a case's close shows in front (ClosePicture), or null. */
 export function pictureOf(c: CaseStory, way: EncounterWay, flags: ReadonlySet<FlagId>): ArtKey | null {
   const p = c.picture;
-  if (p === undefined || way === "left") return null;
+  if (p === undefined || way === "unpaid") return null;
   return p.when?.find((w) => holds(w.when, flags))?.then ?? (way === "passed" ? p.passed : undefined) ?? p.cracked ?? null;
 }
 
@@ -58,7 +58,7 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
 
   if (did?.kind === "case") {
     const c = caseStory(story, did.case);
-    if (c !== undefined && (did.way !== "left" || c.left !== undefined)) {
+    if (c !== undefined && (did.way !== "unpaid" || c.unpaid !== undefined)) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
       const picture = pictureOf(c, did.way, flags);
       scene = {

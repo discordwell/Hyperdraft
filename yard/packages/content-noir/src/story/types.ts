@@ -55,7 +55,7 @@ export type CaseStory = {
   /** Only where passing by fighting tells a different story (an ordinary case with people to fight). */
   readonly passed?: Words;
   /** What is said when he is out of it with nothing paid (an arrest). Absent: no close is told. */
-  readonly left?: Words;
+  readonly unpaid?: Words;
   readonly swap?: readonly When<{ readonly cracked: Words; readonly passed?: Words }>[];
   readonly answer?: Answer;
   readonly picture?: ClosePicture;
