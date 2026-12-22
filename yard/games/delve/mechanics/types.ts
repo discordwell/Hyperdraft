@@ -621,7 +621,9 @@ export type FoeSign = {
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
     | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
-    | "hands" | "gives";
+    | "hands" | "gives"
+    /** As it falls: it drops on her, or its last shock runs along the blocks. */
+    | "drops" | "runs";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -673,6 +675,9 @@ export type AtBlock = {
   readonly times: number;
 };
 
+/** A card laid this Work, by its uid: its first block and how many it lies on. */
+export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
+
 /** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */
 export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true };
 
@@ -683,6 +688,8 @@ export type Tallied = { readonly foe: FoeRef; readonly card: number; readonly bl
 export type FoesInWork = {
   /** The foes a hit from blocks `from` to `to` can find, front to back; `who` is the end it looks from. */
   readonly line: (who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** The Work starts, with the cards laid. */
+  readonly starts: (laid: readonly LaidAt[]) => void;
   readonly before: (at: AtBlock) => void;
   readonly fired: (at: AtBlock) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */

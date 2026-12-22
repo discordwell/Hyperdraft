@@ -97,12 +97,12 @@ describe("where the Crawler hangs", () => {
 
   it("over block 1 it Drops in place of its move and goes back over the last block, and its order goes on after", () => {
     const on = turn([null], [{ ...CRAWLER, move: "Skitter" }], { before: over(2) });
-    expect([on.lost, at(on)]).toEqual([27, [1]]);
+    expect([on.lost, at(on)]).toEqual([21, [1]]);
     const shows = (s: typeof on.next) => game.content.enemies["delve_crawler" as never]!.pattern.actions.find((a: { readonly id: string }) => a.id === read(s).enc.enemies[0]!.intent!.action)!.name;
     expect(shows(on.next)).toBe("Drop");
     const drops = foeFight([{ ...CRAWLER, move: "Drop" }], [null], { hard: true, lit: true, before: over(1) });
     const t = asShown(drops);
-    expect([t.lost, stateOfFoe(t.next, drops.foes[0]!)!.at]).toEqual([30, 4]);
+    expect([t.lost, stateOfFoe(t.next, drops.foes[0]!)!.at]).toEqual([25, 4]);
     expect(["Bite", "Skitter"]).toContain(shows(t.next));
   });
 
@@ -114,8 +114,35 @@ describe("where the Crawler hangs", () => {
 
   it("has the design's numbers and words", () => {
     const skitter = (hard: boolean) => turn([null], [{ ...CRAWLER, move: "Skitter" }], { hard }).lost;
-    expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 19, 15, 27]);
+    expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 16, 15, 21]);
     expect([game.content.enemies["delve_crawler" as never]!.hp, game.content.enemies["delve_crawler" as never]!.hardBaseHp]).toEqual([33, 65]);
-    expect(saysOf("delve_crawler", true)).toBe("Only a card under it reaches it, or one that hits every foe. It crawls nearer each turn.");
+    expect([false, true].map((hard) => saysOf("delve_crawler", hard))).toEqual(["", " Felled from under it, it drops on you for 5."].map((more) => `Only a card under it reaches it, or one that hits every foe. It crawls nearer each turn.${more}`));
+  });
+});
+
+// 2026-12-22: on Hard most Crawlers fell in the Work they came in, and a fight with one cost the strongest player nothing.
+describe("the Crawler as it falls, on Hard", () => {
+  const low = { ...CRAWLER, hp: 5 };
+  const drops = (row: Row, foes: readonly FoePut[] = [low], opts: Parameters<typeof turn>[2] = {}) => {
+    const f = foeFight(foes, row, { hard: true, lit: true, ...opts });
+    const t = asShown(f);
+    return [t.signs.flatMap((s) => (s.kind === "drops" ? [[f.foes.indexOf(s.foe), s.n]] : [])), t.lost];
+  };
+
+  it("drops on her for 5 past walls when what lay under it felled it, and Guard laid further left meets it", () => {
+    expect(drops([null, null, null, "pick"])).toEqual([[[0, 5]], 5]);
+    expect(drops([{ stands: { kind: "wall", tier: 4, health: 60 } }, null, null, "pick"])).toEqual([[[0, 5]], 5]);
+    // One plain Brace is all of it, as asked on 2026-12-22: "fully met by Guard laid in the same row".
+    expect(drops(["brace", null, null, "pick"])).toEqual([[[0, 5]], 0]);
+    expect(drops([null, null, null, "pick"], [low], { hard: false })).toEqual([[], 0]);
+  });
+
+  it("drops on nobody when a hit on every foe felled it from elsewhere, or with its move lost", () => {
+    expect(drops(["cast", { kind: "pick", tier: 4 }])).toEqual([[], 0]);
+    expect(drops([null, null, null, "pick"], [{ ...low, stilled: true }])).toEqual([[], 0]);
+  });
+
+  it("each drops where two fall to one wide card", () => {
+    expect(drops([null, null, "sledge"], [low, low], { before: over(4, 3) })).toEqual([[[0, 5], [1, 5]], 10]);
   });
 });

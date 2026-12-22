@@ -348,8 +348,8 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
 const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
 
-/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and in their turn a Root Gnawer's teeth in a thing of hers. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "gnaws";
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, what one does as it falls, and in their turn a Root Gnawer's teeth in a thing of hers. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "gnaws" || s.kind === "drops" || s.kind === "runs";
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
@@ -366,6 +366,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "digs") return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : strikesIn(act, sign.foe, at);
   if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
   if (!strikes(sign)) return [];
+  // What one does as it falls (2026-12-22): it is down on the stage by then, so its blow is seen on Wren alone, after a moment to read its line.
+  if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return [{ beat: "hold", ms: HOLD.moves }];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   const d = standing(sign.foe, at);
