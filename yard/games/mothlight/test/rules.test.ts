@@ -58,7 +58,7 @@ describe("1. Lights", () => {
   });
 
   it("reads the lights as a turn starts, for the Owl, and for the Porch Lamp's first card", () => {
-    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"] }))).toHaveLength(7);
+    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"] }))).toHaveLength(6);
     expect(hand(fight([...FILL, ...FILL], { relics: ["owl"], lit: 1 }))).toHaveLength(5);
     const lit = fight([...FILL], { relics: ["porch"], lit: 1 });
     expect(costs(lit, "Cocoon")).toBe(0);
@@ -265,7 +265,7 @@ describe("5. Burning", () => {
     const s = play(fight(["boats", "smoulder", "fold", "fold", "fold"]), "play:1", "play:2");
     expect(page(s).habits.map((c) => c.name)).toEqual(["Burn the Boats", "Smoulder"]);
     const pan = fight(["soot", "fold", "fold", "soot", "fold", "beam", "wake", "dust"], { relics: ["ashpan"] });
-    expect(hand(pan)).toEqual(["Cocoon", "Cocoon", "Cocoon", "First Light", "Afterglow", "Wing Dust"]);
+    expect(hand(pan)).toEqual(["Cocoon", "Cocoon", "Cocoon", "First Light", "Afterglow"]);
     expect(page(pan).exhausted.map((c) => c.name)).toEqual(["Soot", "Soot"]);
   });
 

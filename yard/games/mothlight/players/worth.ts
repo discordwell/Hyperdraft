@@ -20,6 +20,8 @@ import { WICK } from "../mechanics/kinds.ts";
 import * as before from "../mechanics/measured.ts";
 
 const HEALTH = 160;
+/** The lights a run's fights of Acts 2 and 3 begin with: most of them in the dark. One for each sample, round and round. */
+const LIGHTS = [0, 3, 0, 1, 0, 0, 2, 0];
 const ACT = 2;
 const TIERS = ["normal", "elite", "boss"] as const;
 /** About how many fights of each a run has in an act. */
@@ -68,7 +70,7 @@ function start({ words }: Deck, sample: number): GameState {
     else deck.push({ card: id as CardDef["id"], upgraded: w.endsWith("+") });
   }
   const state = newRun(game, { seed: seed(9000 + sample), difficulty: "hard", relics: held, deck });
-  Object.assign(state.run, { act: ACT, hp: HEALTH, maxHp: HEALTH, mech: { ...state.run.mech, [WICK]: { lit: 2, last: "lit" } } });
+  Object.assign(state.run, { act: ACT, hp: HEALTH, maxHp: HEALTH, mech: { ...state.run.mech, [WICK]: { lit: LIGHTS[sample % LIGHTS.length], last: "lit" } } });
   return state;
 }
 

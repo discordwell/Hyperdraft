@@ -516,10 +516,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       s.drawn += 1;
       delete s.stayed[card];
       if (s.drawn > 5) later(es, s, { ev: "drew", card });
-      const [n] = rules(es, "ashpan");
-      if (n === undefined || defOf(es.game, es.run, card).type !== "junk") return;
+      if (defOf(es.game, es.run, card).type !== "junk" || !holds(es, "ashpan")) return;
       toExhausted(es, card);
-      pushEffect(es, [{ op: "draw", n }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);
+      pushEffect(es, [{ op: "draw", n: 1 }], { ...SELF, source: { src: "relic", relic: relicId("moth_ashpan") } }, null);
       burnedWords(es, s);
     },
     energyChanged(es, s, _before, after) {
