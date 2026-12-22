@@ -203,10 +203,11 @@ export function meshPositions(out: Float32Array, w: number, h: number, ax: numbe
  * walked behind Dunne to punch the Sandhog, and a Goon's lunge from the back of the row went behind the Mugger in front
  * of it: the move was hidden by the man it passed (this stage's look, 2026-12-07). A striker that went home behind the
  * row swapped places with the man it had stepped past as its act ended, mid-pass; so it goes home in front of them, and
- * the next striker stepping out passes in front of it (two blows in a row cross with no muddle).
+ * the next striker stepping out passes in front of it (two blows in a row cross with no muddle). A boss or an elite
+ * (`named`) stands in front of his men, so none of them covers him.
  */
-export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false): number {
-  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : 0);
+export function depthOf(ground: number, opening: boolean, floor: number, acting: boolean, homing = false, named = false): number {
+  return opening ? Math.min(ground, floor - 1) : ground + (acting ? 0.5 : homing ? 0.25 : named ? 0.1 : 0);
 }
 
 /** Whether a figure stands in the enemies' row the stage fits (layout/encounter.ts `rowFit`): an enemy in the fight, not one leaving it. */
@@ -298,6 +299,7 @@ export class ActorView {
   /** A waiting figure's outline (ui-v2 D12): its silhouette in the rim colour at eight offsets, behind it. */
   private rim: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
+  private readonly asked = new Set<string>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
@@ -333,6 +335,7 @@ export class ActorView {
     this.filter = "none";
     this.body.filters = [];
     this.arts.clear();
+    this.asked.clear();
     this.idle = null;
     const poses = needs === "one" ? ["idle"] : posesOf(id, role);
     return poses.filter((pose) => {
@@ -643,6 +646,15 @@ export class ActorView {
   /** Whether its paintings are still on their way: the 3D stage shows no one in their place. */
   awaiting(): boolean {
     return this.idle === null;
+  }
+
+  /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
+  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void): void {
+    for (const [pose, art] of this.arts) {
+      if (this.asked.has(pose) || art.status !== "real") continue;
+      this.asked.add(pose);
+      ask(paintingFile(this.id, "", pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
+    }
   }
 
   /** How its painting stands this frame, or null until it loads. */
