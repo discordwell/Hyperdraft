@@ -91,6 +91,10 @@ export class Bench {
     return x * (1 + (this.rng() * 2 - 1) * share);
   }
 
+  chance(p: number): boolean {
+    return this.rng() < p;
+  }
+
   pick<T>(list: readonly T[]): T {
     return list[Math.floor(this.rng() * list.length)]!;
   }

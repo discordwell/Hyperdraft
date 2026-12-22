@@ -13,7 +13,7 @@ import { under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { FoeShape, Mark, STOP_MARK } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
-import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import { Go, NO_TIP, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
@@ -100,7 +100,7 @@ function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: Se
   if (!stop.open) return <button type="button" className="hf-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
   return (
     <span className="hf-stop-at" style={style} {...look} data-solid="" onClickCapture={(e) => { if (touch && !lit) { e.stopPropagation(); e.preventDefault(); onLook(stop.id); } }}>
-      <ActionButton actionKey={`go:${stop.id}`} className="hf-stop" control={`go-${stop.id}`} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
+      <ActionButton actionKey={`go:${stop.id}`} className="hf-stop" control={`go-${stop.id}`} tip={NO_TIP} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
     </span>
   );
 }
@@ -162,6 +162,7 @@ export function ChartPage(props: Props) {
           })}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
+        {to !== null && <b className="hf-off" style={{ left: spot(to.id).x, top: spot(to.id).y + (l.phone ? 20 : to.kind === "boss" ? 40 : 30) }}>{CHART.arrive(to.days)}</b>}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 70)} />
       </div>
       <StopPaper stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
@@ -184,6 +185,8 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
     );
   }
   const { pays } = stop;
+  // Who stands there takes what room it needs, and what they carry has the rest.
+  const who = Math.min(3, stop.foes.length) * 112;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
@@ -199,11 +202,11 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
       </section>
       {stop.group !== null && (
         <>
-          <section className="hf-who">{stop.foes.map((f, i) => <span key={i}><FoeShape id={f.id} w={phone ? 46 : 96} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
+          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoeShape id={f.id} w={phone ? 46 : 96} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
           {pays !== null && (
             <section className="hf-may">
               <h3>{CHART.carries}</h3>
-              <div className="hf-row">{parts.map((id) => <Tile key={id} card={{ id, level: 0, way: null }} w={phone ? 58 : Math.min(116, 820 / parts.length)} send={send} />)}</div>
+              <div className="hf-row">{parts.map((id) => <Tile key={id} card={{ id, level: 0, way: null }} w={phone ? 58 : Math.floor(Math.min(122, (850 - who - 8 * (parts.length - 1)) / parts.length))} send={send} />)}</div>
             </section>
           )}
           {pays !== null && !phone && (

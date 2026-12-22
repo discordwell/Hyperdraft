@@ -41,16 +41,16 @@ function swallow(g: Grow, from: V3, to: V3, rad: number, n: number, thick = 0.06
 }
 /** A hooked nail or tooth. */
 const nail = (g: Grow, a: V3, b: V3, c: V3, w: number, o: Opt = {}) => g.S.tube([a, b, c], [w, w * 0.72, 0.012], { is: 'horn', k: 0.035, flat: 1.25, fine: 5, ...o });
-/** Something nearly a hand: a palm, four long fingers and one that stands off. */
-function hand(g: Grow, w: V3, dir: V3, back: V3, size: number, u: number): void {
+/** Something nearly a hand: a narrow palm, four long fingers with too much knuckle, and one that stands off. */
+function hand(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size: number, u: number): void {
   const { S, r } = g, D = unit(dir), N = unit(sub(back, mul(D, back[0] * D[0] + back[1] * D[1] + back[2] * D[2]))), A = cross(D, N);
   const at = (d: number, n: number, a: number): V3 => add(w, add(mul(D, d * size), add(mul(N, n * size), mul(A, a * size))));
-  S.sac(at(0.22, 0, 0), D, N, 0.3 * size, 0.1 * size, 0.2 * size, { k: 0.1 * size, u0: u, u1: u });
+  S.sac(at(0.24, 0.01, 0), D, N, 0.34 * size, 0.1 * size, 0.2 * size, { k: 0.12 * size, u0: u, u1: u });
   for (let i = 0; i < 4; i++) {
-    const a = (i - 1.5) * 0.12, L = [0.78, 0.95, 0.9, 0.7][i]!, sp = (i - 1.5) * 0.17 + (r() - 0.5) * 0.06, cu = 0.1 + 0.22 * r();
-    S.tube([at(0.12, 0.02, a * 0.7), at(0.4, 0.05, a * 1.1), at(0.4 + L * 0.36, 0.09 + cu * 0.1, a + sp * 0.5), at(0.4 + L * 0.72, 0.02 - cu * 0.35, a + sp * 0.85), at(0.4 + L, -0.16 - cu * 0.8, a + sp)], [0.05 * size, 0.062 * size, 0.045 * size, 0.045 * size, 0.018 * size], { k: 0.05 * size, u0: u, u1: 1, ring: 0.006 * size, rings: 3 / size, fine: 4 });
+    const a = (i - 1.5) * 0.115, L = [0.86, 1.08, 1.02, 0.78][i]!, sp = (i - 1.5) * 0.2 + (r() - 0.5) * 0.08, cu = 0.12 + 0.26 * r();
+    S.tube([at(0.05, 0.05, a * 0.5), at(0.42, 0.075, a * 1.15), at(0.42 + L * 0.2, 0.1 + cu * 0.05, a + sp * 0.32), at(0.42 + L * 0.4, 0.09 - cu * 0.05, a + sp * 0.6), at(0.42 + L * 0.56, 0.02 - cu * 0.28, a + sp * 0.78), at(0.42 + L * 0.72, -0.06 - cu * 0.55, a + sp * 0.9), at(0.42 + L * 0.95, -0.24 - cu * 1.0, a + sp)], [0.03, 0.066, 0.042, 0.058, 0.038, 0.048, 0.016].map((v) => v * size), { k: 0.045 * size, u0: u, u1: 1, fine: 3 });
   }
-  S.tube([at(0.08, 0, -0.12), at(0.22, -0.03, -0.34), at(0.46, -0.12, -0.46), at(0.66, -0.24, -0.42)], [0.07 * size, 0.06 * size, 0.045 * size, 0.018 * size], { k: 0.06 * size, u0: u, u1: 1, fine: 4 });
+  S.tube([at(0.04, 0, -0.08), at(0.2, -0.04, -0.27), at(0.4, -0.1, -0.42), at(0.52, -0.16, -0.46), at(0.7, -0.3, -0.42)], [0.06 * size, 0.07 * size, 0.045 * size, 0.054 * size, 0.018 * size], { k: 0.07 * size, u0: u, u1: 1, fine: 3 });
 }
 
 export const MODELS: Record<string, Kind> = {
@@ -81,24 +81,22 @@ export const MODELS: Record<string, Kind> = {
     for (const s of [0.2, -0.2]) S.tube([g.p(-0.25, 0.3, s), g.p(-0.1, 0.8, s * 1.1), g.p(0.3, 1.18 * L, s), g.p(0.7 * L, 1.36 * L, s * 0.5)], [0.07 * z, 0.05 * z, 0.045 * z, 0.018], { is: 'tendon', k: 0.07, u1: 0.3 });
   } },
   maw: { origin: 'grown', about: 'a round mouth, ring in ring of teeth', where: [0.02, 0.5, [2, 1.6, -1.6, 1, -1]], mass: 0.5, grow: (g) => {
-    const { S, z, r } = g, R = 0.46 + 0.07 * g.level; mound(g, 0.85, 0.42, 0.75); roots(g, 8, 0.9, 0.13);
-    const ax = unit(g.d(0.32, 1, 0)), c = add(g.F.o, mul(ax, 0.36 * z));
-    S.tube([g.F.o, c], [0.66 * z, (R + 0.12) * z], { k: 0.26, ring: 0.014, rings: 4, fine: 4 });
-    S.ring(c, ax, g.F.s, R * z, 0.12 * z, { k: 0.1, fold: 0.022 * z, folds: 13, is: 'wet', u0: 0.1 });
-    S.ring(add(c, mul(ax, -0.09 * z)), ax, g.F.s, (R + 0.17) * z, 0.1 * z, { k: 0.12, fold: 0.018 * z, folds: 9 });
-    S.sac(add(c, mul(ax, 0.02 * z)), ax, g.F.s, 0.62 * z, (R - 0.05) * z, (R - 0.05) * z, { is: 'wet', layer: LAYER.CUT, k: 0.08 });
-    const e = unit(cross(ax, g.F.s)), h = cross(ax, e);
-    for (let ring = 0; ring < 2 + (g.level > 1 ? 1 : 0); ring++) { const m = 13 - ring * 3; for (let i = 0; i < m; i++) { const a = ((i + ring * 0.5 + r() * 0.3) / m) * TAU, o = add(mul(e, Math.cos(a)), mul(h, Math.sin(a))), y = -0.06 - ring * 0.17, q = (R - 0.01 - ring * 0.07) * z, l = (0.27 - ring * 0.04) * (0.8 + 0.45 * r()) * z;
-      nail(g, add(c, add(mul(o, q), mul(ax, y * z))), add(c, add(mul(o, q - l * 0.45), mul(ax, y * z + l * 0.42))), add(c, add(mul(o, q - l), mul(ax, y * z + l * 0.3))), 0.052 * z, { layer: LAYER.INNER, u0: 0.1 }); } }
-    S.sac(add(c, mul(ax, -0.5 * z)), ax, g.F.s, 0.1 * z, 0.2 * z, 0.2 * z, { is: 'wet', glow: 0.65, layer: LAYER.INNER, k: 0.1 });
+    const { S, z, r } = g, R = 0.62 + 0.07 * g.level; mound(g, 0.85, 0.3, 0.7); roots(g, 9, 1.0, 0.13);
+    const ax = unit(g.d(0.55, 1, 0)), c = add(g.F.o, mul(ax, 0.62 * z)), e = unit(cross(ax, g.F.s)), h = cross(ax, e), on = (a: number, q: number, y: number): V3 => add(c, add(mul(add(mul(e, Math.cos(a)), mul(h, Math.sin(a))), q * z), mul(ax, y * z)));
+    S.tube([g.F.o, add(g.F.o, mul(ax, 0.3 * z)), c], [0.72 * z, 0.62 * z, (R + 0.06) * z], { k: 0.3, ring: 0.02, rings: 3.4, fine: 4 });
+    S.ring(add(c, mul(ax, -0.02 * z)), ax, g.F.s, R * z, 0.125 * z, { k: 0.07, fold: 0.03 * z, folds: 15 });
+    S.sac(add(c, mul(ax, 0.05 * z)), ax, g.F.s, 0.72 * z, (R - 0.07) * z, (R - 0.07) * z, { is: 'wet', layer: LAYER.CUT, k: 0.07 });
+    for (let ring = 0; ring < 3; ring++) { const m = [14, 11, 8][ring]!; for (let i = 0; i < m; i++) { const a = ((i + ring * 0.5 + (r() - 0.5) * 0.35) / m) * TAU, q = R - 0.02 - ring * 0.1, y = 0.02 - ring * 0.2, l = [0.44, 0.33, 0.25][ring]! * (0.75 + 0.5 * r()) * (1 + 0.12 * g.level);
+      nail(g, on(a, q + 0.03, y - 0.08), on(a, q - l * 0.12, y + l * 0.62), on(a, q - l * 0.72, y + l * (ring ? 0.7 : 1.0)), 0.075 * z, { layer: LAYER.INNER, u0: 0.1 }); } }
+    S.sac(add(c, mul(ax, -0.58 * z)), ax, g.F.s, 0.1 * z, 0.16 * z, 0.16 * z, { is: 'wet', glow: 0.45, layer: LAYER.INNER, k: 0.14 });
   } },
   eye: { origin: 'grown', about: 'a wet dark eye with a slit of light', where: [0.03, 0.8, [0.6, -0.6, 1, -1, 1.4, -1.4]], mass: 0.2, grow: (g) => {
-    const { S, z } = g, R = 0.27 + 0.05 * g.level; mound(g, 0.58, 0.26, 0.44); roots(g, 6, 0.55, 0.08);
-    const c = g.p(0.05, 0.2, 0);
-    for (const [s, q] of [[1, 1], [-1, 1.15]] as const) S.tube([g.p(-0.42, 0.13, 0), g.p(-0.18, 0.36, 0.25 * s * q), g.p(0.14, 0.4, 0.26 * s * q), g.p(0.46, 0.13, 0.02 * s)], [0.04 * z, 0.1 * z, 0.1 * z, 0.035 * z], { k: 0.07, fine: 5, ring: 0.008, rings: 5 });
-    S.tube([g.p(-0.5, 0.2, 0.3), g.p(-0.05, 0.42, 0.44), g.p(0.42, 0.2, 0.34)], [0.03 * z, 0.09 * z, 0.03 * z], { k: 0.1 });
-    S.sac(c, g.F.n, g.F.f, R * z, R * 1.12 * z, R * z, { is: 'wet', k: 0.03, layer: LAYER.INNER, own: 0.99 });
-    S.sac(add(c, g.d(0, R * 0.9 * z, 0)), g.F.n, g.F.f, R * 0.16 * z, R * 0.66 * z, R * 0.13 * z, { is: 'wet', k: 0.02, layer: LAYER.INNER, glow: 1 });
+    const { S, z } = g, R = 0.36 + 0.05 * g.level; mound(g, 0.62, 0.2, 0.5); roots(g, 7, 0.62, 0.08);
+    const c = g.p(0.02, 0.17, 0), top = g.p(0.02, 0.17 + R * 0.97, 0);
+    S.sac(c, g.F.n, g.F.f, R * z, R * 1.12 * z, R * z, { is: 'wet', k: 0.02, layer: LAYER.INNER, own: 0.99, ink: 1 });
+    S.tube([g.p(-R * 0.5, 0.17 + R * 0.87, 0), top, g.p(0.04 + R * 0.5, 0.17 + R * 0.87, 0)], [0.012, 0.042 * z, 0.012], { is: 'wet', k: 0.01, layer: LAYER.INNER, glow: 0.8, ink: 0.4, fine: 4 });
+    // lids, fold on fold
+    for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const q = R * (0.86 + 0.27 * i), y = 0.17 + R * (0.52 - 0.3 * i); S.tube([g.p(-R * 1.25 - 0.12 * i, 0.12 - 0.03 * i, 0), g.p(-R * 0.72, y, q * 0.72 * s), g.p(0.02, y + 0.03, q * s), g.p(R * 0.8, y, q * 0.7 * s), g.p(R * 1.3 + 0.12 * i, 0.12 - 0.03 * i, 0)], [0.03, 0.085, 0.095 - 0.012 * i, 0.08, 0.03].map((v) => v * z), { k: 0.05, layer: LAYER.INNER, fine: 5, is: i === 0 ? 'raw' : 'skin' }); }
   } },
   gland: { origin: 'grown', about: 'a cluster of sacs, full and faintly lit', where: [0.15, 0.85, [1.7, -1.7, 2, 0.5, -0.5]], mass: 0.4, grow: (g) => {
     const { S, z, r } = g, n = 7 + 3 * g.level; mound(g, 0.62, 0.32, 0.5, { is: 'wet' }); roots(g, 6, 0.75, 0.1);
@@ -135,28 +133,34 @@ export const MODELS: Record<string, Kind> = {
     S.sheet((n - 1) * 6, 16, (u, v) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, V = 0.03 + v * (0.95 - 0.2 * Math.sin(w * Math.PI)), c = mix(at(rods[i]!, V), at(rods[i + 1]!, V), w); return add(c, mul(g.F.s, 0.09 * z * Math.sin(w * Math.PI) * v)); }, { is: 'wet', free: (_u, v) => 0.35 * v });
   } },
   gun: { origin: 'taken', about: 'a cannon cut from a warship, half swallowed', where: [0.05, 0.6, [0, 0.55, -0.55, 1, -1]], mass: 0.45, grow: (g) => {
-    const { S, z } = g, L = 1 + 0.16 * g.level; mound(g, 0.85, 0.42, 0.55); roots(g, 7, 0.85, 0.13);
-    const y = 0.5, X = unit(g.d(1, 0.09, 0)), b = g.p(-0.35, y, 0);
-    S.slab(g.p(-0.38, y, 0), X, g.F.n, 0.58 * z, 0.24 * z, 0.25 * z, 0.03 * z, -0.14, -0.2);
-    S.slab(g.p(-0.5, y + 0.26, 0), X, g.F.n, 0.3 * z, 0.06 * z, 0.11 * z, 0.015 * z, -0.3, 0);
-    for (const s of [0.26, -0.26]) S.slab(g.p(-0.42, y, s), X, g.F.n, 0.36 * z, 0.11 * z, 0.045 * z, 0.012 * z);
-    const at = (d: number) => add(b, mul(X, d * z));
-    S.barrel(at(0.85 * L), X, 0.7 * L * z, 0.135 * z, 0.1 * z, { groove: 0.018 * z, grooves: 3.4 / z });
-    S.barrel(at(0.62), X, 0.2 * z, 0.19 * z, 0.17 * z, { groove: 0.02 * z, grooves: 7 / z });
-    S.barrel(at(1.62 * L), X, 0.15 * z, 0.15 * z, 0.16 * z, { round: 0.02 * z });
-    S.barrel(at(1.72 * L), X, 0.2 * z, 0.085 * z, 0.09 * z, { layer: LAYER.METALCUT, k: 0.01, glow: 0.35 });
-    if (g.level > 0) for (const s of [0.2, -0.2]) S.barrel(g.p(0.5 * L, y - 0.12, s), X, 0.5 * L * z, 0.05 * z, 0.045 * z, { groove: 0.01 * z, grooves: 5 / z });
-    swallow(g, g.p(-0.95, y - 0.1, 0), at(0.95), 0.27 * z, 9, 0.07);
-    S.sac(g.p(-0.75, y - 0.18, 0), X, g.F.n, 0.5 * z, 0.34 * z, 0.38 * z, { k: 0.2 });
+    const { S, z, r } = g, L = 1.1 + 0.18 * g.level, y = 0.42; mound(g, 0.8, 0.26, 0.42); roots(g, 8, 0.95, 0.12);
+    const X = unit(g.d(1, 0.06, 0)), b = g.p(-0.45, y, 0), at = (d: number, n = 0, s = 0): V3 => add(b, add(mul(X, d * z), g.d(0, n * z, s * z)));
+    // receiver: stepped blocks, a feed on top, two recoil rams
+    S.slab(at(0), X, g.F.n, 0.5 * z, 0.2 * z, 0.19 * z, 0.02 * z, -0.12, -0.1);
+    S.slab(at(0.28, 0.17), X, g.F.n, 0.3 * z, 0.1 * z, 0.1 * z, 0.015 * z, -0.25, -0.15);
+    S.slab(at(-0.3, 0.24), X, g.F.n, 0.12 * z, 0.16 * z, 0.13 * z, 0.015 * z);
+    for (const s of [0.17, -0.17]) { S.barrel(at(0.62, -0.09, s), X, 0.52 * z, 0.055 * z, 0.05 * z, { groove: 0.012 * z, grooves: 6 / z }); S.slab(at(0.02, -0.04, s * 1.25), X, g.F.n, 0.34 * z, 0.06 * z, 0.035 * z, 0.01 * z, 0.2); }
+    // jacket, barrel, brake
+    S.barrel(at(0.72), X, 0.36 * z, 0.165 * z, 0.14 * z, { groove: 0.022 * z, grooves: 5 / z });
+    S.barrel(at(0.85 + 0.62 * L), X, 0.72 * L * z, 0.1 * z, 0.082 * z);
+    S.barrel(at(1.05), X, 0.05 * z, 0.15 * z, 0.15 * z, { round: 0.02 * z });
+    S.barrel(at(0.95 + 1.24 * L), X, 0.17 * z, 0.125 * z, 0.135 * z, { round: 0.02 * z, groove: 0.03 * z, grooves: 7 / z });
+    S.barrel(at(1.1 + 1.24 * L), X, 0.22 * z, 0.072 * z, 0.085 * z, { layer: LAYER.METALCUT, k: 0.01, glow: 0.3 });
+    if (g.level > 0) for (const s of [0.24, -0.24]) S.barrel(at(0.95 + 0.4 * L, 0.02, s), X, 0.62 * L * z, 0.052 * z, 0.046 * z, { groove: 0.01 * z, grooves: 5 / z });
+    // the grip: tendons drawn over it from each side, a sleeve of flesh creeping up the jacket
+    for (let i = 0; i < 5; i++) for (const s of [1, -1]) { const f = -0.42 + i * 0.27 + 0.05 * r(), t = 0.2 + 0.22 * r(); S.tube([g.p(f - 0.35, -0.02, 0.52 * s), g.p(f - 0.3, 0.2, 0.36 * s), at(f + 0.08, 0.1, 0.235 * s), at(f + 0.16, 0.24, 0.12 * s), at(f + 0.2 + t, 0.28 - i * 0.02, -0.04 * s)], [0.12, 0.09, 0.065, 0.045, 0.014].map((v) => v * z), { k: 0.12, is: i % 2 ? 'tendon' : 'skin', fine: 4 }); }
+    swallow(g, at(0.35), at(1.5), 0.165 * z, 6, 0.045);
   } },
-  battery: { origin: 'taken', about: 'a rack of tubes that flesh has closed round', where: [0.12, 0.75, [0.45, -0.45, 0, 1, -1]], mass: 0.45, grow: (g) => {
-    const { S, z } = g, cols = 3 + (g.level > 0 ? 1 : 0), rows = 2 + (g.level > 1 ? 1 : 0); mound(g, 0.85, 0.36, 0.66); roots(g, 7, 0.85, 0.13);
-    const X = unit(g.d(0.8, 0.6, 0)), Y = unit(g.d(-0.6, 0.8, 0)), c = g.p(0.0, 0.5, 0);
-    S.slab(c, X, Y, 0.42 * z, (0.17 * rows) * z, (0.17 * cols) * z, 0.03 * z);
-    S.slab(add(c, mul(X, 0.33 * z)), X, Y, 0.05 * z, (0.17 * rows + 0.035) * z, (0.17 * cols + 0.035) * z, 0.012 * z);
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const o = add(c, add(mul(Y, (i - (rows - 1) / 2) * 0.32 * z), mul(g.F.s, (j - (cols - 1) / 2) * 0.32 * z)));
-      S.barrel(add(o, mul(X, 0.42 * z)), X, 0.14 * z, 0.14 * z, 0.14 * z, { round: 0.015 * z }); S.barrel(add(o, mul(X, 0.6 * z)), X, 0.4 * z, 0.1 * z, 0.1 * z, { layer: LAYER.METALCUT, k: 0.008 }); S.sac(add(o, mul(X, 0.24 * z)), X, Y, 0.12 * z, 0.075 * z, 0.075 * z, { layer: LAYER.INNER, is: 'wet', glow: 0.8, k: 0.01 }); }
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, q = 0.17 * cols + 0.1; S.tube([g.p(Math.cos(a) * 0.75, 0.0, Math.sin(a) * q * 1.5), g.p(Math.cos(a) * 0.42, 0.42, Math.sin(a) * q * 1.15), add(c, add(mul(Y, Math.cos(a) * -0.33 * z), add(mul(g.F.s, Math.sin(a) * q * z), mul(X, (0.12 + 0.2 * g.r()) * z)))) ], [0.13 * z, 0.085 * z, 0.016], { k: 0.12, is: i % 2 ? 'raw' : 'skin' }); }
+  battery: { origin: 'taken', about: 'launch tubes that stand in her like organ pipes', where: [0.12, 0.75, [0.45, -0.45, 0, 1, -1]], mass: 0.45, grow: (g) => {
+    const { S, z, r } = g, n = 5 + g.level; mound(g, 0.95, 0.34, 0.5); roots(g, 8, 0.95, 0.12);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1) - 0.5, H = (1.15 - 1.1 * Math.abs(t + 0.1)) * (0.95 + 0.2 * r()), s = (i % 2 ? 0.15 : -0.13), X = unit(g.d(0.62 - 0.5 * t, 1, s * 0.6)), o = g.p(-1.35 * t, 0.12, s), w = 0.17 * (1 - 0.25 * Math.abs(t)), at = (d: number) => add(o, mul(X, d * z));
+      S.barrel(at(0.42 * H), X, 0.62 * H * z, w * z, w * z, { round: 0.015 * z, groove: 0.018 * z, grooves: 3.1 / z });
+      S.barrel(at(0.98 * H), X, 0.09 * z, (w + 0.035) * z, (w + 0.05) * z, { round: 0.02 * z });
+      S.barrel(at(1.08 * H), X, 0.36 * z, (w - 0.05) * z, (w - 0.04) * z, { layer: LAYER.METALCUT, k: 0.01 });
+      S.sac(at(1.08 * H - 0.3), X, g.F.s, 0.1 * z, (w - 0.06) * z, (w - 0.06) * z, { layer: LAYER.INNER, is: 'wet', glow: 0.75, k: 0.01 });
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + i, e = unit(cross(X, g.F.s)), v = add(mul(e, Math.cos(a)), mul(g.F.s, Math.sin(a))); S.tube([add(at(-0.1), mul(v, 0.36 * z)), add(at(0.22 * H), mul(v, (w + 0.07) * z)), add(at(0.5 * H), mul(add(v, mul(g.F.s, 0.5)), (w + 0.02) * z)), add(at((0.62 + 0.2 * r()) * H), mul(add(v, mul(g.F.s, 0.9)), (w - 0.02) * z))], [0.13 * z, 0.085 * z, 0.055 * z, 0.014], { k: 0.13, is: k === 1 ? 'raw' : k ? 'tendon' : 'skin', fine: 4 }); }
+    }
   } },
   engine: { origin: 'grown', about: 'a soft nozzle that pushes', where: [0.72, 0.97, [1, -1, 1.5, -1.5, 0.4, -0.4, 2]], mass: 0.45, grow: (g) => {
     const { S, z } = g, L = 1 + 0.15 * g.level, y = 0.42; mound(g, 0.9, 0.42, 0.5); roots(g, 6, 0.85, 0.13);

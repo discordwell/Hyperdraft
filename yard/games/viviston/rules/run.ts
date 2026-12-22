@@ -9,7 +9,7 @@ import type { Book } from "./book.ts";
 import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
-import { dealNo, type Observation, observe, thingNo } from "./observe.ts";
+import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, daysCost, eatOf, furtherable, healOf, lookOf, roomOf, rulesOf } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { isShown, layGraveyard, layPort, layWrecks, partsOf, show, somebody, strangers } from "./stock.ts";
@@ -91,12 +91,7 @@ export function runOf(book: Book): Run {
         ];
       }
       case "quiet":
-        return [
-          ...(s.blood < s.bloodMax ? [{ key: "heal", do: "heal" } as Act] : []),
-          ...(furtherable(book, s).length > 0 ? [{ key: "further", do: "further" } as Act] : []),
-          ...(roomOf(s).parts > 0 ? [{ key: "grow", do: "grow" } as Act] : []),
-          leave,
-        ];
+        return [...(["heal", "further", "grow"] as const).filter((what) => quietNo(book, s, what) === null).map((what): Act => ({ key: what, do: what })), leave];
       case "lifeboat":
         return [{ key: "yes", do: "yes" }, { key: "next", do: "next" }];
       case "graveyard":

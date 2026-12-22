@@ -2,7 +2,7 @@
 import { AT, FORM, LAYER, STRIDE, bounds } from './field.ts';
 import { BLOCK } from './mesh.ts';
 import type { Crate, Taken } from './body.ts';
-import { Body, alongX, growBody } from './body.ts';
+import { ARMS, Body, alongX, growBody } from './body.ts';
 import { MODELS, mound, roots } from './kinds.ts';
 import type { Grow } from './kinds.ts';
 import type { Frame, V3 } from './sculpt.ts';
@@ -13,7 +13,7 @@ import type { Part } from './index.ts';
 export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; readonly mid: V3; readonly reach: number };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
-  readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number;
+  readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
 };
 /** One block of the field: which forms are near it, and a mark that changes when any of them does. */
 export type Block = { readonly key: number; readonly x: number; readonly y: number; readonly z: number; readonly near: Uint16Array; readonly far: Uint16Array; readonly mark: number };
@@ -59,13 +59,13 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
   });
   const tone = 1 - Math.exp(-weight / 30), g = Math.round(tone * 7) / 7;
   const body = new Body(g, taken), crates: Crate[] = [];
-  growBody(S, body, crates, taken, parts.length, String(seed));
+  const arms = growBody(S, body, crates, taken, parts.length, String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {
     const m = MODELS[part.kind] ?? MODELS['gland']!, [at, around] = places[i]!, hurt = clamp(part.hurt ?? 0);
-    const z = 0.74 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0)) * (1 - 0.35 * hurt);
+    const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0)) * (1 - 0.35 * hurt);
     const F = body.frame(alongX(at), (around * Math.PI) / 2, z), r = rng(part.id);
-    S.part = i + 1;
+    S.part = i + 1 + ARMS;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
     const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z };
     const from = S.forms.length;
@@ -74,20 +74,20 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
     } else {
       m.grow(G);
-      if (part.kind === 'container') { const c = p(0, 0.38, 0); crates.push({ c, x: F.f, y: F.n, a: 0.92 * z, b: 0.26 * z, d: 0.25 * z, paint: r(), seed: r(), part: i + 1 }); S.crate(c, F.f, F.n, 0.92 * z, 0.26 * z, 0.25 * z); }
+      if (part.kind === 'container') { const c = p(0, 0.38, 0); crates.push({ c, x: F.f, y: F.n, a: 0.92 * z, b: 0.26 * z, d: 0.25 * z, paint: r(), seed: r(), part: i + 1 + ARMS }); S.crate(c, F.f, F.n, 0.92 * z, 0.26 * z, 0.25 * z); }
     }
     // its middle, for the pointer and the camera
     let lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
     for (let k = from; k < S.forms.length; k++) { const f = S.forms[k]!; if (f[AT.own]! < 0.8) continue; const q = f[AT.br]! * 0.6; lo = [Math.min(lo[0], f[AT.bx]! - q), Math.min(lo[1], f[AT.by]! - q), Math.min(lo[2], f[AT.bz]! - q)]; hi = [Math.max(hi[0], f[AT.bx]! + q), Math.max(hi[1], f[AT.by]! + q), Math.max(hi[2], f[AT.bz]! + q)]; }
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
-    return { part, index: i + 1, at, around, frame: F, root: F.o, mid: mul(add(lo, hi), 0.5), reach: Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
+    return { part, index: i + 1 + ARMS, at, around, frame: F, root: F.o, mid: mul(add(lo, hi), 0.5), reach: Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
   });
 
   // in the order they join; a chain stays together
   const forms = S.forms.map((f, i) => ({ f, i })).sort((a, b) => a.f[AT.layer]! - b.f[AT.layer]! || a.i - b.i);
   const prims = new Float32Array(forms.length * STRIDE);
   forms.forEach((e, i) => prims.set(e.f, i * STRIDE));
-  return { prims, tables: Float32Array.from(S.tables), crates, placed, sculpt: S, body, g, tone };
+  return { prims, tables: Float32Array.from(S.tables), crates, placed, sculpt: S, body, g, tone, arms };
 }
 
 const OFF = 512;

@@ -111,7 +111,7 @@ export class Field {
       let f = dF[j]!;
       if (rough && f < 0.3 && f > -0.3) {
         const x = px[j]!, y = py[j]!, z = pz[j]!;
-        f += 0.045 * lattice(x * 1.15, y * 1.15, z * 1.15) + 0.016 * lattice(x * 3.1 + 7, y * 3.1, z * 3.1);
+        f += 0.011 * lattice(x * 2.7 + 7, y * 2.7, z * 2.7);
         dF[j] = f;
       }
       const m = dM[j]!;
@@ -286,6 +286,7 @@ export class Field {
           if (e > 0) { const g = Math.abs(Math.sin(Math.atan2(z, -y) * pn)); d += pa * e * (0.6 - Math.pow(g, 0.5)); }
         }
         if (ra !== 0) d += ra * Math.cos(X * rf + 0.7 * Math.sin(q3 * 2.2));
+        d += 0.05 * lattice(X * 0.95, py[j]! * 0.95, pz[j]! * 0.95) + 0.014 * lattice(X * 3.1, py[j]! * 1.3 + 9, pz[j]! * 1.3);
       }
       d /= Math.sqrt(1 + Math.min(4, slope * slope));
       if (cx !== X) { const e = X - cx, dd = d > 0 ? d : 0; d = Math.sqrt(e * e + dd * dd) + Math.min(0, d) * 0.0; }

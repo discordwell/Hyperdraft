@@ -11,6 +11,7 @@ import { FightPage, board } from "./fight.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { SOUND } from "./sound/index.ts";
 import { skins } from "./theme.ts";
 import { Title } from "./title.tsx";
 import { TITLE, TITLE_WORDS } from "./words.ts";
@@ -49,7 +50,7 @@ export default defineGame<Shape>({
   engine,
   skin: skins,
   glyphs,
-  audio: null,
+  audio: SOUND,
   hooks: null,
   forms: ["desk", "phone"],
   fillsWindow: true,

@@ -15,7 +15,7 @@ export const Hand = ({ size = 20, open = false }: { readonly size?: number; read
 );
 /** What a thing wants, in hands. */
 export const Hands = ({ n, size = 20 }: { readonly n: number | null; readonly size?: number }) =>
-  n === null ? null : <span className="hf-hands" data-n={n} aria-label={`${n} ${n === 1 ? "hand" : "hands"}`}>{n === 0 ? <i style={{ fontSize: size * 0.8 }}>no hands</i> : Array.from({ length: n }, (_, i) => <Hand key={i} size={size} />)}</span>;
+  n === null ? null : <span className="hf-hands" data-n={n} aria-label={`${n} ${n === 1 ? "hand" : "hands"}`}>{n === 0 ? <><b style={{ fontSize: size * 0.95 }}>0</b><Hand size={size} open /></> : Array.from({ length: n }, (_, i) => <Hand key={i} size={size} />)}</span>;
 
 /** A shipping container, seen from its side. */
 export function Box({ i, size = 20, gone = false }: { readonly i: number; readonly size?: number; readonly gone?: boolean }) {
@@ -41,7 +41,7 @@ const MARKS = {
   quiet: <path d="M6 30C10 26 14 26 18 30S26 34 30 30S38 26 42 30M11 38C14 35 17 35 20 38S27 41 30 38S35 35 38 38M27 8A9.4 9.4 0 1 0 36 19A7.6 7.6 0 0 1 27 8Z" {...S} />,
   lifeboat: <><path d="M5 27H43C41 35 36 39 30 39H18C12 39 7 35 5 27Z" fill="currentColor" /><circle cx={15} cy={20} r={3.8} fill="currentColor" /><circle cx={24} cy={17.4} r={4.2} fill="currentColor" /><circle cx={33} cy={20} r={3.8} fill="currentColor" /></>,
   graveyard: <path d="M4 38C16 42 32 42 44 36M10 39C8 28 10 18 17 11M18 40.6C16 30 18 20 24 13M26 40.4C25 32 27 24 32 18M34 39C34 33 35 28 39 24" {...S} />,
-  signal: <><circle cx={24} cy={30} r={4.4} fill="currentColor" /><path d="M24 35V44M15.4 25A10 10 0 0 1 32.6 25M9 20A18 18 0 0 1 39 20M3.6 14.6A26 26 0 0 1 44.4 14.6" {...S} /></>,
+  signal: <><path d="M10 4V45" {...S} /><path d="M12 5L40 7L33 12L40 17L12 19Z" fill="currentColor" /><path d="M12 21L36 22.4V33.6L12 35Z" {...S} strokeWidth={2.2} /><path d="M12 28.2L36 28" {...S} strokeWidth={4.4} strokeLinecap="butt" /><path d="M12 37L29 40.4L12 43.8Z" fill="currentColor" /></>,
   undo: <path d="M17 9L7 18L17 27M8 18H28A12 12 0 0 1 28 42H20" {...S} strokeWidth={4} />,
   go: <path d="M8 24H38M27 12L39 24L27 36" {...S} strokeWidth={4} />,
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,

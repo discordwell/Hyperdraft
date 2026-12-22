@@ -2,7 +2,7 @@
 // blood, by the same worths the content is measured by, and takes the most.
 
 import { book, tongue } from "../content/index.ts";
-import { asked, eatOf, furtherable, healOf, liftOf, lookOf, roomOf, rulesOf } from "../rules/reckon.ts";
+import { asked, daysCost, eatOf, furtherable, healOf, liftOf, lookOf, roomOf, rulesOf } from "../rules/reckon.ts";
 import { strangers } from "../rules/stock.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
@@ -88,7 +88,8 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       return best && best.worth > 0 ? best.key : "leave";
     }
     case "quiet": {
-      const cost = (place.done + 1) * h.day;
+      const days = daysCost(book, s, place.done + 1);
+      const cost = days.lights * h.day + days.blood * dear(s);
       const ways = [
         { key: "heal", worth: bloodWorth(s, healOf(book, s)) },
         { key: "further", worth: bestFurther(s, h)?.worth ?? 0 },

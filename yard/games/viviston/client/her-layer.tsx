@@ -40,12 +40,11 @@ export type Stand = {
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Ship | null = null;
-let told = "";
 let seen = "";
 function theShip(): Ship | null {
   if (ship !== null) return ship;
   try {
-    ship = createShip(under().her, { still: calm() });
+    ship = createShip(under().her, { still: calm(), quality: innerHeight < 500 ? "low" : "high" });
     drawnBy(ship);
     (globalThis as { her?: Ship }).her = ship;
   } catch (e) {
@@ -54,12 +53,27 @@ function theShip(): Ship | null {
   return ship;
 }
 export const her = (): Ship | null => ship;
-const show = (parts: readonly Part[]): void => {
-  const key = JSON.stringify(parts);
-  if (key === told) return;
-  told = key;
-  void theShip()?.set([...parts]);
-};
+type Wish = { readonly key: string; readonly parts: Part[]; readonly then: () => void };
+let told = "";
+let growing = false;
+let next: Wish | null = null;
+/** Grows her into these parts, then does `then`. Only the newest wish waits: what was pointed at in passing is never grown. */
+function show(parts: Part[], then: () => void): void {
+  const wish: Wish = { key: JSON.stringify(parts), parts, then };
+  if (growing) return void (next = wish);
+  if (wish.key === told) return then();
+  const it = theShip();
+  if (it === null) return;
+  told = wish.key;
+  growing = true;
+  it.set(parts).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
+    growing = false;
+    const later = next;
+    next = null;
+    if (later === null) then();
+    else show(later.parts, later.then);
+  });
+}
 const look = (v: ViewArgs): void => {
   const key = JSON.stringify(v);
   if (key === seen) return;
@@ -80,17 +94,24 @@ export function Her({ box, body, stand, preview = true }: { readonly box: Design
     const el = under().her;
     el.style.visibility = body === null ? "hidden" : "visible";
     if (body === null) return;
+    let live = true;
     const wait = setTimeout(() => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      show(lit === null ? parts : parts.map((p) => (p.id === lit ? { ...p, lit: 1 } : p)));
       const w = innerWidth;
       const h = innerHeight;
       const at = (p: { readonly x: number; readonly y: number }): Pick<ViewArgs, "x" | "y"> => ({ x: (p.x * box.scale + box.offset.x) / w - 0.5, y: (p.y * box.scale + box.offset.y) / h - 0.5 });
-      if (it !== null && preview) look({ from: "close", part: it.look, zoom: stand.near ?? 0.6, ...at(stand.close ?? stand) });
-      else look({ from: stand.from ?? "side", zoom: (stand.w * box.scale) / w / 0.86, ...at(stand), ...(stand.turn === undefined ? {} : { turn: stand.turn }) });
+      const close = it !== null && preview;
+      const go = (): void => {
+        if (!live) return;
+        if (close) look({ from: "close", part: it.look, zoom: stand.near ?? 0.6, turn: 0, ...at(stand.close ?? stand) });
+        else look({ from: stand.from ?? "side", zoom: (stand.w * box.scale) / w / 0.86, turn: stand.turn ?? 0, ...at(stand) });
+      };
+      // The eye goes to her place at once, but to a part only when it is there to be looked at.
+      if (!close) go();
+      show(lit === null ? parts : parts.map((p) => (p.id === lit ? { ...p, lit: 1 } : p)), close ? go : () => undefined);
     }, maybe === null ? 0 : 90);
-    return () => clearTimeout(wait);
+    return () => { live = false; clearTimeout(wait); };
   }, [key, maybe, lit, box, stand.x, stand.y, stand.w, stand.from, stand.turn, preview]);
   return null;
 }

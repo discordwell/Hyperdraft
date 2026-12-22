@@ -1,7 +1,8 @@
 // Her body: the long gentle hull, the cage of ribs and the crates it holds, and how all of it thickens and hardens as she grows.
 import { LAYER } from './field.ts';
 import type { V3 } from './sculpt.ts';
-import { Sculpt, add, clamp, inFrame, lerp, mix, mul, rng, smooth, unit } from './sculpt.ts';
+import { hand } from './kinds.ts';
+import { Sculpt, add, clamp, inFrame, lerp, mix, mul, rng, smooth, sub, unit } from './sculpt.ts';
 import type { Frame } from './sculpt.ts';
 
 export type Crate = { readonly c: V3; readonly x: V3; readonly y: V3; readonly a: number; readonly b: number; readonly d: number; readonly paint: number; readonly seed: number; readonly part: number };
@@ -9,15 +10,15 @@ export type Crate = { readonly c: V3; readonly x: V3; readonly y: V3; readonly a
 export type Taken = { readonly x: number; readonly phi: number; readonly size: number; readonly mass: number };
 
 /** Where along x a place 0..1 (bow to stern) is. */
-export const alongX = (at: number) => 8.4 - 16.6 * at;
+export const alongX = (at: number) => 8.3 - 16.4 * at;
 
 // x, up, down, half width, centre: as she sets out, and as she ends
 const GENTLE: readonly (readonly [number, number, number, number, number])[] = [
-  [9.35, 0.12, 0.1, 0.12, -0.42], [9.0, 0.5, 0.5, 0.5, -0.36], [8.2, 0.95, 0.98, 0.92, -0.24], [7.2, 1.3, 1.4, 1.22, -0.12], [6.1, 1.55, 1.68, 1.42, -0.03], [5.0, 1.7, 1.78, 1.52, 0], [3, 1.78, 1.82, 1.56, 0.02],
-  [0, 1.8, 1.84, 1.58, 0.03], [-3, 1.74, 1.72, 1.54, 0.04], [-5.0, 1.52, 1.42, 1.36, 0.08], [-6.2, 1.12, 1.0, 1.0, 0.14], [-7.3, 0.74, 0.68, 0.7, 0.2], [-8.3, 0.62, 0.6, 0.72, 0.22], [-9.1, 0.5, 0.5, 0.66, 0.2], [-9.4, 0.16, 0.16, 0.3, 0.2]];
+  [9.72, 0.12, 0.14, 0.16, 0.1], [9.6, 0.5, 0.42, 0.5, 0.1], [9.2, 0.88, 0.86, 0.88, 0.08], [8.4, 1.2, 1.32, 1.18, 0.04], [7.2, 1.44, 1.74, 1.4, 0.0], [6.0, 1.56, 1.96, 1.5, 0.0], [4.8, 1.6, 2.0, 1.54, 0.0], [2.5, 1.62, 1.92, 1.55, 0.02],
+  [0, 1.62, 1.82, 1.55, 0.03], [-2.5, 1.56, 1.66, 1.5, 0.05], [-4.6, 1.38, 1.36, 1.3, 0.1], [-6.0, 0.98, 0.92, 0.88, 0.16], [-7.2, 0.62, 0.58, 0.5, 0.2], [-8.2, 0.46, 0.44, 0.3, 0.22], [-8.9, 0.36, 0.36, 0.2, 0.22], [-9.3, 0.12, 0.12, 0.08, 0.22]];
 const TERRIBLE: typeof GENTLE = [
-  [10.9, 0.1, 0.1, 0.08, -0.95], [10.3, 0.4, 0.36, 0.34, -0.85], [9.2, 0.86, 0.8, 0.66, -0.62], [7.8, 1.42, 1.3, 1.05, -0.35], [6.2, 2.0, 1.75, 1.5, -0.08], [4.6, 2.2, 1.95, 1.85, 0.1], [2.6, 2.3, 2.05, 1.95, 0.18],
-  [0, 2.2, 2.1, 1.86, 0.16], [-3, 2.02, 1.9, 1.7, 0.06], [-5.0, 1.72, 1.5, 1.42, -0.02], [-6.6, 1.24, 1.05, 1.02, -0.02], [-8.0, 0.86, 0.75, 0.78, 0.1], [-9.3, 0.66, 0.6, 0.72, 0.28], [-10.3, 0.5, 0.45, 0.6, 0.42], [-10.7, 0.12, 0.12, 0.24, 0.46]];
+  [11.3, 0.1, 0.1, 0.08, -0.5], [10.7, 0.46, 0.3, 0.3, -0.4], [9.6, 0.9, 0.62, 0.66, -0.22], [8.2, 1.26, 1.12, 1.05, -0.05], [6.6, 1.55, 1.6, 1.4, 0.05], [4.8, 1.86, 1.86, 1.66, 0.12], [2.8, 2.1, 1.95, 1.8, 0.2],
+  [0.2, 2.12, 1.8, 1.7, 0.2], [-2.6, 1.8, 1.45, 1.42, 0.12], [-5.0, 1.36, 1.1, 1.08, 0.05], [-6.8, 0.98, 0.8, 0.76, 0.06], [-8.4, 0.68, 0.56, 0.5, 0.16], [-9.6, 0.48, 0.42, 0.32, 0.26], [-10.4, 0.34, 0.32, 0.2, 0.32], [-10.8, 0.1, 0.1, 0.08, 0.34]];
 
 function sample(t: typeof GENTLE, x: number, v: 1 | 2 | 3 | 4): number {
   if (x >= t[0]![0]) return t[0]![v];
@@ -39,12 +40,13 @@ export class Body {
     for (const t of this.taken) { const d = Math.abs(t.x - x) / 1.9; if (d < 1) s += t.mass * (1 - d * d) * (1 - d * d); }
     return 1 - Math.exp(-s * 0.55);
   }
-  bow() { return lerp(9.35, 10.9, this.g); }
-  stern() { return lerp(-9.4, -10.7, this.g); }
+  /** the whole length on the screen, flukes and all: middle and half */
+  span(): readonly [number, number] { const a = this.stern() - 2.3 - 0.9 * this.g, b = this.bow() + 0.2 * this.g; return [(a + b) / 2, (b - a) / 2]; }
+  bow() { return lerp(9.72, 11.3, this.g); }
+  stern() { return lerp(-9.3, -10.8, this.g); }
   /** her posture: the line her middle follows */
   mid(x: number): number {
-    const arch = lerp(0.1, 0.55, this.g);
-    return lerp(sample(GENTLE, x, 4), sample(TERRIBLE, x, 4), this.g) + arch * (Math.cos(x * 0.19 - 0.25 * this.g) - 0.75);
+    return lerp(sample(GENTLE, x, 4), sample(TERRIBLE, x, 4), this.g) + 0.22 * (Math.cos(x * 0.2 - 0.3 * this.g) - 0.6);
   }
   up(x: number) { return lerp(sample(GENTLE, x, 1), sample(TERRIBLE, x, 1), this.g); }
   down(x: number) { return lerp(sample(GENTLE, x, 2), sample(TERRIBLE, x, 2), this.g); }
@@ -64,140 +66,223 @@ export class Body {
   }
 }
 
-const BAYS = 5, ROWS = 5, CAGE = 5.0, PITCH = (CAGE * 2) / BAYS;
+const BAYS = 8, FORE = 4.85, PITCH = 1.175, AFT = FORE - BAYS * PITCH;
+/** Her own arms, from the keel; the parts come after them in the numbering. */
+export const ARMS = 8;
+/** The five ribs where wounds open, bow to stern: where along x, and how far round. */
+export const WOUNDS = [0, 1, 2, 3, 4].map((i) => FORE - PITCH * (2 * i));
+export const WOUND_PHI = 2.02;
+type Station = [number, number, number, number, number, number];
 
-export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Taken[], count: number, seed: string): void {
-  const g = B.g, mid = (x: number) => B.mid(x);
+export function growBody(S: Sculpt, B: Body, crates: Crate[], taken: readonly Taken[], count: number, seed: string): V3[] {
+  const g = B.g, mid = (x: number) => B.mid(x), hard = smooth(0.2, 0.9, g);
   S.part = 0;
-  const st = (x: number, k: number): [number, number, number, number, number, number] => [x, mid(x), 0, B.up(x) * k, B.down(x) * k, B.wide(x) * k];
+  const st = (x: number, k: number): Station => [x, mid(x), 0, B.up(x) * k, B.down(x) * k, B.wide(x) * k];
+  const nose = B.bow(), end = B.stern(), both = [1, -1] as const;
 
-  // ---- head: closes round the front of the cage like a lip
-  const nose = B.bow(), H: [number, number, number, number, number, number][] = [st(CAGE - 0.55, 0.62), st(CAGE - 0.3, 0.9), st(CAGE, 0.99)];
-  for (let x = CAGE + 0.5; x < nose; x += 0.45) H.push(st(x, 1));
-  H.push(st(nose, 1));
-  S.loft(H, { k: 0.3, pleat: lerp(0.075, 0.05, g), pleats: 9, from: CAGE - 0.4, to: nose - 0.6 });
+  // ---- head: blunt and kind, its throat in long grooves; it closes round the front of the cage like a lip
+  const H: Station[] = [st(FORE - 0.35, 0.5), st(FORE - 0.05, 0.84), st(FORE + 0.35, 0.985)];
+  for (let x = FORE + 0.8; x < nose - 0.6; x += 0.45) H.push(st(x, 1));
+  H.push(st(nose - 0.5, 1), st(nose - 0.25, 1), st(nose - 0.1, 1), st(nose, 1));
+  S.loft(H, { k: 0.3, pleat: lerp(0.1, 0.05, g), pleats: 8, from: FORE - 0.6, to: nose - 0.7 });
   // ---- tail
-  const end = B.stern(), T: [number, number, number, number, number, number][] = [st(-CAGE + 0.55, 0.6), st(-CAGE + 0.3, 0.88), st(-CAGE, 0.97)];
-  for (let x = -CAGE - 0.45; x > end; x -= 0.45) T.push(st(x, 1));
+  const T: Station[] = [st(AFT + 0.4, 0.5), st(AFT + 0.1, 0.84), st(AFT - 0.3, 0.98)];
+  for (let x = AFT - 0.75; x > end + 0.35; x -= 0.45) T.push(st(x, 1));
   T.push(st(end, 1));
-  S.loft(T, { k: 0.3, ring: 0.022, rings: 1.9 });
-  // ---- back and keel: what holds the cage
-  const L: [number, number, number, number, number, number][] = [], K: typeof L = [], C: typeof L = [];
-  let core = false;
-  for (let x = -CAGE - 0.9; x <= CAGE + 0.95; x += 0.5) {
-    const m = B.mass(x), sag = 0.05 * Math.sin(x * 2.5);
-    L.push([x, mid(x) + B.up(x) - lerp(0.34, 0.5, m), 0, lerp(0.34, 0.5, m), lerp(0.36, 0.6, m), lerp(0.62, 0.95, m)]);
-    K.push([x, mid(x) - B.down(x) + lerp(0.32, 0.55, m), 0, lerp(0.3, 0.6, m), lerp(0.36, 0.55, m) + sag, lerp(0.66, 1.0, m)]);
-    const r = m < 0.04 ? 0.35 : lerp(0.5, 0.95, Math.sqrt(m));
-    if (m >= 0.04) core = true;
+  S.loft(T, { k: 0.3 });
+  // ---- spine and keel: what holds the cage; and what fills it as she grows
+  const L: Station[] = [], K: Station[] = [], C: Station[] = [];
+  for (let x = AFT - 1.2; x <= FORE + 1.25; x += 0.35) {
+    const m = B.mass(x);
+    L.push([x, mid(x) + B.up(x) - lerp(0.36, 0.62, m), 0, lerp(0.34, 0.6, m), lerp(0.34, 0.8, m), lerp(0.98, 1.2, m)]);
+    K.push([x, mid(x) - B.down(x) + lerp(0.62, 0.66, m), 0, lerp(0.34, 0.6, m), lerp(0.62, 0.66, m), lerp(1.12, 1.2, m)]);
+    const r = lerp(0.3, 0.94, Math.sqrt(m));
     C.push([x, mid(x), 0, B.up(x) * r, B.down(x) * r, B.wide(x) * r]);
   }
-  S.loft(L, { k: 0.28, ring: 0.02, rings: 1.9 });
-  S.loft(K, { k: 0.28, pleat: 0.05, pleats: 5, from: -CAGE - 1, to: CAGE + 1 });
-  if (core) S.loft(C, { k: 0.3, is: 'raw', ring: 0.03, rings: 1.3 });
+  S.loft(L, { k: 0.24 });
+  S.loft(K, { k: 0.24, pleat: 0.085, pleats: 6, from: AFT - 1, to: FORE + 2 });
+  S.loft(C, { k: 0.3, is: 'raw', ring: 0.045, rings: 1.7 });
+  // pockets in the spine between the ribs, roofed with skin
+  for (let i = 0; i < BAYS; i++) { const x = FORE - PITCH * (i + 0.5), m = B.mass(x); if (m < 0.75) for (const s of both) S.sac(B.at(x - 0.02, 0.78 * s, 1.0), [1, 0, 0], unit([0, 0.6, s]), 0.36 * (1 - 0.5 * m), 0.3, 0.2 * (1 - 0.6 * m), { is: 'wet', layer: LAYER.CUT, k: 0.14 }); }
 
-  // ---- vertebrae under the skin of the back; later they come through it
+  // ---- the line of her back: low knots of bone under the skin
   const r = rng(`${seed}back`);
-  for (let x = nose - 1.7; x > end + 0.7; x -= lerp(0.5, 0.56, g)) {
-    const m = B.mass(x), y = mid(x) + B.up(x), t = smooth(end, end + 3, x) * smooth(nose, nose - 3, x), h = (0.07 + 0.1 * m + 0.75 * g * m * (0.55 + 0.45 * Math.sin(x * 1.7 + 1))) * (0.4 + 0.6 * t);
-    S.tube([[x + 0.12, y - 0.2, 0], [x, y + 0.02 + h * 0.3, 0], [x - 0.16 - h * 0.55, y + 0.03 + h, 0]], [0.17, 0.11, lerp(0.07, 0.022, Math.max(g, m * 0.6))], { k: 0.14, is: h > 0.25 ? 'horn' : 'skin', flat: 1.35, blade: [0, 0, 1], fine: 3 });
-  }
+  for (let x = FORE + 1.4; x > end + 1.2; x -= PITCH / 2) S.tube([[x + 0.16, mid(x) + B.up(x) - 0.14, 0], [x - 0.02, mid(x) + B.up(x) + 0.035, 0], [x - 0.26, mid(x) + B.up(x) + 0.06 + 0.05 * hard, 0]], [0.13, 0.085, 0.03], { k: 0.17, flat: 1.4, blade: [0, 0, 1], fine: 2 });
+  // ---- thorns swept back from it, with skin behind them
+  const fins: [number, number][] = [[2.7, 0.62], [0.45, 0.82], [-2.3, 0.66], [-5.05, 1.55], [-6.7, 0.5]];
+  if (g > 0.1) fins.push([4.4, 0.7], [-3.7, 0.9], [-7.7, 0.55]);
+  if (g > 0.4) fins.push([1.6, 1.0], [-1.0, 1.1], [3.6, 0.75], [5.6, 0.5]);
+  for (const [x, h] of fins) { const q = 1 + 1.15 * hard * (0.7 + 0.6 * r()), z = (r() - 0.5) * 0.35 * hard; thorn(S, B, x, z, h * q, 0.75 * h ** 0.5 * (1 + 0.45 * hard), 0.35 + 0.35 * hard, r); }
 
-  // ---- ribs
-  const rr = rng(`${seed}ribs`);
-  for (let i = 0; i <= BAYS * 2; i++) {
-    const x = CAGE - (i * PITCH) / 2, major = i % 2 === 0, m = B.mass(x);
-    for (const s of [1, -1]) {
-      const j = (rr() - 0.5) * 0.1, w = (major ? 0.165 : 0.1) * lerp(1, 1.25, m), rake = lerp(0.35, 0.75, g) * (major ? 1 : 0.8), out = 1.0 + 0.06 * m;
-      const P: V3[] = [];
-      for (let q = 0; q <= 6; q++) {
-        const phi = lerp(0.14, 2.86, q / 6) * s, lift = Math.sin((q / 6) * Math.PI);
-        const p = B.at(x + j - rake * lift * 0.5 + 0.18, phi, out + 0.045 * lift);
-        P.push([p[0], p[1], p[2]]);
-      }
-      S.tube(P, [w * 1.5, w * 1.15, w, w * 0.95, w * 0.9, w * 0.95, w * 1.4], { k: 0.16, is: major ? 'bone' : 'tendon', flat: 1.5, blade: unit([0, 0.3, s]), fine: 4, ring: 0.008, rings: 2.3 });
-      // the flesh that carries the rib, at the back and at the keel
-      S.tube([B.at(x + 0.5, 0.1 * s, 0.93), B.at(x + 0.16, 0.42 * s, 1.0), B.at(x - rake * 0.2, 0.95 * s, 1.0)], [0.2, 0.16, 0.03], { k: 0.22, fine: 3 });
-      S.tube([B.at(x + 0.35, 2.98 * s, 0.93), B.at(x + 0.1, 2.6 * s, 1.0), B.at(x - rake * 0.2, 2.1 * s, 1.0)], [0.2, 0.15, 0.03], { k: 0.22, fine: 3 });
-      // fingers that lap the crates' edges
-      if (major && i > 0 && i < BAYS * 2) for (const [ph, d] of [[1.15, 0.7], [1.62, -0.62], [2.05, 0.6]] as const) {
-        const a = B.at(x - rake * 0.42, ph * s, 1.03);
-        S.tube([a, B.at(x - rake * 0.42 + d * 0.45, (ph + 0.07) * s, 0.99), B.at(x - rake * 0.42 + d * (0.8 + 0.3 * rr()), (ph + 0.02 + 0.1 * rr()) * s, 0.93)], [0.075, 0.052, 0.022], { k: 0.12, is: 'tendon', fine: 4 });
+  // ---- ribs: slim frames that flow out of the spine and into the keel
+  for (let i = 0; i <= BAYS; i++) {
+    const x = FORE - i * PITCH, m = B.mass(x), w = lerp(0.085, 0.13, Math.max(m * 0.6, hard));
+    for (const s of both) {
+      const bow = (q: number) => -0.3 * Math.sin(q * Math.PI) + 0.1, P: V3[] = [];
+      for (let q = 0; q <= 6; q++) P.push(B.at(x + bow(q / 6), lerp(0.42, 2.55, q / 6) * s, 1.01 + 0.03 * Math.sin((q / 6) * Math.PI)));
+      S.tube(P, [w * 2.2, w * 1.35, w, w * 0.95, w, w * 1.5, w * 2.5], { k: 0.16, is: hard > 0.5 ? 'bone' : 'skin', flat: 1.25, blade: unit([0, 0.2, s]), fine: 3 });
+      // where it leaves the spine and where it meets the keel it divides
+      for (const d of [0.5, -0.5]) {
+        S.tube([B.at(x + bow(0.3), 1.0 * s, 1.0), B.at(x + bow(0.1) + d * 0.35, 0.72 * s, 0.995), B.at(x + d, 0.4 * s, 0.97)], [w * 0.8, w * 0.95, w * 1.1], { k: 0.14, fine: 3 });
+        S.tube([B.at(x + bow(0.7), 1.88 * s, 1.0), B.at(x + bow(0.9) + d * 0.4, 2.14 * s, 0.995), B.at(x + d * 1.15, 2.42 * s, 0.97)], [w * 0.8, w * 1.0, w * 1.2], { k: 0.14, fine: 3 });
       }
     }
   }
-  // ---- long tendons lashed from rib to rib
-  for (const s of [1, -1]) for (const ph of [0.72, 1.32, 1.86, 2.4]) {
-    const P: V3[] = [];
-    for (let i = 0; i <= BAYS * 2 + 2; i++) { const x = CAGE + 0.6 - (i * (PITCH / 2) * (BAYS * 2 + 1.2)) / (BAYS * 2 + 2); P.push(B.at(x, (ph + 0.05 * Math.sin(i * 1.9 + ph * 7)) * s, i % 2 ? 1.0 : 1.045)); }
-    S.tube(P, P.map((_, i) => (i === 0 || i === P.length - 1 ? 0.09 : 0.043 + 0.012 * Math.sin(i * 2.3 + ph))), { k: 0.1, is: 'tendon', fine: 3 });
+  // ---- sinews that run the length of her and gather at the tail
+  const rm = rng(`${seed}cords`), cords = Math.round(lerp(7, 14, g));
+  for (let i = 0; i < cords; i++) for (const s of both) {
+    const ph = 0.3 + (i / cords) * 2.6 + 0.12 * rm(), up = ph < 1.0 || ph > 2.0, a = up && i % 2 === 0 ? FORE + 1.6 - rm() : AFT + 0.5 - 0.4 * rm(), b = end + 0.8 + 1.3 * rm(), P: V3[] = [];
+    for (let q = 0; q <= 7; q++) { const t = q / 7, x = lerp(a, b, t); P.push(B.at(x, (lerp(ph, 1.45 + (ph - 1.45) * 0.55, smooth(0.45, 1, t)) + 0.09 * Math.sin(t * 7 + i * 2)) * s, 0.985)); }
+    const w = lerp(0.055, 0.15, g) * (0.7 + 0.6 * rm());
+    S.tube(P, [0.02, w * 0.8, w, w * 1.1, w, w * 1.1, w * 0.8, 0.03], { k: 0.17, is: i % 3 === 1 ? 'tendon' : 'skin', fine: 3 });
   }
-  // ---- skin between the ribs, high up, like the web of a foot
-  for (let i = 0; i < BAYS * 2; i++) for (const s of [1, -1]) {
-    const xa = CAGE - (i * PITCH) / 2 + 0.05, xb = xa - PITCH / 2, q = r();
-    const reach = lerp(0.55, 1.15, q) * lerp(1, 1.5, B.mass(xa));
-    S.sheet(10, 9, (u, v) => { const x = lerp(xa, xb, u), dip = 1 - 0.42 * Math.sin(u * Math.PI), phi = 0.3 + reach * v * dip; return B.at(x - 0.24 * Math.sin((phi / 3) * Math.PI), phi * s, 1.015 - 0.05 * Math.sin(u * Math.PI) * (0.4 + v)); }, { is: 'wet', free: (u, v) => 0.25 * v * Math.sin(u * Math.PI), fade: (_u, v) => 1 - 0.35 * smooth(0.75, 1, v) });
+  // from the cheek, down and back into the belly
+  for (let i = 0; i < 5; i++) for (const s of both) S.tube([B.at(FORE + 0.1, (1.05 + 0.24 * i) * s, 0.99), B.at(FORE + 0.9, (1.0 + 0.27 * i) * s, 1.0), B.at(FORE + 1.9, (1.15 + 0.28 * i) * s, 1.0), B.at(FORE + 3.1 - 0.2 * i, (1.45 + 0.24 * i) * s, 0.985)], [0.1, 0.085, 0.07, 0.025], { k: 0.16, fine: 3 });
+
+  // ---- vaults of thin skin under the spine and over the keel
+  for (let i = 0; i < BAYS; i++) for (const s of both) {
+    const xa = FORE - i * PITCH, xb = xa - PITCH, grow = 1 + 0.9 * B.mass(xa);
+    S.sheet(10, 6, (u, v) => { const a = Math.sin(u * Math.PI), phi = 0.5 + (0.56 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.1 - 0.12 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
+    S.sheet(10, 5, (u, v) => { const a = Math.sin(u * Math.PI), phi = 2.5 - (0.5 - 0.3 * a) * v * grow; return B.at(lerp(xa, xb, u) + 0.05 - 0.1 * v, phi * s, 0.99 - 0.03 * a); }, { is: 'skin', free: (u, v) => 0.15 * v * Math.sin(u * Math.PI) });
   }
 
-  // ---- the face: a long shut mouth, small eyes in a row, a blowhole
-  const mx = nose;
-  for (const s of [1, -1]) {
-    const P: V3[] = [];
-    for (let i = 0; i <= 6; i++) { const t = i / 6; P.push(B.at(mx - 0.25 - t * 3.3, (1.68 + 0.16 * Math.sin(t * 3.1) - 0.35 * t * t) * s, 1.0)); }
-    S.tube(P, [0.05, 0.05, 0.055, 0.055, 0.05, 0.04, 0.012], { is: 'wet', layer: LAYER.CUT, k: 0.09, fine: 4 });
-    // the lip above it
-    S.tube(P.map((p) => add(p, [0, 0.13, 0.0])), [0.05, 0.075, 0.09, 0.09, 0.08, 0.06, 0.02], { k: 0.16, fine: 4 });
-    // lights along her side: somebody is home
-    for (let i = 0; i < 13; i++) {
-      const x = mx - 1.5 - i * 0.24, p = B.at(x, (1.28 - 0.012 * i) * s, 0.985), n = unit([0.1, 0.1, s]);
-      S.sac(p, n, [1, 0, 0], 0.035, 0.05, 0.038, { is: 'wet', glow: 0.9, k: 0.025, layer: LAYER.INNER });
+  // ---- the head: a long shut mouth that will not always be shut
+  const open = smooth(0.18, 0.85, g), hinge = nose - lerp(3.1, 4.4, g);
+  if (open > 0.02) jaws(S, B, open, nose, hinge);
+  for (const s of both) {
+    const P: V3[] = [], lip = lerp(1.6, 1.5, g);
+    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip + 0.12 * Math.sin(t * 2.4) + 0.42 * t * t) * s, 1.0)); }
+    if (open < 0.5) S.tube(P, [0.03, 0.03, 0.032, 0.034, 0.034, 0.032, 0.026, 0.01], { is: 'wet', layer: LAYER.CUT, k: 0.09, fine: 4 });
+    S.tube(P.map((p) => add(p, [0, 0.12, 0])), [0.05, 0.075, 0.09, 0.095, 0.09, 0.08, 0.06, 0.025], { k: 0.2, fine: 3 }); // the lip above it
+    // gill holes
+    for (let i = 0; i < 3; i++) { const c = B.at(FORE + 1.75 + 0.42 * i, (1.22 - 0.05 * i) * s, 1.0), n = unit([0.05, 0.3, s]), z = 1 - 0.22 * i; S.ring(c, n, [0.35, 1, 0], 0.13 * z, 0.05 * z, { squash: 1.5, k: 0.09 }); S.sac(c, n, [0.35, 1, 0], 0.16, 0.17 * z, 0.09 * z, { is: 'wet', layer: LAYER.CUT, k: 0.06 }); }
+    // a small old eye
+    const E = B.at(hinge + 0.55, 1.32 * s, 0.975), N = unit([0.2, 0.2, s]);
+    S.sac(E, N, [0, 1, 0], 0.075, 0.055 + 0.03 * g, 0.075 + 0.05 * g, { is: 'wet', layer: LAYER.INNER, k: 0.03, ink: 1, glow: 0.15 * hard });
+    for (const [d, w] of [[0.05, 0.045], [-0.05, 0.04], [0.11, 0.03]] as const) S.tube([B.at(hinge + 0.75, (1.32 + d * 0.3) * s, 0.995), B.at(hinge + 0.55, (1.32 - d) * s, 1.012), B.at(hinge + 0.32, (1.32 - d * 0.3) * s, 0.995)], [0.015, w, 0.015], { k: 0.05, fine: 3 });
+    // windows: somebody is home
+    for (let i = 0; i < 26; i++) { const x = nose - 1.5 - i * 0.17, p = B.at(x, (0.62 + 0.05 * Math.sin(i * 0.9) + (i % 3 === 1 ? 0.13 : 0)) * s, 0.992); if ((i * 7) % 5 !== 0) S.sac(p, unit([0, 0.8, s]), [1, 0, 0], 0.03, 0.045, 0.03, { is: 'wet', glow: 1, k: 0.012, layer: LAYER.INNER }); }
+    // small fins, before and behind
+    blade(S, B.at(-5.5, 2.35 * s, 0.9), unit([-0.9, -0.42, 0.42 * s]), unit([1, -0.1, 0]), 2.0 + 0.9 * g, 0.75, 0.13, s);
+    blade(S, B.at(6.6, 2.75 * s, 0.92), unit([-0.75, -0.5, 0.35 * s]), unit([1, 0, 0]), 1.0 + 0.6 * g, 0.6, 0.1, s);
+    // soft vents at the root of the tail, lidded, a breath of light in each
+    for (let i = 0; i < 3; i++) {
+      const x = -5.35 - 0.62 * i, p = B.at(x, 1.42 * s, 0.98), z = 1 - 0.14 * i, up: V3 = [0.32, 1, 0], n = unit([-0.45, 0.05, s]);
+      S.sac(p, n, up, 0.2, 0.3 * z, 0.085, { is: 'wet', layer: LAYER.CUT, k: 0.08 });
+      S.sac(add(p, [0.05, 0, -0.12 * s]), n, up, 0.06, 0.2 * z, 0.045, { is: 'wet', layer: LAYER.INNER, glow: 0.8, k: 0.05 });
+      S.tube([add(p, [0.2, 0.4 * z, -0.03 * s]), add(p, [0.1, 0.05, 0.1 * s]), add(p, [-0.05, -0.38 * z, -0.02 * s])], [0.03, 0.085 * z, 0.03], { k: 0.09, fine: 4 });
     }
-    // steering fins
-    fin(S, B, 4.9, 2.0 * s, 1.5 + 0.7 * g, s, 0.9);
-    fin(S, B, -7.6, 1.45 * s, 2.0 + 0.9 * g, s, 1.25);
-    // folds behind the jaw
-    for (let i = 0; i < 3; i++) { const x = CAGE + 0.55 + i * 0.3, Q: V3[] = []; for (let q = 0; q <= 5; q++) Q.push(B.at(x - 0.2 * Math.sin((q / 5) * 3.1), lerp(0.5, 2.3, q / 5) * s, 1.0)); S.tube(Q, [0.02, 0.06, 0.075, 0.075, 0.06, 0.02], { k: 0.12, fine: 3 }); }
+  }
+  fluke(S, B, end, g);
+
+  // ---- arms from the keel, that end in hands: four as she sets out, eight at the last
+  const roots: V3[] = [], many = 4 + Math.round(4 * smooth(0.25, 0.85, g));
+  for (let i = 0; i < ARMS; i++) {
+    const x = i < 4 ? [3.55, 1.2, -1.15, -3.45][i]! : [4.6, 2.4, 0.1, -4.6][i - 4]!, s = i % 2 ? -1 : 1, q = i < 4 ? 1 : 0.85, o = B.at(x, 2.62 * s, 0.94);
+    roots.push(o);
+    if (i >= many) continue;
+    S.part = i + 1;
+    const ra = rng(`${seed}arm${i}`), j = () => ra() - 0.5, L = lerp(1.0, 1.65, g) * q * (0.92 + 0.2 * ra()), w = lerp(0.075, 0.17, g) * q, bend = smooth(0.15, 0.9, g);
+    const e = add(o, [lerp(-0.42, -1.35 - 0.5 * ra(), bend) * L, lerp(-0.92, -0.72 - 0.35 * ra(), bend) * L, lerp(0.12, 0.75, bend) * s * L]);
+    const h = add(e, [lerp(0.02, 1.75 + 0.4 * j(), bend) * L, lerp(-0.86, -0.72 + 0.4 * j(), bend) * L, lerp(0.0, 0.25, bend) * s * L]), m1 = add(mix(o, e, 0.5), [lerp(-0.02, 0.1, bend) * L, 0.1 * L * bend, 0.05 * s]), m2 = add(mix(e, h, 0.5), [lerp(-0.14, -0.05, bend) * L, lerp(0, 0.12, bend) * L, 0]);
+    S.tube([add(o, [0.12, 0.12, 0]), m1, e, m2, h], [w * 2.7, w * 1.25, w * 1.12, w * 1.05, w * 0.72], { k: 0.26, u0: 0, u1: 0.6, fine: 6, ring: 0.006, rings: 2.6 });
+    for (const d of [0.55, -0.55]) S.tube([add(o, [d, 0.1, 0]), add(mix(o, m1, 0.3), [d * 0.35, 0, 0]), mix(o, m1, 0.75)], [w * 1.1, w * 0.9, w * 0.5], { k: 0.16, fine: 3, own: 0.5 });
+    S.tube([mix(o, m1, 0.4), add(m1, [w * 0.7, 0, w * 0.5 * s]), add(e, [w * 0.5, 0.03, w * 0.6 * s]), add(m2, [w * 0.5, 0.05, w * 0.4 * s]), h], [w * 0.3, w * 0.42, w * 0.36, w * 0.34, w * 0.2], { k: 0.07, is: 'tendon', u0: 0.1, u1: 0.6, fine: 5 });
+    hand({ S, r: ra }, h, add(sub(h, m2), [0.35 * L, -0.15 * L, 0]), [0.55, 0.8, 0.25 * s], lerp(0.56, 0.95, g) * q, 0.6);
+    if (bend > 0.3) { const back = add(o, [-1.1 * L, 0.2, 0.05 * s]); S.sheet(12, 9, (u, v) => { const a = mix(mix(o, m1, u), mix(m1, e, u), u), b = mix(o, back, u); return add(mix(a, b, v), [0, (-0.35 * Math.sin(v * Math.PI) + 0.5 * v * (1 - u)) * u * L * 0.6, 0]); }, { is: 'wet', free: (u, v) => 0.4 * u * Math.sin(v * Math.PI) }); }
+  }
+  S.part = 0;
+  // ---- what hangs from her as she changes: a curtain of threads
+  const rt = rng(`${seed}threads`), strands = Math.round(70 * smooth(0.1, 1, g));
+  for (let i = 0; i < strands; i++) {
+    const x = lerp(7.5, -8, rt()), s = rt() < 0.5 ? 1 : -1, a = B.at(x, (2.3 + 0.8 * rt()) * s, 0.96), long = (0.5 + 1.8 * rt() * rt()) * (0.5 + 0.8 * g), w = 0.016 + 0.024 * rt();
+    S.thread([a, add(a, [-0.15 * long, -0.28 * long, 0.08 * s]), add(a, [-0.45 * long, -0.55 * long, 0.1 * s * rt()]), add(a, [-0.95 * long, -0.72 * long, 0.02])], [w * 2.6, w, w * 0.8, 0.004], { is: i % 3 ? 'skin' : 'wet', sides: 5, fine: 4 });
   }
 
-  // ---- three soft nozzles at the stern
-  const e = end + 0.5;
-  for (const [dy, dz, q] of [[0.3, 0, 1], [-0.18, 0.4, 0.86], [-0.18, -0.4, 0.86]] as const) {
-    const a: V3 = [e + 0.9, mid(e + 0.9) + dy * 0.6, dz * 0.6], b: V3 = [e - 0.1, mid(e) + dy, dz], c: V3 = [e - 0.75 * q, mid(e) + dy * 1.25, dz * 1.3], w = lerp(1, 1.25, g) * q;
-    S.tube([a, b, c], [0.3 * w, 0.33 * w, 0.42 * w], { k: 0.16, ring: 0.022, rings: 3.4, fine: 4 });
-    const dir = unit([c[0] - b[0], c[1] - b[1], c[2] - b[2]]);
-    S.tube([mix(b, c, 0.1), add(c, mul(dir, 0.5))], [0.12 * w, 0.42 * w], { is: 'wet', layer: LAYER.CUT, k: 0.06, glow: 0.25, fine: 3 });
-    S.sac(mix(b, c, 0.12), dir, [0, 1, 0], 0.1, 0.17 * w, 0.17 * w, { is: 'wet', layer: LAYER.INNER, glow: 1, k: 0.06 });
-  }
-
-  // ---- crates: row on row, but not where something has grown
-  const rc = rng(`${seed}crates`);
-  const a = PITCH / 2 - 0.075, b = 0.205, d = 0.2, fewer = clamp((count - 6) / 62);
-  for (let bay = 0; bay < BAYS; bay++) for (let row = 0; row < ROWS; row++) for (let col = 0; col < 6; col++) {
-    const half = [3, 5, 6, 5, 4][row]! / 2, z = (col - 2.5) * 0.425, seedAt = rc(), paint = rc(), jx = (rc() - 0.5) * 0.05;
-    if (Math.abs(col - 2.5) > half) continue;
-    const x = CAGE - PITCH * (bay + 0.5) + jx, y = mid(x) + 0.03 + (2 - row) * 0.43, phi = Math.atan2(z, y - mid(x));
-    if (seedAt < fewer * 0.97) continue;
+  // ---- crates: two rows of eight on each side, clear and clean, until something grows there
+  const rc = rng(`${seed}crates`), a = 0.505, b = 0.345, d = 0.42, fewer = clamp((count - 4) / 58);
+  for (let bay = 0; bay < BAYS; bay++) for (let row = 0; row < 2; row++) for (const s of both) {
+    const x = FORE - PITCH * (bay + 0.5) - 0.02, y0 = 0.1 + (row === 0 ? 0.37 : -0.37), z = 0.915 * s, rank = ((bay * 5 + row * 3 + (s > 0 ? 0 : 7)) % 16) / 16, seedAt = rc(), phi = Math.atan2(z, y0);
+    const paint = [0, 1, 2, 3, 4, 0, 5, 3, 4, 3, 2, 0, 4, 5, 1, 2][bay + row * 8 + (s > 0 ? 0 : 0)]!;
+    if (rank < fewer * 0.96) continue;
     let gone = false;
-    for (const t of taken) { let dp = Math.abs(t.phi - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp; if (Math.hypot(Math.max(0, Math.abs(t.x - x) - 0.75), dp * 1.35) < 0.72 * t.size) gone = true; }
+    for (const t of taken) { let dp = Math.abs(t.phi - phi); if (dp > Math.PI) dp = 2 * Math.PI - dp; if (Math.hypot(Math.max(0, Math.abs(t.x - x) - 0.35), dp * 1.3) < 0.62 * t.size) gone = true; }
     if (gone) continue;
-    const slope = (mid(x + 0.5) - mid(x - 0.5)), X = unit([1, slope, 0]);
-    const c: V3 = [x, y, z];
+    const X = unit([1, mid(x + 0.5) - mid(x - 0.5), 0]), c: V3 = [x, mid(x) + y0, z];
     crates.push({ c, x: X, y: [0, 1, 0], a, b, d, paint, seed: seedAt, part: 0 });
     S.crate(c, X, [0, 1, 0], a, b, d);
   }
+  return roots;
 }
 
-/** A fin: rods of bone with skin between. */
-function fin(S: Sculpt, B: Body, x: number, phi: number, size: number, side: number, sweep: number): void {
-  const F = B.frame(x, phi, size), rods: V3[][] = [], n = 5;
-  const outv: V3 = unit([0, -0.18, side]);
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), root = add(F.o, [0.32 * size * (0.5 - t), 0, 0]), long = size * lerp(1, 0.42, t ** 1.4);
-    const dir = unit([-lerp(0.55, 1.25, t) * sweep, -0.2, side]);
-    rods.push([root, add(root, add(mul(outv, long * 0.4), [-0.08 * size, 0, 0])), add(root, mul(dir, long))]);
+const bez = (a: V3, b: V3, c: V3, t: number): V3 => mix(mix(a, b, t), mix(b, c, t), t);
+
+/** A thorn swept back from her spine: a hard leading edge, a hollow trailing one, thin skin between. */
+function thorn(S: Sculpt, B: Body, x: number, z: number, h: number, w: number, sweep: number, r: () => number): void {
+  const top = (q: number, d = 0): V3 => [q, B.mid(q) + B.up(q) * 0.97 - d, z * 0.6], a = top(x + w * 0.75, 0.05), b = top(x - w * 0.55, 0.05), tip: V3 = [x - w * 0.5 - h * (0.75 + sweep), top(x)[1] + h * 1.05, z], c1: V3 = [x + w * 0.1, top(x)[1] + h * 0.92, z * 0.9], c2: V3 = [x - w * 0.42, top(x)[1] + h * 0.42, z * 0.9];
+  const lead = (t: number) => bez(a, c1, tip, t), trail = (t: number) => bez(b, c2, tip, t);
+  S.tube([add(a, [0.25, -0.08, 0]), lead(0), lead(0.25), lead(0.5), lead(0.72)], [0.12, 0.13, 0.085, 0.062, 0.05].map((v) => v * (0.8 + 0.35 * h)), { k: 0.18, fine: 3, u1: 0.05 });
+  S.thread([lead(0.68), lead(0.82), lead(0.92), lead(1)], [0.05, 0.036, 0.02, 0.003].map((v) => v * (0.8 + 0.35 * h)), { u0: 0.05, u1: 0.15 });
+  S.tube([add(b, [-0.3, -0.06, 0]), trail(0.03), trail(0.2)], [0.05, 0.09, 0.03], { k: 0.16, fine: 3 });
+  S.thread([trail(0.0), trail(0.3), trail(0.6), trail(1)], [0.06, 0.02, 0.013, 0.003], { sides: 5, u0: 0.02, u1: 0.15 });
+  for (let i = 1; i < 4; i++) { const t = i / 4.2; S.thread([mix(a, b, t), mix(lead(0.3), trail(0.3), t + 0.05 * r()), mix(lead(0.62), trail(0.62), t), mix(lead(0.86), trail(0.86), t)], [0.05, 0.02, 0.012, 0.004], { sides: 5, u0: 0, u1: 0.12, fine: 4 }); }
+  S.sheet(12, 14, (u, v) => { const t = v * 0.97; return add(mix(lead(t), trail(t), u), [0, 0, 0.05 * Math.sin(u * Math.PI) * h * (1 - v)]); }, { is: 'skin', free: (u, v) => 0.12 * v * Math.sin(u * Math.PI) });
+}
+
+/** The great tail: two lobes of veined skin on long rays, wide as she is high. */
+function fluke(S: Sculpt, B: Body, end: number, g: number): void {
+  const y = B.mid(end), o: V3 = [end + 0.75, y, 0], size = lerp(1, 1.25, g), ragged = smooth(0.3, 1, g);
+  for (const s of [1, -1]) {
+    const n = 7, rays: V3[][] = [];
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), a = lerp(1.02, 0.1, t ** 0.85), long = size * (lerp(3.35, 1.75, Math.sin(t * 1.6) ** 0.8) + (i % 2 ? 0.25 : 0.0) * (0.3 + ragged)), dir: V3 = [-Math.cos(a), Math.sin(a) * s, 0], base = add(o, [-0.12 * i * (1 - t), 0.26 * s * (1 - t), 0]), wave = 0.28 * Math.sin(t * 3 + (s > 0 ? 0 : 1.4));
+      rays.push([base, add(base, [dir[0] * long * 0.55 - 0.1, dir[1] * long * 0.34, wave * 0.4]), add(base, [dir[0] * long - 0.22 * (1 - t), dir[1] * long + 0.14 * s * (1 - t), wave])]);
+    }
+    rays.forEach((q, i) => {
+      const w = i === 0 ? 1.6 : 1;
+      S.tube([add(q[0]!, [0.8, -0.12 * s, 0]), q[0]!, bez(q[0]!, q[1]!, q[2]!, 0.22), bez(q[0]!, q[1]!, q[2]!, 0.45)], [0.09 * w, 0.1 * w, 0.07 * w, 0.05 * w], { k: 0.16, u1: 0.12, fine: 3 });
+      S.thread([0.4, 0.55, 0.7, 0.85, 1].map((t) => bez(q[0]!, q[1]!, q[2]!, t)), [0.052 * w, 0.042 * w, 0.03 * w, 0.018 * w, 0.003], { u0: 0.12, u1: 0.5, fine: 3 });
+    });
+    S.sheet((n - 1) * 7, 18, (u, v) => {
+      const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, V = v * (0.985 - (0.09 + 0.16 * ragged) * Math.sin(w * Math.PI)), p = mix(bez(...(rays[i]! as [V3, V3, V3]), V), bez(...(rays[i + 1]! as [V3, V3, V3]), V), w);
+      return add(p, [0, 0, 0.07 * Math.sin(w * Math.PI) * v]);
+    }, { is: 'skin', free: (_u, v) => 0.5 * v * v });
   }
-  rods.forEach((q, i) => S.tube(q, [lerp(0.13, 0.07, i / 4) * size * 0.8, 0.055 * size, 0.014], { k: 0.12, is: 'skin', u0: 0, u1: 0.25, fine: 4 }));
-  const at = (q: V3[], v: number): V3 => { const a = mix(q[0]!, q[1]!, v), b = mix(q[1]!, q[2]!, v); return mix(a, b, v); };
-  S.sheet(16, 10, (u, v) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, vv = v * (0.97 - 0.13 * Math.sin(w * Math.PI)); return add(mix(at(rods[i]!, vv), at(rods[i + 1]!, vv), w), [0, 0.02 * Math.sin(w * Math.PI) * size, 0]); }, { is: 'wet', free: (_u, v) => 0.25 * v });
+}
+
+/** The mouth she ends with: a beak of bone over a cage of gill bars. */
+function jaws(S: Sculpt, B: Body, open: number, nose: number, hinge: number): void {
+  const mid = (x: number) => B.mid(x), drop = 0.95 * open;
+  // the gape
+  const X = unit([1, -0.02, 0]), c: V3 = [nose - 1.55, mid(nose - 1.2) - 0.36 - 0.34 * open, 0];
+  S.sac(c, X, [0, 1, 0], 2.6, 0.5 * open + 0.03, 1.3, { is: 'wet', layer: LAYER.CUT, k: 0.14 });
+  // the skull drawn on over the brow
+  const M: Station[] = [];
+  for (let x = hinge - 0.4; x < nose; x += 0.4) { const t = smooth(hinge - 0.4, hinge + 1.2, x); M.push([x, mid(x) + B.up(x) * lerp(0.75, 0.5, t), 0, B.up(x) * lerp(0.2, 0.56, t), B.up(x) * lerp(0.15, 0.3, t), B.wide(x) * lerp(0.6, 1.03, t)]); }
+  M.push([nose + 0.18, mid(nose) - 0.12, 0, 0.1, 0.1, 0.06]);
+  if (open > 0.3) S.loft(M, { k: 0.12, is: 'bone', layer: LAYER.INNER });
+  for (const s of [1, -1]) {
+    const a = B.at(hinge - 0.1, 1.85 * s, 0.94), tip: V3 = [nose + 0.12, mid(nose) - 0.42 - drop, 0.03 * s], m1: V3 = [hinge + 1.5, a[1] - 0.62 * open - 0.1, 0.95 * s], m2: V3 = [hinge + 3.3, mid(nose - 1) - 0.72 - drop, 0.55 * s];
+    S.tube([a, m1, m2, tip], [0.3, 0.24, 0.17, 0.03], { k: 0.16, is: 'bone', layer: LAYER.INNER, flat: 1.4, blade: [0, 0, 1], fine: 7 });
+    S.sheet(16, 6, (u, v) => { const p = mix(mix(mix(a, m1, u), mix(m1, m2, u), u), mix(mix(m1, m2, u), mix(m2, tip, u), u), u); return [p[0], p[1] - 0.1 - 0.16 * Math.sin(v * Math.PI), p[2] * (1 - v)]; }, { is: 'wet' });
+    // cheek bone, from the brow to the hinge
+    S.tube([B.at(hinge + 1.9, 1.32 * s, 1.0), B.at(hinge + 0.9, 1.3 * s, 1.03), B.at(hinge - 0.1, 1.42 * s, 1.03), a], [0.12, 0.16, 0.17, 0.2], { k: 0.14, is: 'bone', layer: LAYER.INNER, fine: 4 });
+    // bars, one behind another, from the skull to the jaw
+    for (let i = 0; i < 9; i++) { const t = i / 9, x = lerp(hinge - 0.15, nose - 1.5, t), q = mix(mix(a, m1, t * 1.1), mix(m1, m2, t * 1.1), t * 1.1), top = B.at(x + 0.25, 1.35 * s, 0.93), w = 0.085 * (1 - 0.45 * t); S.tube([top, [x - 0.12, (top[1] + q[1]) / 2, Math.max(Math.abs(top[2]), Math.abs(q[2])) * 1.02 * s], [q[0], q[1] + 0.04, q[2] * 0.97]], [w, w * 0.9, w * 1.1], { k: 0.09, is: i % 2 ? 'bone' : 'tendon', layer: LAYER.INNER, flat: 1.3, blade: [1, 0, 0], fine: 4 }); }
+    for (let i = 0; i < 8; i++) { const x = nose - 0.25 - i * 0.24, p = B.at(x, 1.52 * s, 0.9), l = (0.16 + 0.22 * Math.sin(i * 1.7 + 1) ** 2) * open; S.tube([add(p, [0, 0.1, 0]), add(p, [0.03, -l * 0.5, 0]), add(p, [-0.05, -l - 0.06, -0.02 * s])], [0.07, 0.05, 0.012], { is: 'bone', layer: LAYER.INNER, k: 0.07, fine: 3 }); }
+  }
+  S.sac([hinge + 0.4, mid(hinge) - 0.45, 0], [1, 0, 0], [0, 1, 0], 0.5, 0.32, 0.5, { is: 'wet', layer: LAYER.INNER, glow: 0.6 * open, k: 0.25 });
+}
+
+/** A fin: a thick leading edge, rods raked back from it, and skin between. */
+function blade(S: Sculpt, root: V3, out: V3, fore: V3, long: number, chord: number, thick: number, side: number): void {
+  const n = 7, at = (t: number): V3 => add(root, add(mul(out, long * t), mul(fore, -0.42 * long * t * t + 0.12 * chord))), rods: V3[][] = [];
+  S.thread([at(0.93), at(1), add(at(1), add(mul(out, 0.05 * long), mul(fore, -0.12 * long)))], [0.05, 0.034, 0.004], { u0: 0.25, u1: 0.4 });
+  S.tube([add(root, mul(fore, 0.12 * chord)), at(0.3), at(0.65), at(0.96)], [thick * 1.25, thick, Math.max(0.075, thick * 0.6), 0.055], { k: 0.2, flat: 1.7, blade: unit([out[1] * fore[2] - out[2] * fore[1], out[2] * fore[0] - out[0] * fore[2], out[0] * fore[1] - out[1] * fore[0]]), u1: 0.3, fine: 5 });
+  for (let i = 0; i < n; i++) { const t = (i / (n - 1)) ** 0.9, a = at(t * 0.97), c = chord * (1.05 - 0.62 * t) * (1 + 0.25 * Math.sin(t * 5)) * (long / 2.2); rods.push([a, add(a, add(mul(fore, -c * 0.5), mul(out, 0.05 * long))), add(a, add(mul(fore, -c), mul(out, 0.16 * long)))]); }
+  rods.forEach((q, i) => S.thread(q, [0.05, 0.026, 0.004], { is: 'skin', sides: 6, u0: 0.1 + 0.03 * i, u1: 0.3, fine: 4 }));
+  const on = (q: V3[], v: number): V3 => mix(mix(q[0]!, q[1]!, v), mix(q[1]!, q[2]!, v), v);
+  S.sheet((n - 1) * 5, 9, (u, v) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, V = v * (0.98 - 0.2 * Math.sin(w * Math.PI)); return add(mix(on(rods[i]!, V), on(rods[i + 1]!, V), w), [0, 0.03 * Math.sin(w * Math.PI) * v, 0]); }, { is: 'skin', free: (_u, v) => 0.3 * v });
+  void side;
 }
 export { inFrame };

@@ -1,4 +1,4 @@
-// Which ship is drawn: the one line to change when the real one is ready.
+// The ship as the pages know her.
 
-export type { Origin, Part, Ship, ViewArgs } from "./ship-stand-in.ts";
-export { createShip } from "./ship-stand-in.ts";
+export type { Origin, Part, Ship, View as ViewArgs } from "../ship/index.ts";
+export { createShip } from "../ship/index.ts";

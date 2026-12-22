@@ -7,7 +7,7 @@ import { tongue } from "../content/game.ts";
 import type { CardOffer, Family } from "../rules/types.ts";
 import { usePartPicture } from "./art.ts";
 import { Hands, Mark } from "./marks.tsx";
-import { plated, skinned, tendon } from "./shapes.ts";
+import { plated, skinned } from "./shapes.ts";
 
 /** A card's height for its width. */
 export const TALL = 1.42;
@@ -17,12 +17,14 @@ const outline = (family: Family, id: string, w: number, h: number): string => (f
 /** The outline behind a card's words, in its family's stuff. */
 function Hide({ family, id, w, h }: { readonly family: Family; readonly id: string; readonly w: number; readonly h: number }) {
   const d = useMemo(() => outline(family, id, w, h), [family, id, w, h]);
-  const creep = useMemo(() => (family !== "taken" ? [] : [tendon([-2, h * 0.98], [w * 0.4, h - 4], 9, 0.1), tendon([1, h], [6, h * 0.62], 8, 0.06), tendon([w * 0.99, h], [w * 0.7, h - 5], 7, 0.09)]), [family, w, h]);
+  // Her skin has begun to close over the corner she holds it by.
+  const s = Math.min(w, h);
+  const creep = `M-2.5 ${h - s * 0.52}C${s * 0.035} ${h - s * 0.4} ${s * 0.012} ${h - s * 0.24} ${s * 0.07} ${h - s * 0.15}S${s * 0.2} ${h - s * 0.085} ${s * 0.29} ${h - s * 0.06}S${s * 0.5} ${h - s * 0.018} ${s * 0.6} ${h + 2.5}L${s * 0.05} ${h + 3}Q-3 ${h + 3} -3 ${h - s * 0.04}Z`;
   return (
     <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
       <path className="fill" d={d} />
       <path className="rim" d={d} />
-      {creep.map((c, i) => <path key={i} className="creep" d={c} />)}
+      {family === "taken" && <path className="creep" d={creep} />}
     </svg>
   );
 }
@@ -54,9 +56,9 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
       </span>
     );
   }
-  const pic = tall < 1.2 ? 0.34 : long > 90 ? 0.4 : 0.47;
+  const pic = tall < 1.2 ? 0.34 : long > 120 ? 0.42 : long > 80 ? 0.48 : 0.54;
   return (
-    <span className="hf-card" data-family={view.family} data-card={card.id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077), "--w": `${w}px` } as CSSProperties}>
+    <span className="hf-card" data-family={view.family} data-card={card.id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.069 : long > 80 ? 0.078 : 0.088), "--w": `${w}px` } as CSSProperties}>
       <Hide family={view.family} id={card.id} w={w} h={h} />
       <PartPicture card={card} w={w * 0.86} h={h * pic} />
       <span className="hf-cost" data-changed={view.handsChanged}><Hands n={view.hands} size={w * 0.13} /></span>

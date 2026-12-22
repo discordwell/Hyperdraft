@@ -116,6 +116,36 @@ export const ODDS_SAY = {
   table: "As a table", picture: "As a picture",
 } as const;
 
+/** What a hover says of a thing nobody has described yet, by what it is. */
+export const TIP_SAY = {
+  part: "A part.", person: "Somebody who may come aboard.", arm: "An arm.", foe: "A ship of the Orders.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
+  day: (n: number, share: string): string => `${days(n)} from the way in: ${share}`,
+} as const;
+
+/** What the plan page says for this game, beside what its stops give (plan.ts). */
+export const PLAN_SAY = {
+  hands: "Hands", steps: ["As it joins", "Its own way", "The metal's way"],
+  starts: (n: number): string => (n === 1 ? "She sets out with one." : `She sets out with ${n}.`),
+  signal: "Only a signal brings it.",
+  freed: "Whoever is locked up in it comes aboard. Nobody is met twice in a run.",
+  price: (more: number): string => `Paid in containers. A part that has grown further costs ${more} more.`,
+  passage: (range: string): string => `Somebody who wants a passage, for ${range} containers.`,
+  grown: "All her own kind. Looking takes nothing; growing one takes days.",
+  oneByOne: "They ask one at a time. Whoever is refused is not met again.",
+  arm: "One more arm. A kind passed over does not come back.",
+  wreck: (foe: string): string => `Out of ${foe}, if she holds its wreck when the fight ends. Cutting a part out is one of three things a wreck can give.`,
+  choice: (signal: string, choice: string, price: string, gain: string): string => `${signal}. ${choice}: ${[price, gain].filter((x) => x !== "").join(" ")}`,
+  signalsShut: "This shows every signal that can stand in this act, with what each choice costs and gives",
+  laterShut: "This shows signals that only come after a choice at another",
+  where: ["A stop she has not made cannot be sailed past.", "A hard fight never stands on the shortest way to the way out, nor next to the way in.", "Quiet water or a port is never more than 4 days off."],
+  usual: "As the test players go",
+  ways: [
+    { name: "Nine stops, both hard fights", stops: ["fight", "hard", "port", "fight", "lifeboat", "hard", "quiet", "graveyard", "boss"] },
+    { name: "Nine stops, no hard fight", stops: ["fight", "signal", "port", "fight", "lifeboat", "quiet", "graveyard", "fight", "boss"] },
+  ],
+  taken: "She holds every wreck, and wherever she may take something she takes one. She buys nothing. What a signal brings is left out.",
+} as const;
+
 export const HOW_SAY = { asked: "People ask", rules: "The rules", also: "See also" } as const;
 
 // ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ export type Body = {
 
 export type Rack = { readonly holds: "container" } | { readonly holds: "part"; readonly card: CardInDeck } | { readonly holds: "nothing" };
 
-/** Her racks from the bow. Containers fill them from the bow and what joined her from the stern, so what is free is between. */
+/** Her racks from the stern. Containers fill them from the stern and what joined her from the bow, so what is free is between. */
 export function racksOf({ racks, containers, deck }: Pick<Body, "racks" | "containers" | "deck">): Rack[] {
   const joined = deck.filter((c) => c.from !== "start");
   return Array.from({ length: racks }, (_, i): Rack => {
@@ -36,8 +36,8 @@ export function nextRack(body: Pick<Body, "racks" | "containers" | "deck">): { r
   return last < 0 ? null : { at: last, overboard: true };
 }
 
-/** Where along her a rack is, 0 the bow. */
-const along = (rack: number, racks: number): number => 0.17 + (0.66 * (rack + 0.5)) / racks;
+/** Where along her a rack is, 0 the bow. She lies with her bow to the right, so the bar's first rack is her last. */
+const along = (rack: number, racks: number): number => 0.83 - (0.66 * (rack + 0.5)) / racks;
 
 export const cardPart = (uid: string): string => `card:${uid}`;
 export const personPart = (id: string): string => `person:${id}`;

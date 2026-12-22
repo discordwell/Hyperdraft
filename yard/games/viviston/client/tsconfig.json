@@ -5,9 +5,10 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": [],
-    "typeRoots": ["../../../packages/shell/node_modules/@types"],
+    "resolveJsonModule": true,
+    "types": ["node", "vite/client"],
+    "typeRoots": ["../../../node_modules/@types", "../../../packages/shell/node_modules/@types", "../../../packages/shell/node_modules"],
     "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
   },
-  "include": ["**/*.tsx", "**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx", "../ship/**/*.ts", "../wiki/**/*.ts", "../story/**/*.ts"]
 }

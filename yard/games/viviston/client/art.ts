@@ -20,7 +20,7 @@ const made = new Map<string, Promise<string>>();
 const ready = new Map<string, string>();
 /** One picture at a time, so that the page goes on moving while they are made. */
 let line: Promise<unknown> = Promise.resolve();
-function still(key: string, parts: () => readonly Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): Promise<string> {
+function still(key: string, parts: () => Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): Promise<string> {
   const had = made.get(key);
   if (had !== undefined) return had;
   const it = line.then(async () => {
@@ -34,7 +34,7 @@ function still(key: string, parts: () => readonly Part[], view: Parameters<Ship[
   return it;
 }
 
-function useStill(key: string, parts: () => readonly Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): string | null {
+function useStill(key: string, parts: () => Part[], view: Parameters<Ship["still"]>[1], w: number, h: number): string | null {
   const [url, setUrl] = useState<string | null>(ready.get(key) ?? null);
   useEffect(() => {
     let live = true;
@@ -57,4 +57,4 @@ export function useArmPicture(kind: string): string | null {
   return painted(`arm:${kind}`) ?? drawn;
 }
 /** All of her, for the last page. */
-export const useWhole = (key: string, parts: () => readonly Part[], w: number, h: number): string | null => useStill(`whole:${key}:${w}`, parts, { from: "side", zoom: 1.08 }, w, h);
+export const useWhole = (key: string, parts: () => Part[], w: number, h: number): string | null => useStill(`whole:${key}:${w}`, parts, { from: "side", zoom: 1.08 }, w, h);

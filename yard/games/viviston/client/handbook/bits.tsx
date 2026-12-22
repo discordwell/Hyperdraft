@@ -1,0 +1,224 @@
+// What every page of the book is put together from: a sentence whose words lead somewhere, what a hover says, a part as
+// it lies on a page, a share as a bar, and charts drawn while nobody waits for them.
+
+import type { CSSProperties, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Family, StopKind, Way } from "../../rules/types.ts";
+import type { Entry } from "../../wiki/pages.ts";
+import { crewOf, entryAt, pieces } from "../../wiki/pages.ts";
+import { book, nameOf, tongue } from "../../wiki/source.ts";
+import type { Water } from "../../wiki/waters.ts";
+import { sample } from "../../wiki/waters.ts";
+import { TIP_SAY, percent } from "../../wiki/words.ts";
+import { painted } from "../art.ts";
+import { Grain } from "../card.tsx";
+import type { MarkName } from "../marks.tsx";
+import { Face, FoeShape, Hands, Mark, STOP_MARK } from "../marks.tsx";
+import { plated, skinned, tendon } from "../shapes.ts";
+import { Plate } from "./plates.tsx";
+
+/** The bare id behind a page's. */
+export const bare = (page: string): string => page.slice(2);
+
+// ---------------------------------------------------------------------------
+// Hovers, nested: a word in what a hover says can be hovered too.
+
+type Tip = { readonly to: string; readonly x: number; readonly top: number; readonly bottom: number };
+type Hold = { readonly go: (page: string) => void; readonly show: (depth: number, to: string, at: Element) => void; readonly keep: (depth: number) => void };
+const Held = createContext<Hold>({ go: () => undefined, show: () => undefined, keep: () => undefined });
+const Depth = createContext(0);
+export const useGo = (): ((page: string) => void) => useContext(Held).go;
+
+/** Milliseconds a pointer rests on a word before it speaks, and is away before it falls silent. */
+const REST = 130, AWAY = 220;
+
+/** Anything that leads to a page: pressed it opens it, pointed at it says what it is. */
+export function To({ to, className = "", children, quiet = false, style }: { readonly to: string; readonly className?: string; readonly children: ReactNode; /** It says all there is already. */ readonly quiet?: boolean; readonly style?: CSSProperties }) {
+  const held = useContext(Held), depth = useContext(Depth);
+  const [on, off] = [(at: Element) => !quiet && held.show(depth, to, at), () => !quiet && held.keep(depth)];
+  return (
+    <button type="button" className={className} data-to={to} style={style} onClick={() => held.go(to)}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") on(e.currentTarget); }} onPointerLeave={off}
+      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) on(e.currentTarget); }} onBlur={off}>{children}</button>
+  );
+}
+
+/** A sentence. Each word that has a page leads there, the first time it is said. */
+export function Say({ text, own }: { readonly text: string; readonly own?: string }) {
+  const of = useMemo(() => {
+    const said = new Set<string>();
+    return pieces(text, own).map((p) => { const to = p.to !== null && !said.has(p.to) ? p.to : null; if (to !== null) said.add(to); return { text: p.text, to }; });
+  }, [text, own]);
+  return <>{of.map((p, i) => (p.to === null ? p.text : <To key={i} to={p.to} className="hb-word">{p.text}</To>))}</>;
+}
+
+function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readonly keep: (depth: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<CSSProperties>({ visibility: "hidden", left: 0, top: 0 });
+  const e = entryAt.get(tip.to);
+  useLayoutEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box === undefined) return;
+    const left = Math.max(8, Math.min(innerWidth - box.width - 8, tip.x - box.width / 2));
+    const over = tip.top - box.height - 6;
+    setAt({ left, top: over > 6 ? over : Math.min(innerHeight - box.height - 6, tip.bottom + 6) });
+  }, [tip]);
+  if (e === undefined) return null;
+  const id = bare(e.id);
+  return (
+    <div ref={ref} className="hb-tip" data-shelf={e.shelf} style={at} role="tooltip" onPointerEnter={() => keep(i + 1)} onPointerLeave={() => keep(0)}>
+      <Depth.Provider value={i + 1}>
+        <span className="hb-tip-pic"><Picture e={e} size={64} /></span>
+        <div>
+          <b>{e.title}{e.kind === "part" && <Hands n={tongue.card(id, null).hands} size={17} />}</b>
+          <p><Say text={e.short === "" ? TIP_SAY[e.kind as keyof typeof TIP_SAY] ?? "" : e.short} own={e.id} /></p>
+          {e.kind === "part" && tongue.more(id) && (["own", "metal"] as const).map((way) => <p key={way} className="hb-tip-way"><Mark name={way} size={15} /><Changed id={id} way={way} /></p>)}
+        </div>
+      </Depth.Provider>
+    </div>
+  );
+}
+
+/** Holds the hovers of all that stands in it. */
+export function Hovers({ go, children }: { readonly go: (page: string) => void; readonly children: ReactNode }) {
+  const [tips, setTips] = useState<readonly Tip[]>([]);
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const later = useCallback((ms: number, f: () => void) => { clearTimeout(wait.current); wait.current = setTimeout(f, ms); }, []);
+  const keep = useCallback((depth: number) => later(AWAY, () => setTips((t) => t.slice(0, depth))), [later]);
+  const hold = useMemo<Hold>(() => ({
+    go: (page) => { clearTimeout(wait.current); setTips([]); go(page); },
+    show: (depth, to, at) => later(REST, () => {
+      const box = at.getBoundingClientRect();
+      setTips((t) => [...t.slice(0, depth), { to, x: box.left + box.width / 2, top: box.top, bottom: box.bottom }]);
+    }),
+    keep,
+  }), [go, keep, later]);
+  useEffect(() => {
+    const away = (): void => { clearTimeout(wait.current); setTips((t) => (t.length === 0 ? t : [])); };
+    addEventListener("scroll", away, true);
+    return () => { clearTimeout(wait.current); removeEventListener("scroll", away, true); };
+  }, []);
+  return <Held.Provider value={hold}>{children}{tips.map((t, i) => <TipOf key={`${i} ${t.to}`} tip={t} i={i} keep={keep} />)}</Held.Provider>;
+}
+
+// ---------------------------------------------------------------------------
+// Pictures.
+
+const cardAt = (id: string): (typeof book.cards)[string] | undefined => book.cards[id];
+/** A part's own picture: painted, or its plate. */
+export function PartArt({ id, way = null }: { readonly id: string; readonly way?: Way | null }) {
+  const url = painted(`card:${id}`), c = cardAt(id);
+  return url !== null ? <img src={url} alt="" /> : <Plate id={id} looks={c?.looks ?? "gland"} metal={c?.family === "taken"} way={way} />;
+}
+const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
+export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Drawn slot={`person:${id}`}><Face id={id} size={size} /></Drawn></span>;
+export const FoeArt = ({ id, w }: { readonly id: string; readonly w: number }) => <Drawn slot={`foe:${id}`}><FoeShape id={id} w={w} /></Drawn>;
+
+export const stopMark = (kind: string): MarkName => STOP_MARK[kind as Exclude<StopKind, "fight" | "hard" | "boss">] ?? (kind === "hard" ? "lock" : "her");
+
+export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
+  const id = bare(e.id);
+  switch (e.kind) {
+    case "part": return <span className="hb-art" style={{ width: size, height: size }}><PartArt id={id} /></span>;
+    case "person": return <PersonArt id={id} size={size} />;
+    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><Plate id={id} looks={book.arms[id]?.looks ?? "arm"} metal={false} /></span>;
+    case "foe": return <span className="hb-foe-pic"><FoeArt id={id} w={size} /></span>;
+    case "signal": return <Mark name="signal" size={size * 0.6} />;
+    case "stop": return ["fight", "boss"].includes(id) ? <span className="hb-foe-pic"><FoeShape id={id === "boss" ? "gatekeeper" : "picket"} w={size} /></span> : <Mark name={stopMark(id)} size={size * 0.6} />;
+    case "rule": return <RuleMark id={id} size={size * 0.6} />;
+  }
+}
+
+const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "port", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard" };
+export function RuleMark({ id, size }: { readonly id: string; readonly size: number }) {
+  if (id === "hand") return <Hands n={1} size={size} />;
+  if (id === "container" || id === "strip" || id === "rack") return <span className="hb-boxes" style={{ width: size * 1.1 }}>{[1, 4, 2].slice(0, id === "rack" ? 3 : 1).map((i) => <BoxShape key={i} i={i} open={id === "rack" && i === 2} />)}</span>;
+  if (id === "rarity") return <Grain rarity="rare" />;
+  const mark = RULE_MARKS[id];
+  return mark === undefined ? <Mark name="signal" size={size} /> : <Mark name={mark} size={size} />;
+}
+const BoxShape = ({ i, open }: { readonly i: number; readonly open: boolean }) => <svg viewBox="0 0 34 20" aria-hidden="true"><rect x={1} y={1} width={32} height={18} rx={1} fill={open ? "none" : ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296"][i]} stroke="currentColor" strokeWidth={1.4} strokeDasharray={open ? "3 3" : undefined} />{!open && <path d="M6 4V16M11 4V16M16 4V16M21 4V16M27 2V18" stroke="#0005" strokeWidth={1.4} />}</svg>;
+
+// ---------------------------------------------------------------------------
+// A part as it lies on a page: the card of the game, with its plate in place of a picture of her.
+
+/** What a part says further along, what growing changed marked. */
+export function Changed({ id, way }: { readonly id: string; readonly way: Way | null }) {
+  return <span>{tongue.card(id, way).spans.map((s, i) => (s.changed ? <em key={i}>{s.text}</em> : <span key={i}>{s.text}</span>))}</span>;
+}
+/** The same with its words linked: a page has room for it. */
+export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way | null }) => <span>{tongue.card(id, way).spans.map((s, i) => { const words = <Say key={i} text={s.text} own={`c:${id}`} />; return s.changed ? <em key={i}>{words}</em> : words; })}</span>;
+
+const outlineOf = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
+export function Leaf({ id, way = null, w, linked = false }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean }) {
+  const view = tongue.card(id, way);
+  const { family } = view, h = Math.round(w * 1.42), long = view.text.length;
+  const d = useMemo(() => outlineOf(family, id, w, h), [family, id, w, h]);
+  const creep = useMemo(() => (family !== "taken" ? [] : [tendon([-2, h * 0.98], [w * 0.4, h - 4], 9, 0.1), tendon([1, h], [6, h * 0.62], 8, 0.06), tendon([w * 0.99, h], [w * 0.7, h - 5], 7, 0.09)]), [family, w, h]);
+  const pic = long > 90 ? 0.4 : 0.47;
+  return (
+    <span className="hf-card hb-leaf" data-family={family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077) }}>
+      <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><path className="fill" d={d} /><path className="rim" d={d} />{creep.map((c, i) => <path key={i} className="creep" d={c} />)}</svg>
+      <span className="hb-leaf-art" style={{ width: w * 0.86, height: h * pic }}><PartArt id={id} way={way} /></span>
+      <span className="hf-cost" data-changed={view.handsChanged}><Hands n={view.hands} size={w * 0.13} /></span>
+      {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
+      <span className="hf-words" style={{ top: h * (pic + 0.045) }}><b>{view.name}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}</span>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Numbers.
+
+/** A chance: its bar, and the number beside it. `of`: the length of a whole bar. */
+export const Chance = ({ p, of = 1, say }: { readonly p: number; readonly of?: number; readonly say?: string }) => <span className="hb-chance" role="img" aria-label={say ?? percent(p)}><i><i style={{ width: `${Math.min(100, (100 * p) / of)}%` }} /></i><b>{say ?? percent(p)}</b></span>;
+
+/** How far from the way in a kind of thing stands: of all of them, the share at each day. */
+export function Far({ days, label }: { readonly days: readonly number[]; readonly label: string }) {
+  const most = Math.max(0.001, ...days), last = Math.max(9, days.length - 1);
+  return (
+    <figure className="hb-far">
+      <figcaption>{label}</figcaption>
+      <span>{Array.from({ length: last }, (_, i) => { const p = days[i + 1] ?? 0; return <span key={i} title={TIP_SAY.day(i + 1, percent(p))}><i style={{ height: `${(100 * p) / most}%` }} data-none={p === 0} /><small>{i + 1}</small></span>; })}</span>
+    </figure>
+  );
+}
+
+/** Who stands in a group: its outlines, and their names. */
+export const Crew = ({ group, w = 92 }: { readonly group: string; readonly w?: number }) => <span className="hb-crew">{crewOf(group).map(({ foe, n }) => <To key={foe} to={`e:${foe}`} className="hb-crew-one">{Array.from({ length: n }, (_, i) => <FoeArt key={i} id={foe} w={w} />)}<b>{nameOf(foe)}{n > 1 ? ` ×${n}` : ""}</b></To>)}</span>;
+
+// ---------------------------------------------------------------------------
+// Charts, drawn a few at a time so that the page stays quick, and kept.
+
+export const CHARTS = 80;
+const drawn = new Map<number, Water[]>();
+const hears = new Set<() => void>();
+let busy = false;
+function draw(): void {
+  if (busy) return;
+  const act = [...drawn.keys()].find((a) => (drawn.get(a) as Water[]).length < CHARTS);
+  if (act === undefined || hears.size === 0) return;
+  busy = true;
+  setTimeout(() => {
+    const had = drawn.get(act) as Water[], until = performance.now() + 24;
+    const more: Water[] = [];
+    while (had.length + more.length < CHARTS && performance.now() < until) more.push(sample(book, act, had.length + more.length));
+    drawn.set(act, [...had, ...more]);
+    busy = false;
+    for (const h of [...hears]) h();
+    draw();
+  }, 16);
+}
+/** Charts of these acts, more of them as they are drawn. */
+export function useWaters(acts: readonly number[]): readonly (readonly Water[])[] {
+  const [, turn] = useState(0);
+  const key = acts.join();
+  useEffect(() => {
+    const hear = (): void => turn((n) => n + 1);
+    hears.add(hear);
+    for (const a of key.split(",").filter((x) => x !== "").map(Number)) if (!drawn.has(a)) drawn.set(a, []);
+    draw();
+    return () => void hears.delete(hear);
+  }, [key]);
+  return acts.map((a) => drawn.get(a) ?? []);
+}

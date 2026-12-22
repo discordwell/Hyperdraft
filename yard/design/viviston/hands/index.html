@@ -254,7 +254,7 @@ function end(s, ev) {
   for (const { a, on, n } of work) {
     const f = foe(s, on);
     if (f && a.card === 'mouth') { const d = Math.min(n, f.hull, s.max - s.blood); if (d > 0) { s.blood += d; ev.push({ t: 'drink', n: d }); } }
-    if (a.card === 'nursery') { const x = thing(s, on); if (x) { x.n += 5; ev.push({ t: 'grow', id: on, n: 5 }); } else if (f) f.hull += 5; }
+    if (a.card === 'nursery') { const x = thing(s, on); if (x) { x.n += 5; ev.push({ t: 'grow', id: on, n: 5 }); } else if (f) { f.hull += 5; ev.push({ t: 'grow', id: on, n: 5 }); } }
   }
   for (const on in sum) {
     if (on[0] === 'f') { const f = foe(s, on); if (f) { ev.push({ t: 'squeeze', id: on, n: sum[on] }); hurt(s, f, sum[on], ev, 'hands'); } }
@@ -431,7 +431,7 @@ async function play(r) {
     if (e.t === 'hurt' && f) { f.hull = e.left; const p = P(e.id); p.shake = 1; say(p.x, p.y - 60, `-${e.n}`, '#fff'); await wait(230); }
     if (e.t === 'break') { burst(P(e.id), '#b9d2e6', 26); view.foes = view.foes.filter((q) => q.id !== e.id); const w = r.state.things.find((q) => q.id === e.wreck); if (w) { view.things.push({ ...w, rib: null }); pos.set(w.id, { ...P(e.id) }); const hs = view.arms.filter((a) => a.on === e.id); hs.forEach((a, i) => { a.on = i ? null : w.id; }); } await wait(260); }
     if (e.t === 'drink') { view.blood += e.n; say(130, 760, `+${e.n}`, '#ff9aa8'); await wait(160); }
-    if (e.t === 'grow' && x) { x.n += e.n; say(P(e.id).x, P(e.id).y - 60, `+${e.n}`, '#9fe8b5'); await wait(140); }
+    if (e.t === 'grow' && (x || f)) { if (x) x.n += e.n; else f.hull += e.n; say(P(e.id).x, P(e.id).y - 60, `+${e.n}`, '#9fe8b5'); await wait(140); }
     if (e.t === 'knit') { view.wounds[e.rib].n = e.left; say(RIB[e.rib], WOUND - 50, `-${e.n}`, '#ffd9c9'); await wait(200); }
     if (e.t === 'bleed') { view.blood = Math.max(0, view.blood - e.n); for (let i = 0; i < 10; i++) fx.push({ kind: 'drop', x: RIB[e.rib] + (Math.random() - 0.5) * 50, y: WOUND + 20, t: -i * 0.03, life: 0.7 }); say(RIB[e.rib] + 60, WOUND + 60, `-${e.n}`, '#ff5b6e'); await wait(260); }
     if (e.t === 'gun') { beam(P(e.id), P(e.to), '#ffe9a8'); await wait(200); }
@@ -575,10 +575,10 @@ function tipOf(a, slips) {
   if (!a.on) { num(c.name, p.x, p.y - 56, 25, '#fbeee2'); }
   g.globalAlpha = 1;
 }
-let tipFor = null;
+let tipFor = null, home = new Map(); // where everything belongs in this frame; a hand on its way does not get between the pointer and a thing
 function under(x, y) {
   let top = null, near = 1e9;
-  const test = (id, r) => { const p = P(id), d = Math.hypot(p.x - x, p.y - y); if (d < r && d / r < near) { near = d / r; top = id; } };
+  const test = (id, r) => { const p = home.get(id) ?? P(id), d = Math.hypot(p.x - x, p.y - y); if (d < r && d / r < near) { near = d / r; top = id; } };
   for (const a of view.arms) test(a.id, 52);
   if (top) return top;
   for (const q of view.things) test(q.id, 56);
@@ -602,7 +602,7 @@ const LET = 'asdfghjklqwertyuiopzxcvbnm';
 const choices = () => (picked ? forId(picked).concat(R.arm(s, picked)?.on ? forId(R.arm(s, picked).on).filter((a) => a.kind === 'throw' || a.kind === 'put') : []).filter((a) => a.kind !== 'drop') : []);
 function frame(now) {
   const dt = Math.min(0.05, now / 1000 - time || 0.016); time = now / 1000;
-  const at = layout(view), ease = 1 - Math.exp(-dt * 13);
+  const at = home = layout(view), ease = 1 - Math.exp(-dt * 13);
   for (const [id, p] of at) { const q = pos.get(id); if (!q) { pos.set(id, id[0] === 'a' && id !== 'all' ? { x: p.x, y: H + 80 } : { ...p }); continue; } if (drag?.id === id) { q.x = mouse.x; q.y = mouse.y; } else { q.x += (p.x - q.x) * ease; q.y += (p.y - q.y) * ease; } if (q.shake) q.shake = Math.max(0, q.shake - dt * 4); }
   for (const id of [...pos.keys()]) if (!at.has(id)) pos.delete(id);
   const o = busy || s.over ? { then: view, end: null } : outlook(), { then: look, end } = o;

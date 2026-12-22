@@ -107,7 +107,7 @@ async function hear(id: string, from = 20): Promise<unknown> {
   picture(g, x.slice(from * RATE, (from + 16) * RATE), `16 s from ${from}`, "", [0, 464, 1060, 350], 0.5);
   picture(g, seam, "the seam, 4 s each way", "", [1064, 464, 664, 350], 0.5);
   g.fillStyle = "#111"; g.fillRect(0, 818, 1728, 116); g.fillStyle = "#fd8"; like.curve.forEach((v, i) => g.fillRect(i * (1728 / like.curve.length), 930 - v * 105, 1728 / like.curve.length, v * 105)); g.fillStyle = "#fff"; g.fillText(`how like itself it is, moved by 0 to ${Math.round(b.duration / 2)} s (1 = the same again)`, 6, 830);
-  return { loud, ...n, side: width(l, r), jump: Math.round((jump / usual) * 10) / 10, inKey: key(x), again: like.best, ms, sync };
+  return { ...n, loud, side: width(l, r), jump: Math.round((jump / usual) * 10) / 10, inKey: key(x), again: like.best, ms, sync };
 }
 const width = (l: Float32Array, r: Float32Array): number => { let m = 0, s = 0; for (let i = 0; i < l.length; i += 3) { m += (l[i]! + r[i]!) ** 2; s += (l[i]! - r[i]!) ** 2; } return Math.round((100 * s) / (m + s)); };
 /** Loudness of the whole, as BS.1770 gates it. */

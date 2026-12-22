@@ -17,39 +17,59 @@ import { dealt, smooth } from "./shapes.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 
 
-/** Eight fingers over a rail, a letter on each. */
+/** Two fists held out to be read, four fingers each and the thumbs folded under: how a deckhand has it tattooed. */
 export function Knuckles({ w }: { readonly w: number }) {
-  const letters = [...TITLE.replace(" ", "")];
-  const lengths = [150, 168, 172, 152, 152, 172, 168, 150];
+  const words = TITLE.split(" ");
   return (
-    <svg className="hf-knuckles" viewBox="0 0 1000 250" width={w} height={w * 0.25} role="img" aria-label={TITLE}>
+    <svg className="hf-knuckles" viewBox="0 0 1000 292" width={w} height={w * 0.292} role="img" aria-label={TITLE}>
       <defs>
-        <linearGradient id="kn-side" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#5d2c3d" /><stop offset="0.16" stopColor="#b98583" /><stop offset="0.42" stopColor="#efd6c8" /><stop offset="0.66" stopColor="#dcb3a8" /><stop offset="0.88" stopColor="#935a63" /><stop offset="1" stopColor="#40182a" /></linearGradient>
-        <linearGradient id="kn-down" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#14211f" stopOpacity="1" /><stop offset="0.2" stopColor="#2a1620" stopOpacity="0.5" /><stop offset="0.42" stopColor="#2a1620" stopOpacity="0" /><stop offset="0.82" stopColor="#43142b" stopOpacity="0" /><stop offset="1" stopColor="#2a0f1c" stopOpacity="0.85" /></linearGradient>
-        <linearGradient id="kn-rail" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8a9a96" /><stop offset="0.3" stopColor="#4a5b59" /><stop offset="1" stopColor="#0f1817" /></linearGradient>
-        <filter id="kn-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
-        <filter id="kn-ink" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.7" /></filter>
+        <linearGradient id="kn-skin" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#c79a90" /><stop offset="0.16" stopColor="#f1dacd" /><stop offset="0.55" stopColor="#e6c5b8" /><stop offset="0.86" stopColor="#bd8a83" /><stop offset="1" stopColor="#82495a" /></linearGradient>
+        <linearGradient id="kn-under" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#7c4452" /><stop offset="0.5" stopColor="#b98580" /><stop offset="1" stopColor="#5c2a3e" /></linearGradient>
+        <linearGradient id="kn-side" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#3d1527" stopOpacity="0.62" /><stop offset="0.2" stopColor="#3d1527" stopOpacity="0" /><stop offset="0.76" stopColor="#3d1527" stopOpacity="0" /><stop offset="1" stopColor="#3d1527" stopOpacity="0.72" /></linearGradient>
+        <linearGradient id="kn-back" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#1a2a2a" stopOpacity="0" /><stop offset="0.5" stopColor="#6d4350" /><stop offset="1" stopColor="#96636a" /></linearGradient>
+        <filter id="kn-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7" /></filter>
+        <filter id="kn-ink" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.8" /></filter>
       </defs>
-      <rect x="-10" y="168" width="1020" height="34" rx="5" fill="url(#kn-rail)" />
-      {letters.map((letter, i) => {
-        const r = dealt(`knuckle ${i}`);
-        const x = 58 + i * 104 + (i > 3 ? 72 : 0);
-        const long = (lengths[i] ?? 160) + 46;
-        const lean = (i % 4 - 1.5) * 1.6 + r();
-        const half = 47;
-        const d = smooth([[x - half + 3, 0], [x - half, 60], [x - half + 5, 118], [x - half + 2, long - 40], [x - half * 0.62, long - 7], [x, long], [x + half * 0.62, long - 7], [x + half - 2, long - 40], [x + half - 5, 118], [x + half, 60], [x + half - 3, 0]]);
+      {words.map((word, side) => <Fist key={word} word={word} left={side === 0} at={side === 0 ? 24 : 528} />)}
+    </svg>
+  );
+}
+const FINGERS = [{ w: 104, top: 44, long: 142 }, { w: 112, top: 30, long: 160 }, { w: 107, top: 36, long: 154 }, { w: 92, top: 56, long: 132 }] as const;
+/** One of them, seen from in front. `left`: it stands on the left, so its thumb is at its right. */
+function Fist({ word, left, at }: { readonly word: string; readonly left: boolean; readonly at: number }) {
+  // From the little finger to the first for the one on the left, and the other way round for its fellow.
+  const order = left ? [...FINGERS].reverse() : [...FINGERS];
+  const r = dealt(`fist ${word}`);
+  let x = at;
+  const all = order.map((f) => { const l = x; x += f.w + 1.5; return { ...f, l }; });
+  const wide = x - at;
+  const m = (v: number): number => (left ? at + v : at + wide - v);
+  const thumb = smooth([[m(wide + 14), 150], [m(wide + 20), 196], [m(wide - 20), 246], [m(wide - 110), 266], [m(wide - 196), 262], [m(wide - 222), 238], [m(wide - 204), 214], [m(wide - 120), 210], [m(wide - 52), 186], [m(wide - 24), 142]]);
+  return (
+    <g>
+      <path d={smooth([[at + 26, -30], [at + wide - 26, -30], [at + wide - 4, 60], [at + wide - 20, 100], [at + 20, 100], [at + 4, 60]])} fill="url(#kn-back)" />
+      <ellipse cx={at + wide / 2} cy={256} rx={wide * 0.5} ry={24} fill="#0a100f" opacity="0.55" filter="url(#kn-soft)" />
+      {all.map((f, i) => {
+        const [a, b, bottom] = [f.l + 2, f.l + f.w - 2, f.top + f.long];
+        const c = (a + b) / 2;
+        const under = smooth([[a + 5, bottom - 16], [b - 5, bottom - 16], [b - 3, bottom + 22], [b - 18, bottom + 44], [a + 18, bottom + 44], [a + 3, bottom + 22]]);
+        const face = smooth([[a + 9, f.top + 12], [c, f.top - 3], [b - 9, f.top + 12], [b, f.top + 50], [b - 3, bottom - 32], [b - 9, bottom - 5], [c, bottom + 3], [a + 9, bottom - 5], [a + 3, bottom - 32], [a, f.top + 50]]);
         return (
-          <g key={i} transform={`rotate(${lean} ${x} 0)`}>
-            <path d={d} fill="#0b1211" opacity="0.6" filter="url(#kn-soft)" transform="translate(5 9)" />
-            <path d={d} fill="url(#kn-side)" />
-            <path d={d} fill="url(#kn-down)" />
-            <path d={`M${x - 27} 127q27 ${8 + r() * 5} 54 0M${x - 22} 135q22 ${6 + r() * 4} 44 0`} fill="none" stroke="#6f3244" strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
-            <ellipse cx={x - 7} cy={150} rx="15" ry="7" fill="#fff6ee" opacity="0.35" filter="url(#kn-soft)" />
-            <text x={x} y={108} textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="84" fill="#26303f" opacity="0.88" filter="url(#kn-ink)">{letter}</text>
+          <g key={i}>
+            <path d={under} fill="url(#kn-under)" stroke="#3a1426" strokeWidth="2" />
+            <path d={face} fill="url(#kn-skin)" stroke="#4a1c30" strokeWidth="2.2" />
+            <path d={face} fill="url(#kn-side)" />
+            <ellipse cx={c - 6} cy={f.top + 17} rx={f.w * 0.24} ry={8} fill="#fff8f2" opacity="0.5" filter="url(#kn-soft)" />
+            <path d={`M${c - 24} ${bottom - 15}q24 ${5 + r() * 4} 48 0M${c - 17} ${bottom - 23}q17 ${3 + r() * 3} 34 0`} fill="none" stroke="#7c4452" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+            <text x={c} y={f.top + f.long * 0.5 + 34} textAnchor="middle" transform={`rotate(${(r() - 0.5) * 5} ${c} ${f.top + 80})`} fontFamily="var(--font-display)" fontWeight="700" fontSize="98" fill="#1d3a4c" opacity="0.9" filter="url(#kn-ink)">{word[i]}</text>
           </g>
         );
       })}
-    </svg>
+      <path d={thumb} fill="#0a100f" opacity="0.5" filter="url(#kn-soft)" transform="translate(0 9)" />
+      <path d={thumb} fill="url(#kn-skin)" stroke="#4a1c30" strokeWidth="2.4" />
+      <path d={smooth([[m(wide - 204), 224], [m(wide - 176), 220], [m(wide - 170), 236], [m(wide - 180), 252], [m(wide - 206), 250], [m(wide - 214), 238]])} fill="#f6e6dc" stroke="#9a666a" strokeWidth="1.6" />
+      <path d={`M${m(wide - 96)} 222q${left ? -5 : 5} 18 ${left ? 3 : -3} 36M${m(wide - 86)} 221q${left ? -4 : 4} 16 ${left ? 3 : -3} 32`} fill="none" stroke="#7c4452" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+    </g>
   );
 }
 
@@ -66,9 +86,9 @@ export function Title({ box, model, send }: Props) {
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water tone="dark" />
-      <Her box={box} body={STARTER_BODY} stand={{ x: w * 0.5, y: h * (phone ? 0.58 : 0.555), w: w * 1.02 }} />
+      <Her box={box} body={STARTER_BODY} stand={{ x: w * 0.5, y: h * (phone ? 0.56 : 0.56), w: w * 0.92 }} />
       <div className="hf-title">
-        <Knuckles w={phone ? w * 0.6 : Math.min(980, w * 0.62)} />
+        <Knuckles w={phone ? w * 0.52 : Math.min(860, w * 0.52)} />
         <p className="hf-hook">{TITLE_WORDS.hook}</p>
         {sure !== null ? (
           <div className="hf-ways">

@@ -48,6 +48,10 @@ export type Shape = {
 };
 
 export const nameOf = (id: string): string => tongue.name(id);
+/** Several names, each said once. */
+export const names = (ids: readonly string[]): string => [...new Set(ids.map(nameOf))].join(" and ");
+/** A group of the Orders' ships has no name of its own: it is who is in it. */
+const groupName = (id: string): string => names((book.groups as Readonly<Record<string, { readonly foes: readonly string[] }>>)[id]?.foes ?? [id]);
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
 /** A short print of everything a saved run depends on: a run saved under other numbers is not loaded. */
@@ -77,7 +81,7 @@ function said(obs: Observation, a: Act): string {
   const { page } = obs;
   const cardOf = (uid: string): string => { const c = obs.deck.find((x) => x.uid === uid); return c === undefined ? "" : cardName(c); };
   switch (a.do) {
-    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : nameOf(stop.group); }
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
     case "graft": return `${WRECKS.graft}: ${nameOf(a.card)}`;
     case "eat": return WRECKS.eat;
     case "strip": return WRECKS.strip;
@@ -113,8 +117,8 @@ function told(e: PageEvent): string | null {
     case "part": return SAID[e.what](cardName(e));
     case "person": return SAID[e.what](nameOf(e.id));
     case "arm": return SAID.arm(nameOf(e.kind));
-    case "fightBegun": return SAID.fight(nameOf(e.group));
-    case "fightWon": return SAID.won(nameOf(e.group));
+    case "fightBegun": return SAID.fight(groupName(e.group));
+    case "fightWon": return SAID.won(groupName(e.group));
     case "act": return CHART.act[e.act - 1] ?? null;
     default: return null;
   }
@@ -161,7 +165,7 @@ export const engine: Engine<Shape> = {
   closesChunk: (log) => eventsOf(log).some((e) => e.e === "fightWon" || e.e === "act" || e.e === "end"),
   marks: (log, _before, after) =>
     eventsOf(log).flatMap((e): RunMark[] => {
-      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: nameOf(e.group), hp: after.blood }];
+      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group), hp: after.blood }];
       if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns }];
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
     }),

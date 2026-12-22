@@ -14,6 +14,8 @@ export type No =
   | "containers"
   /** Her blood is full. */
   | "whole"
+  /** With no quarter lit, the days it takes would cost her all the blood she has, or more than it gives back. */
+  | "blood"
   /** Her hands are full. */
   | "hands"
   /** No part of hers can grow further. */
@@ -220,11 +222,13 @@ function pageOf(book: Book, s: RunState): Page {
       const days = place.done + 1;
       const then = after(book, s, days);
       const n = Math.min(s.bloodMax - then.blood, healOf(book, s));
+      const room = roomFor(s);
+      const grow = quietNo(book, s, "grow");
       return {
         at: "quiet", days, after: then,
-        heal: { ...can(missing <= 0 && "whole"), n, to: then.blood + n },
-        further: can(furtherable(book, s).length === 0 && "grown"),
-        grow: { ...roomFor(s), n: rules.grown },
+        heal: { ...can(quietNo(book, s, "heal")), n, to: then.blood + n },
+        further: can(quietNo(book, s, "further")),
+        grow: { ...can(grow), overboard: room.overboard, n: rules.grown },
       };
     }
     case "lifeboat":
@@ -265,6 +269,17 @@ export function dealNo(book: Book, s: RunState, rules: Rules, d: Deal): No | nul
   if (d.goods.kind === "blood" && s.blood >= s.bloodMax) return "whole";
   if (d.goods.kind === "surgery" && furtherable(book, s).length === 0) return "grown";
   return null;
+}
+
+/** Why something cannot be done in quiet water now. With no light left to lose she could lie there for ever: she stops when her blood does. */
+export function quietNo(book: Book, s: RunState, what: "heal" | "further" | "grow"): No | null {
+  if (s.place.at !== "quiet") return "done";
+  if (what === "heal" && s.blood >= s.bloodMax) return "whole";
+  if (what === "further" && furtherable(book, s).length === 0) return "grown";
+  if (what === "grow" && roomOf(s).parts <= 0) return "racks";
+  const days = s.place.done + 1;
+  const dark = Math.max(0, days - s.lights) * book.numbers.dark;
+  return dark >= s.blood || (what === "heal" && dark >= healOf(book, s)) ? "blood" : null;
 }
 
 /** Why a thing cannot be lifted now; what is lifted can always be put down. */

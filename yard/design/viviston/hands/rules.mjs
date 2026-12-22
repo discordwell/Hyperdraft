@@ -237,7 +237,7 @@ function end(s, ev) {
   for (const { a, on, n } of work) {
     const f = foe(s, on);
     if (f && a.card === 'mouth') { const d = Math.min(n, f.hull, s.max - s.blood); if (d > 0) { s.blood += d; ev.push({ t: 'drink', n: d }); } }
-    if (a.card === 'nursery') { const x = thing(s, on); if (x) { x.n += 5; ev.push({ t: 'grow', id: on, n: 5 }); } else if (f) f.hull += 5; }
+    if (a.card === 'nursery') { const x = thing(s, on); if (x) { x.n += 5; ev.push({ t: 'grow', id: on, n: 5 }); } else if (f) { f.hull += 5; ev.push({ t: 'grow', id: on, n: 5 }); } }
   }
   for (const on in sum) {
     if (on[0] === 'f') { const f = foe(s, on); if (f) { ev.push({ t: 'squeeze', id: on, n: sum[on] }); hurt(s, f, sum[on], ev, 'hands'); } }

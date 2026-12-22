@@ -11,6 +11,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { PartCard, PartTile } from "./card.tsx";
@@ -49,7 +50,7 @@ export function Water({ tone }: { readonly tone: string }) {
   return null;
 }
 
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; readonly preview?: boolean; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body }) {
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; readonly preview?: boolean; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body }) {
   const { box, model, send, at, stand, without } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -63,7 +64,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon />
       <Bar {...props} obs={obs} />
       <main className="hf-main">{props.children}</main>
-      <footer className="hf-foot"><Undo />{props.foot}</footer>
+      <footer className="hf-foot">{props.last !== true && <Undo />}{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
       <Peeked box={box} />
     </div>
@@ -131,6 +132,9 @@ export function Undo() {
 // ---------------------------------------------------------------------------
 // Things to choose.
 
+/** A thing to choose says all of itself on its face, so it opens no tooltip that says its name again. */
+export const NO_TIP = {} as TipProps;
+
 type Over = { readonly maybe?: Maybe | undefined; readonly will?: Will | undefined; readonly lit?: string | undefined };
 
 /**
@@ -154,7 +158,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       onClickCapture={(e: MouseEvent) => { if (touch && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
-      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why}>{props.children}</ActionButton>
+      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={NO_TIP}>{props.children}</ActionButton>
       {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
     </span>
   );

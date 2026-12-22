@@ -45,6 +45,7 @@ export const WHY: Readonly<Record<No, string>> = {
   grown: "Nothing in her can grow further.",
   done: "Done.",
   price: "She cannot pay that.",
+  blood: "The city is dark, and those days would cost her more blood than she has to give.",
 };
 
 export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly line: string }>> = {

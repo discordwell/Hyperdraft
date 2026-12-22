@@ -1,7 +1,7 @@
 // Whole runs, and one table that says what a run is like.
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 4] [--container 5] [--workers 2]
-//                       [--seconds 55] [--json file]
+//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}']
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
@@ -18,6 +18,7 @@ import { choose, HABITS, type Habits } from "./captain.ts";
 import { strike } from "./fighter.ts";
 import { plan, TAKES } from "./road.ts";
 import { tableOf } from "./table.ts";
+import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
 export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean };
@@ -102,9 +103,10 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
 // ---------------------------------------------------------------------------
 // The command.
 
-type Job = { readonly habits: Habits; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number };
+type Job = { readonly habits: Habits; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
 
 function work(job: Job): Played[] {
+  tryOut(job.tried);
   const played: Played[] = [];
   for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) played.push(play(job.first + i, job.difficulty, pilot(job.habits)));
   return played;
@@ -115,9 +117,9 @@ const flag = (name: string, or: string): string => {
   return i < 0 ? or : (process.argv[i + 1] ?? or);
 };
 
-export async function many(o: { readonly habits: Habits; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number }): Promise<Played[]> {
+export async function many(o: { readonly habits: Habits; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Played[]> {
   const until = Date.now() + o.seconds * 1000;
-  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until }));
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
   const done = await Promise.all(jobs.map((job) => new Promise<Played[]>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
     w.once("message", good);
@@ -131,7 +133,7 @@ else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
   const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))) };
-  const played = await many({ habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")) });
+  const played = await many({ habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")), tried: flag("try", "") });
   const table = tableOf(played);
   console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
   console.log(flag("brief", "") === "" ? table.text : table.brief);

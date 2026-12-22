@@ -32,11 +32,8 @@ export type StandIn = {
 
 /** Hands it takes to hold on to a foe of a rank, and what each takes off its blow. */
 const GRIP: Readonly<Record<Rank, number>> = { fight: 1, hard: 2, boss: 2 };
-const HINDERS = 2;
-const THROWN = 8;
-const DRAW = 5;
-/** What each lit quarter does to a foe each turn, in the last fight. */
-const CITY = 1;
+/** `city`: what each lit quarter does to a foe each turn, in the last fight. */
+export const STAND_IN = { hinders: 2, thrown: 8, draw: 5, city: 1 };
 
 type FightHands = Hands & { hit(n: number): void; sweep(n: number): void; guard(n: number): void; grip(): void; draw(n: number): void; hand(n: number): void };
 export type FightWords = Readonly<Record<"hit" | "sweep" | "guard" | "draw" | "hand" | "harder" | "tougher" | "draws", (n: number) => string>> & { grip(): string };
@@ -110,14 +107,14 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
     if (f.turn === 1 && f.setup.begins.includes("tired")) f.free = Math.max(1, f.free - 1);
     if (f.turn === 1 && f.setup.begins.includes("rested")) f.free += 1;
     f.used.push(...f.hand.splice(0));
-    draw(f, DRAW + rule(f, "draws"));
+    draw(f, STAND_IN.draw + rule(f, "draws"));
     moment(f, "turnBegun");
   };
   const strike = (f: StandIn): void => {
     if (f.turn === 1 && f.setup.begins.includes("unseen")) return;
     for (const x of f.foes) {
       if (!alive(x)) continue;
-      const blow = Math.max(0, Math.round(x.plan * (f.turn === 1 && f.setup.begins.includes("seen") ? 1.5 : 1)) - x.held * HINDERS);
+      const blow = Math.max(0, Math.round(x.plan * (f.turn === 1 && f.setup.begins.includes("seen") ? 1.5 : 1)) - x.held * STAND_IN.hinders);
       const through = Math.max(0, blow - f.guard);
       f.guard = Math.max(0, f.guard - blow);
       f.blood -= through;
@@ -126,7 +123,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
   };
   const city = (f: StandIn): void => {
     const x = f.foes.find(alive);
-    if (f.setup.lights > 0) hurt(f, x, f.setup.lights * CITY);
+    if (f.setup.lights > 0) hurt(f, x, f.setup.lights * STAND_IN.city);
   };
   /** What breaks loose with nobody holding it drifts away. */
   const drift = (f: StandIn): void => {
@@ -191,7 +188,7 @@ export function standIn(book: { readonly tongue: Tongue<Hands>; readonly foes: R
       } else if (doing.kind === "throw") {
         f.containers--;
         f.free--;
-        hurt(f, foe, THROWN);
+        hurt(f, foe, STAND_IN.thrown);
       } else if (doing.kind === "drop" && foe) {
         foe.held = 0;
         drift(f);

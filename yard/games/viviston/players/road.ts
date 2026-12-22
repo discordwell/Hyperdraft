@@ -70,7 +70,10 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
       worth += alive * back * 0.3;
       days += 1;
     }
-    return { at: i, been: p.been | (1 << i), blood, days, alive, worth: worth - alive * (days - p.days) * h.day, stops: [...p.stops, i], done: kind === "boss" };
+    // A day costs a light while there is one, and blood after that, which is worth a little in itself.
+    const lit = Math.min(days, s.lights) - Math.min(p.days, s.lights);
+    worth -= alive * (lit * h.day + (days - p.days - lit) * book.numbers.dark * 0.5);
+    return { at: i, been: p.been | (1 << i), blood, days, alive, worth, stops: [...p.stops, i], done: kind === "boss" };
   };
 
   let open: Plan[] = [{ at: index.get(s.at) as number, been: s.been.reduce((m, id) => m | (1 << (index.get(id) as number)), 0), blood: s.blood, days: 0, alive: 1, worth: 0, stops: [], done: false }];

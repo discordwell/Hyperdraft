@@ -146,7 +146,7 @@ function draw() {
     const d = CARDS[a.c.k], m = face(a.c, 'me', s, plus), ft = a.zone === 'foe' ? s.foes[a.foe] : null, tk = a.zone === 'hold' ? ch?.takes.find((t) => t.hold === a.h) : null;
     // What it will hit for: with everything its holder has, or is about to have.
     const who = ft ?? (tk && { held: [...s.foes[tk.foe].held, ...s.holds[a.h]] }), late = { ...s, turn: Math.max(2, s.turn) };
-    a.c = { ...a.c, now: who && (d.it.hit || d.it.per || d.it.climb) ? blow(late, who, a.c) : undefined, eaten: !!ft && !(view && view.fresh?.has(u)) };
+    a.c = { ...a.c, now: who && (d.it.hit || d.it.per || d.it.climb) ? blow(late, who, a.c) : undefined, eaten: !!ft && !(view && view.flying?.has(u)) };
     const it = face(a.c, 'it', s, 0);
     const k = a.zone === 'hold' ? ++key : '';
     const val = a.zone === 'hold' && !a.dark && dealt[u] !== undefined && (d.me.each || d.me.held || d.me.alone) ? `<div class="big">${ic('hit')}${dealt[u]}</div>` : pics(m);
@@ -281,9 +281,9 @@ async function end() {
   const drop = (u) => { view.holds = view.holds.map((h) => h.filter((c) => c.u !== u)); for (const f of view.foes) f.held = f.held.filter((c) => c.u !== u); };
   for (const e of r.events) {
     const fx = e.foe !== undefined ? foeX(e.foe, n) : 0;
-    if (e.t === 'take') { const c = view.holds[e.hold]; view.fresh = new Set([...(view.fresh ?? []), ...e.cards]); view.holds[e.hold] = []; view.foes[e.foe].held.push(...c); draw(); await wait(480); }
+    if (e.t === 'take') { const c = view.holds[e.hold]; view.flying = new Set([...(view.flying ?? []), ...e.cards]); view.holds[e.hold] = []; view.foes[e.foe].held.push(...c); draw(); await wait(480); }
     else if (e.t === 'none') { num(fx, 150, '?', '#f3cf57'); await wait(300); }
-    else if (e.t === 'feed') { view.foes[e.foe].hp += e.n; view.fresh.delete(e.by); num(fx, 110, `+${e.n}`, '#ff9db5'); flash(e.by); draw(); await wait(220); }
+    else if (e.t === 'feed') { view.foes[e.foe].hp += e.n; view.flying.delete(e.by); num(fx, 110, `+${e.n}`, '#ff9db5'); flash(e.by); draw(); await wait(220); }
     else if (e.t === 'home') { drop(e.by); draw(); await wait(160); }
     else if (e.t === 'back') { drop(e.card); draw(); await wait(200); }
     else if (e.t === 'hit') { flash(e.by); if (!e.inside) shot(mid(e.by), { x: fx, y: 140 }, '#8ff0d0'); await wait(110); view.foes[e.foe].hp -= e.n; num(fx + (Math.random() * 120 - 60), 130, e.n || 'stopped', '#8ff0d0'); draw(); await wait(210); }

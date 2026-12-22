@@ -66,7 +66,7 @@ export function drawSea(canvas: HTMLCanvasElement, w: number, h: number, act: nu
   for (let y = step * 0.7; y < h; y += step) for (let x = step * 0.6; x < w; x += step) {
     const [px, py] = [x + (r() - 0.5) * step * 0.8, y + (r() - 0.5) * step * 0.8];
     g.globalAlpha = 0.34;
-    g.fillText(String(Math.round(3 + ((depth(px, py) - 0.2) * 150) ** 1.12)), px, py);
+    g.fillText(String(Math.round(3 + (Math.max(0, depth(px, py) - 0.2) * 150) ** 1.12)), px, py);
   }
   // Lines of bearing from a rose in the corner.
   const [cx, cy, R] = [w * 0.07, h * 0.78, Math.min(w, h) * 0.1];
