@@ -56,7 +56,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- strikes and guards
   "t:strike": [
     { id: "strike-and-guard", q: "Can a follower strike and guard in the same round?", a: "No. Striking taps it, unless a card says it can still guard.", also: ["Can my attackers block?"] },
-    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. A strike made now does not tap it, so it has its own turn's work still to do." },
+    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. Striking now does not tap it, so as the turn ends it can strike or guard as if it had not." },
     { id: "damage-stays", q: "Does damage stay on my followers?", a: "No. What they lived through is gone as your next turn starts.", also: ["Do my followers heal?", "Does damage wear off?"] },
   ],
   "t:block": [
