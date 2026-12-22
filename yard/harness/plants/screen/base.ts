@@ -83,7 +83,8 @@ export function baseFrameV2(name: BaseV2Name): BaseFrame<FrameFactsV2> {
 /** A copy of a page you may change. */
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] };
 
-const plantDir = (ctx: Ctx, plant: string): string => join(ctx.root, "loops", ".cache", "plants", plant);
+/** Where a plant's records stand under the context's root. */
+export const plantDir = (ctx: Ctx, plant: string): string => join(ctx.root, "loops", ".cache", "plants", plant);
 
 /**
  * Writes frames as `ctx.gameId`'s facts folder under a planted root and returns the context with that root. Every

@@ -55,7 +55,7 @@ export function Plate(props: {
       )}
       {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
       <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
-      <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
+      <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} {...(p.soon === undefined ? {} : { soon: p.soon })} />
     </>
   );
   const statuses = <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;

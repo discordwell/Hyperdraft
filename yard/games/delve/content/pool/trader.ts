@@ -13,8 +13,8 @@
 //   mason and edge       Walling Hammer    an edge that mends every wall
 //   mason and quarry     Shale Wall        a wall that cracks the foe whose hit it takes
 //   edge and lamplight   Burnished Mallet  an edge that blinds the lit foes
-//   lamplight and lode   Prospector's Lamp a light that puts ore in the seam as it is set
-//   lamplight and quarry Look for Flaws    the lit foes gain Cracks
+//   lamplight and lode   Prospector's Lamp a light by which every dig takes more
+//   lamplight and quarry Look for Flaws    every foe gains Cracks for each light lit
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -46,14 +46,13 @@ export const TRADER_KINDS = {
     name: "Burnished Mallet", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
     course: { kind: "edge", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "lit", status: "blinded", stacks: s(0, 1) }] },
   },
-  // The Glowworm Jar's way (a light beside the course, with a thing it does once as it is set), the seam's ore in place
-  // of the draw.
+  // A light beside the course that helps every digger for the fight (2026-12-22; it put ore in the seam as it was set).
   prospector: {
     name: "Prospector's Lamp", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
-    course: { kind: "stands", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "seamAdd", d: 1 }] },
+    course: { kind: "stands", beside: true, ops: [{ op: "light" }, { op: "digMore", d: 1 }] },
   },
   flaws: {
     name: "Look for Flaws", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
-    course: { kind: "move", ops: [{ op: "status", who: "lit", status: "cracks", stacks: s(1) }] },
+    course: { kind: "move", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "light", per: s(1) }] },
   },
 } as const satisfies Record<string, Kind>;

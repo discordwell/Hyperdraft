@@ -17,6 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
+import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
 import { intoFirstFight } from "./first-fight.tsx";
@@ -160,14 +161,19 @@ describe("delve's cue table", () => {
 
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 5): every fire held the replay 280 ms before Wren's wind-up of 100,
   // so a fire that strikes took the hold's time and not the blow's, and a Work took 4.3 s to watch at the median. A
-  // fire that strikes now lasts as long as Wren's wind-up, at every motion level.
-  it("holds a fire that strikes no longer than Wren's wind-up", () => {
+  // fire that strikes now lasts as long as Wren's wind-up, at every motion level. Her act (BRIEF 5.99, 2026-12-22) is her
+  // way there and her wind-up in one, so a fire holds as long as that and no longer: a third of a second at most.
+  it("holds a fire that strikes no longer than Wren's act takes to land it", () => {
     const w = firstWork(["Brace", "Pick"]);
     for (const level of ["off", "light", "lively"] as const) {
       const laid = layOut(w.from, w.shown, w.after, level);
       const strikes = laid.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "fired" && beatsOf(c, "attack").some((b) => b.who === HERO));
       expect(strikes.length, level).toBeGreaterThan(0);
-      for (const c of strikes) expect(c.dur, level).toBe(cueTiming(beatsOf(c, "attack"), { level, reach: () => 0 }).dur);
+      for (const c of strikes) {
+        const act = planOf(c.beats[0]!);
+        expect(c.dur, level).toBe(level === "off" ? cueTiming(beatsOf(c, "attack"), { level, reach: () => 0 }).dur : act?.lead);
+        expect(c.dur, level).toBeLessThanOrEqual(330);
+      }
     }
   });
 
@@ -339,9 +345,11 @@ describe("delve's cue table", () => {
     const m2 = courseMoments(two).filter((m) => /^(fired|loosed|rang|beside)/.test(m.name));
     expect(m2.map((m) => m.name)).toEqual([`fired ${lamp!.uid}@-1`, `fired ${w2.row[0]!.uid}@0`, `fired ${lode!.uid}@1`, "loosed", "rang"]);
     const [lit, first] = m2;
-    expect(lit!.c.beats).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
-    expect(lit!.c.dur).toBeGreaterThan(0);
-    expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + lit!.c.dur);
+    // Its moment is Wren's lifting it (BRIEF 5.99, 2026-12-22).
+    const [held] = beatsOf(lit!.c, "hold");
+    expect(lit!.c.beats).toEqual([expect.objectContaining({ beat: "pose", who: HERO, pose: "delve_lamp" }), held]);
+    expect(held!.ms).toBeGreaterThan(0);
+    expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + held!.ms);
   });
 
   // The Work moves what it built beside the course in the order it built them, left to right, and the `beside` event

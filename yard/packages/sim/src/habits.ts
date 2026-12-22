@@ -1,6 +1,6 @@
 // The bold player (2026-12-22): any player of the sim with three habits of a strong person laid on top, so a game can be
-// tuned for the person who plays it. The searching players rest when hurt, go round a hard fight and pass a gift with a
-// catch. Logged play does the other three things, and the shares below are sized to it:
+// tuned for the person who plays it. A searching player weighs these three by its own table, and may heal at nearly every
+// rest or go round every hard fight. Logged play does the opposite, and the shares below are sized to it:
 //
 //   rest  at a stop that offers a heal or better cards, it makes cards better (94 of 114 rests)
 //   hard  with a hard fight and an easier way both open, it takes the hard fight (93 of 108 forks)
@@ -15,6 +15,7 @@ import type { Game, LegalAction, Observation } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
+import { stopActs } from "./run-policy.ts";
 
 /** The three decisions the habits are about. */
 export type Habit = "rest" | "hard" | "gift";
@@ -55,11 +56,15 @@ function giftAt(game: Game, obs: Observation): Crossing | null {
   return crossing("gift", legal.filter((l) => l.action.t === "takeRelic"), legal.filter((l) => l.action.t === "leaveRelic"));
 }
 
-/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either), while a card can still be made better. */
+/**
+ * A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either): by the chassis's Study,
+ * while a card can still be made better, or by a module's acts there (`stopActs`: delve's bunk, a raise or a card burned).
+ */
 function restAt(obs: Observation): Crossing | null {
-  if (obs.screen.view !== "board" || obs.run.map === undefined || !obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded)) return null;
+  if (obs.screen.view !== "board" || obs.run.map === undefined) return null;
   const offDuty = (what: "rest" | "study") => obs.legal.filter(({ action }) => action.t === "offDuty" && action.what === what);
-  return crossing("rest", offDuty("study"), offDuty("rest"));
+  const study = obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded) ? offDuty("study") : [];
+  return crossing("rest", [...study, ...stopActs(obs)], offDuty("rest"));
 }
 
 /** The ways on from a stop of the map: its hard fights (an elite's tier), and its other stops. A stop hidden on purpose shows as no hard fight. */
