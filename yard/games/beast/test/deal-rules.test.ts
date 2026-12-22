@@ -102,7 +102,7 @@ describe("Same Again Porridge", () => {
   it("the four starters do twice as much and are no louder, and Duck leaves a quarter", () => {
     const { dealt } = runOf(deal);
     expect(words(dealt, "surprise")).toBe("Frighten a thing 10. Loud 1.");
-    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 18 bars. Quiet.");
+    expect(words(dealt, "put_up_bars", 1)).toBe("Put up 12 bars, and 6 more for each thing in the cage with no panic. Quiet.");
     expect(words(dealt, "hello", 1)).toBe("Frighten every loose thing 4, and 2 more for each loose thing. Loud 2.");
     expect(words(dealt, "duck")).toContain("a quarter of what it was");
     expect(rulesOf(dealt, dealt.rules.mechanics.defining).find((r) => r.id === "cage.panic")!.text).toContain("Duck leaves each thing a quarter of its panic");
