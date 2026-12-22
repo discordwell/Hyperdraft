@@ -305,7 +305,8 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
       continue;
     }
     const text = moves.map((p) => sectionText(told, headed(p.title)) ?? "").join(" ").trim();
-    missing(e.name, e.pattern, "enemy", text, true);
+    // One told in the game's words alone (own.ts `foe`) prints no move as its plate does; the game's own tests hold what it says.
+    if (model.own.foe === undefined) missing(e.name, e.pattern, "enemy", text, true);
     const lines = moves.flatMap((p) => p.lines);
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);

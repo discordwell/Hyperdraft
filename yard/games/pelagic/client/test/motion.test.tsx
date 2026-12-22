@@ -13,6 +13,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -23,8 +24,9 @@ import type { Spots } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, mechOf } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 
 const DESK: DesignBox = (() => {
   const b = boxFor({ w: 1728, h: 934 }, "desk");
@@ -58,6 +60,16 @@ function steps(seed: number, bot: BotKind, cap: number): Told[] {
     }
   }
   return out;
+}
+/** A Nip that sinks a kin: the sampled fights need not have one. */
+function nipped(): Told {
+  const water = new Water({ hunt: "a1-shark", hand: ["nip"], floor: ["fry"], kin: ["kin-squid-1"] });
+  water.s.mana = { glow: 1, drift: 1, heat: 1, any: 0 };
+  const before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+  const key = `play:1:e${mechOf(engine.observe(before))!.fall.kin[0]!.uid}` as unknown as ActionKey;
+  const r = engine.step(before, key);
+  if (!r.ok) throw new Error(r.reason);
+  return { key, before, after: r.state };
 }
 const told = [...steps(3, "greedy", 260), ...steps(5, "random", 200)];
 
@@ -115,7 +127,7 @@ describe("a step told in the water", () => {
   it("has whoever a card sinks stand until it is told", () => {
     // Regression (2026-12-22): the board after a card is there at once, so a kin the card killed was gone before the card reached it.
     let sunk = 0;
-    for (const t of told.filter((x) => x.key.startsWith("play"))) {
+    for (const t of [nipped(), ...told.filter((x) => x.key.startsWith("play"))]) {
       const was = boardOf(modelOf(t.before));
       const now = boardOf(modelOf(t.after));
       if (was === null || now === null) continue;

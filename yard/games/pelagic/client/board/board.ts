@@ -34,9 +34,9 @@ export type Fish = {
   readonly art: string;
   readonly view: FollowerView;
   readonly order: OrderChoice;
-  /** What its plate says: its numbers now, what it eats this turn in them. */
+  /** What its plate says: its numbers now. */
   readonly plate: PlateNumbers;
-  /** What they come to with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
+  /** What they come to this turn by the plan (it eats, it strikes), with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
   readonly then: PlateNumbers | null;
   /** It joined this turn and is not Quick: it may guard, rise or wait. */
   readonly fresh: boolean;
@@ -91,7 +91,7 @@ export type Kin = {
 export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; readonly does: Does; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null };
 
 /** One that would come with the key in the hand: a pale shape where it would stand. `goes`: it sinks, or leaves, by that key too. `late`: no key brings it, it joins by itself once the turn is ended. */
-export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean; readonly late: boolean };
+export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean; readonly late: boolean; /** It cannot be sent the turn it comes: it sleeps in its bubble, as it will then. One with Quick is awake. */ readonly sleeps: boolean };
 /** Kin still to come, by the turn they come on. */
 export type Coming = { readonly turn: number; readonly kin: readonly { readonly name: string; readonly art: string }[] };
 
@@ -188,7 +188,6 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const draft = plan?.draft ?? null;
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
-  const planned = o.plan?.outcome ?? null;
   const v = m.view?.encounter ?? null;
   const { fall } = mech;
   // A hunter that dies as her turn ends strikes no more, dark or not: nothing is left to doubt then.
@@ -220,10 +219,10 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const a = after?.followers[f.id];
     // One that strikes is as it strikes; another, as her turn ends.
     const bodyIn = (x: Outcome | null) => x?.strikers[f.id] ?? x?.after.followers[f.id]?.body ?? null;
-    const body = bodyIn(key === null ? out : planned);
-    const plate = body === null ? f.plate : plateOf(f.printed, body, f.damage);
     const mine = key?.hers[f.id];
-    const later = mine?.fate !== "stays" ? null : bodyIn(out);
+    const body = bodyIn(out);
+    // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
+    const comes = mine !== undefined && mine.fate !== "stays" ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
     return {
       id: f.id,
       fig: FIG.follower(f.id),
@@ -231,8 +230,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       art: figureOf("follower", f.kind),
       view: f,
       order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
-      plate,
-      then: mine?.fate !== "stays" ? null : other(later === null ? plateOf(f.printed, mine.body, 0) : plateOf(f.printed, later, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage), plate),
+      plate: f.plate,
+      then: other(comes, f.plate),
       fresh: f.isNew && !f.ready,
       tapped: f.tapped,
       ate: a?.eats ?? 0,
@@ -297,10 +296,10 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const cast = Object.values(key?.hers ?? {}).filter((x) => x.fresh).map((x): Ghost => {
     const view = key!.fall.followers.find((f) => f.id === x.id);
     const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
-    return { id: x.id, name: view?.name ?? cards[x.kind]?.name ?? x.kind, art: figureOf("follower", x.kind), plate: view?.plate ?? plateOf(x.body, x.body, 0), goes: x.fate !== "joins", late: false };
+    return { id: x.id, name: view?.name ?? cards[x.kind]?.name ?? x.kind, art: figureOf("follower", x.kind), plate: view?.plate ?? plateOf(x.body, x.body, 0), goes: x.fate !== "joins", late: false, sleeps: view !== undefined && view.isNew && !view.ready };
   });
   // Regression (the player of 2026-12-22): a Coelacanth that comes from the hand as the fourth of hers sinks was in no number before END TURN.
-  const ghosts = [...cast, ...(playing ? [] : (out?.joins ?? [])).map((f): Ghost => ({ id: f.id, name: f.name, art: figureOf("follower", f.kind), plate: f.plate, goes: false, late: true }))];
+  const ghosts = [...cast, ...(playing ? [] : (out?.joins ?? [])).map((f): Ghost => ({ id: f.id, name: f.name, art: figureOf("follower", f.kind), plate: f.plate, goes: false, late: true, sleeps: false }))];
 
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && hunter.dies && after.hp > 0;
