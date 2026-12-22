@@ -143,7 +143,7 @@ _add("Village Reinforcements", EVENT, "2w1i", text="{n} guards come into one lit
      aim=lambda w, seat: _roomy(w, seat, True), does=_reinforce)
 
 # ── buildings and blocks ────────────────────────────────────────────────────
-_add("Crafting Table", BUILDING, "1w", hp=3, keys="masonry", text="The Walls you craft cost 1 stone less and have {n} more health. Your Iron Sword deals {n} more.", n=C.MASONRY)
+_add("Crafting Table", BUILDING, "1w", hp=3, keys="masonry", text="The Walls you craft cost 1 stone less and have {n} more health. Your Iron Sword costs 1 iron less and deals {n} more.", n=C.MASONRY)
 
 
 def _smelt(w: World, m: Piece, what: str, **f) -> None:
@@ -162,7 +162,7 @@ def _harvest(w: World, m: Piece) -> None:
 
 
 _add("Farm Plot", BUILDING, "1w1s", hp=4, text="Each morning you and your mobs heal {n}.", n=2, morning=_harvest)
-_add("Chest", BUILDING, "3w", hp=3, text="Each morning you draw a card.", morning=lambda w, m: C.draw(w, m.owner))
+_add("Chest", BUILDING, "2w", hp=3, text="Each morning you draw a card.", morning=lambda w, m: C.draw(w, m.owner))
 
 
 def _along(w: World, seat: int, lane: int, n: int) -> None:
@@ -183,7 +183,7 @@ _add("Iron Door", BLOCK, "1s1i", hp=8, keys="holds stops", text="A strike at it 
 # Turns the village into an army, day and night.
 _add("Beacon", BUILDING, "2i1r", hp=6, keys="glows beams", text="Your folk have +{n} attack, and all three lanes are lit for them.", n=1,
      lead=lambda w, m, other: m.card.n if other.card.kind == FOLK else 0)
-_add("Enchanting Table", BUILDING, "2s1d", hp=4, keys="enchants", text="Your own strikes deal {n} more.", n=C.ENCHANTED)
+_add("Enchanting Table", BUILDING, "2s1r", hp=4, keys="enchants", text="Your own strikes deal {n} more.", n=C.ENCHANTED)
 
 
 def _spawner(w: World, m: Piece) -> None:
@@ -276,10 +276,20 @@ def _zombie(w: World, m: Piece, victim: Piece) -> None:
 
 _add("Zombie", MONSTER, "1w", 2, 3, "burns", "When it kills a mob, a {Zombie Child} rises beside it.", slew=_zombie)
 # Picks out the one behind the guard.
-_add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach burns aims", "May strike any mob in its lane, guard or no guard.")
-# The hole in the wall.
-_add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes.",
-     struck=lambda w, m, target, n: C.destroy(w, m) if m.id in w.pieces else None)
+_add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach aims", "May strike any mob in its lane, guard or no guard.")
+
+
+def _burst(w: World, m: Piece, target: str, n: int) -> None:
+    lane = m.lane if m.lane is not None else m.sq % 3
+    if m.id in w.pieces:
+        C.destroy(w, m)
+    for e in C.mobs(w, 1 - m.owner, lane):
+        if e.id != target:
+            C.damage(w, e.id, m.card.n, m.owner)
+
+
+# The hole in the wall, and in a crowd.
+_add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
 _add("Spider", MONSTER, "1w1s", 2, 3, "climbs strides", "May strike after a step.")
 # Every night again, and worse for those who have nowhere to sleep.
 _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to your hand.", n=2,
@@ -292,15 +302,15 @@ def _loot(w: World, m: Piece) -> None:
 
 
 # Pays for holding ground in their base.
-_add("Pillager Patrol", MONSTER, "1w1i", 2, 3, "", "Each evening, if a mob of yours stands inside the other base, you draw a card.", evening=_loot)
+_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "Each evening, if a mob of yours stands inside the other base, you draw a card.", evening=_loot)
 
 
 def _ravager(w: World, m: Piece, what: str, **f) -> None:
-    if what == "destroyed" and f["piece"].card.kind == BLOCK:
+    if what == "destroyed" and f["piece"].owner != m.owner:
         m.atk, m.hp, m.top = m.atk + 1, m.hp + 1, m.top + 1
 
 
-_add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time a block is destroyed.", hears=_ravager)
+_add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time something of the other player's is destroyed.", hears=_ravager)
 
 
 def _carry(w: World, m: Piece, t: str) -> None:
@@ -330,8 +340,8 @@ _add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "Each evening it burns the first 
      n=2, evening=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
      come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
-_add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes.", token=True,
-     struck=lambda w, m, target, n: C.destroy(w, m) if m.id in w.pieces else None)
+_add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
+     token=True, struck=_burst)
 _add("Creeper Ambush", EVENT, "1s1r", text="A {Hidden Creeper} comes onto any empty square of the other base, lit or not.",
      aim=lambda w, seat: [f"foe{q}" for q in range(C.SQUARES) if not w.grid[1 - seat][q]],
      does=lambda w, seat, sq: C.raise_token(w, seat, "Hidden Creeper", sq))
@@ -406,7 +416,7 @@ def _garden(w: World, m: Piece, what: str, **f) -> None:
 
 # Every trade is poison, whoever comes off better.
 _add("Mycosynth Garden", BUILDING, "2s1r", hp=4, text="When a mob is destroyed, yours or theirs, the other player gets {n} oil.", n=1, hears=_garden)
-_add("Glistening Oil", EVENT, "1r", text="A mob with {n} health or less is yours for good.", n=2,
+_add("Glistening Oil", EVENT, "1w1r", text="A mob with {n} health or less is yours for good.", n=2,
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if m.hp <= _n("Glistening Oil") and m.lane is not None and C.room(w, seat, m.lane)],
      does=lambda w, seat, t: C.turncoat(w, w.pieces[t]))
 
@@ -456,7 +466,7 @@ def _skin_ask(w: World, m: Piece) -> list[str]:
 _add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it becomes a copy of any mob.", ask=_skin_ask,
      chosen=lambda w, m, t: C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
-_add("Drag to the Dark", EVENT, "1w1r", text="Destroy a mob that stands in the dark.",
+_add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
 
 
@@ -465,7 +475,7 @@ def _hex(w: World, seat: int, _: None) -> None:
         C.damage(w, m.id, _n("Goatman's Hex") * (1 if C.piece_lit(w, m) else 2), seat)
 
 
-_add("Goatman's Hex", EVENT, "1r", text="Every enemy mob takes {n}, or twice that if it stands in the dark.", n=1, does=_hex)
+_add("Goatman's Hex", EVENT, "1s1r", text="Every enemy mob takes {n}, or twice that if it stands in the dark.", n=1, does=_hex)
 
 
 def _two(*names: str) -> list[str]:

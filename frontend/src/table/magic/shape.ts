@@ -19,6 +19,8 @@ export interface Card {
   face: string;
   artist?: string;
   token?: boolean;
+  /** Lay in the first hand from outside the deck: taken from somebody who was beaten. */
+  prize?: boolean;
   power?: number;
   toughness?: number;
   base?: [number, number];

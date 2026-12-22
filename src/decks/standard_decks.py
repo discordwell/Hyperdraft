@@ -339,7 +339,7 @@ LORWYN_FAERIES = Deck(
 
 # =============================================================================
 # ============  FAE BUT MID (FBM) — pinnacle archetype decks  ==================
-# Custom fae-tribal set in src/cards/custom/fae_but_mid.py. These six decks
+# Custom fae-tribal set, kept under the tag card-library-2026-12-22. These six decks
 # give the set its first designed metagame (previously only auto-greedy decks
 # existed, so most cards never got cast). One deck per tribal pillar; every
 # card name is a key in FAE_BUT_MID_CARDS. Strategy doc:

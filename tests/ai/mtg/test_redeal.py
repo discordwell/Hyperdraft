@@ -6,7 +6,7 @@
   own library rotated) deal the same world, ``state_digest`` with the port's facts, from one rng.
 - A card a scry showed and kept on top stays on top in every world; a card Duress showed stays in
   the opponent's hand.
-- The Temporal Horizons cards of the core's MTG fixture deck (``standard_decks.MONO_RED_AGGRO``)
+- The creatures of the red deck
   hold live interceptors in the library, and a redeal moves cards with no zone-change event
   (CORE-1): one dealt from library to hand is cast from the hand in the world, those dealt into
   the library run no handler, and play goes on.
@@ -174,9 +174,9 @@ def _live_cards(game, seat, zone):
     return [oid for oid in game.state.zones[f"{zone}_{seat}"].objects if game.state.objects[oid].interceptor_ids]
 
 
-def test_temporal_horizons_cards_redealt_between_hand_and_library_play_on():
+def test_live_cards_redealt_between_hand_and_library_play_on():
     from src.cards import ALL_CARDS
-    from src.decks import standard_decks
+    from src.decks.served import ALL_DECKS
     from src.decks.deck import load_deck
     from src.engine.game import Game
     from tests.ai.mtg.test_port import _fund
@@ -184,9 +184,9 @@ def test_temporal_horizons_cards_redealt_between_hand_and_library_play_on():
     random.seed(7)
     game = Game()
     p1, p2 = game.add_player("P1"), game.add_player("P2")
-    for card in load_deck(ALL_CARDS, standard_decks.MONO_RED_AGGRO):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["mono_red_netdeck"]):
         game.add_card_to_library(p1.id, card)
-    for card in load_deck(ALL_CARDS, standard_decks.DIMIR_CONTROL):
+    for card in load_deck(ALL_CARDS, ALL_DECKS["sc64_2026_02_02_7th_ub_netdeck"]):
         game.add_card_to_library(p2.id, card)
     game.state.rng_seed = 7
     game.shuffle_library(p1.id)

@@ -1,5 +1,5 @@
 /* The dining car. The wall is lacquer, the frames are nickel, the numbers are painted on the glass. */
-.dr-light, .dr-cloth { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.dr-cloth { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .dr-num { display: inline-block; vertical-align: middle; overflow: visible; }
 .dr-window { position: relative; z-index: 2; display: flex; align-items: center; gap: 9px; padding: 0 14px var(--sill); --sill: 13px; background: linear-gradient(90deg, transparent, rgb(255 240 200 / .16) 50%, transparent), linear-gradient(#0d3a45, #1c6470 55%, #124652); box-shadow: 0 5px 12px rgb(50 36 90 / .3); }
 .dr-window::after { content: ''; position: absolute; inset: auto 0 0; height: var(--sill); background: linear-gradient(#5b7180, #f7f8f2 22%, #fffdf0 26%, #f2e3c6 70%, #b7a3b4); }
