@@ -147,7 +147,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
-  words.push(...yoursWords(es, s, landing, settled));
+  words.push(...yoursWords(es, s, foe, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const again = stampsFor(es, s, landing.deals);
@@ -160,10 +160,11 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
 }
 
-/** What the Bailiffs on her side add once a landing has settled, while a foe is left for them to hit. */
-function yoursWords(es: EncSim, s: LineState, landing: Landing, settled: Settlement): string[] {
+/** What the Bailiffs on her side add once a landing on this foe has settled, while one is left for them to hit (debt/fight.ts `yoursHit`). */
+function yoursWords(es: EncSim, s: LineState, foe: number, landing: Landing, settled: Settlement): string[] {
   const paying = settled.letGo.map((d) => d.debt);
-  const left = es.enc.enemies.some((e) => e.hp > 0 && !landing.fells.includes(e.uid) && !bailiffsStanding(es).some((b) => paying.includes(b.debt) && b.uid === e.uid));
+  const stands = (e: EnemyState): boolean => e.hp > 0 && (!landing.fells.includes(e.uid) || landing.up.includes(e.uid)) && !bailiffsStanding(es).some((b) => paying.includes(b.debt) && b.uid === e.uid);
+  const left = es.enc.enemies.some((e) => stands(e) && (e.uid === foe || !e.justIn));
   const mine = left ? yoursHits(es, barLanded(es, s.bar), paying).filter((b) => b.hits > 0) : [];
   const n = mine.reduce((a, b) => a + b.hits, 0);
   return mine.length === 0 ? [] : [mine.length === 1 ? `${capitalize(godName(mine[0]!.god))}'s Bailiff hits for ${n} more.` : `Your ${mine.length} Bailiffs hit for ${n} more.`];
