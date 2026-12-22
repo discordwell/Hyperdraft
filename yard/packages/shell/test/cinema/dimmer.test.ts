@@ -10,7 +10,7 @@ describe("the light a figure stands in", () => {
     const root = new THREE.Group();
     for (const material of [plain, own, other]) root.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
     const darken = dimmer(root);
-    const seen = () => [plain.color.r, plain.color.g, own.uniforms.light!.value, other.uniforms.dye!.value].map((x: number) => +x.toFixed(4));
+    const seen = () => [plain.color.r, plain.color.g, own.uniforms["light"]!.value, other.uniforms["dye"]!.value].map((x: number) => +x.toFixed(4));
     darken(0.5);
     expect(seen()).toEqual([0.4, 0.2, 0.5, 0.5]);
     darken(1);

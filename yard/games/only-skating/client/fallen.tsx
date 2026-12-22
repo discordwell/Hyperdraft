@@ -23,9 +23,9 @@ export function FoePlate(props: ComponentProps<typeof Plate> & { readonly fallen
   return <Plate {...rest} plate={hp === rest.plate.hp ? rest.plate : { ...rest.plate, hp }} />;
 }
 
-/** A letter's width in the display face, as a share of its size. */
-const LETTER = 0.52;
 const GOES_MS = 160;
+/** What the words keep clear of the page's edges. */
+const EDGE = 8;
 
 /** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`. */
 export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number }; readonly size: number; readonly wide: number }) {
@@ -37,10 +37,10 @@ export function FallenWords(props: { readonly fallen: Fallen | null; readonly at
   const stands = rises ? GETS_UP_MS + HOLD.up : HOLD.forGood;
   if (t < 0 || t >= stands + GOES_MS) return null;
   const words = rises ? UP_SAYS.up : UP_SAYS.down;
-  const half = (words.length * LETTER * size) / 2 + 8;
-  const x = Math.min(wide - half, Math.max(half, at.x));
+  // Over him, or as near as their own width lets them stand.
+  const across = `clamp(${EDGE - at.x}px, -50%, calc(${wide - EDGE - at.x}px - 100%))`;
   return (
-    <div data-fallen={rises ? "up" : "down"} aria-hidden="true" className="display" style={{ position: "absolute", left: x, top: at.y, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, zIndex: "var(--z-live)", pointerEvents: "none", opacity: 1 - clamp01((t - stands) / GOES_MS), transform: `translate(-50%, -50%) scale(${still ? 1 : slam(t, 1.7)})` }}>
+    <div data-fallen={rises ? "up" : "down"} aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, zIndex: "var(--z-live)", pointerEvents: "none", opacity: 1 - clamp01((t - stands) / GOES_MS), transform: `translate(${across}, -50%) scale(${still ? 1 : slam(t, 1.7)})` }}>
       {words}
     </div>
   );

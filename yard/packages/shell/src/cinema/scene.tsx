@@ -145,7 +145,7 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   root.traverse(node => {
     if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
       if (material.color instanceof THREE.Color) colours.set(material,material.color.clone());
-      if (material instanceof THREE.ShaderMaterial && material.uniforms.light) uniforms.add(material.uniforms.light);
+      if (material instanceof THREE.ShaderMaterial && material.uniforms["light"]) uniforms.add(material.uniforms["light"]);
     }
   });
   return light => {
