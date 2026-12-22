@@ -64,6 +64,12 @@ const WHISTLE: readonly Clause[] = [{ on: "firstRide", do: [{ act: "flinch", n: 
 /** What a hit takes comes back as Block, before the next one of their turn. */
 const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 1, per: "lost" }] }];
 
+/** Grip is a hand of cards. */
+const BALD: readonly Clause[] = [{ on: "gripSpent", do: [{ act: "draw", n: 1 }] }];
+
+/** A fall is a place to hide. */
+const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: 10 }] }];
+
 export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
     says: (p) => `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`,
@@ -272,6 +278,72 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w) => 0.7 * w.rides,
     reads: ["wipe-out"],
+  },
+
+  // ---- ways to build the deck ---------------------------------------------------------------------------------------------
+  cleaver: {
+    says: (p) => `Each landing in a fight deals ${p.cleaver} more than the one before it.`,
+    did: plus,
+    worth: (w, p) => ((p.cleaver * w.landings * (w.landings + 1)) / 2) * w.foe,
+    reads: ["land"],
+  },
+  grip_tape_halo: {
+    says: (p) => `Each kind on the bar counts as ${p.halo === 1 ? "one" : numberWord(p.halo)} more than you have.`,
+    did: (n) => some(n, "symbol"),
+    // On a bar of two kinds, two more tricks and half the time one more spin.
+    worth: (w, p) => w.landings * w.line * 0.75 * p.halo * w.foe,
+    reads: ["bar", "land"],
+  },
+  thin_soles: {
+    says: (p) => `Draw ${p.thinDraw} more cards every turn. Lose ${p.thinHealth} of your most health.`,
+    did: (n) => some(n, "card"),
+    // Its health is spread over the fights that are left.
+    worth: (w, p) => w.turns * p.thinDraw * w.card - p.thinHealth / 15,
+  },
+  bald_grip_tape: {
+    says: (_p, t) => `Every ride takes a Grip, hurt or not. ${fxSays(BALD, t)}`,
+    did: (n) => some(n, "card"),
+    worth: (w) => w.rides * (w.card - 0.3 * w.grip),
+    reads: ["grip", "ride"],
+    fx: BALD,
+  },
+  best_trick_medal: {
+    says: () => "“The trick before it” means the biggest trick in the line.",
+    did: (n) => `The one with ${n}`,
+    worth: () => 2,
+    reads: ["trick", "line"],
+  },
+  pit_pass: {
+    says: (p) => `When they close in, every foe takes ${p.pitTimes === 2 ? "twice" : `${numberWord(p.pitTimes)} times`} the hit.`,
+    did: (n) => `${n} to every foe`,
+    // Two foes and a first hit or two.
+    worth: (w, p) => w.rides * 2 * 3 * p.pitTimes * w.foe,
+    reads: ["closing-in", "ride"],
+  },
+  swellbow: {
+    says: (_p, t) => fxSays(SWELLBOW, t),
+    did: blockUp,
+    worth: (w) => w.wipeOuts * 10 * w.block,
+    makes: ["block"],
+    reads: ["wipe-out"],
+    fx: SWELLBOW,
+  },
+  no_skating_sign: {
+    says: () => "You are never offered the kind you hold fewest of.",
+    did: () => "None of those",
+    worth: (w) => 0.8 * w.card,
+  },
+  heavy_wheels: {
+    says: (p) => `Your tricks have ${p.heavyPoints} more points. Draw ${p.heavyFewer} fewer card${p.heavyFewer === 1 ? "" : "s"} each turn.`,
+    did: plus,
+    worth: (w, p) => w.turns * (w.tricks * p.heavyPoints * w.times * w.foe - 0.6 * p.heavyFewer * w.card),
+    reads: ["trick"],
+  },
+  kicker: {
+    says: (p) => `What carries on past a foe you fell is ${p.kicker === 2 ? "doubled" : `multiplied by ${p.kicker}`}.`,
+    did: plus,
+    worth: (w) => 0.4 * w.landings * 8 * w.foe,
+    reads: ["land"],
   },
 };
 

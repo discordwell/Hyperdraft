@@ -447,6 +447,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
+  /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
+  readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
   /**
    * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
    * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
@@ -1019,6 +1021,13 @@ export function mechKeepsUp(es: EncSim): boolean {
 /** Whether the defining module lets a run be offered this relic (`offersRelic`). */
 export function mechOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
   return (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersRelic?.(game, run, relic) ?? true;
+}
+
+/** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
+export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
+  const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
+  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id));
+  return may.length > 0 ? may : pool;
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */

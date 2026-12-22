@@ -34,7 +34,7 @@ import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { landable } from "./payload.ts";
-import { closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
+import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -129,9 +129,9 @@ function barAtStart(es: EncSim, s: LineState): Bar {
  * What her next turn's start owes for the turn she rode (2.4): a Grip spent where their turn took health and she holds
  * one, else the wipe-out, free where Death Grip is armed and unspent. Nothing after a landing.
  */
-export function dueAtStart(s: LineState): { readonly grip: boolean; readonly wipeOut: boolean; readonly free: boolean } {
-  if (!s.rode || !s.tookOnRide) return { grip: false, wipeOut: false, free: false };
-  if (s.grip > 0) return { grip: true, wipeOut: false, free: false };
+export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; readonly wipeOut: boolean; readonly free: boolean } {
+  const takes = rideTakes(es, s);
+  if (takes !== "fall") return { grip: takes === "grip", wipeOut: false, free: false };
   return { grip: false, wipeOut: true, free: s.deathGrip.armed && !s.deathGrip.spent };
 }
 
@@ -147,7 +147,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   if (es.enc.outcome !== null) return 0;
   const t = lineTuning(es.game);
   const energy = es.game.content.economy.energy;
-  const due = dueAtStart(s);
+  const due = dueAtStart(es, s);
   const wipe = due.wipeOut && !due.free ? { hp: fallTakes(es, s), energy: t.wipeOut.energy } : { hp: 0, energy: 0 };
   const fresh = freshOf(s, t);
   const handFresh = nextHand(es, energy);

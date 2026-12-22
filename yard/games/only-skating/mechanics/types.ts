@@ -683,6 +683,20 @@ export type LineTuning = {
     readonly stickerEnergy: number;
     /** Training Wheels: the most a landing is multiplied by. */
     readonly timesMost: number;
+    /** The Cleaver: what each landing of a fight deals more than the one before it. */
+    readonly cleaver: number;
+    /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */
+    readonly halo: number;
+    /** Thin Soles: the cards more she draws each turn, and the most health it takes. */
+    readonly thinDraw: number;
+    readonly thinHealth: number;
+    /** Pit Pass: how many times the closing-in hit every foe takes. */
+    readonly pitTimes: number;
+    /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
+    readonly heavyPoints: number;
+    readonly heavyFewer: number;
+    /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
+    readonly kicker: number;
   };
 };
 

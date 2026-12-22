@@ -182,6 +182,16 @@ export const PART_KEYS = [
   "double_set",
   "bolts",
   "training_wheels",
+  "cleaver",
+  "grip_tape_halo",
+  "thin_soles",
+  "bald_grip_tape",
+  "best_trick_medal",
+  "pit_pass",
+  "swellbow",
+  "no_skating_sign",
+  "heavy_wheels",
+  "kicker",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

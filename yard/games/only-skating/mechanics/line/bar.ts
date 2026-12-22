@@ -122,6 +122,13 @@ export function spinTimes(t: LineTuning, arm: Arm, spin: number, spinSpot: boole
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
 }
 
+/** The bar as a landing counts it: under Grip Tape Halo each kind on it is one more. Decay, Grip and what a card counts read the bar itself. */
+export function barLanded(es: EncSim, bar: BarRead): BarRead {
+  if (!holds(es, "grip_tape_halo")) return bar;
+  const more = lineTuning(es.game).parts.halo;
+  return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
+}
+
 /**
  * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
  * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).

@@ -77,12 +77,23 @@ export const atNow = (es: EncSim, s: LineState, by: By, over: Partial<At> = {}):
  */
 type CountRow = { readonly said: string; readonly noun?: true; readonly scale: string; readonly usual: number; readonly terms: readonly string[]; readonly read: (at: At) => number };
 
-/** The trick before a card in the line: the last one played before it that is no copy, or null. */
-export function trickBefore(at: Pick<At, "es" | "s" | "mine">): LineCard | null {
+/** The last trick before a card in the line, or in the whole of it, that is no copy, or null. */
+export function lastBefore(at: Pick<At, "es" | "s" | "mine">): LineCard | null {
   const i = at.mine === null ? at.s.cards.length : at.s.cards.lastIndexOf(at.mine);
   for (const c of (i < 0 ? at.s.cards : at.s.cards.slice(0, i)).slice().reverse()) if (!c.plain && !copies(at.es, c.uid)) return c;
   return null;
 }
+
+/** What a card means by "the trick before it": the last one, or under the Best Trick Medal the one of the line with the most points as they stand, itself and copies left out. */
+export function trickBefore(at: Pick<At, "es" | "s" | "mine">): LineCard | null {
+  if (!holds(at.es, "best_trick_medal")) return lastBefore(at);
+  let best: LineCard | null = null;
+  for (const c of at.s.cards) if (c !== at.mine && !c.plain && !copies(at.es, c.uid) && c.points >= (best?.points ?? 0)) best = c;
+  return best;
+}
+
+/** Whether a clause speaks of the trick before it. */
+const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.per === "before" || d.keeps === "pair");
 
 /** Whether a card is one that does another trick again, which no copy may copy. */
 const copies = (es: EncSim, uid: number): boolean => clausesOf(es, uid as CardUid).some((c) => c.do.some((d) => d.act === "again"));
@@ -162,10 +173,10 @@ export const perSaid = (d: Pick<Do, "per" | "every">, arm: Arm): string => (d.ev
 // ---- what a clause is paid in --------------------------------------------------------------------------------------------------
 
 /** A purse: how much of it she has, paying from it, a price in it as a card opens with it, its terms, and to the test player what one of it is worth and how much an `all` usually is. */
-type PurseRow = { readonly held: (es: EncSim, s: LineState) => number; readonly pay: (es: EncSim, s: LineState, n: number) => void; readonly some: (n: number) => string; readonly all: string; readonly none: string; readonly terms: readonly string[]; readonly worth: (p: Prices) => number; readonly usual: number };
+type PurseRow = { readonly held: (es: EncSim, s: LineState) => number; readonly pay: (es: EncSim, s: LineState, n: number, now: boolean) => void; readonly some: (n: number) => string; readonly all: string; readonly none: string; readonly terms: readonly string[]; readonly worth: (p: Prices) => number; readonly usual: number };
 
 export const PURSES: Readonly<Record<Purse, PurseRow>> = {
-  grip: { held: (_es, s) => s.grip, pay: (es, s, n) => spendGrip(es, s, n), some: (n) => `spend ${n} Grip to `, all: "spend all your Grip, ", none: "Grip", terms: ["grip"], worth: (p) => p.grip, usual: 3 },
+  grip: { held: (_es, s) => s.grip, pay: (es, s, n, now) => spendGrip(es, s, n, now), some: (n) => `spend ${n} Grip to `, all: "spend all your Grip, ", none: "Grip", terms: ["grip"], worth: (p) => p.grip, usual: 3 },
   coin: { held: (es) => es.run.gold, pay: (es, s, n) => (gainGold(es, -n), void (s.paid += n)), some: (n) => `pay ${n} coin to `, all: "pay all your coin to ", none: "coin", terms: [], worth: (p) => p.coin, usual: 45 },
 };
 
@@ -235,11 +246,17 @@ function hurtable(es: EncSim, uid: EnemyUid): number {
 }
 
 /** A card hits a foe outside a landing: its Block stops it. */
-function hitFoe(at: At, uid: EnemyUid, n: number): boolean {
+function hitFoe(at: Pick<At, "es" | "by">, uid: EnemyUid, n: number): boolean {
   const e = enemyByUid(at.es, uid);
   if (e === null) return false;
   dealHit(at.es, sourceOf(at.by), null, { unit: "enemy", uid }, Math.min(n, hurtable(at.es, uid) + e.block), false);
   return true;
+}
+
+/** Every foe standing takes `n` from a part of hers, and it is seen to. */
+export function partHitsAll(es: EncSim, by: PartKey, n: number): void {
+  partDid(es, by, n);
+  for (const e of [...es.enc.enemies]) if (es.enc.outcome === null) hitFoe({ es, by }, e.uid, n);
 }
 
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
@@ -351,7 +368,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   twice: {
     apply: (at) => {
-      const t = trickBefore({ es: at.es, s: at.s, mine: null });
+      const t = lastBefore({ es: at.es, s: at.s, mine: null });
       return t !== null && doAgain(at.es, at.s, t);
     },
     say: () => "happens twice",
@@ -618,7 +635,10 @@ function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment
     if (spent === null) continue;
     const ops: Op[] = [];
     const at = atNow(es, s, by, { mine, on, was: without(s, mine), lost: brings.lost ?? 0, gained: brings.gained ?? 0, foe: brings.foe ?? null, aim: brings.aim ?? null, now: brings.now ?? inHerTurn(on), spent, ops });
-    if (spent > 0) purseOf(c).pay(es, s, spent);
+    if (spent > 0) purseOf(c).pay(es, s, spent, at.now);
+    // The Best Trick Medal is seen to where the trick it finds is another than the last.
+    const best = holds(es, "best_trick_medal") && readsBefore(c) ? trickBefore(at) : null;
+    const medal = best !== null && best !== lastBefore(at) ? best.points : 0;
     let did = 0;
     for (const d of c.do) {
       if (es.enc.outcome !== null) break;
@@ -627,6 +647,7 @@ function run(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Moment
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
     if (did > 0) heard(es, by, c, mine === null, did);
+    if (did > 0) partDid(es, "best_trick_medal", medal);
   }
 }
 
@@ -717,10 +738,10 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number)
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
 }
 
-/** Spends `n` Grip, and each one spent is heard. */
-export function spendGrip(es: EncSim, s: LineState, n: number): void {
+/** Spends `n` Grip, and each one spent is heard; `now`, in the middle of her turn, where what it draws comes at once. */
+export function spendGrip(es: EncSim, s: LineState, n: number, now = false): void {
   s.grip = Math.max(0, s.grip - n);
-  for (let i = 0; i < n; i++) fire(es, s, "gripSpent");
+  for (let i = 0; i < n; i++) fire(es, s, "gripSpent", { now });
 }
 
 /** Health lost to the line's own rules or to a card, no hit: Block does not stop it, and what listens for health lost hears it. */

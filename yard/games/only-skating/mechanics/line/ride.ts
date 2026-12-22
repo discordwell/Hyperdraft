@@ -21,7 +21,7 @@ import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
-import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
@@ -73,7 +73,6 @@ export function payHeld(es: EncSim, s: LineState): void {
  * the count up whatever the line holds (promise 7: an empty turn counts), `rode` set, and the foes' words to a riding line.
  */
 export function rideOn(es: EncSim, s: LineState): void {
-  const t = lineTuning(es.game);
   s.rode = true;
   // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
   if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
@@ -88,13 +87,19 @@ export function rideOn(es: EncSim, s: LineState): void {
   s.riding = trick;
   const hit = closingHit(es, s);
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
-  // Hangtime: they close in on her line, not on her.
+  closeIn(es, s, trick, hit);
+  // Pit Pass: they pay for closing in, wherever the hit went.
+  if (hit > 0 && es.enc.outcome === null && holds(es, "pit_pass")) partHitsAll(es, "pit_pass", hit * lineTuning(es.game).parts.pitTimes);
+  if (es.enc.outcome === null) foesAtRide(es, s);
+}
+
+/** They close in with `hit`: on her line under Hangtime, held over her under Dead Hang, else on her. */
+function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: number): void {
   const hung = hit > 0 ? standing(es, s, "hang") : 0;
   if (hung > 0) {
     addPoints(s, null, hit * hung);
     stood(es, s, "hang");
     emitMech(es, LINE, LINE_EV.rode, 0);
-    if (es.enc.outcome === null) foesAtRide(es, s);
     return;
   }
   if (trick === "deadHang") {
@@ -105,7 +110,13 @@ export function rideOn(es: EncSim, s: LineState): void {
     emitMech(es, LINE, LINE_EV.rode, hit);
     if (hit > 0 && es.enc.outcome === null) dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
   }
-  if (es.enc.outcome === null) foesAtRide(es, s);
+}
+
+/** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health, or where Bald Grip Tape takes one every time; her footing where there was none to take; else nothing. */
+export function rideTakes(es: EncSim, s: LineState): "grip" | "fall" | null {
+  if (!s.rode) return null;
+  if (s.grip > 0) return s.tookOnRide || holds(es, "bald_grip_tape") ? "grip" : null;
+  return s.tookOnRide ? "fall" : null;
 }
 
 /** The health a wipe-out takes now: none while a card says it takes none. */
@@ -138,9 +149,10 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.wipedOut = false;
   if (s.rode) {
     // Their turn took health while the line rode: 1 Grip covers the whole turn, or she wipes out.
-    if (s.tookOnRide) {
+    const takes = rideTakes(es, s);
+    if (takes !== null) {
       s.paidRides += 1;
-      if (s.grip > 0) {
+      if (takes === "grip") {
         spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
       } else wipeOut(es, s);

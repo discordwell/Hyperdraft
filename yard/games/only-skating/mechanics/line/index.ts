@@ -11,7 +11,7 @@ import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
-import { lineCheck } from "./data.ts";
+import { lineCheck, lineOffersCard } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
@@ -47,6 +47,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   shortOf: lineShortOf,
   keepsHand: lineKeepsHand,
   amountNow: lineAmountNow,
+  offersCard: lineOffersCard,
   relicWorth: lineRelicWorth,
   cardWorth: lineCardWorth,
   habitWorth: lineHabitWorth,

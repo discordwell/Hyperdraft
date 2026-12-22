@@ -67,7 +67,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   let points = Math.max(0, n);
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
-  points += nose + cracked;
+  const heavy = trick && holds(es, "heavy_wheels") ? t.parts.heavyPoints : 0;
+  points += nose + cracked + heavy;
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -85,6 +86,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (!stale) {
     partDid(es, "shrine_nose", nose);
     partDid(es, "cracked_deck", cracked);
+    partDid(es, "heavy_wheels", heavy);
   }
   if (isPlain(d, tier) && kind !== null) partDid(es, "locals_only", 1 + KINDS.indexOf(kind));
   if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
@@ -209,8 +211,11 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   const wings = s.rode && blessingWorks(es, "wings") ? blessingSize(es, "wings", "cards", 0) : 0;
   const owed = s.next.draw;
   s.next.draw = 0;
-  const fewer = holds(es, "cargo_shorts") ? lineTuning(es.game).parts.cargoFewer : 0;
-  return Math.max(0, chassis + night + wings + owed - fewer);
+  const p = lineTuning(es.game).parts;
+  const fewer = (holds(es, "cargo_shorts") ? p.cargoFewer : 0) + (holds(es, "heavy_wheels") ? p.heavyFewer : 0);
+  const thin = holds(es, "thin_soles") ? p.thinDraw : 0;
+  partDid(es, "thin_soles", thin);
+  return Math.max(0, chassis + night + wings + thin + owed - fewer);
 }
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */

@@ -85,6 +85,8 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
+  // Heavy Wheels' points are on every trick's face.
+  const heavy = held?.includes("heavy_wheels") === true && KINDS.some((k) => (d.symbols[at(tier)][k] ?? 0) > 0) ? lineTuning(game).parts.heavyPoints : 0;
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
   // A card act is said after the face's other operations ("Gain 6 Block. Your Block does not fall ..."): it acts on a
   // later moment of the turn, and none reads what the others did.
@@ -92,7 +94,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   for (const op of face.effect as readonly Op[]) {
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(arm, d, tier, op.n, plus));
+        out.push(...trickSentences(arm, d, tier, op.n + heavy, plus));
         continue;
       }
       if (op.ev === "fx") {
@@ -128,7 +130,9 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   // A plain card under Locals Only is a trick of the ground it is skated on, which only a fight knows.
   const local = line !== null && isPlain(line, tier) && held?.includes("locals_only") === true && now?.fight != null ? (lineOf(now.fight)?.spot.kinds[0] ?? null) : null;
   const d = line !== null && local !== null ? { ...line, kind: local, symbols: [{ [local]: 1 }, { [local]: 1 }] as const } : line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
-  return d === null ? null : dataWords(game, card, d, tier, held, snaps);
+  // The Best Trick Medal changes what the words mean, so it changes the words.
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps);
+  return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
 /** The trick operation's clause (the card op's `text`), as core words a face op by op: "+9 to the line". */

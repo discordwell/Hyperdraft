@@ -6,8 +6,11 @@ import type { CSSProperties } from "react";
 import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
 import type { Delivered } from "../../../packages/shell/src/game.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
+import { fewestKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
+import { KIND_WORD } from "../mechanics/line/say.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { ART } from "./shape.tsx";
 
@@ -75,14 +78,28 @@ export function PartHeld(props: { readonly part: Observation["run"]["relics"][nu
  * A part of hers that rules the page she is on (a reward taken whole, a fix that takes the copies along), said at its top:
  * its picture and what it does here. Nothing where she does not hold it.
  */
-export function PartNote(props: { readonly part: PartKey; readonly relics: Observation["run"]["relics"]; readonly phone?: boolean }) {
+export function PartNote(props: { readonly part: PartKey; readonly relics: Observation["run"]["relics"]; readonly says?: string; readonly phone?: boolean }) {
   const held = props.relics.find((r) => r.relic === (props.part as string));
   if (held === undefined) return null;
   const size = props.phone === true ? 28 : 44;
   return (
     <div data-part-note={props.part} style={{ display: "inline-flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
       <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: held.text }} size={size} />
-      <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{held.text}</b>
+      <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{props.says ?? held.text}</b>
+    </div>
+  );
+}
+
+/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, a kind that never comes. */
+export function OfferNotes(props: { readonly run: Observation["run"]; readonly all: boolean; readonly phone?: boolean }) {
+  const { run, all } = props;
+  const note = { relics: run.relics, phone: props.phone === true };
+  const never = fewestKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
+  return (
+    <div style={{ display: "contents" }}>
+      {all && <PartNote part="shopping_cart" {...note} />}
+      <PartNote part="dumpster_key" {...note} />
+      <PartNote part="no_skating_sign" says={`No ${KIND_WORD[never].many} here.`} {...note} />
     </div>
   );
 }

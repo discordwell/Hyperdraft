@@ -64,6 +64,14 @@ export const LINE_TUNING: LineTuning = {
     stickerCoin: 15,
     stickerEnergy: 1,
     timesMost: 4,
+    cleaver: 10,
+    halo: 1,
+    thinDraw: 2,
+    thinHealth: 25,
+    pitTimes: 2,
+    heavyPoints: 3,
+    heavyFewer: 1,
+    kicker: 2,
   },
 };
 

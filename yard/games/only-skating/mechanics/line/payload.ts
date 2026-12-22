@@ -16,7 +16,7 @@ import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
-import { blessingSize } from "./bar.ts";
+import { barLanded, blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood } from "./effects.ts";
 import { habitsAtTurnEnd } from "./habits.ts";
@@ -95,8 +95,9 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
   const v = velvetOf(es);
   if (v === null || v.hp > lineTuning(es.game).velvetFloor) return null;
-  if (!s.doubled && !holds8x4(s.bar)) return null;
-  return freeAndClearAfter(es, s.bar) ? v.uid : null;
+  const bar = barLanded(es, s.bar);
+  if (!s.doubled && !holds8x4(bar)) return null;
+  return freeAndClearAfter(es, bar) ? v.uid : null;
 }
 
 /** The ends of the turn the line takes now, in order: a landing on each foe she may land on (while the line holds a card), the ride, and skating with Velvet where it is open. */
@@ -244,7 +245,9 @@ export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.lengt
 /** Lands the line on `foe` (see the header); `mid`, from a card in the middle of her turn, on every foe where it says `all`. */
 function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean }): void {
   const t = lineTuning(es.game);
-  const bar: BarRead = { ...s.bar };
+  // The bar as it lies there, and as the landing, the gods and her parts count it.
+  const lies: BarRead = { ...s.bar };
+  const bar = barLanded(es, lies);
   const before = velvetOf(es);
   const hand = handFor(es, s);
   // The cards that changed this landing's multiplier are heard as it is counted.
@@ -258,6 +261,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   if (landing.parts.some((p) => p.what === "most")) partDid(es, "training_wheels", t.parts.timesMost);
+  if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
@@ -276,10 +280,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) partBlock(es, "patchwork_deck", t.parts.patchworkDeck);
   }
-  if (es.enc.outcome === "victory") s.wonWith = { ...bar };
+  if (es.enc.outcome === "victory") s.wonWith = { ...lies };
   const landed = s.cards;
   const stays = staysNow(es, s);
-  if (stays.cards.size > 0 || (stays.spins && bar.spin > 0)) stood(es, s, "stays");
+  if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
   if (es.enc.outcome === null && holds(es, "bolts") && lastTrick(s) !== null) partDid(es, "bolts", 1);
   const puts = heldPuts(s);
   freshLine(es, s);
@@ -293,7 +297,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     else s.trickPoints += c.points;
     for (const k of KINDS) s.bar[k] += c.put[k];
   });
-  if (stays.spins) s.bar.spin = Math.max(s.bar.spin, bar.spin);
+  if (stays.spins) s.bar.spin = Math.max(s.bar.spin, lies.spin);
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", {}, landed);
   if (landing.seven20) fire(es, s, "seven20", {}, landed);
@@ -302,7 +306,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
 function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  emitLanded(es, s, velvet, { ...s.bar });
+  emitLanded(es, s, velvet, barLanded(es, s.bar));
   emitMech(es, LINE, LINE_EV.skated, velvet as number, undefined, { foe: velvet });
   freshLine(es, s);
   defeatEnemies(

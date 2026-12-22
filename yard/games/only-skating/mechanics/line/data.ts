@@ -3,8 +3,9 @@
 // by its name. The rest of the module reads content only through these functions; a definition is never changed in
 // place, so a card's data is parsed once per definition and the search's many landings read it cheaply.
 
-import type { CardDef, CardFace, CaseId, EnemyId, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RunState } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
+import { part } from "../../content/keys.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
@@ -104,6 +105,23 @@ export function cardFxOf(card: CardDef): CardFx | null {
 export function kindOf(card: CardDef): Kind | null {
   const raw = card.type === "junk" ? undefined : card.mech?.[LINE];
   return isObj(raw) && fxProblem(raw) === null ? (raw["kind"] as Kind | null) : null;
+}
+
+/** The kind she holds fewest of, by the cards filed under each; the first of those that tie. */
+export function fewestKind(deck: readonly CardDef[]): Kind {
+  const n = emptyBar();
+  for (const c of deck) {
+    const k = kindOf(c);
+    if (k !== null) n[k] += 1;
+  }
+  return [...KINDS].sort((a, b) => n[a] - n[b])[0]!;
+}
+
+/** Whether she may be offered a card: under the No Skating Sign, none of the kind she holds fewest of. */
+export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean {
+  if (!run.relics.includes(part("no_skating_sign"))) return true;
+  const deck = Object.values(run.deck).flatMap((c) => game.content.cards[c.card] ?? []);
+  return kindOf(game.content.cards[card]!) !== fewestKind(deck);
 }
 
 /** Why a foe's line data does not parse, or null. */
