@@ -543,7 +543,7 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
  * Where the playing replay is: its clock in ms, and the speed its cues were laid at (1 Normal, 0.5 Fast). A skip does
  * not change `factor`: after a first skip `t` runs 4 times faster. The stage's time is `t / factor`.
  */
-export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number };
+export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; /** How long it runs in all, on the same clock as `t`. */ readonly total: number };
 
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
@@ -616,8 +616,8 @@ export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight }
+  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -644,8 +644,8 @@ export type Beat =
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
-  /** A card flies between zones (page.ts `data-zone`). */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
+  /** A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it. */
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean }
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /**

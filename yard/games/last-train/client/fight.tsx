@@ -66,8 +66,8 @@ import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { answerOf, metBefore, openingOf } from "./said.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Lesson, Points } from "./taught.tsx";
-import { Ticket, useTaught } from "./taught.tsx";
+import type { Lesson, Points, Spoken } from "./taught.tsx";
+import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { AIM_HERE, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
@@ -713,6 +713,7 @@ export function Fight(props: Props) {
   const over = useSyncExternalStore(drags.subscribe, overOf, overOf);
   const present = useContext(PresenceContext);
   const taught = useTaught();
+  const hurry = useHurry(taught, m.shell.busy);
   const stood = useRef<readonly { readonly turn: number; readonly lessons: readonly Lesson[] }[]>([]);
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -1111,6 +1112,7 @@ export function Fight(props: Props) {
           lit={rest?.on === "lever" && rest.turn === enc.turn ? rest.notch : null}
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
           onRead={setReads}
+          hurry={hurry}
         />
       )}
       {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
@@ -1202,7 +1204,7 @@ function Reminder(props: { readonly right: number; readonly bottom: number }) {
   );
 }
 
-type LessonAt = { readonly lesson: Lesson; readonly line: string; readonly rect: Rect; readonly points: Points };
+type LessonAt = { readonly lesson: Spoken; readonly line: string; readonly rect: Rect; readonly points: Points };
 
 /**
  * The lessons the page says now and where their lines stand: the lever's while Highball can be paid, beside its grip

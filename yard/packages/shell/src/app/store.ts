@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -173,6 +173,8 @@ export class Store<G extends GameShape> {
   private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
   /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
   private hurried = false;
+  /** Where the replay stood at the player's last press to hurry one on, or null before any. */
+  hurriedAt: ReplayProgress | null = null;
   /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
   private waited = false;
   /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
@@ -654,7 +656,10 @@ export class Store<G extends GameShape> {
   skip(): void {
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
-    else this.replayer.skip();
+    else {
+      this.hurriedAt = this.replayer.progress() ?? this.hurriedAt;
+      this.replayer.skip();
+    }
     this.emit();
   }
 

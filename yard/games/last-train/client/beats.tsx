@@ -82,8 +82,8 @@ const flat = (x: LogEntry<LtEvent>, skip: string | null = null): LtEvent[] => (i
 /** The foes a block's hits land on, once each a hit, in order. */
 const foesHit = (events: readonly LtEvent[]): FigureId[] => events.flatMap((e) => (e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "enemy" ? [whoOf((e as Extract<GameEvent, { e: "hit" }>).target)] : []));
 
-/** A shot from the train side: a car or Daisy, at the foes struck, as many times as they are struck. Null for none. */
-const shotAt = (who: FigureId, hits: readonly FigureId[]): Beat | null => (hits.length === 0 ? null : { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "shot", weight: "medium" });
+/** A shot from the train side: a car or Daisy, at the foes struck, as many times as they are struck, from where it stands. Null for none. */
+const shotAt = (who: FigureId, hits: readonly FigureId[]): Beat | null => (hits.length === 0 ? null : { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "shot", weight: "medium", stays: true });
 
 /** The card a play block plays: the one its first move takes from the hand to resolve; null for a choice's block. */
 function playedCard(b: Block<LtEvent>): number | null {
@@ -158,6 +158,13 @@ function paceBeat(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   return { beat: "pace", rate, ...(within.some((x) => x.block === "turnStart") ? {} : { press: "ends" as const }) };
 }
 
+/**
+ * How long a carriage that hits nobody takes: its Block's or its Heat's number comes 200 in and stands 180 (stage/timing.ts
+ * `guard`), and the next goes as that ends. (Its pose ran on to 500: of a turn's six to ten seconds with a long train, a
+ * tenth showed nothing new. Played, 2026-12-22.)
+ */
+const NOD_MS = 380;
+
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
 function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const flatcar = Number(b.label);
@@ -168,7 +175,7 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const cars = carsBeside(b, within);
   // One with nothing to do nods and is passed over.
   const idle = b.children.length <= 1;
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, idle ? { ...pose, quick: true } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, idle ? { ...pose, quick: true } : shot === null ? { ...pose, ms: NOD_MS } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
@@ -340,9 +347,7 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
       return [heard("card.draw", { rate: 0.62, gain: -7 }), { beat: "hold", ms: 150 }];
     case "board":
     case "swap":
-    case "run":
     case "build":
-    case "highball":
     case "boiler":
     case "throw":
       return [{ beat: "hold", ms: 150 }];
@@ -375,7 +380,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
-      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.some((b) => b.block === "play"), afterSoak(e, within.at(-1))) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.some((b) => b.block === "play"), afterSoak(e, within.at(-1))) : g.by === ASH && g.ev === "burned" ? [{ beat: "hold", ms: 150 }] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
@@ -400,7 +405,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
-      return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: g.card as number, from, to }];
+      return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: g.card as number, from, to, ...(within.some((b) => b.block === "endTurn" || b.block === "turnStart") ? { quick: true } : {}) }];
     }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
