@@ -56,10 +56,10 @@ function last(key: string): GameState {
 
 describe("Suet's hot fat", () => {
   /** Her health after a landing of so many points on him, with no hit of his own to count: only his fat differs between the two. */
-  const hp = (points: number, block: number): number => land(lined(start("a2-boss"), points, block), "cook").run.hp;
+  const hp = (points: number, block: number): number => land(lined(last("a2-boss"), points, block), "cook").run.hp;
 
   it("hits her for one in so many of the health a landing took, and the Land button says how much", () => {
-    const s = lined(start("a2-boss"), 3 * habitN("cook"));
+    const s = lined(last("a2-boss"), 3 * habitN("cook"));
     const back = Math.floor(landsFor(s, "cook") / habitN("cook"));
     expect(back).toBeGreaterThan(1);
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
@@ -68,7 +68,7 @@ describe("Suet's hot fat", () => {
 
   it("is stopped by Block, and a small landing spits nothing", () => {
     expect(hp(1, 500)).toBe(hp(3 * habitN("cook"), 500));
-    expect(told(lined(start("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
+    expect(told(lined(last("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
   });
 });
 
@@ -205,11 +205,11 @@ describe("a foe that gets back up", () => {
   });
 
   it("spits the hot fat of all the health a landing took as it felled him", () => {
-    const s = lined(start("a2-boss"), BIG, 5000);
+    const s = lined(last("a2-boss"), BIG, 5000);
     const back = Math.floor(boss(s, "cook").hp / habitN("cook"));
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    const bare = lined(start("a2-boss"), BIG);
-    const small = lined(start("a2-boss"), 1);
+    const bare = lined(last("a2-boss"), BIG);
+    const small = lined(last("a2-boss"), 1);
     expect(land(small, "cook").run.hp - land(bare, "cook").run.hp).toBe(back);
   });
 

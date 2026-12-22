@@ -234,7 +234,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
   "a2-road": ["crawler", "crawler", "crawler"],
-  "a2-boss": ["cook"],
+  // His two who brought Nibs in stand between her and the pot.
+  "a2-boss": ["brute", "brute"],
 };
 
 /**
@@ -258,6 +259,8 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-gap": ["front_trooper", "front_trooper"],
   // The road's own mother, once what came up first is off it.
   "a2-road": ["swarm_mother", "crawler"],
+  // Himself, once she is through his two: whatever the first turn built is spent before he picks up the cleaver.
+  "a2-boss": ["cook"],
 };
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
