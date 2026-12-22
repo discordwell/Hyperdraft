@@ -14,7 +14,7 @@ Snorkel Boat hits for 6 while it is dark, and gives a guard's answer of 6 as wel
 
 Magnetic Mine and Rubber Decoy both cost 1 Torpedo and look the same from outside. Launch the mine at the depth of their Flagship: it must move before your next turn or take 5. A decoy laid there says the same.
 
-Listening Post finds whatever comes to its depth. Lay it where their Flagship will dive to.
+Listening Post finds whatever comes to its depth. Lay it where their Flagship will dive to, or at the Surface against Carrier: a Drone launched there has no torpedo that turn.
 
 Play Operational Brief before you fire, while the boats are still dark.
 
@@ -26,7 +26,7 @@ The light ends the hiding. A den in a Cold Layer is the only water that stays da
 
 ## Against Carrier
 
-Recon Drone finds a dark boat at the Surface or Periscope every turn: stay at Mid or lower, or leave a Rubber Decoy up there for it. Their aircraft cannot guard, only their ships can.
+Recon Drone finds a dark boat at the Surface or Periscope every turn: stay at Mid or lower, or leave a Rubber Decoy up there for it. Their aircraft cannot guard, only their ships can. Each Jammer Boat takes 1 power from every aircraft, all of what a plain Drone has: launch it early and keep it alive; they always see that it is one.
 
 ## Against Wolfpack
 
