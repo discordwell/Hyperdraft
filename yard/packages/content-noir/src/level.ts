@@ -20,7 +20,7 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1.35, asks: 1.25 },
+    ordinary: { hp: 1, hit: 1.5, asks: 1.35 },
     hard: { hp: 1.2, hit: 1.1, asks: 1.2 },
     boss: { hp: 1.15, hit: 1.2, asks: 1.15 },
   },
