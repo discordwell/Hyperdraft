@@ -265,6 +265,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       return part();
     }
     if (one.findings.length === 0) return one;
+    say(`${name}: ${one.findings.length} finding${one.findings.length === 1 ? "" : "s"} (${plain(one.findings[0]!.what).slice(0, 160)}); asked again`);
     if (again !== undefined) {
       const kept: Finding[] = [];
       for (const f of one.findings.slice(0, MOST_ASKED)) {

@@ -574,7 +574,8 @@ export type ShellHooks = {
   idle(): boolean;
   /**
    * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
-   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
+   * one place (ui/click.ts `swallowAgain`). Absent on a page of before these rules.
    */
   pressable?(): boolean;
   /** Plays what is playing to its end at once. */

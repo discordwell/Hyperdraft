@@ -125,7 +125,7 @@ export function touchPage(): void {
     const by = new Map<string, Element[]>();
     for (const el of all("[data-drop]")) {
       const name = el.getAttribute("data-drop")!;
-      if (name !== "stage" && name !== "hand" && el.getBoundingClientRect().width > 2) by.set(name, [...(by.get(name) ?? []), el]);
+      if (name !== "stage" && name !== "hand" && el.getBoundingClientRect().width > 2 && el.closest("[inert]") === null) by.set(name, [...(by.get(name) ?? []), el]);
     }
     const n = { foe: 0, place: 0 };
     return [...by].map(([name, els]) => ({ kind: foe(name) ? ("foe" as const) : ("place" as const), r: biggest(els)!.getBoundingClientRect() }))

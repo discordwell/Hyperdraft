@@ -15,6 +15,7 @@ import { sendOf } from "../app/store.ts";
 import { artErrors } from "../art/resolve.ts";
 import { glyphErrors } from "../ui/Glyph.tsx";
 import { gestureFor } from "../app/gesture.ts";
+import { isGuarding } from "../ui/click.ts";
 import { allSettled } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -203,7 +204,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     revision: () => store.getSnapshot().shell.revision,
     act,
     idle,
-    pressable: () => store.settling === null || allSettled(store.settling, document, performance.now()),
+    pressable: () => !isGuarding(performance.now()) && (store.settling === null || allSettled(store.settling, document, performance.now())),
     settle: async () => {
       store.settleNow();
       await untilIdle();

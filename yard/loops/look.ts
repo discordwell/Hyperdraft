@@ -177,20 +177,27 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     await loadSave(page, save, tags);
   };
   /** The same for a page that play came to: a title may be drawn fast enough where its fights are not. */
-  const lighten = async (): Promise<boolean> => {
-    if (flat || !slow || !begun) return false;
-    const { kind } = await T((t) => t.now(), null);
-    if (tried.has(kind) || (tried.add(kind), !(await tooSlow()))) return false;
+  const lighten = async (): Promise<void> => {
+    if (flat || !slow || !begun) return;
+    const { kind, here } = await T((t) => t.now(), null);
+    // Between the title and a run's first page nothing is kept to go on with.
+    if ((here === null && kind !== "title") || tried.has(kind)) return;
+    tried.add(kind);
+    if (!(await tooSlow())) return;
     flat = true;
     await page.addInitScript(no3d);
     await page.reload();
     await hooked(page);
     const on = page.locator('[data-control="continue"]').first();
-    if (kind !== "title" && (await on.count()) > 0) await on.click();
+    if (here !== null && (await on.count()) > 0) await on.click();
     await rest();
-    return true;
   };
-  const unlit = (): string => (flat ? ". Its 3D is not drawn: this machine has no graphics card, and drew it too slowly to use" : "");
+  /** Said once the page is drawn without its 3D, and again wherever a page is opened. */
+  let toldFlat = false;
+  const unlit = (): string => {
+    toldFlat ||= flat;
+    return flat ? ". Its 3D is not drawn: this machine has no graphics card, and drew it too slowly to use" : "";
+  };
   const spot = (p: Point): string => `${Math.round(p.x)},${Math.round(p.y)}`;
   const where = async (words: string, among: "card" | "any" = "any"): Promise<Point> => {
     const xy = POINT.exec(words);
@@ -251,7 +258,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   /** What `said` says of one thing. */
   const told = (s: Said): string => {
     if (s.what === "words") return s.text;
-    if (s.what === "place") return s.text.replace(/^(\w+ \d+) ?/, "[$1] ");
+    if (s.what === "place") return s.text.replace(/^(\w+ \d+) ?/, "[$1] ").trim();
     return `[${s.what}${s.on ? ", chosen" : ""}${s.grey ? ", grey" : ""}] ${s.text}`;
   };
   const said = (): Promise<readonly Said[]> => T((t) => t.said(), null);
@@ -299,9 +306,11 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     } else if (verb === "wait") did = "waited";
     else throw new Error(`no order is called "${verb}": ${VERBS.join(", ")}`);
     await rest();
-    if (await lighten()) did += unlit();
+    await lighten();
+    if (!opens && flat && !toldFlat) did += unlit();
     return [did, ...(opens ? [] : [wentAndCame(before, (await said()).map(told))]), ...(more ? [] : [await picture()])].join("\n");
   };
+  await lighten();
   return { order, close: async () => (server?.close(), await browser.close()) };
 }
 
