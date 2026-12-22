@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
-from src.ai.yugioh import registry
+from src.ai.yugioh import registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS
@@ -49,6 +49,11 @@ class Yugioh(TableGame):
         rng, until = random.Random(seed), time.monotonic() + seconds
         world = fork_for_seat(game, seat, PORT, rng)
         return best_lines(world, SEATS.index(seat), rng, HAND, lambda: time.monotonic() >= until)
+
+    def play_out(self, game: Any, seat: str, seed: int) -> float:
+        d, me = game.duel, SEATS.index(seat)
+        sense.play_out(d, random.Random(seed), d.turn + 60)
+        return 0.5 if d.over is None or d.over[0] is None else float(d.over[0] == me)
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         d, them = game.duel, SEATS.index(foe)
