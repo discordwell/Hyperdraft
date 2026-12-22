@@ -32,17 +32,19 @@ function HandCard({ id }: { id: string }) {
   );
 }
 
-/** Before the first turn: your cards large, with their words, and each can go back. */
+/** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
-  const { zone, card } = usePlay<Hearthstone>();
+  const { zone, card, table, make } = usePlay<Hearthstone>();
   return (
     <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties}>
       {zone('you.hand').map(({ id }) => {
-        const c = card(id);
+        const c = card(id), toss = table.moves.find((m) => m.kind === 'toss' && m.targets[0] === id);
         return known(c) && (
           <Thing key={id} id={id} className="hs-dealt" data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
-            <Held id={id} card={c} />
-            <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
+            <button type="button" className="hs-toss" aria-label={toss?.label ?? c.name} onClick={() => toss && make(toss)}>
+              <Held id={id} card={c} />
+              <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
+            </button>
           </Thing>
         );
       })}

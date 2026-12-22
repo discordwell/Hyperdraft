@@ -279,6 +279,7 @@
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
 .hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
 .hs-dealt { width: calc(196 * var(--u)); border-radius: 0; transition: transform .2s, filter .2s; }
+.hs-toss { all: unset; display: block; width: 100%; cursor: pointer; }
 .hs-dealt::after { content: none !important; }
 .hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
@@ -316,6 +317,7 @@
 .hs[data-phone] .hs-opening { top: calc(112 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); width: calc(374 * var(--u)); flex-wrap: wrap; }
 .hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
 .hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
+.hs[data-phone] .hs-dealt[data-back] { transform: scale(.94) rotate(-3deg); }
 .hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.5px; padding: 6px 5px; line-height: 1.2; }
 
 /* ---- the introduction, the door */
