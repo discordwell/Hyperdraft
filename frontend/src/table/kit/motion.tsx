@@ -24,6 +24,7 @@ export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   const from = el.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')?.drawImage(from[i], 0, 0));
+  copy.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; }); // it is there at once, not after a blank moment
   copy.removeAttribute('data-thing');
   copy.removeAttribute('data-fate');
   copy.removeAttribute('data-raised');
