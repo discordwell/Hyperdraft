@@ -26,7 +26,7 @@ class Level:
 
 
 LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6), 1.0),
-          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3), 3.0)}
+          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=1500, sight=3000), 3.0)}
 
 
 class Bot:
@@ -42,14 +42,19 @@ class Bot:
             self.plan = []
             return port.action(sea, self.thinker.answer(sea, self._late()))
         if not self.plan or self.plan[0] not in C.moves(sea):
-            self.plan = self.thinker.turn(sea, self._late())
+            self.plan = self._turn(sea)
         move = self.plan.pop(0)
         if move.kind in LEARNS:
             self.plan = []
         return port.action(sea, move)
 
-    def _late(self) -> Callable[[], bool]:
+    def _turn(self, sea: C.Sea) -> list[C.Move]:
+        late = self._late()
+        sure = self.thinker.sure(sea, self._late(0.25)) if self.level.effort.wins else None
+        return [sure] if sure is not None else self.thinker.turn(sea, late)
+
+    def _late(self, part: float = 1.0) -> Callable[[], bool]:
         if self.clock is None:
             return lambda: False
-        clock, end = self.clock, self.clock() + self.level.seconds
+        clock, end = self.clock, self.clock() + part * self.level.seconds
         return lambda: clock() >= end
