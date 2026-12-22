@@ -53,6 +53,14 @@ class Finance(TableGame):
         return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
+        """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
+
+        ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
+        down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
+        goes), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
+        this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
+        ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
+        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]

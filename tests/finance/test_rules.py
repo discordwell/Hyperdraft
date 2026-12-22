@@ -99,6 +99,7 @@ def test_what_tramples_goes_through():
 def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     f = table(["Fox"], hand=["Riptide"])
     do(f, "play", "Riptide")
+    assert "Riptide" not in repr(table_game("finance").beats(f, f, None, "p1"))
     attack(f, "Fox")
     assert len(f.seats[0].hidden) == 1
     board = table_game("finance").board(f, "p1")

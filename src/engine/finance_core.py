@@ -158,7 +158,7 @@ _new = object.__new__
 
 class Seat:
     __slots__ = ("capital", "cash", "cash_most", "hand", "library", "discard", "floor", "fixtures", "hidden",
-                 "dry", "orders", "lost", "paid", "cheaper")
+                 "dry", "orders", "lost", "paid")
 
     def __init__(self) -> None:
         self.capital = CAPITAL
@@ -173,7 +173,6 @@ class Seat:
         self.orders = 0                                # orders played this turn
         self.lost = 0                                  # its Traders that died this turn
         self.paid = 0                                  # Rate paid in the whole match
-        self.cheaper = 0                               # off the next order this turn
 
     def copy(self) -> "Seat":
         s = _new(Seat)
@@ -182,7 +181,7 @@ class Seat:
         s.floor = [p.copy() for p in self.floor]
         s.fixtures = [p.copy() for p in self.fixtures]
         s.hidden = [p.copy() for p in self.hidden]
-        s.dry, s.orders, s.lost, s.paid, s.cheaper = self.dry, self.orders, self.lost, self.paid, self.cheaper
+        s.dry, s.orders, s.lost, s.paid = self.dry, self.orders, self.lost, self.paid
         return s
 
     @property
@@ -192,7 +191,7 @@ class Seat:
     def key(self) -> tuple:
         return (self.capital, self.cash, self.cash_most, tuple(sorted(c for c, _ in self.hand)), len(self.library),
                 tuple(p.key() for p in self.floor), tuple(p.key() for p in self.fixtures),
-                tuple(p.key() for p in self.hidden), self.orders, self.lost, self.cheaper)
+                tuple(p.key() for p in self.hidden), self.orders, self.lost)
 
 
 @dataclass
@@ -310,8 +309,6 @@ class Floor:
 
     def cost(self, card: Card, seat: int) -> int:
         n = card.price(self, seat) if card.price is not None else card.cost
-        if card.kind in (ORDER, HIDDEN):
-            n -= self.seats[seat].cheaper
         return n if n > 0 else 0
 
     def can_attack(self, p: Piece) -> bool:
@@ -583,7 +580,7 @@ def _begin(f: Floor) -> None:
     s = f.seats[f.active]
     s.cash_most = min(CASH_MOST, s.cash_most + 1)
     s.cash = s.cash_most
-    s.orders = s.lost = s.cheaper = 0
+    s.orders = s.lost = 0
     f.seats[1 - f.active].lost = 0
     for p in s.floor + s.fixtures:
         p.spent = p.new = p.used = False
@@ -945,9 +942,11 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
         return why
     f.cash(me, -f.cost(card, me))
     del s.hand[at]
-    f.tell("play", id=cid, card=card.name, seat=me, aims=list(aims))
+    if card.kind == HIDDEN:
+        f.tell("lay", id=cid, seat=me)                 # not which one: both sides read this
+    else:
+        f.tell("play", id=cid, card=card.name, seat=me, aims=list(aims))
     if card.kind in (ORDER, HIDDEN):
-        s.cheaper = 0
         s.orders += 1
     if card.kind == ORDER:
         s.discard.append((cid, card))
