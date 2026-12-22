@@ -59,7 +59,8 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
-  return { who: said.replace(/^Play /, "").replace(/ on .*$/, ""), did: null };
+  if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
 }
 
 /** The arrow of UNDO's mark: back and round. */

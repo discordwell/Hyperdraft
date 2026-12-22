@@ -32,6 +32,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { RunBar } from "./bar.tsx";
 import type { Board } from "./board/board.ts";
+import { actKey } from "./board/act.ts";
 import { boardOf, playingOf } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import { measureOf } from "./board/measure.ts";
@@ -42,6 +43,7 @@ import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { dropOn, keyOver, markedOf, namesOf, solePlay, taken, waysOf } from "./play.ts";
 import { SpentRow } from "./spent.tsx";
+import { orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
 import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
@@ -319,7 +321,7 @@ function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: bo
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line ?? "Nothing ends this turn." });
   if (v === null) return null;
   return (
-    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: 27, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} data-region="verdict" data-verdict={props.verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: props.doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={props.verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {props.doubt && <Glyph name="hidden" size={20} />}
@@ -751,7 +753,7 @@ export function Fight(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. A
+      {/* Its own stacking context: the cards' order and the peek over them stay under the page's panels, drawers and tips. A
           phone's hand too long for a finger's step on each card scrolls along. */}
       <div data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
         {slots.map((r, i) => {
@@ -771,8 +773,9 @@ export function Fight(props: Props) {
           const asked = goes !== null && aim !== null && goes.view.aims.cards.includes(h.uid);
           const markedNow = asked && marked.has(DROP.card(h.uid));
           const says = choice !== null ? choiceSays(h.uid, chosen) : free ? playSays(h.uid, playsOf(m.legal, h.uid)) : null;
-          // What no play takes now is shaded, and says why when it is pressed or pulled at.
-          const idle = t !== null && free && !can;
+          // What no play takes now is shaded, and says why when it is pressed or pulled at; while END TURN plays, that is
+          // every card, and those she can play light up as her turn starts.
+          const idle = free && !can;
           const face = <Card face={faceOf(h, h.uid)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : can ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
           const one = can && !asked ? solePlay(t, view, true) : null;
           const control = spending ? (
@@ -792,7 +795,7 @@ export function Fight(props: Props) {
               {face}
             </CardButton>
           );
-          // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a finger
+          // A small card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a finger
           // sees the card; no touch plays it. A press on a card picks it up here: its foe, or the stage, is pressed next.
           return (
             <div
@@ -843,7 +846,8 @@ const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "
 /**
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
  * waits, E eats, R rises, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one
- * result). With none taken: E ends the turn, M turns MATH.
+ * result); T is its Act, at once or, where that names something, with what it may name lit. With none taken: E ends the
+ * turn, M turns MATH.
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -865,6 +869,14 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     send({ kind: "act", key: next });
     return true;
   }
+  if (t !== null && m.local.pick !== null && key === "t") {
+    const f = fish.find((x) => x.id === m.local.pick);
+    if (f?.act?.can !== true) return true;
+    const act = actKey(f);
+    send({ kind: "local", msg: act === null ? { t: "act", follower: f.id } : { t: "pick", follower: null } });
+    if (act !== null) send({ kind: "act", key: act });
+    return true;
+  }
   if (key === "m") {
     live.setMath(!live.mathOn());
     return true;
@@ -878,9 +890,9 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
 
 /** The key that puts a fish in the place of `kind`: for a guard, the strike after the one it guards now, round and round. Null where it may not go there. */
 export function orderByKey(t: TurnView, follower: number, kind: OrderChoice["kind"]): ActionKey | null {
-  const ways = (t.choices[follower] ?? []).filter((c) => c.order.kind === kind && c.key !== null);
-  if (kind !== "g") return ways[0]?.key ?? null;
-  const now = t.draft.orders.find((x) => x.follower === follower && x.kind === "g")?.guards ?? null;
-  const i = ways.findIndex((c) => c.order.guards === now);
-  return ways[(i + 1) % Math.max(1, ways.length)]?.key ?? null;
+  const ways = (t.choices[follower] ?? []).filter((c) => c.order.kind === kind && c.key !== null && (kind === "g" || c.order.guards === undefined));
+  const now = orderOf(t.draft, follower).guards ?? null;
+  const to = ways[kind === "g" ? (ways.findIndex((c) => c.order.guards === now) + 1) % Math.max(1, ways.length) : 0];
+  // One that can strike or eat and still guard does both, put where it does the second.
+  return to === undefined ? null : KEY.order(follower, putAt(t, follower, to.order));
 }

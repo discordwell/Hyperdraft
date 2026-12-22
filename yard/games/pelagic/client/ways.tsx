@@ -12,7 +12,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import type { ManaCost } from "../mechanics/types.ts";
-import { figureOf } from "./art.tsx";
+import { figureOf } from "../skin/roster.ts";
 import { PLATE } from "./board/skin-paint.ts";
 import { pipsOf } from "./cards.tsx";
 import { DROP } from "./shape.tsx";

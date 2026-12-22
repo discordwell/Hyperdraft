@@ -32,6 +32,7 @@ import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
+import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
@@ -57,6 +58,8 @@ function playOf(seed: number, bot: BotKind, cap: number): { readonly state: PgSt
 }
 
 const runs = [playOf(1, "greedy", 300), playOf(2, "random", 300), playOf(3, "greedy", 300), playOf(4, "random", 300)];
+/** Steps of random fights, what the sim's players never do among them: an Act, an ink, a card cast young, several things named. */
+const loosely: readonly { readonly state: PgState; readonly key: ActionKey }[] = Array.from({ length: 24 }, (_, i) => i + 1).flatMap((n) => [...loose(n, 6)].flatMap((state, i) => (engine.observe(state).turn === null ? [] : looseKeys(dice(n * 100 + i), engine.observe(state)).map((key) => ({ state, key })))).filter((x) => engine.step(x.state, x.key).ok));
 const fights = runs.flat().filter((x) => x.state.inner.screen.screen === "encounter" && x.state.inner.screen.enc.outcome === null);
 
 const blocksOf = (log: unknown): readonly LogEntry[] => (log as readonly LogEntry[]).filter((b) => "block" in b && (b.block as string) !== "draft");
@@ -65,6 +68,7 @@ const blocksOf = (log: unknown): readonly LogEntry[] => (log as readonly LogEntr
 function kindOf(s: PgState, r: { readonly state: PgState; readonly action: Shape["action"] }): string {
   const a = r.action;
   if (a.t === "client") return a.key.t;
+  if (a.action.t === "mech") return a.action.payload.split(":")[0]!;
   if (a.action.t !== "play") return a.action.t;
   const fall = (o: PgObs) => (o.screen.view === "encounter" ? ((o.screen as unknown as { mech?: { fall?: { sources: unknown[]; followers: unknown[] } } }).mech?.fall ?? null) : null);
   const f0 = fall(engine.observe(s));
@@ -96,28 +100,26 @@ describe("UNDO takes back", () => {
     const crowded = overLimit(at.find((s) => engine.observe(s).turn !== null)!);
     const spending = engine.step(crowded, engine.observe(crowded).turn!.end.key);
     if (!spending.ok) throw new Error("the spend step would not open");
-    for (const s of [...at, crowded, spending.state]) {
-      if (s.inner.screen.screen !== "encounter") continue;
-      for (const l of engine.legal(engine.observe(s))) {
-        const r = engine.step(s, l.key);
-        if (!r.ok || (r.action.t === "pack" && r.action.action.t === "endTurn")) continue;
-        const kind = kindOf(s, r);
-        const why = keptBy(r.action, blocksOf(r.log));
-        const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
-        expect(session.act(l.key).ok).toBe(true);
-        if (why !== null) {
-          // It showed something hidden: it stays, and nothing under it can be taken back past it.
-          expect(session.undoDepth(), `${kind} ${l.key}`).toBe(0);
-          expect(["draw", "look", "shuffle", "intent", "arrive", "turn"], `${kind} ${l.key}`).toContain(why);
-          kept.set(`${kind}: ${why}`, (kept.get(`${kind}: ${why}`) ?? 0) + 1);
-          continue;
-        }
-        expect(session.undo(), `${kind} ${l.key}`).toBe(true);
-        expect(session.obs(), `${kind} ${l.key}`).toEqual(engine.observe(s));
-        met.set(kind, (met.get(kind) ?? 0) + 1);
+    const listed = [...at, crowded, spending.state].flatMap((s) => (s.inner.screen.screen !== "encounter" ? [] : engine.legal(engine.observe(s)).map((l) => ({ s, l }))));
+    for (const { s, l } of [...listed, ...loosely.map((x) => ({ s: x.state, l: { key: x.key } }))]) {
+      const r = engine.step(s, l.key);
+      if (!r.ok || (r.action.t === "pack" && r.action.action.t === "endTurn")) continue;
+      const kind = kindOf(s, r);
+      const why = keptBy(r.action, blocksOf(r.log));
+      const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
+      expect(session.act(l.key).ok).toBe(true);
+      if (why !== null) {
+        // It showed something hidden: it stays, and nothing under it can be taken back past it.
+        expect(session.undoDepth(), `${kind} ${l.key}`).toBe(0);
+        expect(["draw", "look", "shuffle", "intent", "arrive", "turn"], `${kind} ${l.key}`).toContain(why);
+        kept.set(`${kind}: ${why}`, (kept.get(`${kind}: ${why}`) ?? 0) + 1);
+        continue;
       }
+      expect(session.undo(), `${kind} ${l.key}`).toBe(true);
+      expect(session.obs(), `${kind} ${l.key}`).toEqual(engine.observe(s));
+      met.set(kind, (met.get(kind) ?? 0) + 1);
     }
-    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "order", "ink", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
+    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "order", "act", "ink", "stones", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
     // What stays is what showed a card or a move: no step that showed nothing is kept.
     expect([...kept.keys()].every((k) => !k.endsWith(": step")), [...kept.keys()].join("; ")).toBe(true);
   });
@@ -229,13 +231,25 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       did.add(face.did!);
     }
     expect(did.size).toBeGreaterThan(1);
-    // Regression (step 0, 2026-12-22): an ink's name lists its three cards, and ran out over the button and END TURN.
-    expect(undoFace("mech:fall:ink:c4,c14g,c12h", "Ink with Drift Source #4, Nip #14 (Glow) and Wreckfish #12 (Heat)")).toEqual({ who: "Ink", did: null });
-    for (const { state: s, key } of fights) if (key.startsWith("play:")) {
-      const face = undoFace(key, engine.name(engine.observe(s), key));
-      const hand = (engine.observe(s).screen as unknown as { hand: { uid: number; name: string }[] }).hand;
-      expect(face).toEqual({ who: hand.find((h) => h.uid === Number(key.split(":")[1]))!.name, did: null });
+  });
+
+  it("names a play, an Act and an ink by the cards and the fish alone, whatever they name", () => {
+    // Regression (step 0, 2026-12-22): an ink's name lists its three cards, and ran out over the button and END TURN. And
+    // (2026-12-22) one that named several things was in no menu, so UNDO said its key: "play:5>f1.f3".
+    const met = new Set<string>();
+    for (const { state: s, key } of loosely) {
+      const o = engine.observe(s);
+      const name = engine.name(o, key);
+      expect(name, key).not.toMatch(/[a-z]:[0-9]|#|undefined|A follower|a card|a foe/);
+      const face = undoFace(key, name);
+      const uid = /^play:(\d+)/.exec(key)?.[1];
+      const [, act, fish] = /^mech:fall:(\w+):f?(\d+)?/.exec(key) ?? [];
+      if (uid !== undefined) expect(face, name).toEqual({ who: mechOf(o)!.fall.hand.find((h) => h.card === Number(uid))!.name, did: null });
+      else if (act === "act") expect(face, name).toEqual({ who: mechOf(o)!.fall.followers.find((f) => f.id === Number(fish))!.name, did: "act" });
+      else expect(face, name).toEqual({ who: act === "ink" ? "Ink" : "Stones", did: null });
+      met.add(act ?? (key.includes(">young") ? "young" : key.includes(".") ? "several" : key.includes(":e") ? "foe" : "play"));
     }
+    expect([...met].sort()).toEqual(["act", "foe", "ink", "play", "several", "stones", "young"]);
   });
 
   it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {

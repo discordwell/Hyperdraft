@@ -30,7 +30,7 @@ const inPage = (): boolean => typeof location === "undefined" || new URLSearchPa
 
 /** What this table's fights are drawn with and the title is not, or null where the page has it all. */
 export function stagePart(table: StageTable): Later<unknown> | null {
-  if (table.renderer !== undefined && !unavailable()) return table.renderer.part ?? null;
+  if (table.renderer !== undefined && (table.drawsFlat === true || !unavailable())) return table.renderer.part ?? null;
   return inPage() ? null : CANVAS;
 }
 

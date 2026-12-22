@@ -73,7 +73,7 @@ describe("a card that names something", () => {
       const names = new Set(namesOf(view));
       const f = fallView(engine, s);
       for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((k) => DROP.foe(k.uid)), ...f.sources.map((x) => DROP.source(x.card))])
-        expect(new RegExp(`data-drop="${drop}" data-aimed=""`).test(html), `${id}: ${drop} is ringed`).toBe(names.has(drop));
+        expect(new RegExp(`data-drop="${drop}" data-(?:aimed|named)=""`).test(html), `${id}: ${drop} is ringed`).toBe(names.has(drop));
       for (const uid2 of view.aims.cards.filter((c) => !f.hand.some((x) => x.card === c))) expect(html, `${id}: the spent card ${uid2} stands in the open row`).toContain(`data-drop="${DROP.card(uid2)}"`);
     }
   });
