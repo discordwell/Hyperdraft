@@ -2,8 +2,9 @@
 // first run, SKIP ends it, Settings brings it back): what Pelagic does that no other game does, said beside the place it is
 // done, as it first matters. The owner asked every game for this at its beginning (BRIEF 5.99).
 //
-// A turn has room for one or two of them: the source and the first follower on turn 1, the strike and the guard on turn 2,
-// the food on turn 3, the ink after. A step she passes by gives way as the turns go, so the ones behind it are still said.
+// A turn has room for one or two of them: the source and the first follower on turn 1 (or 2, where the first source pays
+// for none), the strike and the guard on the turn after, the food and the ink when she has done those. A step she passes
+// by gives way as the turns go, so the ones behind it are still said.
 
 import type { TutorialSeen, TutorialStep } from "../../../packages/shell/src/game.ts";
 import type { OrderKind } from "../mechanics/types.ts";
@@ -63,7 +64,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     clear: CLEAR,
     says: by("Drag a follower up here to strike the hunter as your turn ends. Kin may block it.", "Put a follower up here to strike the hunter as your turn ends. Kin may block it."),
     when: (s) => may(s, "s"),
-    done: (s) => ordered(s, "s") || ordered(s, "g") || ordered(s, "e") || roundOf(s) > 2,
+    done: (s) => ordered(s, "s") || ordered(s, "g") || ordered(s, "e") || roundOf(s) > 3,
   },
   {
     id: "guard",
@@ -71,9 +72,9 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     clear: CLEAR,
     says: by("A strike comes at Maren here. Drag a follower into its way to take it for her.", "A strike comes at Maren here. Put a follower in its way to take it for her."),
     when: (s) => may(s, "g") && (fallOf(s)?.strikes.length ?? 0) > 0,
-    done: (s) => ordered(s, "g") || roundOf(s) > 3,
+    done: (s) => ordered(s, "g") || roundOf(s) > 4,
   },
-  { ...eat, done: (s) => eat.done(s) || roundOf(s) > 3 },
+  { ...eat, done: (s) => eat.done(s) || roundOf(s) > 4 },
   {
     id: "ink",
     at: `[data-drop="${DROP.maren}"]`,
@@ -83,7 +84,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
       return `Once a turn, give Maren ${n === 1 ? "a card" : `${n} cards`} for ink. Glow stops the kin, Drift makes a guard, Heat burns them.`;
     },
     when: (s) => roundOf(s) > 1 && fallOf(s)?.ink.done === false,
-    done: (s) => (fallOf(s)?.ink.inks ?? 0) > 0 || roundOf(s) > 5,
+    done: (s) => (fallOf(s)?.ink.inks ?? 0) > 0 || roundOf(s) > 7,
   },
   // Food may not lie there until late: said then to one who has not eaten yet.
   { ...eat, id: "eat-later" },

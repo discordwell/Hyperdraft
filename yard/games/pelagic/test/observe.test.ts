@@ -101,3 +101,20 @@ describe("a creature as it stands", () => {
     expect(plain!.counts).toEqual([]);
   });
 });
+
+describe("a card in her hand", () => {
+  // The Silt had none, so the screen could not lift it into the ink (2026-12-22).
+  it("has a view, whatever it is, and the Silt's says that she picks its colour", () => {
+    const g = hunt({ turns: [[wait]] });
+    const seen = (card: string) => {
+      const s = stage(g, { deck: Array<string>(12).fill(card) });
+      return { views: view(g, s).hand, held: read(g, s).enc.piles.hand.length };
+    };
+    for (const card of Object.keys(g.content.cards)) {
+      const { views, held } = seen(card);
+      expect(held, card).toBeGreaterThan(0);
+      expect(views, card).toHaveLength(held);
+    }
+    expect(seen("silt").views[0]).toMatchObject({ name: "Silt", kind: null, cost: null, asks: null, clouds: [] });
+  });
+});

@@ -7,6 +7,7 @@
 // from draw.ts and cast.ts. Time is handed in, so a frozen page and a test step it by hand.
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
+import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
@@ -567,7 +568,10 @@ export class Scene {
   }
 
   private own(b: Extract<Beat, { readonly beat: "own" }>, secs: number): void {
-    if (b.move === "join" || b.move === "arrive") return this.come(b.who, readComes(b.to), b.move === "arrive", secs);
+    if (b.move === "join" || b.move === "arrive") {
+      const { kind, from } = readComes(b.to);
+      return this.come(b.who, { art: kind === "" ? "" : figureOf(b.move === "arrive" ? "foe" : "follower", kind), from }, b.move === "arrive", secs);
+    }
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
