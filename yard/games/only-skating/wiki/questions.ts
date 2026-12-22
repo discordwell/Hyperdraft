@@ -11,6 +11,7 @@
 
 import { goldRange } from "../../../packages/core/src/index.ts";
 import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
@@ -650,4 +651,6 @@ export const ASKS: Readonly<Record<string, readonly string[]>> = {
   "t:god-trick": ["finisher"],
   "t:pocket": ["retain"],
   "u:line.mix": ["multiplier"],
+  // He rides in it, and it is him she has met.
+  "e:pay_wagon": ((name) => [name, ...name.split(" ")])(story.cast.find((c) => c.id === "boss-1")!.name),
 };
