@@ -17,7 +17,7 @@ const quoted = (s: string): string => (/^[\w./:=@,-]+$/.test(s) ? s : `"${s.repl
 export function linesOf(met: readonly Met[], look: string): readonly Line[] {
   const by = new Map<string, Met[]>();
   for (const m of met) {
-    // "Play X on Y: let go on the foe, it goes back" is the same fault on every X.
+    // "Play X on Y: it goes back" is the same fault on every X.
     const k = [m.kind, m.gesture, m.kind === "no-answer" || m.kind === "page-error" ? m.what : ""].join("|");
     by.set(k, [...(by.get(k) ?? []), m]);
   }
@@ -30,4 +30,5 @@ export function linesOf(met: readonly Met[], look: string): readonly Line[] {
 const SHOWN = 12;
 export const say = (l: Line): string => `${holds(l) ? "NOBODY CAN PLAY ON" : "advice"}: ${l.on.slice(0, SHOWN).join(", ")}${l.on.length > SHOWN ? ` and ${l.on.length - SHOWN} more` : ""}: ${l.gesture}: ${l.what}\n    see it: ${l.see}`;
 
-export type Touched = { readonly game: string; readonly said: string; readonly lines: readonly Line[]; readonly seconds: number };
+/** `laps`: the seconds gone when each part was done. */
+export type Touched = { readonly game: string; readonly said: string; readonly lines: readonly Line[]; readonly seconds: number; readonly laps: Readonly<Record<string, number>> };

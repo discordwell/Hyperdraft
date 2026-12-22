@@ -33,6 +33,8 @@ export type TouchPage = {
   drop(sel: string): Point | null;
   /** The controls away from the hand that carry one of these actions. */
   places(keys: readonly string[]): readonly Point[];
+  /** What is drawn over the page, by its names: a drawer, a dialog, the rules. */
+  layers(): string;
   /** The page as drawn, for telling whether anything on it changed. */
   drawn(): string;
   said(): readonly Said[];
@@ -165,6 +167,8 @@ export function touchPage(): void {
         const p = meets(el);
         return p === null ? [] : [p];
       }),
+
+    layers: () => all('[role="dialog"], dialog[open]').filter(shown).map((d) => d.getAttribute("aria-label") ?? "").join("|"),
 
     drawn: () => {
       const s = y().stage?.() ?? null;

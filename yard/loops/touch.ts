@@ -62,6 +62,8 @@ type Opts = { readonly m: Manifest; readonly url: string; readonly tree: string 
 export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   const t0 = performance.now();
   const spent = (): number => (performance.now() - t0) / 1000;
+  const laps: Record<string, number> = {};
+  const lap = (part: string): void => void (laps[part] = Math.round(spent()));
   const flat = await drawsSlowly(browser);
   const proved = new Map<string, string>();
   const open = async (): Promise<Toucher> => {
@@ -83,6 +85,8 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     if ("length" in card) throw new Error(card.length === 0 ? `no card is called ${n}` : `${n} could be ${card.map((c) => c.name).join(", ")}`);
     return { card, up };
   });
+
+  lap("opened");
 
   const met: Met[] = [];
   const unknown: string[] = [];
@@ -141,6 +145,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   };
 
   await run(toWalk.map(({ card, up }) => cardJob(card, up, o.asks)));
+  lap("cards");
   // A card no rule let be played there is looked for in the page's other fights, a handful to a hand.
   const others = fights.filter((f) => f !== base).slice(0, 40);
   let left = unplayed.splice(0);
@@ -160,6 +165,8 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     }
   }
 
+  lap("cards of other fights");
+
   /** What waits on a page as it opens, held to its rule: something drawn answers. */
   const opens = async (t: Toucher, f: Frame): Promise<string> => {
     t.load = () => loadSave(t.page, f.save, f.tags);
@@ -169,6 +176,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     return at.kind;
   };
   if (o.cards.length === 0) await run(askingOf(frames).map((f): Job => async (t) => void (await opens(t, f))));
+  lap("choices");
 
   let pressed = 0;
   let pagesUsed = 0;
@@ -183,10 +191,12 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
       pressed += got.pressed.length;
       met.push(...got.faults.map((x) => ({ ...x, on: `${x.control} (the ${kind} page)`, state: `state ${f.id}` })));
     }), o.minutes * 60);
+    lap("pages");
     grown = await run(toWalk.map(({ card }): Job => async (t) => void (await walk(t, card, true, base, { asksOnly: true }))), o.minutes * 60);
   }
   for (const t of crew) await t.page.context().close();
 
+  lap("upgraded cards");
   const seconds = Math.round(spent());
   const said = [
     `${used} of ${toWalk.length} cards used once${o.asks ? " for what they ask" : ""}, ${asked} of them asked something`,
@@ -195,7 +205,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     ...(pagesUsed === 0 ? [] : [`${pressed} controls on ${pagesUsed} pages`]),
     ...(grown === 0 ? [] : [`${grown} upgraded cards for what they ask`]),
   ].join("; ");
-  return { game: o.m.id, said, lines: linesOf(met, o.look), seconds };
+  return { game: o.m.id, said, lines: linesOf(met, o.look), seconds, laps };
 }
 
 /** How far it plays a game of its own rules to come to a fight. */
@@ -218,7 +228,7 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
     if (fightOf(s) !== null) found = { state: s, seed };
   }
   const own = "its rules are its own, so no card can be given to it";
-  if (found === null) return { game: o.m.id, said: `${own}, and no fight was come to: nothing used`, lines: [], seconds: Math.round((performance.now() - t0) / 1000) };
+  if (found === null) return { game: o.m.id, said: `${own}, and no fight was come to: nothing used`, lines: [], seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
   const page = await openPage(browser, o.url, { held: true, flat: await drawsSlowly(browser) });
   const save = join(CACHE, o.m.id, "touch", "first-fight.json");
   mkdirSync(dirname(save), { recursive: true });
@@ -240,7 +250,7 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   met.push(...got.faults.map((x) => ({ ...x, on: x.control, state })));
   await page.context().close();
   const said = `${own}: only its first fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;
-  return { game: o.m.id, said, lines: linesOf(met, o.look), seconds: Math.round((performance.now() - t0) / 1000) };
+  return { game: o.m.id, said, lines: linesOf(met, o.look), seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
 }
 
 export async function main(argv: readonly string[]): Promise<number> {

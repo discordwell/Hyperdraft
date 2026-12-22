@@ -79,9 +79,10 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
   const url = o.at ?? server!.url;
   // Not in the machine's browser slot: it stands open for long, mostly still, and every loop would wait on it.
   const browser = await launch();
+  const slow = await drawsSlowly(browser);
   // Drawn on the processor, a page that is one 3D scene takes seconds a frame and no press lands.
-  const flat = m.rules === "own" && (await drawsSlowly(browser));
-  const page = await openPage(browser, url, { held: false, flat });
+  let flat = slow && m.rules === "own";
+  let page = await openPage(browser, url, { held: false, flat });
   const shots = join(CACHE, m.id, "look");
   rmSync(shots, { recursive: true, force: true });
   mkdirSync(shots, { recursive: true });
@@ -100,6 +101,23 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
     await page.screenshot({ path: at });
     return `picture: ${at}`;
   };
+  /** Five frames in a second and a half is the least a drag needs; under that the page is opened again without its 3D. */
+  const TOO_SLOW_MS = 1500;
+  /** Opens a save, and once it is open the page as this machine can draw it. */
+  const show = async (save: unknown, tags?: readonly string[]): Promise<void> => {
+    await loadSave(page, save, tags);
+    if (flat || !slow) return;
+    const five = await page.evaluate(async () => {
+      const t = performance.now();
+      for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
+      return performance.now() - t;
+    });
+    if (five < TOO_SLOW_MS) return;
+    flat = true;
+    await page.context().close();
+    page = await openPage(browser, url, { held: false, flat });
+    await loadSave(page, save, tags);
+  };
   const where = async (words: string, among: "card" | "any" = "any"): Promise<Point> => {
     const xy = POINT.exec(words);
     if (xy !== null) return { x: Number(xy[1]), y: Number(xy[2]) };
@@ -110,21 +128,21 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
   const spot = (p: Point): string => `${Math.round(p.x)},${Math.round(p.y)}`;
 
   const state = async (what: string): Promise<string> => {
-    if (what === "start") return await loadSave(page, null), "the title";
+    if (what === "start") return await show( null), "the title";
     if (existsSync(what)) {
       const got = JSON.parse(readFileSync(what, "utf8")) as { readonly save?: unknown };
-      return await loadSave(page, got.save ?? got), what;
+      return await show( got.save ?? got), what;
     }
     frames ??= await framesOf(m.id, url, page);
     const frame = frames.find((f) => f.id === what);
-    if (frame !== undefined) return await loadSave(page, frame.save, frame.tags), `the frame ${what}`;
+    if (frame !== undefined) return await show( frame.save, frame.tags), `the frame ${what}`;
     const [, name = "", up, on] = /^(.*?)(\+?)(?: on (\S+))?$/.exec(what)!;
     const card = cardNamed(await poolOf(m, frames, o.tree), name);
     if ("length" in card) throw new Error(card.length === 0 ? `no card, frame or file is called ${what}` : `"${name}" could be ${card.map((c) => c.name).join(", ")}`);
     const fights = fightsOf(frames);
     const fight = on !== undefined ? fights.find((f) => f.id === on) : await plainFight(page, fights);
     if (fight === undefined || fight === null) throw new Error(on === undefined ? "the page has no fight a card can be put in" : `no fight is called ${on}`);
-    await loadSave(page, withCards(fight, [card.id], { tier: baseTier(fights) + (up === "+" ? 1 : 0), pays: hasEnergy(fights) }).save);
+    await show( withCards(fight, [card.id], { tier: baseTier(fights) + (up === "+" ? 1 : 0), pays: hasEnergy(fights) }).save);
     return `${card.name}${up} in the hand, in the fight ${fight.id}`;
   };
 
@@ -134,7 +152,7 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
     if (verb === "said") return (await T((t) => t.said(), null)).map((s) => `${spot(s.at).padEnd(9)} ${s.what === "words" ? "" : `[${s.what}${s.grey ? ", grey" : ""}] `}${s.text}`).join("\n");
     if (verb === "picture") return picture(words === "" ? undefined : words);
     let did: string;
-    if (verb === "state") did = `opened ${await state(words)}`;
+    if (verb === "state") did = `opened ${await state(words)}${flat ? ". Its 3D is not drawn: this machine has no graphics card, and drew it too slowly to use" : ""}`;
     else if (verb === "press") {
       const p = await where(words);
       await page.mouse.move(p.x, p.y);

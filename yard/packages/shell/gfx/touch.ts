@@ -13,16 +13,16 @@ type Win = { __yard: ShellHooks; __touch: TouchPage };
 /** The faults, worst first. The first alone means that nobody can play on. */
 export const FAULTS = {
   "no-answer": "the game waits, and nothing drawn answers it",
-  "no-gesture": "it can be played and paid for, and no gesture plays it",
-  "press-spends": "a press spends it",
-  "let-go-spends": "let go over the hand, it is gone",
-  "wrong-foe": "let go on one foe, it is played at another",
-  "place-dead": "let go on its place, it goes back",
-  "ground-dead": "with one place for it to go, let go over the open table it goes back",
-  "press-dead": "a press on it does nothing",
-  "pick-dead": "picked up by a press, it is not played by a press on its place",
-  "none-dead": "the rules let you choose nothing, and nothing drawn does it",
-  "control-dead": "a press on it changes nothing",
+  "no-gesture": "it can be played and paid for, and none of these plays it",
+  "press-spends": "it is spent",
+  "let-go-spends": "it is gone",
+  "wrong-foe": "it is played at another",
+  "place-dead": "it goes back",
+  "ground-dead": "it goes back, and it has only one place to go",
+  "press-dead": "nothing happens",
+  "pick-dead": "it is not played",
+  "none-dead": "the rules allow it, and nothing drawn does it",
+  "control-dead": "nothing changes",
   "page-error": "the page threw",
 } as const;
 export type FaultKind = keyof typeof FAULTS;
@@ -61,6 +61,7 @@ export class Toucher {
   now = (): Promise<Now> => this.page.evaluate(() => (window as unknown as Win).__touch.now());
   private point = (sel: string): Promise<Point | null> => this.page.evaluate((s) => (window as unknown as Win).__touch.point(s), sel);
   private drawn = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.drawn());
+  private layers = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.layers());
   private revision = (): Promise<number> => this.page.evaluate(() => (window as unknown as Win).__yard.revision());
 
   /** Lets the page draw what a press set off. */
@@ -86,8 +87,10 @@ export class Toucher {
     const { mouse } = this.page;
     await mouse.move(from.x, from.y);
     await mouse.down();
-    await mouse.move(from.x, from.y - 30, { steps: 2 });
-    for (const p of through) await mouse.move(p.x, p.y, { steps: 3 });
+    // Each move waits for a frame, so a carry is no more of them than a page needs to see one: off the hand, near, there.
+    await mouse.move(from.x, from.y - 30);
+    for (const p of through) await mouse.move(p.x, p.y);
+    await mouse.move(through.at(-1)!.x, through.at(-1)!.y + 1);
     await this.rest(0);
     await mouse.up();
   }
@@ -293,7 +296,7 @@ export class Toucher {
         await this.rest();
         if (await spent()) {
           played.push("a second press");
-          faults.push({ kind: "press-spends", gesture: "a second press in the same place", what: "the second press spends it", orders: [`press ${name}`, `press ${name}`] });
+          faults.push({ kind: "press-spends", gesture: "a second press in the same place", what: FAULTS["press-spends"], orders: [`press ${name}`, `press ${name}`] });
         } else if (!(await inHand())) faults.push({ kind: "press-spends", gesture: "two presses", what: "after two presses it is not drawn in the hand", orders: [`press ${name}`, `press ${name}`] });
       }
       const p = await fresh();
@@ -328,13 +331,19 @@ export class Toucher {
       const place = w.to === "foe" ? "on the foe" : "on its place";
       const order = [`drag ${name} to ${Math.round(to.x)},${Math.round(to.y)}`];
       if (!(await this.moved(from.revision))) {
-        faults.push({ kind: "place-dead", gesture: `let go ${place}`, what: `${w.name}: let go ${place}, it goes back`, orders: order });
+        faults.push({ kind: "place-dead", gesture: `let go ${place}`, what: `${w.name}: it goes back`, orders: order });
         continue;
       }
       played.push(`let go ${place}`);
       const here = (await this.now()).here;
       const same = here === null ? undefined : [...after].find(([, h]) => h === here)?.[0];
-      if (same !== undefined && w.to === "foe") faults.push({ kind: "wrong-foe", gesture: `let go ${place}`, what: `"${w.name}" and "${same}" come to the same`, orders: order });
+      // Two foes that come to the same are a fault only where the rules make a difference between them.
+      if (same !== undefined && w.to === "foe") {
+        await this.load();
+        await this.act(w.key);
+        if ((await this.now()).here !== here) faults.push({ kind: "wrong-foe", gesture: `let go ${place}`, what: `"${w.name}" comes to what "${same}" does`, orders: order });
+        dirty = true;
+      }
       if (here !== null) after.set(w.name, here);
     }
 
@@ -369,29 +378,47 @@ export class Toucher {
     return { legal: true, played, asked: then.asked, faults: [...faults, ...then.faults] };
   }
 
+  /**
+   * The state opened again with nothing over it but the `layers` it opened with: the rules, opened by a press, stay open
+   * over any state that is loaded under them.
+   */
+  private async afresh(layers: string): Promise<void> {
+    const same = async (): Promise<boolean> => (await this.load(), (await this.layers()) === layers);
+    if (await same()) return;
+    await this.page.keyboard.press("Escape");
+    if (await same()) return;
+    await this.page.reload();
+    await this.page.waitForFunction(() => "__yard" in window, null, { timeout: 60_000 });
+    await this.page.evaluate(() => (window as unknown as Win).__yard.ready());
+    await this.load();
+  }
+
   /** Every control of the page `load` opens but those in `skip`, pressed once each: the ones that change nothing. */
   async controls(skip: (c: Control) => boolean): Promise<{ readonly pressed: readonly string[]; readonly faults: readonly (Fault & { readonly control: string })[] }> {
     await this.load();
     const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !skip(c));
+    const layers = await this.layers();
     const faults: (Fault & { readonly control: string })[] = [];
-    let clean = true;
-    for (const c of list) {
-      if (!clean) await this.load();
-      clean = false;
+    for (const [i, c] of list.entries()) {
+      if (i > 0) await this.afresh(layers);
       await this.page.mouse.move(c.at.x, c.at.y);
       await this.rest(80);
       const before = await this.drawn();
+      const from = await this.revision();
+      const changed = async (): Promise<boolean> => (await this.revision()) !== from || (await this.drawn()) !== before;
       let left = false;
       const gone = (): void => void (left = true);
       this.page.once("popup", gone);
       this.page.once("filechooser", gone);
       await this.press(c.at);
       await this.rest(60);
-      if (!left && (await this.drawn()) === before && (await this.rest(400), await this.drawn()) === before && !left)
+      // What a press set off may stand still with the page's clock until it is moved on.
+      if (!(await changed()) && !(await this.rest(300), await changed()) && !(await this.settle(), await this.rest(), await changed()) && !left)
         faults.push({ control: c.name, kind: "control-dead", gesture: "a press", what: FAULTS["control-dead"], orders: [`press ${Math.round(c.at.x)},${Math.round(c.at.y)}`] });
       this.page.off("popup", gone);
       this.page.off("filechooser", gone);
     }
+    await this.afresh(layers);
     return { pressed: list.map((c) => c.name), faults };
   }
 }

@@ -29,6 +29,12 @@ const AT_REST = (t: string): boolean => !/^(?:moment|names|drawer|intro|intro-sc
 
 export type Fight = { readonly id: string; readonly act: number; readonly foes: number; readonly save: unknown };
 
+/** Whether each card is in one pile: a frame made by hand to draw a full hand may hold one twice, and no game comes to that. */
+const oneEach = (piles: object): boolean => {
+  const uids = Object.values(piles).flatMap((p: unknown) => (Array.isArray(p) ? p.map((c: number | { readonly uid: number }) => (typeof c === "number" ? c : c.uid)) : []));
+  return new Set(uids).size === uids.length;
+};
+
 /** The fights a card can be put into, each state once, the first acts first. */
 export function fightsOf(frames: readonly Frame[]): readonly Fight[] {
   const seen = new Set<string>();
@@ -36,7 +42,7 @@ export function fightsOf(frames: readonly Frame[]): readonly Fight[] {
     .flatMap((f): Fight[] => {
       const s = stateIn(f.save);
       const enc = s?.screen.enc;
-      if (s === null || enc === undefined || enc.phase !== "player" || (enc.pending ?? null) !== null || enc.piles.hand.length === 0 || !f.tags.every(AT_REST)) return [];
+      if (s === null || enc === undefined || enc.phase !== "player" || (enc.pending ?? null) !== null || enc.piles.hand.length === 0 || !oneEach(enc.piles) || !f.tags.every(AT_REST)) return [];
       const k = JSON.stringify(f.save);
       if (seen.has(k)) return [];
       seen.add(k);
