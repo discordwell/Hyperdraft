@@ -13,6 +13,8 @@
 .kin-glow img { transition: opacity 1.4s; }
 @keyframes kin-flicker { 0%, 100% { opacity: 1; } 12% { opacity: .965; } 19% { opacity: .99; } 43% { opacity: .975; } 61% { opacity: 1; } 70% { opacity: .98; } 78% { opacity: .96; } 88% { opacity: .985; } }
 
+.t-table[data-game=kindling] .t-inspect-words p { white-space: pre-line; }
+
 /* ---- signs */
 .kin-light, .kin-cup, .kin-num, .kin-bead, .kin-haunt, .kin-state { display: block; position: relative; }
 .kin-light { width: 1em; height: 1em; overflow: visible; }
@@ -176,6 +178,9 @@
 .kin-hand .t-fate { display: none; }
 @media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 .t-held-card .kin-slip { height: 100%; }
+/* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
+.t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
+.t-table[data-game=kindling]:has(.kin-spot[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
 
 /* ---- what lies about */
 .kin-pins { position: absolute; width: 0; height: 0; }

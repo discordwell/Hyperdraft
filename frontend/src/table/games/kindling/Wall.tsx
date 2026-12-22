@@ -8,7 +8,7 @@ import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
-import { list, type Become, type Card, type KinBoard, type Need } from './types';
+import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
 
@@ -20,14 +20,18 @@ function tintOf(form: Card | undefined, others: (Card | undefined)[]): string {
   return TINTS[own[0] ?? most ?? 'any'];
 }
 
-/** The cups a form wants, those still missing at the end. */
-function wantsOf(needs: Need[], short: Need[]): { of: Need; empty: boolean }[] {
+/** The cups a form wants, those still missing at the end. One that takes any light shows the light that fills it. */
+function wantsOf(needs: Need[], short: Need[], lights: Light[]): { of: Need; empty: boolean }[] {
   const left = [...short];
-  return needs.map((of) => {
+  const spare = [...lights];
+  const wants = needs.map((of) => {
     const i = left.indexOf(of);
     if (i >= 0) left.splice(i, 1);
+    const k = i < 0 && of !== 'any' ? spare.indexOf(of) : -1;
+    if (k >= 0) spare.splice(k, 1);
     return { of, empty: i >= 0 };
-  }).sort((a, b) => Number(a.empty) - Number(b.empty));
+  });
+  return wants.map((w) => (w.of === 'any' && !w.empty ? { ...w, of: spare.shift() ?? w.of } : w)).sort((a, b) => Number(a.empty) - Number(b.empty));
 }
 
 export function Wall({ who, id }: { who: Who; id: string | null }) {
@@ -41,15 +45,15 @@ export function Wall({ who, id }: { who: Who; id: string | null }) {
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (
-        <Shadow key={`${id} ${b.form}`} who={who} id={id} b={b} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
+        <Shadow key={`${id} ${b.form}`} who={who} id={id} b={b} lights={(seen?.form === now.form ? list(seen.lights) : undefined) ?? now.lights ?? []} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
           tint={tintOf(forms[i], forms.filter((_, j) => j !== i))} spot={plan.half[who].shadows[Math.min(i, plan.half[who].shadows.length - 1)]} />
       ))}
     </div>
   );
 }
 
-function Shadow({ who, id, b, was, form, tint, spot }: {
-  who: Who; id: string; b: Become; was?: Become; form?: Card; tint: string; spot: readonly [number, number];
+function Shadow({ who, id, b, was, lights, form, tint, spot }: {
+  who: Who; id: string; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number];
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
@@ -60,9 +64,9 @@ function Shadow({ who, id, b, was, form, tint, spot }: {
   const short = list(b.short_of) ?? needs;
   const full = short.length === 0;
   const open = full && b.ready === true;
-  const wants = wantsOf(needs, short);
+  const wants = wantsOf(needs, short, lights);
   const missed = (list(was?.short_of) ?? short).length;
-  const [cx, height] = spot;
+  const [cx, height, free] = spot;
   const width = height * s.r;
   const wide = Math.min(width, plan.wide ? 440 : 196);
   const tall = (wide / width) * height;
@@ -74,8 +78,8 @@ function Shadow({ who, id, b, was, form, tint, spot }: {
   const cup = plan.wide ? 46 : 20;
   // The cups hang where neither the creature in front nor the shadow's own eyes are.
   const [from, to, block] = [head.y - head.r * 1.25, head.y + head.r * 1.25, cup * 1.75];
-  const middle = half.clear * 0.5;
-  const hang = middle + block <= from || middle >= to ? middle : to + block <= half.clear ? to : Math.max(from - block, -block * 0.5);
+  const middle = Math.max(free, half.clear * 0.5);
+  const hang = middle + block <= from || middle >= to ? middle : to + block <= half.clear ? Math.max(to, free) : Math.max(from - block, free);
   const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
   const attack = form?.attacks?.[form.attacks.length - 1];
   const style = {

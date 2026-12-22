@@ -29,5 +29,5 @@ export default defineGame<KinBoard>({
   beat,
   tell,
   modeName,
-  dies: (from, to) => /front|bench/.test(from) && to === null,
+  dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
 });
