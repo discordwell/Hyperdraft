@@ -405,9 +405,7 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const says = stampOf(h, mech, holdsPart(o, "locals_only"));
-            // A small card's room is its own signs': the Inspector's stamp goes without its word, for the cost says it.
-            const stamp = says?.glyph === "stamped" ? { ...says, says: null } : says;
+            const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>

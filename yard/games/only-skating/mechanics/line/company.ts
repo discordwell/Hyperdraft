@@ -7,7 +7,8 @@
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
 //   she plays it: free, and once more for every turn it waited. Now, or once more tomorrow;
 // - the Stamp of Approval (the Inspector) has the last trick of a landing that beats her best one made out again: another
-//   of it in her deck, free for good, and in her next hand while the fight goes on.
+//   of it in her deck for good, and in her next hand while the fight goes on. So which trick last is which trick she wants
+//   nine of, on the energy she has.
 //
 // The first card, the one held back, the last trick: three hands on one turn. Their names and words are `parts.ts`'s.
 
@@ -88,8 +89,8 @@ export function companyOpens(es: EncSim, s: LineState): void {
   else toHandOrDiscard(es, w.uid as CardUid);
 }
 
-/** Whether somebody has seen to it that this card costs nothing: made out again by the Inspector, or held for her. */
-export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.stamped.includes(card as number) || s.company.waits?.uid === (card as number);
+/** Whether somebody has seen to it that this card costs nothing: it waited for her. */
+export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.waits?.uid === (card as number);
 
 /** A card has been played: one that waited is an ordinary card again. */
 export function playedOnce(s: LineState, card: CardUid): void {
@@ -106,7 +107,7 @@ export function lastOfHers(es: EncSim, s: LineState): CardUid | null {
 /** The trick she gets another of for a landing of `deals`, or null for one that does not beat her best. */
 export const stampsFor = (es: EncSim, s: LineState, deals: number): CardUid | null => (deals > s.company.best ? lastOfHers(es, s) : null);
 
-/** A landing of `deals`: one that beats her best is stamped, and she has another of its last trick, free for good. */
+/** A landing of `deals`: one that beats her best is stamped, and she has another of its last trick, for good. */
 export function stamps(es: EncSim, s: LineState, deals: number): void {
   if (!holds(es, "stamp_of_approval") || deals <= s.company.best) return;
   const last = stampsFor(es, s, deals);
@@ -140,7 +141,7 @@ const IN_HAND = 0.5;
 /** What whoever came with her has done in this fight for the ones after it, in her health a fight: `before`, what the run held as the fight began. */
 export function companyWorth(es: EncSim, s: LineState, before: Company, w: UsualFight): number {
   const eaten = w.landings * KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
-  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * (playWorth(es, u, w) + costOf(es, u) * w.energy), 0);
+  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * Math.max(0, playWorth(es, u, w) - costOf(es, u) * w.energy), 0);
   return eaten + stamped;
 }
 

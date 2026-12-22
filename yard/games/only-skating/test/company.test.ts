@@ -77,16 +77,15 @@ describe("who came up with her", () => {
     expect(lineIn(game, next).company.waits).toBeNull();
   });
 
-  it("the Stamp of Approval gives her another of the last trick of a landing that beats her best, free for good, and nothing for one that does not", () => {
+  it("the Stamp of Approval gives her another of the last trick of a landing that beats her best, for good and in her next hand, and nothing for one that does not", () => {
     const size = (x: GameState): number => Object.keys(x.run.deck).length;
     let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const [dear, small, had] = [one(s, "five_forty"), one(s, "fifty_fifty"), size(s)];
     s = endTurn(game, play(game, s, dear).state, `land:${firstFoe(s)}`).state;
     const [again] = lineIn(game, s).company.stamped;
     expect(s.run.deck[again as keyof typeof s.run.deck]).toMatchObject({ card: s.run.deck[dear as keyof typeof s.run.deck]!.card, lifetime: "run" });
-    // In her hand at once while the fight goes on, and it costs nothing.
+    // In her hand at once while the fight goes on.
     expect(hand(s)).toContain(again);
-    expect(energy(play(game, s, again!).state)).toBe(energy(s));
     s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
     s = endTurn(game, play(game, s, small).state, `land:${firstFoe(s)}`).state;
     expect(size(s)).toBe(had + 1);

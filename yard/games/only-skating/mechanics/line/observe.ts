@@ -150,7 +150,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const again = stampsFor(es, s, landing.deals);
-  if (again !== null) words.push(`Beats your best: one more ${cardName(es, again)}, free.`);
+  if (again !== null) words.push(`Beats your best: one more ${cardName(es, again)}.`);
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
