@@ -12,7 +12,8 @@ export interface CardGame {
 }
 
 export const CARD_GAMES: readonly CardGame[] = [
-  { id: 'hearthstone', name: 'Hearthstone', line: 'Burn your own cards for the mana to play the rest.' },
+  // owner 2026-12-22, on its name: "Nine Fires is a good name."
+  { id: 'hearthstone', name: 'Nine Fires', line: 'Burn your own cards for the mana to play the rest.' },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'] },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'They’ve laid a card face down. Attack anyway?',

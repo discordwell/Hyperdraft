@@ -747,6 +747,16 @@ monster("Black Dragon's Chick", 36262024, 1, "DARK", "Dragon", 800, 500,
 monster("Kaibaman", 34627841, 3, "LIGHT", "Warrior", 200, 700,
         "Give it up: summon Blue-Eyes White Dragon from your hand.", **_calls("Blue-Eyes White Dragon"))
 
+
+def _stone_calls(d: Duel, me: int, cid: str) -> None:
+    for big in by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Blue-Eyes White Dragon"))[:1]:
+        Y.later(d, "from_deck", me, big)
+
+
+monster("The White Stone of Legend", 79814787, 1, "LIGHT", "Dragon", 300, 250,
+        "When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.",
+        on={"buried": _stone_calls})
+
 monster("Five-Headed Dragon", 99267150, 12, "DARK", "Dragon", 5000, 5000,
         "Only a LIGHT monster can destroy it in battle.", sub="fusion", tags="fears_light no_special")
 
