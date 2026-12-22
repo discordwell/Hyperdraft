@@ -101,10 +101,13 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  // One shelf while the trunk's second is not built (LN2068a): five cards, three keepsakes and the clean-out.
-  fence: { cards: 5, relics: 3, halfPrice: 0 },
-  // A plain fight offers three cards; a hard fight three at uncommon or better, and a keepsake (draft-2 11.1).
-  offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 0, uncommon: 8000, rare: 2000 } },
+  // Five cards, three keepsakes, and the clean-out until a card can be left at home: then practice is sold in its place.
+  fence: { cards: 5, relics: 3, halfPrice: 0, ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
+  // The owner, 2026-12-22: "that's a pelagic change because when you can swap cards around, there's no downside. I want
+  // skip to be a meaningful choice." So a pass pays only where a card taken can be left at home.
+  ...(FALL_TUNING.collection ? { passPays: { health: FALL_TUNING.pass.heal, gold: FALL_TUNING.pass.catch } } : {}),
+  // A plain fight offers three cards; a hard fight three at uncommon or better, and a keepsake.
+  offerOdds: { normal: { common: 5000, uncommon: 4200, rare: 800 }, elite: { common: 0, uncommon: 7000, rare: 3000 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
