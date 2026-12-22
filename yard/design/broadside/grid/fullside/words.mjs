@@ -16,6 +16,8 @@ const SITS = {
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
   deck: `Small ships come home to your hand. ${guns('deck').replace('p', 'P')} hold no cards.`,
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
+  anchor: 'The wheel answers at once: she swings at the end of this turn, not of the next.',
+  fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
 
 const LEE = 'Hides behind a Freighter on its side, and does not shoot from there.'

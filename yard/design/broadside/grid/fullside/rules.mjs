@@ -66,11 +66,10 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   for (const S of ['L', 'R']) if (fires(s, S)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: strength(s, S), to: { side: SIDE[S] } })
-  if (s.orders > 0 && !s.helm && !s.now) {
+  if (s.orders > 0 && !s.helm) {
     keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
-    if (s.parts.includes('anchor') && !s.anchored) keys.push({ key: 'anchor:-1', kind: 'helm', text: 'Anchor to port' }, { key: 'anchor:1', kind: 'helm', text: 'Anchor to starboard' })
-    if (s.parts.includes('fires')) keys.push({ key: 'fires', kind: 'helm', text: 'Second fire' })
   }
+  if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })
   const places = {}
   for (const c of s.hand) if (s.orders > 0 || c.free) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
   return keys
@@ -83,7 +82,7 @@ export function step(from, key) {
   listen(events)
   if (what === 'end') end(s)
   else if (what === 'fire') { const S = OF[a], n = strength(s, S); if (!fire(s, S)) throw new Error(`cannot ${key}`); events.push({ t: 'order', is: 'done', what: 'fire', side: a, n }) }
-  else if (what === 'wheel' ? !wheel(s, Number(a)) : what === 'anchor' ? !wheel(s, Number(a), 'anchor') : what === 'fires' ? !wheel(s, 0, 'fires') : what === 'card' ? !play(s, a, b, c) : true) throw new Error(`cannot ${key}`)
+  else if (what === 'wheel' ? !wheel(s, Number(a))  : what === 'fires' ? !wheel(s, 0, 'fires') : what === 'card' ? !play(s, a, b, c) : true) throw new Error(`cannot ${key}`)
   listen(null)
   return { state: s, events }
 }
@@ -103,7 +102,7 @@ export function refuses(s, uid) {
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {
   if (p.kind === 'torpedo' || (p.kind === 'breaker' && zone(p) === 'front')) return null
-  const t = clone(s); t.pieces = t.pieces.filter((q) => q.id === p.id || q.side === 'mine'); t.late = []; t.helm = t.now = null; const q = t.pieces.find((o) => o.id === p.id); q.wait = 0; q.fighters = 0; q.to = [q.f, q.l]
+  const t = clone(s); t.pieces = t.pieces.filter((q) => q.id === p.id || q.side === 'mine'); t.late = []; t.helm = null; const q = t.pieces.find((o) => o.id === p.id); q.wait = 0; q.fighters = 0; q.to = [q.f, q.l]
   if (p.kind === 'breaker') { const z = zone(p); if (z === 'corner') return null; q.f = z === 'back' ? -NEAR : 0; q.l = z === 'L' ? -NEAR : z === 'R' ? NEAR : 0; q.hits = q.l < 0 ? 1 : -1 }
   if (p.kind === 'torpedoer') return null
   return quiet(() => { end(t); return s.hull - Math.max(0, t.hull) })
@@ -117,7 +116,6 @@ export function see(s) {
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
   if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
-  if (s.now) orders.push({ text: s.now.by ? `she swings to ${s.now.by < 0 ? 'port' : 'starboard'} on her anchor` : 'all beside her fall back two guns', in: 1 })
   return {
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {

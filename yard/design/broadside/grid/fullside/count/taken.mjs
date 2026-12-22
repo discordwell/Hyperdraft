@@ -27,7 +27,7 @@ const USES = {
   passage: ({ was, side }) => { const c = side && was.guns[other[side]][2]; return c?.ready && C.CARDS[c.card].shoots ? 1 : 0 },
   deck: ({ key, now }) => (key === 'end' ? now.hand.filter((c) => /b\d+$/.test(c.uid)).length : 0),
   magazine: ({ side, laid }) => (side && laid.has(`${side}1`) ? 1 : 0),
-  anchor: ({ key }) => (key.startsWith('anchor') ? 1 : 0), fires: ({ key }) => (key === 'fires' ? 1 : 0),
+  anchor: ({ key, was }) => (key.startsWith('wheel') && was.delay === 1 ? 1 : 0), fires: ({ key }) => (key === 'fires' ? 1 : 0),
 }
 /** One fight, press by press, so that what happens can be read. Gives how often each thing did what it says, and the states at the start of each turn. */
 export function watch(s, who) {

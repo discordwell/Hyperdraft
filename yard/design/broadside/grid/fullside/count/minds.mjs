@@ -10,7 +10,7 @@ const M = { ...C,
   dist: (p) => { const z = C.zone(p); return z === 'corner' ? 99 : C.ring(p) - 3 },
   lay: (s, card, S, g, x) => { if (card === 'torpedo' && S !== 'L' && S !== 'R') return false; const c = s.hand.find((q) => q.id === card && q.free) ?? s.hand.find((q) => q.id === card); return said(s, x === undefined ? `card:${c?.uid}:${S}${g}` : card === 'tow' ? `card:${c?.uid}:#${x}:${g}` : `card:${c?.uid}:#${x}`, C.lay(s, s.hand.indexOf(c), S, g, x)) },
   fire: (s, S) => said(s, `fire:${S === 'L' ? 'port' : 'starboard'}`, C.fire(s, S)),
-  wheel: (s, o, how) => said(s, how === 'engine' ? 'fires' : `${how ?? 'wheel'}:${o === 'left' ? -1 : 1}`, C.wheel(s, o === 'left' ? -1 : 1, how === 'engine' ? 'fires' : how)),
+  wheel: (s, o, how) => said(s, how ? 'fires' : `wheel:${o === 'left' ? -1 : 1}`, C.wheel(s, o === 'left' ? -1 : 1, how && 'fires')),
 }
 
 // ---------------------------------------------------------------- the players
@@ -37,8 +37,8 @@ export function options(s, helms = ['ahead', 'left', 'right'], only, blind) {
   // The wheel is put over first and then she fires: with a card that looks at the wheel that is another shot, and without one it is the same. (Until 2026-12-22 10:00 the players fired first, and never saw it.)
   for (const [z, towed] of starts) for (const h of towed ? [['L'], ['R']] : [[], ['L'], ['R'], ['L', 'R']]) {
     if (only === 'full' && h.some(S => !s.guns[S].every(c => c?.ready))) continue;
-    const turns = helms.flatMap(o => o === 'ahead' ? [[o]] : [[o], ...(z.parts.includes('anchor') && !z.anchored ? [[o, 'anchor']] : [])]); if (z.parts.includes('fires') && helms.length > 1) turns.push(['ahead', 'engine']);
-    for (const [o, how] of turns) { const c = M.clone(z); if ((o !== 'ahead' || how) && !M.wheel(c, o, how)) continue;
+    const turns = helms.map(o => [o]); if (z.parts.includes('fires') && z.ran !== z.turn) turns.push(...turns.map(([o]) => [o, 'engine']));
+    for (const [o, how] of turns) { const c = M.clone(z); if (o !== 'ahead' && !M.wheel(c, o)) continue; if (how && !M.wheel(c, o, how)) continue;
       if (only === 'at once' && S2.some(S => !h.includes(S) && couldHit(c, S))) continue;
       if (!h.every(S => M.fire(c, S))) continue; if (c.over) { out.push({ s: c, fire: h, order: how || o }); continue; }
       const H = hot(c), N = blind ? nowOnly(c) : ahead(c); for (const w of WAYS) { const b = M.clone(c); layBy(b, w, H, N); out.push({ s: b, fire: h, order: how || o });

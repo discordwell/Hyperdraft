@@ -70,7 +70,7 @@ export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = sh
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
 export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0 } = {}) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, now: null, anchored: 0, pieces: [], late: [], next: 1, lost: 0, over: null }
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, over: null }
   s.deck = shuffle(s, deck.slice())
   const mirror = rnd(s) < 0.5 ? -1 : 1
   for (const [t, kind, f, l, wait, quiet] of lineup) {
@@ -212,14 +212,19 @@ export function fire(s, S) {
   return true
 }
 
-/** how: nothing, and she swings at the end of the next turn; 'anchor', this turn, and every loaded card is shaken; 'fires', all beside her fall back two guns. */
+/** Second Engine: she draws ahead, at once. What is beside her falls back n guns along her; past her stern nobody can shoot at her until it is beside her again. */
+function slide(s, n) {
+  for (const p of s.pieces.slice().sort((a, b) => a.f - b.f)) if (beside(zone(p)) && p.kind !== 'barge') { const [f, l] = room(s, p, p.f - n, p.l); p.f = f; p.l = l; if (p.kind === 'fireboat') p.row = Math.max(-1, Math.min(2, f)); say({ t: 'go', id: name(p), at: at(s, p) }) }
+}
+/** She swings at the end of the next turn; with an Anchor at the end of this one. how 'fires': the Second Engine, at once, once a turn.
+ *  (The lead, 2026-12-22: "A part must change what she does in the very next fight". Counted: an Anchor that was good for once a fight and shook every loaded card was used in 1 of 100 fights, now in all; an engine that drew ahead only after the shots in 11, now in 80.) */
 export function wheel(s, by, how) {
-  if (s.over || s.orders < 1 || s.helm || s.now) return false
-  if (how === 'anchor') { if (!s.parts.includes('anchor') || s.anchored) return false; s.anchored = 1; s.now = { by } }
-  else if (how === 'fires') { if (!s.parts.includes('fires')) return false; s.now = { back: 2 } }
-  else s.helm = { by, in: s.delay }
+  if (s.over || s.orders < 1) return false
+  if (how === 'fires') { if (!s.parts.includes('fires') || s.ran === s.turn) return false; s.ran = s.turn; s.orders--; say({ t: 'order', is: 'done', what: 'ahead' }); slide(s, 2); return true }
+  if (s.helm) return false
+  s.helm = { by, in: s.delay }
   s.orders--
-  say({ t: 'order', is: 'given', what: how === 'fires' ? 'ahead' : 'wheel', by, in: how ? 1 : s.delay })
+  say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
   return true
 }
 /** The last one alone turns away and the fight is won. It stays while it is astern of her, where she has no guns, and while one hit of it could sink her.
@@ -357,14 +362,12 @@ export function end(s) {
   for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 1; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck')); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
-  if (s.now?.back) for (const p of s.pieces.slice()) if (beside(zone(p)) && p.kind !== 'barge') { const [f, l] = room(s, p, p.f - s.now.back, p.l); p.f = f; p.l = l; if (p.kind === 'fireboat') p.row = Math.max(-1, Math.min(2, f)); say({ t: 'go', id: name(p), at: at(s, p) }) }
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
   if (s.over) return s
-  const by = s.now?.by ?? (s.helm && --s.helm.in <= 0 ? s.helm.by : 0)
+  const by = s.helm && --s.helm.in <= 0 ? s.helm.by : 0
   s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
-  if (by) { swing(s, by); if (!s.now?.by) s.helm = null }
-  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = !s.now?.by }
-  s.now = null
+  if (by) { swing(s, by); s.helm = null }
+  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = true }
   for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1, e.quiet)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)
