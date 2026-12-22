@@ -227,6 +227,8 @@ export type Move = {
   readonly stride: { readonly at: number; readonly of: number } | null;
   /** A turn of the whole figure beside what the blow gives him, radians. */
   readonly turn?: number;
+  /** How far the wind lifts his coat, radians, positive to the screen's right. */
+  readonly wind?: number;
 };
 
 const ease = (u: number): number => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3;
@@ -424,8 +426,8 @@ export function turnsOf(body: Body, m: Move): Pose {
     loA: { z: 0.02 * late },
     upB: { z: -0.018 * breath, y: 0.03 * late },
     loB: { z: -0.02 * late },
-    coatA: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean },
-    coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean },
+    coatA: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean + (m.wind ?? 0) },
+    coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean + 0.7 * (m.wind ?? 0) },
   };
   const before = m.was === null ? null : carriedOver(m.was, body, blow ? "blow" : "home");
   if (!blow && !HURTS.test(kind)) {

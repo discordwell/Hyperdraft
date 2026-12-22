@@ -134,6 +134,9 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
       case "untag":
         out.push({ part: { part: "tag" }, family: op.op === "tag" ? "harm" : "self", n: "", note: op.op === "tag" ? "your newest relic" : "every tag comes off" });
         break;
+      case "giveBack":
+        out.push({ part: { part: "card" }, family: "self", n: "", note: "every card he holds comes back" });
+        break;
       case "cuff":
         out.push({ part: { part: "cuff" }, family: "harm", n: "", note: "" });
         break;

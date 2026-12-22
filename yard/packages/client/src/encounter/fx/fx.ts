@@ -338,6 +338,17 @@ export class EncounterFx {
         this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: req.from === "unseen" });
         return;
       }
+      case "taken": {
+        const [from, to] = [this.locate(`[data-hand-uid="${req.uid}"]`), this.locate(`[data-enemy-uid="${req.by}"]`)];
+        if (from === null || to === null) return;
+        this.items.push({ kind: "card", id: this.id("taken"), uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: around(center(to), from.w * 0.4, from.h * 0.4) }], until: t0 + dur, mini: false });
+        return;
+      }
+      case "back": {
+        const from = this.locate(`[data-enemy-uid="${req.by}"]`) ?? this.playPoint;
+        if (from !== null) this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: false });
+        return;
+      }
       case "spent": {
         // The step lit as the spend starts: the first one of the open beat the presented View has not filled.
         const shown = stepsOf(this.store.timeline.view().encounter?.beats ?? []);
