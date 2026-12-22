@@ -8,11 +8,12 @@ import type { KnownCards } from "./known-cards.ts";
 import { TOOK_NONE, drawnOf } from "./reading.ts";
 
 /**
- * The runs that find them. `player`: the strongest without its lookahead between fights: it costs a third to a twentieth
- * as much, and the cards it finds are as good. `narrow`: with a narrower search too, where the `first` few runs of
- * `player` cost more than `dear` seconds each. `from`: where their seeds begin, far from those a table is played on.
- * `runs`: enough for some fifty cards; after 100 a card's number was all luck, and told what 200 to 400 said the
- * strongest player won two to three times as often. A game whose runs are slow stops after `minutes`, with `least` at least.
+ * The runs that find them. `player`: the strongest without its lookahead between fights, which costs as little as a
+ * twelfth as much; where both were tried its cards were as good. `narrow`: with a narrower search too, where the `first`
+ * few runs of `player` cost more than `dear` seconds each. `from`: where their seeds begin, far from those a table is
+ * played on. `runs`: on a game of fifty cards, after 100 a card's number was all luck, and told what 400 or more said the
+ * strongest player won 45 runs of 140, and 15 untold. A game whose runs are slow stops after `minutes`, with `least` at
+ * least.
  */
 export const FIND = { player: "strongest --bot t2", narrow: "strongest --bot t2 --beam 3 --max-steps 5000", dear: 10, first: 8, from: 5000, runs: 400, least: 120, minutes: 10 } as const;
 
