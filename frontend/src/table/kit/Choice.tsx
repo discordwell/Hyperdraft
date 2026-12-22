@@ -1,6 +1,6 @@
 /** Pick one: of cards, or of words. Resting on one shows on the board what it would do. */
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, outOfReach } from './acting';
 import { MoveButton } from './things';
