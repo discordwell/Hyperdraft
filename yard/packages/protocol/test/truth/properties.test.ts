@@ -56,7 +56,7 @@ function* states(seedBase: number): Generator<{ state: GameState; seed: number; 
 type Expect =
   // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
   | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
-  | { readonly kind: "block" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
+  | { readonly kind: "block" | "heal" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
   // Rules 167, 170 (2026-12-04): an Attack card marked to miss reads "Miss." where its damage would be and deals nothing.
   | { readonly kind: "miss"; readonly n: 0 }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
@@ -100,7 +100,8 @@ function promises(sentence: string): Expect[] | "none" | null {
     return [{ kind: "status", status: STATUS[m[1]!]!, n: Number(m[3]), on: "target" }, { kind: "hit", ns: Array<number>(Number(m[3])).fill(Number(m[2])), all: false, listed: false }];
   }
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
-  if ((m = /^Gain (\d+) energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
+  if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
+  if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+)(?: more)? energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   // A status on you: Grit, and the doubled pool's Lead With Your Chin, "Gain 2 Exposed." (the engine's words for a status you put on yourself).
@@ -121,12 +122,12 @@ function promises(sentence: string): Expect[] | "none" | null {
     return parts.map((p) => ({ kind: "status", status: STATUS[p![2]!]!, n: Number(p![1]), on }));
   }
   // "Make it Hesitate and deal 24 damage": the number is the second half's.
-  if ((m = /^Make .+? Hesitate(?:(?: and|,) (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
+  if ((m = /^Make (?:.+? Hesitate|it flee)(?:(?: and|,) (.+))?\.$/.exec(s))) return m[1] === undefined ? "none" : promises(`${m[1].charAt(0).toUpperCase()}${m[1].slice(1)}.`);
   // What a card does if you still hold it, and that it will not keep: read as Incoming, below. What it puts on a page you owe on.
   if (/^Still in your hand when your turn ends: |^Gone when your turn ends\.$/.test(s)) return "none";
   if (/^Owe \d+\.$/.test(s)) return "none";
   // Sentences with no number to keep, or whose number is a rule ("equal to", "for each"), a choice or a later turn.
-  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes back to your hand|^Next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands /.test(s)) return "none";
+  if (/equal to|for each|^Double |^Exhaust up to|^Put |^Shake off your |^Take (?:all of the target's|every enemy's) Grit|^Exhaust any number|^You may |^The next card|^Every card you play this turn has Both|^Cards you draw this turn are Paired|^The cards left in your hand stay|^Never misses|^No card in your hand misses|^The target bleeds at once|^This goes (?:back to your hand|on top of your draw pile)|^(?:Next|Each of your next \d+) turns?|^The cards you spent last turn come back| comes? back to your hand, Paired|^Every symbol in your hand is wild|^Your Block stays next turn|^Has Both\.$|^Pocket\.$|^Exhaust\.$|^Spent:|^At |^Whenever |^When |^Start each |^Get a Hunch|^Every card in your hand is Paired|^Draw (?:cards )?until |^Add a |^Its attack lands /.test(s)) return "none";
   return null;
 }
 
@@ -268,6 +269,12 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
       case "block": {
         const got = of("block").filter((t) => t.e.unit.unit === "player" && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
         if (got !== total) say(`gained ${got} Block, shown ${total}`);
+        break;
+      }
+      case "heal": {
+        const got = of("hp").filter((t) => t.e.unit.unit === "player" && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
+        // It stops at your full health.
+        if (got !== total && !(got < total && after.run.hp === after.run.maxHp)) say(`healed ${got}, shown ${total}`);
         break;
       }
       case "energy": {

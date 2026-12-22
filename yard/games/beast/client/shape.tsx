@@ -20,7 +20,7 @@
 
 import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -111,8 +111,8 @@ export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">)
 /** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
 
-/** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
-export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+/** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
+export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => ((x.foe?.ask !== "white" && x.foe?.ask !== "kennel_dog") || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
@@ -252,6 +252,8 @@ export type BeastObs = Observation & {
   readonly cellHeads?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
+  /** On a reward page, the pages of cards still to come after it: a bonus that pays one more card (steps.ts `pay`). Absent with none. */
+  readonly cardsNext?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
 };
@@ -828,6 +830,9 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 
+/** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
+export type CageBent = { readonly bow: number; readonly gate: number | null };
+
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
   /** `StageFigure.art` of a thing by its content id (`beast_moth`): `enemy/<THING_ART id>`. */
@@ -835,7 +840,11 @@ export type Look = {
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
-  cage: Drawn;
+  cage: (size: Size, bent?: CageBent) => string;
+  /** The open cage's gate by itself, as it flies off. */
+  gate: Drawn;
+  /** The star behind what a full cage pays, as it is counted out. */
+  star: Drawn;
   /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */
   cell: Drawn;
   /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */

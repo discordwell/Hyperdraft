@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -275,6 +275,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
     showMove: () => touch(true),
+    showAgain: () => touch(true),
     cardName: real.cardName,
     hand: real.hand,
     take: () => touch(true),
@@ -287,6 +288,19 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     fromBox: (uids) => touch(uids.length > 0),
   };
   return { port, touched: () => touched };
+}
+
+/**
+ * A thing is in the room with some of its nerve gone already: it waited at the gate (index.ts `letThrough`), or was in the
+ * cage before he walked in (one-hand.ts `openOneHand`). No Fright lands on it, so the loss is told with the other of core's
+ * two causes, which neither the page (client/beats.tsx) nor the sound (audio/cues.ts) plays.
+ */
+export function nerveGone(es: EncSim, uid: number, n: number): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const gone = Math.min(n, e?.hp ?? 0);
+  if (e === undefined || gone <= 0) return;
+  e.hp -= gone;
+  es.log.emit({ e: "hp", unit: enemyUnit(uid), delta: -gone, after: e.hp, cause: "damage" });
 }
 
 /**
@@ -333,6 +347,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
     resume: (uid) => resume(es, asUid(uid)),
+    showAgain: (uid) => void showAgain(es, asUid(uid)),
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },

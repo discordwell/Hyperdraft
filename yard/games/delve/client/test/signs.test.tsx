@@ -129,7 +129,7 @@ describe("a Work as it is replayed", () => {
       const now = at(view);
       if (now.join() !== seen.at(-1)!.join()) seen.push(now);
     }
-    expect(seen).toEqual([["bite", "pick"], ["pick"], []]);
+    expect(seen).toEqual([["bite", "pick", "nears"], ["pick", "nears"], ["nears"], []]);
     expect(signsOf({ obs: engine.observe(r.state), shown: null, view }).length, "the next turn's own").toBeGreaterThan(0);
   });
 

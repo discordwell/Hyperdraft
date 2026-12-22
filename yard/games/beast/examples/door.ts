@@ -3,7 +3,7 @@
 // Owed, by id: past-nerve, push-by-class, panic-duck, loud-everything, run-in, door-shuts, empty-keeps, hold-door,
 // hold-not-offered, burst, burst-odd (half an odd nerve, rounded down), cornered-twice (played twice: a second burst
 // beside what the first left), tenant-burst (the owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut,
-// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
+// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, one-hand-inside, one-hand-push, one-hand-copy, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
@@ -47,9 +47,16 @@ const MOTHS = fightId("moths");
 const LAB = pieceCaseId({ key: "a2_lab" });
 /** SCP-1048 and the bear it has built, the two of Bear Hugs. */
 const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
-/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, Drain Hands, a Night Guard and The Same Thing. */
+/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, a Hall Moth, Left Shoes and a Night Guard, and ten bars up. */
 const FEEDING = pieceCaseId({ key: "feeding" });
-const FOUR_ASLEEP = { Bear: 1, Hands: 2, Guard: 3, Same: 4 };
+const FOUR_ASLEEP = { Bear: 1, Moth: 2, Shoes: 3, Guard: 4 };
+/** Room for One More (content/one-more.ts): a Night Guard, Drain Hands and a Hall Moth in the cage with just the bars that hold them, an Office Chair and Left Shoes asleep outside. */
+const ONE_MORE = pieceCaseId({ key: "more" });
+/** The Service Lift (content/lift.ts): an Office Chair, a Hall Moth and a Night Guard asleep, ten bars up, and prizes for a push of 7, 12 and 17. */
+const LIFT = pieceCaseId({ key: "lift" });
+/** Two of Everything (content/copy-room.ts): a Lab Specimen, a Typewriter and a Wrong Copy asleep, and four bars up. */
+const COPIES = pieceCaseId({ key: "a2_copies" });
+const THREE_INSIDE = { Guard: 1, Hands: 2, Moth: 3, Chair: 4, Shoes: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 /** Lab Specimens run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
@@ -555,18 +562,17 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "one-hand-rungs",
     title: "Feeding Time is one hand long: two shut in pay 10 prize money and a card made better, and the two still asleep hit nobody",
     teaches: [],
-    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], { enemies: FOUR_ASLEEP }),
+    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: FOUR_ASLEEP }),
     script: [
-      { expect: [seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
-      // The bear 6, then its last 2 from Loud; the hands 1, 7, then their last 3 and 3 panic: the two push 3 + 4 + 2.
+      { expect: [seen("bars", 10), seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
+      // The bear 6, the moth 1 and then 7, and the last of each from Loud: their push and panic are 11, one past the ten bars that stood there.
       play("SurpriseA", "Bear"),
-      play("SurpriseB", "Hands"),
-      play("SurpriseC", "Hands"),
+      play("SurpriseB", "Moth"),
+      play("SurpriseC", "Moth"),
       { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep", [3, 4])] },
-      play("BarsA"),
-      play("BarsB"),
+      play("Bars"),
       end(),
-      { expect: [events("shut:2", "taken:12", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [events("shut:2", "taken:16", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
     ],
   },
   {
@@ -576,22 +582,76 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     setup: fight(FEEDING, [card("SurpriseA", "surprise")], { enemies: FOUR_ASLEEP }),
     script: [
       play("SurpriseA", "Guard"),
-      { expect: [...thing(2, { inCage: false }), seen("oneHand.asleep", [1, 2, 4]), seen("oneHand.behind", [])] },
+      { expect: [...thing(3, { inCage: false }), seen("oneHand.asleep", [1, 2, 3]), seen("oneHand.behind", [])] },
       end(),
       { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 64 }, { check: "gold", is: 0 }] },
     ],
   },
   {
     id: "one-hand-bursts",
-    title: "A cage that bursts in Feeding Time: the bear that got out hits once, the three asleep do not, and the room is over with nothing paid",
+    title: "One too many in Feeding Time: the cage bursts, the three that get out hit once each, the guard still asleep does not, and nothing is paid",
     teaches: [],
-    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise")], { enemies: FOUR_ASLEEP }),
+    setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: FOUR_ASLEEP }),
     script: [
       play("SurpriseA", "Bear"),
-      play("SurpriseB", "Bear"),
-      { expect: [...thing(0, { inCage: true }), seen("oneHand.rungs.0.now", "held")] },
+      play("SurpriseB", "Moth"),
+      play("SurpriseC", "Moth"),
+      play("SurpriseD", "Shoes"),
+      { expect: [...thing(0, { inCage: true }), ...thing(2, { inCage: true }), seen("oneHand.rungs.2.now", "held")] },
       end(),
-      { expect: [events("burst:1"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 0 }] },
+      { expect: [events("burst:3", "breaks:4", "breaks:6"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 61 }, { check: "gold", is: 0 }] },
+    ],
+  },
+  {
+    id: "one-hand-inside",
+    title: "Three are in the cage already in Room for One More: two scares put the chair in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
+    teaches: [],
+    setup: fight(ONE_MORE, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")], { enemies: THREE_INSIDE }),
+    script: [
+      { expect: [seen("bars", 13), seen("push", 13), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
+      // The chair 6 and then 12, 4 past its nerve; its own 3 more, and 2 from Loud on each of the three.
+      play("SurpriseA", "Chair"),
+      play("SurpriseB", "Chair"),
+      { expect: [seen("push", 26), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
+      play("BarsA"),
+      play("BarsB"),
+      play("BarsC"),
+      end(),
+      { expect: [events("shut:4", "taken:31", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-push",
+    title: "In The Service Lift the shut cage's push is the prize: a chair in a panic and a moth push 12, sixteen bars hold them, and that wins what the first two signs pay",
+    teaches: [],
+    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
+    script: [
+      { expect: [seen("bars", 10), seen("oneHand.rungs.0.push", 7), seen("oneHand.rungs.1.push", 12), seen("oneHand.rungs.2.push", 17)] },
+      play("SurpriseA", "Chair"),
+      play("SurpriseB", "Moth"),
+      // The chair is at 7 of its 8 by now and the moth too, so this one runs both in, the chair 5 past its nerve.
+      play("SurpriseC", "Chair"),
+      play("Bars"),
+      { expect: [seen("push", 12), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-copy",
+    title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what he may have two of",
+    teaches: [],
+    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Specimen: 1, Typewriter: 2, Copy: 3 } }),
+    script: [
+      { expect: [seen("bars", 4), seen("oneHand.rungs.2.pays", "copy"), seen("oneHand.rungs.2.card", null)] },
+      play("SurpriseA", "Copy"),
+      play("SurpriseB", "Copy"),
+      play("SurpriseC", "Copy"),
+      { expect: [...thing(2, { inCage: true }), seen("oneHand.rungs.2.card.name", "Surprise!"), seen("oneHand.rungs.2.now", "held")] },
+      play("Bars"),
+      { expect: [seen("bars", 10), seen("push", 6), seen("oneHand.rungs.2.card.name", "Put Up Bars")] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 0 }] },
     ],
   },
   {

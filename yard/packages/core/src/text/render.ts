@@ -29,6 +29,8 @@ import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, saysEqual, sentence, shownAmount, gameStatusName, times, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
+import { SYMBOLS } from "../symbols.ts";
+import { symbolsSeen } from "../engine/triggers.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
@@ -60,6 +62,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   if (face.keywords.includes("steady")) parts.push("Never misses.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
+  if (face.returns === "stepFilled") parts.push("Whenever a step fills, this comes back to your hand and costs nothing until you use it.");
   if (face.keywords.includes("both")) parts.push("Has Both.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
@@ -274,6 +277,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "targetAtMost":
+      return `if the target has ${quantity(tc, cond.health, () => "health", { after: "or less" }).replaceAll("on the target", "on it")}`;
     case "targetHurt":
       return "if the target has half its health or less";
     case "targetAboutToAttack":
@@ -482,6 +487,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       return `When the meter fills, ${cond}${body}.`;
     case "cardSpent":
       return `Whenever you spend ${spent ?? "a card"}, ${cond}${body}.`;
+    case "symbolSpent":
+      return `The first time you spend each symbol, ${cond}${body}${stillToCome(tc)}.`;
     case "turnEnd":
       return `At the end of your turn, ${cond}${body}.`;
     case "hunch":
@@ -509,6 +516,16 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
     case "mech":
       return `When ${trigger.ev}, ${cond}${body}.`;
   }
+}
+
+/** What a Habit in play still waits for a first of (the `symbolSpent` hook), in brackets; nothing for a card anywhere else. */
+function stillToCome(tc: TextCtx): string {
+  const es = tc.combat?.es;
+  const source = tc.combat?.ctx.source;
+  if (es === undefined || source?.src !== "card" || !es.enc.piles.habits.includes(source.card)) return "";
+  const seen = symbolsSeen(es, { src: "habit", card: source.card });
+  const left = SYMBOLS.filter((s) => !seen.includes(s));
+  return left.length === 0 ? " (you have spent them all)" : ` (${andList(left)} still to come)`;
 }
 
 /** Rule 29's numbers where the content gives none. */

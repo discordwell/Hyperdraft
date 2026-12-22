@@ -290,8 +290,11 @@ export type OfferPlace = {
  * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
  * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
  * read on the run it is offered on. 0 or less: the cheap policy leaves it.
+ * `heals`: it is a better rest (mothlight's warm bed, 2026-12-22): the health it gives this run now and the gold it asks,
+ * in numbers for the sim's players, which weigh it as the rest it stands beside. Its words stay in `price` and `gives`.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number } };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly heals?: HubHeal };
+export type HubHeal = { readonly hp: number; readonly gold: number };
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
@@ -371,8 +374,10 @@ export type HubActs<R extends Json = Json> = {
   readonly trap?: (game: Game, payload: string) => boolean;
   /**
    * What stands at an event stop of the map (content `StopDoes` event), for the map's page: its name and what it does,
-   * in place of its kind's own words; or of a fight there, what the module adds to it, said after what it pays. Asked
-   * only of a stop the player may know. Null for a stop that is not the module's. Absent: the kind's words.
+   * in place of its kind's own words; or of a fight there or the act's last, a name of the module's own (who waits in it,
+   * and who comes after them) and what the module adds to it, said after what it pays. Asked of a stop whose kind the
+   * player knows: whether they know the fight too is the module's to tell. Null for a stop that is not the module's.
+   * Absent: the kind's words.
    */
   readonly stands?: (game: Game, run: RunState, r: R | null, stop: MapStop) => { readonly name?: string; readonly says: string } | null;
 };
@@ -840,6 +845,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * what was told comes. Absent: none.
    */
   readonly coming?: (es: EncSim, s: S) => number;
+  /**
+   * How many come in only as those standing fall (Mothlight's Moon Drop, which leaves two; one that gets up again once).
+   * They must be beaten too, so the screen counts them with those standing, and never among `coming`, which clearing the
+   * room first keeps away. Absent: none.
+   */
+  readonly onFall?: (es: EncSim, s: S) => number;
   /**
    * The foes whose fall alone wins the fight now, where the module's rules end it before every foe falls (ask
    * last-train T4-fell-to-win: the Company Town's models leave as it falls, LN284, and the screen said "Beat the 3
@@ -1633,12 +1644,12 @@ export function mechSymbols(es: EncSim, card: CardUid, shows: CardSymbol[]): Car
   return out as CardSymbol[];
 }
 
-/** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
-export function mechComing(es: EncSim): number {
+/** The arrivals the modules have told that have not come in (`coming`), or that come as those standing fall (`onFall`), defining then risk; 0 when none states any. */
+export function mechComing(es: EncSim, hook: "coming" | "onFall" = "coming"): number {
   let n = 0;
   for (const m of modulesOf(es.game)) {
-    const coming = m.coming;
-    if (coming !== undefined) n += Math.max(0, guarded(es, m, "coming", () => coming(es, mechState(es, m))));
+    const count = m[hook];
+    if (count !== undefined) n += Math.max(0, guarded(es, m, hook, () => count(es, mechState(es, m))));
   }
   return n;
 }

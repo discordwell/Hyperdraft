@@ -337,12 +337,11 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   };
 }
 
-/** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
-function effectKey(def: CardDef, upgraded: boolean): string {
+/** A card face's behaviour as data: all it holds but what it costs and shows, so whatever a face learns to do is in it. */
+export function effectKey(def: CardDef, upgraded: boolean): string {
   if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
-  const face = upgraded ? def.upgraded : def.base;
-  const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+  const { cost: _cost, symbols: _symbols, keywords, ...does } = upgraded ? def.upgraded : def.base;
+  return JSON.stringify([def.type, [...keywords].sort(), Object.entries({ spent: [], ...does }).sort(([a], [b]) => (a < b ? -1 : 1))]);
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };
@@ -396,7 +395,6 @@ export function checkTextCollisions(model: Model): CheckResult {
   };
 }
 
-/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 /** Every flag a condition reads anywhere in the content: `{ cond: "flag" }` and a swap `{ swap: "flag" }`, by id. */
 function flagsReadIn(content: Content): ReadonlySet<string> {
   const out = new Set<string>();
@@ -447,6 +445,16 @@ export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): 
   return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
 }
 
+/** An address's part with its %-escapes read; as it stands where they are none a browser could read. */
+function decodedOr(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
   const details: string[] = [];
   let n = 0;
@@ -480,7 +488,8 @@ export function checkLinks(files: ReadonlyMap<string, string>, carried: Readonly
         details.push(`${path}: link to ${raw}, which does not exist`);
         continue;
       }
-      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag)) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
+      // As a browser finds it: an id with a colon in it may be written "c%3Apick" in an address.
+      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag) && !idsOf(resolved).has(decodedOr(frag))) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
     }
   }
   return { id: "links", title: "Every link points to a page that exists", ok: details.length === 0, summary: `${n} links checked`, details };

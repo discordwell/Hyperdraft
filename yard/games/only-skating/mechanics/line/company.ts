@@ -2,8 +2,8 @@
 // `detours`), one of three a run. Each does for her in every fight from then on what it did to her down there, and keeps
 // what it has done in the run (`LineRun.company`):
 //
-// - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every fight starts
-//   with the symbols of all it has eaten on the bar;
+// - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every line starts
+//   with the symbols of all it has eaten on the bar: a deck that gets smaller, and lands for more each time it does;
 // - Finders Keepers (Lost Property) takes the last card left in her hand each turn, and the next fight starts with all it
 //   took in her hand, free;
 // - the Stamp of Approval (the Inspector) makes the last trick of a landing that beats her best one free for good.
@@ -13,7 +13,7 @@
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { defOf, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import type { Company, LineState } from "../types.ts";
+import type { Bar, Company, LineState } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
 import type { UsualFight } from "./parts.ts";
 import { cardLineOf, symbolsAt } from "./data.ts";
@@ -26,7 +26,10 @@ export const noCompany = (c: Company): boolean => c.best === 0 && barSize(c.eate
 
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The first card she plays is gone, eaten (`cardop.ts` `linePlayedTo` takes it out of the deck): its symbols are on the bar at the start of every fight from the next. */
+/** The bar a line starts with, the fight's first and each one after a landing: all the worms have eaten. */
+export const lineStarts = (c: Company): Bar => ({ ...c.eaten });
+
+/** The first card she plays is gone, eaten (`cardop.ts` `linePlayedTo` takes it out of the deck): its symbols are on the bar at the start of every line from the next. */
 export function eats(es: EncSim, s: LineState, card: CardUid): void {
   const d = cardLineOf(es.game, defOf(es.game, es.run, card));
   const put = d === null ? emptyBar() : symbolsAt(d, (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0);
@@ -50,9 +53,14 @@ export function takesLeft(es: EncSim, s: LineState): void {
   partDid(es, "finders_keepers", s.company.put.length);
 }
 
-/** A fight opens with whoever came up with her: the worms' symbols are on the bar already (`state.ts` `initLine`), and what was put by is in her hand, free. */
-export function companyOpens(es: EncSim, s: LineState): void {
+/** A line starts with what the worms have eaten on the bar already (`state.ts`), and they are seen to. */
+export function wormsStart(es: EncSim, s: LineState): void {
   if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(s.company.eaten));
+}
+
+/** A fight opens with whoever came up with her: the worms, and what was put by is in her hand, free. */
+export function companyOpens(es: EncSim, s: LineState): void {
+  wormsStart(es, s);
   if (s.company.put.length === 0) return;
   // One that left her deck since (sold, eaten, taken out) is put by no longer.
   const back = s.company.put.filter((u) => es.run.deck[u as CardUid] !== undefined);
@@ -81,8 +89,8 @@ export function stamps(es: EncSim, s: LineState, deals: number): void {
 const costOf = (es: EncSim, u: number): number => (es.run.deck[u as CardUid] === undefined ? 0 : (faceOf(es.game, es.run, u as CardUid)?.cost ?? 0));
 
 /** What whoever came with her has done in this fight for the ones after it, in her health a fight: `before`, what the run held as the fight began. */
-export function companyWorth(es: EncSim, s: LineState, before: Company, w: Pick<UsualFight, "symbol" | "energy" | "card">): number {
-  const eaten = KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
+export function companyWorth(es: EncSim, s: LineState, before: Company, w: Pick<UsualFight, "symbol" | "energy" | "card" | "landings">): number {
+  const eaten = w.landings * KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
   // A card is in her hand about once a fight, and saves its energy then.
   const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + costOf(es, u) * w.energy, 0);
   return eaten + stamped;

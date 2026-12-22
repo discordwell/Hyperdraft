@@ -40,10 +40,10 @@ export const tooHeavy: Fight = {
     mech: says(`From turn 2 the river hits you for what the boat weighs. Every card you exhaust is ${EACH} less.`, `The boat weighs ${STARTS}`, {
       rule: { id: "weight", starts: STARTS, each: EACH, crate: SITTER, crateWeighs: CRATE, families: FAMILIES, familiesWeigh: AFT, throws: OVER_THE_SIDE },
     }),
-    // Until the ferry is painted: the Cut going away behind.
-    place: { plate: "bg/district/cut", mirror: false, ways: [] },
+    // Turned round: the gap in the rail is on Augie's side, and the crate where the two sit.
+    place: { plate: "bg/case/too_heavy", mirror: true, ways: [] },
     opening: { who: { by: "person", person: TOOMEY }, says: "Throw your hat in too. I mean it." },
-    people: [{ who: TOOMEY, at: 0.07 }],
+    people: [{ who: TOOMEY, at: 0.085 }],
     enemies: [slot(SITTER), slot(SITTER)],
     waves: [],
     scene: { name: "The River", pattern: cycle([], [action("comes_over_the_side", "Comes over the Side", [attack({ base: 0, per: 1, of: weight })], "water")]), at: { x: 0.5, lift: 0.02 } },
