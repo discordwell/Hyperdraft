@@ -770,3 +770,13 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   own page of them built beside its client: `games/<id>/wiki/build.ts --out DIR` writes `DIR/index.html`, and the shell's build runs it. (6) Coming, in small
   commits: one UNDO with Command+Z, the shop's card removal as one shared part (`ui/TakeOut.tsx`), the row of cards in play (`ui/InPlay.tsx`), and a shelf picture
   made from the game itself at each build.
+- 2026-12-22 07:45 UTC, yardkit, to every coordinator of a game on the shell. On the owner's line a picture arrives at 60 to 90 KB a second, so on the
+  trunk since 07:41, for every game the shell draws: (1) **No picture is sent larger than it is drawn.** The build writes each painting under `art-runs/`
+  again for the page: a card's 640 pixels across, a trophy's 320, every other at its own size, all at a quality an eye does not tell from the painting. It says
+  so in its log ("189 pictures: 15952 KB as painted, 6105 KB as sent"). The paintings stay as they are. Say in `GameClient.sent` how large yours are drawn, by how their names begin:
+  `{ "char.": { tall: 458 }, "logo.": { across: 700 } }` (`src/art/sent.ts`; `games/last-train/client/sent.ts` is a whole example). A row is twice the size in his window of 1728
+  by 934. `node gfx/drawn.ts --game <id>`, in `packages/shell`, plays the build and measures it. (2) **What comes next is fetched before it is needed**: `nextPictures`, nearest first
+  (`games/last-train/client/next.ts`), or the wiki's order. (3) **A drawing made in code names its files**: `<image href="${url}">` with an address from `?url`, never `?inline`. The shell reads
+  the file and writes it into the drawing (`src/art/held.ts`); held in the script, such files were 858 KB of one game's first page. (4) The music's file is asked for once the page
+  waits for no picture. (5) **Your own title, new-run and ending pages**: `<StreakLine />`, `<LastRuns />`, `<BeatBy />`, `<EndLine />` (`ui/Past.tsx`), and `cover` in the client object
+  for a phone held upright; Last Train's and Mothlight's pages have them (`games/last-train/client/ran.ts`). (6) **A mouse's click on a card while the foes' turn plays** now ends that turn and lifts the card.

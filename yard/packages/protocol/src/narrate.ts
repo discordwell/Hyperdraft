@@ -64,7 +64,7 @@ function leadGone(title: string, why: string, w: Words): string {
  */
 function standingOf(before: Observation, after: Observation): readonly { readonly uid: number; readonly name: string; readonly cast: string | null }[] {
   const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
-  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? []), ...(obs.screen.down ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
 }
 
@@ -112,6 +112,8 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
+      for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
+      for (const e of obs.screen.down ?? []) enemies.set(e.uid, foeName(e, both, w));
       cases.set(obs.screen.case.id, obs.screen.case.name);
       for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
@@ -599,9 +601,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "defeated": {
         const how = defeatHow(e);
-        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
+        const down = e.up !== undefined;
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
       }
+      case "stoodUp":
+        lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
+        break;
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
@@ -751,6 +757,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
         break;
+      case "favor": {
+        const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
+        const name = f?.name ?? e.favor;
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        break;
+      }
       case "cardRemoved":
         lines.push(`${n.card(e.card)} leaves your deck.`);
         break;

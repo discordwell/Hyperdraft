@@ -16,6 +16,8 @@ import { gainBlock } from "./gainBlock.ts";
 import { mend } from "./mend.ts";
 import { summon } from "./summon.ts";
 import { flee } from "./flee.ts";
+import { takeAway } from "./takeAway.ts";
+import { getOut } from "./getOut.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -46,6 +48,8 @@ export const coreOps: CoreOps = {
   mend,
   summon,
   flee,
+  takeAway,
+  getOut,
   addJunk,
   addCard,
   setFlag,

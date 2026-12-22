@@ -59,7 +59,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
   const run = (snap.shown ?? snap.obs)!.run;
   const done = daysDone(snap.journal, run.act);
   // Rule 107: the act's late case, fixed on the day before the boss's.
-  const late = props.content.acts.find((a) => a.act === run.act)?.lateCase ?? null;
+  const late = props.board.ahead?.days.find((d) => d.kind === "late")?.case ?? null;
   const lateName = late === null ? null : (props.content.cases[late]?.name ?? null);
   return (
     <div data-region="calendar" className="cal" data-narrow={props.narrow ? "true" : undefined} aria-label={`Day ${run.day} of ${DAYS_PER_ACT}`}>
@@ -94,7 +94,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
                 })}
               </span>
             )}
-            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: "" }} data={{ what: "boss" }} />}
+            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: props.board.ahead?.people.boss.title ?? "The boss", line: "" }} data={{ what: "boss" }} />}
             {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line="" data={{ what: "late-case" }} /></span>}
           </div>
         );

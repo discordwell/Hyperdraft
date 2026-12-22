@@ -451,7 +451,7 @@ export function termsFor(g: Game): GameTerms {
       id: IDS.feat.groove,
       name: f.groove.name,
       kind: "term",
-      forms: [f.groove.name, f.groove.name.replace(/ Groove$/, "")],
+      forms: [f.groove.name, `${f.groove.name}s`, f.groove.name.replace(/ Groove$/, ""), "Groove", "Grooves"],
       short: `${Count(f.groove.of)} of each kind on the bar as you land. In ${actsWords(f.groove.acts)} it lets a debt go.`,
       rules: only("debt.feat", "debt.feats"),
     },

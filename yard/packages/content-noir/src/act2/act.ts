@@ -2,6 +2,7 @@
 
 import type { ActDef, EndingSlot, Line } from "@yard/core";
 import { panel } from "../panel.ts";
+import { fightBosses, fightLeads } from "./fights/index.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./flags.ts";
 import { A2_11, A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./leads.ts";
 import { DOT, IDA } from "./people.ts";
@@ -36,9 +37,10 @@ export const act2Def: ActDef = {
   coldOpens: act2ColdOpens,
   opensOn: A2_11,
   boss: act2BossDef,
+  others: { bosses: fightBosses },
   midpoint: A2_MIDPOINT,
   elites: [...act2EliteLeads],
-  pool: [...act2PoolLeads],
+  pool: [...act2PoolLeads, ...fightLeads("pool")],
   street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
   // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,
   // the same shape as Act 1).
