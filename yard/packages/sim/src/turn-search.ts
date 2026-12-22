@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechActs, mechChoicePick, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -246,6 +246,9 @@ export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter)
   return { ...best, values };
 }
 
+/** Everything she can do in her turn short of ending it: the plays and the modules' acts. */
+export const turnActionsOf = (es: EncSim): Action[] => [...playActionsOf(es), ...mechActs(es)];
+
 /** Answers every pending choice with the policies above. */
 export function resolvePending(es: EncSim, counter: SearchCounter): void {
   for (let guard = 0; es.enc.pending !== null && es.enc.outcome === null && guard < 64; guard++) {
@@ -324,7 +327,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   };
   const stop = (): boolean => spent(counter);
   const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
-  if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  // A turn that cannot end yet (Pelagic's stones wait for their colours): worth less than anything that goes on.
+  if (ranked === null) return { value: 10 * w.loss, payload: payloadsOf(game).none(es), kind: "unended" };
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
@@ -666,7 +670,7 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
     if (expanded >= cap) return null;
     expanded++;
     const es = simIn(game, state);
-    for (const play of playActionsOf(es)) {
+    for (const play of turnActionsOf(es)) {
       const child = cloneState(state);
       const ces = simIn(game, child);
       const mark = chanceMark(ces);
@@ -729,7 +733,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       }
       expanded++;
       const es = simIn(game, node.state);
-      for (const play of playActionsOf(es)) {
+      for (const play of turnActionsOf(es)) {
         if (spent(counter)) {
           capHit = true;
           break;
