@@ -170,9 +170,11 @@ describe("kinds of deck", () => {
 
   it("says nothing of decks or cards that a few runs tried", () => {
     const went = (deck: string, won: number, n: number): Played[] => Array.from({ length: n }, (_, i) => ({ arm: { arm: "set", who: "strongest", quick: false, deck, always: ["c_axe"], never: [] }, row: { ...(i < won ? row() : lostTo(2, 2)), seed: i } }));
-    const l = lines(read([...plain("strongest", 5, 5), ...went("ember", 4, 12), ...went("tide", 0, 3)]), null);
+    const l = lines(read([...plain("strongest", 5, 5), ...went("ember", 4, 12), ...went("tide", 0, 3)], { unmarked: [] }), null);
     expect(l[1]).toBe("There was no time for enough runs to compare kinds of deck, or single cards.");
     expect(l.join("\n")).not.toMatch(/ember|Long Axe/);
+    // Not even a kind of deck was tried yet, or the game names none and one run was won.
+    for (const unmarked of [[], null]) expect(lines(read(told("c_axe", "always", 1, 6).map((p) => ({ ...p, arm: PLAIN })), { unmarked }), null)[1]).toBe(l[1]);
   });
 
   it("where all do the same it names one in at most one reading of ten", () => {

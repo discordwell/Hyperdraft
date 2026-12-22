@@ -447,7 +447,7 @@ export function factsOf(r: Read): Facts {
     broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(r.played, r.failed)],
     givenUp: r.failed.filter((f) => gaveUpAfter(f) !== null && !hung(r.played, f)).length,
     decks,
-    held: decks !== null || base === undefined ? null : heldFacts(base, plain(base), r.cardName),
+    held: r.unmarked !== null || base === undefined ? null : heldFacts(base, plain(base), r.cardName),
     cards: cardFacts(r.played, r.cardName),
   };
 }

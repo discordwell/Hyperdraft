@@ -76,8 +76,8 @@ const sum = (cs: readonly Came[]): Came => {
 
 const played = (who: Who): string => (who === "strongest" ? "" : ", played with a person's habits");
 
-/** The fewest runs of each kind of deck, and of each side of a card, that are worth a word. */
-const ENOUGH = { deck: 12, card: 4 } as const;
+/** The fewest runs of each kind of deck, of each side of a card, and of won runs whose decks are looked at, that are worth a word. */
+const ENOUGH = { deck: 12, card: 4, winners: 5 } as const;
 const enoughDecks = (d: Decks | null): d is Decks => d !== null && d.tried.length > 1 && d.tried.every((t) => t.runs >= ENOUGH.deck);
 const enoughCards = (c: Cards | null): Cards | null => {
   const tried = (c?.tried ?? []).filter((x) => Math.min(x.always.runs, x.never.runs) >= ENOUGH.card);
@@ -102,7 +102,7 @@ function deckLines(d: Decks): string[] {
 
 function heldLine(h: Held): string {
   const sure = h.cards.filter((c) => sureOf(c.p) !== "close").slice(0, 2);
-  if (h.losses === 0 || h.cards.length === 0) return `The ${h.wins} winning decks had these from Act 1 most often: ${list([...h.cards].sort((a, b) => b.wins - a.wins).slice(0, 3).map((c) => `${c.name} (${c.wins})`))}. No run got past Act 1 and lost, so nothing says they are why.`;
+  if (h.losses === 0) return `The ${h.wins} winning decks had these from Act 1 most often: ${list([...h.cards].sort((a, b) => b.wins - a.wins).slice(0, 3).map((c) => `${c.name} (${c.wins})`))}. No run got past Act 1 and lost, so nothing says they are why.`;
   if (sure.length > 0) return `What decks took in Act 1 tells the winners apart: ${sure.map((c) => `${c.name} was in ${c.wins} of ${h.wins} that won and ${c.losses} of ${h.losses} that got as far and lost (${sureOf(c.p)})`).join("; ")}.`;
   const most = [...h.cards].sort((a, b) => b.wins - a.wins).slice(0, 3);
   return `Winning decks took ${list(most.map((c) => `${c.name} (${c.wins} of ${h.wins})`))} in Act 1, and decks that got as far and lost took them about as often (too close to call).`;
@@ -174,8 +174,8 @@ export function lines(f: Facts, last: Facts | null): string[] {
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
   const cards = enoughCards(f.cards);
-  const decks = enoughDecks(f.decks) ? deckLines(f.decks) : f.held === null ? [] : [heldLine(f.held)];
-  const few = f.decks !== null && decks.length === 0 && cards === null ? ["There was no time for enough runs to compare kinds of deck, or single cards."] : [];
+  const decks = enoughDecks(f.decks) ? deckLines(f.decks) : f.held === null || f.held.wins < ENOUGH.winners || f.held.cards.length === 0 ? [] : [heldLine(f.held)];
+  const few = decks.length === 0 && cards === null ? ["There was no time for enough runs to compare kinds of deck, or single cards."] : [];
   return [
     ...broken,
     ...f.players.map((p) => playerLine(p, p.who === "strongest" ? undefined : strongest)),
