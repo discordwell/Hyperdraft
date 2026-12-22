@@ -111,6 +111,8 @@ export const facts: FactsTable<Shape> = {
     if (mech === null) return t;
     const l = mech.line;
     Object.assign(t, { [VALUE.line]: l.points.tricks + l.points.plain, [VALUE.grip]: l.grip, [VALUE.closing]: l.closing.next, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
+    // Where a multiplier raises the tricks' points, the plain cards' are written after it, on their own.
+    if (l.points.plain > 0 && (l.lands[0]?.landing.times ?? 1) !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     return t;

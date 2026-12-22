@@ -420,6 +420,8 @@ export const VALUE = {
   draw: "draw",
   discard: "discard",
   line: "line",
+  /** The line's plain points, written after the multiplier where there is one. */
+  linePlain: "line:plain",
   bar: (k: Kind): string => `bar:${k}`,
   grip: "grip",
   closing: "closing",

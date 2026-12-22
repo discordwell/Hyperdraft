@@ -21,7 +21,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, lineTimes, partsOf, pointsOf } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, partsOf, pointsOf, sumOf } from "../line.tsx";
 import { figure, partsSaid } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
@@ -129,7 +129,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
   const points = pointsOf(v);
-  const times = lineTimes(v);
+  const sum = sumOf(v);
+  const times = sum.times;
   const named = props.cards.map((c) => `${c.name} +${c.points}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(partsOf(v))})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
@@ -182,14 +183,20 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", borderRight: "var(--stroke-hair) solid var(--game-iron-edge)" })}
       >
         {props.dealt && times === 1 && <Glyph name="line" size={18} />}
+        {/* "46" over "×5.25"; with plain cards in it too, "4×1.58" over "+10". */}
         {props.dealt && (
-          <span data-value-of={VALUE.line} style={{ fontSize: "var(--fs-md)" }}>
-            {points}
+          <span style={{ display: "inline-flex", flexDirection: sum.plain > 0 ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : "var(--fs-md)", letterSpacing: sum.plain > 0 ? 0 : undefined }}>
+            <span data-value-of={VALUE.line}>{sum.points}</span>
+            {times !== 1 && (
+              <span data-line-times={figure(times)} style={{ fontSize: sum.plain > 0 ? 12 : "var(--fs-sm)", color: "var(--game-spin)" }}>
+                ×{figure(times)}
+              </span>
+            )}
           </span>
         )}
-        {props.dealt && times !== 1 && (
-          <span data-line-times={figure(times)} style={{ fontSize: "var(--fs-sm)", color: "var(--game-spin)" }}>
-            ×{figure(times)}
+        {props.dealt && sum.plain > 0 && (
+          <span data-value-of={VALUE.linePlain} style={{ fontSize: "var(--fs-md)" }}>
+            +{sum.plain}
           </span>
         )}
       </span>
