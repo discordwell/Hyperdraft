@@ -295,7 +295,7 @@ function shoot(s, { p, z, hits, torpedo }) {
   if (b) { const c = beside(z) ? cell(s, p.f, b.l) : cell(s, b.f, p.l); say({ t: 'shot', id: by, cells: cells.slice(0, 1 + cells.findIndex((q) => String(q) === String(c))), at: c }); hit(s, b, 3, by, c); return }
   const on = hits.map(([S, g]) => (S ? gunCell(s, S, g) : cell(s, 2 - g, 0)))
   if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z)) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
-  say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1) })
+  say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1), ...(shotOf(p) === 'through' && z === 'front' ? { falls: `${by}.${s.turn}` } : {}) })
   for (const [S, g] of hits) hitGun(s, S, g, shotOf(p) === 'rake' || (shotOf(p) === 'through' && !S) ? 1 : 2, by, p)
 }
 const shotOf = (p) => FOES[p.kind].shot
@@ -403,3 +403,6 @@ export function end(s) {
   plans(s); draw(s, RULES.hand); fly(s)
   return s
 }
+
+/** The shot of a Gun Barge ahead of her, told from two turns before: the cells from its bow to her stern. (../board/README.md: falls) */
+export const falls = (s) => s.pieces.filter((p) => p.kind === 'gunbarge' && zone(p) === 'front' && p.wait <= 2 && !between(s, p)).map((p) => ({ id: `${name(p)}.${s.turn + p.wait}`, by: name(p), kind: p.kind, in: p.wait + 1, n: 5, cells: [...line(s, p), cell(s, 3, p.l), ...GUNS.map((g) => cell(s, 2 - g, 0))], at: cell(s, 2, 0) }))

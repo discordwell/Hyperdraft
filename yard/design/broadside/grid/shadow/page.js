@@ -185,6 +185,7 @@ function out(v) {
 // ---------------------------------------------------------------- while a turn plays
 function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove())
+  if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.chips.length) { was.chips = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) {
     t.fly(d.cell, d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
