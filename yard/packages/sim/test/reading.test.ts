@@ -533,7 +533,7 @@ describe("what the fights take", () => {
     const now = all((i) => met(i, [{ act: 1, case: "Rat", takes: i % 2 === 0 ? 0 : 6, turns: i % 4 === 0 ? 2 : 5 }, { act: 1, case: "Thief", tier: "elite", takes: 3 + wide(i), turns: 5 }]));
     const line = with_(now, null).find((x) => x.includes("Of 100 fights"))!;
     const free = now.flatMap((p) => p.row.fights).filter((f) => f.hpOut >= f.hpIn).length;
-    expect(line).toBe(`Act 1's hard fights are no harder than its ordinary ones. Health a fight takes: Act 1 ordinary 3, hard 3. Of 100 fights, those that cost nothing and those won by the second turn: Act 1 ${Math.round((100 * free) / 80)} and 13.`);
+    expect(line).toBe(`The hard fights of Act 1 are no harder than its ordinary ones. Health a fight takes: Act 1 ordinary 3, hard 3. Of 100 fights, those that cost nothing and those won by the second turn: Act 1 ${Math.round((100 * free) / 80)} and 13.`);
     const harder = all((i) => met(i, [{ act: 1, case: "Rat", takes: 2 }, { act: 1, case: "Thief", tier: "elite", takes: 12 }]));
     // Twelve runs whose hard fight took anything from none to 36 cannot tell, and nor do nine runs of the build before.
     const unclear = harder.slice(0, 12).map((_, i) => met(i, [{ act: 1, case: "Rat", takes: 6 }, { act: 1, case: "Thief", tier: "elite", takes: i % 6 === 0 ? 36 : 0 }]));
@@ -608,7 +608,8 @@ describe("when it may be the player that is at fault", () => {
     );
   });
 
-  it("a deck that keeps its cards, a part both builds give, and a new part with no fall in wins are no sign", () => {
+  it("a deck that keeps its cards or trades a few of them away, a part both builds give, and a new part with no fall in wins are no sign", () => {
+    expect(line([...held("plain", 4, 2, () => ["p_hat"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
     expect(line([...held("plain", 4, 0, () => ["p_hat"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
     expect(line([...held("plain", 24, 0, () => ["p_saw"]), ...held("before", 24, 0, () => ["p_hat"])])).toBeUndefined();
   });

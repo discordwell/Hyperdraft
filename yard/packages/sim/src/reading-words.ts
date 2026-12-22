@@ -357,12 +357,12 @@ function actsLine(f: Fights): string | null {
     const one = its.length === 1 && its[0]!.t.tier === "boss";
     return [bold(`${capital(list(its.map(({ t, p }) => `Act ${t.act}'s ${SORT[t.tier] ?? t.tier} (${sureOf(p)})`)))} take${one ? "s" : ""} ${up ? "more" : "less"} than before.`)];
   });
-  const flat = acts(f).flatMap((act): string[] => {
+  const noHarder = acts(f).filter((act) => {
     const [normal, elite] = [tollOf(f, act, "normal"), tollOf(f, act, "elite")];
-    if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return [];
-    if (elite.takes - normal.takes + 1.96 * Math.hypot(elite.se, normal.se) > NO_HARDER) return [];
-    return [bold(`Act ${act}'s hard fights are no harder than its ordinary ones.`)];
+    if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return false;
+    return elite.takes - normal.takes + 1.96 * Math.hypot(elite.se, normal.se) <= NO_HARDER;
   });
+  const flat = noHarder.length === 0 ? [] : [bold(`The hard fights of ${list(noHarder.map((act) => `Act ${act}`))} are no harder than ${noHarder.length === 1 ? "its" : "their"} ordinary ones.`)];
   const then = (t: Beside<Took>, least: number): Took | null => (t.then !== null && t.then.runs >= MET_SORT && t.then.fights >= least ? t.then : null);
   const takes = acts(f).flatMap((act): string[] => {
     const its = Object.keys(SORT).flatMap((tier) => tollOf(f, act, tier) ?? []);

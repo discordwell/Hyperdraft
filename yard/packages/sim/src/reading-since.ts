@@ -374,8 +374,8 @@ export type Signs = {
   readonly parts: readonly { readonly id: string; readonly now: Count; readonly then: Count }[];
 };
 
-/** A tenth of what it chose, and one card a run: in all the games there were, a player lost none, but for one it lost six of fourteen on. */
-const LOST = { share: 0.1, cards: 1 } as const;
+/** A quarter of what it chose, and one card a run. A player in trouble lost six of fourteen; where a game lets it trade cards away it gives up two of sixteen, and plays well. */
+const LOST = { share: 0.25, cards: 1 } as const;
 const HELD = { now: 0.8, then: 0.2, runs: 10 } as const;
 
 /** Null: no sign. */
