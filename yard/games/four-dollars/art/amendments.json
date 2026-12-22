@@ -145,6 +145,132 @@
      "to": "in shirtsleeves, his loosened tie a clear lamp gold, plainly gold and never red, listens"
     }
    ]
+  },
+  "bust/dunne": {
+   "why": "2026-12-21, the first try faced screen-left as his figure does; every bust faces screen-right.",
+   "replace": [
+    {
+     "from": "three-quarter view facing screen-right: the head,",
+     "to": "three-quarter view facing screen-right, his nose, eyes and chest all turned toward the picture's right-hand edge, the other way from the reference, which faces left: the head,"
+    }
+   ]
+  },
+  "card/kickback": {
+   "why": "2026-12-21, the brief's envelope passed under a white tablecloth is Under the Table's picture; this card takes a picture of its own.",
+   "replace": [
+    {
+     "from": "Close on two hands meeting under a restaurant table: one slides a thick brown envelope across, the other takes it, a starched white tablecloth hanging just above them.",
+     "to": "Close on the rolled-down window of a parked claret-red motor car: a hand in a pale yellow kid glove reaches out over the sill and takes a thick banded wad of banknotes from the hand of a man in a blue pinstriped sleeve standing outside."
+    }
+   ]
+  },
+  "card/caught_red_handed": {
+   "why": "2026-12-21, the first try had his hand in his own coat's pocket.",
+   "replace": [
+    {
+     "from": "his hand still deep in a stranger's coat pocket, freezes as a big hand clamps down hard on his wrist from the left edge of the picture.",
+     "to": "his bare hand still deep in the side pocket of a stranger's broad camel-brown overcoat, seen from behind and filling the right third of the picture, freezes as a big hand in a navy sleeve clamps down hard on his wrist just above that pocket. The pocket is plainly the brown coat's, not his own."
+    }
+   ]
+  },
+  "card/last_man_standing": {
+   "why": "2026-12-21, the first try stood him full length, so the card's 2:1 window cut off his head.",
+   "replace": [
+    {
+     "from": "one big man stands alone among overturned chairs in a wrecked barroom with his fists still up, three men laid out on the floor round his shoes.",
+     "to": "one big man, seen from the thighs up, stands alone in a wrecked barroom with his fists still up, his head no higher than the upper third of the picture with clear ground above it; behind his hips, three men lie sprawled face down over overturned chairs and a table. Nothing is lost if the top and bottom eighths of the picture are cut away."
+    }
+   ]
+  },
+  "card/one_for_the_road": {
+   "why": "2026-12-21, the first try's glass stood so high that the card's window cut it off.",
+   "replace": [
+    {
+     "from": "in a toast, a bar towel slung over the wrist.",
+     "to": "in a toast, a bar towel slung over the wrist. The whole glass, its rim included, stands in the middle of the picture, with as much clear ground above the rim as below the fist."
+    }
+   ]
+  },
+  "card/red_eye": {
+   "why": "2026-12-21, the first try put an open eye inside the glass at his mouth and shut his own.",
+   "replace": [
+    {
+     "from": "a man tips back a shot glass of cheap whiskey to drain the last drop, his bloodshot eye seen large and bent through the thick bottom of the glass.",
+     "to": "a man with his head thrown back drains the last drop from a shot glass tipped right up over his mouth, and stares sidelong straight at the viewer; his one near eye is wide open, big and bloodshot, its white webbed with red veins and its lid red-rimmed, and stands in the middle of the picture just above the glass. The glass is empty but for a last amber drop, with no eye in it."
+    }
+   ]
+  },
+  "card/read_his_moves": {
+   "why": "2026-12-21, the first try gave both hands to one man.",
+   "replace": [
+    {
+     "from": "one hand hovers over a black piece, and across the board a second hand has already moved to block it, both frozen mid-move.",
+     "to": "a hand in a claret-red sleeve reaches in from the left edge of the picture over a black piece, and a hand in a cream white sleeve reaches in from the right edge and has already set a red piece down in its way, both frozen mid-move. They are two different men's hands; only the hands and sleeves show, no heads or bodies."
+    }
+   ]
+  },
+  "card/rope_a_dope": {
+   "why": "2026-12-21, the first try knelt a man in a suit over him, as over a body.",
+   "replace": [
+    {
+     "from": "a prizefighter lies flat on the canvas of a ring with his gloves loose at his sides and one eye half open, watching the man who stands over him.",
+     "to": "in the middle of the picture a prizefighter in blue trunks lies flat on his back on the canvas of a ring with his red gloves loose at his sides, pretending to be out cold: a sly half smile, his far eye shut and his near eye a little open, watching the other boxer, of whom only the bare shins, boxing boots and one lowered red glove show, standing over him by the ropes."
+    }
+   ]
+  },
+  "card/see_through_him": {
+   "why": "2026-12-21, the first try's crossed fingers stood so low that the card's window cut them off.",
+   "replace": [
+    {
+     "from": "and the fingers of his other hand are crossed behind his back where only we can see them.",
+     "to": "and turns enough that we see behind him, where his other hand is held up between his shoulder blades, plainly in view against the ground, its first two fingers crossed. Both hands stand at the height of his chest, in the middle of the picture."
+    }
+   ]
+  },
+  "card/tail_him": {
+   "why": "2026-12-21, the first try painted the scene as a small framed panel, and the watcher's eye did not show.",
+   "replace": [
+    {
+     "from": "Close from behind a brick corner: the brim of a dark fedora and one eye edge past the bricks, watching a man in a long coat walk away down a narrow alley ahead.",
+     "to": "A man in a dark navy fedora leans out from behind a brick corner at the left edge of the picture, half his face hidden by the bricks, one watching eye plain under the brim; at the right, small and far off, a man in a long cream coat walks away with his back to us, his long shadow behind him. The painted scene runs off all four edges of the canvas, with no frame, border or inset panel."
+    }
+   ]
+  },
+  "card/the_big_picture": {
+   "why": "2026-12-21, the first try stood him full length, so the card's window cut off his head.",
+   "replace": [
+    {
+     "from": "Seen from behind, a man in a fedora and a long coat stands at the edge of a tall roof at night, looking out over the lit windows of the whole city spread below him.",
+     "to": "Seen from behind and close, from the waist up, a man in a fedora and a long coat stands at the edge of a tall roof at night, his hat and head in the middle of the picture with clear night sky above the hat, looking out over the lit windows of the whole city spread wide below him on both sides."
+    }
+   ]
+  },
+  "card/two_timer": {
+   "why": "2026-12-21, the first try cut both arms off short inside the picture, as an inset panel.",
+   "replace": [
+    {
+     "from": "lying loose on the wood beside them.",
+     "to": "lying loose on the wood beside them. Both sleeves run off the edges of the canvas, one at the left and one at the right, and the bar top runs off the bottom, with no frame, border or inset panel."
+    }
+   ]
+  },
+  "close/ragman.roofs": {
+   "why": "2026-12-21, the first try gave the old man a second ledger on its chain.",
+   "replace": [
+    {
+     "from": "dying, and laughing up into the rain.",
+     "to": "dying, and laughing up into the rain, both his hands empty and open: the only book in the picture is the one the standing man holds."
+    }
+   ]
+  },
+  "relic/gossip_column": {
+   "why": "2026-12-21, the first try left a grey haze round the paper on the clear ground.",
+   "replace": [
+    {
+     "from": "the lines of print a grey blur.",
+     "to": "the lines of print a grey blur, its edges crisp, with no haze, smoke or mist anywhere round it."
+    }
+   ]
   }
  }
 }
