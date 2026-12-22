@@ -110,6 +110,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   shakes: { as: "tag", glyph: "loosed", title: "A light falls out", rank: 10, good: true },
+  hands: { as: "tag", glyph: "claim", title: "Will carry it off", rank: 42 },
+  gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
   stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
   "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
@@ -164,7 +166,8 @@ export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1):
     const span = spanOf(s);
     return span !== null && span[0] < at + width && at <= span[1];
   });
-  const all = [...(uid === null ? [] : (on.card.get(uid) ?? [])), ...under, ...along].sort(worstFirst);
+  // A light on a block, laid this turn or part of what stands there, wears its sign there; one beside the course has its own place.
+  const all = [...(uid === null ? [] : [...(on.card.get(uid) ?? []), ...(on.light.get(uid) ?? [])]), ...under, ...along].sort(worstFirst);
   return all.filter((s) => !all.some((x) => saidBy(s, x)));
 }
 

@@ -31,11 +31,14 @@ import { Descent, RewardRoom, TraderRoom, minePhoneStyle, mineStyle } from "./sk
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { DealOffer, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, Still } from "./card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "./things.tsx";
@@ -1030,28 +1033,36 @@ function Ending(props: Props) {
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
+  const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
+  const phone = props.box.form === "phone";
+  // On a phone the wagers take the page's middle, and every way on stands in one row under them.
+  const tight: CSSProperties = offer && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
+  // The way on after a loss says its wager's whole name, in smaller letters where a phone's slab would be too narrow for it.
+  const named: CSSProperties = phone && !offer && store.deal() !== null ? { fontSize: 16, letterSpacing: 0 } : tight;
   const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
+    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...tight }} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
   );
   const ways = (more: ReactNode = null) => (
-    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
+    <div className={offer && phone ? "row" : "col"} style={{ gap: phone ? 10 : 14, alignItems: "center", justifyContent: "center" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={named} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
-        <ChooseButton send={props.send} />
+        <ChooseButton send={props.send} deals={!offer} style={tight} />
         {more}
         {toTitle}
       </div>
     </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
-    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
+    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: offer && phone ? "var(--fs-lg)" : "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
       {words}
     </h1>
   );
-  const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative" };
+  // What the run did to his wins in a row, under how it ended (the owner, 2026-12-22: "I want to try streaking on these runs.").
+  const streak = <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", textAlign: "center" }} />;
+  const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative", ...(offer && phone ? { padding: 10, gap: 8, maxWidth: "100%" } : {}) };
   if (!won) {
     const took = tookWren(o);
     return (
@@ -1059,6 +1070,7 @@ function Ending(props: Props) {
         <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
         <div data-ending="lost" style={slab}>
           {heading(ENDING.lost)}
+          {streak}
           <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             {took !== null && <Took took={took} />}
             <Depth o={o} />
@@ -1088,11 +1100,22 @@ function Ending(props: Props) {
       <Backdrop artKey={HOUSE_ART} box={props.box} />
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
-        <Counts o={o} />
+        {streak}
+        {/* The King's next wagers, after a win on Hard; a phone has no room for the run's counts beside them. */}
+        {!(offer && phone) && (
+          <div className="row" style={{ gap: 28, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+            <Counts o={o} />
+            <RunDeal />
+          </div>
+        )}
+        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 140 : 250 }} />}
         {ways(
-          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
-            Credits
-          </button>,
+          // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
+          offer && phone ? null : (
+            <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+              Credits
+            </button>
+          ),
         )}
       </div>
     </Page>
@@ -1103,7 +1126,12 @@ function Ending(props: Props) {
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
-  return <CardList cards={o.inner.run.deck} o={o.inner} />;
+  return (
+    <>
+      <RunDeal />
+      <CardList cards={o.inner.run.deck} o={o.inner} />
+    </>
+  );
 }
 
 /**
@@ -1813,6 +1841,7 @@ export const views: Views<Shape> = {
   rest: byForm(Rest, PhoneRest),
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
+  deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   route,

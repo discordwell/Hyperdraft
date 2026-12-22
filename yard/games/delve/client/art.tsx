@@ -119,7 +119,7 @@ export const stage: StageTable = {
 
 export const look: Look = {
   block: courseBlock,
-  built: (kind, place) => (size) => construction(kind, place).svg(size, "xMidYMax meet"),
+  built: (kind, place) => (size) => (kind.startsWith("body:") ? figure(`enemy/${kind.slice("body:".length)}`, "defeat") : construction(kind, place)).svg(size, "xMidYMax meet"),
   rings: (heard, of, place) => (size) => {
     const R = Math.min(size.w, size.h) / 2 - 2;
     const cx = size.w / 2;

@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { buildExampleState, newRun, observe, seed, step, withNamedTuning } from "@yard/core";
-import { gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
 import { RunRecorder, actionNames, narrate, parseCommand, renderIntro, renderObservation } from "../src/index.ts";
@@ -63,7 +63,7 @@ function gitCommit(): string | null {
 
 export async function main(argv: readonly string[]): Promise<void> {
   const opts = parseArgs(argv);
-  const m = readManifest(gameArg(argv));
+  const m = onCore(readManifest(gameArg(argv)), "the text game");
   const pack = (await import(packUrl(m))) as Record<string, unknown>;
   const asWritten = pack[m.pack.export] as Game;
   const examples = (pack["examples"] ?? []) as readonly Example[];
@@ -81,7 +81,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       ? null
       : RunRecorder.start(
           game,
-          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) } },
+          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) } },
           state,
           () => Date.now(),
         );

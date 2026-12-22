@@ -53,6 +53,7 @@ import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechan
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
+import { hereOf } from "./down.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -64,8 +65,7 @@ const UNHURT = 1_000_000_000;
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
   if (op.upTo === null) return op.count;
-  const onBoard = es.enc.enemies.filter((e) => e.enemy === op.enemy).length;
-  return Math.max(0, Math.min(op.count, op.upTo - onBoard));
+  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
 
 /**

@@ -29,7 +29,6 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
@@ -61,24 +60,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** The painted story pictures (the intro's, the scenes', an act's close), as the page loads them. */
-export const STORY_URLS: readonly string[] = FINAL_NAMES.filter((x) => /^(panel|scene)\./.test(x)).map((x) => FINALS[x]!);
-
-/** The pictures decoded so far: a story's panel is drawn with its picture whole, or not yet. */
-const decoded = new Set<string>();
-
-/**
- * Loads and decodes the pictures (the shell's `preloadArt`), and marks each decoded. The fight page decodes the story's
- * pictures as it opens, so an act's close stands whole when the last door shuts (the looker-screen, T7 r7, 2026-12-12).
- */
-export function warmPictures(urls: readonly string[]): Promise<void> {
-  return Promise.all(urls.map((u) => (decoded.has(u) ? undefined : preloadArt([u]).then(() => void decoded.add(u))))).then(() => undefined);
-}
-
-/** Whether a picture is decoded; with no browser images (a test's markup) it always is. */
-export function pictureReady(url: string | null): boolean {
-  return url === null || typeof Image === "undefined" || decoded.has(url);
-}
+/** Every final's address, in the names' order. */
+export const FINAL_URLS: readonly string[] = FINAL_NAMES.map((x) => FINALS[x]!);
 
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's

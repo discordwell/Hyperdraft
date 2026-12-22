@@ -12,7 +12,7 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, dealNamed, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -449,7 +449,7 @@ const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
-  variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null;
+  variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content);
 
 /**
  * Whether the pack holds every card, keepsake, foe and fight a saved run names. A save that names a thing since taken
@@ -542,10 +542,14 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA * 100 + 2,
   contentHash: headHash,
   variants: VARIANTS,
+  deals: dealTable(game),
   migrateSave(raw, previous, current) {
-    const variant = RELEASED.find(([v, hashes]) => hashes.includes(previous) && headHash(v) === current)?.[0];
-    if (variant === undefined) return null;
     const state = raw as DelveState | null;
+    // A run with a deal goes on under the head's content, whatever build it was taken on: no build before deals wrote
+    // one, so nothing it names is carried but by `namesHeld`.
+    const deal = dealNamed(game, state?.inner?.run?.tuning)?.tuning;
+    const variant = deal !== undefined && headHash(deal) === current ? deal : RELEASED.find(([v, hashes]) => hashes.includes(previous) && headHash(v) === current)?.[0];
+    if (variant === undefined) return null;
     if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
@@ -621,11 +625,11 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(r.deals === undefined ? {} : { deals: parseDealBook(r.deals) }) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
-    afterRun: (p, s) => profileAfterRun(p, s.inner),
+    afterRun: (p, s) => profileAfterRun(p, s.inner, game),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight is its end of the turn with a row: here, the cards
   // laid now lifted, each card of its row laid left to right, then the Work. Every other key is the pack's own.

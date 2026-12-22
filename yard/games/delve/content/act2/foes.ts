@@ -71,8 +71,9 @@ export const FOES_TWO = {
   // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
   // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
   eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1] },
-  // Kept as the probe pack built them (content/foes.ts, T3 round 3; story 12).
-  shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
+  // 2026-12-22 (the foes' round): its shell is its question (course/foes/shell.ts), so it closes up no more; a fight saved
+  // on that move Snaps, and its order goes on.
+  shell: { name: "Coiled Shell-Beast", hp: [84, 96], night: true, role: "regular", moves: [move("Snap", "bite", hit([20, 30])), move("Snap", "bite", hit([20, 30])), move("Spines", "bite", hit([7, 10], 3))], order: [1, 2] },
   // 2026-12-22 (the foes' round): it hangs over the course (course/foes/crawler.ts), and Drops from over block 1 in place
   // of the move its order has.
   crawler: { name: "Crawler", hp: [33, 38], night: true, role: "regular", moves: [move("Bite", "bite", hit([10, 15])), move("Skitter", "bite", hit([5, 7], 3)), move("Drop", "earth", hit([16, 24]))], order: [0, 1] },

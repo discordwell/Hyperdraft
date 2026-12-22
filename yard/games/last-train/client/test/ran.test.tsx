@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
+import { KEY, SAVE_REFUSED, storageKey } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -23,9 +24,10 @@ import { boxAt } from "./page-at.tsx";
 
 const past = (runs: string): Past => [...runs].reduce((p, x) => withRun(p, { won: x === "W", difficulty: "hard", at: null, where: null, by: null }).past, NO_PAST);
 
-function page(kept: Past) {
+function page(kept: Past, save: string | null = null) {
   const storage = memoryStore();
   writePast(storage, client.ns, kept);
+  if (save !== null) storage.setItem(storageKey(client.ns, KEY.save), save);
   const clock = new ManualClock();
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -85,10 +87,20 @@ describe("his runs, remembered", () => {
     }
   });
 
+  // Regression (2026-12-22): the phone's title said "Save not loaded: the save is of another build's content."
+  it("says a save this build does not load in the player's words on every title, never the developer's reason", () => {
+    for (const [size, form] of SIZES) {
+      const m = draw(page(past("WWW"), "no save").store, size, form);
+      expect(m).toContain(SAVE_REFUSED.unread.replaceAll("'", "&#x27;"));
+      expect(m).not.toContain("Save not loaded");
+      expect(m).toContain("3 in a row on Hard. Your best.");
+    }
+  });
+
   it("stands both endings and the title's marks whole on every phone, each control a finger tall and nothing over another", () => {
     const lines = [{ by: "The Devil", text: "Back in line, nine hundred and four." }, { by: "Daisy", text: "I'll take it again." }];
     for (const s of PHONE_GRID)
-      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 })]) {
+      for (const l of [phoneEndingLayout(s, { won: true, lines }), phoneEndingLayout(s, { won: false, lines }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["CONTINUE", "NEW RUN", "SETTINGS", "CREDITS"]], marks: 5 }), phoneTitleLayout(s, { line: "You stole a locomotive from the Devil. He's noticed.", rows: [["NEW RUN", "SETTINGS", "CREDITS"]], notes: [SAVE_REFUSED.variant], marks: 5 })]) {
         const solid = l.parts.filter((p) => p.kind !== "area" && p.layer !== -1);
         for (const p of solid) {
           expect(inside(p.r, s), `${p.name} at ${s.w}x${s.h}`).toBe(true);

@@ -53,7 +53,7 @@ describe("a game played on a screen, whose trunk lost its client", () => {
   it("said the text game while nothing kept the build he played", () => {
     const { s, runDir } = playedThenReworked();
     expect(newestPlayable(runDir)).toBeNull();
-    expect(playNowLine(runDir, s.repo, "demo", NOW)).toBe("Play now: the text game, `pnpm yard play --game demo --text`; the screen comes with the slice (T7).");
+    expect(playNowLine(runDir, s.repo, "demo", NOW)).toBe("Play now: the text game, `pnpm yard stage-play --game demo --text`; the screen comes with the slice (T7).");
   });
 
   it("keeps a copy registered from the tag, built outside every lane, and names it first with which build it is and how old", async () => {
@@ -72,7 +72,7 @@ describe("a game played on a screen, whose trunk lost its client", () => {
     expect(newestPlayable(runDir)).toMatchObject({ made: "registered", commit: tagged });
     const committed = kept.copy!.committed.slice(0, 10);
     expect(playNowLine(runDir, s.repo, "demo", NOW)).toMatch(
-      new RegExp(`^Play now: \`pnpm yard play --game demo\` serves the copy registered from demo-v0\\.5 \\(${tagged.slice(0, 12)}\\), of ${committed}, \\d+ (minutes|hours|days) old; the trunk holds no client now\\.$`),
+      new RegExp(`^Play now: \`pnpm yard stage-play --game demo\` serves the copy registered from demo-v0\\.5 \\(${tagged.slice(0, 12)}\\), of ${committed}, \\d+ (minutes|hours|days) old; the trunk holds no client now\\.$`),
     );
     // Named again, it builds nothing and is the newest again.
     const again = await keepCopy({ repo: s.repo, game: "demo", ref: tagged, runDir, made: "registered", now: "2026-12-15T13:00:00.000Z" });
@@ -80,10 +80,10 @@ describe("a game played on a screen, whose trunk lost its client", () => {
     expect(again.copy?.built).toBe("2026-12-15T13:00:00.000Z");
   });
 
-  it("is served by `pnpm yard play` from the trunk's checkout, which holds no client, and a later stop's copy is newer", async () => {
+  it("is served by `pnpm yard stage-play` from the trunk's checkout, which holds no client, and a later stop's copy is newer", async () => {
     const { s, tagged, runDir } = playedThenReworked();
     const runs = join(s.root, "runs");
-    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "demo", "--register", "demo-v0.5", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 300_000 });
+    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "stage-play", "--game", "demo", "--register", "demo-v0.5", "--runs", runs, "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 300_000 });
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);
     expect(r.stdout).toMatch(new RegExp(`the copy registered from demo-v0\\.5 \\(${tagged.slice(0, 12)}\\), of \\d{4}-\\d\\d-\\d\\d, \\d+ (minutes|hours|days) old`));
     const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)![1]!;

@@ -818,6 +818,9 @@ function statusNote(id: string): string {
   return note.startsWith("Each point ") ? `Each point of ${statusName(id)} ${note.slice("Each point ".length)}` : note;
 }
 
+/** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
+const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim" };
+
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
@@ -847,6 +850,8 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It mends ${p.amount}.` : `It mends ${p.name} for ${p.amount}.` }];
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
+    case "mech":
+      return OWN_MARK[p.ev] === undefined ? null : [{ glyph: OWN_MARK[p.ev]!, n: null, times: 1, line: `It ${p.text}.` }];
     default:
       return null;
   }
@@ -1082,7 +1087,7 @@ export function reachHeld(o: DelveObs): boolean {
   });
 }
 
-/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow, Stand in the Dark and Call a Miner". */
+/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow and Stand in the Dark". */
 const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
 
 /** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */
@@ -1582,6 +1587,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     }
   }
   if (!shown && hits !== null && hits !== "") parts.push(hits);
+  // 2026-12-22: and the Guard a Rampart gives this Work, which no op of its own names.
+  if (!guarded && guard !== "" && data.wall?.guards === true) parts.push(guard!);
   // What it does once, as it is laid (2026-12-22: a raised Lampstone blinds the front foe).
   for (const op of data.onBuild ?? []) {
     const line = opLine(op, tier, t, undefined, own);
@@ -2042,6 +2049,14 @@ export function movesOfKind(o: Observation, enemy: string): MovesView | undefine
   return { opener: p.opener.map(name), then: p.then.kind === "cycle" ? { kind: "cycle", order: p.then.order.map(name) } : { kind: "pick", options: p.then.options.map((x) => name(x.action)) } } as MovesView;
 }
 
+/** A foe's moves with the one the row gives it now marked: next where its order holds it, else in its order's place (2026-12-22, a Lamp-eater with a light laid). */
+export function movesWith(m: MovesView, name: string): MovesView {
+  if (m.instead === name || nextOf(m) === name) return m;
+  const { opener, then } = m;
+  const all = [...opener, ...(then.kind === "cycle" ? then.order : then.options)];
+  return all.includes(name) ? { opener, then } : { opener, then, instead: name };
+}
+
 export function movesLine(m: MovesView | undefined, sayNext = true): string | null {
   if (m === undefined) return null;
   const instead = m.instead === undefined ? "" : ` This turn it uses ${m.instead} instead.`;
@@ -2093,6 +2108,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
+  if (data.body !== undefined) return `body:${data.body}`;
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
@@ -2111,8 +2127,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
-  if (s.wall) return s.flat ? "wall-flat" : "wall";
-  return standsLook(card, o);
+  const own = standsLook(card, o);
+  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
+  return own;
 }
 
 /**

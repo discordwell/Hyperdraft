@@ -441,6 +441,8 @@ export type CourseCardData = {
   readonly edgesAs?: number;
   /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
   readonly comesBack?: true;
+  /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
+  readonly body?: string;
 };
 
 // ---- a case's and an enemy's data ----------------------------------------------------------------------------------
@@ -512,7 +514,12 @@ export type Built = {
    * a card counts is one the screen shows). Absent: none.
    */
   lamp?: true;
+  /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Waymark is, stands on and is no light until then. Absent: it burns. */
+  dark?: true;
 };
+
+/** 2026-12-22: a light a foe holds: the thing itself, or null for the light of a thing that stays where it stands. */
+export type HeldLight = { readonly uid: number; readonly thing: Built | null };
 
 /** `enc.mech.course`: the course in one fight. */
 export type CourseState = {
@@ -555,6 +562,8 @@ export type CourseState = {
   lightsSet?: readonly number[];
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
+  /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
+  back?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
@@ -587,6 +596,10 @@ export type CourseState = {
    * fall is told as it falls, so the Work says it then).
    */
   unfired?: number;
+  /** Under You Broke It, You Keep It: the foes as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
+  stood?: readonly StoodFoe[];
+  /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
+  lent?: readonly number[];
 };
 
 /**
@@ -599,7 +612,9 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "pick" | "stops" | "cap" | "sticks"
-    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns";
+    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns"
+    /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
+    | "hands" | "gives";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -668,6 +683,9 @@ export type FoesInWork = {
   /** What the Work's hits have taken so far. */
   readonly tally: readonly Tallied[];
 };
+
+/** A foe as it stood, by what its body is made from: its uid, its enemy id and its full health. */
+export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
 /** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
 export type CourseDue = { readonly rimed: readonly number[]; readonly walls: readonly WallStruck[] };
@@ -740,6 +758,8 @@ export type RowView = {
   /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
   readonly face: number | null;
   readonly hand: readonly HandCard[];
+  /** No edge can touch another edge: an empty block or another card parts them (the deal double-or-nothing). Absent: they may. */
+  readonly edgesApart?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -957,6 +977,10 @@ export const COURSE_EVENTS = {
   hushed: "the fight's noise fell (n: the noise)",
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
+  raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
+  returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
+  landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
+  rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 
@@ -1083,6 +1107,8 @@ export type CourseTuning = {
   readonly foldShape: "rising" | "square";
   /** While a Fold stands, Topple hits for the walls' health times (1 + this times the walls thrown): 0 as decided (arm topple-fold: 1). */
   readonly toppleFold: number;
+  /** The most walls a Topple throws down, the nearest to its left first. Absent: every one. Set under You Broke It, You Keep It (tuning.ts `courseTuning`). */
+  readonly toppleWalls?: number;
   /** Temper's tiers a step: an edge fires `temperPer` times rise(k) higher, or times k under `temperShape` "flat". */
   readonly temperPer: number;
   /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */

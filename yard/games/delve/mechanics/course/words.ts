@@ -11,6 +11,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
+import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { UNBATTERED } from "./ops/walls.ts";
@@ -140,6 +141,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return `${op.at === "next" ? "a dig in the next block makes" : "digs to the right make"} no noise this Work. Ore shaken loose still does`;
     case "topple":
       // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold, which the words name.
+      if (t.toppleWalls === 1) return `throw down the nearest wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for its health and ${n(op.more)} more. It goes to the discard pile`;
       return `throw down every wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for their health and ${n(op.more)} more. They go to the discard pile`;
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
@@ -368,7 +370,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
     if (as !== null) parts.push(as);
     const order = wallOrder(t);
     if (order !== null) parts.push(order);
-    parts.push(wallFlat(t, spike, data.wall.fall));
+    parts.push(data.body === undefined ? wallFlat(t, spike, data.wall.fall) : `If foes break it, it gets up with ${risesWith(sizeAt(t, data.wall.health, tier))} health`);
   }
   // Where it stands: first, but a light says what it does before it says where it goes, as the Lampstone's words did
   // ("After this Work it moves off the course and keeps shining beside it", T5 r1).
@@ -448,6 +450,27 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
 
+/** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
+export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
+
+const neverOf = new WeakMap<object, Map<string, boolean>>();
+/** Whether no raise changes the card at any tier (Struck Lode, Temper), worked out once a content's card. */
+export function neverRaised(game: Game, card: string): boolean {
+  let known = neverOf.get(game.content);
+  if (known === undefined) neverOf.set(game.content, (known = new Map()));
+  let never = known.get(card);
+  if (never === undefined) {
+    const data = cardData(game, card);
+    const t = courseTuning(game);
+    never = data !== null && !Array.from({ length: game.content.tuning.topTier ?? 1 }, (_, tier) => tier).some((tier) => raiseTells(data, tier, t));
+    known.set(card, never);
+  }
+  return never;
+}
+
+/** What the card of such a card says (2026-12-22: a fresh player found it in no list of the forge, and nothing said why). */
+export const NEVER_RAISED = "No forge raises it.";
+
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
 const edgesOf = new WeakMap<object, string>();
 
@@ -462,6 +485,9 @@ export function edgeNames(game: Game): string {
   edgesOf.set(game.content.cards, said);
   return said;
 }
+
+/** What a card the King lent says of itself (deals.ts `isLent`); the client's keyword says what it means. */
+export const ON_LOAN = "On loan.";
 
 /**
  * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open on what
@@ -478,7 +504,7 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   const data = keptData(held, printed, card.id);
   const t = courseTuning(game);
   // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
-  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
@@ -608,6 +634,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "Everything standing fires once more.";
     case "hushed":
       return `The noise falls by ${n}.`;
+    case "raised":
+      return "A card gains a tier for good.";
+    case "returned":
+      return n === 1 ? "A card goes back to the King." : `${n} cards go back to the King.`;
+    case "landed":
+      return `A foe you felled joins your deck: a wall of ${n}.`;
+    case "rose":
+      return `A wall breaks and gets up with ${n} health.`;
     default:
       return null;
   }
@@ -669,6 +703,13 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} throws down ${n === 1 ? "a Cairn" : `${n} Cairns`}.`;
     case "rebuilt":
       return `${card} comes back to your hand next turn, ${tiers(n)} higher for the rest of the fight.`;
+    case "raised":
+      return `${card} gains a tier for good.`;
+    // You Broke It, You Keep It (2026-12-22).
+    case "landed":
+      return a.block === undefined ? `${card} joins your deck: a wall of ${n}.` : `${card} joins your deck, and lies on block ${a.block + 1}: a wall of ${n}.`;
+    case "rose":
+      return `${card}${at} breaks and gets up with ${n} health; its block is free.`;
     case "counted":
       return `${card}${at} has counted its last card: that one fires ${timesWord(n)}.`;
     case "barred":
@@ -761,8 +802,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly edgesUp?: number; readonly of?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly edgesUp?: number; readonly of?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: a foe holds it shut (a King's Miner's pick lies in it), so no card can be laid there; it is not frozen. */
@@ -834,7 +875,7 @@ export type CourseView = {
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
    * one sentence; absent for a foe that asks none. `counts`: its move's number is counted from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };
@@ -959,6 +1000,7 @@ export function courseLines(view: Json): string[] {
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
     for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}`);
+    for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).
