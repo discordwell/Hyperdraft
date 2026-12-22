@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { Manifest } from "@yard/core";
 import { changed } from "../src/plan/changed.ts";
 import { writePlanPage } from "../src/plan/load.ts";
-import { DEEP, contrast, lookOf } from "../src/plan/look.ts";
+import type { PlanLook } from "../src/plan/look.ts";
+import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { RunPlan } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
@@ -183,6 +184,17 @@ describe("what changed from one step to the next", () => {
   });
 });
 
+/** The least a chance's number stands out from its cell, over every chance, by the shares the stylesheet gives. */
+function leastRead(look: PlanLook): number {
+  const c = (h: string): number[] => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+  const [low, deep] = [/\n\.pl-cell \{[^}]*?--pl-bar\) calc\((\d+)% \+ var\(--p, 0\) \* (\d+)%\)/, /\n\.pl \.pl-cell\.deep \{[^}]*?--pl-bar\) calc\((\d+)% \+ var\(--p, 0\) \* (\d+)%\)/].map((r) => r.exec(PLAN_CSS)!.slice(1).map(Number));
+  return Math.min(...Array.from({ length: 101 }, (_, i) => {
+    const p = i / 100, [from, by] = p > DEEP ? deep! : low!, k = (from! + by! * p) / 100;
+    const ground = `#${c(look.panel!).map((v, j) => Math.round(v + (c(look.bar!)[j]! - v) * k).toString(16).padStart(2, "0")).join("")}`;
+    return contrast(ground, p > DEEP ? look.paper! : look.ink!);
+  }));
+}
+
 describe("the page in a game's own colours", () => {
   const skin = (ink: string, paper: string, enemy: string, focus: string) => ({ tokens: { ink, paper, line: "#888888", focus, hot: { fill: focus }, plate: { health: { enemy } } }, fonts: { faces: { display: "Head", body: "Body" } } });
   it.each([
@@ -193,14 +205,13 @@ describe("the page in a game's own colours", () => {
     const look = lookOf(s);
     expect(contrast(look.hard!, look.paper!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(look.soft!, look.paper!)).toBeGreaterThanOrEqual(4.5);
-    // A cell's number, on the share of the bar's colour the stylesheet gives it.
-    const at = (p: number): string => {
-      const c = (h: string): number[] => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
-      return `#${c(look.panel!).map((v, i) => Math.round(v + (c(look.bar!)[i]! - v) * (0.06 + 0.78 * p)).toString(16).padStart(2, "0")).join("")}`;
-    };
-    // Halfway between the words' colour and the ground's, no shade stands further from both than the root of how far they stand apart.
-    const least = Math.min(4.5, 0.93 * Math.sqrt(contrast(look.ink!, look.paper!)));
-    for (const p of [0.05, 0.3, 0.5, 0.6, 0.8, 1]) expect(contrast(at(p), p > DEEP ? look.paper! : look.ink!), `a cell at ${p}`).toBeGreaterThanOrEqual(least);
+    expect(leastRead(look)).toBeGreaterThanOrEqual(4.5);
+  });
+  // Regression (2026-12-22): a cell took more of the bar's colour the higher its chance, through the middle where neither
+  // ink nor paper can be read. On Harrow's page 55 to 80 in a hundred stood at 2.2 to 3.3.
+  it("can be read in the wiki's own colours too", () => {
+    const own = Object.fromEntries([...PLAN_CSS.slice(0, PLAN_CSS.indexOf("}")).matchAll(/--pl-(\w+): (#\w{6})/g)].map((m) => [m[1]!, m[2]!]));
+    expect(leastRead(own)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

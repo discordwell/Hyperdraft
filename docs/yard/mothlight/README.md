@@ -6,7 +6,7 @@ From `yard/`: `pnpm yard play --game mothlight --port 4876` in a browser, `pnpm 
 
 ## The rule the game is about
 
-End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 1 more for each win like it in a row. Miss once and it goes out. From Act 2 on every foe starts with Flame while the lantern is dark (`DARK` in `content/coasts.ts`): before that rule a run won as often with no lantern at all. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
+End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this fight. Win a fight with exactly 1 energy left and the lantern stays lit: the next fight starts with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out, and each light in it heals you 3 (`warm` in `WICK_TUNING`): a safe win asks which you would rather have. From Act 2 on every foe starts with Flame while the lantern is dark (`DARK` in `content/coasts.ts`): before that rule a run won as often with no lantern at all. (`mechanics/wick.ts`; `grit` is Flame's id in the rules.)
 
 ## Where things are
 
