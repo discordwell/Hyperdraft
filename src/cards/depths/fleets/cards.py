@@ -290,7 +290,7 @@ SALVAGE_DIVER = _boat("Salvage Diver", 2, 2, 3, "When it dives to Crush, take ba
                       art="salvage_diver", on={"dive": _salvage}, worth=1.0)
 PRESSURE_VETERAN = _boat("Pressure Hull Veteran", 3, 2, 5, "When it dives, draw a card.", floor=CRUSH,
                          art="submersion_veteran", on={"dive": lambda sea, boat: sea.draw(boat.side)}, worth=1.5)
-SHADOW_VECTOR = _boat("Shadow Vector", 4, 4, 4, "When it rises, it loads again.", floor=CRUSH, art="shadow_vector",
+SHADOW_VECTOR = _boat("Shadow Vector", 4, 4, 4, "When it rises, it loads again.", floor=CRUSH, art="black_sea_veteran",
                       on={"rise": lambda sea, boat: sea.load(boat)}, worth=2.0)
 BLACK_DEMON = _boat("Black Demon", 6, 5, 6, "When it dives, {n} damage to the enemy Flagship.", n=3, floor=CRUSH,
                     art="steam_pinnace", worth=3.0,
@@ -361,7 +361,7 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
     return _boat(name, 0, 2, 25, text, keys="flagship, " + keys, **more)
 
 
-WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="black_sea_veteran")
+WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="shadow_vector")
 SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
                         art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
 CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="wolf_at_the_door",

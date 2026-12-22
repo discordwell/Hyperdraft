@@ -33,7 +33,7 @@ export function measure(W: number, H: number): Metrics {
     const water = Math.round(clamp(H * 0.135, 96, 124));
     const foot = 216;
     const pitch = (H - foot - water - 14) / 4.55;
-    return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 14, left: 24, right: W - 6, hand: H - foot + 6 };
+    return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6 };
   }
   const water = Math.round(clamp(H * 0.225, 150, 260));
   const pitch = (H - 112 - water) / 4.52;
@@ -99,24 +99,27 @@ export class Berths {
           const long = m.boat * (seen === 'dark' ? darkLength(card) : hull.long);
           return { id, card, seen, hull, long, x: this.want(id, who, d, long, m, rows, out) * m.W, y: 0 };
         }).sort((a, b) => a.x - b.x);
-        // Bows and sterns may cross a little; past that the whole row is drawn smaller, or in two files.
-        const TUCK = 0.86;
-        const files = row.length > (m.phone ? 2 : 3) ? 2 : 1;
-        const need = row.reduce((sum, b) => sum + b.long, 0) * TUCK / (files === 2 ? 1.7 : 1);
-        const k = Math.min(1, (to - from) / need);
-        row.forEach((b, i) => { b.y = files === 2 ? (i % 2 ? 0.2 : -0.2) * m.pitch : 0; });
-        const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * k * TUCK / (files === 2 ? 1.7 : 1);
-        const half = (b: { long: number }) => (b.long * k) / 2;
-        for (let pass = 0; pass < 24; pass++) {
-          for (let i = 1; i < row.length; i++) {
-            const short = gap(i) - (row[i].x - row[i - 1].x);
-            if (short > 0) {
-              row[i - 1].x -= short / 2;
-              row[i].x += short / 2;
-            }
-          }
-          for (const b of row) b.x = clamp(b.x, Math.min(from + half(b), to - half(b)), Math.max(from + half(b), to - half(b)));
-        }
+        // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller.
+        const files = Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
+        const tuck = [0.88, 0.52, 0.42][files - 1];
+        const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * tuck;
+        const need = row.reduce((sum, _, i) => sum + (i ? gap(i) : 0), (row[0].long + row[row.length - 1].long) / 2);
+        const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
+        row.forEach((b, i) => { b.y = ((i % files) - (files - 1) / 2) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
+        // Each as near to where it wants to lie as its neighbours let it: pushed apart from either end, and the mean of both.
+        const lo = (b: { long: number }) => from + (b.long * k) / 2;
+        const hi = (b: { long: number }) => to - (b.long * k) / 2;
+        const inside = row.map((b) => clamp(b.x, lo(b), hi(b)));
+        const right = [...inside];
+        const left = [...inside];
+        const settle = (x: number[], first: 'up' | 'down') => {
+          const up = () => { for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + gap(i) * k); };
+          const down = () => { for (let i = x.length - 2; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - gap(i + 1) * k); };
+          if (first === 'up') { up(); x[x.length - 1] = Math.min(x[x.length - 1], hi(row[row.length - 1])); down(); } else { down(); x[0] = Math.max(x[0], lo(row[0])); up(); }
+        };
+        settle(right, 'up');
+        settle(left, 'down');
+        row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
         for (const b of row) {
           const long = b.long * k;
           out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });

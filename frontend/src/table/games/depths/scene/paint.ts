@@ -9,15 +9,46 @@ import { clamp, mix, rng, smooth } from './maths';
 type RGB = [number, number, number];
 type Ramp = [number, RGB][];
 
+const SHAFTS = [[0.05, 0.10, 26, 0.5], [0.125, 0.16, 40, 0.85], [0.2, 0.24, 58, 1], [0.275, 0.33, 34, 0.8], [0.345, 0.42, 64, 0.72], [0.46, 0.52, 40, 0.5], [0.57, 0.6, 54, 0.36], [0.7, 0.66, 40, 0.2]] as const;
+const slants = (m: Metrics) => SHAFTS.map(([x, lean, w, s]) => ({ x: x * m.W, lean, w: w * (m.phone ? 0.5 : 1) * (m.W > 1380 ? 1 : 1.2), s }));
+
+/** A shaft of light, painted once and only made stronger and weaker afterwards. */
 export interface Shaft {
+  c: HTMLCanvasElement;
   x: number;
-  lean: number;
+  y: number;
   w: number;
-  s: number;
+  h: number;
 }
 
-export const shaftsOf = (m: Metrics): Shaft[] => ([[0.05, 0.10, 26, 0.5], [0.125, 0.16, 40, 0.85], [0.2, 0.24, 58, 1], [0.275, 0.33, 34, 0.8], [0.345, 0.42, 64, 0.72], [0.46, 0.52, 40, 0.5], [0.57, 0.6, 54, 0.36], [0.7, 0.66, 40, 0.2]] as const)
-  .map(([x, lean, w, s]) => ({ x: x * m.W, lean, w: w * (m.phone ? 0.5 : 1) * (m.W > 1380 ? 1 : 1.2), s }));
+export function shaftsOf(m: Metrics, light: number): Shaft[] {
+  const y = m.water;
+  const h = Math.min(m.H, lightEdge(m, light) + 30) - y;
+  const small = 0.4;
+  return slants(m).map((s) => {
+    const half = s.w * 1.7;
+    const w = 2 * half + h * s.lean;
+    const c = canvas(w * small, h * small);
+    const g = c.getContext('2d')!;
+    g.scale(small, small);
+    const G = g.createLinearGradient(0, 0, 0, h);
+    G.addColorStop(0, `rgba(240,246,206,${0.034 * s.s})`);
+    G.addColorStop(0.6, `rgba(220,242,206,${0.017 * s.s})`);
+    G.addColorStop(1, 'rgba(200,236,206,0)');
+    g.fillStyle = G;
+    for (let i = 1; i <= 8; i++) { // wide and faint first, so that its sides are soft
+      const top = s.w * 0.5 * (i / 5);
+      const end = s.w * (i / 5);
+      g.beginPath();
+      g.moveTo(half - top, 0);
+      g.lineTo(half + top, 0);
+      g.lineTo(half + end + h * s.lean, h);
+      g.lineTo(half - end + h * s.lean, h);
+      g.fill();
+    }
+    return { c, x: s.x - half, y, w, h };
+  });
+}
 
 function at(ramp: Ramp, y: number): RGB {
   let i = 0;
@@ -71,7 +102,7 @@ export async function paintSea(m: Metrics, light: number, scale: number): Promis
   g.rect(0, water, W, H);
   g.clip();
 
-  const shafts = shaftsOf(m);
+  const shafts = slants(m);
   const shine = (x: number, y: number) => {
     let v = 0;
     const d = y - water;

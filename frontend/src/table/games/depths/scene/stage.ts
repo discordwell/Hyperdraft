@@ -125,6 +125,7 @@ export class Stage {
   private fade = 1;
   private lighted = false;
   private slow = 0;
+  private rests = false;
   private tip: (XY & { vx: number; vy: number; an: number }) | null = null;
   private pulled: { id: string; at: XY; until: number } | null = null;
 
@@ -149,6 +150,7 @@ export class Stage {
     const { m } = view;
     const size = `${m.W}x${m.H}`;
     this.view = view;
+    this.rests = false;
     if (size !== this.size) {
       this.size = size;
       this.scale = Math.min(window.devicePixelRatio || 1, m.phone ? 2 : 1.5);
@@ -158,7 +160,6 @@ export class Stage {
       }
       this.foam = foamStrip(m, this.scale);
       this.gloom = gloomShape(Math.round(m.boat * 1.2 * this.scale));
-      this.shafts = shaftsOf(m);
       const R = rng(8);
       this.motes = Array.from({ length: m.phone ? 40 : 110 }, () => ({ x: R() * m.W, y: m.water + R() * (m.H - m.water), s: 0.6 + R() * 1.5, p: R() * 7, v: 2 + R() * 6 }));
       this.now = null;
@@ -172,6 +173,7 @@ export class Stage {
     const paint = `${size}@${view.light}`;
     if (paint !== this.painted) {
       this.painted = paint;
+      this.shafts = shaftsOf(m, view.light);
       void paintSea(m, view.light, this.scale).then((c) => {
         if (this.painted !== paint) return;
         this.fade = this.lighted ? 0 : 1; // the light goes down before your eyes; the first sea is simply there
@@ -185,7 +187,7 @@ export class Stage {
     }
     this.hold(view);
     const t = this.torpedoes.find((o) => o.hold !== null);
-    if (view.shot && !t) this.fire(view.shot.from, view.shot.to);
+    if (view.shot && !t && !this.torpedoes.length) this.fire(view.shot.from, view.shot.to);
     this.place();
   }
 
@@ -372,13 +374,14 @@ export class Stage {
   // -------------------------------------------------------------------------------------------------- one step on
   private step(ms: number): void {
     const { view } = this;
-    if (!view) return;
+    if (!view || (this.rests && ms - this.last < 30)) return; // still water needs no more than half the pictures
     const dt = Math.min(0.05, this.last ? (ms - this.last) / 1000 : 0.016);
-    if (this.last && ms - this.last > 34) this.slow = Math.min(90, this.slow + 1);
+    if (!this.rests && this.last && ms - this.last > 34) this.slow = Math.min(90, this.slow + 1);
     else this.slow = Math.max(0, this.slow - 0.5);
     this.last = ms;
     this.T = ms / 1000;
     this.move(dt, view);
+    this.rests = this.isStill(view);
     this.paintBack(dt);
     this.paint(dt, view);
     this.place();
@@ -468,10 +471,17 @@ export class Stage {
     this.flash = Math.max(0, this.flash - dt * 1.4);
   }
 
+  /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
+  private isStill({ held, focus, poses }: View): boolean {
+    return !held && !this.tip && !this.now && !this.flash && !this.torpedoes.length && !this.rings.length && !this.specks.length
+      && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
+      && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1));
+  }
+
   private paintBack(dt: number): void {
     if (!this.now) return;
     this.fade = Math.min(1, this.fade + dt / 1.5);
-    const g = this.sea.getContext('2d')!;
+    const g = this.sea.getContext('2d', { alpha: false })!;
     g.globalAlpha = this.fade;
     g.drawImage(this.now, 0, 0);
     g.globalAlpha = 1;
@@ -487,7 +497,7 @@ export class Stage {
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, m.W, m.H);
     const edge = lightEdge(m, view.light);
-    if (this.slow < 60) this.beams(g, m, edge);
+    this.beams(g);
     for (const f of view.flares) this.band(g, m, f, 'rgba(255,236,176,.30)', 0, m.W);
     for (const c of view.cold) this.band(g, m, c.depth, 'rgba(120,176,226,.26)', c.who === 'you' ? 0 : m.middle, c.who === 'you' ? m.middle : m.W);
     this.leadLine(g, m);
@@ -543,25 +553,12 @@ export class Stage {
   }
 
   // ------------------------------------------------------------------------------------------------- how it is drawn
-  private beams(g: CanvasRenderingContext2D, m: Metrics, edge: number): void {
-    g.globalCompositeOperation = 'screen';
-    const y1 = Math.min(m.H, edge + 30);
-    const d = y1 - m.water;
+  private beams(g: CanvasRenderingContext2D): void {
     this.shafts.forEach((s, i) => {
-      const a = (0.5 + 0.5 * Math.sin(this.T * 0.45 + i * 1.9)) * 0.16 * s.s;
-      const w = s.w * 1.1;
-      const G = g.createLinearGradient(0, m.water, 0, y1);
-      G.addColorStop(0, `rgba(240,246,206,${a})`);
-      G.addColorStop(1, 'rgba(200,236,206,0)');
-      g.fillStyle = G;
-      g.beginPath();
-      g.moveTo(s.x - w * 0.5, m.water);
-      g.lineTo(s.x + w * 0.5, m.water);
-      g.lineTo(s.x + w + d * s.lean, y1);
-      g.lineTo(s.x - w + d * s.lean, y1);
-      g.fill();
+      g.globalAlpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(this.T * 0.45 + i * 1.9));
+      g.drawImage(s.c, s.x, s.y, s.w, s.h);
     });
-    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
   }
 
   private band(g: CanvasRenderingContext2D, m: Metrics, depth: number, colour: string, x0: number, x1: number): void {
@@ -667,7 +664,7 @@ export class Stage {
   private waves(g: CanvasRenderingContext2D, m: Metrics): void {
     const f = this.foam;
     if (!f) return;
-    const st = this.slow > 40 ? 12 : m.phone ? 5 : 6;
+    const st = m.phone ? 8 : 12;
     for (let x = -120; x < m.W + 20; x += st) {
       const y = Math.sin(x * 0.018 + this.T * 0.95) * 2.6 + Math.sin(x * 0.047 - this.T * 1.5) * 1.3;
       g.drawImage(f.c, (x + 120) * this.scale, 0, st * this.scale, f.c.height, x, m.water - f.at + y * (m.phone ? 0.6 : 1), st, f.h);

@@ -12,11 +12,11 @@ export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) 
 );
 
 export function Face({ card, size }: FaceProps<Card>) {
-  if (!card || card.kind === 'dark') {
+  if (typeof card?.art !== 'string') { // a shape in the dark, or a card a preview cannot know yet
     return (
       <div className="dp-face" data-size={size} data-back="">
-        <svg viewBox="0 0 100 100" aria-hidden><path d="M8 52C12 44 26 42 40 42L42 34H56L58 42C74 43 86 46 92 52C84 60 70 62 50 62S14 60 8 52Z" fill="#020b13" /></svg>
-        {card?.paid && <span className="dp-face-price"><Price of={card.paid} /></span>}
+        {card?.kind === 'dark' && <svg viewBox="0 0 100 100" aria-hidden><path d="M8 52C12 44 26 42 40 42L42 34H56L58 42C74 43 86 46 92 52C84 60 70 62 50 62S14 60 8 52Z" fill="#020b13" /></svg>}
+        {card?.kind === 'dark' && card.paid && <span className="dp-face-price"><Price of={card.paid} /></span>}
       </div>
     );
   }
