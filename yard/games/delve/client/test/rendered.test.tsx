@@ -308,7 +308,7 @@ describe("the course's marks before Work", () => {
     // The fire mark keeps its block, its tier and its ×N on one line too (a mark of its own may not wrap inside the row).
     for (const m of tagsWith(page, {}).filter((t) => t.includes("data-fire-mark="))) expect(m).toContain("flex-wrap:nowrap");
     const scale = Number(/data-marks-scale="([\d.]+)"/.exec(row)![1]);
-    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face), { dig: digForecast(engine.observe(laid)), wakes: true, ore: t.course.seam.ore });
+    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), wakes: true, ore: t.course.seam.ore });
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
