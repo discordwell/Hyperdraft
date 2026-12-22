@@ -583,7 +583,7 @@ The rotunda, City Hall · a room of its own, `case/election_night`
 - **Breaks:** one good trick. A deck that can only hit faces 110, then 220, then 220.
 - **Best:** hit the first while you pitch for the second, then hit the third. **Wrong:** keep using the fists because they are working.
 - **Cost** 25 to 35 · Built (rule `learns`)
-- **Built** 2026-12-22. At a cane of 16 it cost a strong deck 4. With 8 a step: 17 played carefully (one in nine lost), 30 blind (one in three), in about six turns. The way through is one of each: a player who uses his fists to the end meets half his hits on the second and the third.
+- **Built** 2026-12-22. At its first numbers it cost a strong deck 4. With 8 a step: 17 played carefully (one in nine lost), 30 blind (one in three), in about six turns. The way through is one of each: a player who uses his fists to the end meets half his hits on the second and the third.
 
 ### Elites
 
@@ -640,7 +640,7 @@ The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 - **Breaks:** living on one symbol.
 - **Best:** two kinds one turn, the other three the next. **Wrong:** your best symbol twice on T1, and nothing to say on T2.
 - **Cost** 14 · Built (part 12)
-- **Built** 2026-12-22, without the call you overheard. A dead symbol stays on its card, struck out, and stands beside the short line. One of each kind for the second step was a second rule nobody could see. 
+- **Built** 2026-12-22, without the call you overheard. A dead symbol stays on its card, struck out, and stands beside the short line. One of each kind for the second step was a second rule nobody could see. 7 played carefully, 13 blind, in four to five turns, nearly always by the line. With two of them at his side it cost nothing. 
 
 ### Ordinary cases
 
@@ -669,7 +669,7 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
 - **Best:** one poor key a turn at the box, the good ones held for the turn that opens it. **Wrong:** wait with nothing on it, or throw three keys at it on T1.
 - **Cost** one 30, or a card with lips on it · its own pay · Built (rule `pins`)
-- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. *Let Jimmy listen* as a step beside the box had to be switched on by hand, and a deck that could not pitch four at once stood there for good: now every try leaves one pin up, and any deck opens it in the end. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come, and there is no end to them. 7 played carefully, 13 blind, in four to five turns, nearly always by the line. With two of them at his side it cost nothing. 10 played carefully, 15 blind, in five turns.
+- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. *Let Jimmy listen* as a step beside the box had to be switched on by hand, and a deck that could not pitch four at once stood there for good: now every try leaves one pin up, and any deck opens it in the end. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come, and there is no end to them. 10 played carefully, 15 blind, in five turns.
 
 #### 37. The Judge's Private Bottle
 Chambers, County Building · plate `case/ashworth_study`
