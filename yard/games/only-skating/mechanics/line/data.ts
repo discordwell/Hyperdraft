@@ -173,7 +173,7 @@ function caseLineProblem(raw: Json | undefined): string | null {
   const kinds = raw["kinds"];
   if (!Array.isArray(kinds) || kinds.length === 0 || kinds.some((k) => !(KINDS as readonly unknown[]).includes(k))) return "its kinds are not a list of kinds";
   if (new Set(kinds).size !== kinds.length) return "it names a kind twice";
-  if (raw["ultimate"] !== undefined && raw["ultimate"] !== "always" && raw["ultimate"] !== "codex") return `its Ultimate bonus ${String(raw["ultimate"])} is neither always nor codex`;
+  if (raw["ultimate"] !== undefined && raw["ultimate"] !== "always") return `its Ultimate bonus ${String(raw["ultimate"])} is not always`;
   if (raw["park"] !== undefined && raw["park"] !== true) return "its park mark is not true";
   return null;
 }

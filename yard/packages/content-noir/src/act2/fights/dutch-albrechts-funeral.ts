@@ -47,8 +47,7 @@ export const dutchAlbrechtsFuneral: Fight = {
         ],
       },
     }),
-    // Until the chapel is painted: the choir's.
-    place: { plate: "bg/case/the_athenaeum_choir", mirror: false, ways: [] },
+    place: { plate: "bg/case/dutch_albrechts_funeral", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: NARROWS_MAN, cast: NARROWS[0] }, says: "He looks good. Better than he looked." },
     people: [],
     enemies: [cast(DUTCHS_MAN, DUTCHS[0]), cast(NARROWS_MAN, NARROWS[0]), cast(DUTCHS_MAN, DUTCHS[1]), cast(NARROWS_MAN, NARROWS[1])],
@@ -56,7 +55,7 @@ export const dutchAlbrechtsFuneral: Fight = {
     scene: { name: "The Chapel", pattern: null },
     beats: inOrder(
       step("pay_your_respects", "Pay your respects", [symbols(3, "lips", "book")], { at: 0.28, pose: "lips" }),
-      step("look_in_the_coffin", "Look in the coffin", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens" }),
+      step("look_in_the_coffin", "Look in the coffin", [symbols(4, "lens", "key")], { at: 0.3, pose: "lens", subject: { thing: "the coffin", at: 0.4 } }),
       step("walk_out_slow", "Walk out slow", [symbols(3, "boot", "key")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the chapel door", at: 0.04 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],

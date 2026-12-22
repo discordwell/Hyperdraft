@@ -12,10 +12,10 @@ const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
   tag: "run", fight: "a1_sacks", act: 1, tier: "normal", party: "conscripts", deck: "run", player: "reference", seed: 1, won: true, capped: false, hpStart: 60, hpEnd: 54, maxHpStart: 70, maxHpEnd: 70,
-  blessings: 0, working: 0, owedStart: 0, seven20s: 0, ultimates: { spin: 0, grind: 0, hands: 0, flip: 0 }, letGo: 0, seen: 0, cut: 0, bailiffs: 0, bailiffHp: 0, velvet: false, receiver: false, skated: false, turns: [turn()], ...o,
+  blessings: 0, owedStart: 0, seven20s: 0, ultimates: { spin: 0, grind: 0, hands: 0, flip: 0 }, letGo: 0, seen: 0, bailiffs: 0, bailiffHp: 0, velvet: false, receiver: false, skated: false, turns: [turn()], ...o,
 });
 
-const debt = (o: Partial<DebtRecord> = {}): DebtRecord => ({ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash", end: "owed", cut: 0, toll: 0, ...o });
+const debt = (o: Partial<DebtRecord> = {}): DebtRecord => ({ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash", end: "owed", ...o });
 
 const run = (o: Partial<RunRecord> = {}): RunRecord => ({
   tag: "run", seed: 1, player: "reference", offer: "weighed", plan: null, result: "lost", act: 1, actsCleared: 0, fights: [], offers: [], debts: [], blessings: [], mostBlessings: 0, free: false,
@@ -30,7 +30,7 @@ const records = (o: Partial<M.Records>): M.Records => ({ ...M.NO_RECORDS, ...o }
 
 describe("LN315's five readings", () => {
   const letGoAct1 = run({ seed: 1, result: "won", debts: [debt({ end: "letGo" })], fights: [fight({ act: 1, letGo: 1, seven20s: 1, hpEnd: 58 }), fight({ act: 2, hpStart: 58, hpEnd: 50 })] });
-  const letGoAct2 = run({ seed: 2, debts: [debt({ from: "rest", cut: 4 })], fights: [fight({ act: 1, hpEnd: 50 }), fight({ act: 2, letGo: 2, seven20s: 2 })] });
+  const letGoAct2 = run({ seed: 2, debts: [debt({ from: "rest" })], fights: [fight({ act: 1, hpEnd: 50 }), fight({ act: 2, letGo: 2, seven20s: 2 })] });
   const never = run({ seed: 3, fights: [fight({ act: 1, tier: "boss", bailiffs: 2, bailiffHp: 10, won: false })] });
   const r = M.readings([letGoAct1, letGoAct2, never]);
 
@@ -48,12 +48,11 @@ describe("LN315's five readings", () => {
     expect(M.readings([run({ debts: [debt({ from: "card" })] })]).power.took.k).toBe(0);
   });
 
-  it("3: reads Bailiffs at a boss and outside, the health each took, most health cut a run, and a plain fight's health with a blessing working and with none", () => {
+  it("3: reads Bailiffs at a boss and outside, the health each took, and a plain fight's health with a blessing held and with none", () => {
     expect(r.debtCost.bailiffs).toEqual({ atBoss: 2, outside: 0 });
     expect(r.debtCost.hpPerBailiff).toBe(5);
-    expect(r.debtCost.cutPerRun).toBe(1.33);
-    const g = M.readings([run({ fights: [fight({ working: 1, hpEnd: 58 }), fight({ hpEnd: 50 })] })]);
-    expect(g.debtCost.plainHealth).toEqual({ working: 2, none: 10 });
+    const g = M.readings([run({ fights: [fight({ blessings: 1, hpEnd: 58 }), fight({ hpEnd: 50 })] })]);
+    expect(g.debtCost.plainHealth).toEqual({ held: 2, none: 10 });
   });
 
   it("4: reads the cruise: an Act 1 let-go run's plain fights by act, and its wins, against the rest", () => {
@@ -106,9 +105,9 @@ describe("T5's rows", () => {
   });
 
   it("Q2: each god's debts and how they ended", () => {
-    const rs = M.rows([run({ debts: [debt({ god: "grind", end: "letGo" }), debt({ id: 2, god: "grind", end: "owed", cut: 8 }), debt({ id: 3, god: "flip", end: "handedBack", toll: 10 })] })], ctx);
-    expect(rs.debtsByGod.grind).toEqual({ opened: 2, letGo: 1, handedBack: 0, owed: 1, cut: 8, toll: 0 });
-    expect(rs.debtsByGod.flip).toEqual({ opened: 1, letGo: 0, handedBack: 1, owed: 0, cut: 0, toll: 10 });
+    const rs = M.rows([run({ debts: [debt({ god: "grind", end: "letGo" }), debt({ id: 2, god: "grind", end: "owed" }), debt({ id: 3, god: "flip" })] })], ctx);
+    expect(rs.debtsByGod.grind).toEqual({ opened: 2, letGo: 1, owed: 1 });
+    expect(rs.debtsByGod.flip).toEqual({ opened: 1, letGo: 0, owed: 1 });
     expect(rs.debtsByGod.spin.opened).toBe(0);
   });
 

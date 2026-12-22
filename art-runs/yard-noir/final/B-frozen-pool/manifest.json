@@ -60,6 +60,7 @@
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -382,19 +383,21 @@
   "captain_strake": {
    "height": 0.7347,
    "canvas": [
-    1452,
+    1477,
     1525
    ],
    "baseline": 1521,
-   "anchor": 761,
+   "anchor": 786,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
-    0.5798,
-    0.2128,
-    0.0627
+    0.587,
+    0.2129,
+    0.0626
    ]
   },
   "caspar_lund": {
@@ -844,6 +847,8 @@
    "anchor": 400,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1624,6 +1629,8 @@
    "anchor": 591,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1746,18 +1753,20 @@
    "height": 0.3611,
    "canvas": [
     714,
-    751
+    796
    ],
    "baseline": 747,
    "anchor": 374,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
     0.3922,
-    0.3044,
-    0.0992
+    0.2872,
+    0.0936
    ]
   },
   "mrs_abernathy": {
@@ -1788,6 +1797,8 @@
    "anchor": 443,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1928,6 +1939,8 @@
    "anchor": 435,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1976,6 +1989,7 @@
    "anchor": 435,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -2146,6 +2160,7 @@
    "facing": "left",
    "poses": [
     "asleep",
+    "attack",
     "idle"
    ],
    "head": [
@@ -2557,6 +2572,7 @@
    "anchor": 426,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -2623,7 +2639,7 @@
   "the_conductor": {
    "height": 0.4621,
    "canvas": [
-    913,
+    938,
     961
    ],
    "baseline": 957,
@@ -2631,10 +2647,11 @@
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
-    0.4554,
+    0.4432,
     0.1792,
     0.0731
    ]
@@ -2655,6 +2672,24 @@
     0.3871,
     0.2047,
     0.086
+   ]
+  },
+  "the_tollman": {
+   "height": 0.5042,
+   "canvas": [
+    996,
+    1048
+   ],
+   "baseline": 1044,
+   "anchor": 522,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4108,
+    0.3316,
+    0.0662
    ]
   },
   "the_wrong_one": {
@@ -2760,18 +2795,20 @@
    "height": 0.4116,
    "canvas": [
     813,
-    856
+    918
    ],
    "baseline": 852,
    "anchor": 426,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
-    0.4971,
-    0.1982,
-    0.0746
+    0.4972,
+    0.1848,
+    0.0697
    ]
   },
   "victor": {
