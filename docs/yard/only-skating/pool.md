@@ -110,7 +110,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Stomp** | none | uncommon | 0, joins no line | Land the line now. Your turn goes on. | and draw 2 cards | A landing in the middle of a turn. | `land` |
 | **Put Money on It** | none | uncommon | 0, joins no line | Pay all your coin to add 1 to the multiplier for every 10. | for every 5 | Every shop to come against this landing. | `mult`, the price in coin |
 | **Come At Me** | flip | uncommon | 1, a flip, +0 | Add what is coming at you this turn to the line. | Pocket | Makes their best turn yours. | `coming` |
-| **Cannonball** | Hands | rare | 2, three hand tricks | Land the line on every foe. Your turn goes on. | and draw 1 card for each foe it hits | The one landing that hits everyone in full. | `land` |
+| **Cannonball** | Hands | rare | 2, three hand tricks | Land the line on every foe. Your turn goes on. | costs 1 | The one landing that hits everyone in full. | `land` |
 
 ### Landing 2
 
@@ -180,7 +180,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. Two of the Catch's Bailiffs walk in for this fight. | each yes brings two more (it does not Snap) | A boss alone is a crowd now, and their hits double every turn they stand. |  |
 | **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
-| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | 12 for each | What spare energy is for. | the price in energy |
+| **Full Send** | spin | uncommon | 0, a spin | Spend all your energy to put a spin on the bar and add 6 to the line for each. | two spins for each | What spare energy is for. | the price in energy |
 
 ### Landing 6, the second shelf, with 7 and 8
 
@@ -205,7 +205,7 @@ The last three tables went in as one landing.
 | **Where Am I?** | spin | uncommon | 1, a spin, +2 | Draw 1 card for every two spins on the bar. | for each spin | The more she turns, the more she draws. |  |
 | **On a Roll** | spin | uncommon | 0, a spin | Put one more spin on the bar for each landing this fight. | two spins for each | Small landings add up to a 720. |  |
 | **Broken Record** | spin | rare | 1, a spin, +3 | This stays in the line when you land. Land: double its points. | Land: triple its points. | Every landing leaves it bigger. | `stays` |
-| **Ledge Hog** | grind | uncommon | 1, a grind, Block 6 | Turn the bar into grinds and add 1 to the multiplier for each. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
+| **Ledge Hog** | grind | uncommon | 1, a grind, Block 6 | Turn the bar into grinds, each adding 1 to the multiplier. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
 | **Eat It** | Hands | common | 1, a hand trick, +4 | In the line: when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
 | **Gazelle Flip** | flip | uncommon | 4, two flips and a spin, +14 | Costs 1 less for each kind on the bar. | for each symbol on the bar | A big trick that mixing pays for. |  |
 | **Impossible** | flip | rare | 4, two flips, +20 | Costs 1 less for each trick in the line. | costs 3 | The trick that comes last in a long turn. |  |

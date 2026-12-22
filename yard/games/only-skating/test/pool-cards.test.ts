@@ -94,7 +94,7 @@ describe("the pool's words", () => {
         ],
         [
           "Three hand tricks. Land on every foe. Your turn goes on.",
-          "Three hand tricks. Land on every foe and draw 1 card for each foe it hits. Your turn goes on.",
+          "Three hand tricks. Land on every foe. Your turn goes on.",
         ],
         [
           "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
@@ -270,7 +270,7 @@ describe("the pool's words", () => {
         ],
         [
           "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
-          "A spin. Spend all your energy to put a spin on the bar and add 12 to the line for each.",
+          "A spin. Spend all your energy to put two spins on the bar for each.",
         ],
         [
           "Style. When you lose health, put two spins on the bar.",
@@ -337,8 +337,8 @@ describe("the pool's words", () => {
           "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
         ],
         [
-          "A grind. Gain 6 Block. Turn the bar into grinds and add 1 to the multiplier for each grind.",
-          "A grind. Gain 6 Block. Turn the bar into grinds and add 1 to the multiplier for each grind.",
+          "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
+          "A grind. Gain 6 Block. Turn the bar into grinds, each adding 1 to the multiplier.",
         ],
         [
           "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
@@ -505,14 +505,14 @@ describe("a landing in the middle of her turn", () => {
     const s = at(["stomp", "kickflip"]);
     expect([canPlay(s, "stomp"), canPlay(cast(s, "kickflip").state, "stomp")]).toEqual([false, true]);
   });
-  it("Cannonball: the whole line, itself in it, on every foe; fixed, a card for each foe hit", () => {
+  it("Cannonball: the whole line, itself in it, on every foe; fixed, for 1 energy", () => {
     const s = at(["kickflip", "cannonball"], "seer_pair", ["cannonball"]);
     const after = cast(cast(s, "kickflip").state, "cannonball").state;
     const both = lost(after);
     expect(both[0]).toBe(both[1]);
     // 9, times a flip and three hand tricks, of two kinds.
     expect(both[0]).toBe(Math.floor(9 * (1 + 4 * 0.25 + 0.5)));
-    expect([line(after).cards.length, hand(after)]).toEqual([0, 2]);
+    expect([line(after).cards.length, hand(after)]).toEqual([0, 0]);
   });
   it("is a landing in full: the closing-in hit starts again, and what lands with it happens", () => {
     const s = cast(plantHand(game, ride(playAll(at(["windmill", "stomp"]), ["windmill"])), ["stomp"], 20), "stomp", foes(at(["stomp"]))[0]).state;
@@ -829,12 +829,12 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const with_ = (held: number, fixed: readonly CardKey[] = []): number => deals(cast(at(["hold_my_drink", ...Array<CardKey>(held).fill("ollie")], "dummy", fixed), "hold_my_drink").state);
     expect([with_(4) - with_(0), with_(4, ["hold_my_drink"]) - with_(0)]).toEqual([4 * 3, 8 * 3]);
   });
-  it("Full Send: all her energy, a spin and 6 points for each; fixed, 12", () => {
+  it("Full Send: all her energy, a spin and 6 points for each; fixed, two spins", () => {
     const s = edit(game, at(["full_send"]), (es) => void (es.enc.player.energy = 3));
     const after = cast(s, "full_send").state;
     expect([energy(after), line(after).bar.spin]).toEqual([0, 4]);
     const f = edit(game, at(["full_send"], "dummy", ["full_send"]), (es) => void (es.enc.player.energy = 3));
-    expect(line(cast(f, "full_send").state).trickPoints).toBe(36);
+    expect(line(cast(f, "full_send").state).bar.spin).toBe(7);
   });
   it("Seeing Stars: each wound is two spins", () => {
     expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(2);
