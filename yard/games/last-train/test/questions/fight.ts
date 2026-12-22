@@ -1144,7 +1144,7 @@ export const PROOFS: Proofs = {
   },
   "town-crane": {
     says: "fact",
-    shows: `Over the Town the page draws the crane with ${SHELL} each turn. With none and with one model standing it builds, and hits nobody. With two it builds none: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
+    shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own. With none and with one model standing it builds, and hits nobody. With two it builds none, and the page draws its two hits: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
     plays: [
       {
         // Three better Cowcatchers' Block meets the two shells, the first model's hit at the back carriage and the second's at you.
@@ -1170,10 +1170,14 @@ export const PROOFS: Proofs = {
     ],
     run: async () => {
       let s = buildExampleState(game, fightOf("a2_town", TOWN, spare(15)));
-      for (const standing of [0, 1, 2]) {
+      const { hp: first, step: more } = FOES.company_town.data.town!;
+      const health = (x: typeof s): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.hp : 0);
+      for (const drawn of [[{ glyph: "build", n: first }], [{ glyph: "build", n: first + more }], [{ glyph: "hit", n: SHELL }, { glyph: "car-hit", n: SHELL }]]) {
         const signs = await signsOf(s);
-        expect([standing, signs.next(1)]).toEqual([standing, [{ glyph: "build", n: SHELL }]]);
-        s = take(s, "endTurn:").state;
+        expect(signs.next(1)).toEqual(drawn);
+        const then = take(s, "endTurn:").state;
+        expect(health(s) - health(then)).toBe(drawn[0]!.glyph === "build" ? drawn[0]!.n : 0);
+        s = then;
       }
     },
   },

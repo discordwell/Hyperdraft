@@ -325,11 +325,29 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, hangman
   }
 }
 
+/** What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another foe, or where the turn does not say. */
+export function townWork(turn: TurnAhead | null, uid: number): { readonly builds: number } | { readonly shells: true } | null {
+  const w = turn?.acts.find((x) => x.foe === uid);
+  if (w === undefined) return null;
+  const model = w.builds ? turn!.arrives.find((x) => foeRole(x.key) === "model") : undefined;
+  return model !== undefined ? { builds: model.hp } : w.builds ? null : { shells: true };
+}
+
+/**
+ * The Town's word as its chips: the crane with the health its model costs it, or the two shells as the hits they are.
+ * Regression (played, 2026-12-22): the crane showed the shells' 8 on the turns it built and hit nobody.
+ */
+function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: NonNullable<ReturnType<typeof townWork>>): readonly IntentChip[] {
+  if ("builds" in work) return [{ glyph: "build", n: work.builds, times: 1, tip: `${i.name}: builds a model with ${work.builds} health, taken out of its own.` }];
+  const hit = { part: "hit", how: "club", hits: 1, perHit: p.n, byThen: [] } as unknown as Extract<PartView, { part: "hit" }>;
+  return [chipOf(hit, i), chipOf({ ...hit, flags: ["car:rear"] }, i)];
+}
+
 /** A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, hangman = true, town: ReturnType<typeof townWork> = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i, drags, hangman)), unread: false };
+  return { chips: i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, hangman)])), unread: false };
 }
 
 /**
@@ -369,7 +387,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid), hangman, townWork(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, game.content.enemies[e.enemy]!)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------
