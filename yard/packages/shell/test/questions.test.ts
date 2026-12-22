@@ -1,12 +1,12 @@
 // The questions a game's own pages answer (packages/wiki/src/registry.ts `GameTerms.questions`), found by a question typed
-// in other words (src/wiki/questions.ts): the answer its author wrote, at once, with no model. A wrong one is worse than
-// none, so the tests hold what is not taken for another as closely as what is.
+// (src/wiki/questions.ts): the same question has the answer its author wrote, at once, with no model. A wrong answer is
+// worse than none, so one in other words is only offered, under whatever answers it.
 
 import { describe, expect, it } from "vitest";
 import type { GameTerm, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { nearest, questionAsked } from "../src/wiki/questions.ts";
+import { questionAsked, questionsLike } from "../src/wiki/questions.ts";
 import { answerLocal, rankPages, termPages } from "../src/wiki/search.ts";
 
 const term = (id: string, name: string, short: string, forms?: readonly string[]): GameTerm => ({ id, name, kind: "term", short, page: [], rules: [], makes: [], reads: [], ...(forms === undefined ? {} : { forms }) });
@@ -34,42 +34,69 @@ const TERMS: GameTerms = {
 };
 const compiled = compileTerms(TERMS, "Stub");
 const pages = termPages(TERMS);
-const ids = (q: string) => questionAsked(q, pages, compiled)?.question.id;
+const asked = (q: string) => questionAsked(q, pages, compiled)?.question.id;
+const like = (q: string) => questionsLike(q, pages, compiled).map((x) => x.question.id);
 
 describe("a question the game has answered", () => {
-  it("is known as it is written, in any case and with no mark", () => {
-    for (const x of Object.values(TERMS.questions!).flat()) for (const q of [x.q, x.q.toLowerCase().replace("?", ""), ...(x.also ?? [])]) expect(ids(q), q).toBe(x.id);
-  });
-
-  it("is known in other words: another word order, another form, and the words a player has for a page", () => {
+  it("is known as it is written, in any case, with other small words and with no mark", () => {
+    for (const x of Object.values(TERMS.questions!).flat()) for (const q of [x.q, x.q.toLowerCase().replace("?", ""), ...(x.also ?? [])]) expect(asked(q), q).toBe(x.id);
     for (const [q, id] of [
-      ["can I gallop when I have mud", "mud-gallop"],
-      ["if I'm galloping does the mud still stop me?", "mud-gallop"],
-      ["clearing mud?", "mud-clear"],
-      ["does my armor protect the wagon", "block-wagon"],
-      ["does shield carry over between turns", "block-stays"],
+      ["so, will Mud stop my gallop", "mud-gallop"],
+      ["hey, how can I clear the Mud?", "mud-clear"],
+      ["does my shield protect wagons", "block-wagon"],
+      ["Which wagon will Mud stop", "mud-count"],
     ] as const)
-      expect(ids(q), q).toBe(id);
+      expect(asked(q), q).toBe(id);
   });
 
-  it("is taken for no other: one that asks more, one of a thing's name, one that is as near two answers", () => {
+  // Regression (2026-12-22): how alike the words were took a question for its neighbour, and gave its answer.
+  it("is not known in other words, by the same words wanting something else, or by fewer", () => {
     for (const q of [
-      "what does Mud do",
+      "can I gallop when I have mud",
+      "clearing mud?",
+      "how do I gallop",
       "how does a gallop work",
+      "how do I stop a gallop with Mud",
+      "how many wagons does Mud stop",
+      "why does Mud stop wagons",
+      "does Mud not stop a gallop",
       "does Block stop Mud",
-      "does Night Coach clear Mud before the last wagon stops for the night",
+      "what does Mud do",
+      "how do I get Mud",
       "mud",
       "",
       "why is the sky blue",
     ])
-      expect(ids(q), q).toBeUndefined();
+      expect(asked(q), q).toBeUndefined();
   });
 
-  it("lists how near each is, nearest first, each once", () => {
-    const near = nearest("does mud stop a gallop", pages, compiled);
-    expect(near[0]).toMatchObject({ page: "t:mud", question: { id: "mud-gallop" }, like: 1 });
-    expect(new Set(near.map((x) => x.question.id)).size).toBe(near.length);
-    expect(near.map((x) => x.like)).toEqual([...near.map((x) => x.like)].sort((a, b) => b - a));
+  it("is known by no wording that two of them share", () => {
+    const twice: GameTerms = { ...TERMS, questions: { ...TERMS.questions, "t:gallop": [{ id: "twice", q: "What clears Mud for good?", a: "Nothing does.", also: ["how do I clear Mud"] }] } };
+    expect(questionAsked("how do I clear Mud", termPages(twice), compileTerms(twice, "Stub"))).toBeNull();
+  });
+});
+
+describe("the questions offered under an answer", () => {
+  it("are the nearest, the nearest first: another word order, another form, a player's word for a page", () => {
+    for (const [q, id] of [
+      ["can I gallop when I have mud", "mud-gallop"],
+      ["if I'm galloping does the mud still stop me?", "mud-gallop"],
+      ["clearing mud?", "mud-clear"],
+      ["is my armor any good for a wagon", "block-wagon"],
+      ["does shield carry over between turns", "block-stays"],
+    ] as const)
+      expect(like(q)[0], q).toBe(id);
+  });
+
+  it("are three at most, each once, never the question itself, and none for another matter", () => {
+    for (const q of ["Does Mud stop a gallop?", "does Block stop Mud", "what does Mud do", "mud"]) {
+      const got = like(q);
+      expect(got.length, q).toBeGreaterThan(0);
+      expect(got.length, q).toBeLessThanOrEqual(3);
+      expect(new Set(got).size, q).toBe(got.length);
+      expect(got, q).not.toContain(asked(q));
+    }
+    for (const q of ["why is the sky blue", ""]) expect(like(q), q).toEqual([]);
   });
 });
 
@@ -87,8 +114,9 @@ describe("the ask box's answer to it", () => {
   })!;
 
   it("is the author's own line, under the question as the game asks it, resting on its page", () => {
-    expect(answerLocal("do I stop galloping in mud", FILE, null)).toEqual({ answer: "No. A gallop runs every wagon.", pages: ["t:mud"], asked: "Does Mud stop a gallop?", named: true });
+    expect(answerLocal("will my gallop stop mud", FILE, null)).toEqual({ answer: "No. A gallop runs every wagon.", pages: ["t:mud"], asked: "Does Mud stop a gallop?", named: true });
     expect(answerLocal("does mud stop a gallop", null, compiled, TERMS)).toMatchObject({ asked: "Does Mud stop a gallop?", pages: ["t:mud"] });
+    expect(answerLocal("do I stop galloping in mud", FILE, null).asked).toBeUndefined();
   });
 
   it("gives way to a term's own words where the question asks only what the term is", () => {

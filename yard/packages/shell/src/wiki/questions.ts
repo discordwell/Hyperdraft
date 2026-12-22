@@ -1,25 +1,60 @@
-// The questions a game's pages answer (packages/wiki/src/registry.ts `GameTerms.questions`), found by a question typed in
-// other words, so a question its author has answered gets that answer at once and no model is asked.
+// The questions a game's pages answer (packages/wiki/src/registry.ts `GameTerms.questions`), found by a question typed.
 //
-// Both are reduced to what they ask about (`gistOf`): each page of the game they name, by its name, a form or a player's
-// word for it, and the stem of every other word that is not one of asking. How alike two gists are is the share of their
-// words the two have in common, a word counted by how few of the game's questions say it: "highball" and "Drag" say what
-// a question is about, "carriage" hardly does. An answer of the game's own is drawn as the whole answer, so a question
-// is taken for another only where they are nearly one (`ALIKE`), and no question with another answer is as near
-// (`APART`): the rest go to the search and the model, as before.
+// - The same question (`questionAsked`: the same kind of question in the same words, but for the small ones) has its
+//   author's answer at once, and no model is asked.
+// - One in other words is never taken for it. The nearest few stand under the answer for the player to choose from
+//   (`questionsLike`), where a wrong one costs nothing, while the search and the model answer as before.
+//
+// Regression (2026-12-22, a game's 88 questions, each of their 303 wordings asked with that wording taken out): how
+// alike two bags of words are found 29 of them, took 18 for another question, and gave 23 of 300 plain questions
+// ("What does Mud do?") the answer to something else; stricter bounds lost the right ones first. Asked how to calm a
+// thing, it said whether a calm lets one out. The right one is among the nearest three half the time.
+//
+// Both reduce a question to what it asks about: each page of the game it names, by its name, a form or a player's word
+// for it, and the stem of its other words. For the nearest, a word counts by how few of the game's questions say it.
 //
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskPage, CompiledTerms, Question } from "../../../wiki/src/registry.ts";
 
-/** The words a question is made of that say nothing of what it asks about. */
-const ASKING = new Set(
-  "a an the this that these those it its it's they them their there i i'm i've me my mine you your we our us he she one ones is are was were be been being am do does did doing done don't doesn't didn't isn't aren't can can't could couldn't will won't would should shouldn't may might must have has had having get gets got gotten getting give gives make makes made making let lets go goes going went gone come comes coming came what what's which who whose whom when where why how and or but so if then than as at between by for from in into next of off on onto out over to up with within without about again also just only still yet even ever any anything some something all each every both much many more most few lot really actually exactly please tell explain happen happens happened thing things way ways game mean means work works kind okay ok hey hello turn's".split(
-    " ",
+const words = (s: string): string[] => s.split(" ");
+/** The small words: a question is the same with others of them, once its kind is the same (`kindOf`). */
+const SMALL = new Set(
+  words(
+    "a an the my mine your our i i'm i've i'd i'll me you we us it its it's do does did can could will would is are am was were be been should may might must have has had if when what what's which who whom whose how why where please tell explain so and ok okay hey hello just really actually there",
   ),
 );
+/** The words that say little of what a question asks about, for how near two are. */
+const LITTLE = new Set([
+  ...SMALL,
+  ...words(
+    "this that these those they them their there's one ones being doing done don't doesn't didn't isn't aren't can't couldn't won't shouldn't having get gets got gotten getting give gives make makes made making let lets go goes going went gone come comes coming came or but then than as at between by for from in into next of off on onto out over to up with within without about again also only still yet even ever any anything some something all each every both much many more most few lot exactly happen happens happened thing things way ways game mean means work works kind turn's",
+  ),
+]);
 
+/**
+ * What a question wants back, by how it opens: a way to do it, a yes or a no, a number, a reason, a time, one of some,
+ * what follows. Two that name the same things and want something else are two questions.
+ */
+type Kind = "way" | "yes" | "number" | "why" | "when" | "which" | "who" | "where" | "follows" | "bare";
+const OPENS: readonly (readonly [Kind, RegExp])[] = [
+  ["number", /^how (many|much|long|often|far|big|hard)\b/],
+  ["why", /^(why|how come)\b/],
+  ["way", /^(how|is there (a|any) way|any way|what's the (best )?way|ways? to)\b/],
+  ["follows", /^what( would| will|'ll)? happens?\b|^what (if|about)\b/],
+  ["yes", /^(if|when)\b.*,? (do|does|can|will|is|are|am|should)\b/],
+  ["when", /^when\b/],
+  ["which", /^(which|what|what's)\b/],
+  ["who", /^(who|whom|whose)\b/],
+  ["where", /^where\b/],
+  ["yes", /^(do|does|did|can|could|is|are|am|will|would|should|has|have|must|may|was|were|isn't|aren't|don't|doesn't|can't|won't)\b/],
+];
+const POLITE = /^(?:(?:so|and|but|ok|okay|hey|hello|wait|please|tell me|explain)[ ,]+)+/;
+function kindOf(q: string): Kind {
+  const s = q.toLowerCase().replace(/’/gu, "'").trim().replace(POLITE, "");
+  return OPENS.find(([, re]) => re.test(s))?.[0] ?? "bare";
+}
 /** A word less its ending, so "caged" is said by "cage", "hits" by "hit" and "stopping" by "stop". */
 const stemOf = (w: string): string => {
   const s = w.replace(/['’]s?$/u, "").replace(/(ings?|ed|es|s|e)$/u, "");
@@ -47,8 +82,8 @@ function naming(pages: readonly AskPage[], terms: CompiledTerms | null): Names {
   return { items, stems: new Map(oneWord.reverse()) };
 }
 
-/** What a question asks about: the ids of the pages it names, and the stems of its other words. */
-function gistOf(q: string, names: Names): ReadonlySet<string> {
+/** What a question says: the ids of the pages it names, and the stems of its other words but for those of `less`. */
+function gistOf(q: string, names: Names, less: ReadonlySet<string>): ReadonlySet<string> {
   const said = findHits(names.items, q);
   let rest = "";
   let at = 0;
@@ -57,36 +92,44 @@ function gistOf(q: string, names: Names): ReadonlySet<string> {
     at = h.end;
   }
   rest += q.slice(at);
-  const words = (rest.toLowerCase().replace(/’/gu, "'").match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !ASKING.has(w)).map(stemOf);
-  return new Set([...said.map((h) => h.term.id), ...words.map((w) => names.stems.get(w) ?? w)]);
+  const others = (rest.toLowerCase().replace(/’/gu, "'").match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !less.has(w)).map(stemOf);
+  return new Set([...said.map((h) => h.term.id), ...others.map((w) => names.stems.get(w) ?? w)]);
 }
 
-/** One wording of a question a page answers. */
-type Wording = { readonly page: string; readonly question: Question; readonly gist: ReadonlySet<string> };
+/** A question of the game's own and the page that answers it. */
+export type Answered = { readonly page: string; readonly question: Question };
+/** One wording of it: its kind, all its words but the small ones, and those that say what it is about. */
+type Wording = { readonly of: Answered; readonly kind: Kind; readonly all: string; readonly gist: ReadonlySet<string> };
 type Index = { readonly names: Names; readonly wordings: readonly Wording[]; readonly weight: (word: string) => number };
 
 const kept = new WeakMap<readonly AskPage[], { readonly terms: CompiledTerms | null; readonly index: Index }>();
+const allOf = (q: string, names: Names): string => [...gistOf(q, names, SMALL)].sort().join(" ");
 
 /** Every wording of every question the pages answer, made ready to compare; kept for the pages it was made from. */
 function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index {
   const had = kept.get(pages);
   if (had !== undefined && had.terms === terms) return had.index;
   const names = naming(pages, terms);
-  const wordings = pages.flatMap((p) => (p.questions ?? []).flatMap((question) => [question.q, ...(question.also ?? [])].map((q) => ({ page: p.id, question, gist: gistOf(q, names) }))));
-  const saidBy = new Map<string, Set<Question>>();
-  for (const w of wordings) for (const t of w.gist) saidBy.set(t, (saidBy.get(t) ?? new Set()).add(w.question));
-  const all = new Set(wordings.map((w) => w.question)).size;
-  const index: Index = { names, wordings, weight: (t) => Math.log(1 + all / (saidBy.get(t)?.size ?? 1)) };
+  const answered = pages.flatMap((p) => (p.questions ?? []).map((question): Answered => ({ page: p.id, question })));
+  const wordings = answered.flatMap((of) => [of.question.q, ...(of.question.also ?? [])].map((q): Wording => ({ of, kind: kindOf(q), all: allOf(q, names), gist: gistOf(q, names, LITTLE) })));
+  const saidBy = new Map<string, Set<Answered>>();
+  for (const w of wordings) for (const t of w.gist) saidBy.set(t, (saidBy.get(t) ?? new Set()).add(w.of));
+  const index: Index = { names, wordings, weight: (t) => Math.log(1 + answered.length / (saidBy.get(t)?.size ?? 1)) };
   kept.set(pages, { terms, index });
   return index;
 }
 
-/** How alike two gists must be, from 0 to 1, for a question to be answered as the other. */
-export const ALIKE = 0.62;
-/** How much nearer it must be than to any question with another answer. */
-export const APART = 0.06;
+/** The question of the game's own that `q` is, in its words or one of its other wordings; null where none is, or two are. */
+export function questionAsked(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): Answered | null {
+  const { names, wordings } = indexOf(pages, terms);
+  const all = allOf(q, names);
+  if (all === "") return null;
+  const kind = kindOf(q);
+  const same = new Set(wordings.filter((w) => w.kind === kind && w.all === all).map((w) => w.of));
+  return same.size === 1 ? [...same][0]! : null;
+}
 
-/** How alike two gists are: the weight of what both say over the weight of what either says. */
+/** How alike two gists are, from 0 to 1: the weight of what both say over the weight of what either says. */
 function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>, weight: (w: string) => number): number {
   let both = 0;
   let either = 0;
@@ -98,22 +141,20 @@ function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>, weight: (w: st
   return either === 0 ? 0 : both / either;
 }
 
-/** Every question the pages answer by how alike it is to `q`, nearest first, each once by its nearest wording. */
-export function nearest(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly page: string; readonly question: Question; readonly like: number }[] {
-  const index = indexOf(pages, terms);
-  const gist = gistOf(q, index.names);
-  const best = new Map<Question, { page: string; question: Question; like: number }>();
-  for (const w of index.wordings) {
-    const like = likeness(gist, w.gist, index.weight);
-    if (like > (best.get(w.question)?.like ?? 0)) best.set(w.question, { page: w.page, question: w.question, like });
-  }
-  return [...best.values()].sort((a, b) => b.like - a.like);
-}
+/** Less alike than this is another matter, and is not offered. */
+const OFFERED = 0.2;
+/** The most questions offered under an answer. */
+const MOST_OFFERED = 3;
 
-/** The question of the game's own that `q` asks, and the page that answers it; null where none is it. */
-export function questionAsked(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly page: string; readonly question: Question } | null {
-  const [first, ...rest] = nearest(q, pages, terms);
-  if (first === undefined || first.like < ALIKE) return null;
-  const other = rest.find((x) => x.question.a !== first.question.a);
-  return other !== undefined && first.like - other.like < APART ? null : first;
+/** The game's own questions nearest to `q`, but for the one it is, nearest first: for the player to choose from. */
+export function questionsLike(q: string, pages: readonly AskPage[], terms: CompiledTerms | null): readonly Answered[] {
+  const { names, wordings, weight } = indexOf(pages, terms);
+  const gist = gistOf(q, names, LITTLE);
+  const itself = questionAsked(q, pages, terms);
+  const best = new Map<Answered, number>();
+  for (const w of wordings) {
+    const like = likeness(gist, w.gist, weight);
+    if (like >= OFFERED && w.of !== itself && like > (best.get(w.of) ?? 0)) best.set(w.of, like);
+  }
+  return [...best].sort((a, b) => b[1] - a[1]).slice(0, MOST_OFFERED).map(([x]) => x);
 }
