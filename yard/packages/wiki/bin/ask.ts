@@ -25,10 +25,14 @@ export async function packGame(m: Manifest): Promise<Game> {
   return game;
 }
 
-/** The game's ask file: from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
+/** The game's ask file: its pack's own (`ask`), else from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
 export async function askFor(m: Manifest, terms?: string): Promise<AskFile | null> {
   const given = await loadTerms(m, terms);
-  if (given !== null) return shellAskFile(await packGame(m), m.id, m.title, given);
+  if (given !== null) {
+    // A game with rules of its own (no core content to read) writes the file's pages itself: its pack exports `ask`.
+    const { ask } = (await import(packUrl(m))) as { readonly ask?: AskFile };
+    return ask ?? shellAskFile(await packGame(m), m.id, m.title, given);
+  }
   if (m.wiki === undefined) return null;
   const mod = (await import(pathToFileURL(pathIn(m, m.wiki)).href)) as { readonly wikiGame?: WikiGame };
   if (mod.wikiGame === undefined) return null;

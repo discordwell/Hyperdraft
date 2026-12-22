@@ -2,8 +2,8 @@
 // beside the page. Its shape is the contract the in-game pages, the ask box and the site's ask endpoint read; its links
 // name only pages of the file; and nothing the static wiki hides (a foe first met in a game's last act) is in it.
 
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
@@ -51,6 +51,18 @@ describe("the ask file of a game the shell draws", () => {
     expect(f.pages.find((p) => p.id === "c:scaffold_guard")).toMatchObject({ text: "Scaffold Guard: Gain 5 Block.\nScaffold Guard+: Gain 8 Block.", links: ["t:block"] });
     expect(f.pages.some((p) => p.id === "e:scaffold_dummy") && f.pages.some((p) => p.id === "u:case.spend")).toBe(true);
     expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, pages: f.pages })));
+  });
+
+  it("is the pack's own where the pack exports one: a game with rules of its own has no core content to read", async () => {
+    const dir = testDir("yard-ask-");
+    try {
+      const own: AskFile = { v: 1, game: "stub", title: "Own", build: "0123456789abcdef", pages: [{ id: "t:block", kind: "term", title: "Block", short: "Stops a hit.", text: "Stops a hit.", links: [], makes: [], reads: [] }] };
+      writeFileSync(join(dir, "pack.mjs"), `export const run = {};\nexport const ask = ${JSON.stringify(own)};\n`);
+      const m = readManifest("stub");
+      expect(await askFor({ ...m, pack: { module: relative(m.root, join(dir, "pack.mjs")), export: "run" } })).toEqual(own);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   // The verifier of 2026-12-19 read these in the built files: a foe's move said its name twice ("Howl: Howl: gains 2
