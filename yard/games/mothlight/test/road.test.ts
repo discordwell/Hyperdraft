@@ -153,13 +153,13 @@ it("a run meets the fights the last one did not", () => {
   const pool = Object.values(game.content.cases).filter(c => c.act === 1 && c.tier === "normal").map(c => c.id);
   // Every other one, so that some of the lighter fights, which alone stand on the first rows, are among those not met.
   const last = pool.filter((_, i) => i % 2 === 0);
-  for (let n = 1; n <= 10; n++) {
-    const { run } = newRun(game, { seed: seed(n), difficulty: "hard", runsPlayed: 1, met: Object.fromEntries(last.map(c => [c, 1])) as never });
-    const map = makeMap(game, run, 1);
-    const early = map.stops.filter(s => s.row < 3 && s.kind === "fight").map(s => s.case!);
-    const again = early.filter(c => last.includes(c)).length;
-    expect(again, `run ${n}: ${early}`).toBeLessThanOrEqual(Math.max(0, early.length - 3));
-  }
+  const charts = Array.from({ length: 10 }, (_, n) => {
+    const { run } = newRun(game, { seed: seed(n + 1), difficulty: "hard", profile: { runsPlayed: 1, coldOpensSeen: [], met: Object.fromEntries(last.map(c => [c, 1])) } });
+    return makeMap(game, run, 1).stops.filter(s => s.row < 3 && s.kind === "fight").map(s => s.case!);
+  });
+  const fresh = [...new Set(charts.flat())].filter(c => !last.includes(c));
+  expect(fresh.length).toBeGreaterThan(1);
+  for (const early of charts) if (early.some(c => last.includes(c))) expect(early, `a fight came back while one of ${fresh} was left`).toEqual(expect.arrayContaining(fresh));
 });
 
 /** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */

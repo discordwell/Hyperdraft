@@ -22,7 +22,7 @@ import { road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
-import { WICK_TUNING, beaconRule, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, flameOf, unarmedRule, wickRule } from "../mechanics/wick.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
@@ -264,6 +264,7 @@ export const rules: readonly AskRule[] = [
   { id: "wick.spark", title: "How the wick lights", text: wickRule },
   { id: "wick.carry", title: "How the lantern stays lit", text: carryRule },
   { id: "wick.beacon", title: "What a beacon takes", text: beaconRule },
+  { id: "wick.unarmed", title: "When every striking card has burned", text: unarmedRule },
 ];
 
 export const terms: GameTerms = {
@@ -624,8 +625,9 @@ export const terms: GameTerms = {
         `With ${eco.handCap} cards in your hand no more are made.`,
         `An upgraded ${card("swarm")} makes every Firefly do more for the rest of the fight.`,
         `These make them: ${makers(T.firefly)}.`,
+        unarmedRule,
       ],
-      rules: [],
+      rules: ["wick.unarmed"],
       glyph: "hit",
     }),
     row({

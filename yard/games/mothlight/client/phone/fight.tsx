@@ -15,7 +15,7 @@ import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.t
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
-import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
+import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { keeps, numbers, stakeSaid, stakeTip } from "../lantern.tsx";
 import { Loss, outcomeOf, useOver } from "../outcome.tsx";
@@ -89,14 +89,13 @@ function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Enc
   const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const rule = wickOf(enc);
   const ones = rule?.ones ?? [1];
-  const flame = rule?.spark ?? WICK_TUNING.spark;
-  const wick = ones.includes(enc.energy);
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? `The wick lights. Gain ${flame} Flame.` : `End with exactly ${numbers(ones)} energy for ${flame} Flame.`}` });
+  const wick = wickSaid(rule, enc);
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={l.end.h < 56 ? { "data-tight": "" } : undefined}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
-      <small data-lit={wick ? "" : undefined}>{wick ? `Wick lit • +${flame} Flame` : ones.length > 1 ? <>{numbers(ones)} <Glyph name="energy" size={12} /> → +{flame} Flame</> : `${numbers(ones)} energy → +${flame} Flame`}</small>
+      <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{!wick.lit && !wick.out && ones.length > 1 ? <>{numbers(ones)} <Glyph name="energy" size={12} /> → +{rule!.spark} Flame</> : wick.short}</small>
     </ActionButton>
   );
 }

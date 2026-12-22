@@ -143,20 +143,25 @@ export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
+/** What ending the turn on this energy does with the wick, on the button (`short`) and in its words. */
+export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<EncounterView, "energy" | "statuses">): { readonly lit: boolean; readonly out: boolean; readonly short: string; readonly line: string } {
+  const ones = rule?.ones ?? [1], flame = rule?.spark ?? WICK_TUNING.spark, lit = ones.includes(energy);
+  if (lit) return { lit, out: false, short: `Wick lit • +${flame} Flame`, line: `The wick lights. Gain ${flame} Flame.` };
+  if (rule?.everyWin === true && (rule.lit > 0 || (statuses["grit"] ?? 0) > 0)) return { lit, out: true, short: "Your light goes out", line: `Your lantern goes out, and all your Flame. End with exactly ${numbers(ones)} energy to keep them.` };
+  return { lit, out: false, short: `${numbers(ones)} energy → +${flame} Flame`, line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
+}
+
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const rule = wickOf(enc);
-  const ones = rule?.ones ?? [1];
-  const flame = rule?.spark ?? WICK_TUNING.spark;
-  const wick = ones.includes(enc.energy);
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? `The wick lights. Gain ${flame} Flame.` : `End with exactly ${numbers(ones)} energy for ${flame} Flame.`}` });
+  const wick = wickSaid(wickOf(enc), enc);
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
         {dress?.endTurn}
         <span>END TURN</span>
         <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? `Wick lit • +${flame} Flame` : `${numbers(ones)} energy → +${flame} Flame`}</small>}
+        {dress?.endTurn === undefined && <small data-region="turn-wick" style={{ fontSize: 15, color: wick.lit ? "var(--focus)" : wick.out ? "var(--danger)" : undefined }}>{wick.short}</small>}
       </span>
     </ActionButton>
   );

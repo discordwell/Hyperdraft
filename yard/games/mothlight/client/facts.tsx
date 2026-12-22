@@ -1,8 +1,8 @@
 
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { cardUid, createLog, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardUid, createLog, dealsOf, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, stateUnder, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -281,6 +281,19 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // The deals (deals.tsx) as a player who has won on Hard meets them: on the new-run page, over a run won with none, in a
+  // fight under one, and on the last page of a run lost with one.
+  const [deal] = dealsOf(game);
+  if (deal !== undefined) {
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const over = (result: "won" | "lost", tuning: string | null): GameState => ({ ...stateUnder(game, s, tuning, "hard"), screen: { ...(s.screen as Extract<GameState["screen"], { screen: "over" }>), result } });
+    if (s.screen.screen === "over") {
+      push("ending-won-deals", over("won", null), [DEALS_TAG]);
+      push("ending-lost-deal", over("lost", deal.tuning));
+    }
+    const first = out.find((f) => f.id === "fight")?.save;
+    if (first !== undefined && first !== null) push("fight-deal", stateUnder(game, first as GameState, deal.tuning, "hard"));
+  }
   choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {
