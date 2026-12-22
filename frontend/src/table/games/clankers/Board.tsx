@@ -1,5 +1,5 @@
 /** The machine hall. Two shops face each other over a yellow line; the crane is in your hands on your turn. */
-import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { usePlay, type Preview } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
@@ -28,17 +28,30 @@ function useHall(): [(el: HTMLElement | null) => void, Hall] {
   return [setEl, useMemo(() => hallFor(size.w || 1280, size.h || 720), [size])];
 }
 
+/** When a whole crowd is sent, the ones after the first follow on its heels. */
+function useCrowd({ coming, step, next }: BoardProps<Clankers>['table']) {
+  const on = useRef(next);
+  on.current = next;
+  const follows = coming?.kind === 'send' && step?.kind === 'send' && coming.by === step.by ? coming.n : null;
+  useEffect(() => {
+    if (follows === null) return;
+    const timer = setTimeout(() => on.current(), 170);
+    return () => clearTimeout(timer);
+  }, [follows]);
+}
+
 /** What the crane's sign says: what a card asks, or what is asked of you at the start. */
 function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
-  if (board.phase === 'mulligan' && yours) return 'Drag back what you do not want. You draw as many.';
-  if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Drag a robot in the way, or let them through';
+  if (board.phase === 'mulligan' && yours) return 'Put back what you do not want: you draw as many';
+  if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
   return null;
 }
 
 export function Board({ board, table }: BoardProps<Clankers>) {
   const play = usePlay<Clankers>();
   const [ref, hall] = useHall();
+  useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
   const seen = useMemo(() => foresee(board, preview as Preview | null, happening), [board, preview, happening]);

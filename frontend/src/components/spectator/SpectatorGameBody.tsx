@@ -13,7 +13,7 @@
  * SCP and Cats now use the read-only board adapters at
  * `components/game/SCPBoard.tsx` + `components/game/CatsBoard.tsx`, which
  * accept a plain `gameState` payload instead of pulling from the live
- * `useSCPGame` / `useCatsGame` sockets. See those files for the exact
+ * `useSCPGame` sockets. See those files for the exact
  * extraction boundary.
  */
 

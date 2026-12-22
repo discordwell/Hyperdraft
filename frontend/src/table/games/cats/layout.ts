@@ -112,7 +112,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(612), y: 104, u: 0.62 },
       shelf: { x: X(612), y: 104, w: 108 },
       score: { x: X(712), y: 78, h: 56 },
-      rule: { x: X(770), y: 42, w: 276, h: 60 },
+      rule: { x: X(800), y: 42, w: 246, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(588), y: 168 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
       touch: {
@@ -169,8 +169,8 @@ function small(H: number): Omit<Layout, 's'> {
       bowl: { x: 316, y: 128, w: 56 },
       head: { x: 176, y: 54, u: 0.42 },
       shelf: { x: 176, y: 54, w: 50 },
-      score: { x: 222, y: 38, h: 33 },
-      rule: { x: 252, y: 14, w: 112, h: 42 },
+      score: { x: 220, y: 38, h: 33 },
+      rule: { x: 266, y: 14, w: 99, h: 42 },
       signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 186, y: 91 }, bowl: { x: 316, y: 121 } },
       sign: 19,
       touch: {
@@ -206,9 +206,12 @@ const LYING: Record<PlaceName, PoseName[]> = {
 const sum = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** How a cat lies at a place where `i` came before it. */
+export const poseAt = (key: string, place: PlaceName, i: number): PoseName => LYING[place][(sum(key) + (place === 'couch' ? i : 0)) % LYING[place].length];
+
 /** Where `ids` lie at a place of a house, the first who came first. `sick`: they lie on their backs round the bowl. */
 export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: string) => string, sick = false): Seat[] {
-  const n = ids.length, pose = (id: string, i: number) => LYING[place][(sum(keys(id)) + (place === 'couch' ? i : 0)) % LYING[place].length];
+  const n = ids.length, pose = (id: string, i: number) => poseAt(keys(id), place, i);
   if (place === 'couch') {
     const { x, y, w } = at.couch, q = w / 506;
     const front = n <= 4 ? n : Math.ceil(n / 2), wide = 372 * q;

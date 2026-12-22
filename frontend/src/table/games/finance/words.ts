@@ -18,7 +18,7 @@ export function endWord(move: Move, board: FinanceBoard): string {
 const VERBS: [RegExp, string][] = [
   [/^Play /, 'plays '], [/^Put /, 'puts '], [/^Lay /, 'lays '], [/^Lays /, 'lays '], [/^Borrow /, 'borrows '], [/^Repay /, 'repays '], [/^Use /, 'uses '], [/^Line up /, 'lines up '],
   [/^Call /, 'calls '], [/^Attack with /, 'attacks with '], [/^Block nothing/, 'blocks nothing'], [/^Block /, 'blocks '], [/^Takes? /, 'takes '],
-  [/^Let the blocks stand/, 'lets the blocks stand'], [/^End the turn and pay (\d+) Capital.*/, 'ends the turn and pays $1 Capital'], [/^End the turn/, 'ends the turn'],
+  [/^Let the blocks stand/, 'lets the blocks stand'], [/^End the turn and pay (\d+) Capital.*/, 'ends the turn for $1 Capital'], [/^End the turn/, 'ends the turn'],
   [/^Keep this hand/, 'keeps the hand'], [/^Keep /, 'keeps '], [/^Swap (\d+) and begin/, 'swaps $1'], [/^Swap /, 'swaps '], [/^Looks /, 'looks '],
 ];
 export function tell(step: Step): string {
