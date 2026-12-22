@@ -59,7 +59,7 @@ export const womenAtTheGate: Fight = {
   people: [{ id: MRS_URBAN, name: "Mrs. Urban" }],
   leads: [
     {
-      def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [] },
+      def: { id: leadId("a2_27_the_women_at_the_gate"), act: 2, kind: "midpoint", title: "The Women at the Gate", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: WOMEN_AT_THE_GATE }, reads: [RANG_MIDPOINT] },
       says: "They come up at shift change and walk right past us. My Walt too. He carried me over a doorstep once.",
       by: "bust/nell", pin: "bust/nell",
       story: { channel: "door", shows: { glass: "office/glass/nell" } },

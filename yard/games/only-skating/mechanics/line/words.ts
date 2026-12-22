@@ -213,7 +213,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
     {
       id: "line.closing",
-      text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. They don't while all of them have only just come in. Your Block stops it.`,
+      text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. From turn ${t.closing.enough} of a fight they've had enough, and close in even when you land. They don't while all of them have only just come in. Your Block stops it.`,
     },
     {
       id: "line.grip",
@@ -237,7 +237,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.velvet", text: `Velvet's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then the Receiver's arm reaches out of her, harder every turn, until you land on her again and it comes out at full health.` },
     { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
     { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
-    { id: "line.no-countdown", text: "Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number." },
+    { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number but one, that from turn ${t.closing.enough} they close in even when you land.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },
   ];
 }

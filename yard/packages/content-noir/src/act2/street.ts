@@ -260,7 +260,7 @@ const stayed = (l: LeadDef): LeadDef => ({ ...l, kind: "pool", lifespan: 4 });
 export const act2StayedLeads: readonly LeadDef[] = [
   stayed(streetLead("street_policy_writer_act2", "The Numbers Man", POLICY_WRITER)),
   stayed(streetLead("street_bag_man_act2", "The Bag Man", BAG_MAN)),
-  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE)),
+  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE, [STRIKE_BROKEN])),
 ];
 
 /** Who and what only they have. */

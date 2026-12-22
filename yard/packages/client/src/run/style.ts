@@ -14,7 +14,7 @@ function zigzag(teeth: number, depth: string): string {
 }
 
 export const RUN_CSS = `
-.run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
+.run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
 .run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
@@ -205,6 +205,8 @@ button.ware-remove { color: var(--paper); }
 .pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
+.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
 .study-head h1 { line-height: 1; }
@@ -245,7 +247,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
-.fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
+.fence-relics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: stretch; }
 /* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
 .remove-grid > .col { height: 100%; }

@@ -40,9 +40,9 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 1. **Nobody swings on turn 1**, unless you did something that turn to earn it, and the fight says so. The first people in the room count as just in, the way arrivals do. The old cases lose a turn of damage by this, out of three or four. Give it back as a quarter more on their people's hits.
 2. **The odd rule is said at the start, with its number,** before the first card, and a short form stays by the End Turn button. The words are written here under **Says**. A fight with no Says line has no odd rule.
 3. **Beating everybody still closes an ordinary case, and pays its gold and its card.** What somebody gives you because you helped (a favor, an exhibit, an upgrade, a relic, a removal) comes only by the steps.
-4. **An elite is beaten, and his steps are filled.** Both, in either order. Every new elite here keeps to that.
+4. **A case ends with its man.** When the elite or the boss whose defeat stands in the last scene goes down for good, the others run, what the scene still asked is over, and the case closes. So the other steps of that scene are help and never homework: each does something to him or his people while he stands (his men leave, his worst move becomes Hesitate, he is Exposed), and its line says what. The scenes before the last still have to be done. A case that is about something else goes on without him and says why on its page (`goesOn`): Ma Mulcahy's Table (two more brothers), Coyle's Furnace (the fire), the Ashworth House (the way back through the glass). (The lead, 2026-12-22, from a player who beat Royce and was then asked to read him his testimony.)
 5. **In Act 3 the League's people get up.** Ushers, Lamplighters, Masked and Faceless Guests, Choristers, Dead Men, and the new ones marked *gets up*. Beaten, one lies where he fell. He is still for your next two turns, then stands again with half his health. Everybody down at once, with nobody left to come, closes the case. A room where all are down stays quiet until the next people's own turn: in Act 3, beating a room brings nobody early. So a beating buys two quiet turns to pitch in, and closing an Act 3 case on fists alone is a feat.
-6. **An Act 3 elite who goes down before his steps are filled gets up the same way.** Once they are filled he stays down.
+6. **An elite or a boss who gets up gets up once,** and not at all when the other steps of his scene are done.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
 8. **The calendar adds health, not people.** In a new fight of Act 1 everybody has a quarter more from day 7. In Acts 2 and 3 how much more is one table for the whole act, old cases and new: `packages/content-noir/src/level.ts`, `GROWS`. An extra man would break the counts below.
 9. **An ordinary case costs the strongest player about 5 health in Act 1, 8 to 10 in Act 2 and 10 to 13 in Act 3,** a hard case 14 to 18 and 16 to 22, or one thing that lasts. What each costs today is in [level.md](level.md). Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
@@ -106,14 +106,14 @@ The Fourth Precinct, two in the morning · a room of its own, `case/captain_royc
 Royce is the captain Augie testified against three years ago, and he walked, out of this same room. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot at the rail until the Hill sends a car.
 
 - **Says:** "Play Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end."
-- **Who:** Captain Royce, 209. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 13. T3 *Sign or Bleed*, 24. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows 24 you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
+- **Who:** Captain Royce, 187. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 8. T3 *Sign or Bleed*, 20. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows 20 you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
 - **Signed Statement:** Junk. It stays until the run ends or the shop takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
 - **Asks:** together *The captain's drawer*, lens or book 3: the Patrolman sees the Ragman's book, and goes home; and *The keys to the cells*, key or boot 3. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed), and beat Royce.
 - **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close carries the same facts as Fenn's: "He'd shot the Ragman at supper and put his book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I took the book."
 - **Breaks:** calling a junk card free.
-- **Best:** the drawer first, and sign once, on the turn 24 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
-- **Cost** 20 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss
-- **Built** 2026-12-22. On Hard, day 12's decks (30 a row): 14 health and 1.2 papers played blind, 13 and 2.2 with the owner's habits, 6 and 0.7 played carefully, in six to eight turns; one blind player in ten was lost, and nobody else. (The Ledger Cage with the same decks: 25 blind, 8 careful.) The blackjack's Exposed went: 24 that reads 36 on the turn you are asked to weigh it said the wrong price.
+- **Best:** the drawer first, and sign once, on the turn 20 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
+- **Cost** 10 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss
+- **Built** 2026-12-22. On Hard, day 12's decks (30 a row): 14 health and 1.2 papers played blind, 13 and 2.2 with the owner's habits, 6 and 0.7 played carefully, in six to eight turns; one blind player in ten was lost, and nobody else. (The Ledger Cage with the same decks: 25 blind, 8 careful.) The blackjack's Exposed went: 24 that reads 36 on the turn you are asked to weigh it said the wrong price. Since Sign It is used up as it is played a paper no longer stops the blackjack too, and he cost 29 played carefully and 23 with the owner's habits (5 each); at 8, 20 and 187 health it is 11 and 10 (10 each).
 
 ### Elites
 
@@ -660,7 +660,7 @@ The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 *He has heard everything, and he hangs up when you repeat yourself.*
 
 - **Says:** "A symbol you spent last turn is dead this turn."
-- **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until four stand beside him: a Flatfoot, a Torpedo, a Precinct Dick, and round again. From T4 everybody gains 1 Grit a turn.
+- **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until four stand beside him: a Flatfoot, a Torpedo, a Precinct Dick, and round again. From T3 everybody gains 1 Grit a turn.
 - **Asks:** together *Your own line*, lens or key 6, and *Tell him something new*, lips, book or boot 7. Beating Voss does both.
 - **Pays:** an elite's prize, and **the call you overheard**: the board shows three leads that are to come, and you pick the one that comes next.
 - **Breaks:** living on one symbol.
@@ -1026,13 +1026,13 @@ The League's rest home on Crown Hill, after lights out · a room of its own, `ca
 *Everyone's asleep, and every card you play after the third wakes one of them.*
 
 - **Says:** "Three cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one." Beside END TURN: the quiet cards you have left, as dots.
-- **Who:** four sleepers, 55 each, standing in their gowns. One who is woken hits for 7 as this turn ends, once, then sleeps again. Matron Edda Pruce, 143, *gets up*, walks the ward: from T2 18 and 16 in turn, *answer: key* on the 18.
+- **Who:** four sleepers, 55 each, standing in their gowns. One who is woken hits for 7 (8 on Hard) as this turn ends, once, then sleeps again. Matron Edda Pruce, 143, *gets up*, walks the ward: from T2 18 and 16 in turn, *answer: key* on the 18.
 - **Asks:** *The linen room*, key or boot 5, and *The charts*, lens or book 4. Beat the Matron.
 - **Pays:** an elite's prize.
 - **Breaks:** playing every card you can. It is the one reason not to take the card that costs 1, draws 2 and gives 1 back.
 - **Best:** three good plays, two good pitches, and a fourth card only when it is worth 7. **Wrong:** a free card. "It costs nothing."
 - **Cost** 15 · **Needs** own rule (cards played); answer; gets up
-- **Built** 2026-12-22. Six beds did not fit beside her, so four. A sleeper who hit for 18 twice cost a careful player 53 and killed most who did not count, so it is 7, once. At that: 14 played carefully (5 fights), 12 one turn ahead (3), 21 blind (14), in about four turns; nobody died of it.
+- **Built** 2026-12-22. Six beds did not fit beside her, so four. A sleeper who hit for 18 twice cost a careful player 53 and killed most who did not count, so it is 7, once. At that: 14 played carefully (5 fights), 12 one turn ahead (3), 21 blind (14), in about four turns; nobody died of it. On Hard 11 a sleeper was for a while the dearest thing in the game, 26 a fight and all of it theirs, so they hit for 8.
 
 #### 57. The Croupier
 The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
@@ -1529,6 +1529,26 @@ How often each is worth it is for the owner's runs to say. Act 1 on Hard with th
 | Careful | 6 | 6 | 3.7 | 3.9 | 6.7 |
 
 The last two rows are short: too few fights to set a number by. Of four blind runs that borrowed 120 from Big Sal and reached day 6 of Act 2, none had the 170.
+
+### At the door
+
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane with his price on a tag. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+
+| Who | What | Gold |
+|---|---|---|
+| Sid Pomeroy | A card of the kind most of your deck is, upgraded | 75, 112 or 225 by rarity |
+| The Stevedore | A relic | 225, 375 or 450 by rarity |
+| Madame Zofia | One of three rare cards, upgraded | 240 |
+| Kid Donnelly | Every Jab and every Duck upgraded | 180 |
+| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 130 |
+| The Super | Takes a card out of your deck | 112, and more after each |
+| Local 12 | Owes you one | 100 |
+| The Landlady | 10 max health | 120 |
+| The Doc | All your health back, when you are at 60% or less | 100 |
+| The Night Man | Upgrades a card | 90 |
+| Opal Finch | Every lead waits a day longer | 60 |
+
+**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
 
 ### Act 1
 

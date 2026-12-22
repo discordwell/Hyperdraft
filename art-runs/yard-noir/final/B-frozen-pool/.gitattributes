@@ -96,6 +96,7 @@ bust.hired_mourner_2.webp -filter -diff -merge
 bust.honest_abe_zucker.webp -filter -diff -merge
 bust.irma_krantz.webp -filter -diff -merge
 bust.janos_sabo.webp -filter -diff -merge
+bust.jimmy_zelenko.webp -filter -diff -merge
 bust.judge_amory.webp -filter -diff -merge
 bust.judge_birdsall.webp -filter -diff -merge
 bust.judges_nephew_1.webp -filter -diff -merge
@@ -259,6 +260,7 @@ char.hired_mourner_2.idle.webp -filter -diff -merge
 char.hired_mourner_2.seated.webp -filter -diff -merge
 char.honest_abe_zucker.idle.webp -filter -diff -merge
 char.janos_sabo.idle.webp -filter -diff -merge
+char.jimmy_zelenko.idle.webp -filter -diff -merge
 char.judge_amory.idle.webp -filter -diff -merge
 char.judge_amory.towel.webp -filter -diff -merge
 char.judge_birdsall.idle.webp -filter -diff -merge

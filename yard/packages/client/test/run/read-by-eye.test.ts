@@ -283,20 +283,29 @@ describe("an elite's reward", () => {
 });
 
 describe("Study", () => {
-  it("shows each card once, its upgrade marked on it, and the card is the button that upgrades it", async () => {
+  // The lead, 2026-12-22, for a player whose one press upgraded the card beside the one he meant.
+  it("shows each card once, its upgrade marked on it; a press picks it up large beside what it is now, and only the second upgrades it", async () => {
     await assets();
     const { store, obs } = at("study", (o) => o.screen.view === "study");
     if (obs.screen.view !== "study") throw new Error("not in Study");
     const markup = render(store);
+    expect(markup).not.toContain('data-action-key="upgrade:');
     for (const up of obs.screen.upgrades) {
       const key = legalOf(obs, "upgrade").find((l) => l.action.card === up.uid)!.key;
       const slot = markup.slice(markup.indexOf(`data-card-uid="${up.uid}"`));
       const one = slot.slice(0, slot.indexOf("study-slot", 20) > 0 ? slot.indexOf("study-slot", 20) : slot.length);
-      expect(one, up.name).toContain(`data-action-key="${key.replace(/"/g, "&quot;")}"`);
+      expect(one, up.name).toContain(`data-pick-up="${key.replace(/"/g, "&quot;")}"`);
       expect(/data-up="(new|cost|symbol)"/.test(one), `${up.name}: its change is marked`).toBe(true);
     }
     expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
-    expect(markup).not.toMatch(/>UPGRADE [A-Z]/);
+    const first = legalOf(obs, "upgrade")[0]!.key;
+    store.pickUp(first);
+    expect(store.getSnapshot().obs).toEqual(obs);
+    const up = render(store);
+    expect(tagsWith(up, { "data-region": "picked-up" })).toHaveLength(1);
+    expect(tagsWith(up.slice(up.indexOf('data-region="picked-up"')), { "data-action-key": first })).toHaveLength(1);
+    store.cancel();
+    expect(render(store)).not.toContain('data-region="picked-up"');
   });
 });
 

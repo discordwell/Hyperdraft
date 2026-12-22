@@ -15,7 +15,7 @@ describe("a card title's steps on a phone", () => {
       for (const words of [true, false]) {
         const steps = phoneNameSteps(narrow, words, PHONE.text);
         for (const s of steps) expect(s.px, `${narrow} ${words}`).toBeGreaterThanOrEqual(PHONE.text);
-        const desk = nameSteps(narrow, words).filter((n) => n.px >= PHONE.text);
+        const desk = nameSteps(narrow, words).filter((n) => n.px >= PHONE.text && n.track === undefined);
         expect(steps.slice(0, desk.length - 1)).toEqual(desk.slice(0, -1));
         expect(steps.slice(desk.length - 1).map((s) => [s.track, s.syllables, s.own])).toEqual([
           ["0em", undefined, undefined],
@@ -31,7 +31,16 @@ describe("a card title's steps on a phone", () => {
       }
   });
 
-  it("leave the desk's steps untracked", () => {
-    for (const narrow of [true, false]) for (const s of nameSteps(narrow, true)) expect(nameBox(s).letterSpacing).toBeUndefined();
+  // Regression (2026-12-22, a game's lead): "Cannon-ball+" in a full hand at a desk, where the word stood whole in letters a
+  // little closer.
+  it("set the letters closer at a desk only where the word would break next, and break none before that", () => {
+    for (const narrow of [true, false])
+      for (const words of [true, false]) {
+        const steps = nameSteps(narrow, words);
+        const breaks = steps.findIndex((s) => s.syllables === true);
+        const close = steps.findIndex((s) => s.track !== undefined);
+        expect(steps.slice(close, breaks).map((s) => [s.px, s.track])).toEqual([[11, "0em"], [10, undefined], [10, "0em"], [10, "-0.05em"], [9, "0em"], [9, "-0.05em"]]);
+        expect(steps.slice(0, close).every((s) => s.track === undefined) && steps.slice(breaks).every((s) => s.syllables === true)).toBe(true);
+      }
   });
 });

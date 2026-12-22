@@ -33,6 +33,7 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { useDayOff } from "./dayoff.tsx";
+import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
 import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
@@ -437,6 +438,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const obs = snap.shown;
   const board = obs === null || obs.screen.view !== "board" ? null : obs.screen;
   if (obs === null || board === null) return null;
+  const door = props.file ? undefined : board.door;
+  const atDoor = door !== undefined && snap.pickedUp === doorKey(door);
   const act = obs.run.act as ActNo;
   const pic = officeRect(props.frame);
   const town = harrow();
@@ -459,7 +462,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         region="office-picture"
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
-        inert={props.file || calendar}
+        inert={props.file || calendar || atDoor}
         behind={
           <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act} data-window-view={today.window}>
             <Art assetKey={today.window} act={act} fit="cover" />
@@ -467,7 +470,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
-          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
@@ -500,6 +503,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         ) : (
           <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" onClick={() => store.goHub({ at: "map" })} />
         )}
+        {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           <CalendarPad day={obs.run.day} />
         </Hot>
@@ -544,6 +548,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           </div>
         </>
       )}
+      {atDoor && <AtTheDoor door={door} gold={obs.run.gold} act={act} frame={props.frame} onClose={() => store.pickUp(null)} />}
       {props.file && <CaseFile obs={obs} board={board} frame={props.frame} arrived={today.fresh} onClose={() => store.goHub({ at: "office" })} />}
     </div>
   );
@@ -569,7 +574,7 @@ export function glassFigure(glass: string, real: (key: string) => boolean = isRe
   return real(figure) ? figure : null;
 }
 
-function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; readonly lamp: Rect | null; readonly act: number }) {
+function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; /** The portrait of whoever is there with something to sell, seen where no other face is. */ readonly visitor: string | null; readonly lamp: Rect | null; readonly act: number }) {
   const r = props.rect;
   const figure = props.glass === null ? null : glassFigure(props.glass);
   return (
@@ -589,6 +594,11 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
               <Art assetKey={figure} act={props.act} fit="contain" style={{ objectPosition: "50% 0%", filter: FROSTED }} />
             </span>
           )}
+        </span>
+      )}
+      {props.glass === null && props.visitor !== null && (
+        <span className="hub-pic" data-visitor={props.visitor} style={{ left: "-45%", width: "190%", bottom: "-9%", height: "82%", filter: "blur(1px) contrast(0.85) brightness(0.8)" }}>
+          <Art assetKey={props.visitor} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
         </span>
       )}
       <svg className="door-letters" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>

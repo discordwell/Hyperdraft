@@ -123,14 +123,23 @@ const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc
 type Thing = { readonly name: string; readonly says: string; readonly inside: boolean };
 const thingsOf = (m: EncounterModel): readonly Thing[] | null => ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly things?: readonly Thing[] } | null | undefined)?.things ?? null;
 
-/** How far down the list of ways to pay reaches under the case's panel, in px: what stands in the left margin starts below it. */
+/** How far in from the left the list reaches where it hangs under the steps, in design pixels. */
+const LIST_REACH = 290;
+/** Whether it hangs beside the steps: a bystander stands at the left, and under them it would lie over his head. */
+const beside = (m: EncounterModel): boolean => m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * m.layout.u);
+
+/** How far down it reaches under the case's panel, in px: what else stands in the left margin (the Habits in play) starts below it. */
 export function paysListH(m: EncounterModel): number {
-  const rows = listed(m) ? m.enc.paying!.ways.length : 0;
+  if (m.layout.phone === true || beside(m)) return 0;
+  const rows = (listed(m) ? m.enc.paying!.ways.length : 0) + (m.enc.job?.says === undefined ? 0 : 1) + (thingsOf(m)?.length ?? 0);
   const { u } = m.layout;
   return rows === 0 ? 0 : (34 + 12 + 3 * (rows - 1)) * u + rows * Math.max(18, 22 * u);
 }
 
-/** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
+/**
+ * Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it
+ * decides.
+ */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
   const paying = listed(m) ? m.enc.paying : undefined;
@@ -139,7 +148,7 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
   if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
   return (
-    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ top: `calc(100% + ${(props.under ? 34 : 8) * u}px)`, fontSize: Math.max(13, 16 * u) }}>
+    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside(m) ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${(props.under ? 34 : 8) * u}px)` }), fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
       {things?.map((t) => (
         <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>

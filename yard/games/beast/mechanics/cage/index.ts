@@ -46,7 +46,7 @@ import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView } from "./gate.ts";
-import { asleep, closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand } from "./one-hand.ts";
+import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
@@ -325,12 +325,12 @@ const FOE_RULES: FoeRules = {
     return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
   attack: (es, s, foe, as) => {
-    if (asleep(es, cageOf(s), foe)) return { amount: 0, times: 1 };
+    if (staysPut(es, cageOf(s), foe)) return { amount: 0, times: 1 };
     const a = askedOf(es, s, foe, "blow");
     return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
   },
   acts: (es, s, foe) => {
-    if (asleep(es, cageOf(s), foe)) return true;
+    if (staysPut(es, cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
     return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
   },
@@ -365,8 +365,11 @@ export const cage: Mechanic = {
     openingBlock(es, t.firstHandBlock);
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
-    const oneHand = openOneHand(es);
-    if (oneHand !== undefined) s.oneHand = oneHand;
+    const room = openOneHand(es);
+    if (room !== null) {
+      s.oneHand = room.oneHand;
+      s.bars += room.bars;
+    }
     if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.

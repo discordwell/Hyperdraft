@@ -28,12 +28,12 @@ import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
-import { NO_COMPANY, companyWorth, noCompany, putWorth } from "./company.ts";
+import { NO_COMPANY, companyWorth, lineStarts, noCompany, putWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { heldOf } from "./fit.ts";
-import { getsUpWith, secondPart } from "./habits.ts";
+import { cardsFor, heldOf } from "./fit.ts";
+import { getsUpWith, ownFoes } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -178,9 +178,9 @@ export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; 
   return { grip: false, wipeOut: true, free: s.deathGrip.armed && !s.deathGrip.spent };
 }
 
-/** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
+/** The line as a landing leaves it, for the same fight: no cards or points, no symbols but the worms', the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: lineStarts(s.company), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -198,7 +198,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const owed = s.next.energy - wipe.energy;
   const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
-  const plain = landsNext(es, fresh, 0, 0, emptyBar(), handFresh);
+  const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
@@ -238,34 +238,26 @@ function companyGives(es: EncSim, s: LineState): number {
   return FIGHTS_AHEAD * companyWorth(es, s, before, w) + putWorth(es, s, w);
 }
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
-  if (s.chipped == null) return coin;
+  if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, s.chipped]));
+  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
 
 /** The most health taken off the case's own foes so far, over their health (promise 40): never falls; a mend or an arrival does not lower it. */
 export function lineProgress(es: EncSim, s: LineState): number {
-  const kase = caseDef(es.game.content, es.enc.caseId);
   let start = 0;
   let taken = 0;
-  es.enc.arrived.forEach((origin, i) => {
-    const m = /^s(\d+)$/.exec(origin);
-    const slot = m === null ? undefined : kase.enemies[Number(m[1])];
-    if (slot === undefined) return;
-    const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
-    const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    if (max <= 0) return;
+  for (const { uid, max, back, on } of ownFoes(es)) {
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
-    const back = secondPart(es.game, slot.enemy, max);
-    const up = on !== undefined && s.gotUp.includes(i + 1);
+    const up = on !== undefined && s.gotUp.includes(uid);
     start += max + back;
-    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
-  });
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[uid - 1] ?? 0, max - Math.max(0, on.hp)));
+  }
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
 
@@ -364,7 +356,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const tier = (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0;
   const s = lineOf(es);
   if (s === null) return 0;
-  const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
+  const lands = landsNext(es, freshOf(s, t), 0, 0, lineStarts(s.company), nextHand(es, es.game.content.economy.energy));
   const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es, s)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
@@ -398,8 +390,8 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
   const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
-  if (held === null || row.works === undefined || held.size === 0) return usual;
-  const share = held.cards.filter((c) => row.works!(c, held)).length / held.size;
+  if (held === null || (row.works ?? row.suits) === undefined || held.size === 0) return usual;
+  const share = cardsFor(key, held) / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
 }
 const USUAL_FIT = 0.3;

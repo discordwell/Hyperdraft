@@ -490,23 +490,24 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Which one has her scarf: 2 of lens or lips", "Corner him: 2 of boot or key", "What Dot took: 2 of lips or book"]],
     ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 5 of lips or key"]],
     // Encounter v2 6.6, staged by hand (batch B3): the vault is a heist, the tickets bring him down; on the roofs the climb
-    // is his opening line, and the page and the way down are read together.
+    // is his opening line. Each ends with him.
     // tune-fights (2026-12-06): each case's step beside his Defeat grew, so the case moves while he swings.
-    ["The Ragman's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read out their debts: 4 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 3 of boot or lips"]],
-    ["The Roofs", THE_ROOFS, ["Across the pigeon lofts: 3 of boot or key", "Read out their debts: 5 of lips or book + Defeat the Ragman: Defeat the Ragman", "The book on his wrist: 2 of lens or book + Down the fire escape: 2 of boot or key"]],
-    ["The Ragman's Loft", THE_LEDGER_CAGE, ["Read out their debts: 3 of lips or book", "The wire cage: 2 of boot or key", "The book on his wrist: 5 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 2 of boot or key"]],
+    ["The Ragman's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read out their debts: 4 of lips or book + Defeat the Ragman: Defeat the Ragman"]],
+    ["The Roofs", THE_ROOFS, ["Across the pigeon lofts: 3 of boot or key", "Read out their debts: 5 of lips or book + The book on his wrist: 2 of lens or book + Defeat the Ragman: Defeat the Ragman"]],
+    ["The Ragman's Loft", THE_LEDGER_CAGE, ["Read out their debts: 3 of lips or book", "The wire cage: 2 of boot or key", "The book on his wrist: 5 of lens or book + Defeat the Ragman: Defeat the Ragman"]],
   ])("%s", (_, id, texts) => {
     expect(stepTexts(id)).toEqual(texts);
   });
 
-  it("the boss cases have 5 steps of 12 symbols and a Defeat (section 3.3)", () => {
-    for (const id of [SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]) {
+  it("the boss cases have 4 steps, 9 or 10 symbols and a Defeat, which is the last beat's", () => {
+    for (const [id, asks] of [[SORKINS_VAULT, 9], [THE_ROOFS, 10], [THE_LEDGER_CAGE, 10]] as const) {
       const c = g.content.cases[id]!;
       const symbols = caseSteps(c).flatMap((st) => st.goals).reduce((n, goal) => n + (goal.goal === "symbols" ? goal.count : 0), 0);
-      expect([caseSteps(c).length, symbols, c.tier]).toEqual([5, 12, "boss"]);
+      expect([caseSteps(c).length, symbols, c.tier]).toEqual([4, asks, "boss"]);
       expect(caseSteps(c).filter((st) => st.goals.some((goal) => goal.goal === "defeat" && goal.enemy === RAGMAN))).toHaveLength(1);
       // Rule 183: his Defeat step stands in a beat beside a symbol step (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
-      const beat = c.beats.find((b) => b.steps.some((st) => st.goals.some((goal) => goal.goal === "defeat")))!;
+      const beat = c.beats.at(-1)!;
+      expect(beat.steps.some((st) => st.goals.some((goal) => goal.goal === "defeat")), c.id).toBe(true);
       expect(beat.steps.some((st) => st.goals.some((goal) => goal.goal === "symbols")), c.id).toBe(true);
     }
   });
@@ -694,9 +695,7 @@ describe("the Ragman's three forms (story v2 C1): the witness line, and Dot step
     expect(noir.content.cases[id]!.opening).toEqual({ who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
   });
 
-  // Behind him is left of every spot he works in the beat, or, where he works at both ends (the Roofs' last beat: the fire
-  // escape at the left, the book facing right), a step upstage and right of both: at 0.04 there his lunge covered her
-  // (screen's look at the frames, Her Mark 4d).
+  // Behind him is left of every spot he works in the beat, or a step upstage and right of them all.
   it.each(forms)("%s: Dot on her staged figure until %s fills, then on her own behind every spot Augie works", (id, gate, staged) => {
     const def = noir.content.cases[id]!;
     const gateBeat = def.beats.findIndex((b) => b.steps.some((s) => s.key === gate));

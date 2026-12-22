@@ -323,6 +323,9 @@ export function Card(props: CardProps) {
   const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
   const typeWord = props.typeWord !== false;
+  // The change an upgrade makes is a block of colour behind the words, which needs the room at the card's sides that bare
+  // words leave by themselves.
+  const marked = props.was !== undefined && props.was.text !== f.text;
   const typeTag = (
     <>
       {typeWord && <span>{f.type}</span>}
@@ -440,8 +443,8 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={Math.max(0, now.art - grown)} style={{ fontSize: textSize, lineHeight: now.art === arts.length - 1 ? ART_LAST_LINE : now.art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
-          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={Math.max(0, now.art - grown)} style={{ fontSize: textSize, lineHeight: now.art === arts.length - 1 ? ART_LAST_LINE : now.art > grown ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0, paddingInline: marked ? "4.5%" : undefined }}>
+          {marked ? <DiffText was={props.was!.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
         </div>
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
