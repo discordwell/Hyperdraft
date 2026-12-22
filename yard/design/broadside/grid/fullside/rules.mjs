@@ -1,6 +1,7 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
 import { CARDS, FAR, GUNS, NEAR, OUT, RULES, SEAT, SIZE, START, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { FIGHTS, FIRST, TRADES } from './road.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -35,9 +36,8 @@ export const DECKS = {
   anvil: more('grudge', 'grudge', 'trap', 'trap', 'shutter'),
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, null, 'passage', 'anchor'] }
-/** What the road she sails takes from this toy: ../../run/README.md. Until it has fights of its own, the lighter ones are the foes of Regular on the rules of Hard.
- *  Lights of 12 that a fight costs THREE with the first deck, a Held Breath and a Hard Over, 12 fights each, 2026-12-22: quay.few 0, ice.few 1.7, night.few 3.3, quay 3.7; the hard ones ice 3.2, three.few 4.4, behind.few 5.3; night 6.9; behind 9 and three 10.8 are too much here. */
-const lighter = (id, name) => { const { about, foes } = LINEUPS.find((l) => l.id === id); return { id: `${id}.few`, name, about, foes } }
+/** What the road she sails takes from this toy: ../../run/README.md; its own fights: road.mjs. The hard ones are still the foes of Regular on the rules of Hard. */
+const lighter = (id, name) => { const { about, foes } = LINEUPS.find((l) => l.id === id); return { id: `${id}.few`, name, about, foes } }, road = (ids) => ids.map((id) => `road.${id}`)
 export const ROAD = {
   trades: ['One Great Side', 'The Boats', 'Give It Back'],
   cards: { double: [0, 'plain'], fighters: [0, 'plain'], breath: [0, 'seldom'], barge: [1, 'plain'], lamp: [1, 'seldom'], bombers: [1, 'seldom'], trap: [2, 'plain'], grudge: [2, 'seldom'] },
@@ -45,8 +45,8 @@ export const ROAD = {
   ships: { tug: 'barge', fighters: 'fighters', third: 'bombers' },
   parts: { battery: 'small', passage: 'small', deck: 'small', magazine: 'great' }, seats: { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 },
   ways: ['anchor', 'fires'],
-  lineups: [lighter('quay', 'Two Toll Boats and a Chaser'), lighter('ice', 'Two Freighters'), lighter('night', 'Torpedo Boats'), lighter('three', 'Three Freighters'), lighter('behind', 'Behind each other')],
-  fights: { first: ['quay.few'], trades: [['ice.few'], ['night.few'], ['quay']] },
+  lineups: [...FIGHTS, lighter('three', 'Three Freighters'), lighter('behind', 'Behind each other')],
+  fights: { first: road(FIRST), trades: TRADES.map(road) },
   hard: [{ id: 'ice', part: 'passage' }, { id: 'three.few', part: 'deck' }, { id: 'behind.few', part: 'magazine' }],
   last: ['night'],
   next: ['tailed', 'underWay', 'first'],

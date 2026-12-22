@@ -130,7 +130,7 @@ function bay(t, me, c, v, hits = []) {
 /** Where a foe's words stand: away from her rail, where the marks of her bays are. */
 const outer = (t, q) => { const { me } = t.seen, [a, b] = me.facing, dx = q.at[0] - me.at[0], dy = q.at[1] - me.at[1], ahead = dx * a + dy * b, abeam = dy * a - dx * b; return Math.abs(ahead) < 4.5 ? (abeam < 0 ? 'up' : 'down') : ahead < 0 ? 'west' : 'east' }
 const astern = (me, [x, y]) => (x - me.at[0]) * me.facing[0] + (y - me.at[1]) * me.facing[1] < 0
-const gives = (e) => `${e.lights} ${e.lights === 1 ? 'light' : 'lights'}`
+const gives = (e) => `${e.lights} ${e.lights === 1 ? 'district' : 'districts'}`
 /** Where the next shot of a Chaser lands that is not this turn's, as things stand: at her stern, or at her side when the wheel is over by then. (A fresh player, 2026-12-22: it took 3 in every fight, "that was a tax", and nothing showed that a turn would leave it astern.) */
 function next2(future, q) {
   const { turns } = coming(rules, rules.afloat(future.state), 3), i = turns.findIndex((x, k) => (k || !q.aims) && x.shots.some((s) => s.by === q.id)); if (i < 1) return null
@@ -198,7 +198,7 @@ function fires(t, v) {
 /** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
 function out(v, wins) {
   const b = root.querySelector('[data-key="dark"]'); if (!b) return
-  b.className = b.disabled || wins ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : wins ? 'This turn wins without it' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
+  b.className = b.disabled || wins ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Darken Ship<small>${b.disabled && !v.me.dark ? 'once a fight' : wins ? 'This turn wins without it' : `${v.me.hull > 1 ? '1 is left. ' : ''}No foe fires, the wheel answers at once`}</small>` }), b.querySelector('kbd'))
 }
 
 // ---------------------------------------------------------------- while a turn plays
