@@ -60,17 +60,28 @@ const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform
  * window one picture at a time (page.ts `SCENE_OVER`), as the run's introduction is: the picture over its lines, then
  * CONTINUE. A press anywhere goes on, and CONTINUE takes the focus as each picture is drawn, so Enter and Space go on
  * too. A game draws it from `Views.over` while the observation holds a scene, and goes on to the page under it after the
- * last picture; `screen.scene-shown` holds that a scene the state plays is drawn.
+ * last picture; `screen.scene-shown` holds that a scene the state plays is drawn. `onSkip`: a scene of more than one
+ * picture has the introduction's SKIP at its left, which leaves the rest of it (a first-time player of the Beast,
+ * 2026-12-22: the opening had one and the scenes after it did not).
  */
-export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void }) {
+export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip?: () => void }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
+  const skips = props.onSkip !== undefined && props.n < props.of - 1;
   const ms = SCENE_IN_MS[props.level];
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
       <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} lines={props.picture.lines} words="story" by={{ words: "screen" }} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+          {/* On the last picture CONTINUE leaves the scene, and SKIP keeps its place, unseen, so the dots stand still. */}
+          {props.onSkip !== undefined && props.of > 1 && (
+            <span style={skips ? undefined : { visibility: "hidden" }}>
+              <TipButton words={{ title: "Skip", line: "Leave the rest of the scene." }} data-control="scene-skip" data-move-on="scene-skip" onClick={(e) => (e.stopPropagation(), props.onSkip!())}>
+                SKIP
+              </TipButton>
+            </span>
+          )}
           {props.of > 1 && (
             <div aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
               {Array.from({ length: props.of }, (_, i) => (

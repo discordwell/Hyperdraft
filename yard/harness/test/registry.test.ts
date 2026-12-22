@@ -82,13 +82,13 @@ describe("the registry", () => {
   });
 
   it("reads a reference figure as a band only on the population it describes", async () => {
-    const newcomer = { player: "newcomer", difficulty: "regular", acts: [1, 3] } as const;
+    const firstTimer = { player: "first-timer", difficulty: "regular", acts: [1, 3] } as const;
     const reference = { player: "reference", difficulty: "hard", acts: [1, 3] } as const;
     const r = await load([
       { id: "t.unmatched-ref", cls: "band", target: "t.unmatched", on: reference },
-      { id: "t.unmatched-new", cls: "band", target: "t.unmatched", on: newcomer },
+      { id: "t.unmatched-new", cls: "band", target: "t.unmatched", on: firstTimer },
       { id: "t.matched-ref", cls: "band", target: "t.matched", on: reference },
-      { id: "t.matched-new", cls: "band", target: "t.matched", on: newcomer },
+      { id: "t.matched-new", cls: "band", target: "t.matched", on: firstTimer },
       { id: "t.matched-gate", cls: "gate", target: "t.matched", on: reference },
     ]);
     expect(reasons(r, "t.unmatched-ref")).toEqual([expect.stringContaining("another population")]);

@@ -1,14 +1,13 @@
 // R4's property (story v2 BUILD R4; Her Mark stage 4, wave c): rules 189 to 192 leave every kit at the last boss holding
 // the book and 2 or 3 other pieces, and the boss is the Ashworth House for exactly those kinds (rule 193; the split's
 // contract: `the_ashworth_house_<kinds>`, the kinds in rule 1's order). Over dev seeds, on Regular and Hard, with the
-// expert's run choices, mid's, the deferrer's (deferrer.ts: each lead the rules force on its last day) and the
+// expert's run choices, the deferrer's (deferrer.ts: each lead the rules force on its last day) and the
 // every-elite policy's (every-elite.ts: each elite lead the day it can). It prints the kits' counts by kind, by size and
 // how many the boss topped up, for the tuning wave (story v2 BUILD section 5, question 9).
 //
 // Two drivers, as R2's property has. `won`: every fight is won the moment it starts, every other choice the policy's,
-// so every seed reaches the last boss and the kit meets every roll of Act 3's leads and elites (mid's run choices are
-// the expert's, so `won` plays the expert, the deferrer and every-elite). `fought`: each bot's own fights (the expert's
-// T2; mid's, the same with a fight dial of 10), on fewer seeds, since a run of them costs seconds and many end early.
+// so every seed reaches the last boss and the kit meets every roll of Act 3's leads and elites. `fought`: each bot's own
+// fights, on fewer seeds, since a run of them costs seconds and many end early.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -18,7 +17,7 @@ import { DeferrerBot, EveryEliteBot, RUN_POLICY, SKILLS, deferredChoice, eliteCh
 
 const game: Game = noir;
 
-export type KitPolicy = "expert" | "mid" | "deferrer" | "every-elite";
+export type KitPolicy = "expert" | "deferrer" | "every-elite";
 
 /** The kit as the last boss case started: its pieces, and the case played. Null for a run that never got there. */
 export type KitSeen = { readonly tag: string; readonly kit: readonly KitPiece[]; readonly boss: string } | null;
@@ -36,7 +35,7 @@ function watcher(tag: string): { see: (s: GameState) => void; seen: () => KitSee
   };
 }
 
-/** The policy's run choice on a screen that is not a fight; mid's run choices are the expert's. */
+/** The policy's run choice on a screen that is not a fight. */
 function chooser(policy: KitPolicy): (obs: Observation) => ActionKey {
   const own = (obs: Observation): ActionKey | null => (policy === "deferrer" ? deferredChoice(game, obs) : policy === "every-elite" ? eliteChoice(obs) : null);
   return (obs) => own(obs) ?? runChoice(game, obs, RUN_POLICY)[0]!.legal.key;
@@ -67,11 +66,11 @@ export function wonRun(sd: number, difficulty: Difficulty, policy: KitPolicy): K
   return w.seen();
 }
 
-/** A run of the bot's own fights: the expert's or mid's, the deferrer and every-elite over the expert. */
+/** A run of the bot's own fights: the expert's, the deferrer and every-elite over the expert. */
 export function foughtRun(sd: number, difficulty: Difficulty, policy: KitPolicy): KitSeen {
   const w = watcher(`fought ${policy} ${difficulty} ${sd}`);
   const expert = makeBot(game, parseFlags(splitFlags(SKILLS.expert.flags)).spec);
-  const bot = policy === "mid" ? makeBot(game, parseFlags(splitFlags(SKILLS.mid.flags)).spec) : policy === "deferrer" ? new DeferrerBot(game, expert) : policy === "every-elite" ? new EveryEliteBot(expert) : expert;
+  const bot = policy === "deferrer" ? new DeferrerBot(game, expert) : policy === "every-elite" ? new EveryEliteBot(expert) : expert;
   playMeasuredRun(game, sd, bot, newStats(), { difficulty, cap: 20_000, tier0: "off", onStep: (s) => w.see(s.after) });
   return w.seen();
 }

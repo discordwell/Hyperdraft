@@ -1,0 +1,44 @@
+// A press meant for one control never lands on another that has just come up in its place (ui/settle.ts, `settleMs`).
+// Regression (the Beast's fresh player, 2026-12-22): the pick that closed a card's choice put END TURN back where he was
+// pressing DONE, and the press ended his turn: 22 health.
+
+import { describe, expect, it } from "vitest";
+import { Settling, type Standing } from "../src/ui/settle.ts";
+
+const MS = 500;
+const inside = (parentElement: Standing | null): Standing => ({ parentElement });
+
+describe("a control that has just come up", () => {
+  it("takes no press until it has stood in the open for the game's time", () => {
+    const s = new Settling(MS);
+    const end = inside(null);
+    s.came(end, 1000);
+    expect(s.takes(end, null, 1120), "the second click of the pick").toBe(false);
+    expect(s.takes(end, null, 1499)).toBe(false);
+    expect(s.takes(end, null, 1500), "once it has stood there").toBe(true);
+  });
+
+  it("nor while the page it stands on has just come out from under a panel", () => {
+    const s = new Settling(MS);
+    const page = inside(null);
+    const end = inside(inside(page));
+    expect(s.takes(end, null, 50), "a control the page opened with").toBe(true);
+    s.came(page, 9000);
+    expect(s.takes(end, null, 9100), "the panel over it closed").toBe(false);
+    expect(s.takes(end, null, 9600)).toBe(true);
+  });
+
+  it("but a telling's own CONTINUE, drawn again for its next page, turns that one too", () => {
+    const s = new Settling(MS);
+    const first = inside(null);
+    s.came(first, 0);
+    expect(s.takes(first, "scene-continue", 700)).toBe(true);
+    const second = inside(null);
+    s.came(second, 720);
+    expect(s.takes(second, "scene-continue", 900), "the same button, pressed on").toBe(true);
+    const other = inside(null);
+    s.came(other, 910);
+    expect(s.takes(other, "take", 1000), "another button in its place").toBe(false);
+    expect(s.takes(other, null, 1000), "nor one that sends an action").toBe(false);
+  });
+});

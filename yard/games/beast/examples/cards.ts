@@ -15,10 +15,12 @@
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ownStatus } from "../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { COUNTED } from "../content/keys.ts";
+import { BAG, COUNTED } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -623,11 +625,29 @@ const tallyCounts: ModuleExample = {
   ],
 };
 
+// ---- cage.bag: the last boss counts the deck -----------------------------------------------------------------------------
+
+/** Three cards more than he lets in free. */
+const FULL_BAG: readonly DeckEntry[] = Array.from({ length: FREE_CARDS + 3 }, (_, i) => D(i + 1));
+const AFTER_YOU = ACT_THREE_THINGS.gate_one.moves[0].hit;
+
+const bagChecked: ModuleExample = {
+  id: "bag-checked",
+  title: `The last boss counts a deck of ${FREE_CARDS + 3} as it comes in: three over, so its first hit of ${AFTER_YOU} lands for ${AFTER_YOU + 3}`,
+  teaches: [],
+  setup: room("a3_gate", FULL_BAG, { B: 1 }, { act: 3 }),
+  script: [
+    expect({ check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
+    end(),
+    expect({ check: "hp", is: 70 - AFTER_YOU - 3 }, { check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
+  ],
+};
+
 // ---- cage.out: a thing that gets out without a burst ---------------------------------------------------------------------
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, makes its move with the others, and the bars are gone",
+  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -752,6 +772,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   stillWatched,
   shyFaced,
   hitsAimed,
-  tallyCounts, slipsOut,
+  tallyCounts, bagChecked, slipsOut,
   workedExample,
 ];
