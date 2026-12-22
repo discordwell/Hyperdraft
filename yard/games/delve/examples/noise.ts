@@ -187,9 +187,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       // Before any Work the rim shows what the next mark would wake.
-      expect(heard("next.name", "Crawler"), heard("next.level", 1), heard("next.hp", 38)),
+      expect(heard("next.name", "Crawler"), heard("next.level", 1), heard("next.hp", 33)),
       work(`${braces(1, 3)},{Mattock}@3`),
-      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 49), heard("told.1", null)),
+      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 43), heard("told.1", null)),
       work(braces(7, 5)),
       expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Watch", "Crawler"] }, heard("told", []), heard("owed", null)),
       work(braces(14, 5)),
@@ -212,20 +212,16 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
         { key: "noise/{enc}/1", index: 0 },
         { key: "noise/{enc}/2", index: 0 },
       ],
-      picks: [
-        { actor: "CrawlerA", turn: 3, action: move("crawler", 1) },
-        { actor: "CrawlerB", turn: 3, action: move("crawler", 1) },
-      ],
     }),
     script: [
       expect(heard("carried", 1), heard("level", 1), heard("told.0.level", 1)),
       work(`${braces(1, 4)},{Pick}@4`),
       // The first crawler comes in at level 1, as its tell was owed; the mark's tell is owed at level 2.
-      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 38 }, heard("told.0.level", 2)),
+      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 33 }, heard("told.0.level", 2)),
       work(braces(7, 5)),
       // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level bites 10: the Stair
       // Watch's lamp settles the dark's Ravenous.
-      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 49 }, { check: "intent", actor: "CrawlerA", is: "Bite 10" }, { check: "intent", actor: "CrawlerB", is: "Bite 12" }),
+      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 43 }, { check: "intent", actor: "CrawlerA", is: "Bite 10" }, { check: "intent", actor: "CrawlerB", is: "Bite 12" }),
     ],
   },
   {
