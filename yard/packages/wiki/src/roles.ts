@@ -1,8 +1,8 @@
 // What makes each term and what reads it, read from the game's data, never from its words (the YARD kit's design 2.1):
 // the shared shape a game fills in its own wiki folder, and the walk over its cards at every tier, its trophies and its
 // foes. Core's own ops are read here for every game: `applyStatus` and `gainGrit` make a status, and core's Block op
-// makes the term a game names for Block (`RoleReading.block`); a count of a status's stacks, a count of the statuses on a
-// unit, the "statuses on enemies" condition and the `statusApplied` trigger read one. A game's own ops (a module's `mech`
+// makes the term a game names for Block (`RoleReading.block`), which a count of your Block reads; a count of a status's
+// stacks, a count of the statuses on a unit, the "statuses on enemies" condition and the `statusApplied` trigger read one. A game's own ops (a module's `mech`
 // data, a `mech` op's words to its module) are the game's to read: it says, in a `RoleReading`, what each of its op kinds
 // makes and reads.
 //
@@ -114,6 +114,8 @@ export function coreRoles(value: unknown, game: Pick<Game, "statuses">, self: Si
     if (block !== undefined && o["op"] === "block") out.push(make(block, self));
     if (block !== undefined && o["op"] === "gainBlock") out.push(make(block, sideOf(o["target"], self, sub)));
     if (o["count"] === "statusStacks" && typeof o["status"] === "string") out.push({ term: statusTerm(o["status"]), role: "reads" });
+    // F3: a count of your Block reads the term the game names for Block.
+    if (block !== undefined && o["count"] === "block") out.push({ term: block, role: "reads" });
     if (o["count"] === "differentStatusesOn") out.push(...every());
     if (o["cond"] === "statusesOnEnemies" && Array.isArray(o["statuses"])) for (const s of o["statuses"]) if (typeof s === "string") out.push({ term: statusTerm(s), role: "reads" });
     if (on === "statusApplied") {
@@ -197,6 +199,9 @@ const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (na
   { on: "you", way: "adds", head: (name) => `To add to your ${name}` },
 ];
 
+/** Whether a maker of these ways is named on the line of `way`: one that puts the status on adds to what is held too, so its "puts" line says it alone. */
+export const saidAs = (way: Way, ways: readonly Way[]): boolean => ways.includes(way) && !(way === "adds" && ways.includes("puts"));
+
 /**
  * How a player comes by a status, a line for each way its makers give it, from their sides and ways (`Roles.made`): the
  * line that answers "how do I give a foe Cracks?". `say` names a card or trophy as the thing to do ("lay Wedge", "hold
@@ -209,7 +214,7 @@ export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref
   const sayAll = (ms: readonly MadeBy[]): string[] => [...new Set(ms.map((m) => say(m.ref)))];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
   for (const h of HEADS) {
-    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)));
+    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && saidAs(h.way, m.ways)));
     if (xs.length > 0) out.push(`${h.head(name, foe.one, foe.many)}, ${listed(xs, "or")}.`);
   }
   const foes = made.filter((m) => m.ref.kind === "foe");

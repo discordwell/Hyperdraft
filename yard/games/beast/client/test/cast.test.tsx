@@ -9,28 +9,22 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
-import { art } from "../../art/tables.ts";
+import { caseId } from "../../../../packages/core/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
+import { DRESS } from "../dress.tsx";
+import { engine } from "../engine.tsx";
 import { figureOf } from "../skin/cast.ts";
-import { layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
+import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
-import { cast } from "../skin/theatre.tsx";
+import { cast, inFight } from "../skin/theatre.tsx";
 
 const ENEMIES = Object.keys(game.content.enemies);
-
-/**
- * A4 r3 (the integrator, 2026-12-21; LN710): the new foes of this round, each with an id and its shape in words in the
- * art tables (art/tables.ts), stand as the fallback figure until the Mac builds each from that list; G1 (LN706, LN708)
- * gives each a figure of its own, and takes it off this list. Nothing else may stand as the stand-in.
- */
-const AWAITING_FIGURE: readonly string[] = [
-  "beast_grey", "beast_scp_173", "beast_scp_096", "beast_scp_1048", "beast_bear",
-  "beast_a2_scp_914", "beast_a2_scp_049", "beast_a2_patient", "beast_a2_scp_106",
-  "beast_a3_scp_079", "beast_a3_scp_035", "beast_a3_scp_682", "beast_a3_gate_two", "beast_a3_spider", "beast_a3_door", "beast_a3_terminal", "beast_a3_portal",
-];
-const awaits = (who: string): boolean => AWAITING_FIGURE.includes(who);
 
 /** The Scenes that act (a pattern of their own), by name: none since A4 r3 (LN696: the Doorman is fought at the gate). */
 const SCENES = [...new Set(Object.values(game.content.cases).flatMap((c) => (c.scene?.pattern ? [c.scene.name] : [])))];
@@ -51,22 +45,17 @@ function makeOf(key: string): string {
 }
 
 describe("the 3D cast", () => {
-  it("knows every content enemy as a figure of its own, and none as the stand-in but the new foes awaiting theirs", () => {
+  // A4 r3's seventeen new foes (LN710) stood as the stand-in, a grey egg, until each was drawn (2026-12-21, ADDENDUM-40).
+  it("knows every content enemy as a figure of its own, and none as the stand-in", () => {
     expect(SCENES).toEqual([]);
-    expect(WHO.filter(([who, key]) => figureOf(key) === null && !awaits(who)).map(([who]) => who)).toEqual([]);
-    const own = WHO.filter(([who]) => !awaits(who));
-    const shared = own.filter(([who, key]) => own.some(([other, k]) => other !== who && figureOf(k) === figureOf(key)));
+    expect(WHO.filter(([, key]) => figureOf(key) === null).map(([who]) => who)).toEqual([]);
+    const shared = WHO.filter(([who, key]) => WHO.some(([other, k]) => other !== who && figureOf(k) === figureOf(key)));
     expect(shared.map(([who, key]) => `${who} as ${figureOf(key)}`)).toEqual([]);
-    // Each awaiting one is a foe of the pack with its words in the art tables, for the Mac to build from (LN710).
-    for (const who of AWAITING_FIGURE) {
-      expect(ENEMIES, who).toContain(who);
-      expect(art.cast?.[who]?.look, who).toBeTruthy();
-    }
   });
 
   it("builds each its own rig, unlike the stand-in's and unlike every other's", () => {
     const standIn = makeOf("enemy/nobody_known");
-    const makes = WHO.filter(([who]) => !awaits(who)).map(([who, key]) => [who, makeOf(key)] as const);
+    const makes = WHO.map(([who, key]) => [who, makeOf(key)] as const);
     expect(makes.filter(([, m]) => m === standIn).map(([who]) => who)).toEqual([]);
     expect(makes.filter(([who, m]) => makes.some(([other, n]) => other !== who && n === m)).map(([who]) => who)).toEqual([]);
   });
@@ -76,6 +65,31 @@ describe("the 3D cast", () => {
   // Scene aside now, so nothing stands over a thing's place.
   it("stands no Scene aside in any room", () => {
     expect(Object.keys(game.content.cases).filter((c) => sceneAsideOf(game, c) !== null)).toEqual([]);
+  });
+});
+
+describe("the Beast in a fight", () => {
+  // Regression (seen on the pages, 2026-12-22): a rig stands centred on its whole width, and his is half as wide again as
+  // he is tall, so in every fight the hand he waves with was cut off by the window's left edge.
+  it("keeps the hand he waves with inside the window at every size of the grid", () => {
+    /** The share of its height the stage draws a figure at (`size` in packages/shell/src/cinema/stage.tsx). */
+    const DRAWN = 0.92;
+    const him = inFight(HERO);
+    let left = 0;
+    for (let t = 0; t <= 6; t += 0.25) {
+      him.animate(t, 0, 0);
+      left = Math.min(left, new THREE.Box3().setFromObject(him.root, true).min.x);
+    }
+    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
+    const o = engine.observe(encounterState(game, { caseId: caseId("beast_boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+    const past = SIZE_GRID.map(([w, h]) => {
+      const box = boxFor({ w, h });
+      if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
+      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const at = l.stands.get(HERO)!;
+      return { size: `${w} by ${h}`, px: Math.round(l.stage.x - (at.feet.x + left * at.height * DRAWN)) };
+    });
+    expect(past.filter((p) => p.px > 0)).toEqual([]);
   });
 });
 

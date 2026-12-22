@@ -15,7 +15,7 @@ import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
   BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
   deckShares, dot, eliteRisk, fitPicks, fitWeights,
-  makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
+  makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags, withKey,
 } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
@@ -64,6 +64,31 @@ function fenceWith(relics: readonly string[], game: Game): Observation {
   const leave: Action = { t: "leaveFence" };
   return { ...withRun(observe(game, board), { gold: 500 }), screen: view, legal: [...relics.map(relicBuy), { key: actionKey(leave), action: leave }] };
 }
+
+// LN467, brief 5.81 (2026-12-22): a card is worth what it is worth in the deck it joins, not one number whatever is held.
+describe("a card's worth in the deck it joins", () => {
+  const reward = statesWhere(SEED, (obs) => obs.screen.view === "reward" && obs.screen.choice.choice === "card" && obs.legal.filter((l) => l.action.t === "takeCard").length >= 2)[0]!;
+  const obs = observe(noir, reward);
+  const [a, b] = obs.legal.flatMap((l) => (l.action.t === "takeCard" ? [l.action.card] : []));
+  const held = obs.run.deck[0]!.card;
+  const policy = (extra: Record<string, number>): RunPolicy => ({ ...RUN_POLICY, weights: { ...RUN_POLICY.weights, ...extra } });
+  const without = withRun(obs, { deck: obs.run.deck.filter((c) => c.card !== held) });
+
+  it("takes the card that pairs with one it holds, and not where it does not hold it", () => {
+    for (const card of [a!, b!]) {
+      const p = policy({ [withKey(held, card)]: 500 });
+      expect(runChoice(noir, obs, p)[0]!.legal.action).toEqual({ t: "takeCard", card });
+      expect(scoreRunActions(noir, without, p)).toEqual(scoreRunActions(noir, without, RUN_POLICY));
+    }
+  });
+
+  it("counts a held card once however many copies the deck has", () => {
+    const p = policy({ [withKey(held, a!)]: 500 });
+    const twice = withRun(obs, { deck: [...obs.run.deck, obs.run.deck[0]!] });
+    const key = actionKey({ t: "takeCard", card: a! }), worth = (o: Observation, q: RunPolicy) => scoreRunActions(noir, o, q).find((s) => s.legal.key === key)!.score;
+    expect(worth(twice, p) - worth(twice, RUN_POLICY)).toBeCloseTo(500, 6);
+  });
+});
 
 describe("the run policy reads what things do", () => {
   it("buys a relic by what it does: never one that does nothing over Umbrella, and a stronger Umbrella over the real one", () => {
@@ -311,10 +336,14 @@ describe("sim:fit", () => {
     expect(labels.length).toBeGreaterThan(15);
     const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1, minPresent: 0 });
     const fitted: RunPolicy = { weights: fit.weights, rates: RUN_POLICY.rates };
+    // A choice is right when no option's label is above its own. A card of exactly 6 Block is worth what the skip is, so
+    // either is best (2026-12-20: the Fixer's Pass the Hat, at three of the 66 rewards, was counted wrong for the skip
+    // where the first option listed was taken as the only best).
     let right = 0;
     for (const l of labels) {
-      const best = l.options.reduce((a, b) => (b.values[0]! > a.values[0]! ? b : a)).key;
-      if (runChoice(noir, l.obs, fitted)[0]!.legal.key === best) right++;
+      const best = Math.max(...l.options.map((o) => o.values[0]!));
+      const chosen = runChoice(noir, l.obs, fitted)[0]!.legal.key;
+      if (l.options.find((o) => o.key === chosen)!.values[0] === best) right++;
     }
     expect(right / labels.length).toBeGreaterThan(0.9);
     // And the fit says how well it predicts the decisions it held out.

@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation, PassPay } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -26,25 +26,29 @@ import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { doorsNote } from "../behind.ts";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
 import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
 import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
+import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
+import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useSheet } from "./sheet.ts";
-import { heldWords, trophyMore, trophyThing, trophyWords } from "./trophies.tsx";
+import { heldWords, trophyThing } from "./trophies.tsx";
 import { useSaid } from "./words.tsx";
 
 type Props = ViewProps<Shape>;
@@ -153,7 +157,7 @@ function PhonePage(props: Dressed & { readonly region: string; readonly children
 }
 
 /** The plain ways on (SKIP, LEAVE, BACK), each at its place in the column's foot. */
-function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   return (
     <>
       {props.legal.map((l, i) => {
@@ -161,7 +165,7 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
         if (r === null) return null;
         return (
           <div key={l.key} data-way="" style={{ ...box(r), display: "flex" }}>
-            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} pass={l.action.t === "skipCard" ? props.pass : undefined} />
           </div>
         );
       })}
@@ -174,7 +178,7 @@ function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
   const tip = useTip(bonusTip(props.b));
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
+      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
         <Glyph name="liked" size={22} title="Bonus" />
         <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
         <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
@@ -219,7 +223,7 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
-export const KEY_TIP = { title: "Key", line: "What the marks on the plan mean." } as const;
+export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
  * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;
@@ -242,12 +246,14 @@ export function PhoneRun(props: Dressed) {
       </PhonePage>
     );
   const size = props.box.size;
+  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
+  const note = doorsNote(gameAt(o), o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
-  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length });
+  const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length, note: note !== null });
   const geometry = phonePlanGeometry(rows, l.plan);
-  const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
   const keyR = rectOf(l, "key")!;
+  const noteR = rectOf(l, "note");
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
@@ -281,6 +287,7 @@ export function PhoneRun(props: Dressed) {
           </div>
         );
       })}
+      {note !== null && noteR !== null && <DoorsNote note={note} style={{ ...box(noteR), padding: "0 8px", display: "flex", alignItems: "center", fontSize: 13, lineHeight: 1.25, overflow: "hidden" }} />}
       <button type="button" {...keyTip} data-control="plan-key" aria-label={KEY_TIP.title} style={{ ...box(keyR), padding: 0, minHeight: TAP, minWidth: TAP, display: "grid", placeItems: "center", fontSize: 18 }} className="display">
         ?
       </button>
@@ -362,7 +369,7 @@ export function PhoneReward(props: Dressed) {
         const r = rectOf(l, `bonus ${i + 1}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} pass={parts.pass} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
@@ -388,7 +395,7 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
   const pic = rectOf(props.l, `trophy ${props.k}`);
   const words = rectOf(props.l, `trophy ${props.k} words`);
   const take = rectOf(props.l, `take ${props.k}`);
-  const tip = useTip(trophyWords(t), { focusable: false });
+  const tip = useTip({ title: t.name, line: t.text }, { focusable: false });
   const takeTip = useTip({ title: `Keep ${t.name}`, line: "It works for the rest of the run." });
   if (pic === null || words === null || take === null) return null;
   const rel = (r: Rect): Rect => ({ ...r, x: r.x - area.x, y: r.y - area.y });
@@ -417,20 +424,25 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
  * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
  * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
  * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
+ * The row says two cells' squares, what up to four cells paid, or how many paid (`PAID_ROW`), so the pay itself always
+ * stands in the column. Regression (2026-12-21): three cells' squares were wider than the column, which cut the first
+ * cell's mark and the whole of the pay.
  */
+const PAID_ROW = { squares: 2, pays: 4 } as const;
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const n = p.cells.length;
+  const short = n > PAID_ROW.squares;
   const cells = (
     <>
-      {p.cells.map((c, i) => (
+      {short && <Glyph name="shut" size={14} />}
+      {n > PAID_ROW.pays && <span data-paid-cells={n}>×{n}</span>}
+      {(n > PAID_ROW.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          {i > 0 && <span style={{ marginRight: 4 }}>+</span>}
-          <Glyph name="shut" size={14} />
-          <span>
-            {c.heads}×{c.heads}
-            {c.pays > c.heads * c.heads ? "×2" : ""}
-          </span>
+          {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
+          {!short && <Glyph name="shut" size={14} />}
+          <span>{short ? c.pays : `${c.heads}×${c.heads}${c.pays > c.heads * c.heads ? "×2" : ""}`}</span>
         </span>
       ))}
       <span>=</span>
@@ -439,7 +451,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       </span>
     </>
   );
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: 6 } as const;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(p.tier === undefined ? {} : { flexDirection: "column", gap: 0, lineHeight: "18px" }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
       {p.tier === undefined ? (
@@ -584,7 +596,7 @@ function Sold(props: { readonly r: Rect; readonly what: string }) {
 /** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
 function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
   const t = props.t;
-  const tip = useSaid(trophyWords(t, { title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` }));
+  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
   return (
     <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} attrs={trophyThing(t.relic)} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
@@ -602,14 +614,14 @@ function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: numb
   );
 }
 
-/** The width of a trophy sheet's More, under its picture. */
-const SHEET_MORE_W = 96;
+/** The width of a trophy sheet's WIKI, under its picture. */
+const SHEET_WIKI_W = 96;
 
-/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and More to its page. */
+/** A trophy for sale read whole over the hatch: its picture, its name, what it does, BUY (or why not), and WIKI to its page. */
 function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly gold: number; readonly room: Rect; readonly close: () => void }) {
   const t = props.t;
-  const more = trophyMore(t.relic);
-  const moreTip = useTip({ title: `More about ${t.name}`, line: "Its page in the rules." });
+  const page = trophyPage(t.relic);
+  const pageTip = useTip({ title: `${t.name}: wiki`, line: "" });
   const w = Math.min(420, props.room.w - 24);
   const x = props.room.x + Math.round((props.room.w - w) / 2);
   return (
@@ -627,10 +639,10 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
           </span>
         </span>
       </div>
-      {more !== undefined && (
-        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_MORE_W, height: TAP, display: "flex" }}>
-          <UiButton control="sheet-more" label={`More about ${t.name}`} tip={moreTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), more.go())} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
-            {more.label}
+      {page !== null && (
+        <div style={{ position: "absolute", left: x - props.room.x, top: 12 + 72 + 40, width: SHEET_WIKI_W, height: TAP, display: "flex" }}>
+          <UiButton control="sheet-wiki" label={`${t.name}: wiki`} tip={pageTip} attrs={trophyThing(t.relic)} onClick={() => (props.close(), openWiki(page))} style={{ flex: 1, minHeight: TAP, fontSize: 15 }}>
+            {TO_WIKI}
           </UiButton>
         </div>
       )}
@@ -745,7 +757,7 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
       style={{ ...box(props.r), touchAction: "pan-y" }}
     >
       <UiButton control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={props.picked} disabled={c.k === null} tip={tip} attrs={{ "data-card-uid": String(c.uid), ...(props.why === null ? {} : { "data-kept": "" }) }} onClick={props.pick} style={{ position: "absolute", left: 0, top: 0, width: props.r.w, height: props.r.h, ...TAB, ...(props.why === null ? {} : { opacity: 0.5 }) }}>
-        <TabBody face={face} card={c.card} o={props.o} />
+        <TabBody face={face} card={c.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>
   );
@@ -754,21 +766,14 @@ function PickTab(props: { readonly c: Offered; readonly o: BeastObs; readonly r:
 /** A tab's look: a card's paper, its name over its numbers. */
 const TAB: CSSProperties = { boxSizing: "border-box", padding: "4px 6px", minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "stretch", textAlign: "left", textTransform: "none", background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", borderRadius: 6 };
 
-function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null }) {
-  const nums = cardNumbers(props.o, props.card).slice(0, 3);
+/** A card's tab inside, `w` px wide with its sides: its name, then its marks. */
+function TabBody(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation | null; readonly w: number }) {
   return (
     <>
       <span className="display" style={{ fontSize: 12, lineHeight: `${lineH(12)}px`, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
         {props.face.title}
       </span>
-      <span aria-hidden="true" style={{ display: "flex", gap: 6, fontSize: 11, lineHeight: 1 }}>
-        {nums.map((x, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Glyph name={x.glyph} size={11} />
-            {x.n}
-          </span>
-        ))}
-      </span>
+      <TabMarks numbers={cardNumbers(props.o, props.card)} w={props.w - 2 * (6 + 1)} most={3} />
     </>
   );
 }
@@ -838,7 +843,7 @@ function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly ca
   const tip = useSaid({ title: props.face.title, line: `${props.face.text} Click it to see it made better.` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
-      <TabBody face={props.face} card={props.card} o={props.o} />
+      <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
     </UiButton>
   );
 }
@@ -872,7 +877,7 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const tip = useSaid({ title: face.title, line: `${face.text}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
-      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} />
+      <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
           ×{props.n}

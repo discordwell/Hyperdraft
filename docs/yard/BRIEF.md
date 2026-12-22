@@ -4389,3 +4389,415 @@ Read as:
   it is dragged down.
 - Behaviour is judged by playing it: he is given a toy to drag before
   the real screen is built.
+
+### 5.93 Ramp up with Opus 5.6: a new space game, the harness looked at hard, every game improved (2026-12-22)
+
+About 01:40 UTC, exactly as sent:
+
+> I'm going to provide the same guidance I did to other agents. I want you to check the shared harness for how to do bot machines properly because I did buy a bunch of
+>     bot credit. That doesn't mean being wasteful with it. In fact it means the opposite. I don't want to spend more but I do have a fuck, absolute fuck ton of tokens to spend. I want to really ramp up development and redevelopment work now that Opus 5.6 has come out.
+>
+> Specifically, I want you to create yet another roguelike from scratch. If the mac is loaded, do this on a boat (or several, rotating sandboxes if one isn't enough). Check the common harness). This one is going to be kind of inspired by Battlefleet Gothic--I want a position-based space combat game.
+>
+> We're going to need to use our harness lessons, but this will also have some new challenges! You're going to need figure out what's always available, how to balance movement actions w/ other actions, how to make positioning and movement worth investing in, how this will work with the enemies who (largely) should be moving as well. 
+> There are a lot of gameplay / design decisions to make and I'm curious to see what you'll come up with. 
+>
+> Since you're a smarter model, it would also be worth another workflow to take a critical look at the common HYPERDRAFT harness tech. There's likely a bunch of stuff that has been built multiple times and can be cleaned up (yeah, every game should have its own identity but providing good defaults for, like, how to show your hand of cards or scry is good). It's also worth doing a super deep dive into my requests & gameplay plus  agentic transcripts. What do the agents need help with? We're not yet at the point where I can simply ask Claude to build a roguelike and come out with a perfectly balanced, Steam-ready game but we're close, and giving agents the right structure is important. Since most of the structure was *surprise surprise* generated with Claude it's 100% worth looking at and updating our existing harness elements that don't work very well!
+>
+> I have a lot of claude credit and I'd like you to start using the improved opus 5.6 model & harness on our existing roguelikes as well, in parallel. Be efficient about Boat; sandboxes are cattle not pets so launch them when you need the capacity and cull them when you don't. General rules for machine utilization still apply but we have the capacity for a massive quick build and I'd like to do this and a general improvement of the existing deckbuilder games (they're not roguelikes, but a lot of the design principles that I've laid out in these roguelike games still apply)
+>
+> That's a lot, but there's more (this is goign to be intense parallel workflows. 
+
+Read as five pieces of work, side by side:
+
+1. **A new roguelike from nothing: position-based space combat**, kind of
+   inspired by Battlefleet Gothic. Its design must answer, in its own
+   way: what a player can always do; how moving is paid for against
+   everything else a turn can do; why investing in position and movement
+   is worth it; how enemies, most of which move, are read and planned
+   against. He is curious what we come up with: the design is ours, and
+   he gets something to drag early. No name, character, design or look
+   of that game or its makers is used.
+2. **A hard look at the harness's code**: what was built more than once,
+   made once, with good defaults a game can keep or replace (a hand of
+   cards, a look at the top cards). A game keeps its own identity.
+3. **A deep look at his requests, his play and the agents' transcripts**:
+   what do the agents need help with? The structure was made by earlier
+   models: what does not work well is changed.
+4. **Opus 5.6 on every existing roguelike**, side by side.
+5. **The card games improved in general**: not roguelikes, but the design
+   rules he has laid down in the roguelikes hold there.
+
+On machines: Boat by the shared guide. Machines are cattle: started when
+the capacity is needed, ended when it is not. No further spending. Model
+use is not what is scarce.
+
+### 5.94 Cards that are not flat, and Pelagic made genuinely unique (2026-12-22)
+
+The same message, going on. Parts marked as pasted are his own dictation:
+
+> Here are a bunch of design requests for Pelagic:
+>     Let me give you a description. One of the common issues with harness-built games is that the cards feel flat. What I mean by that is that there are Cards that are
+>     basically multiple copies of things that take out the same design space. This is better in some games than others. Beast, for example, I think, did a fairly good job
+>     of giving the cards distinctive identities and mechanics. Some mechanics obviously are stronger than others.
+>
+>     Every game has had some challenges. One of the challenges of Beast is that cards are free, sometimes causing more noise is an upgrade. And sometimes causing less
+>   noise
+>     is an upgrade. also card draw becomes incredibly good because it's free and the main limit on card draw's power in most card games is that you only have so much
+>     energy. Pelagic A lot of the cards feel non-exciting. Magic is a game that is absolutely full of completely crazy game-changing abilities. Basically every card in Pelagic is French vanilla. Because you are building your deck from what you get rather than construction from all available cards, Maybe we could have a roguelike that has full magic complexity and crazy combinations; it is just that game designers have not been able to do that. I'd be interested in trying instead of simply being like, "We're at serviceable, let's shoot for good," being like, "We're going to do something that is genuinely unique and impressive." 
+>
+> But some of the Plagiat cards, they just feel too samey: no, like two snails, one mana difference, one hit point difference. This isn't necessarily well balanced and this isn't made for enticing gameplay. Cards should have sort of a distinctive role even if we're doing the basics. 
+>
+> [pasted by the owner]
+> Not every card is... This can absolutely pop off by itself but it is like, "This enables this thing," or "This is your multi-hit guy." Or you have one multi-hit guy and then you have another that's dependent on how many times you drew a card this turn. Maybe you have another where it inflicts status effects or reflects status effects.
+>
+> You can have a lot of multi-hit cards that all have sort of a secondary purpose. This is where you kind of need more powerful things. The Ventworms is actually a great example of a changer card. Same for The Ray, the one that makes your gulp better. Both of those are super distinctive powerful cards.
+>
+> I guess that is literally what the harness described: rares do that. I think I'd be interested in trying something where it's not just rares. 
+> [end of paste]
+>
+>  So rarefy more and complexify some of the baselines or add interactions on, unlike some of you, in the basic elements. 
+>
+> What's been a struggle for me learning it is that you're starting essentially at ground zero, you have to build your capacity up in a way that is less so for other games. In Spire as you go through the turns, you're deploying your powers but in Pelagic you can literally put down one mana a turn. I kind of want more capacity to do interesting decks in Pelagic.
+>
+> This is actually going to be sort of a comprehensive balance pass on New Pelagic. Right now it's tuned so basically nothing is more than 4 mana. 4 mana is the top, which is about right for something where you have no scaling mechanics because the thing is, you're drawing one card at a time. Your power curve: you basically scale up as you get more mana online and that allows you to get your fish online. Eventually you're kind of capped because you're just not drawing enough new fish. You've gotten your mana base up, you've played out your fish, and now you're just waiting on top-decking something.
+>
+> We also have capacity for doing spells or things with more, as magic has done much bigger "enter the battlefield" effects. Something where it's like bouncing your fish to trigger that multiple times. I guess balance is a thing because I don't know. This has become sort of long. I just ramble about pelagic and you turn it into action items. The thing that I've not really liked about the balance is that 
+>
+> [pasted by the owner]
+> Your enemies are broadly starting at their full capacity and you have to ramp up.
+>
+> Now the way it's built, it kind of works because health becomes a resource. You just have to accept that you're going to be taking damage as you take fights. Even if it's unavoidable chip damage, it turns to zero. You just take hits, good draw or bad draw, until you can get your fish online.
+>
+> Because it is a Magic-like curve, your power scaling is different than Slay the Spire, where you play more powers as you go through your deck. Mostly you have energy, a hand of cards, and you see a whole new hand of cards so you get to cycle through your cards faster kind of. The thing with Magic is that you're kind of growing slowly. 
+> [end of paste]
+>
+>  It turns out that low-mana cards become really important especially because your fish can also grow by eating. Getting a cheap fish out early versus your expensive fish out late: your cheap fish is sometimes just better.
+>
+> I suspect this is why the agents that played with the orig, without really adding cards, did well because your deck is sort of built for this early-game aggression. I don't know when I actually finally did well. I kind of built around that. At least I got some relics that made it so that I could be going early game. I didn't take a lot of expensive cards. And even the 4-mana cards are not, I guess. The worm that turns food into damage is a strat changer but, like, getting the gogglefish who lets you draw a card for having 3+ shoals fish is good but at that point by the way the game scaling goes you're probably in good shape. The big build-around pieces do help your builds but by the time you've gotten there you've come online enough to finish 90% of fights.
+>
+> I actually think it would be interesting to have a change as the acts go later Maybe when you finish Act One, you get a mana stone, which, in every fight, you can put down at your chosen color. When you finish Act Two, you get another one. Now you're basically starting with, instead of one mana in the first turn, two mana or three mana.
+>
+> The thing is that because you have such limited card draw, the consistency becomes even more important. You can have just a fast aggro deck and just never change. I guess my point is that if you're starting with a 2/2 for 2, then a 2/4 with a special ability for 4, or even a 2/5, is not necessarily better. Your starting cards are good because they're cheap. A starting spire deck sucks, explicitly encouraging you to add cards (even kinda mediocre damage cards early on because you need it and it's better than strikes and defends). Here the starter deck is solid aggro; your enemies start with their full capabilities online while you have to build up your mana pool. 
+>
+> Like all deckbuilders have this paradox; a small deck is generally better because consistency but it wouldn't be much of a deckbuilder if the play is to simply not build a deck! One option would be to allow you to, as long as you have a minimum size, remove & add non-mana cards from your active deck (maybe, like, for every 2 cards you own your min deck size is only 1 larger, or it's just you have to have at least a 20 card deck, or 10-20 non-mana-cards.  
+>
+> [pasted by the owner]
+> okay you're going to take all this and this is going to be more of a philosophical... I don't even know how to put it in the game design doc but I think it's good to take a look at the harnesses and see what they're doing for (I want to say) strategic decision making.
+>
+> That would be something like: you have a build and this is, what build do you go for? You get an artifact: when do you change? What is something where you're like, "Okay this is a card I'm going to start building around," or, I don't know, I'm just doing a Pelagic Shoals Vent?
+>
+> I would say Shoals and Vent are kind of opposed mechanics in the sense that with Shoals you kind of have to go all in on it if it's going to work well. It becomes much better when you go all in on Shoals. There's not really synergy with something else. 
+> [end of paste]
+>
+> [pasted by the owner]
+> Gulp is something where it's good to have some of, which is fine. I'm sure there is a food creation strategy where you're just gulping it down.
+>
+> Their Vent: I've not played Vent because I'm a little bit scared to. Well not scared but it feels like it is something where, if it comes online hard, you just win with it. The problem is it does straight damage to the enemy but unless you get that one artifact it doesn't really do much for your board position.
+>
+> I don't know. I guess the Ventworm, he kind of expects that you're going to be making using other fish and tossing them. The thing is he's taking that food and he's turning it into raw damage. That is happening instead of it being used to grow your guys so there is still some trade-off with board position. 
+> [end of paste]
+>
+>  I do find that. I guess the problem is I was worried that you'd end up in this position where you're able to burst somebody down but you just don't come online and can't quite chunk through their HP. 
+>
+> Eating food first becomes super important. It's funny. I don't know how I feel about this mechanic. It's interesting because it's actually nice to drop food because sometimes they will change their action to feed and if you get there first, it basically burns their action. It's almost like you can drop it intentionally so instead of doing a damaging attack, they just whiff. Now the problem is, when they get food, that's when they can kick you to the curb. 
+>
+> With through damage I actually would like to have some damage fall off. Maybe it loses 1 after 1 point, after that goes through the first fish, another 2 points after it goes through the second fish. Or maybe a fraction, I don't know. swarms already are pretty powerful And chump blocking is already really good. 
+>
+> I guess the thing that would be nice would be to not have the all-or-nothing dynamic Where it's like, "Are you blocking them or not?" I don't know. Could have a mixture of ranges of damage. Occasionally maybe they do some hits that are just heavier. They do some heavier hits, kind of weighted towards non-piercing, and lighter hits more likely to be piercing.
+
+**For every game.** A card has a job no other card has. Two cards that
+differ by one mana and one health are one card. The basics carry an
+interaction too, and a card that changes how a deck plays is not kept for
+the rares. Ask of each card: what does it enable, what enables it, what
+would a player tell a friend about it?
+
+**Pelagic's action items**, from his words:
+
+1. *The pool, made anew.* Magic's full complexity and mad combinations, in
+   a roguelike: "genuinely unique and impressive", not serviceable. Almost
+   nothing vanilla or keyword-only; no near-copies; commons that enable,
+   that count something a deck can raise, that give or turn back a status.
+   Keep what he calls distinctive: the Ventworm, the one that makes Gulp
+   better.
+2. *Room above four mana*: big creatures and tricks, strong "when it joins"
+   effects, and ways to take a creature back and play it again.
+3. *Mana stones*: after Act 1 a stone she lays at the start of every
+   fight, its colour hers to choose; after Act 2 a second. Turn one has two
+   mana in Act 2 and three in Act 3.
+4. *The hunts grow too.* Today enemies start at full strength while she
+   starts from nothing. They start lower and come online over the fight.
+5. *A starter that wants replacing.* It is good now because it is cheap
+   and quick. It should be plain and a little weak, so that taking a card
+   is right early, as in Slay the Spire.
+6. *Deck and collection.* A small deck is the best deck in every
+   deckbuilder; not building one must not be the best play. Try his way:
+   the cards she owns are a collection, and between fights she chooses
+   which are in the active deck, above a least size that rises slowly with
+   what she owns.
+7. *A late card must be worth its wait.* A two-mana creature out early
+   beats a four-mana one out late; the build-around pieces arrive when 90%
+   of fights are already won. Costs, sizes and effects are set so that each
+   point of the curve has its reason.
+8. *Shoal, Vent, Gulp.* Shoal is all or nothing and shares nothing with
+   Vent. Each build gets cards that bridge to another. Vent burns food for
+   raw damage and leaves the board empty; he has been afraid to try it:
+   give it a floor to stand on, so that starting it is not a gamble.
+9. *Through falls off* as it passes each guard: less after the first, much
+   less after the second. Chump blocks and swarms are strong already.
+10. *Not all or nothing.* A hunt mixes strikes: heavy ones that mostly do
+   not pierce, lighter ones that more often do.
+11. *Food as bait*: eating first makes a kin waste its action. He is of two
+   minds. Keep it as a play a player can see and choose, with its risk
+   (a fed kin is what kills you) priced.
+12. *A whole balance pass* on all of it, on Hard, against the strongest
+   player.
+
+**For the harness**: how a player decides what to build. When does an
+artifact turn a run? Which card is one to start building around? When is it
+too late to change? The test players must be able to do this, and the
+design documents must say it for every build a game has.
+
+### 5.95 Pelagic, his answer to the eight points: every card a combo piece in waiting; passing a card pays; food stays as it is (2026-12-22)
+
+About 02:15 UTC:
+
+> You can make the starting deck fine. It's fine to have a good starting deck if we're doing owning a collection and picking the deck because then there's no reason not to take a card at every turn.
+>
+> This is where the option should be: take a card or you get some little bonus, maybe a little bit of health and some money, 
+>
+> [pasted by the owner]
+> Though I think it is unfortunately going well, I think what we should do is make the cards. The cards then need to be much more dynamic so everything, in some sense, is like a potential combo piece. Look at magic. Look at what magic does: a card like Tifa Lockhart from Final Fantasy, where her damage on the turn doubles every landfall. This is usually not going to do that much but if you stack landfall, this is like a combo piece in waiting.
+>
+> Not that everything has to be exponential. In fact a 20-card deck actually has a possibility of being ridiculously consistent but I don't know. I guess that's fine. What I do want is interesting decisions. If there's rarely a downside to taking a card because you can always swap it, I want to make it where you're thinking, "Okay I might be able to try and draft this kind of deck." 
+> [end of paste]
+>
+>
+> The risk is already okay. I guess the part where the risk of feeding a kin becomes a clear choice mostly is a thing when you have some relics that generate food. They're starting with like two eels already out and attacking, and on your first turn they're already eating. Unless you happen to have one of the cards that has 1-mana haste, you're not getting that food and they're actually getting very strong.
+>
+> There was one bug where Io was only supposed to be able to eat two and instead he managed to eat four, making himself a very beefy 6/6. That was a fun battle.
+
+About 02:22 and 02:30 UTC:
+
+> I'm not saying dropping food should be explicitly a strategy. I think of it more as it's one of those emergent gameplay things. And yeah other players will find it and we build so that it works, mostly,  and we pretend that we never saw it, okay? That kind of thing.
+>
+> Sorry, correction on the food: it was accidental. Honestly it's kind of a happy accident. I think it should be allowed to be a feature. I think we should make it so that the player isn't required to do intentional food dropping. You're also going to have to explain how the mechanic where the enemy decides when it's going to try to eat works so I even know how food dropping would work. It honestly feels like it's perfectly fine as is.
+
+Read as (where this differs from 5.94, this holds):
+
+- **The starter may be good.** With a collection and an active deck
+  there is no reason to pass a card, so nothing has to push her to take
+  one.
+- **Passing a card pays a little**: some health, some money. A rule for
+  every game with a reward page.
+- **Every card is a piece of a combination that may never come.** Alone it
+  is fair; stacked, it is absurd (his example doubles its power with each
+  land). Not all of it exponential.
+- **The decision he wants is the draft**: an offer that makes him think
+  "I might be able to draft this kind of deck".
+- **No foe eats on the first turn**: her creatures cannot act yet.
+- **A foe never eats more than it shows.** The Squid that ate four was
+  Hollow Stone's old rule, which doubled the hunt's meals and did not say
+  so; it left the game on 2026-12-21.
+- **Food and when a foe eats stay as they are.** The game explains when a
+  foe eats. Drawing a foe with food works, is allowed to be a feature, and
+  is never needed.
+
+### 5.96 People bring their own AI, and it plays a deck like a master (2026-12-22)
+
+About 02:27 UTC, on the card games' site:
+
+> You can switch off the old copy of the site and take the Claude login
+> off. Nobody's actively using it.
+>
+> I do want it to be something where people can hook up their own AI and it
+> will actually play them well. They pick a and we can build it for Claude
+> but we build a super strong player, essentially a harness for each of
+> the Hyperdraft decks.
+>
+> I don't know what the best way to set it up is but I do know that your
+> general development and decision-making capabilities have significantly
+> improved since I originally made Hyperdraft. I would not be surprised if
+> you completely tore through it and made it really good.
+
+Read as: the site starts no AI of its own. A person connects theirs, on
+their own account, in a minute; picks a game and a deck; and the site
+gives that AI the rules as tools and, for each deck, a harness that makes
+it play far above itself. Claude first.
+
+
+### 5.97 An ink that costs a card and changes the board (2026-12-22)
+
+About 03:40 UTC, on the ink that went live that hour (the first of a
+fight free and total; later ones halve, for 2, 4, 6 health):
+
+> I do think costing you a card occasionally is fine. Ideally it's a
+> little bit powerful. I kind of like the idea of helping with board state
+> or something. I don't know because the thing is, if it's just saving
+> health or paying health, it's not a very interesting trade to calculate.
+> Most of the complexity is just: do I pull the trigger now or do I pull
+> the trigger later?
+
+Read as, for every game: **a trade of a thing for more of the same thing
+is no decision**, only a sum (health to save health). An ability is worth
+having when its price and its gain are of different kinds, and when
+which, and not only when, is a question. The ink is designed again with
+the new cards: it may cost a card, it is powerful, and it changes the
+board.
+
+### 5.98 One lead for each game, on a machine of its own (2026-12-22)
+
+> a couple things: we are going to need to use a lot more rented machines
+> for these workflows. You can coordinate to the extent that it's a
+> discrete workflow. You might actually spin up a coordinator agent on the
+> boat machine. If there's a bunch of stuff to do with one particular card
+> game, then you can have that agent.
+>
+> I want to be able to make requests to you at sort of the same granularity
+> that I have been and make sure that those are executed and you're not
+> constantly getting slammed from trying to coordinate too many disparate
+> tasks
+
+> And as before, generally when moving work, I don't want you to stop work
+> and then restart it. I want you to let it complete and then start new
+> work in the way that I've asked for.
+
+Read as: a game with a list of its own has a lead of its own, on a rented
+machine, with workers it asks for. The session he talks to takes each
+request, gives it a number, hands it to a lead and answers for it.
+Hosting, deploys and toys need no judgment and go by a script. Work that
+is running runs to its end where it is; only new work starts the new way.
+
+### 5.99 What he told Codex, 2026-12-11 to 12-20 (copied here 2026-12-22)
+
+He typed these to another agent and none had reached this brief, so the
+games built after them were built without them.
+
+**For every game**
+
+> having the explanation of the main mechanic, the "end your turn on 1
+> energy to gain," felt very good. (12-11)
+
+> But add the thing about the explanation of idiosyncratic mechanics at
+> the beginning. (12-11)
+
+> If I pick a card I should be able to drop it back in my hand unless I've
+> moved it into the play area (because sometimes I will click on a card
+> and I don't actually want to play it). This is in Mothlight but it goes
+> for all the games as well. Something like a block card: I need to drag
+> it fully to make it clear that I want to play, instead of releasing it
+> back into my hand just because I'm clicking. (12-12)
+
+> it had every attack animated. The train should be animated. You should
+> see it moving along and not just, like, "oh, you guy swipes at the other
+> guy," or he pops out a thing. He actually positions himself and you see,
+> in full 3D, him just taking a swing or doing something that represents
+> the attack. (12-13)
+
+> I'm talking about capes that fucking flap and look like they're flapping
+> in the wind, like a game where you're riding a bicycle. You're showing
+> the character pedaling and they're flipping, doing backflips and shit.
+> Real impressive-looking voxel worlds with water reflections. You don't
+> have to do everything. Graphics is not about throwing in the most
+> impressive shit and calling it a day (12-14)
+
+> I want to try streaking on these runs. (12-11)
+
+> Easy games can be fun but in this case it felt like too little of a
+> challenge. (12-11)
+
+> Losses at bosses is fine. Bosses are supposed to be hard. (12-12)
+
+> You want to give players powerful options because getting powerful is fun
+> but you also want to sort of scale the enemies around the expectation
+> that the player Is getting more powerful. [...] if you get very good at
+> deck building, you don't want to make it so the player is getting
+> creamed (unless they have an absolutely turbo start and just ultra greed
+> everything). (12-11)
+
+> one of the cards is like, "Cost 1 energy, draw 2 cards, gain 1 energy."
+> This is effectively a "gain, draw 1 card for no cost," which is quite
+> powerful. The only reason not to take it is if there's some sort of a
+> time eater or enemy mechanic that explicitly penalizes you for card
+> play. (12-11)
+
+> There's no reason to do weaker bots. [...] You just want to be as strong
+> and as optimized as possible. And yes I intentionally play greedy because
+> that is generally the strategy. Generally you want to play as greedily
+> as you can get away with because higher risk, higher reward. (12-11)
+
+> Each description should feature a short description of the theming and
+> key mechanic. (12-12, on the shelf)
+
+> You used a lot of words and a lot of cutscenes to introduce a character
+> that I don't really give a shit about. (12-12)
+
+> All this stuff needs to be pushed, committed, and sent to GitHub. (12-12)
+
+**Mothlight**
+
+> If I'm winning turn one, I don't need the Wick mechanic. (12-11)
+
+> So this game has the same problem as the first iterations of the other
+> roguelites I had claude build: not enough cards, not enough mechanical
+> variety (though the artifacts are sufficiently powerful). [...] keep
+> improving Mothlight until the gameplay quality is on par with the other
+> Yard games (12-20)
+
+**Harrow, 1931**
+
+> You can probably buff up the characters because some of them are kind of
+> generic-looking (12-12) [...] Honestly I like the 3D. Just have one and
+> just have it be the 3D one that you made. I think that's the best.
+> (12-12, later, and it holds)
+
+**The shelf's lines, his own words and never to be changed**
+
+> Delve!: Night one: You built a house but *somebody* keeps sending
+> monsters to blow it up. Dig deep in this mining and card positioning
+> roguelike.
+
+> Everybody Back In: You're SCP-9538, the Beast of YouTube. A mass
+> containment breach just ruined day 99 of "100 Days Inside a Top-Secret
+> Facility."
+
+**Only Skating**
+
+> I do feel that the emphasis on 720 is just overinterpreting something
+> that I said as if this needs to be a key design choice [...] really I
+> want the core to just be a roguelike skate game (12-13)
+
+> It's called "show, don't tell" but I want it to really fucking show.
+> (12-13)
+
+> the most gnarly cosmic horror shit from the 80s and all of it is out to
+> get you because they all hate fun. [...] You just have to have a
+> creepy-ass robed alien humanoid that's made of fucking worms, okay?
+> (12-13, on the undercity)
+
+> a divine golden hand reaches out and gives you a high five, okay, or
+> that fist bump thing. [...] it should happen a couple times in a run or,
+> if you're explicitly doing a super trick-heavy run, it happens more
+> often. (12-13)
+
+> Actually maybe just leave the mechanics to Claude. (12-13)
+
+He also asked for figures taken from another company's game. That is not
+carried over: this world's people are our own (5.39).
+
+Read as, for every game:
+- **A click or a tap never spends a card.** A full drag plays it, or a
+  second act on the target. Let go over the hand and it goes back.
+- **The odd rule is said at the start**, with its number, before the first
+  choice it touches, and a short reminder stays by the button.
+- **Every card's blow is seen.** The figure goes there and does that
+  thing. One hop or one lunge for every card is not done.
+- **The game remembers a streak** and shows it.
+- **His power stays and the foes grow** in Acts 2 and 3; losing at a boss
+  is fine; Act 1 stays where it is.
+- **A thing he names is one of a kind.** The 720 and the time eater each
+  stand for a class. Build the class.
+- **The shelf says who you are and then the main rule**, in a line or two,
+  with a picture of today's game.
+- **What is finished is on the site the same day**, and what he tells any
+  agent is in this brief the same day.

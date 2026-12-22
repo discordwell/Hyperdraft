@@ -19,6 +19,7 @@ import type { DesignBox, GameShape, ShellState } from "../../../../packages/shel
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
@@ -26,7 +27,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { behindCount } from "../behind.ts";
 import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
-import { GATE_ACT, bossOf, layerOf, mapGlyphs, planOf, queueOf, titleLines } from "../grid.tsx";
+import { GATE_ACT, bossOf, bossPage, layerOf, mapGlyphs, planOf, queueOf, sheetOf, sheetSvg, titleLines } from "../grid.tsx";
 import { PastPlan } from "../history.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 
@@ -213,6 +214,25 @@ describe("the plan on each of the three acts", () => {
     }
     expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
+  });
+
+  // Regression (seen on the pages, 2026-12-22): the page by the stair kept the plain shape that stands in for a figure
+  // after the boss was drawn as one.
+  it("puts the boss's own figure on its page once its picture is drawn, and nothing in its place while it is on its way", () => {
+    const board = boards[1]!;
+    const g = gameOf(board);
+    const map = layerAt(board).map!;
+    const sheet = sheetOf(map, 700, 800, g);
+    const room = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
+    const drawn = (still: Still): string => {
+      const svg = sheetSvg(sheet, 2, g, { ...bossPage(g, 2, room), still });
+      return svg.slice(svg.indexOf("data-boss-page"));
+    };
+    const url = "data:image/png;base64,AAAA";
+    expect(drawn({ url })).toContain(`href="${url}"`);
+    expect(drawn({ url })).not.toContain("<svg ");
+    expect(drawn("waiting")).not.toMatch(/<svg |<image /);
+    expect(drawn("none")).toContain("<svg ");
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px

@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, changeStacks, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, loseBlock, loseHp, toExhausted } from "../../../../packages/core/src/index.ts";
+import { addBlock, changeStacks, computeHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, statusTableOf, toExhausted, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -42,6 +42,21 @@ export function shownHit(es: EncSim, e: EnemyState): { readonly hit: number; rea
   return best;
 }
 
+/**
+ * All a thing's shown move would hit him for, each of its hits as core lands it before Block (`computeHit`, as the intent
+ * draws it): 0 for a move that does not hit, and for a move it loses. Prize Nobody Asked For+ turns it into Fright.
+ */
+export function moveBlow(es: EncSim, e: EnemyState): number {
+  if (e.intent === null || e.intent.hesitate) return 0;
+  const action = enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
+  let sum = 0;
+  for (const op of action?.effect ?? []) {
+    if (op.op !== "attack" || typeof op.amount !== "number") continue;
+    sum += computeHit(op.amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * (typeof op.times === "number" ? op.times : 1);
+  }
+  return sum;
+}
+
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
@@ -57,8 +72,12 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     counts: d.counts ?? 0,
     ...(d.still === true ? { still: true as const } : {}),
     ...(d.shy === undefined ? {} : { shy: d.shy }),
+    ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
+    ...(d.parts === undefined ? {} : { parts: d.parts }),
     hit,
     times,
+    blow: moveBlow(es, e),
+    bonus: stacksOf(e, CORNERED) + stacksOf(e, COUNTED),
     star: stacksOf(e, STARSTRUCK) > 0,
     stars: stacksOf(e, STARSTRUCK),
   };
@@ -71,7 +90,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
-  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust"), aimed: def.type === "attack" };
+  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack" };
 }
 
 /**
@@ -160,6 +179,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       const e = find(uid);
       touch(e !== undefined && n > 0 && stacksOf(e, COUNTED) > 0);
     },
+    useUpCard: () => touch(true),
     blockNow: real.blockNow,
     loseBlock: (n) => {
       const took = Math.min(Math.max(0, n), real.blockNow());
@@ -262,6 +282,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     uncount: (uid, n) => {
       const e = find(uid);
       if (e !== undefined && n > 0) setStacks(uid, COUNTED, Math.max(0, stacksOf(e, COUNTED) - n));
+    },
+    // Only while it resolves: a card's words never run but in its play.
+    useUpCard: () => {
+      if (card !== null && es.enc.piles.resolving === card) useUpAsPlayed(es, card);
     },
     blockNow: () => es.enc.player.block,
     loseBlock: (n) => (n > 0 ? loseBlock(es, PLAYER, n) : 0),

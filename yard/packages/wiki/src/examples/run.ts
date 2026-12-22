@@ -301,18 +301,19 @@ export const boss: RunExample = {
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
+    // The first hit of Double Cross 3 puts the Debtor down, and its Paired second hit moves on to the Ragman (rule 70).
     play("DC3", "Debtor2"),
+    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 135 }),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 84 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 67 }),
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
     play("DC1", "Ragman"),
+    // He falls to the last hit of Double Cross 2 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
+    // opens, and his room is cleared, so his pickers come up at once (rule 180). The key Cross-Reference left on turn 2
+    // was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
-    // He falls (220 HP on extra loose, the one tuning): his step fills, the chute's beat opens, and his room is cleared, so
-    // his pickers come up at once (rule 180). The key Cross-Reference left on turn 2 was lost: Dot's page still took
-    // symbols as that spend began (rule 28).
-    play("DC3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
     // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and

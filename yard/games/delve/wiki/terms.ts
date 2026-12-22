@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "delve";
 
@@ -184,7 +185,7 @@ const OP_SAYS: OpSays = {
   digAll: () => ({ makes: [T.ore, T.noise], reads: [T.seam] }),
   seamAdd: () => ({ reads: [T.seam] }),
   oreExtra: () => ({ makes: [T.ore] }),
-  oreTwice: () => ({ makes: [T.ore] }),
+  oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
   acrossGap: () => NONE,
   drawNext: () => NONE,
@@ -387,15 +388,52 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
+/** What skipping the cards a fight offers pays in gold (core `passPay`). */
+const PASS_GOLD = game.content.economy.passPays?.gold ?? 0;
+
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
  * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
  */
 const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.length <= 1 ? (ways[0] ?? "") : `${ways.slice(0, -1).join(", ")} or ${ways.at(-1)}`}: what each pays is on its own page.`)([...new Set(roles.makes(T.gold).map(say))]);
 
+/**
+ * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
+ * upgrade, poison), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
+ */
+const ASKS: Readonly<Record<string, readonly string[]>> = {
+  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
+  [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
+  [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
+  [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
+  [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
+  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
+  [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
+  [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
+  [`t:${T.gold}`]: ["money", "coins", "cash"],
+  [`t:${T.keepsake}`]: ["relic", "relics"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies", "reinforcements"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "strikes back", "thorns"],
+  [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+  [`t:${T.dig}`]: ["mine", "mines", "mined", "mining"],
+  [`t:${T.noise}`]: ["loud", "sound", "sounds"],
+  [`t:${T.light}`]: ["lantern", "torch", "lamp", "lamps"],
+  [`t:${T.wall}`]: ["barrier", "barricade"],
+  [`t:${T.reach}`]: ["past my walls", "through my walls", "ignored my walls"],
+  [`t:${T.edge}`]: ["weapon", "weapons", "attack card", "attack cards", "pickaxe"],
+  [`t:${T.stays}`]: ["permanent", "permanents", "stay in play", "stays in play"],
+  [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
+  [`t:${T.block}`]: ["slot", "slots"],
+  [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+};
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,
@@ -455,6 +493,7 @@ export const terms: GameTerms = {
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
         "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top.",
+        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -540,11 +579,11 @@ export const terms: GameTerms = {
       name: "spike",
       kind: "term",
       forms: ["spikes?"],
-      short: "A card that stands and fires at every Work with no further act, with no top. It rings each time it fires.",
+      short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
-        "It rings, and its noise goes on to the act's count.",
+        "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -675,8 +714,8 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes Wren's walls. Her Guard still takes it.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -761,7 +800,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["digs?", "dug", "digging"],
       short: "A card that digs, laid on the seam's face, takes ore from the seam. Each ore dug makes one noise.",
-      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it.", "Ore dug goes to the pack as the fight is won."],
+      page: ["A card that digs, laid on the seam's face, digs ore in place of the rest of its words.", "Each ore dug makes one noise, unless a Muffle to its left quiets it. Ore shaken loose is no dig, and is heard all the same.", "Ore dug goes to the pack as the fight is won."],
       rules: ["course.face", "noise.heard"],
     }),
     row({
@@ -812,7 +851,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "A spike or a card's noise. Each ring is one noise.",
-      page: ["A spike rings one noise each time it fires.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({
@@ -884,7 +923,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", ...(PASS_GOLD > 0 ? [`Skipping the cards a fight offers pays ${PASS_GOLD} more.`] : []), MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     row({

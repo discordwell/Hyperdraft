@@ -3,12 +3,13 @@
 // file (test/fixture/delve-ask.json, built by packages/wiki/bin/ask.ts with its draft terms); the ask endpoint's
 // client against a stand-in fetch; and the first fight's guide's flag and steps.
 
+import type { Still } from "../src/cinema/use-still.ts";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
-import type { GameShape, TutorialSeen, TutorialStep } from "../src/game.ts";
+import type { CardFace, GameShape, TutorialSeen, TutorialStep } from "../src/game.ts";
 import { RulesText } from "../src/ui/card/Card.tsx";
 import { textParts } from "../src/ui/card/keywords.ts";
 import { Words } from "../src/ui/Words.tsx";
@@ -147,6 +148,35 @@ describe("the wiki panel's pages", () => {
     for (const id of ["c:delve_wedge", "r:delve_crackedbell", "c:delve_split"]) expect(tagsWith(m, { "data-wiki-link": id }).length).toBeGreaterThanOrEqual(1);
   });
 
+  // Regression (the kit, 2026-12-22): the page of a foe or a trophy pointed at on the screen was words alone.
+  it("draws what a page is about beside its name: a foe at rest, a trophy's picture, a card's face; none for a word, nor for a foe with no picture", () => {
+    const foe = delve.pages.find((p) => p.kind === "foe")!;
+    const trophy = delve.pages.find((p) => p.kind === "trophy")!;
+    const card = delve.pages.find((p) => p.kind === "card")!;
+    const drawn = (id: string, game: Partial<typeof tiny>) => render(testStore({ game: { ...tiny, ...game } }).store, createElement(PageView, { id, byId, tap: 44 }));
+    const art = { ...tiny.art, figure: (key: string, pose: string) => (key === `enemy/${foe.id.slice(2)}` && pose === "idle" ? "foe-at-rest.webp" : null) };
+    expect(drawn(foe.id, { art })).toMatch(new RegExp(`data-wiki-picture="${foe.id}"[^>]*><img src="foe-at-rest.webp"`));
+    expect(drawn(foe.id, {})).not.toContain("data-wiki-picture");
+    expect(tagsWith(drawn(trophy.id, {}), { "data-art": `relic/${trophy.id.slice(2)}` })).toHaveLength(1);
+    const face = { title: card.title, text: "Deal 6." } as unknown as CardFace;
+    const m = drawn(card.id, { wiki: { cardFace: (id) => (id === card.id.slice(2) ? face : null) } });
+    expect(tagsWith(m, { "data-wiki-picture": card.id })).toHaveLength(1);
+    expect(tagsWith(m, { "data-card": card.title }).length).toBeGreaterThanOrEqual(1);
+    expect(drawn("t:cracks", { art })).not.toContain("data-wiki-picture");
+  });
+
+  // Regression (the kit, 2026-12-22): on a stage built in 3D a foe's page showed the painting the stage no longer draws, and
+  // a boss with no painting had none.
+  it("draws a foe of a stage built in 3D as that stage builds it, keeps its place until it is drawn, and falls back to its painting", () => {
+    const foe = delve.pages.find((p) => p.kind === "foe")!;
+    const key = `enemy/own-${foe.id.slice(2)}`;
+    const art = { ...tiny.art, figure: (k: string) => (k === key ? "painted.webp" : null) };
+    const page = (still: Still) => render(testStore({ game: { ...tiny, art, wiki: { foes: { stills: { of: (k) => (k === key ? still : "none"), ask: () => () => {} }, key: (id) => `enemy/own-${id}` } } } }).store, createElement(PageView, { id: foe.id, byId, tap: 44 }));
+    expect(page({ url: "built.png" })).toMatch(/data-wiki-picture="[^"]+"[^>]*><img src="built.png"/);
+    expect(page("waiting")).toMatch(/data-wiki-picture="[^"]+"[^>]*><\/span>/);
+    expect(page("none")).toMatch(/data-wiki-picture="[^"]+"[^>]*><img src="painted.webp"/);
+  });
+
   it("lists the game's words, each a button to its page, and says a page it lacks plainly", () => {
     const m = render(testStore().store, createElement(WordsIndex, { pages: delve.pages, tap: 44 }));
     expect(tagsWith(m, { "data-wiki-link": "t:cracks" })).toHaveLength(1);
@@ -171,14 +201,14 @@ describe("the wiki panel's pages", () => {
   // Regression (shell-wiki verify, round 2): the site's model's answer to a refused action's Why took the place of the
   // engine's own reason ("Spend limit reached." was gone once the model answered).
   it("keeps a refused action's reason above the model's answer to its Why", () => {
-    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"] }, 2, "Spend limit reached.");
+    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"], held: true }, 2, "Spend limit reached.");
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     expect(m).toContain('data-from="model"');
     expect(tagsWith(m, { "data-wiki-reason": "" })).toHaveLength(1);
     expect(m.indexOf("Spend limit reached.")).toBeGreaterThan(-1);
     expect(m.indexOf("Spend limit reached.")).toBeLessThan(m.indexOf("Each card can be played once a turn here."));
     // A question's answer carries no reason.
-    expect(modelDrawn({ answer: "Lay Wedge.", pages: [] }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
+    expect(modelDrawn({ answer: "Lay Wedge.", pages: [], held: true }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
   });
 
   // Regression (shell-wiki verify, round 1): a term's page said its "Makes it: ..." line in its text, and again as the
@@ -190,6 +220,39 @@ describe("the wiki panel's pages", () => {
     expect(m).not.toContain("Made by the rule");
     // The page's own lines on how to give it stay.
     expect(m).toContain("To give a foe ");
+  });
+
+  it("draws the questions a page answers under its lines, each with its answer once and its words marked, and no such section on a page with none", () => {
+    const asked = { ...TERMS, questions: { "t:grit": [{ id: "grit-block", q: "Does Grit get past Block?", a: "No. Block takes the whole hit first." }] } };
+    const pages = new Map(termPages(asked).map((p) => [p.id, p]));
+    const m = render(withTerms(), createElement(PageView, { id: "t:grit", byId: pages, tap: 44 }));
+    expect(tagsWith(m, { "data-wiki-questions": "" })).toHaveLength(1);
+    expect(m.match(/takes the whole hit first\./g)).toHaveLength(1);
+    expect(m.indexOf("takes the whole hit first.")).toBeGreaterThan(m.indexOf("Each hit adds your "));
+    // Block is a button to its page in both lines; the page's own word is not.
+    expect(tagsWith(m, { "data-term": "block" })).toHaveLength(2);
+    expect(render(withTerms(), createElement(PageView, { id: "t:block", byId: pages, tap: 44 }))).not.toContain("data-wiki-questions");
+  });
+
+  it("heads the answer to a question of the game's own with the question as the game asks it", () => {
+    const answer = { answer: "No. Block takes the whole hit first.", pages: ["t:cracks"], asked: "Does Grit get past Block?", from: "wiki" as const, seq: 1 };
+    const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
+    expect(tagsWith(m, { "data-wiki-meaning": "" })).toHaveLength(1);
+    expect(m.indexOf("Does Grit get past Block?")).toBeLessThan(m.indexOf("No. Block takes the whole hit first."));
+  });
+
+  it("offers the game's own questions nearest to the one asked under the answer, each a tap, and not the one it answers", () => {
+    const of = (id: string, q: string) => ({ page: "t:cracks", question: { id, q, a: "No." } });
+    const like = [of("grit-block", "Does Grit get past Block?"), of("block-stays", "Does Block stay?")];
+    const answer = { answer: "Hits take it first.", pages: ["t:cracks"], from: "wiki" as const, seq: 1 };
+    const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44, like }));
+    expect(m.indexOf("Hits take it first.")).toBeLessThan(m.indexOf("Questions like yours"));
+    expect(tagsWith(m, { "data-wiki-like-one": "grit-block" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-wiki-like-one": "block-stays" })).toHaveLength(1);
+    const chosen = render(testStore().store, createElement(AnswerView, { answer: { ...answer, asked: "Does Grit get past Block?" }, byId, tap: 44, like }));
+    expect(tagsWith(chosen, { "data-wiki-like-one": "grit-block" })).toHaveLength(0);
+    expect(tagsWith(chosen, { "data-wiki-like-one": "block-stays" })).toHaveLength(1);
+    expect(render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }))).not.toContain("data-wiki-like");
   });
 
   it("draws a term's page from the game's terms alone where no wiki file stands beside the page", () => {
@@ -217,9 +280,10 @@ describe("the ask endpoint's client", () => {
   afterEach(() => vi.useRealTimers());
   const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
 
-  it("takes a 200's answer and pages", async () => {
+  it("takes a 200's answer and pages, and whether the wiki held it", async () => {
     const got = await askModel("how do I give a foe Cracks", { fetch: reply(200, { ok: true, answer: "Lay Wedge.", pages: ["t:cracks", 3], held: false, from: "model" }) });
-    expect(got).toEqual({ answer: "Lay Wedge.", pages: ["t:cracks"] });
+    expect(got).toEqual({ answer: "Lay Wedge.", pages: ["t:cracks"], held: false });
+    expect(await askModel("why", { fetch: reply(200, { ok: true, answer: "Lay Wedge.", pages: [], held: true }) })).toEqual({ answer: "Lay Wedge.", pages: [], held: true });
   });
 
   it("keeps the wiki's answer, silently, on a 429, a 503, an old server's 405 and a body that is no answer", async () => {

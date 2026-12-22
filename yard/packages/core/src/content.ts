@@ -717,6 +717,9 @@ export type FenceDef = {
   readonly odds?: "normal" | "elite";
 };
 
+/** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
+export type PassPay = { readonly health: number; readonly gold: number };
+
 export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
@@ -738,6 +741,14 @@ export type Economy = {
    * tier states its range one way (`goldRange` throws for both).
    */
   readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
+  /**
+   * What passing a card pays (the owner, 2026-12-22, BRIEF 5.95, for every game with a reward page: "This is where the
+   * option should be: take a card or you get some little bonus, maybe a little bit of health and some money"). It is paid
+   * as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and never on the
+   * run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly what the
+   * press pays (rewards.ts `passPay`). Absent: passing pays nothing.
+   */
+  readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
@@ -885,6 +896,20 @@ export type Tuning = {
    * Absent or false: a shuffle takes the whole discard pile (rule 19).
    */
   readonly playedStaysOut?: boolean;
+  /**
+   * Rule 70's re-aim (LN447: a repeat's later firings are never lost): damage aimed at the enemy a card chose, once that
+   * enemy is gone, lands on the leftmost enemy standing, each hit as it comes, a later damage part of the card too. A count
+   * or condition on the target still reads the enemy first chosen, and a status or intent change aimed at it still does
+   * nothing (ops/damage.ts). Absent or false: the damage does nothing too, as the other games play rule 70.
+   */
+  readonly repeatHitsRetarget?: boolean;
+  /**
+   * Rule 5's clause (form F5 of the doubled pool): a Habit is in play from the moment you play it, so what its text does
+   * as you play it can set off its own "Whenever" (Hothead's own 2 Grit deals its 6). While its text runs it is in
+   * `piles.resolving`, read after the Habits already in play (rule 13); it joins `piles.habits` as its text finishes.
+   * Absent or false: a Habit is in play only once its text has finished, as the other games play it.
+   */
+  readonly habitInPlayFirst?: boolean;
   /**
    * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
    * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
@@ -1192,6 +1217,9 @@ export type IntroData = { readonly who: string; readonly doing: string } & (
   | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
 );
 
+/** A card that comes with a card of the first choice, and one line a page may say of the two together. */
+export type FirstPartner = { readonly card: CardId; readonly says?: string };
+
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
  * choice left, as a reward's. A card joins at the starter's tier (`Tuning.starterTier`).
@@ -1206,6 +1234,13 @@ export type FirstChoice = {
    * scalers, so every road's scaler can open a run). Absent: every card listed.
    */
   readonly draw?: number;
+  /**
+   * The partners of a card of `cards`, by its id: it is offered with one of them, drawn by the run's key on a stream of
+   * the card's own (rngKeys `firstChoicePartner`), and one take gives both, the partner at the starter's tier too. For an
+   * offer that shows a deck (the owner, 2026-12-22, BRIEF 5.95: "Okay I might be able to try and draft this kind of
+   * deck"). A card not named here, or a choice without this, is offered alone.
+   */
+  readonly partners?: Readonly<Record<CardId, readonly FirstPartner[]>>;
   /**
    * Relics offered of `relics`, drawn by the run's key in their listed order, as `draw` draws the cards (ask beast
    * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.

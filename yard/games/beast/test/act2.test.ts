@@ -254,23 +254,22 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   // Regression (A4 r3, the fixer; LN746, from the balance paper: "The two engine decks shut it on turn 1, landing 140 and
   // 193 Fright with 49 to 63 bars standing. O-5 has to still stand after a first turn of about 190 Fright and 60 bars, or
   // act before it."): she stood at 72 nerve. Now her nerve is past the whole turn's Fright, so not even a turn that lands
-  // all of it on her runs her in, whatever the bars, and she makes her move before the next.
-  it("stand O-5 past a first turn of 190 Fright, on both difficulties", () => {
+  // all of it on her runs her in, whatever the bars, and she makes her move before the next. On Hard only since
+  // 2026-12-22 (the Hard tuning): her nerve is 175, a tenth more on Hard, and Regular's boss may fall to such a turn.
+  it("stand O-5 past a first turn of 190 Fright on Hard", () => {
     const boss = ACT_TWO_PIECES.find((p) => p.kind === "boss")!;
-    for (const difficulty of ["regular", "hard"] as const) {
-      const her = startOf(boss, difficulty).find((e) => e.enemy === actTwoThingId("director"))!;
-      expect([difficulty, her.nerve > BIG_TURN.fright]).toEqual([difficulty, true]);
-    }
+    const her = startOf(boss, "hard").find((e) => e.enemy === actTwoThingId("director"))!;
+    expect(her.nerve).toBeGreaterThan(BIG_TURN.fright);
   });
 
   // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
-  // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve.
-  it("stand each Hard room's SCP past a drawing deck's big turn of Act 2, on both difficulties", () => {
-    for (const difficulty of ["regular", "hard"] as const)
-      for (const p of hard) {
-        const lead = startOf(p, difficulty).find((e) => e.enemy === actTwoThingId(p.things[0]))!;
-        expect([difficulty, p.key, lead.nerve > BIG_TURN.elite]).toEqual([difficulty, p.key, true]);
-      }
+  // engine decks shut an Act 2 Hard room on turn 1 in 5 of 6 meetings, its SCP at 40 to 62 nerve. On Hard only since
+  // 2026-12-22 (the Hard tuning), as O-5.
+  it("stand each Hard room's SCP past a drawing deck's big turn of Act 2 on Hard", () => {
+    for (const p of hard) {
+      const lead = startOf(p, "hard").find((e) => e.enemy === actTwoThingId(p.things[0]))!;
+      expect([p.key, lead.nerve > BIG_TURN.elite]).toEqual([p.key, true]);
+    }
   });
 });
 

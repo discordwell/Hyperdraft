@@ -53,11 +53,12 @@ tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
- * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's).
+ * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
+ * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[]): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets), [v.w, v.h, v.insets, forms]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
 }
 
 /**
@@ -270,7 +271,7 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;
@@ -404,6 +405,7 @@ export function App() {
       ref={box}
       data-region="app"
       data-form={f.form ?? "desk"}
+      data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible" }}

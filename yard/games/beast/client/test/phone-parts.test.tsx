@@ -20,8 +20,8 @@ import { groundPress, holdPress } from "../phone/press.ts";
 
 afterEach(() => vi.useRealTimers());
 
-/** A pointer event of pointer `id` at (x, y), as the window hears it. */
-const pointer = (type: string, id: number, x: number, y: number): Event => Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y });
+/** A pointer event of pointer `id` at (x, y), `after` ms from now by its own stamp, as the window hears it. */
+const pointer = (type: string, id: number, x: number, y: number, after = 0): Event => Object.defineProperty(Object.assign(new Event(type), { pointerId: id, clientX: x, clientY: y }), "timeStamp", { value: performance.now() + after });
 
 describe("a hold read from the whole page", () => {
   // The beast-phone verifier, r1 (non-blocking): in Chromium a hand card dragged off the bottom of the screen opened its
@@ -31,7 +31,7 @@ describe("a hold read from the whole page", () => {
     const page = new EventTarget();
     const held: string[] = [];
     const press = (what: string, then: () => void) => {
-      holdPress(page, { pointerId: 7, clientX: 100, clientY: 300 }, 10, 400, () => held.push(what));
+      holdPress(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, () => held.push(what));
       then();
       vi.advanceTimersByTime(1000);
     };
@@ -41,16 +41,19 @@ describe("a hold read from the whole page", () => {
     press("lifted", () => page.dispatchEvent(pointer("pointerup", 7, 100, 300)));
     press("cancelled", () => page.dispatchEvent(pointer("pointercancel", 7, 100, 300)));
     expect(held).toEqual(["still", "another finger moves"]);
+    // A finger that stood the time out behind a busy page has held, though its lift is heard before any timer runs.
+    press("lifted late", () => page.dispatchEvent(pointer("pointerup", 7, 100, 300, 450)));
+    expect(held).toEqual(["still", "another finger moves", "lifted late"]);
   });
 
   it("stops hearing the page once it holds or is let go of", () => {
     vi.useFakeTimers();
     const page = new EventTarget();
     const heard = vi.spyOn(page, "removeEventListener");
-    const cancel = holdPress(page, { pointerId: 1, clientX: 0, clientY: 0 }, 10, 400, () => {});
+    const cancel = holdPress(page, { pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() }, 10, 400, () => {});
     cancel();
     expect(heard).toHaveBeenCalledTimes(3);
-    holdPress(page, { pointerId: 1, clientX: 0, clientY: 0 }, 10, 400, () => {});
+    holdPress(page, { pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() }, 10, 400, () => {});
     vi.advanceTimersByTime(400);
     expect(heard).toHaveBeenCalledTimes(6);
   });
@@ -78,13 +81,29 @@ describe("a thing's chips on a phone", () => {
   // Faults 2 and 3 (the beast-phone verifier, r1): a thing's column listed neither its marks and statuses nor, on a
   // line under 96 px wide, its push.
   it("gives each mark, status and the push of a thing, its Block first, in the desk's words, and its column lists them", () => {
-    const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, false);
+    const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, null);
     const rows = chipRows(chips);
     expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Spooked", statusWords(STARSTRUCK, 1).title]);
     expect(rows[2]!.line).toBe(MARKS.hiding.tip);
     expect(chips.find((c) => c.key === "push")?.field).toBe("push:e1");
     expect(chips.find((c) => c.key === `status-${STARSTRUCK}`)?.attrs).toEqual({ "data-status-of": "e1", "data-status": "starstruck" });
-    expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, false).map((c) => c.key)).toEqual(["push"]);
+    expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);
+  });
+
+  // ADDENDUM-38 on a phone (2026-12-21): the desk's marks of an exact break and of the panic a card adds, in the desk's words.
+  it("ends with what the card held makes of it: an exact break, the panic past it, or the panic a calm leaves", () => {
+    const after = (x: CageThing, p: Parameters<typeof lineChips>[4], calming = false) => lineChips({ ...x, marks: [] }, null, client.words.block, null, p, calming).find((c) => c.key === "forecast");
+    const exact = after(chair, { fright: 8, panic: 0, push: 3, inCage: true });
+    expect(exact).toMatchObject({ glyph: "exact", n: null, tone: "exact", attrs: { "data-runs-in": "e1" }, tip: { title: "Exact break" } });
+    const over = after(chair, { fright: 10, panic: 2, push: 5, inCage: true });
+    expect(over).toMatchObject({ glyph: "panic", n: "+2", tone: "warn", attrs: { "data-runs-in": "e1" }, field: "panic-added:e1" });
+    const caged = { ...chair, fright: 11, panic: 3, inCage: true };
+    const calmed = after(caged, { fright: 9, panic: 1, push: 4, inCage: true }, true);
+    expect(calmed).toMatchObject({ glyph: "calm", n: 1, field: "panic-after:e1" });
+    expect(calmed?.attrs).not.toHaveProperty("data-runs-in");
+    // Short of its nerve the line's own dashed number says it all; with no card held nothing is said.
+    expect(after(chair, { fright: 6, panic: 0, push: 3, inCage: false })).toBeUndefined();
+    expect(after(chair, null)).toBeUndefined();
   });
 
   it("lists in a column what is drawn in it, then each chip drawn elsewhere, once each and never its own words", () => {

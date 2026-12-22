@@ -279,12 +279,12 @@ describe("the screen list's frames beyond Act 1", () => {
   });
 
   // A4 r3 (2026-12-21, LN696): the gate's fight opens on the Doorman alone; the two walked past wait in line behind him.
-  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past in its queue, and end on Day One and the end card", () => {
+  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past first behind his doors, and end on Day One and the end card", () => {
     const plan = obsOf(FRAME.runAct3);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
     const gate = fightOf(FRAME.gate);
     expect(gate.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
-    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(2);
+    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(4);
     const won = obsOf(FRAME.dayOne);
     expect(won.screen.view === "over" && won.screen.result).toBe("won");
     expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
@@ -382,7 +382,10 @@ describe("the facts", () => {
       want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk, VALUE.hits, VALUE.hitsPast);
       if (turn.cage.hype !== null) want.push(VALUE.hype);
       if (turn.cage.noise !== null) want.push(VALUE.noise);
-      for (const x of turn.cage.things) want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
+      for (const x of turn.cage.things) {
+        want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
+        if (!x.inCage) want.push(VALUE.frightLeft(thingFigure(x.uid)));
+      }
       for (const end of turn.ends) want.push(VALUE.takes(end.payload), VALUE.lets(end.payload));
       turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
     }
@@ -396,7 +399,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 

@@ -21,8 +21,8 @@
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement } from "react";
-import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { cardsForSale } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, PassPay, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import { cardsForSale, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -31,21 +31,25 @@ import { Descent, RewardRoom, TraderRoom, minePhoneStyle, mineStyle } from "./sk
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
+import { game } from "../content/index.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Msg, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
@@ -474,12 +478,14 @@ export function nextWords(next: Next): string {
 /** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const when = "starts as soon as you take a card or skip";
+  // Passing the card heals first, so near full health less is left to give back (core `passPay`).
+  const skipped = next.skipHeal === undefined ? "" : ` (${next.skipHeal} if you skip)`;
   if (next.act !== null) {
     const heal = next.heal ?? 0;
-    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
+    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health${skipped}` : ""}.` };
   }
   // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
-  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
+  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health${skipped}.` : "";
   if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
   const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
   return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
@@ -539,13 +545,13 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
 }
 
 /** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
-export function NextFight(props: { readonly next: Next }) {
+export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
   // On a phone the heal's tag says the line's own words and takes no press: the line, a finger's height, takes it (verify-r1).
   const phone = useForm() === "phone";
   return (
-    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: props.px ?? "var(--fs-md)", lineHeight: props.px === undefined ? `${NEXT_H}px` : 1.3, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
       {props.next.boss && props.next.act === null && (
         <Tag glyph="boss" ring="var(--hot)" attrs={{ "data-boss-next": "" }}>
@@ -623,12 +629,18 @@ export function rewardParts(m: Model) {
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
   const take = (card: string) => inner.find((x) => x.a.t === "takeCard" && x.a.card === card)?.key ?? null;
   const keep = (relic: RelicId) => inner.find((x) => x.a.t === "takeRelic" && x.a.relic === relic)?.key ?? null;
-  const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i })) : [];
+  // A card's partner (pair.tsx) is numbered on from the cards, so each has a peek of its own.
+  const cards =
+    choice?.choice === "card"
+      ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i, partner: f.partner === undefined ? null : { face: f.partner, uid: 1000 + choice.options.length + i }, says: f.says ?? "" }))
+      : [];
   const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
+  /** What the skip pays if it is pressed now, or null for nothing. */
+  const pass = (choice?.choice === "card" ? choice.pass : undefined) ?? null;
   const leave = inner.find((x) => x.a.t === "leaveRelic")?.key ?? null;
   const forge = forgeOffers(o, legal);
-  return { cards, relics, skip, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
+  return { cards, relics, skip, pass, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
 }
 
 /** Each legal action no part of the page draws, as a button with the engine's name for it. */
@@ -761,15 +773,28 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
   return "You won the fight.";
 }
 
+/** What Skip says behind its hover: what it pays now, exactly (core `passPay`; the owner, 2026-12-22, BRIEF 5.95), and at full health that it would heal too. */
+export function skipWords(pass: PassPay | null): { readonly title: string; readonly line: string } {
+  if (pass === null) return { title: "Skip", line: "Take no card. Your deck stays as it is." };
+  const heal = game.content.economy.passPays?.health ?? 0;
+  const whole = pass.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
+  return { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}. Your deck stays as it is.${whole}` };
+}
+
+/** Skip's words on its control, at a desk and on a phone: what it pays, by the run bar's signs, where it pays. */
+export const Skip = (props: { readonly pass: PassPay | null }) => (props.pass === null ? <>Skip</> : <PassPays label="Skip for" pay={props.pass} health="health" money="gold" />);
+
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, pass, leave, forge, tiles, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
-  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
+  const skipTip = useTip(skipWords(pass));
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
-  const { h } = props.box.size;
+  const { w, h } = props.box.size;
+  const pairBox = deskPair(w);
+  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
   // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
@@ -784,7 +809,7 @@ function Reward(props: Props) {
   });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
@@ -808,9 +833,7 @@ function Reward(props: Props) {
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">
-            <Words text={OPENING_STORY} />
-          </span>
+          <span data-words="story">{OPENING_STORY}</span>
           <br />
           <span data-words="rules">
             <Words text={OPENING_RULE} />
@@ -824,9 +847,9 @@ function Reward(props: Props) {
       )}
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          {cards.map((c) => (
-            <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} />
-          ))}
+          {cards.map(({ partner, ...c }) =>
+            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+          )}
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
@@ -840,7 +863,7 @@ function Reward(props: Props) {
       )}
       {skip !== null && (
         <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
-          Skip
+          <Skip pass={pass} />
         </ActionButton>
       )}
       {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and
@@ -879,6 +902,9 @@ function KitTaken(props: { readonly flag: string }) {
 }
 
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
+
+/** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
+export const AGAIN_WORDS = "Defend the house again";
 
 /** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
 const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
@@ -984,20 +1010,31 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
  * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
  * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
- * got through.", with no pictures played before it.
+ * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS); the
+ * page that says how hard, the credits and the title stand quieter under it.
  */
 function Ending(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const store = useStore();
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const tip = useTip({ title: "Back to the title", line: "This run is over. Start a new one from there." });
+  const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
+  );
+  const ways = (more: ReactNode = null) => (
+    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
+      <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+        <ChooseButton send={props.send} />
+        {more}
+        {toTitle}
+      </div>
+    </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
     <h1 {...attrs} className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
@@ -1016,7 +1053,7 @@ function Ending(props: Props) {
             {took !== null && <Took took={took} />}
             <Depth o={o} />
           </div>
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1032,7 +1069,7 @@ function Ending(props: Props) {
               {line}
             </p>
           ))}
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1042,12 +1079,11 @@ function Ending(props: Props) {
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
         <Counts o={o} />
-        <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+        {ways(
+          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
             Credits
-          </button>
-          {toTitle}
-        </div>
+          </button>,
+        )}
       </div>
     </Page>
   );
@@ -1213,20 +1249,17 @@ export const HOSTS = {
 } as const;
 export type Host = keyof typeof HOSTS;
 
-/** The size of a host's bust beside the row of cards they offer: a card's height. */
-const HOST = CARD.h;
-
 /**
- * A host's bust beside the row of cards they offer, left of it, outside the row's own box: a picture, never a control.
- * `size`: drawn at that size as the row's first thing, in its flow (the trader's, whose row of five fills the width).
+ * A host's bust as the first thing of the row they stand by, at that row's height: a picture, never a control.
+ * Regression (seen on the pages, 2026-12-22): it hung beside the event's picture, a card's height tall outside the row's
+ * box, and covered the first words of the story under them (Keld's Cottage, at 1728 by 934).
  */
-function HostBust(props: { readonly who: Host; readonly size?: number }) {
+function HostBust(props: { readonly who: Host; readonly size: number }) {
   const h = HOSTS[props.who];
   const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
-  const size = props.size ?? HOST;
-  const at: CSSProperties = props.size === undefined ? { position: "absolute", right: "calc(100% + 28px)", top: 0 } : { flex: "none", alignSelf: "flex-start" };
+  const { size } = props;
   return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ ...at, width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ flex: "none", alignSelf: "flex-start", width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
       <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
     </span>
   );
@@ -1566,24 +1599,27 @@ function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: num
  * take out (its `removeCard` actions) at the removal's price in the removal's ring, and Back, which shuts it with no card
  * taken out and no gold spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert. Its words are in
  * the ink for paper. Regression (ADDENDUM-15 item 1, the Mac's browser check of the hosted b5251c643): on its paper they
- * kept the page's paper ink, and its heading and prices read 1 to 1.
+ * kept the page's paper ink, and its heading and prices read 1 to 1. The paper is a sheet over her dimmed stall, not the
+ * whole page (seen on the pages, 2026-12-22: her place turned plain white).
  */
 function RemovalDeck(props: { readonly removable: readonly { readonly card: CardView; readonly key: ActionKey }[]; readonly price: number; readonly o: Observation; readonly send: Props["send"] }) {
   const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no gold is spent." });
   return (
-    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", background: "var(--paper)", color: "var(--on-paper)" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-        {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
-      </h2>
-      <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(props.removable.length), flex: "none", ...REMOVE_RING }}>
-        <RemoveMark price={props.price} />
-        {props.removable.map(({ card: c, key }) => (
-          <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={props.o} price={props.price} zone="remove" line={`Take it out of your deck for ${props.price} gold.`} small leaves />
-        ))}
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
+      <div className="col" style={{ alignItems: "center", gap: 24, padding: "20px 28px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius-card)" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+          {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
+        </h2>
+        <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(props.removable.length), flex: "none", ...REMOVE_RING }}>
+          <RemoveMark price={props.price} />
+          {props.removable.map(({ card: c, key }) => (
+            <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={props.o} price={props.price} zone="remove" line={`Take it out of your deck for ${props.price} gold.`} small leaves />
+          ))}
+        </div>
+        <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })}>
+          Back
+        </UiButton>
       </div>
-      <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })}>
-        Back
-      </UiButton>
     </div>
   );
 }
@@ -1703,40 +1739,43 @@ function EventPage(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   return (
-    <Page {...props} region="event" body={{ gap: 14 }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-        {ev.name}
-      </h2>
-      <div className="row" style={{ position: "relative", justifyContent: "center" }}>
-        {ev.host !== null && <HostBust who={ev.host} />}
-        <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-          <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
-        </span>
+    <Page {...props} region="event">
+      <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
+      <div className="col" style={{ ...ON_SLAB, position: "relative", alignItems: "center", gap: 14, padding: "20px 32px 24px", width: "min(704px, 100%)", boxSizing: "border-box" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+          {ev.name}
+        </h2>
+        <div className="row" style={{ justifyContent: "center", gap: 14 }}>
+          {ev.host !== null && <HostBust who={ev.host} size={EVENT_ART.h} />}
+          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+            <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
+          </span>
+        </div>
+        {ev.chose === null ? (
+          <>
+            <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+              {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
+            </p>
+            <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
+              {ev.choices.map((c) => (
+                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
+                so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
+            <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+              {ev.said ?? ""}
+            </p>
+            <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
+              Go on
+            </ActionButton>
+          </>
+        )}
+        <Leftover legal={leftOver(legal, drawn)} />
       </div>
-      {ev.chose === null ? (
-        <>
-          <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            <Words text={ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`} />
-          </p>
-          <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
-            {ev.choices.map((c) => (
-              <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
-              so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
-          <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            <Words text={ev.said ?? ""} />
-          </p>
-          <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
-            Go on
-          </ActionButton>
-        </>
-      )}
-      <Leftover legal={leftOver(legal, drawn)} />
     </Page>
   );
 }

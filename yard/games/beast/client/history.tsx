@@ -30,6 +30,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -39,10 +40,11 @@ import { behindTip } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
-import { MARKS, bossPage, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg } from "./grid.tsx";
+import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { stills } from "./skin/theatre.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
 import { TAP } from "./phone/rect.tsx";
@@ -292,7 +294,7 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const p = sheet.paper;
   // The boss's page stays pinned beside the last stop, as it hung on the wall (grid.tsx `bossPage`).
   const lastRoom = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
-  const page = lastRoom === undefined ? null : bossPage(g, props.plan.act, lastRoom);
+  const page = useBossPage(g, props.plan.act, lastRoom);
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
@@ -376,13 +378,21 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
   );
 }
 
-/** A thing's picture: its painted idle where the art run has one, else the drawing that stands in for its figure. */
+/**
+ * A thing's picture: the 3D figure its fight draws (cinema/still.ts); where the page draws no 3D, its painted idle, else
+ * the drawing that stands in for it. Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with
+ * two eyes for every thing but the few with a painted picture.
+ */
 function Picture(props: { readonly enemy: string; readonly size: number }) {
   const figure = look.figureArt(props.enemy);
-  const url = art.figure(figure, "idle");
+  const still = useStill(stills, figure);
   const box: CSSProperties = { width: props.size, height: props.size, flex: "none" };
+  const drawn: CSSProperties = { ...box, display: "block", objectFit: "contain" };
+  if (still === "waiting") return <span style={box} />;
+  if (still !== "none") return <img alt="" draggable={false} data-still={figure} src={still.url} style={drawn} />;
+  const url = art.figure(figure, "idle");
   if (url === null) return <span style={box}><Art artKey={figure} w={props.size} h={props.size} fit="contain" /></span>;
-  return <img alt="" draggable={false} data-art={`${figure}/idle`} data-art-status="real" src={url} style={{ ...box, display: "block", objectFit: "contain" }} />;
+  return <img alt="" draggable={false} data-art={`${figure}/idle`} data-art-status="real" src={url} style={drawn} />;
 }
 
 /** A thing's picture with its name in its tooltip. */

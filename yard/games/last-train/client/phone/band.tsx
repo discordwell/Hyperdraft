@@ -127,7 +127,9 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
     opacity: props.choosing ? (t.chosen === null ? 0.55 : 1) : t.can ? 1 : 0.62,
     transform: props.aimed ? "translateY(-4px)" : undefined,
     transition: "transform var(--t-fast)",
-    touchAction: props.pan ? "pan-x" : "none",
+    // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
+    // shell's ui/drag.ts `handRow`).
+    touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
     display: "flex",
     alignItems: "center",
     gap: TAB_GAP,

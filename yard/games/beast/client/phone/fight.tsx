@@ -31,7 +31,7 @@ import type { Floor } from "../fallen.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { sharesOf } from "../shares.ts";
+import { lastRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -183,19 +183,20 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const from = cageTo + GAP;
-  const to = endsX - GAP;
-  const n = i.roster.length;
+  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
-  const thingsGround = crowded ? upperTop - UNDER_FEET : ground;
+  // Late in the room, a spider's push and growing damage stack above its narrow plate.
+  const chipRoom = spots.size > 0 && n >= 3 && (to - from + LINE_GAP) / n < LINE.full + LINE_GAP ? 20 : 0;
+  const thingsGround = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
   const tallest = crowded ? thingsGround - capBottom - 4 : ground - capBottom - INTENT_ROOM;
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
-  const wants = i.roster.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
+  const wants = row.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
   // A crowd's homes share the room evenly (kept wider, the boss and the Hard ones left the regulars a few px each), its
   // figures huddling over them; its lines stand apart from its homes.
-  const widths = crowded ? i.roster.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
+  const widths = crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the
@@ -222,7 +223,15 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const homeStands = new Map<number, Stand>();
   const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
   const intentIn = (line: Rect): Point => ({ x: line.x + line.w / 2, y: line.y + INTENT_H - 2 });
-  i.roster.forEach((uid, k) => {
+  for (const [uid, s] of spots) {
+    const box = boxOf(s, size(uid).reach);
+    stands.set(s.id, s);
+    homes.push(box);
+    lines.set(uid, i.stands.get(uid) === "shut" ? box : phoneFallenSpot(box));
+    intents.set(uid, box);
+    things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
+  }
+  row.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
     const line = lineOf(k);
@@ -231,7 +240,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     // two held to their homes, clear of the cage and the corner).
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
     const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
-    const height = Math.max(1, Math.min(styled(uid), whole));
+    const height = Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
     const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: line.x + 4, y: line.y + 2, w: line.w - 8, h: INTENT_H - 4 } : { x: line.x, y: Math.round(s.intent.y - INTENT_H), w: line.w, h: INTENT_H });
@@ -248,7 +257,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const members = i.roster.filter((uid) => group.includes(uid) && i.stands.get(uid) === "shut");
     if (members.length === 0) continue;
     cells.push(members.map(thingFigure));
-    if (members.length < 2) continue;
+    if (members.length < 2 || spots.has(members[0]!)) continue;
     const ks = members.map((uid) => i.roster.indexOf(uid));
     const side = ks.every((k, m) => m === 0 || k === ks[m - 1]! + 1);
     const first = ks[0]!;
@@ -313,10 +322,10 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const heroColumn: Rect = { x: heroPlate.x, y: counts.y, w: heroPlate.w, h: heroPlate.y + heroPlate.h - counts.y };
   const cageTop = crowded ? cage.y : Math.max(capBottom + 2, cage.y - INTENT_ROOM);
   const cageColumn: Rect = { x: cageFrom, y: cageTop, w: cageW, h: plate.y + plate.h - cageTop };
-  const columns: Column[] = i.roster.map((uid) => {
+  const columns: Column[] = [...spots.keys(), ...row].map((uid) => {
     const line = lines.get(uid)!;
     // In a crowd, or in the cage (its figure and intent in the cage's column), a thing's column is its line.
-    if (crowded || i.stands.get(uid) === "cage") return { id: thingFigure(uid), r: line };
+    if (spots.has(uid) || crowded || i.stands.get(uid) === "cage") return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });
@@ -529,6 +538,8 @@ export type CardSheet = {
   /** The card made better (the desk's raised face; `was` on Ruth's page): a tap puts its words in `words`, a tap on `face` puts them back. */
   readonly peek: Rect;
   readonly close: Rect;
+  /** The way to the card's wiki page, under the close mark. */
+  readonly page: Rect;
   /** The page's action on the card (TAKE, BUY, MAKE BETTER), under its words; null where the sheet only reads. */
   readonly act: Rect | null;
 };
@@ -542,13 +553,14 @@ export function phoneCardSheet(room: Rect, act = false): CardSheet {
   const face = readFace(room);
   const top = room.y + SHEET_PAD;
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: top, w: TAP, h: TAP };
+  const page: Rect = { ...close, y: close.y + TAP + GAP };
   const peek: Rect = { x: close.x - GAP - face.w, y: top, w: face.w, h: face.h };
   const f: Rect = { x: room.x + SIDE, y: top, w: face.w, h: face.h };
   const wx = f.x + f.w + 2 * GAP;
   const ww = peek.x - 2 * GAP - wx;
   const a: Rect | null = act ? { x: wx + ww - Math.min(ACT_W, ww), y: top + face.h - TAP, w: Math.min(ACT_W, ww), h: TAP } : null;
   const words: Rect = { x: wx, y: top, w: ww, h: face.h - (a === null ? 0 : TAP + GAP) };
-  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, act: a };
+  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, page, act: a };
 }
 
 /** The px a sheet's words set a card's words at, or null where they do not stand whole at 12: its name at 16, its kind's line at 11. */

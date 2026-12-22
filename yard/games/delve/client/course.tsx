@@ -5,7 +5,7 @@
 // the forecast of the row as laid: the tier it fires at, and how many times. Work stands at the course's far end.
 // Words at rest are none: numbers and glyphs, their sentences in tooltips (L74).
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
@@ -27,15 +27,16 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
+import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
-import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale } from "./shape.tsx";
+import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
+import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -59,6 +60,9 @@ const NONE: readonly Listed[] = [];
 
 /** A refused lay says why, by the block it was tried on. */
 export type Say = (why: string, at: number) => void;
+
+/** The pointer stands over a place a picked card goes to, by its key; null as it leaves. */
+export type Over = (key: ActionKey | null) => void;
 
 /** A drawing made in code, at a box's size, never taking a press. */
 export function Drawing(props: { readonly drawn: Drawn; readonly r: Rect; readonly style?: CSSProperties }) {
@@ -116,13 +120,14 @@ function Block(props: {
   readonly seamOver?: boolean;
   readonly act: (key: ActionKey) => void;
   readonly say: Say;
+  readonly over: Over;
 }) {
   const { b, course, l } = props;
   const c = l.course;
   const cell = cellAt(c, b.at);
   const face = rel(blockAt(c, b.at), cell);
   const pl = course.place;
-  const held = props.aim !== null && props.turn !== null ? layFor(props.turn, props.aim, b.at) : null;
+  const held = props.aim !== null && props.turn !== null ? putFor(props.turn, props.aim, b.at) : null;
   const s = b.stands;
   const standing = s === null ? undefined : props.o.inner.run.deck.find((x) => (x.uid as unknown as number) === s.uid);
   const card = standing?.card ?? null;
@@ -173,7 +178,7 @@ function Block(props: {
         </div>
       )}
       {held !== null && (
-        <Aimed cell={cell} held={held} at={b.at} act={props.act} say={props.say} />
+        <Aimed cell={cell} held={held} at={b.at} act={props.act} say={props.say} over={props.over} />
       )}
     </div>
   );
@@ -192,21 +197,27 @@ export function seamRowPlace(stands: boolean, face: Rect): CSSProperties {
 /** The seam's chip's height at its scale (a chip at 0.8 and its frame). */
 export const SEAM_CHIP_H = 24;
 
+/** What a place that takes the held card says: that it fits, or how the cards laid there make room (rearrange.ts). */
+export const roomWords = (back: readonly number[] | undefined, names: string | undefined): string =>
+  back === undefined ? "It can be laid here." : back.length === 0 ? "It goes in here, and the cards beside it make room." : `It takes this place, and ${names ?? "the card laid here"} ${back.length === 1 ? "goes" : "go"} back to your hand.`;
+
 /** A block while a card is held: a block that takes it is the button that lays it there; one that does not says why. */
-function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: ActionKey } | { readonly why: string }; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say }) {
+function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say; readonly over: Over; readonly back?: string | undefined }) {
   const style: CSSProperties = { position: "absolute", inset: 0, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", borderRadius: 6 };
   const h = props.held;
   // A refusal says why on hover as well as on a press: over a laid card it lies over the card's own tooltip (T7 r4
   // fixer, 2026-12-09, looker-screen 4: with a card held, a laid card's block said why only when pressed).
   // A refusal's Why asks the wiki about the engine's own reason (the YARD kit's design 2.4; shell wiki/store.ts `openWhy`).
-  const tip = useTip({ title: `Block ${props.at + 1}`, line: "why" in h ? h.why : "It can be laid here.", ...("why" in h ? { more: { label: "Why?", go: () => openWhy(h.why, `Lay a card on block ${props.at + 1}`) } } : {}) }, { focusable: false });
+  const tip = useTip({ title: `Block ${props.at + 1}`, line: "why" in h ? h.why : roomWords(h.back, props.back), ...("why" in h ? { more: { label: "Why?", go: () => openWhy(h.why, `Lay a card on block ${props.at + 1}`) } } : {}) }, { focusable: false });
   if ("key" in h)
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
-      <ActionButton actionKey={h.key} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
-        <span />
-      </ActionButton>
+      <span style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
+        <ActionButton actionKey={h.key} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
+          <span />
+        </ActionButton>
+      </span>
     );
   return (
     <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} tip={tip} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
@@ -421,24 +432,47 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
-function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[] }) {
+/** A card as the row on this page works it: its tier, its hits and its counts as the forecast's Work fires it. */
+export function rowFace(o: DelveObs, uid: number): Faced | null {
+  const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
+  if (c === undefined) return null;
+  // The tier its last fire is at, as the block's mark says it.
+  const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === uid).map((f) => f.tier);
+  // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
+  return faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, o.turn === null ? undefined : (o.turn.dealt[uid] ?? []));
+}
+
+/** How a laid card stands while a hand holds a card: held itself (its place, faint under the hand), or one that makes room. */
+type Handled = "held" | "away" | "still" | null;
+
+/** A held card's place on the course, faint: the card itself is under the hand. Held off the course it has none. */
+const HANDLED: Readonly<Record<"held" | "away" | "still", CSSProperties>> = {
+  held: { opacity: 0.45, pointerEvents: "none" },
+  away: { opacity: 0, pointerEvents: "none" },
+  still: { pointerEvents: "none" },
+};
+
+function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
-  // The tier its last fire is at, as the block's mark says it.
-  const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === laid.uid).map((f) => f.tier);
-  // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
-  const whole = c === undefined ? null : faceOf(c, laid.uid, o.inner, width, tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[laid.uid], o.turn?.scales[laid.uid] ?? null, o.turn === null || o.turn === undefined ? undefined : (o.turn.dealt[laid.uid] ?? []));
+  const whole = rowFace(o, laid.uid);
   const names = useSnap().shell.settings.labels;
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   // On a phone, under its words, the list of the blocks it covers (Course `coveredListed`); none on the desk.
-  const tip = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null), props.listed));
+  const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null), props.listed));
   if (faced === null || c === undefined) return null;
-  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} />;
+  // A press lifts it back; a drag takes it along the course (the owner, 2026-12-22: "drag a laid card"). A card that
+  // makes room for the one held steps over at the hand's pace.
+  const onDown = props.onDown;
+  const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
+  // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
+  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]) };
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} style={step} />;
   const box = laidBox(r, props.l.card);
   return (
-    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
+    <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
@@ -757,32 +791,43 @@ export const WORK_LOOK: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 8,
   border: "var(--stroke) solid var(--game-ink-key)",
   borderRadius: 0,
   boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
 };
+
+/** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
+const WORK_EM = 3.16;
+/**
+ * Work's glyph, the gap and its word, in a button `w` by `h`: as large as the form draws them, and whole, clear of both
+ * edges. Regression (2026-12-22): at 1024 by 768 the glyph and the word filled the button from edge to edge, and the "K"
+ * lay on its border.
+ */
+export function workFace(w: number, h: number, phone: boolean): { readonly glyph: number; readonly gap: number; readonly px: number } {
+  const [most, px, gap, pad] = phone ? ([22, 16, 4, 5] as const) : ([34, 26, 8, 9] as const);
+  const room = w - 2 * pad;
+  const glyph = Math.round(Math.min(most, h * 0.5, room * 0.27));
+  return { glyph, gap, px: Math.min(px, Math.floor(((room - glyph - gap) / WORK_EM) * 10) / 10) };
+}
 
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
+  const phone = isPhone(props.l);
+  const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: isPhone(props.l) ? 16 : "var(--fs-xl)", ...WORK_LOOK, ...(isPhone(props.l) ? { gap: 4, padding: "0 6px", zIndex: "var(--z-live)" } : {}) }}>
-      <Glyph name="work" size={Math.round(Math.min(isPhone(props.l) ? 22 : 34, props.l.work.h * 0.5))} />
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+      <Glyph name="work" size={face.glyph} />
       WORK
     </ActionButton>
   );
 }
 
-/** The course row: blocks, what stands, laid cards, the forecast's marks, the face's rings, what stands beside, Work. */
-/** The hand card being dragged now, or null: the drag store's card, read as its uid alone so a move redraws nothing. */
-function useDragged(): number | null {
-  const uid = () => {
-    const d = drags.get();
-    return d !== null && d.from === ZONE.hand ? d.uid : null;
-  };
+/** The card being dragged now, or null: the drag store's card, read as its uid alone so a move redraws nothing. */
+export function useDragged(): number | null {
+  const uid = () => drags.get()?.uid ?? null;
   return useSyncExternalStore(drags.subscribe, uid, uid);
 }
 
@@ -804,7 +849,14 @@ export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: P
   return out;
 }
 
-export function Course(props: { readonly m: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say }) {
+/** What a hand is given of the course: how a laid card is picked up, and what the pointer stands over with a card picked. */
+export type Hands = { readonly onDown: ((uid: number, at: number) => (e: PointerEvent<HTMLElement>) => void) | undefined; readonly over: Over };
+
+/**
+ * `m` is the page as it is shown: while a card is held over a place, the row and its forecast as if it were laid there
+ * (fight.tsx `Fight`). `real` is the row as it is: what a hand picks up, and which places take the card held.
+ */
+export function Course(props: { readonly m: Model; readonly real: Model; readonly l: FightLayout; readonly act: (key: ActionKey) => void; readonly say: Say; readonly hands: Hands }) {
   const { m, l } = props;
   // The card held: picked up by a click, or dragged. Each block shows whether it takes it, and why not, in both (T7 r2
   // fixer, 2026-12-09, looker-screen 6, looker-rules 6: a drag outlined no block, and a block under a dragged Rubble
@@ -825,8 +877,18 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   const fired = m.view?.fired ?? 0;
   const lit = firingAt(m);
   const row = rowShown(m);
+  const lies = props.real === m ? row : rowShown(props.real);
   // The blocks a laid card lies on: the card is the control there (a press lifts it), so no block's control lies under it.
-  const under = new Set(row.laid.flatMap((x) => Array.from({ length: turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1 }, (_, i) => x.at + i)));
+  const blocksOf = (laid: readonly Laid[]): ReadonlySet<number> => new Set(laid.flatMap((x) => Array.from({ length: turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1 }, (_, i) => x.at + i)));
+  const under = blocksOf(row.laid);
+  const taken = lies === row ? under : blocksOf(lies.laid);
+  // The cards on the course as a hand has them: the row shown, and a laid card held off the course, kept in the page (not
+  // drawn) until the hand lets go of it, as a finger's drag is held to the card it pressed.
+  const handled = (uid: number): Handled => (uid === dragged || (row !== lies && !lies.laid.some((x) => x.uid === uid)) ? "held" : row !== lies ? "still" : null);
+  const cards: { readonly laid: Laid; readonly handled: Handled }[] = [...row.laid.map((x) => ({ laid: x, handled: handled(x.uid) })), ...lies.laid.filter((x) => x.uid === dragged && !row.laid.some((y) => y.uid === x.uid)).map((x) => ({ laid: x, handled: "away" as const }))];
+  // In the row's own order, kept while a hand rearranges it, so no card's drawing is taken out of the page and put back.
+  const order = new Map(lies.laid.map((x, i) => [x.uid, i]));
+  cards.sort((a, b) => (order.get(a.laid.uid) ?? cards.length) - (order.get(b.laid.uid) ?? cards.length));
   const own = (uid: number): number | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier;
   // Each thing's fires are its own mark, keyed by its uid; over a block, the mark of what fires there (ask T5-beside-marks).
   const marks: ReadonlyMap<number, FireMark> = shownTurn === null ? new Map() : marksByBlock(marksShown(fireMarks(shownTurn.fires), own));
@@ -864,8 +926,8 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   const loosed = ((): { readonly at: number; readonly n: number; readonly name: string } | null => {
     if (now === undefined || now.at < 0) return null;
     const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
-    const name = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid)?.name;
-    return op === undefined || op.op !== "loose" || name === undefined ? null : { at: now.at, n: op.n, name };
+    const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid);
+    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name };
   })();
   const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
@@ -908,6 +970,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const width = turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1;
     return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won)), ...marksListed(b.at)]);
   };
+  const nameOf = (uid: number): string => o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "the card laid here";
   // The card laid over a block, by name: a covered block's list is titled with it.
   const coverName = (at: number): string | null => {
     const x = row.laid.find((y) => y.at <= at && at < y.at + (turn?.widths[y.uid] ?? o.turn?.widths[y.uid] ?? 1));
@@ -925,7 +988,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       <CourseWindow l={l}>
       {course.blocks.map((b) => (
-        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
+        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
       {rowAt.map((at) => {
         const mark = marks.get(at);
@@ -949,21 +1012,24 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
       {row.built.map((x) => (
         <BuiltNow key={`built-${x.uid}`} laid={x} o={o} l={l} pl={course.place} />
       ))}
-      {row.laid.map((x) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={coveredListed(x)} />
+      {cards.map(({ laid: x, handled }) => (
+        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={coveredListed(x)} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      {/* While a card is held, a laid card's blocks say why they refuse it, as a free block does: a press there lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full block with a card picked lifted the card laid there and let go of the one held). */}
+      {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
+          card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
+          block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is
+          drawn: where it goes, the row itself shows it. */}
       {fired === 0 &&
         held !== null &&
         turn !== null &&
-        row.laid
+        lies.laid
           .filter((x) => x.uid !== held)
           .map((x) => {
             const width = turn.widths[x.uid] ?? 1;
-            const why = layFor(turn, held, x.at);
-            return why === null || "key" in why ? null : (
+            const spot = putFor(turn, held, x.at);
+            return spot === null || ("key" in spot && dragged !== null) ? null : (
               <div key={`held-over-${x.uid}`} data-held-over={x.at} style={{ ...place(cellAt(l.course, x.at, width)), zIndex: 3 }}>
-                <Aimed cell={cellAt(l.course, x.at, width)} held={why} at={x.at} act={props.act} say={props.say} />
+                <Aimed cell={cellAt(l.course, x.at, width)} held={spot} at={x.at} act={props.act} say={props.say} over={props.hands.over} back={"key" in spot && spot.back !== undefined ? spot.back.map((uid) => nameOf(uid)).join(" and ") : undefined} />
               </div>
             );
           })}

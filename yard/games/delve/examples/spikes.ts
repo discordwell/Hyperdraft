@@ -30,9 +30,10 @@ const move = (foe: string, n: number): ActionId => actionId(`${foe}_${n}`);
 /** The same move for each of `foes` on each of `turns`: a foe that picks at random, stated. */
 const picks = (foes: readonly string[], turns: readonly number[], action: ActionId) => foes.flatMap((actor) => turns.map((turn) => ({ actor, turn, action })));
 
-const base = { difficulty: "hard", hp: 70, gold: 0, relics: [], flags: [] } as const;
+// 2026-12-22: on Regular, as the pack's other examples are, so a foe's growth on Hard (content/hard.ts) moves none of them.
+const base = { difficulty: "regular", hp: 70, gold: 0, relics: [], flags: [] } as const;
 
-/** The Mason's fight (14): one foe of 413 health on Hard, on the caves' course of five blocks. */
+/** The Mason's fight (14): one foe of 375 health, on the caves' course of five blocks. */
 const MASON = { ...base, case: fightId(14), picks: [], enemies: { M: 1 } } as const;
 
 // course.spike, played twice: Struck Lode adds one to its number each time it fires, and fires with nothing laid.
@@ -83,13 +84,13 @@ const DRIVE_HOME: ModuleExample = {
     shuffles: [["DriveA", "DriveB", "BraceA", "CairnA", "BraceB", "CairnB", "BraceC"], ["DriveB", "DriveA", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    { expect: [{ check: "enemyHp", enemy: "M", is: 413 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 375 }] },
     // One Cairn to its left: 2 hits, a tier up at bluesilver, 8 each. CairnB, laid to its right, does not count yet.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1,{CairnB}@2" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 397 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 359 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
     // Two Cairns standing: 4 hits, two tiers up at lake-iron, 12 each: 48, the first 16 into the Guard his stone gave him.
     { act: { do: "endTurn", payload: "{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 365 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 327 }] },
   ],
 };
 
@@ -111,23 +112,23 @@ const COUNT_RISES: ModuleExample = {
   script: [
     // One Cairn: 2 hits at bluesilver, 16.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 397 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 359 }] },
     // Two: 4 hits at lake-iron, 48, the first 16 into his Guard.
     { act: { do: "endTurn", payload: "{CairnB}@2,{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 365 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 327 }] },
     // Three, all to its left: 7 hits at roots-metal, 168.
     { expect: [{ check: "forecast", payload: "{CairnC}@1,{DriveC}@3", fires: ["CairnA@0:1", "CairnC@1:2", "CairnB@2:3", "DriveC@3:4"] }] },
     { act: { do: "endTurn", payload: "{CairnC}@1,{DriveC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 197 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 159 }] },
   ],
 };
 
-// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the walls
+// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the other walls
 // standing from the second, and hits the front foe for all it gains. Built under it, a wall hits at once for what it
 // will gain: 5 with one wall (nothing more), 10 with two (one step), 20 with three (three steps).
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold each wall gains its size once for each step of the walls standing from the second, and hits the front foe for it",
+  title: "Under Raise the Fold each wall gains its size once for each step of the other walls standing from the second, and hits the front foe for it",
   teaches: [],
   setup: {
     ...MASON,
@@ -137,7 +138,7 @@ const FOLD_STRIKE: ModuleExample = {
   script: [
     // Built in order: hits of 5, 10 and 20, 35 in all.
     { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2,{WallC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 378 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 340 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
     // Three walls standing, three steps: the Fold and each wall gain 5 + 15 and hit for 20. A fourth built after them
     // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all, the first 16 into his Guard. Then his Break of
     // 34 batters WallD, WallC and 28 of WallB at twice the strike.
@@ -156,7 +157,7 @@ const FOLD_STRIKE: ModuleExample = {
             "walled:10@4/WallD", "broke:1@4/WallD", "walled:30@3/WallC", "broke:1@3/WallC", "walled:28@2/WallB",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 279 },
+        { check: "enemyHp", enemy: "M", is: 241 },
       ],
     },
   ],
@@ -200,7 +201,7 @@ const FOLD_TWO: ModuleExample = {
             "walled:28@3/FoldB", "flat:1@3/FoldB", "walled:37@2/FoldA", "flat:1@2/FoldA", "walled:2@1/WallB",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 354 },
+        { check: "enemyHp", enemy: "M", is: 316 },
       ],
     },
   ],
@@ -228,13 +229,13 @@ const TEMPER_ROW: ModuleExample = {
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
     // Two edges to its right, one of them stone: 4 tiers up each. The bluesilver Pick fires at tier 6, the stone one at 5.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:5@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 345 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:5@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 307 }] },
     // Two edges, one of them on the face: 4 tiers up. One hits; the other digs the seam's 6 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@4" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickX", "fired:6@4/PickY", "dug:6@4/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 297 },
+        { check: "enemyHp", enemy: "M", is: 259 },
         { check: "observed", id: "course", at: "dug", is: 6 },
       ],
     },
@@ -265,7 +266,7 @@ const TEMPER_SET: ModuleExample = {
     {
       expect: [
         { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:6@2/PickX", "fired:6@3/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 309 },
+        { check: "enemyHp", enemy: "M", is: 271 },
       ],
     },
   ],
@@ -293,7 +294,7 @@ const TEMPER_FORECAST: ModuleExample = {
     },
     // The first hits go into the Guard his stone gave him.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:6@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 333 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:6@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 295 }] },
   ],
 };
 
@@ -337,11 +338,11 @@ const LIGHT_ROOM: ModuleExample = {
   ],
 };
 
-// noise.heard, promise 22: Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling, heard as ore
-// is: a Muffle to its left quiets it.
+// noise.heard, promise 22: Struck Lode's ore is not the seam's, and its ring is that ore falling. A Muffle quiets digs, and
+// ore shaken loose is no dig, so it is heard after one too (2026-12-22, LN563).
 const LODE_ORE: ModuleExample = {
   id: "lode-ore",
-  title: "Struck Lode shakes ore loose that is not the seam's, and its ring is that ore falling, so a Muffle to its left quiets it",
+  title: "Struck Lode shakes ore loose that is not the seam's, and its ring is that ore falling, heard after a Muffle too",
   teaches: [],
   setup: {
     ...base,
@@ -366,10 +367,10 @@ const LODE_ORE: ModuleExample = {
     {
       expect: [
         // A6 r1 (2026-12-21; LN749): Muffle lifts the card after it a tier, so the Lode fires at tier 2.
-        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:2@1/Lode", "quiet:1@1/Lode"] },
+        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:2@1/Lode", "loosed:1@1/Lode", "rang:1@1/Lode"] },
         { check: "observed", id: "course", at: "loose", is: 2 },
         { check: "observed", id: "course", at: "seam.ore", is: 4 },
-        { check: "observed", id: "noise", at: "heard", is: 1 },
+        { check: "observed", id: "noise", at: "heard", is: 2 },
       ],
     },
   ],
