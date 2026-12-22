@@ -121,7 +121,7 @@ export function DealWall() {
   if (deals === null) return null;
   const size = phone ? 34 : 44;
   return (
-    <div data-region="deal-wall" className="row" style={{ gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+    <div data-region="deal-wall" className="row" style={{ gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)" }}>
       <span className="display" style={{ marginRight: phone ? 2 : 6 }}>
         {words.wall}
       </span>

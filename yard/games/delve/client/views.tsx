@@ -1025,27 +1025,29 @@ function Ending(props: Props) {
   const offer = useEndingOffer(won, o?.inner.run.difficulty ?? "regular");
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const phone = props.box.form === "phone";
+  // On a phone the wagers take the page's middle, and every way on stands in one row under them.
+  const tight: CSSProperties = offer && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
   const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
+    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...tight }} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
   );
   const ways = (more: ReactNode = null) => (
     <div className={offer && phone ? "row" : "col"} style={{ gap: phone ? 10 : 14, alignItems: "center", justifyContent: "center" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} />
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={tight} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
-        <ChooseButton send={props.send} deals={!offer} />
+        <ChooseButton send={props.send} deals={!offer} style={tight} />
         {more}
         {toTitle}
       </div>
     </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
-    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
+    <h1 {...attrs} className="display" style={{ margin: 0, fontSize: offer && phone ? "var(--fs-lg)" : "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
       {words}
     </h1>
   );
-  const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative" };
+  const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative", ...(offer && phone ? { padding: 10, gap: 8, maxWidth: "100%" } : {}) };
   if (!won) {
     const took = tookWren(o);
     return (
@@ -1056,7 +1058,8 @@ function Ending(props: Props) {
           <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             {took !== null && <Took took={took} />}
             <Depth o={o} />
-            <RunDeal />
+            {/* On a phone the way on names it, and the run bar's mark. */}
+            {!phone && <RunDeal />}
           </div>
           {ways()}
         </div>
@@ -1090,11 +1093,14 @@ function Ending(props: Props) {
             <RunDeal />
           </div>
         )}
-        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 168 : 250 }} />}
+        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 172 : 250 }} />}
         {ways(
-          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
-            Credits
-          </button>,
+          // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
+          offer && phone ? null : (
+            <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+              Credits
+            </button>
+          ),
         )}
       </div>
     </Page>

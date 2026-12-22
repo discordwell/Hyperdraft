@@ -24,15 +24,15 @@ function Cut(props: { readonly rows: readonly string[]; readonly ink: string; re
 const blocky = (s: number): string => `polygon(${s}px 0, calc(100% - ${s}px) 0, calc(100% - ${s}px) ${s}px, 100% ${s}px, 100% calc(100% - ${s}px), calc(100% - ${s}px) calc(100% - ${s}px), calc(100% - ${s}px) 100%, ${s}px 100%, ${s}px calc(100% - ${s}px), 0 calc(100% - ${s}px), 0 ${s}px, ${s}px ${s}px)`;
 
 /** Words cut in stone: dark in the cut, the light caught on its lower edge. */
-const CUT = (ink: string): CSSProperties => ({ color: tone(ink, -9), textShadow: `0 1px 0 ${tone(ink, 4)}` });
+const CUT = (ink: string): CSSProperties => ({ color: INK.coal, textShadow: `0 1px 0 ${tone(ink, 4)}` });
 
-/** A wager's stone chip: gold with how often once she has won with it, whole stone once tried, dim until then, blank rock when not yet met. */
+/** A wager's stone chip: gold with how often once she has won with it, whole stone once tried, dark rock with its letters chalked on until then, and nameless when not yet met. */
 function Chip(props: { readonly mark: DealMark; readonly size: number }) {
   const { mark, size } = props;
   const s = Math.max(2, Math.round(size / 11));
-  const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.granite;
+  const ink = !mark.seen ? INK.basalt : mark.won > 0 ? INK.gold : mark.tried ? INK.stone : INK.peat;
   return (
-    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: size * (mark.won > 0 ? 0.34 : 0.42), lineHeight: 1, letterSpacing: 0, ...(mark.seen ? CUT(ink) : { color: INK.mist }) }}>
+    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", flex: "none", width: size, height: size, clipPath: blocky(s), background: ink, boxShadow: `inset 0 ${s}px 0 ${tone(ink, 3)}, inset 0 -${s}px 0 ${tone(ink, -4)}`, fontSize: size * (mark.won > 0 ? 0.34 : 0.42), lineHeight: 1, letterSpacing: 0, ...(mark.won > 0 || mark.tried ? CUT(ink) : { color: mark.seen ? INK.paper : INK.mist }) }}>
       {!mark.seen ? "?" : mark.won > 0 ? (
         <span style={{ display: "grid", justifyItems: "center", gap: 1 }}>
           <span>{dealLetters(mark.deal.name)}</span>
@@ -74,7 +74,7 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
       <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>{deal.face}</span>
       <span aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span style={cut(false)}>
-          <Cut rows={CROWN} ink={tone(INK.stone, -9)} size={hollow * 0.86} />
+          <Cut rows={CROWN} ink={INK.coal} size={hollow * 0.86} />
         </span>
         {won > 0 && (
           <span className="display" style={{ fontSize: phone ? 13 : "var(--fs-lg)" }}>
