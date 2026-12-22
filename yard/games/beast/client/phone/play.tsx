@@ -67,6 +67,7 @@ import type { Door } from "../door.tsx";
 import { Slammed } from "../door.tsx";
 import { CagePay, payRows } from "../pay.tsx";
 import { Beds, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
+import type { RoomNow } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { DeckItem } from "../bag.tsx";
@@ -91,6 +92,8 @@ export type PhoneFightBits = {
   readonly preview: PlayPreview | null;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
+  /** The room, where it is one hand long, as the replay has it (table.tsx `roomNow`). */
+  readonly room: RoomNow | undefined;
   /** The plays of the card held, or the one it is held over (fight.tsx). */
   readonly heldPlays: readonly (PlayPreview | null)[];
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
@@ -271,7 +274,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const ring = thingCol(uid);
         return (
           <div key={uid}>
-            {ir !== undefined && <IntentRow figure={t.figure} intent={idleSign(b.cage, shown) ?? withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview)} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
+            {ir !== undefined && <IntentRow figure={t.figure} intent={idleSign(b.room, uid, b.preview?.oneHand, b.aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview)} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
             {b.missed.includes(uid) && x !== null && ir !== undefined && <Misses who={x.name} uid={uid} at={{ x: ir.x + ir.w / 2 - 50, y: ir.y - 24, w: 100, h: 24 }} u={0.8} />}
             {x !== null && <PhoneLine thing={thingNow(x, shown)} box={rect} preview={b.aimedAt(uid)} chips={chipsFor(b, uid, blockWords)} />}
             {t.stand === "loose" && b.goesTo.includes(uid) && ring !== null && <AimRing figure={t.figure} box={ring} over={b.overThing === uid} />}
@@ -553,7 +556,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
-    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: [...sleepRows(b.cage, t.uid, e === undefined ? null : enemyShown(e as never, m.view?.encounter ?? null), name), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), ...(key !== null && free === null ? { aims: t.uid } : {}) });
+    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: [...sleepRows(b.room, t.uid, name), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), ...(key !== null && free === null ? { aims: t.uid } : {}) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.

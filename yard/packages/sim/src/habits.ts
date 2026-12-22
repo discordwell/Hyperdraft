@@ -138,11 +138,13 @@ function restAt(obs: Observation): Crossing | null {
   return obs.run.map === undefined ? null : healOrImprove(obs);
 }
 
-/** A heal, and what is there in its place: the chassis's Study, while a card can still be made better, or a module's acts (`stopActs`: a raise or a card burned). */
+/** A heal, a module's own among them (core `HubOffer.heals`), and what is there in its place: the chassis's Study, while a card can still be made better, or a module's acts (`stopActs`: a raise or a card burned). */
 function healOrImprove(obs: Observation): Crossing | null {
   if (obs.screen.view !== "board") return null;
   const study = obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded) ? obs.legal.filter(isOffDuty("study")) : [];
-  return crossing("rest", [...study, ...stopActs(obs)], obs.legal.filter(isOffDuty("rest")));
+  const heals = new Set((obs.screen.hub ?? []).filter((h) => h.heals !== undefined).map((h) => h.key));
+  const [beds, others] = split(stopActs(obs), (l) => heals.has(l.key));
+  return crossing("rest", [...study, ...others], [...obs.legal.filter(isOffDuty("rest")), ...beds]);
 }
 
 /** The ways on from a stop of the map: its hard fights (an elite's tier), and its other stops. A stop hidden on purpose shows as no hard fight. */
