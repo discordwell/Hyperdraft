@@ -107,6 +107,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
 | `mends` | how many lights come back between two fights (0 without it), or `{ regular, hard }` |
 | `copies` | optional: a card is taken so many times. What was taken is handed to `start` as `taken`; `words.offer` is the line over the cards |
+| `fresh` | optional: a card she has taken is not offered again. With `copies` the same card twice is four of one kind; in Full Side it won 35 of 100 last fights, another card of its plan 62, a wrong one 37 |
 | `words.seat` | not in VOYAGE but in the words: `(id, has) => svg`, her from above with the place of that part lit, for a toy where a part sits somewhere. The page shows it beside the three parts while one is pointed at or chosen |
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
