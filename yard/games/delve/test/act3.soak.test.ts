@@ -42,10 +42,11 @@ function lostAt(n: number): number {
 }
 
 describe("act three: a cold open costs less than the act's harder fights (L7)", () => {
-  // Lamp-eaters is an ordinary fight a run may meet first, straight after the act's heal. Its two Lamp-eaters came
-  // together, and each reaches past every wall: from these decks they took 302 health in all, against 190 at the
-  // Lamp-thief and 196 at the Shield-bearer. The second now comes in as the room is cleared (content/act3/fights.ts),
-  // and the fight takes 90.
+  // Lamp-eaters is an ordinary fight a run may meet first, straight after the act's heal. Its two Lamp-eaters stand
+  // together, whole, and each strikes half as hard as one alone (mechanics/course/foes/hungry.ts). From these decks they
+  // take 220 health in all, against 124 at the Lamp-thief and 183 at the Shield-bearer (2026-12-22), so this is red:
+  // at full strength together they took 457, and one after the other 124. The number is advice; how the fight stands is
+  // not tuned to it.
   it("from the same decks, T2 loses less health at Lamp-eaters than at the Lamp-thief or at the Shield-bearer", () => {
     const [eaters, thief, bearer] = [17, 306, 19].map(lostAt) as [number, number, number];
     expect(eaters, `Lamp-eaters ${eaters}, the Lamp-thief ${thief}, the Shield-bearer ${bearer}`).toBeLessThan(Math.min(thief, bearer));
