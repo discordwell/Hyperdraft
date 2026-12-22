@@ -6,8 +6,8 @@ card, so both are today's when they are read. Everything else is written as it s
 fields by name. A field a class has gained since starts as it does in a fresh object, one it has lost is left out.
 Whatever cannot be found any more raises ``Unfit``: then this match cannot go on, and it is never guessed.
 
-Nothing is run to read a position but the constructors of the classes it names, and those come from ``OURS`` alone. It is no
-pickle, and only the server writes these files and reads them.
+Nothing is run to read a position but the constructors of the classes it names, and a class, a function or a module is only
+ever one that ``OURS`` has made itself. It is no pickle, and only the server writes these files and reads them.
 """
 from __future__ import annotations
 
@@ -18,10 +18,14 @@ import functools
 import importlib
 import inspect
 import json
+import random
 import types
 from typing import Any, Iterable, Iterator, Mapping, Optional
 
+from src.ai.core.uncollected import uncollected
+
 OURS = ("src.engine.", "src.ai.", "src.cards.", "src.table.")
+MODULES = frozenset(("re", "math", "random", "copy"))  # not ours, and may be held: by a function that imports them inside another
 PLAIN = frozenset((type(None), bool, int, float, str))
 FUNCTIONS = (types.FunctionType, types.BuiltinFunctionType)
 UNSET: list = []  # a field that holds nothing, not even None
@@ -51,10 +55,21 @@ def _names(kind: type) -> tuple[str, ...]:
     return tuple(n for n in names if n not in ("__dict__", "__weakref__"))
 
 
+@functools.lru_cache(maxsize=None)
+def _slots(kind: type) -> tuple[str, ...]:
+    """Those of them that are no plain attribute in an object's ``__dict__``."""
+    return tuple(n for n in _names(kind) if hasattr(getattr(kind, n, None), "__set__"))
+
+
 def _held(thing: Any) -> tuple[str, ...]:
-    own = getattr(thing, "__dict__", None)
-    names = _names(type(thing))
-    return names if not own else names + tuple(n for n in own if n not in names)
+    """The fields ``thing`` holds. One left alone that its class makes when it is first asked for (``types.sparse``) is none,
+    whether somebody has asked or not."""
+    kind, own = type(thing), getattr(thing, "__dict__", None)
+    if own is None:
+        return _names(kind)
+    if hasattr(kind, "__getattr__"):
+        return _slots(kind) + tuple([n for n, v in own.items() if v or type(v) not in (list, dict, set)])
+    return _slots(kind) + tuple(own)
 
 
 # ── what every match of a game shares ────────────────────────────────────────
@@ -92,6 +107,8 @@ class Printed:
         thing = self.cards[at[0]]
         try:
             for step in at[1:]:
+                if isinstance(step, str) and step.startswith("__"):
+                    raise Unfit(f"{at} is no part of a card")
                 thing = getattr(thing, step) if isinstance(step, str) else thing[step[0]]
         except (AttributeError, LookupError, TypeError):
             raise Unfit(f"{at} is not there any more") from None
@@ -104,6 +121,7 @@ class _Writer:
         self.printed, self.leave = printed, {field: (empty,) for field, empty in leave.items()}
         self.kinds: list[list] = []
         self.shapes: dict[tuple, tuple[int, tuple]] = {}
+        self.codes: dict[int, int] = {}
         self.seen: dict[int, int] = {}
         self.alive: list[Any] = []
 
@@ -138,7 +156,15 @@ class _Writer:
             self.number(v)
             return ["x"]
         if isinstance(v, enum.Enum):
-            return ["e", *_address(kind), v.name]
+            return ["e", self.shape(kind, ())[0], v.name]
+        if kind is random.Random:
+            self.number(v)
+            version, words, gauss = v.getstate()
+            return ["z", version, " ".join([format(w, "x") for w in words]), gauss]
+        if isinstance(v, type):
+            return ["k", self.shape(v, ())[0]]
+        if kind is types.ModuleType and (v.__name__.startswith(OURS) or v.__name__ in MODULES):
+            return ["i", v.__name__]
         if isinstance(v, functools.partial):
             self.number(v)
             return ["a", self.write(v.func), self.write(v.args), self.write(v.keywords)]
@@ -150,18 +176,26 @@ class _Writer:
 
     def sorted(self, things: Iterable[Any]) -> list:
         """A set has no order of its own, and the same set must be written the same way in every process."""
-        return sorted(map(self.write, things), key=lambda w: (type(w).__name__, json.dumps(w)))
+        written = [self.write(x) for x in things]
+        return written if len(written) < 2 else sorted(written, key=lambda w: (type(w).__name__, json.dumps(w)))
 
-    def thing(self, v: Any) -> Any:
-        kind, names = type(v), _held(v)
+    def shape(self, kind: type, names: tuple[str, ...]) -> tuple[int, tuple]:
+        """The number of a class with these fields, and what is written in place of some of them."""
         shape = self.shapes.get((kind, names))
         if shape is None:
             module, name = _address(kind)
             shape = self.shapes[kind, names] = len(self.kinds), tuple(self.leave.get(f"{kind.__name__}.{n}") for n in names)
             self.kinds.append([module, name, *names])
+        return shape
+
+    def thing(self, v: Any) -> Any:
+        kind, names = type(v), _held(v)
+        shape = self.shape(kind, names)
         if not issubclass(kind, tuple):
             self.number(v)
         out = ["o", shape[0]]
+        if isinstance(v, (list, dict)):  # a list or dict of ours, with fields beside what it holds
+            out = ["b", shape[0], [self.write(x) for x in v] if isinstance(v, list) else [self.write(x) for pair in v.items() for x in pair]]
         for name, left in zip(names, shape[1]):
             held = getattr(v, name, _GONE) if left is None else left[0]
             out.append(UNSET if held is _GONE else self.write(held))
@@ -175,13 +209,17 @@ class _Writer:
             return ["g", module, name]
         if type(v) is not types.FunctionType:
             raise Unkept(f"{module}.{name}")
-        codes = _codes(module, name)
-        if v.__code__ not in codes:
-            raise Unkept(f"{module}.{name}")
+        at = self.codes.get(id(v.__code__))
+        if at is None:
+            codes = _codes(module, name)
+            if v.__code__ not in codes:
+                raise Unkept(f"{module}.{name}")
+            at = self.codes[id(v.__code__)] = len(self.kinds)
+            self.kinds.append([module, name, codes.index(v.__code__), list(v.__code__.co_freevars)])
         self.number(v)
         cells = [(self.write(c.cell_contents) if _filled(c) else UNSET) for c in v.__closure__ or ()]
-        return ["c", module, name, codes.index(v.__code__), list(v.__code__.co_freevars), cells,
-                self.write(v.__defaults__), self.write(v.__kwdefaults__)]
+        own = [self.write(x) for x in (v.__defaults__, v.__kwdefaults__, v.__dict__ or None)]
+        return ["c", at, cells] if own == [None, None, None] else ["c", at, cells, *own]
 
 
 def _filled(cell: Any) -> bool:
@@ -207,11 +245,12 @@ def _find(module: str, name: str) -> Any:
         thing = importlib.import_module(module)
         for part in name.split("."):
             thing = getattr(thing, part)
-        return thing
+        return thing if getattr(thing, "__module__", None) == module else None  # and not what it has imported
     except (ImportError, AttributeError):
         return None
 
 
+@functools.lru_cache(maxsize=None)
 def _codes(module: str, name: str) -> list[types.CodeType]:
     """The code of a function made inside another, found by the names around it; several when some are called the same."""
     outer, *inner = name.split(".<locals>.")
@@ -237,10 +276,10 @@ def write(game: Any, printed: Printed, leave: Mapping[str, Any] = types.MappingP
     what is written there instead. Two equal positions give the same text. Raises ``Unkept``."""
     writer = _Writer(printed, leave)
     try:
-        body = writer.write(game)
+        with uncollected():
+            return json.dumps([writer.kinds, writer.write(game)], separators=(",", ":"))
     except RecursionError:
         raise Unkept("too deep") from None
-    return json.dumps([writer.kinds, body], separators=(",", ":"))
 
 
 # ── reading ──────────────────────────────────────────────────────────────────
@@ -250,12 +289,19 @@ class _Reader:
         self.made: list[Any] = []
         self.shapes = [self.shape(*kind) for kind in kinds]
 
-    def shape(self, module: str, name: str, *names: str) -> tuple[type, list[str], list[str]]:
-        """The class as it is today, the names written, and the fields it has gained since."""
+    def shape(self, module: str, name: str, *names: Any) -> tuple[Any, Any, Any]:
+        """The class as it is today, the names written, and the fields it has gained since. For a function made inside another:
+        its name, its code today and what stands around it."""
+        if "<locals>" in name:
+            codes, (nth, free) = _codes(module, name), names
+            if nth >= len(codes) or list(codes[nth].co_freevars) != free:
+                raise Unfit(f"{module}.{name} is another one now")
+            return name, codes[nth], vars(importlib.import_module(module))
         kind = _find(module, name)
         if not isinstance(kind, type):
             raise Unfit(f"there is no {module}.{name} any more")
-        return kind, list(names), [n for n in _names(kind) if n not in names]
+        gained = () if issubclass(kind, enum.Enum) or hasattr(kind, "__getattr__") else _names(kind)  # it knows itself how one begins
+        return kind, list(names), [n for n in gained if n not in names]
 
     def number(self, thing: Any) -> Any:
         self.made.append(thing)
@@ -305,16 +351,32 @@ class _Reader:
         return self.number(object())
 
     def _e(self, w: list) -> Any:
-        kind = _find(w[1], w[2])
-        if not (isinstance(kind, type) and issubclass(kind, enum.Enum) and w[3] in kind.__members__):
-            raise Unfit(f"there is no {w[2]}.{w[3]} any more")
-        return kind[w[3]]
+        kind = self.shapes[w[1]][0]
+        if not (issubclass(kind, enum.Enum) and w[2] in kind.__members__):
+            raise Unfit(f"there is no {kind.__name__}.{w[2]} any more")
+        return kind[w[2]]
+
+    def _z(self, w: list) -> random.Random:
+        made = self.number(random.Random())
+        made.setstate((w[1], tuple([int(x, 16) for x in w[2].split()]), w[3]))
+        return made
 
     def _m(self, w: list) -> Any:
         me = self.read(w[1])
-        if not hasattr(me, w[2]):
+        if w[2].startswith("__") or not hasattr(me, w[2]):
             raise Unfit(f"{type(me).__name__} has no {w[2]} any more")
         return getattr(me, w[2])
+
+    def _k(self, w: list) -> type:
+        return self.shapes[w[1]][0]
+
+    def _i(self, w: list) -> types.ModuleType:
+        try:
+            if w[1].startswith(OURS) or w[1] in MODULES:
+                return importlib.import_module(w[1])
+        except ImportError:
+            pass
+        raise Unfit(f"there is no {w[1]} any more")
 
     def _g(self, w: list) -> Any:
         made = _find(w[1], w[2])
@@ -329,17 +391,16 @@ class _Reader:
         return made
 
     def _c(self, w: list) -> Any:
-        _, module, name, nth, free, cells, defaults, kwdefaults = w
-        codes = _codes(module, name)
-        if nth >= len(codes) or list(codes[nth].co_freevars) != free:
-            raise Unfit(f"{module}.{name} is another one now")
-        made = self.number(types.FunctionType(codes[nth], vars(importlib.import_module(module)), None, None,
-                                              tuple(types.CellType() for _ in cells)))
+        _, kind, cells, *more = w
+        name, code, around = self.shapes[kind]
+        made = self.number(types.FunctionType(code, around, None, None, tuple([types.CellType() for _ in cells]) or None))
         made.__qualname__ = name
         for cell, held in zip(made.__closure__ or (), cells):
             if held != UNSET:
                 cell.cell_contents = self.read(held)
-        made.__defaults__, made.__kwdefaults__ = self.read(defaults), self.read(kwdefaults)
+        if more:
+            made.__defaults__, made.__kwdefaults__ = self.read(more[0]), self.read(more[1])
+            made.__dict__.update(self.read(more[2]) or {})
         return made
 
     def _o(self, w: list) -> Any:
@@ -350,9 +411,22 @@ class _Reader:
                 return kind(**held)
             except TypeError as why:
                 raise Unfit(f"{kind.__name__}: {why}") from None
-        made = self.number(kind.__new__(kind))
-        held = {}
-        for name, v in zip(names, w[2:]):
+        return self.filled(self.number(kind.__new__(kind)), w[2:], names, gained)
+
+    def _b(self, w: list) -> Any:
+        kind, names, gained = self.shapes[w[1]]
+        made = self.number(kind())
+        parts = map(self.read, w[2])
+        if isinstance(made, list):
+            made.extend(parts)
+        else:
+            for key in parts:
+                made[key] = next(parts)
+        return self.filled(made, w[3:], names, gained)
+
+    def filled(self, made: Any, values: list, names: list[str], gained: list[str]) -> Any:
+        kind, held = type(made), {}
+        for name, v in zip(names, values):
             value = _GONE if v == UNSET and type(v) is list else self.read(v)
             if value is not _GONE and (name in _names(kind) or hasattr(made, "__dict__")):
                 held[name] = value
@@ -424,5 +498,5 @@ def read(text: str, printed: Printed, fresh: Any) -> Any:
     kinds, body = json.loads(text)
     try:
         return _Reader(printed, kinds, fresh).read(body)
-    except (RecursionError, IndexError, KeyError, ValueError, TypeError) as why:
+    except (RecursionError, LookupError, ValueError, TypeError, AttributeError) as why:
         raise Unfit(f"{type(why).__name__}: {why}") from why
