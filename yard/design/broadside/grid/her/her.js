@@ -5,6 +5,7 @@ import { U, cellOf, districtOf } from './skin.js'
 import { body, half, STEM } from './body.js'
 import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
+import { without } from '../board/without.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
@@ -19,7 +20,7 @@ const wait = (s, p) => new Promise((go) => waits.push({ t: clock + s, go, p }))
 let space, below, fx, track, phone = false, clock = 0
 const put = (p, o = {}) => { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.visible = !a.sunk }
 
-export function begin(s, o = {}) { space = s; phone = !!o.phone; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice({ small: phone }), fx = new Fx(phone)); space.covered = true; space.sun.shadow.autoUpdate = false }
+export function begin(s, o = {}) { space = s; phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1; space.dir.set(-0.86, 0.27, -0.40).normalize(); track = new Track(); space.scene.add(below = ice({ small: phone }), fx = new Fx(phone)); space.covered = true; space.sun.shadow.autoUpdate = false }
 /** her body, with so many groups of guns to a side */
 function build(p, groups) { if (p.body) { p.body.traverse((o) => o.geometry?.dispose()); p.body.removeFromParent() } const b = p.body = body({ small: phone, guns: groups }); p.groups = groups; b.scale.setScalar(1 / 20); p.sway.add(b); p.guns = b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, leak: 0, want: LOOKS.shut, at: -1e9 })) }
 export function make(kind, { square = 50, guns = 5 } = {}) {
