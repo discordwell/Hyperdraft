@@ -241,7 +241,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
     const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
     const height = Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
-    const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height - 4 } };
+    const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: line.x + 4, y: line.y + 2, w: line.w - 8, h: INTENT_H - 4 } : { x: line.x, y: Math.round(s.intent.y - INTENT_H), w: line.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
@@ -299,7 +299,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     if (k > 0) at -= HUDDLE * Math.min(w, wide[k - 1]! * fit);
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
-    const s: Stand = { id: thingFigure(uid), feet: { x: at + w / 2, y: ground }, height, intent: crowded ? home.intent : { x: at + w / 2, y: ground - height - 4 } };
+    const s: Stand = { id: thingFigure(uid), feet: { x: at + w / 2, y: ground }, height, intent: crowded ? home.intent : { x: at + w / 2, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
     at += w;
     high = Math.max(high, Math.min(cageMost, s.height + 2 * CAGE_PAD));
     stands.set(s.id, s);

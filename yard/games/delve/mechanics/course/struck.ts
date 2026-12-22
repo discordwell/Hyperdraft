@@ -8,13 +8,14 @@ import type { Built, CourseCardData, CourseState, CourseTuning, WallStruck } fro
 import { COURSE } from "../types.ts";
 import { cardData, dataFn } from "./data.ts";
 import { getsUp } from "./deals.ts";
+import { onCourse } from "./ops/counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout, hitOutside } from "./port.ts";
 import { sizeAt, standingTier } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
 
 /** One wall takes a blow of `amount`, `times` as hard. Its health and block change now; what it did is told once the blow has landed (`tellWalls`). */
-function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number, times: number, by: EnemyUid): WallStruck {
+export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number, times: number, by: EnemyUid): WallStruck {
   const t = courseTuning(es.game);
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
@@ -37,7 +38,7 @@ function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number, times:
 export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, past: boolean, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
   let pass = amount;
   const struck: WallStruck[] = [];
-  const walls = c.built.filter((b) => b.at >= 0 && !b.flat && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
+  const walls = c.built.filter((b) => onCourse(b) && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
     if (pass <= 0) break;
     // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one, and a hit that reaches past
@@ -49,11 +50,6 @@ export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: 
     struck.push(hit);
   }
   return { pass: Math.max(0, pass), struck };
-}
-
-/** A blow that comes down on one wall and no other: what passes it is lost. */
-export function strikeAlone(es: EncSim, c: CourseState, w: Built, amount: number, by: EnemyUid): void {
-  tellWalls(es, c, [strikeWall(es, c, w, amount, 1, by)]);
 }
 
 /** The walls a foe's hit struck, told after the hit: what each took, the status it gave the foe, whether it lies flat or leaves; then what strikes the foe back. */

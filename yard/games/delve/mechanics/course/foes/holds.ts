@@ -16,13 +16,6 @@ const LEAST = 3;
 /** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
 
-/** Takes a card of hers out of the fight, from wherever it is, one called back to next turn's hand too. */
-export function holdCard({ es, sign }: FoeCtx, uid: number): void {
-  letGo(es, uid);
-  toExhausted(es, uid as CardUid);
-  sign("takes", { card: uid });
-}
-
 /** A card she laid goes into a foe's arms as the Work ends, from her hand or from where it waits to come back; false for one that was used up, which has left the fight. */
 export function intoArms(es: EncSim, uid: number): boolean {
   const card = uid as CardUid;
@@ -31,6 +24,13 @@ export function intoArms(es: EncSim, uid: number): boolean {
   else letGo(es, uid);
   toExhausted(es, card);
   return true;
+}
+
+/** Takes a card of hers out of the fight, from wherever it is, one called back to next turn's hand too. */
+export function holdCard({ es, sign }: FoeCtx, uid: number): void {
+  letGo(es, uid);
+  toExhausted(es, uid as CardUid);
+  sign("takes", { card: uid });
 }
 
 /**

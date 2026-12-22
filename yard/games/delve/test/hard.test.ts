@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { MINERS_PICK } from "../content/act3/foes.ts";
+import { MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
 import { onEither } from "../content/hard.ts";
@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
+import { SHOCK } from "../mechanics/course/foes/eel.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
@@ -49,8 +50,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   eel: { Shock: (n, rise) => 5 * n + rise },
   // One more blow for each card over or under his number, three at most.
   foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
-  // One for each light in the sack, four at most.
-  thief: { Snatch: (n, rise) => 4 * (n + rise) },
+  // One for each light in the sack, up to his most.
+  thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
@@ -138,6 +139,16 @@ describe("Hard's foes", () => {
       expect(e.hardBaseHp, e.name).toBeUndefined();
     }
   });
+});
+
+// Regression (2026-12-22): Hard's growth of a foe's hits also grew the number its rule holds. The Eel's Shock hit for 8 a
+// block where its line and the page said 6, and the Miner's page gave his Pick 14 where he strikes for 18.
+it("a move whose number is its foe's rule's says that number on Hard, whatever the foe's other hits gain", () => {
+  const says = (key: string, move: string): readonly number[] => {
+    const e = game.content.enemies[`delve_${key}` as never] as EnemyDef;
+    return [...new Set(movesOf(e, "hard")[e.pattern.actions.findIndex((x) => x.name === move)])];
+  };
+  expect([says("eel", "Shock"), says("household", "Pick"), says("thief", "Snatch")]).toEqual([[SHOCK[1]], [MINERS_PICK.from[1]], [THIEF.snatch[1]]]);
 });
 
 it("every foe whose blow is counted has it here at its worst", () => {

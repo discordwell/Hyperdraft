@@ -76,8 +76,8 @@ describe("A3 r2: Tailings Heap is a wall (the true-text C6)", () => {
 });
 
 // The fire census's Tier 0 check (packages/sim/src/bot.ts): a step's events, folded on the view before it, are the view
-// after it. Hook's core moveEnemy moves a foe with no event, and the check failed on 85 of 114 steps that laid it, so Hook
-// is held out (ask A3-move-foe-event); every card this round brought in keeps the check.
+// after it. Hook failed it on 85 of 114 steps that laid it, as core's moveEnemy moved a foe with no event; core says
+// `moved` since 2026-12-22 (packages/core/test/engine/module-verbs.test.ts). Every card this round brought in keeps the check.
 describe("A3 r2: a step that lays a card this round brought in adds up to its state (Tier 0)", () => {
   it("Dig In, Counterweight, Break Guard, the Anvil, Long Shift, Mother Lode, Ore Cart, Moonstone, Hail of Stones and the quarry's appliers", () => {
     const bad: string[] = [];
@@ -100,7 +100,7 @@ describe("A3 r2: a step that lays a card this round brought in adds up to its st
     expect(bad).toEqual([]);
   });
 
-  it("Hook is held out of the pack while moveEnemy moves a foe with no event", () => {
+  it("Hook is not in the pack yet, though core says `moved` now", () => {
     expect(game.content.cards[kindId("hook" as never)]).toBeUndefined();
   });
 });

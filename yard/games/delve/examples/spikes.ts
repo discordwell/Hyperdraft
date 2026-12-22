@@ -498,7 +498,7 @@ const HALL_DARK: ModuleExample = {
   teaches: [],
   setup: {
     ...base,
-    case: fightId(15),
+    case: fightId(18),
     deck: [card("Lamp", "lamp"), ...braces(7)],
     shuffles: [["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG"]],
     picks: [],
@@ -512,7 +512,7 @@ const HALL_DARK: ModuleExample = {
         { check: "observed", id: "course", at: "lit", is: true },
         { check: "intent", actor: "F1", is: "Pick 12" },
         { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
-        { check: "intent", actor: "F3", is: "Strike 14" },
+        { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
     },
   ],

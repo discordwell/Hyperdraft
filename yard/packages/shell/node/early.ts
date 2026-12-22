@@ -30,7 +30,7 @@ type Draw = typeof import("../src/app/early-draw.tsx");
 export const gridOf = (form: Form, fills: boolean): Grid =>
   form === "phone"
     ? { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] }
-    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills ? [1499, 1665, 1800] : [])], h: [768, 800, 860, 900] };
+    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills ? [1512, 1665, 1800] : [])], h: [768, 800, 860, 900] };
 
 /** The boxes a drawing that follows its box is drawn at, at the height most windows give: it stands a moment, and is stretched to its place. */
 const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665, 1800], h: [900] }, phone: { w: [712, 844, 932], h: [340] } };
