@@ -122,17 +122,17 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
 
   // ---- Act 2, the Steerworks
   rail_gang: {
-    name: "The Rail Gang", act: 2, role: "regular", hp: 116, data: { at: "ahead" },
-    cycle: [move("Spike the Line", "club", [drag(1), hit(9)]), move("Sledgehammer", "club", [hit(13)], 1)],
+    name: "The Rail Gang", act: 2, role: "regular", hp: 116, data: { at: "ahead" }, // grown: 116; 9, 13
+    cycle: [move("Spike the Line", "club", [drag(1), hit(6)]), move("Sledgehammer", "club", [hit(9)], 1)],
   },
   committee_man: {
-    name: "Committee Man", act: 2, role: "regular", hp: 50, data: { at: "alongside" }, // grown: 50; 10, 9
+    name: "Committee Man", act: 2, role: "regular", hp: 39, data: { at: "alongside" }, // grown: 50; 10, 9
     cycle: [move("Move to Strike", "club", [onCar(8, "car:front")], 1), move("Point of Udder", "club", [hit(7)], 1)],
   },
   repo_man: {
-    name: "Repossessor", act: 2, role: "regular", hp: 72, data: { at: "aboard" }, // grown: 76; 12, 12
+    name: "Repossessor", act: 2, role: "regular", hp: 59, data: { at: "aboard" }, // grown: 76; 12, 12
     first: move("Serve Papers", null, [word("board:third")], 1),
-    cycle: [move("Tag the Carriage", "hook", [onCar(10, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
+    cycle: [move("Tag the Carriage", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
@@ -154,12 +154,12 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
 
   // ---- Act 3, Over the Moon
   tie_burner: {
-    name: "Tie Burner", act: 3, role: "regular", hp: 156, data: { at: "ahead" }, // grown: 200; 11, 19
-    cycle: [move("Torch the Ties", "flame", [drag(1), hit(8)], 1), move("Fire Brand", "flame", [hit(13)], 1)],
+    name: "Tie Burner", act: 3, role: "regular", hp: 140, data: { at: "ahead" }, // grown: 200; 11, 19
+    cycle: [move("Torch the Ties", "flame", [drag(1), hit(7)], 1), move("Fire Brand", "flame", [hit(10)], 1)],
   },
   outrider: {
-    name: "Outrider", act: 3, role: "regular", hp: 62, data: { at: "alongside" }, // grown: 65; 11, 11
-    cycle: [move("Ride Down", "gun", [hit(8)], 1), move("Shoot the Coupling", "gun", [onCar(9, "car:rear")], 1)],
+    name: "Outrider", act: 3, role: "regular", hp: 54, data: { at: "alongside" }, // grown: 65; 11, 11
+    cycle: [move("Ride Down", "gun", [hit(7)], 1), move("Shoot the Coupling", "gun", [onCar(7, "car:rear")], 1)],
   },
   coyote: {
     name: "Coyote", act: 3, role: "regular", hp: 80, data: { at: "aboard" }, apart: 0, // grown: 105; 13, 13
