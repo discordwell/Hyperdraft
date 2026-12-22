@@ -19,5 +19,6 @@ export const walletRule: RoomRule = {
     if (points > 0) gainGold(es, -Math.min(es.run.gold, points * price));
     return { pass: amount - points, block: true };
   },
+  carries: true,
   value: (es) => GOLD * es.run.gold,
 };

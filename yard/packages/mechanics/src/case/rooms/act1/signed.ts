@@ -12,5 +12,6 @@ const papers = (es: EncSim): number => Object.values(es.run.deck).filter((c) => 
 
 export const signed: RoomRule = {
   id: "signed",
+  carries: true,
   value: (es) => -PAPER * papers(es),
 };
