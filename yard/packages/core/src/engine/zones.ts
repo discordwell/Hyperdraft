@@ -17,7 +17,7 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -63,6 +63,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
       es.log.emit({ e: "handFull" });
       break;
     }
+    const shuffles = es.enc.shuffles;
     if (piles.window.length === 0 && piles.unseen.length === 0) {
       shuffleDiscardIntoDraw(es); // rule 19
       if (piles.unseen.length === 0) break; // rule 20: nothing to shuffle (ask T3-played-out: or only cards played this turn)
@@ -82,6 +83,9 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     fireHook(hooks, { on: "cardDrawn", card: uid });
     runHooks(hooks);
     runCardDrawn(hooks, uid);
+    runHooks(hooks);
+    // Heard once its card is in the hand, so what a shuffle draws never takes the card it was made for.
+    if (es.enc.shuffles !== shuffles) runShuffled(hooks);
     runHooks(hooks);
     if (es.enc.outcome !== null) break;
   }
