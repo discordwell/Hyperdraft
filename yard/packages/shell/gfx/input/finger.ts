@@ -126,6 +126,9 @@ export async function tap(f: Finger, p: Point): Promise<void> {
   await Promise.all([landed, f.up()]);
 }
 
+/** Waits until the page's controls take a press: a game may have one that has just come up settle for a moment first (page.ts `pressable`). */
+export const pressable = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Win).__yard.pressable?.() !== false);
+
 /** A hold: pressed, held past the tooltip's press (TIP_PRESS_MS, 400 ms) and lifted. */
 export async function hold(page: Page, f: Finger, p: Point, ms = 600): Promise<void> {
   await f.down(p);
