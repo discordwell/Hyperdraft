@@ -9,6 +9,9 @@ export const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 /** Which cards of each side the shots of a turn take: { side: n }, the newest first. */
 export const taken = (turn) => { const out = {}; for (const s of turn?.shots ?? []) for (const h of s.hits) if (h.to === 'me' && !h.guard && h.side) out[h.side] = (out[h.side] ?? 0) + (h.stopped ?? 0); return out }
 
+/** hot: one side, or two with a comma between, as a line of the rows names them. */
+export const warm = (hot, side) => !!hot && hot.split(',').includes(side)
+
 export function makeSix({ sc, tag, outline, words, cards, phone }) {
   const kinds = words.kinds ?? {}, hit = words.hit ?? ((h) => (h.dmg ? `−${h.dmg}` : `${h.stopped} held`))
 
@@ -24,7 +27,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
         else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.2, YOU, 0.9, more ? sc.poly(c, 0.5) : at) }
         else { p.poly(at, s.fires ? WHITE : full ? GOLD : YOU, s.fires ? 0.95 : 0.86, y); p.poly(sc.poly(c, 0.6), tone, s.fires ? 0.5 : 0.8, y + 0.2) }
         if (gone) { const of = more ? sc.poly(c, 0.5) : at; p.poly(of, '#5a0713', 0.62, y + 0.5); for (const [a, b] of [[0, 3], [2, 5]]) p.line([of[a], of[b]], 4, HARM, 1, { y: y + 0.8 }) }
-        if (!more && (can || aim || hot === s.side)) ring(aim ? 5 : hot === s.side ? 3.4 : 2.2, aim || hot === s.side ? WHITE : YOU, 1)
+        if (!more && (can || aim || warm(hot, s.side))) ring(aim ? 5 : warm(hot, s.side) ? 4 : 2.2, aim || warm(hot, s.side) ? WHITE : YOU, 1)
       }
     })
     p.done(); if (quiet) return
@@ -44,7 +47,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const { low } = sc, me = V.me, t = F?.turns[0], one = (id) => (focus && focus !== id ? 0.3 : 1), own = new Set(me.cells.map(String))
     // the lanes: of the side that is pointed at, of those told to fire, and in a future of those somebody stands before
     me.sides.forEach((s, i) => {
-      const used = still && Object.values(before ?? {}).some((b) => b.includes(s.side)), k = hot === s.side ? 0.2 : s.fires ? 0.17 : used ? 0.1 : 0; if (!k) return
+      const used = still && Object.values(before ?? {}).some((b) => b.includes(s.side)), k = warm(hot, s.side) ? 0.2 : s.fires ? 0.17 : used ? 0.1 : 0; if (!k) return
       const cells = lane(me, i); for (const c of cells) low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
     })
     const foes = V.foes, end = new Map(), marks = new Map()
@@ -56,8 +59,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
         for (const h of s.hits) if (h.to === 'me') { const key = String(h.cell); end.set(key, [...(end.get(key) ?? []), { from: foes.find((b) => b.id === s.by)?.at ?? l.cells[0], h, k }]) }
       }
       for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)); const a = sc.flat(all[0].from), b = sc.flat(all[0].h.cell), u = 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
+      for (const h of t.bumps) if (h.to === 'me' && h.cell) tag(sc.flat(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit')
       if (!still) {
-        for (const h of t.bumps) if (h.to === 'me' && h.cell) tag(sc.flat(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit')
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
         for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); tag(sc.flat(s.cells[1]), sc.UP + (h.dmg ? 0 : 34), h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}`) }
         // where everybody goes, and where she will be
@@ -85,21 +88,34 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const used = new Set(Object.values(d.before).flat()), aims = d.F?.turns[0]?.shots.filter((s) => !s.guns && s.hits.some((h) => h.to === 'me')) ?? []
     const lanes = me.sides.map((s, i) => (used.has(s.side) ? lane(me, i).map((c) => hex(c, 'lane')).join('') : '')).join('')
     const lines = aims.map((s) => { const f = d.V.foes.find((b) => b.id === s.by), h = s.hits.find((q) => q.to === 'me'); if (!f || !h.cell) return ''; const a = at(f.at), b = at(h.cell); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` }).join('')
+    const under = (d.F?.turns[0].bumps ?? []).filter((h) => h.to === 'me' && h.who && h.cell).map((h) => { const [x, y] = at(h.cell); return `<path class="over" d="M${x - 4.5} ${y - 4.5}L${x + 4.5} ${y + 4.5}M${x + 4.5} ${y - 4.5}L${x - 4.5} ${y + 4.5}"/>` }).join('')
     const dots = d.V.foes.map((b) => { let [x, y] = at(b.at); const out = Math.abs(x) > W * u - 6 || Math.abs(y) > T * u - 6; x = Math.max(6 - W * u, Math.min(W * u - 6, x)); y = Math.max(6 - T * u, Math.min(T * u - 6, y)); const n = d.before[b.id]?.length ?? 0; return `<g class="${aims.some((s) => s.by === b.id) ? 'aims ' : ''}${n > 1 ? 'two' : n ? 'one' : 'none'}${out ? ' out' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.6"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}">${b.hull}</text></g>` }).join('')
-    return `<svg viewBox="${-W * u} ${-T * u} ${2 * W * u} ${2 * T * u}">${lanes}${me.cells.map((c) => hex(c, 'her')).join('')}${me.sides.map((s) => (used.has(s.side) ? s.cells.map((c) => hex(c, 'lit')).join('') : '')).join('')}${lines}${dots}</svg>`
+    return `<svg viewBox="${-W * u} ${-T * u} ${2 * W * u} ${2 * T * u}">${lanes}${me.cells.map((c) => hex(c, 'her')).join('')}${me.sides.map((s) => (used.has(s.side) ? s.cells.map((c) => hex(c, 'lit')).join('') : '')).join('')}${lines}${under}${dots}</svg>`
   }
-  /** The same in words: who, and before which of her sides. */
-  function says(d, most = 9) {
+  /** The same in words, what decides first: what she runs over, what hits her in one sum, a foe before two of her sides, and then the rest. Each is one line. */
+  function facts(d, D) {
+    const t = d.F?.turns[0], name = (kind) => esc(kinds[kind]?.name ?? kind), sum = (l) => l.reduce((n, h) => n + h.full, 0), told = new Set(D?.[0] && d.wheel !== null ? D[0].F?.turns[0].bumps.map((h) => h.by) : [])
+    // What lies under her at the end of the turn before is told a row earlier, unless this very swing brings her over it.
+    const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], run = [...(d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by))), ...bumps.filter((h) => h.who && h.who !== 'torpedo')], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
+    const at = [...new Set(hits.map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
+    const who = ({ b, on }) => `<li class="${on.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${on.length ? beside(on) : 'before no side'}</span></li>`
+    return { run, hits, aims, harm: sum(run) + sum(hits), first: [
+      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}<em>${sum(run)}</em></li>`] : []),
+      ...(hits.length ? [`<li class="bad"><div>Hit on ${at.length > 1 ? `${at.length} sides` : side(at[0])}</div><em>${sum(hits)}</em></li>`] : []),
+      ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
+  }
+  const side = (n) => `<u data-side="${n}">${n}</u>`
+  const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `<u data-side="${on.join()}">${on[0].split(' ')[0]}, both sides</u>` : on.map(side).join(' + '))
+  /** most: so many lines, and how many more there are. */
+  function says(d, most = 99, D = null) {
     if (d.over) return `<li class="end">${d.over === 'won' ? 'The fight is won' : words.lost ?? 'She is lost'}</li>`
-    const aims = new Map((d.F?.turns[0]?.shots ?? []).flatMap((s) => s.hits.filter((h) => h.to === 'me' && !s.guns).map((h) => [s.by, h]))), name = (kind) => esc(kinds[kind]?.name ?? kind), run = d.crash.map((h) => `<li class="bad"><b></b>runs over ${h.who ? name(h.who) : 'something'}<em>${h.full}</em></li>`)
-    const list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull), line = ({ b, on }) => `<li class="${on.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${on.length ? `${name(b.kind)}<span>${beside(on)}</span>` : `${name(b.kind)}<span>no side</span>`}${aims.has(b.id) ? `<em>${aims.get(b.id).full}</em>` : ''}</li>`
-    const room = Math.max(1, most - run.length), short = list.length > room ? room - 1 : room; return run.slice(0, most).join('') + (list.slice(0, short).map(line).join('') || '<li class="none">nobody near</li>') + (list.length > short ? `<li class="none">and ${list.length - short} more</li>` : '')
+    const f = facts(d, D), all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
+    return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
-  const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `${on[0].split(' ')[0]}, both sides` : on.join(' + '))
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
   function rows(D, { chosen, can, gaze, helm }) {
-    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && d.wheel ? '<span>ordered</span>' : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 4)}</ul>`}</div>`
-    return `<section class="deals"><h3>Who will stand before her sides</h3>${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>The turn after: a card to the wheel turns her</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
+    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && d.wheel ? '<span>ordered</span>' : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
+    return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? 'The turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
   }
   return { slots, paint, rows, says, lane, NAMES }
 }
