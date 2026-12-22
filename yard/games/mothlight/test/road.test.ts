@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { ActNo, GameState, MapStop } from "../../../packages/core/src/index.ts";
+import type { ActNo, GameState, MapStop, Profile, RunSetup } from "../../../packages/core/src/index.ts";
 import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -153,13 +153,15 @@ it("a run meets the fights the last one did not", () => {
   const pool = Object.values(game.content.cases).filter(c => c.act === 1 && c.tier === "normal").map(c => c.id);
   // Every other one, so that some of the lighter fights, which alone stand on the first rows, are among those not met.
   const last = pool.filter((_, i) => i % 2 === 0);
-  const charts = Array.from({ length: 10 }, (_, n) => {
-    const { run } = newRun(game, { seed: seed(n + 1), difficulty: "hard", profile: { runsPlayed: 1, coldOpensSeen: [], met: Object.fromEntries(last.map(c => [c, 1])) } });
-    return makeMap(game, run, 1).stops.filter(s => s.row < 3 && s.kind === "fight").map(s => s.case!);
-  });
-  const fresh = [...new Set(charts.flat())].filter(c => !last.includes(c));
-  expect(fresh.length).toBeGreaterThan(1);
-  for (const early of charts) if (early.some(c => last.includes(c))) expect(early, `a fight came back while one of ${fresh} was left`).toEqual(expect.arrayContaining(fresh));
+  const profile: Profile = { runsPlayed: 1, coldOpensSeen: [], met: Object.fromEntries(last.map(c => [c, 1])) };
+  const again = (n: number, before: Pick<RunSetup, "profile">) => {
+    const { run } = newRun(game, { seed: seed(n), difficulty: "hard", ...before });
+    return makeMap(game, run, 1).stops.filter(s => s.row === 0 && s.kind === "fight" && last.includes(s.case!)).map(s => s.case);
+  };
+  const runs = Array.from({ length: 10 }, (_, i) => i + 1);
+  for (const n of runs) expect(again(n, { profile }), `run ${n}: what the last run met, on the first stops`).toEqual([]);
+  // A player's first run deals them there too.
+  expect(runs.flatMap(n => again(n, {})).length).toBeGreaterThan(0);
 });
 
 /** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */
