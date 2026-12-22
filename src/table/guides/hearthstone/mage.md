@@ -4,13 +4,17 @@ Everything you burn goes off, and then goes off again.
 
 Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Lantern Goblin draws a card. Star Charts burns one more card, and its Ember happens twice: Falling Star is 4 damage to the hero that way, Red Sky Dragon twice 2 wherever you like. Get one Cloud Reader into the hearth: its Glow makes every spell hit 1 harder for the rest of the match, and nobody can kill it there.
 
-In the middle, put Sky Dancer or Mirror Twin into play before you burn: the Dancer scatters 3 damage with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
+In the middle, put Mirror Twin or Sky Dancer into play before you burn: the Dancer scatters 3 damage with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
+
+You need time: short matches you lose more often than not, longer ones you mostly win.
 
 Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen costs 1 less for each Ember in your hearth and makes them all happen again, at random enemies: from about your sixth turn she is cheap. Falling Star, Moonbeam and Embers finish the hero.
 
 ## What to keep
 
-Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn first: Falling Star or Rising Tide. Do not burn The Moon Queen: she gets cheap in your hand.
+Star Charts and Rising Tide. Falling Star is a card for the end, not for the first hand.
+
+Burn Cloud Reader first (10 more matches won in 100), or Temple Guardian. Lantern Goblin is the worst first burn (18 fewer): its card comes later just as well.
 
 ## Lines
 

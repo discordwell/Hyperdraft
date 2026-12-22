@@ -104,8 +104,44 @@ def cats(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
         yield rows, None if not lead else int(lead < 0)
 
 
+def depths(rng: random.Random) -> Iterator[tuple[list[Row], Any]]:
+    """The served fleets, each side thinking a little. One move in twelve is any it could make, launches and orders before
+    the rest, so that a card the judge never plays is learned about too."""
+    from src.ai.depths.judge import features
+    from src.ai.depths.think import Effort, Thinker, different
+    from src.cards.depths.fleets import FLEETS
+    from src.engine import depths_core as C
+    look, fleets = Effort(beam=3, ends=4, worlds=1, steps=8), list(FLEETS.values())
+    while True:
+        sea, day, rows, plan = C.new_sea((rng.choice(fleets), rng.choice(fleets)), rng.getrandbits(40)), -1, [], []
+        minds = [Thinker(i, look, rng) for i in (0, 1)]
+        while sea.winner is None and sea.turn < 80:
+            who = C.to_move(sea)
+            if sea.shot is not None:
+                move, plan = minds[who].answer(sea), []
+            else:
+                if sea.turn != day:
+                    day = sea.turn
+                    if rng.random() < 0.5:
+                        rows.append((sea.active, features(sea)))
+                if not plan or plan[0] not in C.moves(sea):
+                    plan = minds[who].turn(sea)
+                move = plan.pop(0)
+                if rng.random() < 1 / 12:
+                    kind = rng.choice(("launch", "play", "launch", "play", "fire", "look", "dive", "rise"))
+                    move = rng.choice([m for m in different(sea, C.moves(sea)) if m.kind == kind] or [move])
+                    plan = []
+                if move.kind in ("fire", "look", "play"):
+                    plan = []
+                if move.kind == "end" and rng.random() < 0.5:
+                    rows.append((sea.active, features(sea)))
+            C.do(sea, move)
+        yield rows, sea.winner
+
+
 #: And where the judge of each lives.
-GAMES = {"draft": (draft, "src/ai/draft"), "finance": (finance, "src/ai/finance"), "cats": (cats, "src/ai/cat_house")}
+GAMES = {"draft": (draft, "src/ai/draft"), "finance": (finance, "src/ai/finance"), "cats": (cats, "src/ai/cat_house"),
+         "depths": (depths, "src/ai/depths")}
 
 
 def _play(job: tuple[int, argparse.Namespace]) -> tuple[int, int]:

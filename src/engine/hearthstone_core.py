@@ -658,12 +658,12 @@ class Game:
         self.burn(seat, card, ember=not CARDS[card.key].ember_target)
         return card
 
-    def ripen(self, seat: int, n: Optional[int] = None) -> None:
-        """The cards in ``seat``'s hearth cost ``n`` less, or as much less as a turn there makes them."""
+    def ripen(self, seat: int, n: Optional[int] = None, only: int = 0) -> None:
+        """The cards in ``seat``'s hearth, or ``only`` this one, cost ``n`` less, or as much less as a turn there makes them."""
         hearth = self.sides[seat].hearth
         for i, stone in enumerate(hearth):
             card, d = stone.card, CARDS[stone.card.key]
-            if card.less < d.cost:
+            if card.less < d.cost and only in (0, card.id):
                 hearth[i] = Stone(card._replace(less=min(card.less + (d.mellow if n is None else n), d.cost)), stone.down)
 
     def melt(self, seat: int, id: int) -> Optional[Card]:
