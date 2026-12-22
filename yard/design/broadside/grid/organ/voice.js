@@ -31,11 +31,27 @@ export const voice = {
   /** a card is laid in part j: she draws breath for it. k: 0.5 it fills, 1 it is ready, and its notes are heard far off, as they will sound */
   breath(j, k, p) { if (!on) return; if (A.currentTime - last > 0.12) { wind(200, k > 0.9 ? 900 : 520, k > 0.9 ? 1.1 : 0.8, 0.06, p * 0.4); last = A.currentTime } for (const i of share(j).slice(0, k > 0.9 ? 3 : 1)) pipe(notes[i], 0.25 + 0.05 * i / 3, k > 0.9 ? 0.7 : 0.25, k > 0.9 ? 0.015 : 0.016, { w: 'flute', p: p * 0.4, attack: 0.25, bright: 1100, wet: 1.4, release: 0.4, air: 0 }) },
   /** the house lights go down and the chests fill; then nothing at all for a moment */
-  hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % CHORDS.length]); wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
+  hush(sec) { if (!on) return; notes = voicing(CHORDS[chord++ % (CHORDS.length - 1)]); /* the last one, home, is kept for the first lamp */ wind(240, 1200, Math.max(0.12, sec - 0.18), 0.12) },
   /** part j of 7 fires, `left` seconds before the last one has: they all end together. again: its notes stand already, and only the gun is heard */
   gun(j, p, left, last1, again) {
     if (!on) return; const q = j / 6, hold = left + 1.5; if (!again) for (const i of share(j)) { const u = i / (VOICES - 1); pipe(notes[i], 0.02, hold, 0.056 + 0.052 * u * u, { w: 'reed', p: p * 0.5, attack: 0.02, bright: 2700 - 1100 * u, release: 0.75, wet: 0.9, air: 0.2 }) }
     boom(0, (0.16 + 0.24 * q * q) * (again ? 0.6 : 1), 72 - 32 * q, p * 0.5); if (last1) { if (j === 6) { boom(0.03, 0.50, 41, 0); pipe(notes[VOICES - 1] + 12, 0.02, 1.8, 0.085, { w: 'reed', attack: 0.05, bright: 1300, release: 1.0, air: 0 }) } const t = A.currentTime + 0.5, n = A.createBufferSource(), g = gain(0, out); n.buffer = white; n.loop = true; n.connect(filt('highpass', 3600, 0.3, g)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.9); g.gain.setTargetAtTime(0, t + 1.2, 1.3); n.start(t); n.stop(t + 8) }
+  },
+  /** The first lamp, all of it, from the press: when = the seconds of ../pieces/dawn.js. The home chord from her deepest pipe up, both her sides, then whole; it stops; and when the lamp takes, the one pipe that plays the hour. Gives a way to stop it. */
+  dawn(when) {
+    if (!on) return () => {}; const N = voicing(CHORDS.at(-1)), T = A.currentTime, was = out, all = out = gain(1, was), end = when.stop
+    wind(170, 900, when.first, 0.10)
+    for (let j = 6; j >= 0; j--) { const at = when.first + when.each * (6 - j); for (const i of share(j)) { const u = i / (VOICES - 1); for (const s of [-1, 1]) pipe(N[i], at + (s > 0 ? 0.03 : 0), end - at, 0.020 + 0.030 * u * u, { w: 'reed', p: s * 0.45, attack: 0.10, bright: 2300 - 900 * u, release: 0.32, wet: 0.7, air: 0.1 }) } boom(at, 0.07 + 0.10 * j / 6, 60 - 22 * j / 6, 0) }
+    // whole: the octaves above and under it, and it goes on growing until it stops
+    for (const [i, k] of [[0, 0.018], [2, 0.020], [4, 0.022], [6, 0.022], [9, 0.026], [12, 0.034], [17, 0.075]]) pipe(N[i] + (i > 8 ? 0 : 12), when.whole, end - when.whole, k, { w: 'principal', attack: 1.6, bright: 4200, release: 0.32, wet: 0.7, air: 0 })
+    pipe(26, when.whole, end - when.whole, 0.12, { w: 'reed', attack: 0.5, bright: 700, release: 0.4, air: 0 }); boom(when.whole, 0.5, 37, 0)
+    all.gain.setValueAtTime(0.9, T); all.gain.setValueAtTime(0.9, T + when.whole); all.gain.linearRampToValueAtTime(1.25, T + end); all.gain.setValueAtTime(1, T + end + 1.2)
+    // the lamp takes: it catches twice, and then it is there
+    boom(when.takes - 0.55, 0.05, 90, 0.3); boom(when.takes - 0.2, 0.07, 80, 0.3); boom(when.takes, 0.22, 46, 0.3)
+    pipe(74, when.hour, 3.4, 0.050, { w: 'flute', attack: 0.12, bright: 1900, wet: 1.3, release: 0.7, air: 0.12, p: 0.2 })
+    // and as the light walks down her, her sides join it one after the other, as quietly as they can
+    for (let j = 0; j < 7; j++) for (const i of share(j)) pipe(N[i], when.bow + (when.stern - when.bow) * (j + 0.4) / 7, when.end - when.bow - (when.stern - when.bow) * j / 7 + 1.5, 0.011 + 0.006 * i / VOICES, { w: 'flute', p: 0.5 - j / 6, attack: 1.4, bright: 1200, wet: 1.2, release: 2.2, air: 0 })
+    out = was; return (soft = 0.4) => all.gain.setTargetAtTime(0, A.currentTime, soft)
   },
   /** iron that groans when so much of it comes round */
   groan(sec, k = 1) { if (!on) return; const t = A.currentTime, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(4, t); s.frequency.linearRampToValueAtTime(10, t + sec * 0.55); s.frequency.linearRampToValueAtTime(4, t + sec); s.connect(g); for (const [f, q, v] of [[61, 22, 1.4], [92, 34, 1], [138, 40, 0.8], [207, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.15 * k, t + sec * 0.45); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05); pipe(38, 0, sec * 0.8, 0.05 * k, { w: 'principal', attack: sec * 0.3, bright: 260, release: 0.6, air: 0 }) },

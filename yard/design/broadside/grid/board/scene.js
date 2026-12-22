@@ -59,6 +59,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
+  let guest = null // who has the stage for a while instead of the board: { frame(dt, clock), leave() }, ../pieces/dawn.js. The next board takes it back
+  const home = () => { const q = guest; guest = null; q?.leave() }
 
   // ------------------------------------------------ cells and the eye
   const flat = ([x, y]) => B.at(g.kind === 'hex' ? x + Math.floor(y / 2) : x, y)
@@ -66,12 +68,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const face = (f) => (f * g.deg * Math.PI) / 180
   /** turns: the picture turns with her, a little late, so that her bow is always to the right. For a board she stands in the middle of. pitch: how steeply it looks down. */
   function field(kind, w, h, turns = false) {
+    home()
     const of = `${kind}${w}x${h}${turns ? ' turns' : ''}`; eye.new = !!turns; if (B?.of === of) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = of; B.turns = turns; pitch = turns?.pitch ?? PITCH; size = [w, h]; space.scene.add(B.group); fit()
   }
   /** A board without an edge. The picture goes with her and turns with her: her bow is always to the right. reach: how many cells it shows ahead and abeam. */
   function open(kind, reach) {
+    home()
     if (B?.of === `open${reach}`) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = openField(S, reach); B.of = `open${reach}`; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
@@ -170,6 +174,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const pace = ({ lines: { length: n }, some }) => ship.pace?.(n, !!some) ?? (some ? { first: ROW.first, span: ROW.each * n, rest: 0.55, len: -1 } : { first: ship.lead ?? 0, span: 2.05, rest: 0.35, len: 4.6 })
   /** Is somebody else small next? Then they fly nearly together. */
   const small = (a, list) => { const n = list[list.indexOf(a) + 1]; return B.open && ['move', 'turn'].includes(n?.do) && n.id !== 'me' && n.id !== a.id }
+  /** How far through a swing her bow or her stern comes to where q stands: the nearer of the two, and a little before its middle. */
+  const reached = (p, turn, q) => { const by = turn - p.at0.turn, dx = q.at0.x - p.at0.x, dz = q.at0.z - p.at0.z, to = Math.atan2(dz, dx) - p.at0.turn, early = Math.atan2(S * 1.6, Math.hypot(dx, dz)), u = Math.min(...[to, to + Math.PI].map((t) => { let k = Math.sign(by) * wrap(t); if (k < 0) k += TAU; return k })) - early; let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (slowly(m) * Math.abs(by) < u) lo = m; else hi = m } return Math.max(0.12, Math.min(0.9, lo)) }
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. */
   async function run(list, say, live) {
     if (B.open) list = volley(list)
@@ -191,6 +197,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         along(s); does(s); await wait(big ? s * 0.9 : small(a, list) ? s * 0.25 : s * 0.6)
       } else if (a.do === 'turn' && p) {
         const s = big ? 3 : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
+        if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) }
         go(p, 'turn', { turn }, s)
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, 0, s, slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
         along(s, 0.3); does(s); await wait(s * (big ? 0.93 : small(a, list) ? 0.2 : 0.5))
@@ -217,9 +224,15 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     await wait(0.6)
   }
 
+  /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
+  let drag = 0
+  const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const jolt = (k = 1) => { if (!calm) drag = Math.max(drag, 0.55 * k) }
   /** One picture. dt in seconds. */
   function tick(dt) {
     if (!B) return false
+    if (guest) { clock += dt; guest.frame(dt, clock); return false }
+    const real = dt; if (drag > 0) { drag -= dt; dt *= 0.3 }
     clock += dt
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
     for (const l of loose) { const u = l.ease((clock - l.t0) / (l.t1 - l.t0)), [x, z] = l.arc ? l.arc(u) : [l.a[0] + (l.b[0] - l.a[0]) * u, l.a[1] + (l.b[1] - l.a[1]) * u]; pose(l.p, l.turn ? { x, z, turn: l.turn[0] + l.turn[1] * u } : { x, z }); if (clock >= l.t1) loose.delete(l) }
@@ -230,9 +243,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
 
   return {
+    lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) },
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    cast: (on) => ship.cast?.(on), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
