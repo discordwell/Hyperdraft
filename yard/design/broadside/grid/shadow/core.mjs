@@ -114,6 +114,8 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   return s
 }
 const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, had: 0, thrown: 0, wait: 0, to: null })
+/** Its next shot is ice: past every card and every Tug. */
+export const throwsIce = (f) => !!FOES[f.kind].ice && f.thrown < FOES[f.kind].throws
 /** What must reach it this turn. They fire before she does, so what it throws now is gone from it by then. */
 export const sizeOf = (f, soon = 0) => FOES[f.kind].size - (FOES[f.kind].load ?? 1) * Math.min(FOES[f.kind].throws ?? 0, f.thrown + soon)
 export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims && FOES[f.kind].ice ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && !!FOES[f.kind].ice && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
@@ -233,7 +235,7 @@ export function end(s, weigh = false) {
   if (s.over) return s
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s }
   come(s)
-  if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = [] }
+  if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = []; s.chains = [] } // what they had laid goes with them (22 December: on a turn that was won the ice still lay there in red)
   s.leave = !s.late.length && s.foes.length && s.foes.every((f) => FOES[f.kind].size < 4 || (!FOES[f.kind].go && f.thrown >= FOES[f.kind].throws)) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
   if (weigh) { s.steam = s.fire === 2 ? 1 : 0; s.turn++; return s }
@@ -245,7 +247,7 @@ export function end(s, weigh = false) {
   for (const c of s.bays) if (c) c.waited++
   if (!RULES.keep) { s.pile.push(...s.hand.map((c) => c.id)); s.hand = [] } draw(s, RULES.hand - s.hand.length); follow(s); spot(s); settle(s)
   if (!s.low && s.lights <= RULES.dark) s.low = s.turn // the first turn on which she can put her lights out
-  if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f))) s.warned = s.turn // the first turn on which her wake matters
+  if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f)) && !s.foes.some((f) => f.aims && throwsIce(f))) s.warned = s.turn // the first turn on which her wake matters, and a Tug is all that helps: no Tug stops ice
   return s
 }
 function won(s) { if (!s.over && !s.foes.length && !s.late.length) s.over = 'won' }

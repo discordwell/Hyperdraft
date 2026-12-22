@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
 import { board, lessons, where } from './lessons.mjs'
 import { PARTS } from './core.mjs'
-import { WORDS } from './words.mjs'
+import { NOTES, WORDS } from './words.mjs'
 import { future } from '../board/future.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
@@ -120,4 +120,18 @@ test('In the dark the wheel answers at once, whether it was ordered before the l
 })
 test('Twin Breech says what it does', () => { // 22 December: the words said 2 more and the middle bays counted 1 more
   assert.match(WORDS.parts.breech.text, new RegExp(`count ${PARTS.breech.more} more`))
+})
+test('Ice goes past a Tug, the page says so, and her wake does not name a Tug as the answer to it', () => { // 22 December: a Laden Freighter in her wake, "Only a Tug beside that bay stops it", the Tug went there and she lost 4
+  const at = { hand: ['tug'], orders: 2, wake: [[6, 10], [7, 10], [6, 11], [7, 11]] }, s = board([['laden', 6, 10, 3, { aims: 1, to: [6, 10, 3] }]], at), bay = 4
+  const loses = (q) => future(rules, q, 1).turns[0].shots.flatMap((x) => x.hits).reduce((n, h) => n + h.dmg, 0); assert.equal(loses(s), 4)
+  const key = rules.legal(s).find((k) => k.key === `card:1.0:${bay}`).key; assert.equal(loses(rules.step(s, key).state), 4); assert.match(WORDS.kinds.laden.text, /past every card and Tug/)
+  everyFight((q) => { if (rules.see(q).note === NOTES.wake) assert.ok(!rules.see(q).foes.some((f) => f.throws)) })
+})
+test('When they break off the reason is said, and nothing they threw is left to fear', () => { // 22 December: "they have had enough" before anybody had touched the Depot Ship, and its ice still red on the turn that won
+  const s = { ...board([['depot', 3, 0, 1, { to: [3, 0, 1] }]]), lights: 99, leave: 1 }; s.foes[0].thrown = 3; s.chains = [{ by: s.foes[0].id, kind: 'depot', in: 3, n: 6, cells: [[s.x, s.y]], mid: [s.x, s.y] }]
+  assert.match(rules.see(s).note, /thrown all its ice/); const then = rules.step(s, 'end').state; assert.equal(rules.over(then), 'won'); assert.deepEqual(rules.see(then).falls, [])
+})
+test('A bay that a Tug or a Bomber keeps from firing is not said to have nobody before it', () => { // 22 December: "nobody comes past", with the Depot Ship beside a Tug
+  const s = rules.step(board([['freighter', 6, 9, 3, { held: 9 }]], { bays: { 3: 'double', 4: 'double' }, tugs: [4], orders: 2 }), 'fire').state, goes = (q) => guns(future(rules, q, 1).turns[0]).map((g) => g.bay)
+  assert.ok(!goes(s).includes(4)); assert.ok(goes(rules.cleared(s)).includes(4))
 })
