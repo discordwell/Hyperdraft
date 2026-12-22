@@ -1,92 +1,41 @@
-"""The ladder harness: paired, seeded, capped games between two bots, judged by PLAN §1.10.
+"""Measured matches between two bots: the same deals from both seats, seeded, capped.
 
-A registry is one module per game, ``src.ai.<game>.registry``, loaded by name
-with ``load``. This file imports no game. A registry gives:
+``scripts/yardstick.py`` is the command; this is what it and the tests stand on. A registry is one module per game,
+``src.ai.<game>.registry``, loaded by name with ``load``; nothing here names a game. A registry gives:
 
-    GAME                                     the name ``--game`` takes
-    CAPS                                     ``Caps(turns, decisions)``; the registry says how they were set
+    GAME                                     its name
+    CAPS                                     ``Caps(turns, decisions)``
     pairings() -> list[tuple[str, str]]      every served deck pairing, seat-0 deck first
     deck_list(deck) -> list[str]             the deck's card names, one per copy
-    BOTS: dict[str, Factory]                 rung label -> ``factory(bot_seed, deck) -> bot``
+    BOTS: dict[str, Factory]                 label -> ``factory(bot_seed, deck) -> bot``
     build_match(seed, deck_a, deck_b, bot_a, bot_b) -> game
                                              seat 0 plays ``deck_a`` with ``bot_a``, seat 1 ``deck_b`` with ``bot_b``
-    play(game, caps, meter) -> Played        plays to the end or a cap, timing every bot call with ``meter.call(seat)``
+    play(game, caps, meter) -> Played        plays to the end or a cap, each bot call inside ``meter.call(seat)``
     casts(game) -> list[dict[str, int]]      per seat: card name -> times played
     in_play(game) -> list[list[str]]         per seat: card names on the board at the end
     digest(game) -> str                      an id-free digest of the game's event log
 
-A bot is whatever the registry's ``build_match`` takes. A registry with a port
-calls ``play_port`` from its ``play``; a port bot answers
-``decide(game, decision, port) -> Action``, and its factory may return a
-function of the seat that ``build_match`` calls once the seats exist.
+A registry with a port calls ``play_port`` from its ``play``; a port bot answers ``decide(game, decision, port) ->
+Action``, and its factory may return a function of the seat that ``build_match`` calls once the seats exist.
 
-Seeds and pairs. Pair ``k`` of a run plays pairing ``k mod P`` at index
-``k div P``. The deal of pairing ``(X, Y)`` at ``index`` comes from
-``seed_for(run_seed, f"{game}:{X}|{Y}", index)``. A pair is two games on one
-deal: A in seat 0 and B in seat 1, then B in seat 0 and A in seat 1. Decks keep
-their seats, so A pilots both decks. Bot seeds go by slot, not by seat: bot A
-gets ``seed_for(run_seed, f"{game}:{X}|{Y}:a", index)`` in both games of its
-pair and bot B gets ``...:b``, so each bot keeps one stream of luck across the
-two seats, as the deal is kept, and the two games differ by the seat alone. A
-game record's ``bot_seeds`` lists them by seat. In a self-play run, seat 0 holds
-A's seed in game 0 and B's in game 1, so the two games differ whenever the bot
-draws on its seed. A bot that draws nothing on its seed, such as SCP's legacy
-tiers, still plays both games of a self-play pair as one game, as it should;
-its floor is read from its run against another rung. Neither a deal nor a bot
-seed depends on a bot label. Each game depends only on its key ``(pairing,
-index, which game of the pair)``.
-
-Outcomes. A game ends at its end, at ``CAPS.turns`` or at ``CAPS.decisions``
-bot calls. Seen from A, a game is a win (1), a loss (0), a draw (0.5) or an
-error (an exception, kept with its traceback and never scored). A draw at a
-cap names the cap as its cause. A's pair score is the mean of its two games.
-
-Statistics, all deterministic. The share is the mean pair score, with a
-percentile bootstrap over pairs (``RESAMPLES`` draws from
-``random.Random(seed_for(run_seed, "bootstrap", 0))``). A deck's score is the
-mean pair score over the pairs whose pairing holds it; its p-value is an exact
-one-sided sign test that A is worse with it, and Holm over the served decks at
-``ALPHA`` flags it.
-
-Time. ``Meter`` alone reads a clock, for the report: each bot call's CPU time in
-its thread (``time.thread_time``), converted to the reference machine (PLAN §4.2)
-through ``src.ai.core.calibration``. A run's meters share one calibration in
-the run's thread, taken at its first bot call and again once ``RECALIBRATE_MS``
-of the thread's CPU time has passed since, and each call reads through the
-latest one. A driver that passes each call's decision kind and turn
-(``meter.call(seat, kind, turn)``, as ``play_port`` does) also gets a seat's
-whole turn: its ``main`` calls of one turn summed. The numbers sit under the
-result's ``timing`` key and reach no game, outcome or verdict.
-
-The result of ``run`` is JSON:
+``run`` plays seed pairs. Pair ``k`` plays pairing ``k mod P`` at index ``k div P``: two games on one deal, A in seat 0
+and B in seat 1, then the other way round. Decks keep their seats, so A plays both. The deal comes from the pairing and
+its index, a bot's luck from those and its slot, so no result depends on a label or on another game. Its result is JSON:
 
     game, run_seed, caps {turns, decisions}, bots {a, b}, pairs
-    games: one record per game: pairing, index, game (0 or 1 of the pair), seed,
-        bot_seeds, bots (label by seat), outcome (seen from A), cause, winner (seat
-        or None), turns, calls (by seat), casts (by seat), in_play (by seat),
-        digest, error
-    share {share, low, high, pairs}
+    games: one record per game: pairing, index, game (0 or 1 of the pair), seed, bot_seeds, bots (label by seat),
+        outcome (seen from A: win, loss, draw, error), cause, winner (seat or None), turns, calls, casts, in_play
+        (by seat), digest, error (the traceback)
+    share {share, low, high, pairs}          A's mean pair score, with a bootstrap 95% interval over pairs
     outcomes {win, loss, draw, error}
-    decks {deck: {score, pairs, up, down, p, flagged}}
-    fire {label: {played: {card: n}, never_played: {deck: [card]}}}
-    set_summary, matchup, card_scores   (``scripts/play/custom_set_tournament.py``'s shape)
-    timing {labels: {label: {calls, p50_ms, p95_ms}}, reference, cpu_s, cpu_ms_per_game}
-        each label's ms are CPU time on the reference machine; cpu_s and
-        cpu_ms_per_game are the process's CPU time here. A label whose calls carried
-        kind and turn also has turns, turn_p50_ms, turn_p95_ms (a seat's main
-        calls of one turn summed, over every such turn) and other_p95_ms (each call
-        of any other kind; None when there was none). reference {constant,
-        calibration_ms, read_with, running, matches}: the constant's name and value,
-        the cloudpickle and Python it was read with and the running ones; a run
-        under other versions finishes, its ms marked as not the reference machine's.
+    set_summary, matchup, card_scores        (``scripts/play/custom_set_tournament.py``'s shape)
+    ms {label: {calls, p50, p95}}            CPU ms per bot call, here
 """
 from __future__ import annotations
 
 import importlib
-import itertools
 import math
 import random
-import threading
 import time
 import traceback
 from collections import Counter, defaultdict
@@ -94,8 +43,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional, Sequence, Union
 
-from src.ai.core.calibration import (READ_WITH, REFERENCE_CALIBRATION_MS, calibration, cpu_ms, running_versions,
-                                     versions_match)
 from src.ai.core.seeds import seed_for
 from src.ai.core.uncollected import uncollected
 
@@ -103,7 +50,6 @@ if TYPE_CHECKING:
     from src.ai.core.port import Action, Decision, GamePort
 
 RESAMPLES = 10_000
-ALPHA = 0.05
 TURN_CAP = "turn cap"
 DECISION_CAP = "decision cap"
 POINTS = {"win": 1.0, "draw": 0.5, "loss": 0.0}
@@ -128,90 +74,20 @@ class Played:
     calls: tuple[int, ...]
 
 
-RECALIBRATE_MS = 250.0
-"""A calibration is taken again once this much of its thread's CPU time has passed since the last, so a thread whose
-speed changes is followed within a quarter second of its work. A calibration costs 1.71 ms of CPU on the reference
-machine and more, by the thread's own factor, on a slower one, so calibrating costs 0.7% of a run's CPU on a thread
-as fast as the reference machine's and more on a slower one: CORE-4 measured 3% on a Cats Hard run and 3.5-5% on an
-SCP legacy run, both on threads 4-6 times slower. It sits outside every call's reading."""
-
-
-class _Calibration:
-    """The latest calibration in one thread: reference ms per ms of CPU here, and the thread's CPU time then; and
-    how many calls each thread holds open, so that no calibration is taken inside an open call's reading."""
-
-    def __init__(self) -> None:
-        self._thread: Optional[int] = None
-        self._per_cpu_ms = 0.0
-        self._at = 0.0
-        self._open: dict[int, int] = {}
-
-    def calibrate(self) -> None:
-        self._per_cpu_ms = REFERENCE_CALIBRATION_MS / cpu_ms(calibration)
-        self._thread, self._at = threading.get_ident(), time.thread_time()
-
-    def open(self) -> float:
-        """Opens a call in this thread and gives its factor. A call that no other call of this thread holds open
-        calibrates first when no calibration is fresh in this thread; a call inside another (SCP's legacy turn
-        reaches the port's own call) takes the open call's factor."""
-        me = threading.get_ident()
-        if not self._open.get(me) and (
-                self._thread != me or (time.thread_time() - self._at) * 1000 >= RECALIBRATE_MS):
-            self.calibrate()
-        self._open[me] = self._open.get(me, 0) + 1
-        return self._per_cpu_ms
-
-    def close(self) -> None:
-        me = threading.get_ident()
-        self._open[me] -= 1
-        if not self._open[me]:
-            del self._open[me]
-
-
-class Timings(defaultdict):
-    """What one run's meters write: ``timings[label]`` lists each call's reference ms, and ``decisions`` holds
-    ``(game, seat, label, kind, turn, ms)`` for each call whose driver gave its kind and turn. The run's meters
-    share one calibration, so a run of short games calibrates once, not once a game."""
-
-    def __init__(self) -> None:
-        super().__init__(list)
-        self.decisions: list[tuple[int, int, str, str, int, float]] = []
-        self.calibration = _Calibration()
-        self._games = itertools.count()
-
-    def new_game(self) -> int:
-        return next(self._games)
-
-
 class Meter:
-    """Times each bot call of one game, in ms of CPU time on the reference machine per bot label. The only clock
-    the bench reads (see the module docstring's "Time."). A meter on a run's ``Timings`` shares the run's
-    calibration; one on any other sink keeps its own."""
+    """The one clock here: the CPU ms of each bot call in its thread, by bot label."""
 
     def __init__(self, labels: Sequence[str], sink: dict[str, list[float]]):
-        self._labels = labels
-        self._sink = sink
-        run = isinstance(sink, Timings)
-        self._game = sink.new_game() if run else None
-        self._calibration = sink.calibration if run else _Calibration()
+        self._labels, self._sink = labels, sink
 
     @contextmanager
     def call(self, seat: int, kind: Optional[str] = None, turn: Optional[int] = None) -> Iterator[None]:
-        per_cpu_ms = self._calibration.open()
+        """``kind`` and ``turn`` are the decision's, for a meter that tells them apart (the yardstick's)."""
         start = time.thread_time()
         try:
             yield
         finally:
-            ms = (time.thread_time() - start) * 1000 * per_cpu_ms
-            self._calibration.close()
-            label = self._labels[seat]
-            self._sink[label].append(ms)
-            if self._game is not None and kind is not None and turn is not None:
-                self._sink.decisions.append((self._game, seat, label, kind, turn, ms))
-
-    @staticmethod
-    def cpu_s() -> float:
-        return time.process_time()
+            self._sink[self._labels[seat]].append((time.thread_time() - start) * 1000)
 
 
 class RefusedAction(Exception):
@@ -281,20 +157,17 @@ def run(registry: Any, a: BotSpec, b: BotSpec, pairs: int, run_seed: int = 1) ->
     """Play ``pairs`` seed pairs of bot A against bot B and measure them (see the module docstring)."""
     bot_a, bot_b = _bot(registry, a), _bot(registry, b)
     pairings = [tuple(p) for p in registry.pairings()]
-    ms = Timings()
-    cpu_start = Meter.cpu_s()
+    ms: dict[str, list[float]] = defaultdict(list)
     games = []
     for k in range(pairs):
         x, y = pairings[k % len(pairings)]
         for which in (0, 1):
             seated = (bot_a, bot_b) if which == 0 else (bot_b, bot_a)
             games.append(_play_one(registry, run_seed, x, y, k // len(pairings), which, seated, ms))
-    cpu_s = Meter.cpu_s() - cpu_start
 
     decks = list(dict.fromkeys(d for p in pairings for d in p))
-    scored = [(tuple(g0["pairing"]), (POINTS[g0["outcome"]] + POINTS[g1["outcome"]]) / 2)
+    scores = [(POINTS[g0["outcome"]] + POINTS[g1["outcome"]]) / 2
               for g0, g1 in zip(games[::2], games[1::2]) if "error" not in (g0["outcome"], g1["outcome"])]
-    scores = [s for _, s in scored]
     low, high = bootstrap(scores, seed_for(run_seed, "bootstrap", 0)) if scores else (None, None)
     return {
         "game": registry.GAME,
@@ -306,43 +179,10 @@ def run(registry: Any, a: BotSpec, b: BotSpec, pairs: int, run_seed: int = 1) ->
         "share": {"share": sum(scores) / len(scores) if scores else None, "low": low, "high": high,
                   "pairs": len(scores)},
         "outcomes": {o: sum(g["outcome"] == o for g in games) for o in ("win", "loss", "draw", "error")},
-        "decks": deck_table(scored, decks),
-        "fire": _fire(registry, games),
         **_balance(registry, games, decks),
-        "timing": _timing(ms, cpu_s, len(games)),
+        "ms": {label: {"calls": len(v), "p50": percentile(sorted(v), 50), "p95": percentile(sorted(v), 95)}
+               for label, v in ms.items()},
     }
-
-
-def _timing(ms: Timings, cpu_s: float, games: int) -> dict[str, Any]:
-    """``run``'s ``timing`` (the module docstring)."""
-    labels = {label: {"calls": len(v), "p50_ms": percentile(sorted(v), 50), "p95_ms": percentile(sorted(v), 95)}
-              for label, v in ms.items()}
-    turns: dict[tuple[int, int, int], float] = defaultdict(float)
-    turn_label: dict[tuple[int, int, int], str] = {}
-    others: dict[str, list[float]] = defaultdict(list)
-    for game, seat, label, kind, turn, call_ms in ms.decisions:
-        if kind == "main":
-            turns[game, seat, turn] += call_ms
-            turn_label[game, seat, turn] = label
-        else:
-            others[label].append(call_ms)
-    by_label: dict[str, list[float]] = defaultdict(list)
-    for key, total in turns.items():
-        by_label[turn_label[key]].append(total)
-    for label in {label for _, _, label, _, _, _ in ms.decisions}:
-        whole = sorted(by_label[label])
-        labels[label].update(turns=len(whole), turn_p50_ms=percentile(whole, 50), turn_p95_ms=percentile(whole, 95),
-                             other_p95_ms=percentile(sorted(others[label]), 95))
-    cloudpickle_version, python = running_versions()
-    reference = {"constant": "REFERENCE_CALIBRATION_MS", "calibration_ms": REFERENCE_CALIBRATION_MS,
-                 "read_with": {"cloudpickle": READ_WITH[0], "python": ".".join(map(str, READ_WITH[1]))},
-                 "running": {"cloudpickle": cloudpickle_version, "python": ".".join(map(str, python))},
-                 "matches": versions_match()}
-    if not reference["matches"]:
-        reference["note"] = ("the running cloudpickle or Python is not what the constant was read with, so these ms "
-                             "are not the reference machine's")
-    return {"labels": labels, "reference": reference, "cpu_s": cpu_s,
-            "cpu_ms_per_game": cpu_s * 1000 / games if games else None}
 
 
 def _play_one(registry: Any, run_seed: int, x: str, y: str, index: int, which: int,
@@ -389,64 +229,10 @@ def percentile(ordered: Sequence[float], q: float) -> Optional[float]:
     return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
 
 
-def sign_p(up: int, down: int) -> float:
-    """P(Binomial(up + down, 0.5) <= up): exact, one-sided, that the scores lean down."""
-    n = up + down
-    return sum(math.comb(n, k) for k in range(up + 1)) / 2 ** n
-
-
-def holm(p: Mapping[str, float], alpha: float = ALPHA) -> set[str]:
-    """The decks Holm's step-down rejects: walk the p-values from smallest and stop at the first kept."""
-    order = sorted(p, key=lambda deck: (p[deck], deck))
-    flagged = set()
-    for k, deck in enumerate(order, 1):
-        if p[deck] > alpha / (len(order) - k + 1):
-            break
-        flagged.add(deck)
-    return flagged
-
-
-def deck_table(scored: Sequence[tuple[tuple[str, ...], float]], decks: Sequence[str],
-               alpha: float = ALPHA) -> dict[str, dict[str, Any]]:
-    """Criterion 2: A's paired share with each served deck, its sign-test p-value and the Holm flag."""
-    by_deck: dict[str, list[float]] = {d: [] for d in decks}
-    for pairing, score in scored:
-        for deck in dict.fromkeys(pairing):
-            by_deck[deck].append(score)
-    table = {}
-    for deck, s in by_deck.items():
-        up, down = sum(v > 0.5 for v in s), sum(v < 0.5 for v in s)
-        table[deck] = {"score": sum(s) / len(s) if s else None, "pairs": len(s), "up": up, "down": down,
-                       "p": sign_p(up, down)}
-    flagged = holm({d: row["p"] for d, row in table.items()}, alpha)
-    for deck, row in table.items():
-        row["flagged"] = deck in flagged
-    return table
-
-
 def _piloted(record: dict[str, Any]) -> Iterator[tuple[int, str, str]]:
     """(seat, bot label, deck) for both seats of a game."""
     for seat in (0, 1):
         yield seat, record["bots"][seat], record["pairing"][seat]
-
-
-def _fire(registry: Any, games: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Per bot label: card -> times played, and each piloted deck's cards it never played."""
-    played: dict[str, Counter] = defaultdict(Counter)
-    seen: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for g in games:
-        if g["outcome"] == "error":
-            continue
-        for seat, label, deck in _piloted(g):
-            played[label].update(g["casts"][seat])
-            seen[label][deck].update(g["casts"][seat])
-    return {
-        label: {
-            "played": dict(sorted(played[label].items(), key=lambda kv: (-kv[1], kv[0]))),
-            "never_played": {deck: sorted(set(registry.deck_list(deck)) - names) for deck, names in seen[label].items()},
-        }
-        for label in seen
-    }
 
 
 def _balance(registry: Any, games: Sequence[dict[str, Any]], decks: Sequence[str]) -> dict[str, Any]:
@@ -491,80 +277,3 @@ def _balance(registry: Any, games: Sequence[dict[str, Any]], decks: Sequence[str
         for ref, c in cards.items()
     }
     return {"set_summary": set_summary, "matchup": matchup, "card_scores": card_scores}
-
-
-def ladder(registry: Any, rungs: Sequence[BotSpec], pairs: int, run_seed: int = 1) -> dict[str, Any]:
-    """Each rung, weakest first, plays the one below it; a step whose share's upper bound is below 0.50 is inverted."""
-    steps = []
-    for lower, upper in zip(rungs, rungs[1:]):
-        result = run(registry, upper, lower, pairs, run_seed)
-        high = result["share"]["high"]
-        steps.append({"lower": result["bots"]["b"], "upper": result["bots"]["a"],
-                      "inverted": high is None or high < 0.5, "result": result})
-    return {"game": registry.GAME, "rungs": [_bot(registry, r)[0] for r in rungs],
-            "pairs": pairs, "run_seed": run_seed, "steps": steps}
-
-
-@dataclass(frozen=True)
-class Verdict:
-    criterion: str
-    status: str  # "pass", "fail" or "not judged"
-    detail: str
-
-
-def bar(vs_legacy: dict[str, Any], vs_random: Optional[dict[str, Any]] = None,
-        vs_regular: Optional[dict[str, Any]] = None) -> list[Verdict]:
-    """PLAN §1.10's bar for the bot that is ``--a`` in ``vs_legacy``, as far as runs can decide it."""
-    def status(ok: bool) -> str:
-        return "pass" if ok else "fail"
-
-    def share_text(r: dict[str, Any]) -> str:
-        s = r["share"]
-        if s["share"] is None:
-            return f"no scored pair ({r['bots']['a']} against {r['bots']['b']})"
-        return (f"{r['bots']['a']} against {r['bots']['b']}: {s['share']:.3f} "
-                f"[{s['low']:.3f}, {s['high']:.3f}] over {s['pairs']} pairs")
-
-    verdicts = []
-    s = vs_legacy["share"]
-    against_legacy = vs_legacy["bots"]["b"] == "legacy"
-    ok = against_legacy and s["share"] is not None and s["pairs"] >= 200 and s["share"] >= 0.60 and s["low"] >= 0.55
-    detail = share_text(vs_legacy) + "; needs >= 200 pairs, share >= 0.600, lower bound >= 0.550"
-    if not against_legacy:
-        detail += "; the run is not against legacy"
-    elif not ok and s["share"] is not None and 0.58 <= s["share"] < 0.60 and s["pairs"] < 400:
-        detail += "; in the extension band: one extension to 400 pairs, declared before it starts"
-    verdicts.append(Verdict("1 against legacy", status(ok), detail))
-
-    flagged = {d: row for d, row in vs_legacy["decks"].items() if row["flagged"]}
-    verdicts.append(Verdict("2 every deck", status(not flagged), "no deck flagged" if not flagged else "flagged: " + ", ".join(
-        f"{d} {row['score']:.3f} over {row['pairs']} pairs, p {row['p']:.2g}" for d, row in flagged.items())))
-
-    for name, r, needs, passes in (
-        ("3a against random-legal", vs_random, "share >= 0.950", lambda s: s["share"] >= 0.95),
-        ("3b against Regular", vs_regular, "share >= 0.550, lower bound > 0.500",
-         lambda s: s["share"] >= 0.55 and s["low"] > 0.50),
-    ):
-        if r is None:
-            verdicts.append(Verdict(name, "not judged", "no run given"))
-            continue
-        ok = r["share"]["share"] is not None and passes(r["share"])
-        verdicts.append(Verdict(name, status(ok), f"{share_text(r)}; needs {needs}"))
-
-    verdicts.append(Verdict("4 puzzles", "not judged", "not judged here"))
-
-    runs = [r for r in (vs_legacy, vs_random, vs_regular) if r is not None]
-    errors = sum(r["outcomes"]["error"] for r in runs)
-    times = "; ".join(_call_and_turn_times(label, t) for label, t in vs_legacy["timing"]["labels"].items() if t["calls"])
-    reference = vs_legacy["timing"].get("reference")
-    machine = "" if reference is None or reference["matches"] else ", not the reference machine's (versions differ)"
-    verdicts.append(Verdict("5 errors", status(errors == 0),
-                            f"{errors} errors in {len(runs)} runs; ms per call{machine} (not judged here): {times}"))
-    return verdicts
-
-
-def _call_and_turn_times(label: str, t: dict[str, Any]) -> str:
-    text = f"{label} p50 {t['p50_ms']:.2f} ms, p95 {t['p95_ms']:.2f} ms"
-    if t.get("turns"):
-        text += f", a whole turn p50 {t['turn_p50_ms']:.2f} ms, p95 {t['turn_p95_ms']:.2f} ms over {t['turns']} turns"
-    return text

@@ -89,6 +89,19 @@ def test_a_turn_of_many_draws_is_never_played_blind_and_costs_little_more_than_t
     assert sum(plan.search_nodes for _, plan in plans) <= budget.search_nodes * (2 + (len(plans) - 2) / 4)
 
 
+def test_asked_for_its_plan_the_bot_says_it_with_the_next_best_and_plays_on_as_if_unasked():
+    g = wide_turn()
+    asked, unasked = (PlannerBot(seats(g)[0], EVAL, FAIR, bot_rng(3), threat=threat) for _ in range(2))
+    plan = asked.plan(g, PORT, HARD)
+    again = asked.plan(g, PORT)
+
+    d = PORT.decision(g)
+    assert asked.record == [] and asked.decide(g, d, PORT) == unasked.decide(g, d, PORT) == again.execute[0]
+    assert plan.search_nodes == HARD.search_nodes > again.search_nodes
+    assert plan.others and all(score <= plan.score for _, score in plan.others)
+    assert [score for _, score in plan.others] == sorted((score for _, score in plan.others), reverse=True)
+
+
 # ---------------------------------------------------------------- 4k: the deadline
 def jumping_clock(step: float):
     ticks = itertools.count(0.0, step)

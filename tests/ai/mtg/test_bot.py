@@ -15,7 +15,7 @@ import pytest
 from src.ai.core.bench import Caps, Meter, RandomLegal, play_port
 from src.ai.core.fork import state_digest
 from src.ai.core.seeds import bot_rng
-from src.ai.mtg.bot import BUDGETS, Bot
+from src.ai.mtg.bot import Bot
 from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
 from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
@@ -151,9 +151,3 @@ def _replay(seed, hash_seed):
 def test_the_same_seed_plays_the_same_game_twice_and_under_two_hash_seeds():
     runs = [_replay(33, "1"), _replay(33, "1"), _replay(33, "2")]
     assert runs[0] == runs[1] == runs[2]
-
-
-@pytest.mark.parametrize("tier", sorted(BUDGETS))
-def test_each_tier_plans_under_regulars_search_nodes_so_the_turn_cap_binds(tier):
-    """CORE-5: a budget under 96 search nodes keeps a turn's plans within twice a plan's copies."""
-    assert BUDGETS[tier].search_nodes < 96

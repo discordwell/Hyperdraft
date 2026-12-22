@@ -173,11 +173,12 @@ class Bot:
         if difficulty not in TIERS:
             raise ValueError(f"Hearthstone's bot plays {list(TIERS)}, not {difficulty!r}")
         self.seat, self.difficulty, self.rng = seat, difficulty, rng
-        self.planner = PlannerBot(seat, evaluate, BUDGETS[difficulty], rng, threat=threat, prior=prior)
+        self.planner = PlannerBot(seat, evaluate, BUDGETS[difficulty], rng, threat=threat, prior=prior,
+                                  guard=Places)
 
     @property
     def record(self) -> list:
         return self.planner.record
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        return self.planner.decide(game, decision, Places(port))
+        return self.planner.decide(game, decision, port)

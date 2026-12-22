@@ -252,13 +252,12 @@ class Bot:
             return PlannerBot(self.seat, evaluate, budget, self.rng, threat=threat, prior=prior,
                               solvers={"rez": run_solver, "target": run_solver})
         return PlannerBot(self.seat, insurgency_evaluate, budget, self.rng, prior=insurgency_prior,
-                          solvers={"break": insurgency_solver})
+                          solvers={"break": insurgency_solver}, guard=TrapGuard)
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         if self.planner is None:
             self.planner = self._build(game)
-        if scp.faction_of(game.state, self.seat) == scp.INSURGENCY:
-            port = TrapGuard(port)
-        elif (contain := contain_first(game, decision, port)) is not None:
+        if (scp.faction_of(game.state, self.seat) == scp.FOUNDATION
+                and (contain := contain_first(game, decision, port)) is not None):
             return contain
         return self.planner.decide(game, decision, port)

@@ -133,7 +133,8 @@ class Bot:
         self.planner = PlannerBot(
             self.seat, self.evaluation, BUDGETS[self.difficulty], self.rng, threat=self.threat, prior=prior,
             solvers={"attack": self.attack, "block": self.block, "respond": self.respond,
-                     "target": self.one_world, "choice": self.one_world})
+                     "target": self.one_world, "choice": self.one_world},
+            guard=lambda port: plans.SearchPort(port, self.seat, self.score))
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         if self.planner is None:
@@ -144,7 +145,7 @@ class Bot:
             return plans.bottom_action(game, decision, port, self.deck)
         if decision.kind == "respond" and (plans.own_empty_stop(game, self.seat) or plans.own_on_top(game, self.seat)):
             return next(a for a in port.legal(game, decision) if a.id == "pass")
-        return self.planner.decide(game, decision, plans.SearchPort(port, self.seat, self.score))
+        return self.planner.decide(game, decision, port)
 
     # -- the threat ----------------------------------------------------------
 

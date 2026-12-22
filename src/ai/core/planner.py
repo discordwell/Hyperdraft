@@ -57,6 +57,8 @@ class Plan:
     line: tuple[Action, ...]
     execute: tuple[Action, ...]
     score: float
+    others: tuple[tuple[tuple[Action, ...], float], ...] = ()  # the next best lines it looked at, best first, each
+    # ending somewhere else, scored as ``score`` is
     lethal: bool = False
     refused_lethal: Optional[tuple[Action, ...]] = None
     search_nodes: int = 0
@@ -83,6 +85,7 @@ class _Line:
     key: tuple[int, ...]  # each action's place in ``legal`` order
     node: _Node
     score: float
+    end: Any = None  # the digest of where it ends
 
 
 def _rank(line: _Line) -> tuple[float, tuple[int, ...]]:
@@ -117,6 +120,7 @@ class _Search:
         self.port, self.seat, self.evaluate, self.threat = port, seat, evaluate, threat
         self.prior, self.deadline = prior, deadline
         self.search_nodes = self.replay_copies = self.reply_nodes = self.worlds = self.merged = 0
+        self._key = getattr(port, "key", None)
 
     def out_of_time(self, share: float = 1.0) -> bool:
         return self.deadline is not None and self.deadline(share)
@@ -201,7 +205,8 @@ class _Search:
                         return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
                     child = self.child(line.node, action, last=place == len(moves) - 1)
                     actions, key = line.actions + (action,), line.key + (index,)
-                    reach = (self.digest(child), tuple(a.id for a in actions if a.chance))
+                    end = self.digest(child)
+                    reach = (end, tuple(a.id for a in actions if a.chance))
                     known = reached.get(reach)
                     if known is not None:
                         # A line of this depth is still unexpanded: the one taking its chance actions later
@@ -210,13 +215,14 @@ class _Search:
                         if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
                             known.actions, known.key, known.node = actions, key, child
                         continue
-                    new = reached[reach] = _Line(actions, key, child, self.score(child.game))
+                    new = reached[reach] = _Line(actions, key, child, self.score(child.game), end)
                     (nxt if child.decision is not None else ended).append(new)
             frontier = sorted(nxt, key=_rank)[:width]
         return ended
 
-    def digest(self, node: _Node) -> str:
-        return state_digest(node.game, self.port.facts(node.game))
+    def digest(self, node: _Node) -> Any:
+        """What tells one position from another: the port's quick ``key(game)`` where it has one."""
+        return state_digest(node.game, self.port.facts(node.game)) if self._key is None else self._key(node.game)
 
     def replay(self, guess: _Node, actions: tuple[Action, ...]) -> Any:
         """``guess`` after as much of ``actions`` as can be played there."""
@@ -295,8 +301,13 @@ def plan_turn(game: Any, seat: str, port: GamePort, evaluate: Evaluate, budget: 
     if not looked:
         looked = {line.actions: [line.score] for line in lines.values()}
     mean = {actions: sum(got) / len(got) for actions, got in looked.items()}
-    best = min(mean, key=lambda actions: (-round(mean[actions], 9), len(actions), lines[actions].key))
-    return s.plan(best, mean[best], refused_lethal=refused)
+    best, *rest = sorted(mean, key=lambda actions: (-round(mean[actions], 9), len(actions), lines[actions].key))
+    others, ends = [], {lines[best].end}
+    for actions in rest:
+        if lines[actions].end not in ends and len(others) < max(budget.replay_lines, 3):
+            ends.add(lines[actions].end)
+            others.append((actions, mean[actions]))
+    return s.plan(best, mean[best], others=tuple(others), refused_lethal=refused)
 
 
 def choose(game: Any, decision: Decision, port: GamePort, evaluate: Evaluate, budget: Budget, rng: Any, *,
@@ -331,17 +342,18 @@ class PlannerBot:
     much again, and none gets less than a quarter: a turn of many draws is not played blind at its end.
 
     ``record`` holds ``(turn, budget given, Plan)`` for each plan it made. ``clock``, a function giving seconds, is
-    for the table: a plan then also stops at ``budget.wall_ceiling_s``, a later one at its share of it.
+    for the table: a plan then also stops at ``budget.wall_ceiling_s``, a later one at its share of it. ``guard`` wraps
+    the port the bot thinks through, where a game keeps some moves from its search.
     """
 
     def __init__(self, seat: str, evaluate: Evaluate, budget: Budget, rng: Any, *,
                  threat: Optional[Evaluate] = None, prior: Optional[Prior] = None,
                  solvers: Optional[Mapping[DecisionKind, Solver]] = None, reply: int = 0,
-                 foe: Optional[Evaluate] = None, turn: Optional[Callable[[Any], int]] = None,
-                 clock: Optional[Callable[[], float]] = None):
+                 foe: Optional[Evaluate] = None, guard: Optional[Callable[[GamePort], GamePort]] = None,
+                 turn: Optional[Callable[[Any], int]] = None, clock: Optional[Callable[[], float]] = None):
         self.seat, self.evaluate, self.budget, self.rng = seat, evaluate, budget, rng
         self.threat, self.prior, self.reply, self.foe = threat, prior, reply, foe
-        self.solvers = dict(solvers or {})
+        self.solvers, self.guard = dict(solvers or {}), guard
         self.turn = turn or _engine_turn
         self.clock = clock
         self.record: list[tuple[int, Budget, Plan]] = []
@@ -349,7 +361,18 @@ class PlannerBot:
         self._queue: list[Action] = []  # what the last plan said to play, not yet played
         self._spent = 0  # copies this turn's plans have made
 
+    def plan(self, game: Any, port: GamePort, budget: Optional[Budget] = None) -> Plan:
+        """The plan it would make for its seat now, with this budget. It leaves no trace in the bot."""
+        rng = bot_rng(0)
+        rng.setstate(self.rng.getstate())
+        return self._plan(game, self.guard(port) if self.guard else port, budget or self._next_budget(), rng)
+
+    def _plan(self, game: Any, port: GamePort, budget: Budget, rng: Any) -> Plan:
+        return plan_turn(game, self.seat, port, self.evaluate, budget, rng, threat=self.threat, prior=self.prior,
+                         reply=self.reply, foe=self.foe, deadline=self._deadline(budget))
+
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
+        port = self.guard(port) if self.guard else port
         now = self.turn(game)
         if now != self._turn:
             self._turn, self._queue, self._spent = now, [], 0
@@ -363,8 +386,7 @@ class PlannerBot:
             return choose(game, decision, port, self.evaluate, self.budget, self.rng, threat=self.threat,
                           solver=self.solvers.get(decision.kind), deadline=self._deadline(self.budget))
         budget = self._next_budget()
-        plan = plan_turn(game, self.seat, port, self.evaluate, budget, self.rng, threat=self.threat, prior=self.prior,
-                         reply=self.reply, foe=self.foe, deadline=self._deadline(budget))
+        plan = self._plan(game, port, budget, self.rng)
         self.record.append((now, budget, plan))
         self._spent += plan.search_nodes
         first = next((a for a in _enabled(port, game, decision) if a.id == plan.execute[0].id), None)

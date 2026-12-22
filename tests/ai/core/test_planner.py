@@ -112,9 +112,15 @@ class Spies:
                 yield world
 
         class Mold(real_mold):
-            def cast(self):
-                spies.copies += 1
-                return super().cast()
+            def __init__(self, world):
+                super().__init__(world)
+                cast = self.cast
+
+                def counted():
+                    spies.copies += 1
+                    return cast()
+
+                self.cast = counted
 
         monkeypatch.setattr(planner, "worlds_for_seat", deal)
         monkeypatch.setattr(planner, "Mold", Mold)
