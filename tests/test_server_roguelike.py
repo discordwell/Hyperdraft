@@ -347,6 +347,17 @@ def test_pages_revalidate_and_hashed_assets_keep(tmp_path):
     assert again.status_code == 304
 
 
+def test_a_picture_already_seen_is_shown_at_once_and_asked_for_behind(tmp_path):
+    """On a slow line the first scene of a game stood empty for 17 seconds, and nothing told the browser it might show
+    the pictures it had (2026-12-22). A picture painted again under its name still arrives: the browser asks each time."""
+    _game(tmp_path, {"art/B/card.jab.webp": "painted", "audio/rain.webm": "rain"})
+    client = _app(tmp_path)
+    for name in ("art/B/card.jab.webp", "audio/rain.webm"):
+        seen = client.get(f"/roguelike/four-dollars/{name}")
+        assert (seen.status_code, seen.headers["cache-control"]) == (200, "public, max-age=0, stale-while-revalidate=2592000"), name
+        assert client.get(f"/roguelike/four-dollars/{name}", headers={"if-none-match": seen.headers["etag"]}).status_code == 304
+
+
 # The look, defect 9: behind Caddy the server sees http://, so an absolute redirect sent visitors to http.
 def test_a_folder_without_its_slash_redirects_by_path(tmp_path):
     _game(tmp_path)
