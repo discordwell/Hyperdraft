@@ -16,8 +16,6 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-AHEAD, OPENING = 2, 6  # for how many turns a guest's line is played on, and an opening hand
-CROWD = 16  # robots on the floor from which on the quickest player does it: the other takes 30 to 100 ms a try there
 #: what of the board follows from the rest: an AI is not told when it changes
 UNSAID = frozenset({
     "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
@@ -213,25 +211,22 @@ class Clankers(TableGame):
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
         better line less often."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed), _until(game.state), _player(game.state))
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), *_played_on(game.state))
 
     def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [a.id for a in line]
         if SEND_ALL in moves:  # a move of the person's port alone
             return super().try_line(game, seat, line, seed)
         weigh = opened if game.state.phase == "mulligan" else tried
-        return weigh(game.state, SEATS.index(seat), moves, seed, _until(game.state), _player(game.state))
+        return weigh(game.state, SEATS.index(seat), moves, seed, *_played_on(game.state))
 
 
-def _player(s: C.State) -> Level:
-    """Who plays a line on for both sides."""
-    return QUICKER if len(s.seats[0].floor) + len(s.seats[1].floor) < CROWD else QUICKEST
-
-
-def _until(s: C.State) -> int:
-    """The turn at which a line played on is judged. Four turns told a little better than two, but late in a match, on a busy
-    machine, a guest then got three tries a line."""
-    return s.turn + (AHEAD if s.phase != "mulligan" else OPENING)
+def _played_on(s: C.State) -> tuple[int, Level]:
+    """Up to which turn a guest's line is played on before it is judged, and who plays both sides. Farther and better tells
+    more, but with ten robots on the floor four turns take 25 to 100 ms: on a busy machine a line then got three tries."""
+    robots = len(s.seats[0].floor) + len(s.seats[1].floor)
+    ahead = 6 if s.phase == "mulligan" else 4 if robots < 6 else 2
+    return s.turn + ahead, QUICKER if robots < 16 else QUICKEST
 
 
 def _turned(whose: re.Match) -> str:
