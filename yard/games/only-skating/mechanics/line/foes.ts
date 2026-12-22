@@ -35,7 +35,7 @@ import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
 /** The foes' statuses the line puts on, by id. Each is a `hitBonus`: the stacks are what a hit of that foe adds. */
-export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue" } as const;
+export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked" } as const;
 export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** Coin the strongbox takes for each stack it gives (round 2's 4.1: "1 more for each 5 coin in its strongbox"). */
@@ -54,6 +54,8 @@ export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.lantern, behaviour: "hitBonus", ticks: "never", name: "Lanterns", note: `Each of its hits deals ${LANTERN_PER} more for each blessing you hold.` },
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
   { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
+  // A foe she has yanked off balance (Yank): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
+  { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
 ];
 
 // ---- who says what ---------------------------------------------------------------------------------------------------------
@@ -523,7 +525,7 @@ function moveOf(es: EncSim, e: EnemyState): readonly unknown[] {
 }
 
 /** Sets a foe's stacks of a status to `n`. */
-function setStacks(es: EncSim, e: EnemyState, status: FoeStatus, n: number): void {
+export function setStacks(es: EncSim, e: EnemyState, status: FoeStatus, n: number): void {
   const has = (e.statuses as unknown as Record<string, number>)[status] ?? 0;
   if (has !== n) changeStacks(es, { unit: "enemy", uid: e.uid }, status, n - has);
 }

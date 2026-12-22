@@ -11,7 +11,7 @@
 // is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
-import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
+import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
@@ -96,9 +96,9 @@ export const plan: Plan = {
     promises: PROMISES.length,
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.
     forks: 1,
-    // The probe pack (content/keys.ts): 6.3's 58 cards and 14 parts; the foes of four acts and the Bailiffs; the story's
-    // page of fights, its three bosses and the Last Park.
-    cards: CARD_KEYS.length,
+    // The cards a run can be dealt (the near copies no offer deals, line/cards.ts `OUT`, are not among them); the parts;
+    // the foes of four acts and the Bailiffs; the story's page of fights, its three bosses and the Last Park.
+    cards: Object.values(POOL).filter((c) => c.rarity !== "special").length,
     relics: PART_KEYS.length,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,

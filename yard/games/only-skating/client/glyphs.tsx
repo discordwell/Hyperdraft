@@ -86,6 +86,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hands: { svg: kind("hands"), title: "Hands" },
   flip: { svg: kind("flip"), title: "Flip" },
   // Any kind but the one named beside it: a wheel of the four inks.
+  trick: { svg: board(13), title: "Trick" },
   otherkind: { svg: KINDS.map((k, i) => `<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="${KIND_INK[k]}" stroke-width="4.5" transform="rotate(${i * 90} 12 12)"/>`).join(""), title: "Any other kind" },
   plain: { svg: board(17) + pen("M12 3v7M9 7l3 3 3-3", 2), title: "Plain card" },
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
@@ -115,6 +116,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
   lantern: { svg: pen("M9 4h6M10 4v2.5M14 4v2.5M8 7h8l1 10H7z", 2) + crack("M12 9.5v5", 1.4) + pen("M9 20h6", 2), title: "Lantern" },
   oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
+  // A foe pulled off its feet: a figure tipped back, and the hand's pull on it.
+  yanked: { svg: dot(16.5, 5, 2.3) + pen("M14.5 8.5L9 14.5l4.5 2.5-1.5 4.5M9 14.5L5.5 20", 2.2) + pen("M2.5 7.5h8M5.5 4.5l-3 3 3 3", 1.8), title: "Yanked" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },

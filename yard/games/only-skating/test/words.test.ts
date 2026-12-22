@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardTextAt, effectText, relicId, setPath, topTier } from "../../../packages/core/src/index.ts";
+import { cardTextAt, effectText, relicId, setPath, topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import cardWordsCheck from "../../../harness/checks/content/card-words.check.ts";
@@ -67,7 +67,7 @@ function seen(g: Game, tier: number): WordsSeen[] {
 }
 
 /** Whether a card says itself where a landing sends it ("Land: put this on top of your draw pile"): the look-alike reading plays each card alone and lands it, so it finds that card elsewhere than another flip. */
-const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "hand"));
+const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "hand" || d.act === "redeal"));
 
 /** Whether a pair of the reading names such a card. */
 const goes = (g: Game, pair: string): boolean => Object.values(g.content.cards).some((c) => saysWhere(c) && pair.includes(c.name));
@@ -77,7 +77,7 @@ const allWords = (g: Game): { readonly name: string; readonly tier: number; read
   Object.values(g.content.cards).flatMap((c) => Array.from({ length: topTier(g) + 1 }, (_, tier) => ({ name: c.name, tier, text: textOf(g, c, tier) })));
 
 /** A text's sentences. */
-const sentences = (text: string): string[] => text.match(/[^.]+\./g)?.map((s) => s.trim()) ?? [];
+const sentences = (text: string): string[] => text.match(/(?:[^.]|\.(?=\d))+\./g)?.map((s) => s.trim()) ?? [];
 
 /**
  * The sentences a card of the line may say in its own words (LN495: what it does, in the rule's own words, and nothing
@@ -104,7 +104,7 @@ function coreSaid(g: Game, c: CardDef, tier: number): string[] {
   if (c.type === "junk") return [];
   const face = tier > 0 ? c.upgraded : c.base;
   const ops = face.effect.filter((op) => !(op.op === "mech" && op.id === "line"));
-  return [...ops.flatMap((op) => sentences(effectText({ game: g, combat: null }, [op], face))), "Pocket.", "Both.", "Exhaust.", ...(c.type === "habit" ? [`${STYLE}.`] : [])];
+  return [...ops.flatMap((op) => sentences(effectText({ game: g, combat: null }, [op], face))), "Pocket.", "Both.", `${wordsOf(g).exhaust ?? "Exhaust"}.`, ...(c.type === "habit" ? [`${STYLE}.`] : [])];
 }
 
 /** The registry's words for each clause of a card at a tier (effects.ts), a sentence each. */

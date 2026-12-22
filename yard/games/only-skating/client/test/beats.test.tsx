@@ -20,7 +20,8 @@ import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
-import { FIG, SEVEN_TWENTY, ZONE } from "../shape.tsx";
+import { FIG, ZONE } from "../shape.tsx";
+import { inLine } from "../skin/plays.ts";
 import { godsOfRun } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
@@ -136,12 +137,17 @@ describe("a card played", () => {
   });
 });
 
+/** The poses of a landing's cue: the line's tricks again, then the one she lands on. */
+const posesOf = (landed: Laid<Shape>): readonly Extract<Beat, { readonly beat: "pose" }>[] => beatsOf([landed], "pose");
+
 describe("a landing", () => {
-  it.each(LEVELS)("gives her pose before her attack, on the turn end's cue, and the blow lands on its first hit's cue (motion %s)", (level) => {
+  it.each(LEVELS)("does the line's tricks again and the landing's own move before her attack, on the turn end's cue, and the blow lands on its first hit's cue (motion %s)", (level) => {
     const l = lineOfThree(level);
     const land = take(l.state, "endTurn:land:1", level);
     const landed = landingCue(land.laid);
-    expect(landed.beats.map((b) => b.beat)).toEqual(["pose", "attack"]);
+    const tricks = level === "off" ? 0 : 3;
+    expect(landed.beats.map((b) => b.beat)).toEqual([...Array<string>(tricks).fill("pose"), "pose", "hold", "attack"]);
+    expect(posesOf(landed).slice(0, tricks).map((b) => b.pose)).toEqual(Array<string>(tricks).fill(inLine("ollie")));
     const firstHit = land.laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
     expect(landed.at + landed.dur).toBe(firstHit.at);
   });
@@ -159,28 +165,32 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
   });
 
-  it("with fewer spins than the 720 takes the pose of the line's last card", () => {
-    const p = plays(boots(), ["ollie", "boneless", "brace", "brace", "brace"], ["ollie", "boneless"]);
-    const land = take(p.state, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: "boneless", as: AS.trick });
+  it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
+    const land = take(spins(boots(), 4), "endTurn:land:2");
+    const landed = landingCue(land.laid);
+    const hit = land.laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(hit.at).toBe(landed.at + landed.dur);
+    expect(hit.beats.filter((b) => b.beat === "status").map((b) => b.glyph)).toContain("ultimate");
   });
 
   // The verifier's break M41 (T7 r1, 2026-12-15): a landing one spin short of the 720 posed as seven_twenty passed.
-  it("of three spins, one short of the 720, takes the pose of the line's last card", () => {
+  it("of three spins, one short of the 720, does not land on a 720", () => {
     const s = spins(boots(), 3);
     expect(lineIn(game, s).bar.spin).toBe(3);
     const land = take(s, "endTurn:land:2");
-    expect(beatsOf(land.laid, "pose")[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: ONE_SPIN, as: AS.trick });
+    const poses = posesOf(landingCue(land.laid));
+    expect(poses[0]).toMatchObject({ who: FIG.hero, pose: inLine(ONE_SPIN), as: AS.trick });
+    expect(poses.at(-1)!.pose).toMatch(/^slam\//);
   });
 
   // LN263, LN498: the 720 is spin's Ultimate, and the Carver's feat in Act 1 while his Bailiff stands.
-  it("of a 720 takes the pose seven_twenty and stamps the Ultimate; letting the Carver's debt go, the gods' line holds", () => {
+  it("of a 720 lands on a 720 and stamps the Ultimate; letting the Carver's debt go, the gods' line holds", () => {
     const s = spins(owingTheCarver(), 4);
     expect(lineIn(game, s).bar.spin).toBeGreaterThanOrEqual(4);
     const land = take(s, `endTurn:land:${read(game, s).enc.enemies[0]!.uid}`);
     const landed = landingCue(land.laid);
-    expect(landed.beats[0]).toMatchObject({ beat: "pose", who: FIG.hero, pose: SEVEN_TWENTY, as: AS.trick });
-    expect(landed.beats[1]).toMatchObject({ beat: "attack", who: FIG.hero });
+    expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
+    expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     expect(beatsOf(land.laid, "status").filter((b) => b.glyph === "ultimate" && b.who === FIG.hero).length).toBeGreaterThanOrEqual(1);
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
     expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
@@ -201,7 +211,7 @@ describe("a ride and their turn", () => {
     });
     const ride = take(one, "endTurn:ride");
     const wiped = only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.wipedOut)), "wipe-outs");
-    expect(wiped.beats).toEqual([
+    expect(wiped.beats).toMatchObject([
       { beat: "pose", who: FIG.hero, pose: WIPE_OUT_POSE, as: AS.wipeOut },
       { beat: "status", who: FIG.hero, glyph: "wipeout", delta: 1 },
     ]);

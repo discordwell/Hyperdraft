@@ -2,8 +2,8 @@
 // by the frames runner (every legal action has its control on the page), the input loop's play spec and the whole-game
 // test. The gesture table (the T7 r5 architect's report, "The gesture table"):
 //
-//   play:<uid>, no target        a click on the hand card                            fight.tsx (a drag onto the stage
-//                                                                                    too; LN503, LN508)
+//   play:<uid>, no target        a click on the hand card, then on the stage         fight.tsx `StageTake` (a drag onto
+//                                                                                    the stage too)
 //   play:<uid>, aimed            a drag of the hand card onto its foe                fight.tsx (a click on the card,
 //                                (Pressure Flip, Carve)                              then on its foe's plate or figure,
 //                                                                                    however many foes stand; with one
@@ -27,7 +27,7 @@ import { CONTROL, DROP, SEL, readEnd } from "./shape.tsx";
 
 export const gestures: Gestures<Shape> = (l) => {
   const a = l.action;
-  if (a.t === "play") return a.target === null ? { kind: "click", at: SEL.handCard(a.card as number) } : { kind: "drag", from: SEL.handCard(a.card as number), to: SEL.drop(DROP.foe(a.target as number)) };
+  if (a.t === "play") return a.target === null ? { kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(a.card as number)] } : { kind: "drag", from: SEL.handCard(a.card as number), to: SEL.drop(DROP.foe(a.target as number)) };
   const end = a.t === "endTurn" ? readEnd(l.key as string) : null;
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };

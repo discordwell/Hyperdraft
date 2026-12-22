@@ -100,7 +100,7 @@ function actor(key: string, style: Cinema) {
     }
   });
   let lastLight = 1;
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null) {
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, force:number) {
     if (light !== lastLight) {
       for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
       lastLight = light;
@@ -122,16 +122,16 @@ function actor(key: string, style: Cinema) {
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);
     flash.material.opacity = power;
-    flash.scale.setScalar(1 + power);
+    flash.scale.setScalar((1 + power) * (1 + 1.6 * force));
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
     arc.material.opacity = power;
-    arc.scale.setScalar(.55 + (1 - power) * .92);
+    arc.scale.setScalar((.55 + (1 - power) * .92) * (1 + 1.9 * force));
     sparks.visible = power > 0 || attack > 0;
     if (sparks.visible) {
       sparks.material.opacity = Math.max(power, attack) * alpha;
       for (let index = 0; index < coords.count; index++) {
         const angle = index * 2.4;
-        const spread = (.24 + (1 - power) * .65) * (1 + .35 * Math.sin(index * 73));
+        const spread = (.24 + (1 - power) * .65) * (1 + .35 * Math.sin(index * 73)) * (1 + 1.8 * force);
         const trail = (index / coords.count + time * 2) % 1;
         coords.setXYZ(index, across + (power ? Math.cos(angle)*spread : -direction * trail * 1.2), rise + (power ? Math.sin(angle)*spread : .25*Math.sin(angle+trail)), power ? .61 : -.2);
       }
@@ -195,7 +195,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.updateProjectionMatrix();
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, force=0) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure?.key !== key) {
@@ -208,7 +208,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     group.position.set(left,up,attack * .75);
     group.visible = alpha > .01;
     group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
-    const [across,rise] = figure.animate(time,attack,hit,guard,alpha,light,act);
+    const [across,rise] = figure.animate(time,attack,hit,guard,alpha,light,act,force);
     if (key === "hero") {
       lamp.position.set(left + scale * (.36 + across), up + scale * (rise - .08), 1.25);
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
@@ -228,7 +228,14 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     map.offset.set(-left / width, 1 + (top - 1) / height);
     sky.background = map;
   }
-  function draw(time:number) {
+  /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
+  function draw(time:number, jolt=0) {
+    const zoom = 1 + .045 * jolt;
+    if (camera.zoom !== zoom) {
+      camera.zoom = seaCamera.zoom = zoom;
+      camera.updateProjectionMatrix();
+      seaCamera.updateProjectionMatrix();
+    }
     for (const [id,figure] of cast) if (!seen.has(id)) {
       release(figure.group);
       cast.delete(id);
