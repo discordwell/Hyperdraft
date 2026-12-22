@@ -150,7 +150,10 @@ const runNode = (args: readonly string[], cwd: string, limitMs: number): Promise
     let err = "";
     p.stdout.on("data", (b: Buffer) => void (out += b.toString("utf8")));
     p.stderr.on("data", (b: Buffer) => void (err = `${err}${b.toString("utf8")}`.slice(-4000)));
-    p.on("close", (code) => done({ code, out, err }));
+    // A watch that is stopped takes with it what it started: a player left playing would hold its file of rows.
+    const stop = (): void => void p.kill();
+    process.on("exit", stop);
+    p.on("close", (code) => (process.off("exit", stop), done({ code, out, err })));
   });
 
 /** Reads runs of one build in a scratch copy of it, removed after. */
@@ -326,7 +329,7 @@ export class Watch {
         if (k === undefined || "why" in k.read || (k.beside[player] ?? null) !== null || this.playing.has(id)) continue;
         const read = k.read;
         const play = async (): Promise<void> => {
-          const got = await this.o.play(player, f.file, read, join(this.o.out, "rows"));
+          const got = await this.o.play(player, f.file, read, join(this.o.out, "rows")).catch((e: unknown): Played => ({ why: `did not play it (${e instanceof Error ? e.message : String(e)})` }));
           const now = this.kept.get(run)!;
           this.keep({ ...now, beside: { ...now.beside, [player]: got } });
           this.o.say(`${run.slice(0, 10)}, ${NAMES[player] ?? player}: ${"row" in got ? got.row.result : got.why}`);

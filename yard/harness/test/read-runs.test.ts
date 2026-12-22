@@ -147,7 +147,7 @@ describe("the test players beside a run", () => {
   it("are played after its page is there, and set on it one by one, or why one did not play", async () => {
     const waits: (() => void)[] = [];
     const t = setUp({ beside: ["strongest", "habits"] });
-    const w = new Watch({ ...t.options, play: (player, _l, { facts }) => new Promise((done) => waits.push(() => done(player === "habits" ? { why: "did not play it (no such player)" } : { row: row(player, facts.run) }))) });
+    const w = new Watch({ ...t.options, play: (player, _l, { facts }) => new Promise((done, fail) => waits.push(() => (player === "habits" ? fail(new Error("no such player")) : done({ row: row(player, facts.run) })))) });
     log(t.from, "r-first-0001", T0, { ended: true });
     await w.look();
     expect(t.page("r-first-0001")).toMatch(/the strongest player: still to play\n- the player with habits: still to play/);
