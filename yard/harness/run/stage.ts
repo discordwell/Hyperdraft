@@ -225,6 +225,8 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (!/^[A-Za-z0-9][A-Za-z0-9 ._:+-]{0,79}$/.test(a.unit)) throw new Error(`'${a.unit}' is not a unit name`);
   const faults: Fault[] = [];
   if (currentBranch(wt) !== held.branch) faults.push({ code: "lane.branch", path: held.primary, message: `the lane is not on ${held.branch}` });
+  // Staging a unit's paths would mark a conflict settled as it stands, its markers in the files.
+  if (mergeOpen(wt)) faults.push({ code: "lane.merging", path: held.primary, message: "the lane is in the middle of a merge" });
   const paths = a.paths.map((p) => p.replace(/^\.\//, "").replace(/\/+$/, ""));
   if (paths.length === 0) faults.push({ code: "path.none", path: "", message: "a checkpoint names the unit's paths" });
   const base = L.metTrunk(a.repo, c, held.branch);
@@ -825,9 +827,9 @@ export async function endStage(a: EndArgs): Promise<EndOut> {
 
 /**
  * Where a commit of the stage's holds what must not be public (a key a later one took out, or what a check held an
- * earlier end of it for), its work goes to the trunk as one commit: a push carries every commit it reaches, and the repository
- * is public. The lane's branch moves to that commit with no file changed; those it replaces stay on a branch of this
- * machine's, which nothing pushes. Returns the lane's head.
+ * earlier end of it for), its work goes to the trunk as one commit: a push carries every commit it reaches, and the
+ * repository is public. The lane's branch moves to that commit with no file changed; those it replaces stay on a branch of
+ * this machine's, which nothing pushes. Returns the lane's head.
  */
 function asOneCommit(a: StageArgs, c: L.LaneConfig, branch: string, base: string, head: string, lines: string[]): string {
   if (!existsSync(endFile(a, "private")) && secretCommits(a.repo, base, head).length === 0) return head;

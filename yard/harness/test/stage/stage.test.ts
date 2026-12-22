@@ -698,6 +698,10 @@ describe("stage end", () => {
     run(wt, ["merge", "--no-ff", "-m", "by hand", "main"], true);
     run(s.repo, ["revert", "--no-edit", "HEAD"]);
     expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual(faultsOf(r));
+    const open = run(wt, ["status", "--porcelain"]);
+    expect(open).toContain("UU yard/packages/core/src/engine.ts");
+    expect(codes(unit(s, "A3", "rule", ["yard/packages/core/src/engine.ts"]).faults)).toEqual(["lane.merging"]);
+    expect(run(wt, ["status", "--porcelain"])).toBe(open);
     run(wt, ["merge", "--abort"]);
     expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual([]);
   });
