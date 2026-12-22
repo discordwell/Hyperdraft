@@ -207,6 +207,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     emit: () => undefined,
     sign: () => touch(true),
     strike: (_by, n) => touch(n > 0),
+    strikeFlat: (_by, n) => touch(n > 0),
     blowOf: real.blowOf,
     card: real.card,
     firstCard: real.firstCard,
@@ -335,6 +336,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     strike: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, true);
+    },
+    // No attack to core, so no status adds to it or takes from it (core `computeHit`).
+    strikeFlat: (uid, amount) => {
+      if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
     },
     blowOf: (uid, amount) => {
       const e = find(uid);

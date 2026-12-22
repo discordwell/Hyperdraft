@@ -135,6 +135,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       foesDrew(p);
     },
     strike: (amount) => port.strike(uid, amount),
+    strikeFlat: (amount) => port.strikeFlat(uid, amount),
     blowOf: (amount) => port.blowOf(uid, amount),
     show: (move) => port.showMove(uid, move),
   };

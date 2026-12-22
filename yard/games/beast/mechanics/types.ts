@@ -788,6 +788,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
   readonly strike: (by: number, amount: number) => void;
+  /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
+  readonly strikeFlat: (by: number, amount: number) => void;
   /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
   readonly blowOf: (by: number, amount: number) => number;
 

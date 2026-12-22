@@ -2,7 +2,7 @@
 
 import type { Foe } from "./foe.ts";
 
-/** What each cut hits for. */
+/** What each cut hits for, always: a Cornered one cut for 5 under a sentence that says 2 (2026-12-22). */
 const CUT = { regular: 1, hard: 2 } as const;
 const cut = (hard: boolean): number => (hard ? CUT.hard : CUT.regular);
 
@@ -20,11 +20,12 @@ export const clerk: Foe = {
     "Your first card of a turn is always in order, and so is the same name twice.",
     "Only the letters count, without A, An or The in front.",
     "The cut comes when the card is done, so a card that gives Block can stop its own.",
+    "It's always that much: Cornered doesn't make a cut harder, and Starstruck doesn't make it softer.",
     "The card that runs him into the cage gets no cut from him. One that hides cuts you too.",
   ],
   done: (x, { card, before }) => {
     if (x.inside || card?.name === undefined || before === null || filedAs(card.name) >= filedAs(before)) return;
-    x.sign("cuts", { card: card.uid }, x.blowOf(cut(x.hard)));
-    x.strike(cut(x.hard));
+    x.sign("cuts", { card: card.uid }, cut(x.hard));
+    x.strikeFlat(cut(x.hard));
   },
 };
