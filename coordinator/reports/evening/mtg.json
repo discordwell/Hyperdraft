@@ -1,0 +1,46 @@
+{
+ "second_match": "maybe",
+ "why": "On Hard I would play again, on Regular I would not. I won both whole matches without being in danger: turn 5 at 19 life on Regular, turn 6 at 18 life on Hard. On Regular the opponent died holding two removal spells it could have cast. On Hard, Mono-Red was stuck on two lands, which was luck. I began a third match on Hard (a5162ee7d8d14aac, my Golgari against Simic) to see if that was typical. By turn 4 it was a real fight, and I left it there, unfinished.",
+ "best_moment": "Match 1, turn 4. I declared an attack with everything, and their banner went from 15 to 5 before I committed. The preview had counted Hired Claw's ping raising my speed to 4, which gives Burnout Bashtronaut double strike. The fight then did exactly that. When you win, the loser's half of the tapestry unravels to bare threads.",
+ "hard": "Not proven by the one finished match. Mono-Red had 2 lands from turn 2 to the end and died with 5 cards in hand. With that mana it aimed well: Shock on a Badgermole Cub, Sear on Ouroboroid, Lightning Strike on a 3/3 land. In the unfinished third match Simic used its mana every turn: Spider Manifestation, Ouroboroid, Quantum Riddler by warp, a second Spider. It stood 20 to 16 ahead of me on turn 4. I saw nothing laughable from Hard in play. Given the match 1 position, its settings also name Island in a black-green deck.",
+ "their_turn": "Easy to follow and short: about 5 to 9 seconds. Each spell is shown large, with a line to its target, then the damage number, then the loss on your banner. On the phone the headline at the top is cut off ('Mono-Red Aggro casts Lightni...'), but the picture carries it.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "Regular does not use its removal, even when it is about to die. Golgari cast one spell in five turns and lost with Shoot the Sheriff and Requiting Hex in hand. It had held both since turn 2 or earlier, with the mana and legal targets from turn 3 on.",
+   "how_to_see_it": "Regular, Mono-Red against Golgari Midrange. Play small creatures and attack every turn: nothing of yours is killed.",
+   "proof": "Match 8a7af85faa0540d2; shots/x1.png and y1.png (5 cards in its hand at the end). I replayed the match from its saved record with ~/lab/evening/mtg/hands.py and why.py. At steps 21, 29 and 85 it passes in its own main phase with castable removal. Step 85 is at 5 life or less, facing a lethal attack.",
+   "cause": "src/ai/mtg/bot.py:54: Regular has far=False, so it never looks at your next attack. At step 85 it scores passing at -10.3 and any kill lower. The same search with only far=True scores passing at -1025 (dead next turn) and casts Requiting Hex. At step 21 a kill also scores just below keeping the card (2.67 against 3.17), and far=True casts there too. More search nodes or more targets alone did not change the pass."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "The bot names Island with Multiversal Passage in a black-green deck, so that land makes a colour the deck does not use. A Magic player laughs at this.",
+   "how_to_see_it": "Play against Golgari Midrange until it lays Multiversal Passage.",
+   "proof": "Match 8a7af85faa0540d2, turn 4, step 51 (choose:[1]); the record says 'Multiversal Passage: Island' (shots/log.png). In that position Regular with Hard's look-ahead, and with Hard's search size, also chose Island.",
+   "cause": "src/ai/mtg/bot.py:518, in _wish. The options are numbers, and they are looked up in {True: 1.0, ..., False: 0.0}. In Python 1 == True, so option 1 (Island) always gets 1.0, option 0 gets 0.0 and the rest 0.5. I read this in the code; I did not test a fix."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "A warp card does not say what you are paying or that it will leave. Nova Hellkite shows a cost of 5, lights up with 3 lands, and the preview shows a plain 4/5 staying on the board. After it lands nothing marks it as leaving at end of turn.",
+   "how_to_see_it": "Mono-Red with 3 lands and Nova Hellkite in hand: drag it to the board.",
+   "proof": "Match 8a7af85faa0540d2, turn 4: shots/warp0.png (the drag) and w5.png (on the board). Only the record names it: 'Nova Hellkite (warp {2}{R})'.",
+   "cause": "Not traced. A search of frontend/src/table/games/mtg for 'warp' found only the weaving of the cloth, so the board seems to have no mark for it."
+  },
+  {
+   "weight": "small",
+   "what": "Some sentences are the rule's question pasted into an answer. The record says 'chooses their Blooming Marsh: a +1/+1 counter on their Blooming Marsh: a +1/+1 counter on their Blooming Marsh' and 'does not pay 2 life to keep this land untapped?'. The buttons read 'Yes: Pay 2 life to keep Multiversal Passage untapped?' and 'No: Pay 2 life to keep...'.",
+   "how_to_see_it": "Open 'What happened' after a Badgermole Cub or an Overgrown Tomb, or lay Multiversal Passage yourself.",
+   "proof": "Match 8a7af85faa0540d2, turns 2 to 4 (shots/log.png). The two buttons: match a5162ee7d8d14aac, turn 3, after choosing Swamp.",
+   "cause": "The buttons: src/ai/mtg/words.py:154 puts 'Yes' or 'No' in front of the whole prompt. The doubled record line I did not trace."
+  },
+  {
+   "weight": "small",
+   "what": "On the phone, picking a card from the library makes the list jump. The first tap opens a tall gold label under the card, 'Choose your Ouroboroid in the library', the rows move apart, and you tap again.",
+   "how_to_see_it": "Phone, Simic Ouroboroid: cast Nature's Rhythm with X = 4 and tap a card.",
+   "proof": "Match d4f46e6cef424b9f, turn 3: shots/q3.png before the tap, q4a.png after it.",
+   "cause": "Not traced."
+  }
+ ],
+ "one_change": "Let Regular see your next attack (far=True, or a cheap form of it), so that it spends its removal and fights for its life. Regular was the level where I met no resistance at all.",
+ "what_is_good": "It is beautiful and its own: a woven tapestry where lands are blossoms on trees and an attack is a banner with a number. The attack and damage previews I checked kept their word, including Ouroboroid's growth before the attack, with 'if nobody blocks' written where it matters. Undo stands by the hand and says why when it cannot. Mana pays itself well: it tapped Gene Pollinator and Badgermole Cub to give me a second Cub on turn 2. The Simic deck is a joy, with 1/1 lands growing to 9/9 by turn 6. The phone version is fully playable, and I saw no page errors in any match."
+}

@@ -23,9 +23,9 @@ const film=async(max=60,ms=700)=>{let last='';let calm=0;for(let i=0;i<max;i++){
 for(let i=0;i<4;i++){const c=page.locator('.t-close');if(await c.count()&&!cmds.includes('nox')){await c.first().click().catch(()=>{});await wait(400)}}
 for(const c of cmds){ try{ const [k,...r]=c.split(':'); const a=r.join(':')
  if(k==='s') await pic(); else if(k==='t') await state(); else if(k==='w') await wait(+a)
- else if(k==='c'){const l=page.locator('button',{hasText:a}).last(); if(phone) await l.tap({timeout:3000}); else await l.click({timeout:3000}); await wait(900)}
+ else if(k==='c'){const l=page.locator('button',{hasText:a}).last(); if(phone) await l.tap({timeout:3000}); else await l.click({timeout:3000}); await wait(900); if(phone){const t=page.locator('button',{hasText:'Tap again'});if(await t.count()){await t.first().tap();await wait(900)}}}
  else if(k==='i'){await page.locator(`[aria-label="${a}"]`).first().click({timeout:3000});await wait(800)}
- else if(k==='h'){const [x,y]=await find(a);const A=new Set((await text()).split(' / ')); if(phone){await touch('touchStart',x,y);await wait(900)}else{await page.mouse.move(x,y,{steps:4});await wait(900)} console.log('HOVER',a,'=>',(await text()).split(' / ').filter(l=>!A.has(l)).join(' / ')); await pic('-h'); if(phone){await touch('touchEnd');await wait(300)}else{await page.mouse.move(400,30);await wait(300)}}
+ else if(k==='h'){const [x,y]=await find(a);const A=new Set((await text()).split(' / ')); if(phone){await touch('touchStart',x,y);await wait(900)}else{await page.mouse.move(x,y,{steps:4});await wait(900)} console.log('HOVER',a,'=>',(await text()).split(' / ').filter(l=>!A.has(l)).join(' / ')); await pic('-h'); if(phone){await touch('touchEnd');await wait(300);const x=page.locator('[aria-label="Close"]').first();if(await x.count())await x.tap().catch(()=>{});await wait(400)}else{await page.mouse.move(400,30);await wait(300)}}
  else if(k==='k'){const [x,y]=await find(a); if(phone) await page.touchscreen.tap(x,y); else await page.mouse.click(x,y); await wait(1000)}
  else if(k==='d'||k==='D'||k==='q'){const [f,t]=a.split('>');await drag(f,t,k!=='d',k!=='q')}
  else if(k==='f') await film(); else if(k==='e'){const l=page.locator('.t-end').first(); if(phone) await l.tap(); else await l.click(); await wait(300); await film()}

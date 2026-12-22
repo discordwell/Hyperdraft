@@ -2,8 +2,8 @@
 import { open } from '~/tools/browse.mjs'
 const [size,url,...steps]=process.argv.slice(2)
 const { page, shot, problems, close } = await open({ size, delay: 60 })
-await page.goto('http://127.0.0.1:8141'+url); await page.waitForTimeout(3500)
-await page.locator('.t-close').first().click({timeout:800}).catch(()=>{});
+await page.goto('http://127.0.0.1:8141'+url); await page.waitForTimeout(2500)
+await page.locator('.t-close').first().click({timeout:2500}).catch(()=>{});
 const xy=(s)=>s.split(',').map(Number)
 for (const s of steps){ const i=s.indexOf(':'),k=s.slice(0,i),v=s.slice(i+1)
  try{

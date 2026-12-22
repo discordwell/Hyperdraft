@@ -1,0 +1,39 @@
+{
+ "second_match": "yes, at once",
+ "why": "Both matches turned on taking guns off robots and picking them back up, and I have not seen that in another card game. Both ended on turn 10 with a kill I had to work out, and neither was decided early. Nothing kept me from a second match. The findings are rough spots, and the first one meets every new player before turn 1.",
+ "best_moment": "Match 1, turns 8 to 10. Apex Coilgun took Bulwark from 33 to 11, exactly as previewed. Bulwark shot the gun off, and I welded it back from the yard for 1 compute onto another robot. With a Buzzsaw on the Smelter Frame that was lethal through the one robot able to block. Bulwark had earlier done the same to me, picking up both my Railguns and shooting me with them.",
+ "hard": "One match only (Mirth v Ethos, /play/654d7630c199479d). Hard played well. It locked my best robot with Containment Lattice. On turn 7 it chained five programs. The last looked silly, taking its own Lance back into hand, but by the card texts it was free and made a 5/12 Endurance Frame cost its last 1 compute. On turn 9 it hit me for 18. I still won on turn 10 from 9 life, although a slip in my script passed my whole turn 8 (5 compute and 6 attackers unused, and no blocks on turn 9). It won me the race by attacking with all three robots at 30 life, which left no blocker against my eight. Joybomb plus Swarm Surge then did up to 42. I saw no move a person would laugh at.",
+ "their_turn": "Easy to follow: one move at a time, the arrow and the new workshop number shown before I block, and a clear log. Most turns took about 5 to 12 seconds. The five-program turn took about 40 seconds in my run, but I was taking pictures on a slow machine, so I do not count that against the game. The log does not explain why Ethos took its own Lance back; I only understood it after reading the card costs.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "Before the first turn the sign says 'Put back what you do not want'. Click a card and the big button changes to 'Put back'. Press it and nothing is put back: the card drops into your hand again and the button returns to 'Keep these'. Only dragging the card out onto the floor works, and nothing says so.",
+   "how_to_see_it": "Start any match, click a card in the opening hand, press 'Put back'. The hand is unchanged.",
+   "proof": "Happened in both matches where I tried it: /play/31c72ad3099f44e2 (shots a1, b1, b2; the drag that works is c2, c3) and /play/d33bad7607054292 (shots am1, am2).",
+   "cause": "frontend/src/table/kit/things.tsx:274. While a card is held, the shared button reads 'Put back' and calls drop, which means cancel. Clankers uses the same words for the mulligan itself (frontend/src/table/games/clankers/Board.tsx:46)."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "The end screen credited my win to the loser's own robot: 'Containment Sergeant brought Bulwark's workshop down'. The Sergeant was Bulwark's. My Smelter Frame (10) and Salvager-7 (1) did it. The line under it, 'takes 1 off the workshop', does not say whose workshop, and it was mine.",
+   "how_to_see_it": "Win with an attack in which parts come off while the other side has Containment Sergeant out.",
+   "proof": "/play/31c72ad3099f44e2, turn 10, shots o5 (end screen) and p2 (log).",
+   "cause": "src/engine/clankers_core.py:579. hurt() overwrites s.cause on every loss to either workshop, so damage to the winner after the killing blow takes the credit. The vague log line is frontend/src/table/games/clankers/beat.ts:85."
+  },
+  {
+   "weight": "small",
+   "what": "A robot held by Containment Lattice looks ready: bright red power, no lock, not dimmed. I tried to block with my 4/7 Linked Crawler; it did not move, and I saw no reason given. Diagnostic Sweep, which does much the same, dims the robot and shows a padlock.",
+   "how_to_see_it": "Play against Ethos until it welds Containment Lattice on one of your robots, then try to block with that robot.",
+   "proof": "/play/654d7630c199479d, turn 5, shots x1, y1, y2. Compare the padlock in shot u1, turn 3.",
+   "cause": "frontend/src/table/games/clankers/Floor.tsx:28 dims only a robot that is not ready, and :64 draws the lock only for stays_exhausted_next_turn. Neither looks at the Lattice. I did not trace why the refused drag says nothing."
+  },
+  {
+   "weight": "small",
+   "what": "Choosing a yard part for Mass-Production Line's Tinkerling puts a whole sentence on the green button: 'Mass-Production Line: the new Tinkerling gets Heuristic Lance from the yard'. It spills out of the button above and below and is cut off at the bottom of the window.",
+   "how_to_see_it": "Mirth with Mass-Production Line out and a part in the yard at the start of your turn: click the part.",
+   "proof": "/play/654d7630c199479d, turn 6, shots aa1 and aa2.",
+   "cause": "The sentence is written in src/cards/clankers/CLAN/data/mirth.py:22. frontend/src/table/games/clankers/index.tsx sets no pickWord, so frontend/src/table/kit/things.tsx:275 prints the move's full label."
+  }
+ ],
+ "one_change": "Make the opening hand work by clicking: click the cards you do not want, they are marked, and one press swaps them. It is the first thing a new player touches, and today its button does the opposite of what it says. I would open the game tomorrow even without this.",
+ "what_is_good": "The look: a bright painted factory hall with large robots that visibly carry the guns you weld on and show holes when hurt. The preview matched the result in every fight I checked, including which part falls off. The core idea makes real decisions: what you weld on last is hit first, and what falls off is there for either side at 1 compute. A 1/1 that blocks can knock a Lance off. Forge and Mirth played like two different games, one tall robot against a swarm with a double-attack finish. I found no card in either hand that was always right. Reactor Shell and Tungsten Carapace sat in my hand all through match 1, but there was always something better to do with the compute."
+}

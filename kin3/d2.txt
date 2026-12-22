@@ -1,0 +1,1 @@
+deals=1 beats /tmp/kin3/old_bot.py@deals=1: 0.583 +-0.048 of 400; s/turn 0.77 0.14; most for a move 5.2 1.8; half turns 15.6; 476 s

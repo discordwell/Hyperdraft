@@ -1,5 +1,5 @@
 """rec.py n > rec.txt : random/quick matches of the Python rules, for the C++ to replay"""
-import sys,random; sys.path.insert(0,"~/wt/scp-balance")
+import sys,random; sys.path.insert(0,"~/wt/scp")
 from src.cards.scp.site import *
 from src.engine import scp_core as C
 from src.ai.scp import quick as Q, value as V

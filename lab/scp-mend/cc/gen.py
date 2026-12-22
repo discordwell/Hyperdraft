@@ -1,5 +1,5 @@
 """cards.txt and decks.txt from the Python cards. gen.py [-d] (-d: decks too)"""
-import sys,os; sys.path.insert(0,"~/wt/scp-balance")
+import sys,os; sys.path.insert(0,"~/wt/scp")
 from src.cards.scp.site import *
 from src.engine.scp_core import BOOK
 KIND=dict(monster=0,door=1,post=2,order=3,trap=4,crew=5,gear=6,job=7,boss=8); D=dict(wall=1,shot=2,alarm=4)

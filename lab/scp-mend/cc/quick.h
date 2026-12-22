@@ -1,7 +1,7 @@
 #pragma once
 #include "core.h"
 #define GP(P) P(money,.45)P(bank,5)P(lie,.45)P(liecell,3.4)P(moncell,3.8)P(wide,.5)P(lieheat,1.5)P(monheat,1.8)P(heatrand,1)P(doors,2.6)P(stack,1.1)P(office,.5)P(close,1)P(bluffclose,.7)P(keep,2)P(bare,.8)
-#define TP(P) P(money,.45)P(card,.9)P(risk,3)P(point,1.7)P(deny,1.6)P(bank,5)P(hand,4.5)P(office,1.6)P(unknown,.9)P(b0,.3)P(bheat,.25)P(bnight,.3)P(bdoor,.25)P(bmoved,.8)P(bpool,.6)P(bias,0)
+#define TP(P) P(money,.45)P(card,.9)P(risk,3)P(point,1.7)P(deny,1.6)P(bank,5)P(hand,4.5)P(office,1.6)P(unknown,.9)P(b0,.3)P(bheat,.25)P(bnight,.3)P(bdoor,.25)P(bmoved,.8)P(bpool,.6)P(bias,0)P(balarm,0)P(bstop,0)P(bnear,0)
 #define P(k,v) double k=v;
 struct GPar{GP(P)}; struct TPar{TP(P)};
 #undef P
@@ -13,9 +13,11 @@ struct Pool{double share,worth;int n;i8 need[32];};
 static Pool pool(const Site&s){Pool p;p.n=0;int n=0,w=0;auto see=[&](int c){if(s.seen>>c&1)return;n++;const Card*k=s.cards[c];if(k->kind==MONSTER){w+=k->worth;p.need[p.n++]=k->need;}};
   for(int i=0;i<s.deck[G].n;i++)see(s.deck[G].a[i]);for(int i=0;i<s.hand[G].n;i++)see(s.hand[G].a[i]);for(auto&c:s.cells)if(c.card>=0)see(c.card);
   if(!p.n){p.share=0;p.worth=2;}else{p.share=(double)p.n/n;p.worth=(double)w/p.n;}return p;}
+static double nearing(const Site&s){int left=n_tt-s.score[T];return left<=2?1:left<=4?.5:0;}
+static void closedBefore(const Site&s,int pl,int&al,int&st){al=st=0;const Cell&c=s.cells[pl];for(int i=0;i<c.doors.n;i++){int d=c.doors.a[i];if(s.shut>>d&1){if(s.cards[d]->door==ALARM)al++;else st++;}}}
 static double belief(const Site&s,int pl,const TPar&p,const Pool&o){double sh=o.share;const Cell&c=s.cells[pl];if(s.seen>>c.card&1)return s.kind(c.card)==MONSTER;if(sh<=0)return 0;
   if(c.laid<s.turn-1-(s.seat==G)){int k=0;for(int i=0;i<o.n;i++)k+=o.need[i]>c.heat;double still=(double)k/o.n;if(!k)return 0;sh=sh*still/(sh*still+1-sh);}
-  if(sh>=1)return 1;double z=p.b0+p.bheat*(c.heat-2)+p.bnight*(((s.turn-c.laid)>>1)-1)+p.bdoor*(c.doors.n-1)+(c.moved==s.turn-1?p.bmoved:0)+p.bpool*log(sh/(1-sh));return z>-30?1/(1+exp(-z)):0;}
+  if(sh>=1)return 1;double z=p.b0+p.bheat*(c.heat-2)+p.bnight*(((s.turn-c.laid)>>1)-1)+p.bdoor*(c.doors.n-1)+(c.moved==s.turn-1?p.bmoved:0)+p.bpool*log(sh/(1-sh));int al,st;closedBefore(s,pl,al,st);z+=p.balarm*al+p.bstop*st+p.bnear*nearing(s);return z>-30?1/(1+exp(-z)):0;}
 static double urgent(const Site&s,int side){int left=(side==G?n_gt:n_tt)-s.score[side];return left<=2?2.2:left<=4?1.4:1;}
 struct Way_{double k=99;bool ok=false;Move m;int money=0,cards=0;};
 static Way_ wayCost(const Site&s,int d,int pl,const TPar&p,double ch){int purse=s.money[T]+(s.run.on?s.run.purse:0);Way_ b;const Card*D=s.cards[d];

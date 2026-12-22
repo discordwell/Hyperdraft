@@ -1,0 +1,265 @@
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+    > Looks through its hand
+    > Put back 1 card
+--- turn 1 Mage mana 1  chance 0.04
+   Mage 30+0 deck 24 hand 6[Lantern Goblin:2, Moonlit Warden:4, Scroll Keeper:5, Echo:1, The Moon Queen:9, Echo:1]
+        fire[]
+        board[]
+   Prie 30+0 deck 24 hand 6[Cellar Scorpion:3, Temple Guardian:4, Smoke Drinker:2, Burning Prayer:2, Steal the Fire:5, Bell Ringer:1]
+        fire[]
+        board[]
+    > Burn Lantern Goblin
+    > Play Echo on Lantern Goblin
+    > Play Echo on Lantern Goblin
+    > End turn
+--- turn 2 Priest mana 2  chance 0.80
+   Mage 30+0 deck 21 hand 6[Moonlit Warden:4, Scroll Keeper:5, The Moon Queen:8, Falling Star:4, Temple Guardian:4, Stone Breaker:4]
+        fire[Lantern Goblin:2]
+        board[]
+   Prie 30+0 deck 22 hand 8[Cellar Scorpion:3, Temple Guardian:4, Smoke Drinker:2, Burning Prayer:2, Steal the Fire:4, Bell Ringer:1, Steal the Fire:4, Last Rites:4]
+        fire[]
+        board[]
+    > Play Smoke Drinker
+    > Burn Temple Guardian
+    > Play Bell Ringer
+    > End turn
+--- turn 3 Mage mana 2  chance 0.02
+   Mage 30+0 deck 19 hand 8[Moonlit Warden:4, Scroll Keeper:5, The Moon Queen:8, Falling Star:4, Temple Guardian:4, Stone Breaker:4, The Moon Queen:8, Mirror Twin:4]
+        fire[Lantern Goblin:1]
+        board[]
+   Prie 30+3 deck 22 hand 5[Cellar Scorpion:3, Burning Prayer:2, Steal the Fire:5, Steal the Fire:5, Last Rites:4]
+        fire[Temple Guardian:4]
+        board[Smoke Drinker 2/4, Bell Ringer 1/3]
+    > Burn Moonlit Warden
+    > Moonbeam on Bell Ringer (1/3)
+    > End turn
+--- turn 4 Priest mana 2  chance 0.89
+   Mage 30+0 deck 19 hand 7[Scroll Keeper:5, The Moon Queen:8, Falling Star:4, Temple Guardian:4, Stone Breaker:4, The Moon Queen:8, Mirror Twin:4]
+        fire[Lantern Goblin:1, Moonlit Warden:4]
+        board[]
+   Prie 30+3 deck 20 hand 7[Cellar Scorpion:3, Burning Prayer:2, Steal the Fire:4, Steal the Fire:4, Last Rites:4, Smoke Drinker:2, Burning Prayer:2]
+        fire[Temple Guardian:3]
+        board[Smoke Drinker 3/4, Bell Ringer 1/2]
+    > Play Smoke Drinker
+    > Burn Cellar Scorpion
+    > Its own Smoke Drinker no. 1 (4/4) attacks Ayame of the Moon
+    > Its own Bell Ringer (1/2) attacks Ayame of the Moon
+    > End turn
+--- turn 5 Mage mana 3  chance 0.01
+   Mage 25+0 deck 17 hand 9[Scroll Keeper:5, The Moon Queen:8, Falling Star:4, Temple Guardian:4, Stone Breaker:4, The Moon Queen:8, Mirror Twin:4, Scroll Keeper:5, Mirror Maiden:5]
+        fire[Lantern Goblin:0, Moonlit Warden:3]
+        board[]
+   Prie 30+3 deck 20 hand 5[Burning Prayer:2, Steal the Fire:5, Steal the Fire:5, Last Rites:4, Burning Prayer:2]
+        fire[Temple Guardian:3, Cellar Scorpion:3]
+        board[Smoke Drinker 4/4, Bell Ringer 1/2, Smoke Drinker 2/4]
+    > Burn Temple Guardian
+    > Play Stone Breaker on Temple Guardian
+    > End turn
+--- turn 6 Priest mana 2  chance 0.83
+   Mage 25+3 deck 17 hand 7[Scroll Keeper:5, The Moon Queen:7, Falling Star:4, The Moon Queen:7, Mirror Twin:4, Scroll Keeper:5, Mirror Maiden:5]
+        fire[Lantern Goblin:0, Moonlit Warden:3, Temple Guardian:4]
+        board[Stone Breaker 4/3]
+   Prie 30+3 deck 18 hand 7[Burning Prayer:2, Steal the Fire:3, Steal the Fire:3, Last Rites:4, Burning Prayer:2, Last Rites:4, Wandering Healer:3]
+        fire[Cellar Scorpion:2]
+        board[Smoke Drinker 5/4, Bell Ringer 1/2, Smoke Drinker 3/4]
+    > Burn Last Rites, Ember on Stone Breaker (4/3)
+    > Its own Bell Ringer (1/2) attacks Stone Breaker (4/1)
+    > Its own Smoke Drinker no. 1 (6/4) attacks Ayame of the Moon
+    > Its own Smoke Drinker no. 2 (4/4) attacks Ayame of the Moon
+    > Play Wandering Healer on its own Smoke Drinker no. 1 (6/4)
+    > End turn
+--- turn 7 Mage mana 4  chance 0.00
+   Mage 18+0 deck 15 hand 9[Scroll Keeper:5, The Moon Queen:7, Falling Star:4, The Moon Queen:7, Mirror Twin:4, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Lantern Goblin:2]
+        fire[Lantern Goblin:0, Moonlit Warden:2, Temple Guardian:3]
+        board[]
+   Prie 30+3 deck 18 hand 5[Burning Prayer:2, Steal the Fire:4, Steal the Fire:4, Burning Prayer:2, Last Rites:4]
+        fire[Cellar Scorpion:2, Last Rites:4]
+        board[Smoke Drinker 6/4, Smoke Drinker 4/4, Wandering Healer 3/3]
+    > Play Falling Star on Smoke Drinker no. 1 (6/4)
+    > Burn Lantern Goblin
+    > End turn
+--- turn 8 Priest mana 3  chance 0.91
+   Mage 18+0 deck 14 hand 8[Scroll Keeper:5, The Moon Queen:6, The Moon Queen:6, Mirror Twin:4, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8]
+        fire[Lantern Goblin:0, Moonlit Warden:2, Temple Guardian:3, Lantern Goblin:2]
+        board[]
+   Prie 30+3 deck 16 hand 7[Burning Prayer:2, Steal the Fire:3, Steal the Fire:3, Burning Prayer:2, Last Rites:4, Call Them Back:5, Paper Ward:1]
+        fire[Cellar Scorpion:1, Last Rites:3]
+        board[Smoke Drinker 5/4, Wandering Healer 3/3]
+    > Play Steal the Fire on Moonlit Warden
+    > Burn Call Them Back
+    > Its own Smoke Drinker (6/4) attacks Ayame of the Moon
+    > Its own Wandering Healer (3/3) attacks Ayame of the Moon
+    > Play Paper Ward on its own Smoke Drinker (6/4)
+    > Play Paper Ward on its own Smoke Drinker (6/6)
+    > End turn
+--- turn 9 Mage mana 4  chance 0.00
+   Mage 9+0 deck 12 hand 10[Scroll Keeper:5, The Moon Queen:6, The Moon Queen:6, Mirror Twin:4, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8, Moon Spark:1, Cold Moon:3]
+        fire[Lantern Goblin:0, Temple Guardian:2, Lantern Goblin:1]
+        board[]
+   Prie 30+3 deck 14 hand 5[Burning Prayer:2, Steal the Fire:5, Burning Prayer:2, Last Rites:4, Stone Breaker:4]
+        fire[Cellar Scorpion:1, Last Rites:3, Moonlit Warden:2, Call Them Back:5]
+        board[Smoke Drinker 6/8, Wandering Healer 3/3]
+    > Burn Cold Moon, Ember on Smoke Drinker (6/8)
+    > Play Mirror Twin
+    > Play Moon Spark on Wandering Healer (3/3)
+    > End turn
+--- turn 10 Priest mana 5  chance 0.98
+   Mage 9+0 deck 12 hand 7[Scroll Keeper:5, The Moon Queen:5, The Moon Queen:5, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8]
+        fire[Lantern Goblin:0, Temple Guardian:2, Lantern Goblin:1, Cold Moon:3]
+        board[Mirror Twin 3/4]
+   Prie 30+3 deck 12 hand 7[Burning Prayer:2, Steal the Fire:5, Burning Prayer:2, Last Rites:4, Stone Breaker:4, Bell Ringer:1, Mercy Turned:4]
+        fire[Cellar Scorpion:0, Last Rites:2, Moonlit Warden:1, Call Them Back:4]
+        board[Smoke Drinker 7/8]
+    > Play Steal the Fire on Temple Guardian
+    > Burn Last Rites, Ember on Mirror Twin (3/4)
+    > Play Burning Prayer on Mirror Twin (3/2)
+    > End turn
+--- turn 11 Mage mana 4  chance 0.00
+   Mage 9+0 deck 10 hand 9[Scroll Keeper:5, The Moon Queen:6, The Moon Queen:6, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8, Rising Tide:6, Coal Thrower:1]
+        fire[Lantern Goblin:0, Lantern Goblin:0, Cold Moon:2]
+        board[]
+   Prie 30+3 deck 12 hand 4[Burning Prayer:2, Stone Breaker:4, Bell Ringer:1, Mercy Turned:4]
+        fire[Cellar Scorpion:0, Last Rites:2, Moonlit Warden:1, Call Them Back:4, Temple Guardian:2, Last Rites:4]
+        board[Smoke Drinker 8/8]
+    > Burn Coal Thrower, Ember on Smoke Drinker (8/8)
+    > Play The Moon Queen
+    > End turn
+--- turn 12 Priest mana 7  chance 0.99
+   Mage 9+0 deck 8 hand 9[Scroll Keeper:5, The Moon Queen:5, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8, Rising Tide:6, Temple Guardian:4, Mirror Twin:4]
+        fire[Lantern Goblin:0, Lantern Goblin:0, Cold Moon:2, Coal Thrower:1]
+        board[The Moon Queen 6/6]
+   Prie 30+2 deck 10 hand 6[Burning Prayer:2, Stone Breaker:4, Bell Ringer:1, Mercy Turned:4, Red Sky Dragon:8, Ash Reader:2]
+        fire[Cellar Scorpion:0, Last Rites:1, Moonlit Warden:0, Call Them Back:3, Temple Guardian:1, Last Rites:3]
+        board[Smoke Drinker 9/7]
+    > Burn Red Sky Dragon, Ember on The Moon Queen (6/6)
+    > Play Stone Breaker on Lantern Goblin no. 1
+    > Play Mercy Turned
+    > End turn
+--- turn 13 Mage mana 4  chance 0.00
+   Mage 9+0 deck 6 hand 10[Scroll Keeper:5, The Moon Queen:6, Scroll Keeper:5, Mirror Maiden:5, Star Charts:3, Red Sky Dragon:8, Rising Tide:6, Temple Guardian:4, Mirror Twin:4, Moonlit Warden:4]
+        fire[Lantern Goblin:0, Cold Moon:1, Coal Thrower:0]
+        board[The Moon Queen 6/4]
+   Prie 30+2 deck 10 hand 3[Burning Prayer:2, Bell Ringer:1, Ash Reader:2]
+        fire[Cellar Scorpion:0, Last Rites:1, Moonlit Warden:0, Call Them Back:3, Temple Guardian:1, Last Rites:3, Red Sky Dragon:8]
+        board[Smoke Drinker 10/7, Stone Breaker 4/3, Mercy Turned 3/5]
+    > Burn Moonlit Warden
+    > Play Star Charts
+    > Burn Rising Tide
+    > Moonbeam on Mercy Turned (3/3)
+    > End turn
+--- turn 14 Priest mana 8  chance 0.99
+   Mage 9+0 deck 6 hand 7[Scroll Keeper:5, The Moon Queen:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Temple Guardian:4, Mirror Twin:4]
+        fire[Lantern Goblin:0, Cold Moon:1, Coal Thrower:0, Moonlit Warden:4, Rising Tide:6]
+        board[The Moon Queen 6/4]
+   Prie 30+2 deck 8 hand 5[Burning Prayer:2, Bell Ringer:1, Ash Reader:2, Speaker for the Ashes:7, Mercy Turned:4]
+        fire[Cellar Scorpion:0, Last Rites:0, Moonlit Warden:0, Call Them Back:2, Temple Guardian:0, Last Rites:2, Red Sky Dragon:7]
+        board[Smoke Drinker 12/5, Stone Breaker 4/1, Mercy Turned 3/2]
+    > Play Mercy Turned
+    > Mercy on its own Stone Breaker (4/1)
+    > Burn Ash Reader
+    > End turn
+--- turn 15 Mage mana 6  chance 0.00
+   Mage 5+0 deck 4 hand 9[Scroll Keeper:5, The Moon Queen:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Temple Guardian:4, Mirror Twin:4, Sky Dancer:3, Ash Gleaner:4]
+        fire[Lantern Goblin:0, Cold Moon:0, Coal Thrower:0, Moonlit Warden:3, Rising Tide:5]
+        board[The Moon Queen 6/4]
+   Prie 30+2 deck 8 hand 3[Burning Prayer:2, Bell Ringer:1, Speaker for the Ashes:7]
+        fire[Cellar Scorpion:0, Last Rites:0, Moonlit Warden:0, Call Them Back:2, Temple Guardian:0, Last Rites:2, Red Sky Dragon:7, Ash Reader:2]
+        board[Smoke Drinker 13/5, Stone Breaker 4/3, Mercy Turned 3/2, Mercy Turned 3/5]
+    > Burn Temple Guardian
+    > Play Ash Gleaner on Rising Tide
+    > Burn Rising Tide
+    > Its own The Moon Queen (6/4) attacks Mother Hikari
+    > Play The Moon Queen
+    > End turn
+--- turn 16 Priest mana 9  chance 0.91
+   Mage 5+6 deck 3 hand 7[Scroll Keeper:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Mirror Twin:4, Sky Dancer:3, Falling Star:4]
+        fire[Lantern Goblin:0, Cold Moon:0, Coal Thrower:0, Moonlit Warden:3, Temple Guardian:4, Rising Tide:5]
+        board[The Moon Queen 6/4, Ash Gleaner 3/4, The Moon Queen 6/6]
+   Prie 26+0 deck 6 hand 5[Burning Prayer:2, Bell Ringer:1, Speaker for the Ashes:7, Morning Star:9, Temple Guardian:4]
+        fire[Cellar Scorpion:0, Last Rites:0, Moonlit Warden:0, Call Them Back:1, Temple Guardian:0, Last Rites:1, Red Sky Dragon:6, Ash Reader:1]
+        board[Smoke Drinker 15/3, Stone Breaker 4/1, Mercy Turned 3/2]
+    > Play Morning Star
+    > Take back Last Rites no. 1
+    > End turn
+--- turn 17 Mage mana 7  chance 0.00
+   Mage 5+6 deck 1 hand 9[Scroll Keeper:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Mirror Twin:4, Sky Dancer:3, Falling Star:4, Cloud Reader:2, Silver Lancer:3]
+        fire[Lantern Goblin:0, Cold Moon:0, Coal Thrower:0, Moonlit Warden:2, Temple Guardian:3, Rising Tide:4]
+        board[The Moon Queen 6/4, Ash Gleaner 3/4, The Moon Queen 6/6]
+   Prie 26+0 deck 6 hand 5[Burning Prayer:2, Bell Ringer:1, Speaker for the Ashes:7, Temple Guardian:4, Last Rites:0]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Call Them Back:1, Temple Guardian:0, Last Rites:1, Red Sky Dragon:6, Ash Reader:1]
+        board[Smoke Drinker 15/3, Stone Breaker 4/1, Mercy Turned 3/2, Morning Star 7/9]
+    > Take back Rising Tide
+    > Play Rising Tide
+    > Its own The Moon Queen no. 1 (6/4) attacks Morning Star (7/5)
+    > Its own The Moon Queen (6/6) attacks Mother Hikari
+    > Its own Ash Gleaner (3/4) attacks Mother Hikari
+    > Play Cloud Reader
+    > End turn
+--- turn 18 Priest mana 8  chance 0.88
+   Mage 5+6 deck 1 hand 8[Scroll Keeper:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Mirror Twin:4, Sky Dancer:3, Falling Star:4, Silver Lancer:3]
+        fire[Lantern Goblin:0, Cold Moon:0, Coal Thrower:0, Moonlit Warden:2, Temple Guardian:3]
+        board[Ash Gleaner 3/4, The Moon Queen 6/6, Cloud Reader 2/2]
+   Prie 21+0 deck 4 hand 7[Burning Prayer:2, Bell Ringer:1, Speaker for the Ashes:7, Temple Guardian:4, Last Rites:0, Coal Thrower:1, Open Heart:5]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Call Them Back:0, Temple Guardian:0, Last Rites:0, Red Sky Dragon:5, Ash Reader:0]
+        board[]
+    > Play Speaker for the Ashes on Temple Guardian
+    > Take back Call Them Back
+    > Play Call Them Back
+    > Morning Star
+    > Play Last Rites on The Moon Queen (6/6)
+    > End turn
+--- turn 19 Mage mana 5  chance 0.00
+   Mage 5+6 deck 0 hand 10[Scroll Keeper:5, Scroll Keeper:5, Mirror Maiden:5, Red Sky Dragon:8, Mirror Twin:4, Sky Dancer:3, Falling Star:4, Silver Lancer:3, Cloud Reader:2, Lantern Goblin:0]
+        fire[Cold Moon:0, Coal Thrower:0, Moonlit Warden:1, Temple Guardian:2]
+        board[Ash Gleaner 3/4, Cloud Reader 2/2]
+   Prie 21+0 deck 4 hand 5[Burning Prayer:2, Bell Ringer:1, Temple Guardian:4, Coal Thrower:1, Open Heart:5]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Temple Guardian:0, Last Rites:0, Red Sky Dragon:5, Ash Reader:0]
+        board[Speaker for the Ashes 5/5, Temple Guardian 2/7, Morning Star 7/9]
+    > Play Mirror Maiden on Morning Star (7/9)
+    > Burn Red Sky Dragon, Ember on Morning Star (7/9)
+    > Its own Cloud Reader (2/2) attacks Temple Guardian (2/7)
+    > Play Lantern Goblin
+    > End turn
+--- turn 20 Priest mana 7  chance 0.93
+   Mage 5+6 deck 0 hand 7[Scroll Keeper:5, Scroll Keeper:5, Mirror Twin:4, Sky Dancer:3, Falling Star:4, Silver Lancer:3, Cloud Reader:2]
+        fire[Cold Moon:0, Coal Thrower:0, Moonlit Warden:1, Temple Guardian:2, Red Sky Dragon:8]
+        board[Ash Gleaner 3/4, Morning Star 7/9, Lantern Goblin 2/2]
+   Prie 21+0 deck 2 hand 7[Burning Prayer:2, Bell Ringer:1, Temple Guardian:4, Coal Thrower:1, Open Heart:5, Ash Reader:2, Ash Gleaner:4]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Temple Guardian:0, Last Rites:0, Red Sky Dragon:4, Ash Reader:0]
+        board[Speaker for the Ashes 5/5, Temple Guardian 2/5, Morning Star 7/7]
+    > Play Open Heart
+    > Take back Last Rites
+    > Play Last Rites on Morning Star (7/7)
+    > Its own Speaker for the Ashes (5/5) attacks Ayame of the Moon
+    > Its own Temple Guardian (2/7) attacks Ayame of the Moon
+    > Play Burning Prayer on Ash Gleaner (3/2)
+    > End turn
+--- turn 21 Mage mana 4  chance 0.00
+   Mage 2+0 deck 0 hand 9[Scroll Keeper:5, Scroll Keeper:5, Mirror Twin:4, Sky Dancer:3, Falling Star:4, Silver Lancer:3, Cloud Reader:2, Cold Moon:0, Coal Thrower:0]
+        fire[Moonlit Warden:0, Temple Guardian:1, Red Sky Dragon:7]
+        board[]
+   Prie 26+0 deck 2 hand 5[Bell Ringer:1, Temple Guardian:4, Coal Thrower:1, Ash Reader:2, Ash Gleaner:4]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Temple Guardian:0, Red Sky Dragon:4, Ash Reader:0]
+        board[Speaker for the Ashes 5/5, Temple Guardian 2/7, Morning Star 7/9]
+    > Burn Cloud Reader
+    > Play Cold Moon
+    > Play Falling Star on Morning Star (7/7)
+    > Play Coal Thrower
+    > End turn
+--- turn 22 Priest mana 6  chance 1.00
+   Mage 2+0 deck 0 hand 5[Scroll Keeper:5, Scroll Keeper:5, Mirror Twin:4, Sky Dancer:3, Silver Lancer:3]
+        fire[Moonlit Warden:0, Temple Guardian:1, Red Sky Dragon:7, Cloud Reader:2]
+        board[Coal Thrower 2/1]
+   Prie 26+0 deck 0 hand 7[Bell Ringer:1, Temple Guardian:4, Coal Thrower:1, Ash Reader:2, Ash Gleaner:4, Open Heart:5, The Whisper:8]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Temple Guardian:0, Red Sky Dragon:3, Ash Reader:0]
+        board[Speaker for the Ashes 5/3, Temple Guardian 2/5]
+    > Play Open Heart
+   Mage 0+0 deck 0 hand 5[Scroll Keeper:5, Scroll Keeper:5, Mirror Twin:4, Sky Dancer:3, Silver Lancer:3]
+        fire[Moonlit Warden:0, Temple Guardian:1, Red Sky Dragon:7, Cloud Reader:2]
+        board[]
+   Prie 28+0 deck 0 hand 6[Bell Ringer:1, Temple Guardian:4, Coal Thrower:1, Ash Reader:2, Ash Gleaner:4, The Whisper:8]
+        fire[Cellar Scorpion:0, Moonlit Warden:0, Temple Guardian:0, Red Sky Dragon:3, Ash Reader:0]
+        board[Speaker for the Ashes 5/5, Temple Guardian 2/7]
+winner 1 the hero fell turns 22 [0.59, 0.56] [3.5, 3.7]

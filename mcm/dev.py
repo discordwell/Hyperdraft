@@ -75,7 +75,29 @@ def both2(w):
     crowd(w); w.seats[0].out = w.seats[1].out = 2
 def empty(w):
     pass
-SCENES = {9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand, 9015: both, 9016: both2}
+def full(w):
+    """The stranger's turn 14: three torches, their base full, tired mobs in the lanes, a row of walls behind the cave."""
+    me = w.me; foe = 1 - me; night(w); w.torch = [True] * 3
+    w.seats[me].mats[:] = [4, 4, 4, 3, 2]; w.seats[foe].mats[:] = [2, 1, 3, 5, 1]; w.seats[me].hp = 4; w.seats[foe].hp = 2
+    for n in range(3): add(w, foe, ["Furnace", "Farm Plot", "Chest"][n], f"sq{n*3}")
+    add(w, foe, "Wall", "sq1"); add(w, foe, "Wall", "sq4")
+    for q in (2, 5, 8): add(w, foe, "Wall", f"sq{q}", hp=4)
+    for name in ("Iron Golem", "Steve's Helper", "Villager Mason"): add(w, foe, name, "lane0", tired=True)
+    add(w, foe, "Village Guard", "lane1", tired=True); add(w, foe, "Village Guard", "lane1", tired=True)
+    for name in ("Snow Golem", "Villager Mason"): add(w, foe, name, "lane2", tired=True)
+    add(w, me, "Phyrexian Walker", "lane0"); add(w, me, "Carnophage", "lane1", tired=True); m = add(w, me, "Compleated Steve", "lane1", tired=True); m.frozen = True
+    add(w, me, "Phyrexian Walker", "lane2", tired=True); add(w, me, "Compleated Villager", "lane2", tired=True)
+    for q in (2, 5, 8): add(w, me, "Wall", f"sq{q}")
+    add(w, me, "Phyrexian Arena", "sq1")
+    hand(w, me, "Compleated Steve", "Phyrexian Crusader", "Carnophage", "Disfigure", "Phyrexian Crusader", "Sangromancer", "Compleated Villager")
+def cave(w):
+    """Turn 2 by day: their torch in the cave, a hand of monsters."""
+    w.torch[2] = True; hand(w, w.me, "Compleated Steve", "Carnophage", "Phyrexian Crusader", "Compleated Villager", "Sangromancer"); w.seats[w.me].mats[:] = [2, 2, 1, 0, 0]
+def guarded(w):
+    cave(w); add(w, 1 - w.me, "Snow Golem", "lane2")
+def cavemob(w):
+    cave(w); add(w, w.me, "Phyrexian Walker", "lane2"); add(w, 1 - w.me, "Steve's Helper", "lane2", tired=True)
+SCENES = {9021: full, 9022: cave, 9023: guarded, 9024: cavemob, 9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand, 9015: both, 9016: both2}
 was = M.Minecraft.deal
 def deal(self, setup):
     d = was(self, setup)

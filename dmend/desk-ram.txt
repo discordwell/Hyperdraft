@@ -1,0 +1,10 @@
+guard:t1 | Your Listening Post guards: it takes 3 damage (1 → 0, sinks; your Flagship 4 → 2) and fires back for 1 damage (5 → 4)
+guard:t2 | Your Snorkel Boat guards: it takes 2 damage (3 → 1) and fires back for 4 damage (5 → 1)
+guard:t3 | Your Rubber Decoy guards: it takes 4 damage (1 → 0, sinks; your Flagship 4 → 1) and fires back for 2 damage (5 → 3)
+let | Let it hit your Flagship: 2 damage (4 → 2)
+null The cards are dealt
+flagship now 2 [
+  'null The cards are dealt',
+  'you Your Listening Post guards: it takes 3 damage (1 → 0, sinks; your Flagship 4 → 2) and fires back for 1 damage (5 → 4)',
+  'foe Their Flagship fires at your Flagship: 3 damage (2 → 0, sinks) unless it is guarded'
+]

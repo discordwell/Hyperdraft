@@ -1,0 +1,5 @@
+turns 2190 that end with a creature in hand and room for it 742
+ bench 0 : 42 laying is worth -0.288 on average; more than .03 in 0, more than .08 in 0, costs more than .03 in 10
+ bench 1 : 96 laying is worth -0.082 on average; more than .03 in 0, more than .08 in 0, costs more than .03 in 24
+ bench 2 : 152 laying is worth -0.126 on average; more than .03 in 4, more than .08 in 0, costs more than .03 in 62
+ bench 3 : 452 laying is worth -0.082 on average; more than .03 in 10, more than .08 in 2, costs more than .03 in 98

@@ -1,0 +1,46 @@
+{
+ "second_match": "yes, at once",
+ "why": "Every trick is a real choice: which place, win or lose it, spend the big cat or keep it. The board shows what it will bring before I let go. I lost match 1 by 7 to 9 through my own greed in round 9 and wanted revenge at once. Nothing stopped play. What held me back was the first ten minutes: the opening pages teach \"the winner takes both cats\", and cats kept breaking that for a reason I only found in small grey hover text.",
+ "best_moment": "Match 1 (fe78b5e507ef4e52), round 9. I was ahead 18 to 9 and led Biscuit to my bowl. The ticket said ~+3, with \"-10 to 6\" small under it, and Hairball was among the six faces shown. They answered with Hairball, the whole bowl turned green and sick, and I fell from 18 to 8. It was fair, funny and my own fault (shots/m1-r9s.png, m1-r10.png).",
+ "hard": "Hard won 37 to 8 with Couch Empire against my Shadow Cats, on the phone. It won Pomf into the sunbeam, kept its Cat Burglar for my last card and stole a cat with her, then used the couch lead to take most of the rest. One odd move: in round 1 it answered my blanket with The Prima Donna and gave me 4 points, when losing with Toby would have kept two cats' worth at home; it could not see my cat, so that is excusable. Nothing to laugh at. One match says little about how strong it is, or whether that pairing is fair.",
+ "their_turn": "Easy to follow and short. They thought for 0.2 to 2 seconds, and a whole answer took about 3 to 8 seconds. The cat is shown large with its line and the sum behind its number (6 +4 power +3 couch +5 gift), then it runs home and the points float up. The log is clear. The steal in match 2 was shown and named as it happened.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "The four kinds of cat (Fluffy, Scrappy, Sleek, Sneaky) change who gets the cats and even which number wins, but neither opening page mentions them and at desk size the label beside a played cat leaves them out. I won round 1, the headline said \"You take both cats to the couch\", and their cat went to their own couch. In round 2 \"Smaller number wins\" appeared with no reason given.",
+   "how_to_see_it": "Desk, first match, Couch Empire v Greg's Diary: beat Cinnamon Bun (Fluffy), then meet Gary Junior (Scrappy). The reason shows only in small grey text on hover. On the phone the line under a cat you pick up to lead does carry it.",
+   "proof": "Match fe78b5e507ef4e52, rounds 1 and 2. shots/teach0.png (the rule as taught), m1-r1a.png (label without Fluffy), m1-r2a.png (headline against what happens), m1-r2.png (smaller wins), m1-q3.png and m1-q4.png (hover). The phone line: p-l2.png.",
+   "cause": "frontend/src/table/games/cats/index.tsx:48 teaches only \"takes both cats home\". Board.tsx:228 prints card.text or card.short without breed_text; only the phone line at Board.tsx:273 adds it."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "The preview leaves out what the winner may choose afterwards, so a steal comes unannounced. My last cat faced their only cat, a Cat Burglar I could see. The preview said +4 for them and no loss for me. The result was +6 for them and -2 for me.",
+   "how_to_see_it": "Shadow Cats v Couch Empire: lead a cat that their visible Cat Burglar beats while you have a cat at home.",
+   "proof": "Match 27e1557f6ce84185, round 5, The Shadow Loaf led for the sunbeam: shots/p-steal-preview.png, left the preview at 4 v 7, right the board after it at 2 v 13.",
+   "cause": "src/ai/cat_house/bets.py:40-42: _ends() plays PASS in the CHOOSE phase (\"What it may choose after that is left alone\"). By the code this also hides the winner's other choices, such as Duchess Velvet's move and Madam Inkblot's trade."
+  },
+  {
+   "weight": "small",
+   "what": "Biscuit's promise was not kept. He says \"When he lies down, your next cat is 3 better\". The log says he lay down on their couch, then my Loud Kevin chased him to the sunbeam, and the +3 never came. It helped me, but the card and the log say otherwise.",
+   "how_to_see_it": "Answer Biscuit with Loud Kevin and lose: no \"next cat +3\" appears, and their next cat has its plain number.",
+   "proof": "Match 27e1557f6ce84185, round 6, and Sergeant Snuggles at a plain 8 in round 7 (6 +2 couch): shots/p-l2.png, no \"next cat\" sign and his face marked 8. Compare match 1 after round 5, where Biscuit did give it: m1-r5m.png.",
+   "cause": "src/engine/cat_house.py:426-428: the loser's cat takes effect first, Kevin moves Biscuit, and then the check \"cat in h.lie[side][where]\" skips Biscuit's own effect."
+  },
+  {
+   "weight": "small",
+   "what": "The end card can name the wrong round. In match 2 it blamed round 10 (\"9 points their way\"), when I was already 5 to 22 behind by round 8. What cost me the match was rounds 5 and 6, from 4 v 7 to 2 v 19. In match 1 the same card was exactly right.",
+   "how_to_see_it": "Lose a one-sided match in which the last trick is the biggest.",
+   "proof": "Match 27e1557f6ce84185: shots/p-end.png, against p-r8.png (5 v 22 in round 8).",
+   "cause": "frontend/src/table/games/cats/Story.tsx:47, turningOf() takes the biggest swing, the later one on a tie, and does not look at whether the match was still open."
+  },
+  {
+   "weight": "small",
+   "what": "Pillow Princess's tail lies over her own label and hides the first letters of each line: \"4 better\", \"behind\" and the 6 in \"6 +4 power\".",
+   "how_to_see_it": "Desk, when the other side leads Pillow Princess.",
+   "proof": "Match fe78b5e507ef4e52, round 6: shots/m1-r6.png.",
+   "cause": "Not traced in the code. In the picture the painted tail is wider than the gap before the label and is drawn above it."
+  }
+ ],
+ "one_change": "Make a cat's kind visible without hovering: one small mark for each of the four kinds on every cat and label, and a third opening page that shows a Fluffy cat losing and walking back to its own house. Then the first match is as clear as the second.",
+ "what_is_good": "It looks like no other card game: a painted room, cats that sit up, sulk, run home and turn green, and blue plates for points against brass tags for strength. The preview was exact in every certain case I checked, and in uncertain ones it shows the faces that can beat you. Cards have real jobs: losing with Toby (+4) beat winning with the Brigadier (+2), Knives lost on purpose sent Ottoman away, Loud Kevin broke up their couch, and Princess Mayhem swapped couches. I met no card that was always right. A match is ten tricks and the first was open until round 9. The phone layout is as good as the desk one. The page reported no errors in either match."
+}

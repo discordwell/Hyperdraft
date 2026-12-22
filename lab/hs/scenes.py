@@ -47,6 +47,24 @@ def scene(n):
     if n == 4:  # rogue: take one back, then burn
         game, g = table("Rogue", "Priest"); g.sides[me].mana = 9
         hold(g, me, "sleight", "grandmaster", "old_river", "ember_mountain"); lay(g, me, "ember_mountain", "old_river", "sleight")
+    if n in (10, 15):  # The Last Fire, the last blow (10) or not (15)
+        game, g = table("Warlock", "Rogue"); g.sides[me].mana = 8; g.sides[me].life = 3; g.sides[foe].life = 7 if n == 10 else 25
+        hold(g, me, "last_fire", "old_river", "pit_lord"); lay(g, me, "ember_mountain", "pit_lord", "old_river", "feed_the_fire", "burning_mare", "blood_rite", "pit_lord")
+        stand(g, me, "pit_lord"); stand(g, foe, "shade", "shade", "roof_runner", "shade"); lay(g, foe, "ember_mountain", "old_river", "sleight")
+    if n == 11:  # an attack ends it
+        game, g = table("Paladin", "Rogue"); g.sides[me].mana = 3; g.sides[foe].life = 4; hold(g, me, "old_river", "banner_bearer"); lay(g, me, "ember_mountain")
+        stand(g, me, "pack_mother", "beast_friend"); stand(g, foe, "red_mask")
+    if n == 12:  # they end it
+        game, g = table("Paladin", "Hunter"); g.sides[me].mana = 3; g.sides[me].life = 2; hold(g, me, "old_river", "banner_bearer"); lay(g, me, "ember_mountain")
+        stand(g, foe, "pack_mother", "beast_friend"); stand(g, me, "trapper")
+    if n == 13:  # Out of the Dark, theirs in the hearth and mine in the hand, and a target to choose
+        game, g = table("Rogue", "Rogue"); g.sides[me].mana = 9; g.sides[me].taken = 3; g.sides[foe].taken = 5; g.sides[foe].life = 9
+        hold(g, me, "strike_force", "red_cut", "sleight"); lay(g, me, "ember_mountain", "old_river", "sleight"); lay(g, foe, "strike_force", "old_river"); stand(g, foe, "shade", "roof_runner")
+    if n == 14:  # a burn that asks for a target
+        game, g = table("Warlock", "Rogue"); g.sides[me].mana = 5; g.sides[foe].life = 11; hold(g, me, "red_sky_dragon", "old_river"); lay(g, me, "ember_mountain", "old_river"); stand(g, foe, "shade", "roof_runner"); stand(g, me, "pit_lord")
+    if n == 16:  # the same end by their Last Fire
+        game, g = table("Paladin", "Warlock"); g.sides[me].mana = 3; g.sides[me].life = 5; hold(g, me, "old_river", "banner_bearer"); lay(g, me, "ember_mountain")
+        hold(g, foe, "last_fire"); lay(g, foe, "ember_mountain", "pit_lord", "old_river", "feed_the_fire", "burning_mare", "blood_rite", "pit_lord", "old_river")
     return game
 def laid(self, setup):
     if setup.seed < 9000: return real(self, setup)

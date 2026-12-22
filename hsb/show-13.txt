@@ -1,0 +1,223 @@
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+--- turn 1 Mage mana 1  chance 0.05
+   Mage 30+0 deck 24 hand 6[Moonlit Warden:4, Echo:1, Mirror Twin:4, The Moon Queen:9, Rising Tide:6, Moonlit Warden:4]
+        fire[]
+        board[]
+   Prie 30+0 deck 24 hand 6[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Smoke Drinker:2, Ash Reader:2, Cellar Scorpion:3]
+        fire[]
+        board[]
+    > Burn Moonlit Warden
+    > Moonbeam on Mother Hikari
+    > End turn
+--- turn 2 Priest mana 2  chance 0.72
+   Mage 30+0 deck 24 hand 5[Echo:1, Mirror Twin:4, The Moon Queen:9, Rising Tide:6, Moonlit Warden:4]
+        fire[Moonlit Warden:4]
+        board[]
+   Prie 29+0 deck 22 hand 8[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Smoke Drinker:2, Ash Reader:2, Cellar Scorpion:3, Burning Prayer:2, Open Heart:5]
+        fire[]
+        board[]
+    > Play Smoke Drinker
+    > Burn Ash Reader
+    > End turn
+--- turn 3 Mage mana 2  chance 0.03
+   Mage 30+0 deck 22 hand 7[Echo:1, Mirror Twin:4, The Moon Queen:9, Rising Tide:6, Moonlit Warden:4, Moon Spark:1, Lantern Goblin:2]
+        fire[Moonlit Warden:3]
+        board[]
+   Prie 29+0 deck 22 hand 6[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Cellar Scorpion:3, Burning Prayer:2, Open Heart:5]
+        fire[Ash Reader:2]
+        board[Smoke Drinker 2/4]
+    > Burn Moonlit Warden
+    > Moonbeam on Smoke Drinker (3/4)
+    > Play Moon Spark on Smoke Drinker (3/3)
+    > End turn
+--- turn 4 Priest mana 2  chance 0.66
+   Mage 30+0 deck 22 hand 5[Echo:1, Mirror Twin:4, The Moon Queen:9, Rising Tide:6, Lantern Goblin:2]
+        fire[Moonlit Warden:3, Moonlit Warden:4]
+        board[]
+   Prie 29+0 deck 20 hand 8[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Cellar Scorpion:3, Burning Prayer:2, Open Heart:5, Last Rites:4, Call Them Back:5]
+        fire[Ash Reader:1]
+        board[]
+    > Burn Open Heart
+    > Play Cellar Scorpion
+    > End turn
+--- turn 5 Mage mana 3  chance 0.03
+   Mage 30+0 deck 20 hand 7[Echo:1, Mirror Twin:4, The Moon Queen:9, Rising Tide:6, Lantern Goblin:2, Silver Lancer:3, Mirror Maiden:5]
+        fire[Moonlit Warden:2, Moonlit Warden:3]
+        board[]
+   Prie 29+0 deck 20 hand 6[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Burning Prayer:2, Last Rites:4, Call Them Back:5]
+        fire[Ash Reader:1, Open Heart:5]
+        board[Cellar Scorpion 1/3]
+    > Play Silver Lancer
+    > Its own Silver Lancer (3/1) attacks Cellar Scorpion (1/3)
+    > Burn Lantern Goblin
+    > Play Echo on Lantern Goblin
+    > End turn
+--- turn 6 Priest mana 3  chance 0.59
+   Mage 30+0 deck 18 hand 6[Mirror Twin:4, The Moon Queen:8, Rising Tide:6, Mirror Maiden:5, Temple Guardian:4, Coal Thrower:1]
+        fire[Moonlit Warden:2, Moonlit Warden:3, Lantern Goblin:2]
+        board[Silver Lancer 3/1]
+   Prie 29+0 deck 18 hand 8[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Burning Prayer:2, Last Rites:4, Call Them Back:5, Stone Breaker:4, Paper Ward:1]
+        fire[Ash Reader:0, Open Heart:4]
+        board[]
+    > Burn Call Them Back
+    > Play Stone Breaker on Moonlit Warden no. 1
+    > End turn
+--- turn 7 Mage mana 3  chance 0.02
+   Mage 30+0 deck 16 hand 8[Mirror Twin:4, The Moon Queen:8, Rising Tide:6, Mirror Maiden:5, Temple Guardian:4, Coal Thrower:1, Cloud Reader:2, Sky Dancer:3]
+        fire[Moonlit Warden:2, Lantern Goblin:1]
+        board[Silver Lancer 3/1]
+   Prie 29+0 deck 18 hand 6[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Burning Prayer:2, Last Rites:4, Paper Ward:1]
+        fire[Ash Reader:0, Open Heart:4, Call Them Back:5]
+        board[Stone Breaker 4/3]
+    > Play Sky Dancer
+    > Burn Rising Tide
+    > Its own Silver Lancer (3/1) attacks Mother Hikari
+    > Play Coal Thrower
+    > End turn
+--- turn 8 Priest mana 4  chance 0.50
+   Mage 30+0 deck 16 hand 5[Mirror Twin:4, The Moon Queen:7, Mirror Maiden:5, Temple Guardian:4, Cloud Reader:2]
+        fire[Moonlit Warden:2, Lantern Goblin:1, Rising Tide:6]
+        board[Silver Lancer 3/1, Sky Dancer 2/4, Coal Thrower 2/1]
+   Prie 25+0 deck 16 hand 8[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Burning Prayer:2, Last Rites:4, Paper Ward:1, Smoke Drinker:2, Bell Ringer:1]
+        fire[Ash Reader:0, Open Heart:3, Call Them Back:4]
+        board[]
+    > Burn Last Rites, Ember on Sky Dancer (2/4)
+    > Play Burning Prayer on Sky Dancer (2/2)
+    > Play Smoke Drinker
+    > Play Paper Ward on its own Smoke Drinker (1/4)
+    > End turn
+--- turn 9 Mage mana 4  chance 0.03
+   Mage 30+0 deck 14 hand 7[Mirror Twin:4, The Moon Queen:7, Mirror Maiden:5, Temple Guardian:4, Cloud Reader:2, Falling Star:4, Moon Spark:1]
+        fire[Moonlit Warden:1, Lantern Goblin:0, Rising Tide:5]
+        board[Silver Lancer 3/1, Coal Thrower 2/1]
+   Prie 28+0 deck 15 hand 5[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Bell Ringer:1, Mercy Turned:4]
+        fire[Ash Reader:0, Open Heart:3, Call Them Back:4, Last Rites:4]
+        board[Smoke Drinker 1/6]
+    > Burn Cloud Reader
+    > Play Mirror Maiden on Smoke Drinker (2/6)
+    > Its own Silver Lancer (3/1) attacks Mother Hikari
+    > Its own Coal Thrower (2/1) attacks Mother Hikari
+    > End turn
+--- turn 10 Priest mana 5  chance 0.49
+   Mage 30+0 deck 14 hand 5[Mirror Twin:4, The Moon Queen:7, Temple Guardian:4, Falling Star:4, Moon Spark:1]
+        fire[Moonlit Warden:1, Lantern Goblin:0, Rising Tide:5, Cloud Reader:2]
+        board[Silver Lancer 3/1, Coal Thrower 2/1, Smoke Drinker 2/6]
+   Prie 23+0 deck 13 hand 7[Temple Guardian:4, Wandering Healer:3, Burning Prayer:2, Bell Ringer:1, Mercy Turned:4, Speaker for the Ashes:7, Bell Ringer:1]
+        fire[Ash Reader:0, Open Heart:2, Call Them Back:3, Last Rites:3]
+        board[Smoke Drinker 2/6]
+    > Play Mercy Turned
+    > Burn Wandering Healer
+    > Play Burning Prayer on Smoke Drinker (3/6)
+    > Its own Smoke Drinker (3/6) attacks Smoke Drinker (3/3)
+    > End turn
+--- turn 11 Mage mana 5  chance 0.01
+   Mage 24+0 deck 12 hand 7[Mirror Twin:4, The Moon Queen:7, Temple Guardian:4, Falling Star:4, Moon Spark:1, Cloud Reader:2, Falling Star:4]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Rising Tide:4, Cloud Reader:1]
+        board[Silver Lancer 3/1, Coal Thrower 2/1]
+   Prie 29+0 deck 13 hand 4[Temple Guardian:4, Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1]
+        fire[Ash Reader:0, Open Heart:2, Call Them Back:3, Last Rites:3, Wandering Healer:3]
+        board[Smoke Drinker 3/3, Mercy Turned 3/5]
+    > Burn Cloud Reader
+    > Play Moon Spark on Mercy Turned (3/5)
+    > Its own Silver Lancer (3/1) attacks Smoke Drinker (4/3)
+    > Play Mirror Twin
+    > Its own Coal Thrower (2/1) attacks Mother Hikari
+    > End turn
+--- turn 12 Priest mana 6  chance 0.43
+   Mage 24+0 deck 12 hand 4[The Moon Queen:7, Temple Guardian:4, Falling Star:4, Falling Star:4]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Rising Tide:4, Cloud Reader:1, Cloud Reader:2]
+        board[Coal Thrower 2/1, Mirror Twin 3/4]
+   Prie 27+0 deck 11 hand 6[Temple Guardian:4, Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Mercy Turned:4]
+        fire[Ash Reader:0, Open Heart:1, Call Them Back:2, Last Rites:2, Wandering Healer:2]
+        board[]
+    > Play Mercy Turned
+    > Take back Last Rites
+    > Play Last Rites on Mirror Twin (3/4)
+    > End turn
+--- turn 13 Mage mana 6  chance 0.09
+   Mage 24+0 deck 10 hand 6[The Moon Queen:7, Temple Guardian:4, Falling Star:4, Falling Star:4, Stone Breaker:4, Scroll Keeper:5]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Rising Tide:3, Cloud Reader:0, Cloud Reader:1]
+        board[Coal Thrower 2/1]
+   Prie 27+0 deck 11 hand 5[Temple Guardian:4, Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9]
+        fire[Ash Reader:0, Open Heart:1, Call Them Back:2, Wandering Healer:2]
+        board[Mercy Turned 3/5]
+    > Burn Falling Star
+    > Play The Moon Queen
+    > Its own Coal Thrower (2/1) attacks Mother Hikari
+    > End turn
+--- turn 14 Priest mana 5  chance 0.17
+   Mage 24+0 deck 9 hand 5[Temple Guardian:4, Falling Star:4, Stone Breaker:4, Scroll Keeper:5, Mirror Twin:4]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Rising Tide:3, Cloud Reader:0, Cloud Reader:1, Falling Star:4]
+        board[Coal Thrower 2/1, The Moon Queen 6/6]
+   Prie 21+0 deck 9 hand 7[Temple Guardian:4, Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Paper Ward:1, Open Heart:5]
+        fire[Ash Reader:0, Open Heart:0, Call Them Back:1, Wandering Healer:1]
+        board[Mercy Turned 3/4]
+    > Burn Paper Ward
+    > Play Temple Guardian
+    > Mercy on its own Mother Hikari
+    > End turn
+--- turn 15 Mage mana 7  chance 0.06
+   Mage 19+0 deck 7 hand 7[Temple Guardian:4, Falling Star:4, Stone Breaker:4, Scroll Keeper:5, Mirror Twin:4, The Moon Queen:6, Ash Gleaner:4]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Rising Tide:2, Cloud Reader:0, Cloud Reader:0, Falling Star:3]
+        board[Coal Thrower 2/1, The Moon Queen 6/6]
+   Prie 26+0 deck 9 hand 5[Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Open Heart:5]
+        fire[Ash Reader:0, Open Heart:0, Call Them Back:1, Wandering Healer:1, Paper Ward:1]
+        board[Mercy Turned 3/4, Temple Guardian 2/7]
+    > Play Stone Breaker on Open Heart
+    > Burn Falling Star
+    > Play Ash Gleaner on Rising Tide
+    > Burn Rising Tide
+    > Its own The Moon Queen (6/6) attacks Temple Guardian (2/6)
+    > Its own Coal Thrower (2/1) attacks Mother Hikari
+    > End turn
+--- turn 16 Priest mana 5  chance 0.05
+   Mage 19+0 deck 7 hand 4[Temple Guardian:4, Scroll Keeper:5, Mirror Twin:4, The Moon Queen:5]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Cloud Reader:0, Cloud Reader:0, Falling Star:3, Falling Star:4, Rising Tide:2]
+        board[Coal Thrower 2/1, The Moon Queen 6/4, Stone Breaker 4/3, Ash Gleaner 3/4]
+   Prie 22+0 deck 7 hand 7[Bell Ringer:1, Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Open Heart:5, Red Sky Dragon:8, Ash Gleaner:4]
+        fire[Ash Reader:0, Call Them Back:0, Wandering Healer:0, Paper Ward:0]
+        board[Mercy Turned 3/3]
+    > Play Open Heart
+    > Burn Red Sky Dragon, Ember on The Moon Queen (6/2)
+    > Play Bell Ringer
+    > End turn
+--- turn 17 Mage mana 8  chance 0.07
+   Mage 13+0 deck 5 hand 6[Temple Guardian:4, Scroll Keeper:5, Mirror Twin:4, The Moon Queen:5, Echo:1, Scroll Keeper:5]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Cloud Reader:0, Cloud Reader:0, Falling Star:2, Falling Star:3, Rising Tide:1]
+        board[Stone Breaker 4/1, Ash Gleaner 3/2]
+   Prie 24+0 deck 7 hand 4[Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Ash Gleaner:4]
+        fire[Ash Reader:0, Call Them Back:0, Wandering Healer:0, Paper Ward:0, Red Sky Dragon:8]
+        board[Mercy Turned 3/5, Bell Ringer 1/3]
+    > Play Scroll Keeper on Falling Star no. 1
+    > Play Falling Star on Mother Hikari
+    > Take back Falling Star no. 1
+    > Play Falling Star on Mother Hikari
+    > Its own Stone Breaker (4/1) attacks Mother Hikari
+    > Its own Ash Gleaner (3/2) attacks Mother Hikari
+    > End turn
+--- turn 18 Priest mana 6  chance 0.01
+   Mage 13+0 deck 5 hand 5[Temple Guardian:4, Mirror Twin:4, The Moon Queen:6, Echo:1, Scroll Keeper:5]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Cloud Reader:0, Cloud Reader:0, Falling Star:3, Rising Tide:1]
+        board[Stone Breaker 4/1, Ash Gleaner 3/2, Scroll Keeper 3/5]
+   Prie 1+0 deck 5 hand 6[Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Ash Gleaner:4, Temple Guardian:4, Last Rites:4]
+        fire[Ash Reader:0, Call Them Back:0, Wandering Healer:0, Paper Ward:0, Red Sky Dragon:7]
+        board[Mercy Turned 3/5, Bell Ringer 1/3]
+    > Mercy on its own Mother Hikari
+    > Take back Wandering Healer
+    > Play Wandering Healer on its own Mother Hikari
+    > Its own Mercy Turned (3/5) attacks Ayame of the Moon
+    > Play Ash Gleaner on Paper Ward
+    > Burn Paper Ward
+    > Its own Bell Ringer (1/3) attacks Ayame of the Moon
+   Mage 0+0 deck 5 hand 5[Temple Guardian:4, Mirror Twin:4, The Moon Queen:6, Echo:1, Scroll Keeper:5]
+        fire[Moonlit Warden:0, Lantern Goblin:0, Cloud Reader:0, Cloud Reader:0, Falling Star:3, Rising Tide:1]
+        board[Stone Breaker 4/1, Ash Gleaner 3/2, Scroll Keeper 3/5]
+   Prie 10+0 deck 5 hand 5[Speaker for the Ashes:7, Bell Ringer:1, Morning Star:9, Temple Guardian:4, Last Rites:4]
+        fire[Ash Reader:0, Call Them Back:0, Red Sky Dragon:7, Paper Ward:0]
+        board[Mercy Turned 3/5, Bell Ringer 1/3, Wandering Healer 3/3, Ash Gleaner 3/4]
+winner 1 the hero fell turns 18 [0.62, 0.84] [3.4, 2.9]

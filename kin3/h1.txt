@@ -1,0 +1,30 @@
+their candles 3 as it is wins 27 | of those that do not win: laid Counter({2: 21, 1: 7, 0: 5}) creatures kept in hand Counter({0: 21, 1: 6, 3: 4, 2: 2}) creatures on the table Counter({4: 21, 3: 6, 1: 5, 2: 1})
+    ['play:b35:a32', 'feed:b23:b33', 'lay:b18', 'lay:b4', 'play:b37:b39:b33', 'grow:b33:ringmistress', 'play:b25:a32', 'attack:b9:0']
+    ['feed:b39:b9', 'grow:b9:jack', 'lay:b4', 'play:b25:a32', 'play:b23']
+    ['feed:b39:b9', 'play:b25:a32', 'grow:b9:jack', 'lay:b4', 'lay:b18', 'play:b23']
+    ['feed:b39:b9', 'grow:b9:jack', 'lay:b4', 'play:b35:a32', 'play:b25:a32', 'attack:b9:0']
+their candles 3 {'deals': 1, 'tidy': 1} wins 11 | of those that do not win: laid Counter({2: 22, 0: 18, 1: 9}) creatures kept in hand Counter({0: 17, 2: 15, 1: 13, 3: 4}) creatures on the table Counter({4: 17, 2: 14, 3: 13, 1: 5})
+    ['feed:b39:b9', 'grow:b9:jack', 'step:b9:b33', 'attack:b33:0']
+    ['play:b37:b39:b33', 'grow:b33:jack', 'feed:b34:b33', 'lay:b18', 'lay:b4', 'attack:b9:0']
+    ['attack:b9:0']
+    ['feed:b39:b9', 'play:b37:b34:b9', 'play:b35:a32', 'grow:b9:ringmistress', 'lay:b18', 'lay:b4', 'play:b23']
+their candles 4 as it is wins 0 | of those that do not win: laid Counter({2: 42, 0: 10, 1: 8}) creatures kept in hand Counter({0: 41, 2: 11, 1: 8}) creatures on the table Counter({4: 39, 2: 11, 3: 10})
+    ['play:b25:a32', 'feed:b39:b33', 'grow:b33:jack', 'attack:b9:0']
+    ['feed:b39:b33', 'play:b25:a32', 'play:b37:b34:b33', 'grow:b33:ringmistress', 'lay:b18', 'lay:b4', 'play:b23']
+    ['feed:b39:b9', 'play:b25:a32', 'grow:b9:jack', 'lay:b4', 'play:b37:b34:b4', 'lay:b18', 'play:b23']
+    ['feed:b39:b9', 'grow:b9:jack', 'play:b37:b34:b9', 'step:b9:b33', 'attack:b33:0']
+their candles 4 {'deals': 1, 'tidy': 1} wins 0 | of those that do not win: laid Counter({2: 38, 1: 12, 0: 10}) creatures kept in hand Counter({0: 39, 2: 12, 1: 6, 3: 3}) creatures on the table Counter({4: 35, 2: 12, 3: 9, 1: 4})
+    ['play:b35:a9', 'feed:b39:b9', 'grow:b9:jack', 'lay:b18', 'lay:b4', 'step:b9:b18', 'attack:b18:0']
+    ['feed:b39:b9', 'step:b9:b33', 'grow:b9:jack', 'lay:b4', 'play:b23']
+    ['feed:b39:b9', 'step:b9:b33', 'grow:b9:jack', 'lay:b18', 'lay:b4', 'play:b23']
+    ['feed:b39:b9', 'play:b35:a8', 'step:b9:b33', 'grow:b9:jack', 'lay:b4', 'lay:b18', 'play:b23']
+their candles 6 as it is wins 0 | of those that do not win: laid Counter({2: 58, 1: 2}) creatures kept in hand Counter({0: 56, 1: 3, 2: 1}) creatures on the table Counter({4: 55, 3: 4, 2: 1})
+    ['feed:b25:b9', 'lay:b18', 'play:b37:b39:b9', 'step:b9:b33', 'grow:b9:jack', 'lay:b4', 'play:b23']
+    ['feed:b39:b9', 'grow:b9:jack', 'lay:b4', 'lay:b18', 'play:b25:a32', 'play:b37:b34:b4', 'play:b23']
+    ['feed:b39:b9', 'play:b25:a32', 'grow:b9:jack', 'play:b37:b34:b33', 'lay:b4', 'lay:b18', 'play:b23']
+    ['feed:b39:b9', 'step:b9:b33', 'grow:b9:jack', 'lay:b4', 'play:b25:a32', 'lay:b18', 'play:b23']
+their candles 6 {'deals': 1, 'tidy': 1} wins 0 | of those that do not win: laid Counter({2: 43, 1: 10, 0: 7}) creatures kept in hand Counter({0: 41, 2: 10, 1: 9}) creatures on the table Counter({4: 41, 2: 10, 3: 9})
+    ['play:b35:a32', 'feed:b39:b9', 'play:b37:b34:b33', 'grow:b9:jack', 'lay:b18', 'lay:b4', 'play:b23']
+    ['feed:b39:b9', 'step:b9:b33', 'grow:b9:jack', 'lay:b4', 'play:b25:a32', 'lay:b18', 'play:b23']
+    ['feed:b39:b9', 'grow:b9:jack', 'lay:b18', 'lay:b4', 'end']
+    ['play:b37:b34:b33', 'feed:b39:b9', 'grow:b9:jack', 'lay:b18', 'lay:b4', 'play:b23']

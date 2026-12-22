@@ -1,0 +1,32 @@
+{
+ "second_match": "yes, at once",
+ "why": "I won both first matches, each on turn 5: Regular with one candle left (desk, First Light v Storm in a Jar, ee5284b7ebb44bfd) and Hard with three left (phone, The Fen King's Court v The Red Tent, 1449a5a6a08d4a1b). Neither felt decided early. Feeding a card to a creature is a real choice every turn, ghosts turn a loss into fuel, and I want to try the other four decks. What nags: Hard had the win in its hand on its turn 3 and did not take it, so my Hard win feels given.",
+ "best_moment": "Hard, turn 3: I grew my wounded Webmother into The Carrion Priest with a ghost from their side, then played Sudden Spring on THEIR small Sip so that it was worth two candles, and felled it with one blow (shots V4, W2, W4). Close second: on Regular, at one candle, I fed my fallen Helmbeak's ghost to Downy and hit The Clockwright for exactly its last 7 (A3, B2, B9).",
+ "hard": "Mostly strong and quick to punish. In its first turn it took my 9-heart Webmother down with 2 + 2 + 6, and it used Jack of Knives three turns running (he goes back to hand after striking, so there was nothing to hit back). Then on its turn 3 it missed a won match (finding 1). In the same turn it kept Rattle and Cackle in hand and ended with one 3-heart creature, an empty bench and 8 cards (W9): a person would laugh at that.",
+ "their_turn": "I could follow it. Moves come one at a time, a charm is shown large with its words, and What happened lists every number (Q_14, R1). Turns of 6 to 15 moves passed in what I guess was under 10 seconds; I did not time them. The one confusing spot is when they fell my front creature in the middle of their turn (finding 2).",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "Hard held a certain win and did not play it. On its turn 3 it had two Firecrackers (2 each) and Jack of Knives (6) against my Carrion Priest at 9 hearts, which was worth my last three candles. It only struck for 6, and I won two turns later.",
+   "how_to_see_it": "Match 1449a5a6a08d4a1b, Hard's turn 3, the move attack:b9:0. Play play:b35:a32 and play:b25:a32 before it and the match ends with Hard as winner.",
+   "proof": "I replayed the match from its saved moves in the engine: with both Firecrackers first, my candles go 3 to 0 and the winner is Hard. Shot W9 shows the board it left. From the same position with 60 other seeds and no clock, Hard found the win 55 times and missed it 5 times.",
+   "cause": "src/ai/kindling/bot.py: lines() (HARD is 120 made-up turns) and like() only sample turns, and nothing checks first whether the cards in hand win now. That is my reading of the code. I did not test whether the table's clock on the busy machine also cut the search short."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "When they fell your front creature in the middle of their turn, the page says 'Your turn' and asks 'Who comes to the front?', the same as after their attack. Nothing says their blow is still to come. I brought up Gryphon Rider to strike with it, and it was felled at once: a creature and a candle gone.",
+   "how_to_see_it": "Have a creature felled by a charm before the other side has attacked, and read the header while the question stands.",
+   "proof": "Match ee5284b7ebb44bfd, turn 1: shot e4 (header 'Your turn' and the question), then f4 (Gryphon Rider is a ghost, candles 5 to 4). What happened reads: 'You bring Gryphon Rider to the front', then 'Storm in a Jar brings down Gryphon Rider with Sparkwright'.",
+   "cause": "frontend/src/table/games/kindling/index.tsx defines neither yourMove nor banner, so frontend/src/table/Match.tsx:213 and :287 fall back to 'Your turn'. Asked.tsx:5 has one wording for both cases. The board's 'whose' (src/table/games/kindling.py:136) is who must decide, not whose turn it is, so the page is not told the difference there."
+  },
+  {
+   "weight": "small",
+   "what": "At desk size the plate 'Who comes to the front?' lies over the tops of the enemy's cups, just when you want to read what their creature can become before you choose who faces it.",
+   "how_to_see_it": "Desk size, lose your front creature while theirs is a grown one with shadows on the wall.",
+   "proof": "Shot q9 (match ee5284b7ebb44bfd, turn 3): the plate covers the top of all four Monsoon Wyrm cups.",
+   "cause": "frontend/src/table/games/kindling/kindling.css:238: .kin-asks stands at top 17% in the middle, with z-index 12, whatever is behind it."
+  }
+ ],
+ "one_change": "Make Hard look for a win in its hand before anything else: if some order of its charms, feeding, growing and attack puts out your last candle this turn, it plays that. Then beating Hard means something, and I come back tomorrow to do it again.",
+ "what_is_good": "Every preview I compared with its result kept its word, including side effects: Cackle's 2 damage back and the Priest's healing on the bench both showed before I let go (Y5). It is lovely to look at: large figures, coloured shadows of what each creature may become, candles that go out as the score. It reads by eye, and a shadow gives its full card on hover at the desk and on a long press on the phone. The phone layout is as good as the desk. Ghosts either side can eat make losing a creature interesting. The page reported no errors in either match."
+}
