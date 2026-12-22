@@ -13,6 +13,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { aimedFace } from "../shared/ui/card/words.ts";
 import type { DragBack } from "./drag.ts";
 import { BACK_MS, dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
@@ -66,7 +67,7 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
   }
   const l = m.layout;
-  const face = m.faceOf(d.uid);
+  const face = aimedFace(m.faceOf(d.uid), d.zone === "answer" ? null : d.target);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
