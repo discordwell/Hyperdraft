@@ -112,8 +112,9 @@ function pointerFinger(page: Page): Finger {
 
 /** A tap: pressed and lifted where it was pressed. */
 export async function tap(f: Finger, p: Point): Promise<void> {
-  await f.down(p);
-  await f.up();
+  // Lifted without waiting for the page to answer the touch: on a busy page that answer took over 400 ms, and the tap
+  // was a hold (2026-12-22: four specs read a card they meant to raise).
+  await Promise.all([f.down(p), f.up()]);
 }
 
 /** A hold: pressed, held past the tooltip's press (TIP_PRESS_MS, 400 ms) and lifted. */

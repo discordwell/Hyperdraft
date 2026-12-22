@@ -120,10 +120,12 @@ export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbo
 function SymbolCount(props: { readonly symbol: CardSymbol; readonly n: number; readonly plus: number }) {
   const { symbol: s, n, plus } = props;
   const tip = useTip({ ...words(s), math: `Your deck has ${n}${plus > 0 ? `, ${n + plus} with this card` : ""}.` });
+  const pad = useTapPad(true);
   return (
-    <span {...tip} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`}>
+    <span {...tip} className={plus > 0 ? "sym ghost" : "sym"} data-count={s} aria-label={`${s} ${n + plus}`} style={pad.style}>
       <Glyph glyph={{ set: "symbol", name: s }} size={18} title={s} />
       {n + plus}
+      {pad.node}
     </span>
   );
 }

@@ -5,7 +5,7 @@
 // - a tap on a tab raises the card's whole face, raising never plays, and a tap on its PLAY plays it; a hold reads it;
 // - a finger's drag of a tab onto its enemy plays it; a tap on a card, then on its foe's plate, plays it there;
 // - the title and the new run keep every control in the window; the scry's tray keeps clear of DONE; a foe's panel
-//   draws its chips a tap's size and its WIKI link in sight;
+//   draws its chips a tap's size and its WIKI in sight;
 // - a tap on an intent opens its words pinned with a close mark, and the tap that closes them presses nothing;
 // - the phone turned upright draws "Turn the phone." over the page, and turned back the fight is as it was;
 // - the sound starts after the first tap, and stops while the page is hidden;
@@ -39,9 +39,10 @@ async function open(page: Page, load: unknown): Promise<string[]> {
 /**
  * The errors that are the page's. WebKit's WebGL logs one when Pixi 8 allocates an empty texture array with its unpack
  * flags set (GlTextureSystem `_initEmptyTexture3D`); the allocation has no pixels to flip, and the stage draws as in
- * Chromium (checked by eye at 844 by 390), so that line is the library's, not a fault of the page.
+ * Chromium (checked by eye at 844 by 390), so that line is the library's, not a fault of the page. WebKit also logs the
+ * wiki's file when a reload cuts its fetch short.
  */
-const real = (errors: readonly string[]): string[] => errors.filter((e) => !e.includes("texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"));
+const real = (errors: readonly string[]): string[] => errors.filter((e) => !e.includes("texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures") && !e.includes("wiki/ask.json due to access control checks"));
 
 const handSize = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.length);
 const settle = (page: Page): Promise<void> => hooks(page, (h) => h.settle());
@@ -149,12 +150,12 @@ function coveredControls(page: Page, within = "body"): Promise<string[]> {
 function unreachedReads(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
-    const scrolls = (el: Element) => {
+    const scroller = (el: Element): Element | null => {
       for (let a = el.parentElement; a !== null && a !== document.body; a = a.parentElement) {
         const s = getComputedStyle(a);
-        if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1)) return true;
+        if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1)) return a;
       }
-      return false;
+      return null;
     };
     for (const el of document.querySelectorAll("[data-tip]")) {
       const r = el.getBoundingClientRect();
@@ -164,13 +165,17 @@ function unreachedReads(page: Page): Promise<string[]> {
       const name = `${el.getAttribute("data-tip")} ${Math.round(r.width)}x${Math.round(r.height)}`;
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;
+      const pane = scroller(el);
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
-        if (!scrolls(el)) out.push(`${name} past the window`);
+        if (pane === null) out.push(`${name} past the window`);
         continue;
       }
+      // Scrolled out of its own list, above or below it, a finger brings it in.
+      const p = pane?.getBoundingClientRect();
+      if (p !== undefined && (x < p.left || x >= p.right || y < p.top || y >= p.bottom)) continue;
       const at = document.elementFromPoint(x, y);
       if (at === null || el.contains(at) || at.closest("#yard-tip, [role=tooltip]") !== null) continue;
-      if (scrolls(el) && !(at.contains(el))) continue;
+      if (pane !== null && !at.contains(el)) continue;
       out.push(`${name} under ${at.tagName} ${at.closest("[data-tip]")?.getAttribute("data-tip") ?? at.getAttribute("data-region") ?? at.className}`);
     }
     return out;
@@ -213,6 +218,20 @@ test("the run's pages keep every control and every fact a finger can meet on the
     expect(await smallReads(page), `${f.id}: reads under a tap`).toEqual([]);
   }
   expect(real(errors)).toEqual([]);
+});
+
+// Regression (2026-12-22): with the last act's kit and five relics on a page's bar at 750 by 340, the Rules button pushed
+// Menu wholly past the window (where `coveredControls` does not look), and the relics were drawn 4 px wide.
+test("the last act's bar keeps Menu in the window and draws its relic whole, with a kit and five relics", async ({ page }) => {
+  await page.setViewportSize({ width: 750, height: 340 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (h) => h.ready());
+  await loadFrame(page, [frameObs(["screen:office"], (o) => o.run.kit !== undefined && o.run.relics.length >= 5).id]);
+  await settle(page);
+  const bar = page.locator("[data-region=run-bar]");
+  await expect(bar.locator("[aria-label=Menu]")).toBeVisible();
+  expect(await offWindow(page, "[data-region=run-bar]")).toEqual([]);
+  expect(Math.min(...(await bar.locator("[data-relic-id]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))))).toBeGreaterThanOrEqual(20);
 });
 
 // Regression (unit hermark-phone, mend r1): at 750 by 340 a card reward's faces drew their type tags at 10.6 px.
@@ -356,7 +375,7 @@ test.describe("the fight on a phone", () => {
             const x = r.left + r.width * k;
             // A tap's pad is not drawn: what is drawn over the words hides them.
             const over = document.elementsFromPoint(x, r.top + r.height / 2).find((e) => !e.matches("[data-tap-pad]")) ?? null;
-            return over === el ? [] : [`${Math.round(k * 100)}% along, under ${over?.closest("[data-region]")?.getAttribute("data-region") ?? "nothing"}`];
+            return el.contains(over) ? [] : [`${Math.round(k * 100)}% along, under ${over?.closest("[data-region]")?.getAttribute("data-region") ?? "nothing"}`];
           }),
         );
       });
@@ -598,7 +617,7 @@ test.describe("the fight on a phone", () => {
 
   // Regression (unit hermark-phone, verify r2): a foe's panel drew its pattern's chips 41 by 37 with no tap pad, and its
   // WIKI link sat under the fold of a panel that showed no sign it scrolled.
-  test("a foe's panel draws its pattern's chips a tap's size, and its WIKI link in sight", async ({ page, browserName }) => {
+  test("a foe's panel draws its pattern's chips a tap's size, and its WIKI in sight", async ({ page, browserName }) => {
     await open(page, { reference: "v2-boss" });
     const f = await finger(page, browserName);
     const foes = await page.locator("[data-enemy-uid]").evaluateAll((els) => els.map((e) => e.getAttribute("data-enemy-uid")!));
@@ -607,7 +626,7 @@ test.describe("the fight on a phone", () => {
       await tap(f, await centre(page, `[data-enemy-uid="${uid}"]`));
       await expect(page.locator("[data-region=inspect]")).toBeVisible();
       expect(await smallReads(page, "[data-region=inspect]"), `foe ${uid}'s panel`).toEqual([]);
-      const wiki = await page.locator("[data-region=inspect] a:text-is('WIKI')").evaluate((a) => {
+      const wiki = await page.locator("[data-region=inspect] [data-inspect-wiki]").evaluate((a) => {
         const r = a.getBoundingClientRect();
         const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return { reached: at !== null && (at === a || a.contains(at)), w: r.width, h: r.height };

@@ -302,6 +302,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .day-hp .fact { gap: 1px; }
 [data-form="phone"] .day-hp .fact svg { width: 11px; height: 11px; }
 [data-form="phone"] .day-hp .fact-n { font-size: 12px !important; }
+/* A card of the deck explains itself to a tap, so on a phone its name stands a tap high. */
+[data-form="phone"] .deck-list li { min-height: 44px; }
 [data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
 [data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
 /* The case file on a phone (hub/Office.tsx CaseFile): a lead's picture, name and words scroll inside its card, over its

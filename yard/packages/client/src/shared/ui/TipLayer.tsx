@@ -234,8 +234,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
       )}
     </div>
   );
+  // At the foot of what is shown, however far the words over it run: on a phone a card's five words ran it out of sight.
   const wiki = page !== null && (
-    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}>
+    <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8, position: "sticky", bottom: 4, boxShadow: "0 0 0 5px var(--paper)" }}>
       WIKI
     </button>
   );
