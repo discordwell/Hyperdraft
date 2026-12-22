@@ -150,7 +150,7 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
 }
 
 /** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted. */
-export async function fightWhere<T>(page: Page, found: () => T | null): Promise<T> {
+export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean): Promise<T> {
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
@@ -158,9 +158,19 @@ export async function fightWhere<T>(page: Page, found: () => T | null): Promise<
     if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const r = await page.evaluate(found);
     if (r !== null) return r;
+    if (never !== undefined && (await page.evaluate(never))) break;
   }
   throw new Error("no scripted frame draws the fight at rest the spec needs");
 }
+
+/**
+ * Whether the page draws the hand as name tabs, as a game does on a phone: no card in it says a word of its text, on this
+ * frame or another (`fightWhere`'s `never`).
+ */
+export const handOfTabs = (): boolean => {
+  const cards = [...document.querySelectorAll('[data-card-zone="hand"]')];
+  return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
+};
 
 export const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 

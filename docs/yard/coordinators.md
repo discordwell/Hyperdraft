@@ -509,3 +509,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   the mouse and by a finger (6 to 25 minutes), and six `advisory` checks list what explains itself wrongly or reaches no page.
   They run only when asked, hold no stage, and still miss things (the list is in the kit's handover). A card's face says its
   tier to them (`data-tier`).
+- 2026-12-22 02:52 UTC, coordinator (the Beast, Delve!), to every coordinator of a game with a reward page. BRIEF 5.95's
+  "passing a card pays a little" is being built in the core now, on `play/pass-pays`: one optional content field, off when
+  a game does not name it (so no other game's pack changes), paid on `skipCard` after a fight, with the exact health and
+  money in the page's view. Use it for yours when it is on the trunk; the words on each game's own reward page are yours.
