@@ -115,7 +115,7 @@ const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
 
 const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [], ["Drip", hit(8)], ["Burst", hit(11)]),
-  pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(19)], ["Black nacre", block(16), shadow], ["Scuttle", hit(9, 2)]),
+  pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(12)], ["Bite", hit(18)]),
   gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(28)], ["Smother", on("bleeding"), hit(20)]),
@@ -126,13 +126,13 @@ const sound = {
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(40)], ["East", block(18), hit(17)], ["South", hit(10, 3)], ["West", on("exposed"), shadow, hit(12)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(10)], ["Lament", hit(18)], ["Wail", hit(8, 2)]),
 };
-const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(9)], ["Falling stars", hit(5, 3)]);
+const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(6, 3)]);
 const last = foe(3, "last", "The Last Dark", "boss", 190, [{ is: "fears" }], ["Nightfall", hit(38)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
-const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 205, [
+const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
-  ["Black tide", hit(20), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
+  ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(33)], ["Sweep", hit(17, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
 const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
