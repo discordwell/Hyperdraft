@@ -7,6 +7,8 @@ import type { Game, GameState } from "@yard/core";
 import { actionKey, cloneState, legalAction, legalActions, observe, step } from "@yard/core";
 import type { SearchCounter, T2Params } from "../src/index.ts";
 import { BOT_DEFAULTS, NO_CONTEXT, SearchBot, T2_DEFAULTS, applyInPlace, evaluate, leafValue, nodeKey, outcomeKey, publicModel, rand, rankedMoves, searchTurn, simIn, turnMoves } from "../src/index.ts";
+import type { Smithy } from "./ways-game.ts";
+import { bestPlay, searchPlay } from "./ways-exact.ts";
 import { BIG, CALL, GUARD, JAB, LOOK, ONE, PEEK, PICK, SWING, TWO, smithyGame, smithyOf, smithyTurn } from "./ways-game.ts";
 
 const W = T2_DEFAULTS.weights;
@@ -36,6 +38,12 @@ function everyOrder(game: Game, root: GameState): number {
 
 const foe = (hp: number) => (s: GameState): void => {
   if (s.screen.screen === "encounter") s.screen.enc.enemies[0]!.hp = hp;
+};
+
+/** The forge's heat, and each foe's health in order. */
+const foes = (heat: number, ...health: readonly number[]) => (s: GameState, k: Smithy): void => {
+  k.heat = heat;
+  if (s.screen.screen === "encounter") for (const [i, e] of s.screen.enc.enemies.entries()) e.hp = health[i]!;
 };
 
 describe("the search of a turn with ways of playing a card and acts", () => {
@@ -112,6 +120,19 @@ describe("the search of a turn with ways of playing a card and acts", () => {
     expect(plan.value).toBeGreaterThan(100);
   });
 
+  // Each hand's kill needs one part of the search: the first is seen only from inside a line already found (a helper called
+  // and sent to blow before the hot blow), the second only by looking for a kill with no end of the turn paid for.
+  it.each([
+    { hand: [CALL, JAB, GUARD, JAB, JAB, JAB, GUARD, SWING], health: [36, 25], hp: 22, maxSteps: 5000 },
+    { hand: [SWING, SWING, JAB, GUARD, CALL, JAB, CALL, SWING], health: [33, 49], hp: 38, maxSteps: 2000 },
+  ])("finds the long kill of a wide hand in $maxSteps steps", ({ hand, health, hp, maxSteps }) => {
+    const g = smithyGame({ spare: 3, helpers: 2 });
+    const s = smithyTurn(g, hand, { at: TWO, hp, edit: foes(1, ...health) });
+    const plan = best(g, s, { ...KNOWN, probes: true, distinct: true, maxSteps }, { steps: 0, cap: maxSteps });
+    expect(plan.end).toBeNull();
+    expect(plan.value).toBeGreaterThan(150);
+  });
+
   it("keeps to its steps in a wide turn, with draws or without, and looks at each card's likely ways first", () => {
     const g = smithyGame({ spare: 3, helpers: 2 });
     for (const hand of [[SWING, SWING, JAB, JAB, CALL, GUARD, SWING, JAB], [SWING, PEEK, PEEK, JAB, LOOK, CALL, PICK, PEEK]]) {
@@ -152,6 +173,57 @@ describe("the search of a turn with ways of playing a card and acts", () => {
   });
 });
 
+describe("a turn with draws, searched in 5,000 steps", () => {
+  const game = smithyGame();
+  const P: T2Params = { ...T2_DEFAULTS, probes: true, distinct: true, maxSteps: 5000 };
+
+  // Regression (2026-12-22): the lines weighed were the likeliest on samples whose draws were known, so the draw made at
+  // once was left out, and each had too few steps to see the kill after it: Guard, stoke, stoke, Jab, for 3.6 against 185.
+  it("draws first where every card that can come kills", () => {
+    const s = smithyTurn(game, [LOOK, GUARD, JAB], { at: TWO, rest: [LOOK, SWING, SWING, PEEK, LOOK], seed: 39, hp: 35, edit: foes(0, 13, 19) });
+    expect(bestPlay(game, s, P)).toBe(185);
+    expect(searchPlay(game, s, P)).toBe(185);
+  });
+
+  // Regression (2026-12-22): one sample in three lives, and its mean less its error is the sure loss itself; of the two,
+  // the turn was ended.
+  it("draws where a card may save the hero and nothing else does", () => {
+    const s = smithyTurn(game, [LOOK, SWING, CALL], { at: TWO, rest: [PEEK, LOOK, SWING, GUARD, CALL], seed: 190, hp: 11, edit: foes(1, 29, 28) });
+    expect(best(game, s, P, { steps: 0, cap: 5000 }).chance).toBe(true);
+  });
+
+  it("takes a kill it holds before a draw that killed on every sample it looked at", () => {
+    const s = smithyTurn(game, [GUARD, CALL, PEEK], { at: TWO, rest: [CALL, PEEK, GUARD, CALL, GUARD], seed: 40, hp: 31, edit: foes(1, 10, 16) });
+    expect(searchPlay(game, s, P)).toBe(bestPlay(game, s, P));
+  });
+
+  it("comes near the best play over every card that can come, on 24 random hands, and misses no likely kill", { timeout: 180_000 }, () => {
+    const cards = [SWING, JAB, CALL, GUARD, LOOK, PEEK, LOOK];
+    let short = 0;
+    const missed: string[] = [];
+    for (let i = 20; i < 44; i++) {
+      const r = rand(70_000 + i);
+      const some = (n: number) => Array.from({ length: n }, () => cards[r.below(cards.length)]!);
+      const hand = some(3);
+      if (!hand.some((c) => c === LOOK || c === PEEK)) hand[0] = LOOK;
+      const rest = some(5);
+      const at = [ONE, TWO, BIG][r.below(3)]!;
+      const hp = 10 + r.below(30);
+      const s = smithyTurn(game, hand, { at, rest, seed: i + 3, hp, edit: (st, k) => foes(r.below(2), 6 + r.below(34), 6 + r.below(34))(st, k) });
+      const [most, played] = [bestPlay(game, s, P), searchPlay(game, s, P)];
+      short += most - played;
+      if (most > 60 && played < most / 2) missed.push(`hand ${i} (${hand.join(" ")}): ${played} of ${most}`);
+    }
+    expect(missed).toEqual([]);
+    expect(short / 24).toBeLessThan(4);
+  });
+
+  it("says that it was cut where a line that ends in a draw had no steps left to be weighed whole", () => {
+    const cut = (hand: Parameters<typeof smithyTurn>[1], maxSteps: number) => searchTurn(game, smithyTurn(game, hand, { rest: [GUARD, SWING, GUARD], edit: foes(0, 30) }), { ...P, maxSteps }, { steps: 0, cap: maxSteps }).capHit;
+    expect([cut([LOOK, GUARD, JAB], 400), cut([LOOK, GUARD], 400), cut([LOOK, GUARD], 5000)]).toEqual([true, true, false]);
+  });
+});
+
 describe("positions in a game whose module keeps things of its own", () => {
   const after = (game: Game, s: GameState, ...keys: string[]) => {
     const es = simIn(game, cloneState(s));
@@ -167,6 +239,30 @@ describe("positions in a game whose module keeps things of its own", () => {
     expect(outcomeKey(a)).toBe(outcomeKey(b));
     expect(nodeKey(a)).not.toBe(nodeKey(b));
     expect(outcomeKey(after(game, s, "play:1>young"))).not.toBe(outcomeKey(a));
+  });
+
+  // Regression (2026-12-22): a new game kept what a card laid by the card's number alone, and in the run a count of plays
+  // by that number, so playing one copy or the other was never one outcome.
+  it("reads two copies of a card as one where the fight keeps the card's number alone and the run counts plays by it", () => {
+    const game = smithyGame({ counts: true, says: true });
+    const s = smithyTurn(game, [SWING, JAB, SWING]);
+    const [a, b, other] = ["play:1:e1", "play:3:e1", "play:2:e1"].map((k) => after(game, s, k));
+    expect(smithyOf(a!.state).marks).not.toEqual(smithyOf(b!.state).marks);
+    expect(a!.run.mech).not.toEqual(b!.run.mech);
+    expect(outcomeKey(a!)).toBe(outcomeKey(b!));
+    // What the mark is of still counts, and one of two marks is another position than the other.
+    const marked = (mark: number) => {
+      const es = after(game, s, "play:1:e1");
+      smithyOf(es.state).marks = [{ card: mark, hot: false }];
+      return outcomeKey(es);
+    };
+    expect(marked(1)).toBe(marked(3));
+    expect(marked(1)).not.toBe(marked(2));
+    expect(outcomeKey(other!)).not.toBe(outcomeKey(a!));
+    // A module that does not say what decides the rest has all it keeps in the run read.
+    const silent = smithyGame({ counts: true });
+    const t = smithyTurn(silent, [SWING, JAB, SWING]);
+    expect(outcomeKey(after(silent, t, "play:1:e1"))).not.toBe(outcomeKey(after(silent, t, "play:3:e1")));
   });
 
   it("takes the module's word for what of its state decides the rest, and all of it where it says nothing", () => {

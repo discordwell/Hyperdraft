@@ -27,13 +27,21 @@ const STEPS_A_NODE = 400;
 /** Nodes of a depth the first pass takes, and ways of each card. */
 const FIRST_BEAM = 2;
 const FIRST_WAYS = 2;
-/** The share of the steps a turn's own search leaves to its draws, and of those, the share that finds the lines to weigh. */
+/** For each step of the passes, the steps that may go to a kill looked for by itself, and to making the best lines better. */
+const KILLS_SHARE = 1;
+const CLIMBS_SHARE = 0.5;
+/** The share of the steps a turn's own search leaves to its draws; of those, the share that finds lines to weigh; and of the rest, the share of the first weighing. */
 const DRAWS_SHARE = 0.6;
 const FINDING_SHARE = 0.4;
-/** Lines that end in a draw it weighs, those found on samples first. */
-const DRAW_LINES = 8;
-/** The fewest steps worth giving the rest of a turn. */
-const FEWEST_STEPS = 50;
+const FIRST_SHARE = 0.5;
+/** Steps the rest of a turn after a draw is given at the least: with fewer it misses kills of four moves (2026-12-22). */
+const REST_STEPS = 150;
+/** Lines that end in a draw taken from the turn's own search by their worth, beside the shortest to each draw and those found on samples. */
+const DRAW_LINES = 12;
+/** Lines found on one sample that are tried on the others. */
+const HINTS = 4;
+/** A line still open is weighed on this many times `chanceSamples` samples at the most. */
+const MOST_SAMPLES = 4;
 
 type Node = {
   readonly state: GameState;
@@ -48,10 +56,26 @@ type Node = {
   bestChildValue: number;
 };
 
+/** A line that ends in a draw: the outcome it comes to on the searched sample, and what the turn is worth ended before the draw. */
+type DrawLine = { readonly plays: readonly Action[]; readonly key: string; readonly at: number };
+
+/** A line, and where it ends in a draw its mean over the samples before its error is taken off. */
+type Weighed = Plan & { readonly mean?: number };
+
+/** `move` with the card it plays, or another copy of it where the hand has that one and not this. */
+function held(es: EncSim, move: Action): Action {
+  const { hand } = es.enc.piles;
+  if (move.t !== "play" || hand.some((h) => h.uid === move.card)) return move;
+  const is = es.run.deck[move.card];
+  const copy = hand.find((h) => es.run.deck[h.uid]?.card === is?.card && es.run.deck[h.uid]?.tier === is?.tier);
+  return copy === undefined ? move : { ...move, card: copy.uid };
+}
+
 /** The first of the greatest by `score`, or undefined of none. */
 const greatest = <T>(xs: readonly T[], score: (x: T) => number): T | undefined => xs.reduce<T | undefined>((a, x) => (a === undefined || score(x) > score(a) ? x : a), undefined);
 
-export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext): SearchResult {
+/** `hints`: lines found on another sample of the same turn, tried here first as far as each can be made. */
+export function searchWide(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, hints: readonly (readonly Action[])[] = []): SearchResult {
   const w = params.weights;
   const leafOf = (s: GameState): Leaf => leafValue(game, s, w, counter, params.fullSpends === true, ctx, params.beam, params.probes === true);
   const start = counter.steps;
@@ -70,15 +94,31 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   const seen = new Set([outcomeKey(simIn(game, root))]);
   /** Lines with no node: those that end the fight, and those `climb` tried. */
   const lines: Plan[] = [];
-  /** Lines that end in a draw, from the node each is made on. */
-  const draws: { readonly at: number; readonly plays: readonly Action[]; readonly state: GameState }[] = [];
+  /** Lines that end in a draw. */
+  const draws: DrawLine[] = [];
   let won = false;
+  /** The steps made so far looking for a kill by itself, and making lines better from within. */
+  let onKills = 0;
+  let onClimbs = 0;
   const over = (): boolean => counter.steps - start >= (draws.length > 0 ? all * (1 - DRAWS_SHARE) : all);
 
   const ended = (es: EncSim, plays: readonly Action[]): Plan => {
     won ||= es.enc.outcome === "victory";
     return { plays, end: null, value: evaluate(es, w), chance: false, kind: outcomeKey(es) };
   };
+
+  for (const hint of hints) {
+    const es = simIn(game, cloneState(root));
+    const made: Action[] = [];
+    for (const m of hint) {
+      if (es.enc.outcome !== null || over()) break;
+      const move = held(es, m);
+      if (!canMake(es, move)) continue;
+      make(es, move);
+      made.push(move);
+    }
+    lines.push(es.enc.outcome !== null ? ended(es, made) : endPlan(made, leafOf(es.state)));
+  }
 
   /** Makes the moves of `n` not made yet whose place on their menu is under `ways`. */
   const expand = (n: Node, depth: number, ways: number): void => {
@@ -93,7 +133,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       let child: Node | null = null;
       if (es.enc.outcome !== null) lines.push(ended(es, plays));
       else if (params.chanceSamples > 0 && metChance(mark, es)) {
-        draws.push({ at: n.leaf.value, plays, state: n.state });
+        draws.push({ plays, key: outcomeKey(es), at: n.leaf.value });
         continue;
       } else {
         const key = outcomeKey(es);
@@ -113,18 +153,20 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   // A line made better from within. At each place in it, each move that could be made there is put in, alone and with each
   // move it opens (a helper called, a card drawn), and the rest of the line follows as far as it can; and the move that
   // stands there is made later, or not at all. So a set-up that looks poor to end the turn on is judged by the whole turn
-  // it makes, which no beam can do. `score` rates where a line comes to; of two that come to the same, the shorter stands.
+  // it makes, which no beam can do. Of two that come to the same, the shorter stands.
   const tried = new Map<string, number>();
-  const climb = (from: Node, score: (es: EncSim, line: Plan) => number): void => {
+  const climb = (from: Node, steps: number): void => {
+    const until = counter.steps + steps;
+    const stop = (): boolean => over() || counter.steps >= until;
     let line = from.plays;
-    let best = score(simIn(game, from.state), endPlan(from.plays, from.leaf));
+    let best = from.leaf.value;
     /** `moves` made on a copy of `state`, each that can be; the line is kept where it scores higher. */
     const better = (state: GameState, before: readonly Action[], moves: readonly Action[]): boolean => {
       const es = simIn(game, cloneState(state));
       const made = [...before];
       for (const m of moves) {
         if (es.enc.outcome !== null) break;
-        if (over()) return false;
+        if (stop()) return false;
         if (!canMake(es, m)) continue;
         const mark = chanceMark(es);
         make(es, m);
@@ -136,10 +178,9 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       tried.set(key, made.length);
       const plan = es.enc.outcome !== null ? ended(es, made) : endPlan(made, leafOf(es.state));
       lines.push(plan);
-      const got = score(es, plan);
-      if (got < best - 1e-9 || (got <= best + 1e-9 && made.length >= line.length)) return false;
+      if (plan.value < best - 1e-9 || (plan.value <= best + 1e-9 && made.length >= line.length)) return false;
       line = made;
-      best = got;
+      best = plan.value;
       return true;
     };
     const round = (): boolean => {
@@ -150,7 +191,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
         const here = rankedMoves(es);
         const known = new Set(here.map((m) => actionKey(m.move)));
         for (const { move } of here) {
-          if (over()) return false;
+          if (stop()) return false;
           if (rest[0] !== undefined && sameMove(move, rest[0])) continue;
           if (better(es.state, before, [move, ...rest])) return true;
           const after = simIn(game, cloneState(es.state));
@@ -166,13 +207,34 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
         if (es.enc.outcome !== null) return false;
       }
     };
-    while (!over() && round());
+    while (!stop() && round());
   };
 
   const whole = (n: Node): boolean => n.moves !== null && n.made === n.moves.length;
-  const forKill = !oneMove && levels[0]![0]!.toKill < Infinity;
   const climbed = new Set<Node>();
-  const climbedToKill = new Set<Node>();
+  // A kill is also looked for by itself: every order of the moves, deepest first, at each place the move that leaves least
+  // to kill before the others, and no end of the turn paid for.
+  const felled = new Set<string>();
+  const fell = function* (state: GameState, plays: readonly Action[]): Generator<Plan | null> {
+    const next: { readonly state: GameState; readonly plays: readonly Action[]; readonly toKill: number }[] = [];
+    for (const move of turnMoves(simIn(game, state))) {
+      yield null;
+      const es = simIn(game, cloneState(state));
+      const mark = chanceMark(es);
+      make(es, move);
+      if (params.chanceSamples > 0 && metChance(mark, es)) continue;
+      const made = [...plays, move];
+      if (es.enc.outcome === "victory") yield ended(es, made);
+      const key = outcomeKey(es);
+      if (es.enc.outcome !== null || felled.has(key)) continue;
+      felled.add(key);
+      next.push({ state: es.state, plays: made, toKill: leftToKill(es) });
+    }
+    next.sort((a, b) => a.toKill - b.toKill);
+    for (const n of next) yield* fell(n.state, n.plays);
+  };
+  const kills = !oneMove && levels[0]![0]!.toKill < Infinity ? fell(root, []) : null;
+
   let done = false;
   for (let pass = 0; !done && !over(); pass++) {
     const beam = FIRST_BEAM * 2 ** pass;
@@ -180,26 +242,36 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     for (let depth = 0; depth < levels.length; depth++) {
       // Sorting keeps the first found of equals first. Half as many again are the nodes nearest to a kill that wins.
       const nodes = [...levels[depth]!].sort((a, b) => b.leaf.value - a.leaf.value);
-      for (const n of new Set([...nodes.slice(0, beam), ...(forKill ? nodes.sort((a, b) => a.toKill - b.toKill).slice(0, beam / 2) : [])])) expand(n, depth, ways);
+      for (const n of new Set([...nodes.slice(0, beam), ...(kills === null ? [] : nodes.sort((a, b) => a.toKill - b.toKill).slice(0, beam / 2))])) expand(n, depth, ways);
       if (oneMove) break;
     }
     done = oneMove || levels.every((l) => l.every(whole));
     if (done) break;
+    const passes = counter.steps - start - onKills - onClimbs;
+    if (kills !== null && !won) {
+      const from = counter.steps;
+      for (let plan: Plan | null = null; plan === null && !over() && onKills + counter.steps - from < passes * KILLS_SHARE; ) {
+        const found = kills.next();
+        if (found.done === true) break;
+        plan = found.value;
+        if (plan !== null) lines.push(plan);
+      }
+      onKills += counter.steps - from;
+    }
     const top = greatest(levels.flat().filter((n) => !climbed.has(n)), (n) => n.leaf.value);
     if (top !== undefined) {
+      const from = counter.steps;
       climbed.add(top);
-      climb(top, (_es, line) => line.value);
-    }
-    const low = forKill && !won ? greatest(levels.flat().filter((n) => !climbedToKill.has(n)), (n) => -n.toKill) : undefined;
-    if (low !== undefined) {
-      climbedToKill.add(low);
-      climb(low, (es) => (es.enc.outcome === "victory" ? Infinity : es.enc.outcome === null ? -leftToKill(es) : -Infinity));
+      climb(top, passes * CLIMBS_SHARE - onClimbs);
+      onClimbs += counter.steps - from;
     }
   }
 
-  const plans: Plan[] = [...levels.flat().map((n) => endPlan(n.plays, n.leaf)), ...lines];
-  if (draws.length > 0) plans.push(...weighDraws());
-  plans.sort((a, b) => b.value - a.value || a.plays.length - b.plays.length);
+  const plans: Weighed[] = [...levels.flat().map((n) => endPlan(n.plays, n.leaf)), ...lines];
+  if (draws.length > 0) plans.push(...weighDraws(Math.max(...plans.map((p) => p.value))));
+  // Of equals the one with the better mean: a draw that may save the hero, once its error is taken off, is worth no more
+  // than the sure loss beside it. Then the sure one, then the shorter.
+  plans.sort((a, b) => b.value - a.value || (b.mean ?? b.value) - (a.mean ?? a.value) || Number(a.chance) - Number(b.chance) || a.plays.length - b.plays.length);
   let at = levels[0]![0]!;
   let greedy = at.leaf.value;
   while (at.bestChildValue > greedy) {
@@ -209,48 +281,124 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   }
   return { plans, second: plans.find((p) => p.kind !== plans[0]!.kind)?.value ?? null, greedy, capHit: !done };
 
-  /** The lines that end in a draw, each at its mean over the samples less `chanceShrink` standard errors (T2Params). */
-  function weighDraws(): Plan[] {
-    const salt = mix(root.run.seed, simIn(game, root).enc.turn, simIn(game, root).enc.piles.hand.length);
-    const left = Math.max(0, start + all - counter.steps);
-    const known = (state: GameState, steps: number): Plan => {
-      const c: SearchCounter = { steps: 0, cap: Math.max(FEWEST_STEPS, Math.floor(steps)) };
-      const best = searchWide(game, state, { ...params, chanceSamples: 0 }, c, ctx).plans[0]!;
-      counter.steps += c.steps;
-      return best;
-    };
-    const found = new Map<string, { readonly plays: readonly Action[]; readonly state: GameState }>();
-    const add = (plays: readonly Action[], state: GameState): void => {
-      const key = `${outcomeKey(simIn(game, state))}|${actionKey(plays.at(-1)!)}`;
-      if (!found.has(key)) found.set(key, { plays, state });
-    };
+  /**
+   * The lines that end in a draw, each at its mean over the samples less `chanceShrink` standard errors (T2Params) and
+   * never under its worst sample. `sure` is the best line that draws nothing. The lines are few, and each is given steps
+   * enough to find what the turn can still do; those that can yet win are weighed again, on more samples with more steps.
+   */
+  function weighDraws(sure: number): Weighed[] {
+    const { turn, piles } = simIn(game, root).enc;
+    const salt = mix(root.run.seed, turn, piles.hand.length);
     const samples = params.chanceSamples;
-    // Few steps left: fewer samples and lines, each still with enough to say something.
-    const fits = (steps: number, wanted: number): number => Math.max(1, Math.min(wanted, Math.floor(steps / FEWEST_STEPS)));
-    const finding = fits(left * FINDING_SHARE, 2 * samples);
-    for (let k = 0; k < finding; k++) {
-      const sample = determinize(game, root, mix(salt, k + 1));
-      const { plays } = known(cloneState(sample), (left * FINDING_SHARE) / finding);
-      const at = firstDraw(sample, plays);
-      if (at === null) continue;
-      // The moves before the draw meet nothing hidden, so they come to the same on the searched state.
-      const es = simIn(game, cloneState(root));
-      for (const m of plays.slice(0, at)) make(es, m);
-      add(plays.slice(0, at + 1), es.state);
+    const left = (): number => Math.max(0, start + all - counter.steps);
+    /** The best lines found so far, best first, for the samples after them. */
+    let hints: readonly Plan[] = [];
+    const hint = (plan: Plan): void => {
+      const key = plan.plays.map(actionKey).join();
+      if (hints.every((h) => h.plays.map(actionKey).join() !== key)) hints = [...hints, plan].sort((a, b) => b.value - a.value).slice(0, HINTS);
+    };
+    /** The rest of a turn whose draws are known. */
+    const rest = (state: GameState, steps: number): Plan & { readonly cut: boolean } => {
+      const c: SearchCounter = { steps: 0, cap: Math.min(left(), Math.max(REST_STEPS, Math.floor(steps))) };
+      const r = searchWide(game, state, { ...params, chanceSamples: 0 }, c, ctx, hints.map((h) => h.plays));
+      counter.steps += c.steps;
+      return { ...r.plans[0]!, cut: r.capHit };
+    };
+
+    const found = new Map<string, { readonly plays: readonly Action[]; readonly state: GameState }>();
+    /**
+     * Takes a line that ends in a draw, each move before the draw left out that comes to the same made after it: made
+     * then, it is made knowing more, and the many lines that differ only there are one.
+     */
+    const take = (plays: readonly Action[]): void => {
+      const replay = (moves: readonly Action[]): EncSim | null => {
+        const es = simIn(game, cloneState(root));
+        for (const m of moves) {
+          if (!canMake(es, m)) return null;
+          make(es, m);
+        }
+        return es;
+      };
+      const draw = plays.at(-1)!;
+      const goal = outcomeKey(replay(plays)!);
+      let before = plays.slice(0, -1);
+      let after: readonly Action[] = [];
+      for (let i = before.length - 1; i >= 0; i--) {
+        const sooner = before.toSpliced(i, 1);
+        const later = [before[i]!, ...after];
+        const es = replay([...sooner, draw, ...later]);
+        if (es === null || outcomeKey(es) !== goal) continue;
+        before = sooner;
+        after = later;
+      }
+      const { state } = replay(before)!;
+      const es = simIn(game, cloneState(state));
+      make(es, draw);
+      const key = outcomeKey(es);
+      if (!found.has(key)) found.set(key, { plays: [...before, draw], state });
+    };
+    // The shortest line to each draw is always weighed, then those the samples' best turns begin with, then the best others.
+    const taken = new Set<DrawLine>();
+    const drawn = new Set<string>();
+    for (const d of draws.toSorted((a, b) => a.plays.length - b.plays.length)) {
+      const draw = actionKey(d.plays.at(-1)!);
+      if (drawn.has(draw)) continue;
+      drawn.add(draw);
+      taken.add(d);
+      take(d.plays);
     }
-    const most = fits((left * (1 - FINDING_SHARE)) / samples, DRAW_LINES);
-    for (const d of [...draws].sort((a, b) => b.at - a.at)) if (found.size < most) add(d.plays, d.state);
-    const each = (left * (1 - FINDING_SHARE)) / (found.size * samples);
-    return [...found.values()].map(({ plays, state }) => {
-      const got = Array.from({ length: samples }, (_, k) => {
-        const es = simIn(game, determinize(game, state, mix(salt, plays.length, k + 1)));
-        make(es, plays.at(-1)!);
-        return es.enc.outcome !== null ? { value: evaluate(es, w), kind: outcomeKey(es) } : known(es.state, each);
-      });
-      const mean = got.reduce((a, g) => a + g.value, 0) / samples;
-      const error = samples < 2 ? 0 : Math.sqrt(got.reduce((a, g) => a + (g.value - mean) ** 2, 0) / (samples - 1) / samples);
-      return { plays, end: null, value: mean - params.chanceShrink * error, chance: true, kind: `chance|${got.map((g) => g.kind).join("~")}` };
-    });
+    const always = found.size;
+    const onSamples = left() * FINDING_SHARE;
+    const turns = Math.min(samples, Math.floor(onSamples / REST_STEPS));
+    for (let k = 0; k < turns; k++) {
+      const sample = determinize(game, root, mix(salt, k + 1));
+      const plan = rest(cloneState(sample), onSamples / turns);
+      hint(plan);
+      const at = firstDraw(sample, plan.plays);
+      if (at !== null) take(plan.plays.slice(0, at + 1));
+    }
+    const others = new Map(draws.filter((d) => !taken.has(d)).map((d) => [d.key, d]));
+    for (const d of [...others.values()].sort((a, b) => b.at - a.at).slice(0, DRAW_LINES)) take(d.plays);
+
+    const weighed = [...found.values()]
+      .slice(0, Math.max(always, Math.floor((left() * FIRST_SHARE) / (samples * REST_STEPS))))
+      .map((line) => ({ ...line, got: [] as { readonly value: number; readonly kind: string; readonly cut: boolean }[], value: -Infinity, mean: -Infinity, high: Infinity }));
+    /** Weighs `lines` on samples 1 to `n`, the same for every line; one whose search was cut is searched again with `steps`. */
+    const weigh = (lines: readonly (typeof weighed)[number][], n: number, steps: number): void => {
+      for (let k = 0; k < n; k++)
+        for (const x of lines) {
+          const had = x.got[k];
+          if (had?.cut === false || left() === 0) continue;
+          const es = simIn(game, determinize(game, x.state, mix(salt, k + 1)));
+          make(es, x.plays.at(-1)!);
+          const plan = es.enc.outcome !== null ? null : rest(es.state, steps);
+          if (plan !== null) hint(plan);
+          const now = plan ?? { value: evaluate(es, w), kind: outcomeKey(es), cut: false };
+          x.got[k] = had === undefined || now.value > had.value ? now : { ...had, cut: now.cut };
+        }
+      for (const x of lines) {
+        const values = x.got.map((g) => g.value);
+        if (values.length === 0) continue;
+        x.mean = values.reduce((a, v) => a + v, 0) / values.length;
+        const error = values.length < 2 ? 0 : Math.sqrt(values.reduce((a, v) => a + (v - x.mean) ** 2, 0) / (values.length - 1) / values.length);
+        x.value = Math.max(Math.min(...values), x.mean - params.chanceShrink * error);
+        x.high = x.got.some((g) => g.cut) ? Infinity : x.mean + error;
+      }
+    };
+    let field = weighed;
+    let steps = (left() * FIRST_SHARE) / (field.length * samples);
+    for (let n = samples; ; n *= 2) {
+      weigh(field, n, steps);
+      weighed.sort((a, b) => b.value - a.value);
+      const best = weighed[0]!;
+      const open = weighed.filter((x) => x.high > Math.max(sure, best.value));
+      // Nothing else can win: the best line goes on whatever more it is worth.
+      if (open.every((x) => x === best && x.value >= sure) || n >= samples * MOST_SAMPLES || left() < REST_STEPS) break;
+      field = open.slice(0, Math.max(1, Math.ceil(field.length / 2)));
+      steps = (left() * FIRST_SHARE) / (field.length * n * 2);
+    }
+    done &&= others.size <= DRAW_LINES && weighed.length === found.size && weighed.every((x) => x.got.length > 0 && x.got.every((g) => !g.cut));
+    return weighed.filter((x) => x.got.length > 0).map((x) => ({ plays: x.plays, end: null, value: x.value, mean: x.mean, chance: true, kind: `chance|${x.got.map((g) => g.kind).join("~")}` }));
   }
 
   /** The place of the first of `plays` that meets hidden information on `sample`, or null. */
