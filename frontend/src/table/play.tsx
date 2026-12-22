@@ -253,7 +253,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setWays(null);
     setLooking(null);
     setNotes(null);
-    setAim(how === 'tap' && live.current.questionOf(next).spots.has(TABLE) ? TABLE : null);
+    const spots = [...live.current.questionOf(next).spots.keys()];
+    setAim(how !== 'tap' ? null : spots.includes(TABLE) ? TABLE : spots.length === 1 && !spots[0].startsWith('thing:') ? spots[0] : null);
   }, []);
 
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
@@ -264,8 +265,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
     return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
-  /** There, or over the hand: only what is lit under the point itself counts in the hand, and let go anywhere else there it is put back. */
-  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y)), [onself]);
+  /** There, or over the hand, or where the board says that what is dragged goes back (`data-hand`): only what is lit under the
+   * point itself counts there, and let go anywhere else in it, it is put back. */
+  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y))
+    || (live.current.by === 'drag' && dataset(document.elementFromPoint(x, y), 'hand') !== null), [onself]);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
