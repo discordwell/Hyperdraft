@@ -10,7 +10,7 @@ Robots that attack are exhausted and cannot block in the other side's turn. Each
 
 ## The first hand
 
-You may put cards back once and draw as many. Do it without mercy: put back what costs 5 or more and most second copies, keep the few cards your deck page names. Most matches are over after four to eight turns of your own, so a dear card in the first hand is a card you do not have.
+You may put cards back once and draw as many. Do it without mercy: put back what costs 5 or more and most second copies, keep the few cards your deck page names. A hand that looks playable is the trap: keeping all of it cost twenty matches of a hundred against putting the poor cards back. Most matches are over after four to eight turns of your own, so a dear card in the first hand is a card you do not have.
 
 ## The turns that decide it
 
