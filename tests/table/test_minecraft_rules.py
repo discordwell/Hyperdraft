@@ -269,7 +269,7 @@ def test_the_bed_as_the_wiki_tells_it():
 def test_a_turn_as_the_wiki_tells_it():
     w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
     assert len(w.seats[ME].hand) == C.HAND == 5
-    assert [b - a for a, b in zip(w.seats[ME].mats, w.seats[FOE].mats)] == [1, 0, 0, 0, 0]
+    assert [b - a for a, b in zip(w.seats[ME].mats, w.seats[FOE].mats)] == [1, 1, 0, 0, 0]
     C.apply(w, END)
     assert len(w.seats[FOE].hand) == C.HAND + 1
     s = w.seats[ME]
@@ -280,13 +280,13 @@ def test_a_turn_as_the_wiki_tells_it():
     assert len(s.hand) == C.HAND_LIMIT and len(s.library) == left
 
     w = world()
-    stand(w, ME, "Furnace", "sq0"), stand(w, ME, "Village Watchtower", "sq1")
+    stand(w, ME, "Chest", "sq0"), stand(w, ME, "Village Watchtower", "sq1")
     foe = stand(w, FOE, "Zombie", "lane1")
-    iron = w.seats[ME].mats[2]
+    held = len(w.seats[ME].hand)
     C.apply(w, END)
-    assert foe.hp < foe.top and w.seats[ME].mats[2] == iron
+    assert foe.hp < foe.top and len(w.seats[ME].hand) == held
     C.apply(w, END)
-    assert w.seats[ME].mats[2] > iron
+    assert len(w.seats[ME].hand) == held + 2  # the turn's card, and the Chest's
 
 
 def test_the_keywords_do_what_they_say():

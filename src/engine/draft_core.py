@@ -1986,10 +1986,16 @@ def _mulligan(g: Game) -> None:
 
 
 def _deal(g: Game, seat: int) -> None:
-    """Shuffle and draw a first hand. The cards won in a draft are in it, and the other side knows it."""
+    """Shuffle and draw a first hand. A card won in a draft is always in it, in the place of another spell, so that the
+    lands stay as they fell; the other side knows it."""
     shuffle(g, seat)
+    lib = g.lib[seat]
     sure = [i for i in g.sure if g.obj[i].owner == seat]
-    g.lib[seat][:] = sure + [i for i in g.lib[seat] if i not in sure]
+    for oid in sure:
+        at = lib.index(oid)
+        if at >= HAND_SIZE:
+            to = min((k for k in range(HAND_SIZE) if lib[k] not in sure), key=lambda k: g.obj[lib[k]].card.land)
+            lib[at], lib[to] = lib[to], oid
     g.known = tuple(k | set(sure) for k in g.known)
     draw(g, seat, HAND_SIZE)
     g.drawn[seat] = 0

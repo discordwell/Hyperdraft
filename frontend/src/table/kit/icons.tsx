@@ -21,6 +21,9 @@ export const LogSign = (p: SVGProps<SVGSVGElement>) => (
 export const BookSign = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} d="M12 6.5C10 5 7 4.5 3.5 4.8v13c3.5-.3 6.5.2 8.5 1.7 2-1.5 5-2 8.5-1.7v-13C17 4.5 14 5 12 6.5Zm0 0v13" /></svg>
 );
+export const SoundSign = ({ off, ...p }: SVGProps<SVGSVGElement> & { off?: boolean }) => (
+  <svg {...box(p)}><path {...line} d={`M4 9.5v5h3.5l5 4v-13l-5 4H4Z${off ? 'M16 9.5l5 5m0-5-5 5' : 'M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8'}`} /></svg>
+);
 export const LeaveSign = (p: SVGProps<SVGSVGElement>) => (
   <svg {...box(p)}><path {...line} d="M14 4.5H5.5v15H14M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" /></svg>
 );
