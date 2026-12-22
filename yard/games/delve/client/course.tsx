@@ -37,7 +37,7 @@ import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -141,7 +141,7 @@ function Block(props: {
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
   // The seam's ore on the face, and what stands here: each a chip with its words.
   const seamHere = (b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
-  const built = s === null ? null : builtSaid(s, props.wallAfter, props.won);
+  const built = s === null ? null : builtSaid(s, props.wallAfter, props.won, pastWalls(props.o));
   // On a phone the block is a column from its marks to its foot: a tap there lists every chip on it and every mark over
   // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
   const phone = isPhone(l);
@@ -324,9 +324,10 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
  * none (T7 r6 fixer, 2026-12-09, looker-first-timer F5); LN109's starter holds three Braces whose words say what Guard
  * does, so a wall says a hit meets her Guard first, as the rules do (course.guard-first; T7 r9 fight unit, 2026-12-11).
  * It mends at every fire after the one that builds it, in the same Work too (T7 r7 fixer, 2026-12-10, looker-rules 3:
- * "It gains health at each Work" undersold a Swing Through before a wall).
+ * "It gains health at each Work" undersold a Swing Through before a wall). `past`: the moves of the foes standing that pass
+ * it (table.tsx `pastWalls`; 2026-12-22, beside a Lamp-thief whose hits did).
  */
-export const WALL_LINE = "A hit that gets past your Guard strikes it before it reaches you. Each time it fires after it is built, it gains health.";
+export const wallLine = (past: string | null): string => `A hit that gets past your Guard strikes it before it reaches you.${past === null ? "" : ` ${past}`} Each time it fires after it is built, it gains health.`;
 
 /** A wall's tag for what the Work as laid leaves of it: titled as a figure's after tag is (fight.tsx `AFTER_TITLE`). */
 const AFTER_WALL = "Once the course fires";
@@ -341,11 +342,11 @@ export type BuiltSaid = { readonly health: Counted | null; readonly after: Count
 type Counted = TipWords & { readonly n: number | null };
 
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
-export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, after: number | null, won: boolean): BuiltSaid {
+export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, after: number | null, won: boolean, past: string | null = null): BuiltSaid {
   // A row that ends the fight leaves no foe to act (T7 r4 fixer, 2026-12-09, looker-rules 5).
   const then = won ? "" : " The foes act after that.";
   return {
-    health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: WALL_LINE, n: s.health } : null,
+    health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: wallLine(past), n: s.health } : null,
     // What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5).
     after: s.wall && !s.flat && after !== null && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
     flat: s.wall && s.flat ? { title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work.", n: null } : null,
@@ -1035,7 +1036,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const coveredListed = (x: { readonly at: number; readonly uid: number }): readonly Listed[] => {
     if (!phone) return NONE;
     const width = turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1;
-    return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won)), ...marksListed(b.at)]);
+    return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won, pastWalls(o))), ...marksListed(b.at)]);
   };
   const nameOf = (uid: number): string => o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "the card laid here";
   // The card laid over a block, by name: a covered block's list is titled with it.

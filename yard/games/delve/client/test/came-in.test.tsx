@@ -17,6 +17,7 @@ import type { CaseId, GameEvent, LogEntry, RelicId } from "../../../../packages/
 import { step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -89,10 +90,29 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     expect(waiting).toHaveLength(2);
     turn.after.came.forEach((c, k) => {
       expect(page).toContain(html(waitingWords(waiting[k]!, false, true, c)));
-      expect(waitingWords(waiting[k]!, false, true, c)).toBe(`This Work fells every foe in the room, so it comes in then, and the rest of the Work hits it for ${c.struck}: ${c.hp} health left.`);
+      expect(waitingWords(waiting[k]!, false, true, c)).toBe(`This Work fells every foe in the room, so it comes in then, with ${c.hp + c.struck} health, and the rest of the Work hits it for ${c.struck}: ${c.hp} health left.`);
       expect(page).toMatch(new RegExp(`data-value-of="${VALUE.afterHp(waveFigure(k))}"[^>]*>${c.hp}<`));
     });
+    // Its forecast stands beside its own chip, in the one box over its head: at its feet, a figure in front of it took it
+    // for its own (a player's notes on a Hard run, 2026-12-22: a wolf of 103 read "→ 124").
+    turn.after.came.forEach((c, k) => {
+      const own = page.slice(page.indexOf(`data-waiting="${waveFigure(k)}"`)).split("data-waiting=")[1]!;
+      expect(own).toMatch(new RegExp(`data-value-of="${valueField.hp(waveFigure(k))}"[^>]*>${c.hp + c.struck}<[^]*data-value-of="${VALUE.afterHp(waveFigure(k))}"[^>]*>${c.hp}<`));
+    });
     // Before the mend the figure said only that it comes in.
-    expect(page).not.toContain(html("This Work fells every foe in the room, so it comes in then."));
+    expect(page).not.toContain(html(`so it comes in then, with ${waiting[0]!.hp} health.`));
+  });
+
+  // Regression (the same notes): "Nothing had said the fight has a second wave."
+  it("says a wave waits before the last foe falls, by a sign and its health, and how many come on the foe whose fall brings them", () => {
+    const { s } = theCase();
+    const bare: DelveState = { ...s, row: [] };
+    const wave = engine.observe(s).turn!.after.came;
+    const page = render(bare);
+    wave.forEach((c, k) => expect(page).toMatch(new RegExp(`data-value-of="${valueField.hp(waveFigure(k))}"[^>]*>${c.hp + c.struck}<`)));
+    expect(page).not.toContain("data-after-comes");
+    const laid = render(s);
+    expect(laid.match(/data-after-comes=/g)).toHaveLength(1);
+    expect(laid).toContain(html("It falls, and 2 more come in."));
   });
 });
