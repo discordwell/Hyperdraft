@@ -504,6 +504,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"bg/case/smoke_over_tar_street","kind":"bgCase","contentId":"smoke_over_tar_street","file":"bg.case.smoke_over_tar_street","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/soldier_dace","kind":"bgCase","contentId":"soldier_dace","file":"bg.case.soldier_dace","parent":"bg/case/the_gray_homburg","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/somebodys_been_in_her_room","kind":"bgCase","contentId":"somebodys_been_in_her_room","file":"bg.case.somebodys_been_in_her_room","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
+];
+
+const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/sorkin_writes_everything_down","kind":"bgCase","contentId":"sorkin_writes_everything_down","file":"bg.case.sorkin_writes_everything_down","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/sorkins_vault","kind":"bgCase","contentId":"sorkins_vault","file":"bg.case.sorkins_vault","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/stop_press","kind":"bgCase","contentId":"stop_press","file":"bg.case.stop_press","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
@@ -520,8 +523,8 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"bg/case/the_ashworth_house_chant_chalk","kind":"bgCase","contentId":"the_ashworth_house_chant_chalk","file":"bg.case.the_ashworth_house_chant_chalk","parent":"bg/case/under_crown_hill","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_athenaeum_choir","kind":"bgCase","contentId":"the_athenaeum_choir","file":"bg.case.the_athenaeum_choir","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_bag_man_act2","kind":"bgCase","contentId":"the_bag_man_act2","file":"bg.case.the_bag_man_act2","parent":"bg/district/lantern_row","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
-  {"key":"bg/case/the_breakwater_light","kind":"bgCase","contentId":"the_breakwater_light","file":"bg.case.the_breakwater_light","parent":"bg/district/narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_bailiff_calls","kind":"bgCase","contentId":"the_bailiff_calls","file":"bg.case.the_bailiff_calls","parent":"bg/case/sorkin_writes_everything_down","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/the_breakwater_light","kind":"bgCase","contentId":"the_breakwater_light","file":"bg.case.the_breakwater_light","parent":"bg/district/narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_civic_improvement_ball","kind":"bgCase","contentId":"the_civic_improvement_ball","file":"bg.case.the_civic_improvement_ball","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_croupier","kind":"bgCase","contentId":"the_croupier","file":"bg.case.the_croupier","parent":"bg/case/last_call_at_the_gilded_bell","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_deacons_furnace","kind":"bgCase","contentId":"the_deacons_furnace","file":"bg.case.the_deacons_furnace","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
@@ -545,9 +548,6 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"bg/case/the_powder_shed","kind":"bgCase","contentId":"the_powder_shed","file":"bg.case.the_powder_shed","parent":"bg/case/pour_night","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_quiet_house","kind":"bgCase","contentId":"the_quiet_house","file":"bg.case.the_quiet_house","parent":"bg/case/somebodys_been_in_her_room","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_ragmans_cart_act1","kind":"bgCase","contentId":"the_ragmans_cart_act1","file":"bg.case.the_ragmans_cart_act1","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/the_raid_wagon_act2","kind":"bgCase","contentId":"the_raid_wagon_act2","file":"bg.case.the_raid_wagon_act2","parent":"bg/case/the_paddy_wagon_act1","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_reading_room","kind":"bgCase","contentId":"the_reading_room","file":"bg.case.the_reading_room","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_roofs","kind":"bgCase","contentId":"the_roofs","file":"bg.case.the_roofs","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
@@ -630,8 +630,8 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/the_ashworth_house_chant_chalk","kind":"scene","contentId":"the_ashworth_house_chant_chalk","file":"scene.the_ashworth_house_chant_chalk","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_athenaeum_choir","kind":"scene","contentId":"the_athenaeum_choir","file":"scene.the_athenaeum_choir","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_bag_man_act2","kind":"scene","contentId":"the_bag_man_act2","file":"scene.the_bag_man_act2","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/the_breakwater_light","kind":"scene","contentId":"the_breakwater_light","file":"scene.the_breakwater_light","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_bailiff_calls","kind":"scene","contentId":"the_bailiff_calls","file":"scene.the_bailiff_calls","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/the_breakwater_light","kind":"scene","contentId":"the_breakwater_light","file":"scene.the_breakwater_light","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_civic_improvement_ball","kind":"scene","contentId":"the_civic_improvement_ball","file":"scene.the_civic_improvement_ball","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_croupier","kind":"scene","contentId":"the_croupier","file":"scene.the_croupier","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_deacons_furnace","kind":"scene","contentId":"the_deacons_furnace","file":"scene.the_deacons_furnace","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1007,6 +1007,9 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"panel/a2.dawn_walt","kind":"panel","contentId":"a2.dawn_walt","file":"panel.a2.dawn_walt","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/a3.office","kind":"panel","contentId":"a3.office","file":"panel.a3.office","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/a3.carbon","kind":"panel","contentId":"a3.carbon","file":"panel.a3.carbon","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_2: readonly CatalogRow[] = [
   {"key":"panel/a3.clerk","kind":"panel","contentId":"a3.clerk","file":"panel.a3.clerk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/a3.road","kind":"panel","contentId":"a3.road","file":"panel.a3.road","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/room9.coffee","kind":"panel","contentId":"room9.coffee","file":"panel.room9.coffee","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1053,9 +1056,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"office/glass/nell","kind":"hub","contentId":"office/glass/nell","file":"office.glass.nell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/prop/note.pour_night","kind":"hub","contentId":"office/prop/note.pour_night","file":"office.prop.note.pour_night","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"dayoff/desk","kind":"hub","contentId":"dayoff/desk","file":"dayoff.desk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"dayoff/cot","kind":"hub","contentId":"dayoff/cot","file":"dayoff.cot","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"dayoff/counter","kind":"hub","contentId":"dayoff/counter","file":"dayoff.counter","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"dayoff/counter.nailed","kind":"hub","contentId":"dayoff/counter.nailed","file":"dayoff.counter.nailed","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
