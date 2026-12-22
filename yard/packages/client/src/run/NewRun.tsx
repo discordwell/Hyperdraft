@@ -24,7 +24,7 @@ import { slotEnvelope } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
-import { TitleBackdrop } from "./Title.tsx";
+import { NightCover } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
 export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
@@ -72,7 +72,7 @@ export function NewRun() {
   const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
-    <TitleBackdrop region="new-run">
+    <NightCover region="new-run">
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {/* What the run starts with, over the choice that starts it. */}
         <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
@@ -121,6 +121,6 @@ export function NewRun() {
           BACK
         </button>
       </div>
-    </TitleBackdrop>
+    </NightCover>
   );
 }
