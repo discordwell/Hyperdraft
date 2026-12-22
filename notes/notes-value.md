@@ -99,3 +99,10 @@
 
 ## 14:20
 - The pass (value-tables/17-pass.txt, d3d614280, the same 24 seeds): 2.2 cards taken a run 8 won, 4.9 taken (take=-4.5) 10, 11.4 taken (take=4) 9: not to be told apart. An average offered card is worth about a pass. Next: the policy table's take to -4.5 after n14; then the cards.
+
+## 14:46
+- 88c83a84c is the third link's (told; the lead has joined it to pelagic/screen). f4611f601 against d3d614280 on the same 24 fresh seeds (192 to 215): 9 won for 7, 2 won that the other lost and none the other way, 1.3 +-0.5 more fights a run; fell in Acts 1, 2, 3: 3, 5, 7 (table 19). Nothing further is eased.
+- Bones forced (bones15, places 216 to 239, f4611f601): 8 of 24 won, 7 cards taken a run; same floor by turn as the free runs, 10 of its 16 losses in Act 2, 6 of them at Glim (table 20). So a forced Bones deck does not fall behind with my player on the eased Act 2.
+- rise15 is PAUSED on w2 (kill -STOP on its node process; `pkill -CONT -f "^node packages/sim/bin/sim-runs.ts .*rise15-log"` lets it go on). drafts1 waits behind it.
+- value-tools/swap.ts + swapread.py (needs numpy: /tmp/venv/np/bin/python): two copies each of two commons that share a build in the place of four starter cards. On w2 as ~/results/swap/a1-K.jsonl, a2-K.jsonl (225 fights each, K 0 to 2), of 88c83a84c. --steps 4 or --rarity rare for the lead's next question (step 4's 25 on pelagic/screen, the 29 rares on pelagic/steps 4ceff9b04).
+- The lead wants a first list of the clear ones by about 15:20, and the lifted cards in the third link if they are ready.

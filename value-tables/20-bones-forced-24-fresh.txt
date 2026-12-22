@@ -1,0 +1,40 @@
+build f4611f601: 24 runs in, 0 begun and not ended; read here 24
+24 runs, 8 won (33%); a won run ends on 39 health
+lost to: act 2 boss_2 6, act 2 a2_first_cold 2, act 3 a3_first_slime 1, act 1 boss_1 1, act 1 a1_first_threads 1, act 1 a1_first_fangs 1, act 2 a2_red 1, act 3 a3_first_frozen 1, act 2 a2_giant 1, act 1 a1_shark 1
+  act 1: 24 came, 4 fell
+  act 2: 20 came, 10 fell
+  act 3: 10 came, 2 fell
+at the end: 6.0 keepsakes, deck 26.8, practised 7.6; of those who won 9.9, 31.8, 11.1
+act 1 normal           n 104  costs   5.3  half under   3  most  34  nothing  30%   6.0 turns, most 13
+act 1 elite            n  41  costs   8.0  half under   7  most  36  nothing  14%   7.2 turns, most 10
+act 1 boss             n  21  costs  13.8  half under   9  most  67  nothing  14%   8.9 turns, most 17
+act 2 normal           n  83  costs   5.5  half under   4  most  28  nothing  28%   5.8 turns, most 8
+act 2 elite            n  36  costs  16.2  half under  14  most  57  nothing   5%   7.0 turns, most 9
+act 2 boss             n  16  costs  19.4  half under  17  most  57  nothing   6%   7.8 turns, most 10
+act 3 normal           n  43  costs   6.3  half under   3  most  63  nothing  41%   5.6 turns, most 9
+act 3 elite            n  17  costs  14.0  half under  12  most  42  nothing  23%   7.1 turns, most 9
+act 3 boss             n   8  costs  16.4  half under  16  most  37  nothing   0%   8.9 turns, most 13
+
+a1_biggest             n  11  costs   6.6  half under   7  most  21  nothing  27%   6.8 turns, most 8
+a1_first_fangs         n  39  costs   5.7  half under   3  most  34  nothing  38%   6.3 turns, most 13
+a1_first_stragglers    n  28  costs   3.5  half under   6  most  10  nothing  39%   5.5 turns, most 7
+a1_first_threads       n  37  costs   6.4  half under   3  most  33  nothing  16%   6.2 turns, most 9
+a1_long                n  15  costs   8.3  half under   7  most  36  nothing  13%   7.1 turns, most 10
+a1_shark               n  15  costs   8.7  half under   6  most  21  nothing   6%   7.7 turns, most 10
+a2_fangtooth           n  11  costs  19.6  half under  19  most  35  nothing   0%   7.0 turns, most 9
+a2_first_cold          n  31  costs   7.2  half under   7  most  28  nothing  16%   5.7 turns, most 7
+a2_first_lamp          n  26  costs   3.3  half under   1  most  15  nothing  46%   5.8 turns, most 8
+a2_first_teeth         n  26  costs   5.8  half under   6  most  16  nothing  26%   6.0 turns, most 7
+a2_giant               n  14  costs  16.3  half under  17  most  57  nothing   0%   7.3 turns, most 9
+a2_red                 n  11  costs  12.8  half under  10  most  38  nothing  18%   6.6 turns, most 9
+a3_first_frozen        n  13  costs   5.2  half under   3  most  24  nothing  46%   5.5 turns, most 8
+a3_first_shells        n  14  costs   4.8  half under   4  most  16  nothing  50%   5.9 turns, most 7
+a3_first_slime         n  16  costs   8.4  half under   4  most  63  nothing  31%   5.6 turns, most 9
+a3_spider              n   9  costs  12.9  half under   9  most  39  nothing  33%   7.1 turns, most 8
+a3_unfed               n   8  costs  15.2  half under  14  most  42  nothing  12%   7.0 turns, most 9
+boss_1                 n  21  costs  13.8  half under   9  most  67  nothing  14%   8.9 turns, most 17
+boss_2                 n  16  costs  19.4  half under  17  most  57  nothing   6%   7.8 turns, most 10
+boss_3                 n   8  costs  16.4  half under  16  most  37  nothing   0%   8.9 turns, most 13
+
+keepsakes (held at the end by, won, health lost a fight of Act 3): squirt 3 100% 10; tide_table 3 100% 5; hollow_stone 7 86% 9; scrap_of_glims_light 10 80% 9; sailors_ledger 4 75% 7; grave_goods 3 67% 4; inkwell 3 67% 8; manganese_heart 4 50% 12; moon_snail_collar 4 50% 7; gizzard_stone 4 50% 5; spiny_shell 4 50% 14; bright_pebble 4 50% 13; bill_chip 20 40% 9; full_net 5 40% 5; glass_bottle 5 40% 7; fishing_float 3 33% 12; kettle 3 33% 13; music_box 3 33% 17; bit_of_amber 3 33% 9; loose_spine 4 25% 16; rib_cage 5 20% 9
+cards (held at the end by, won, health lost a fight of Act 3): herring_ball 4 100% 6; swimming_cucumber 4 75% 8; bone_worm 9 67% 10; old_bones 6 67% 10; reef_edge 3 67% 13; the_bones_rise 8 62% 12; carve_the_marrow 8 62% 6; humboldt_squid 10 60% 7; kitefin_shark 5 60% 5; coelacanth 11 55% 9; king_crab 11 55% 7; grenadier 8 50% 9; down_they_go 6 50% 8; barrel_shrimp 13 46% 9; cannonball 9 44% 9; sea_pigs 8 38% 8; grouper 22 36% 9; nip 24 33% 9; scraps 24 33% 9; silt 24 33% 9; wreckfish 24 33% 9; rockfish 24 33% 9

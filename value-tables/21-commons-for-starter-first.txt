@@ -1,0 +1,53 @@
+88c83a84c, 15:05: swap.ts, 675 plain fights of Act 1 and 675 of Act 2 on Hard, seeds never tuned on
+/tmp/sw1: 675 fights, 6 lost, cost 7.4 (sd 11.1); a fight with the starter as it is: a1-first-fangs 5.3, a1-first-stragglers 6.9, a1-first-threads 8.6
+  sending home: scraps -2.6+-0.8, nip -1.2+-0.5, rockfish -0.4+-0.4, grouper +0.2+-0.7, wreckfish +1.4+-0.5, goatfish +2.6+-0.8
+  weakest starter card: scraps; a random common in its place -2.5
+/tmp/sw2: 675 fights, 61 lost, cost 28.4 (sd 22.8); a fight with the starter as it is: a2-first-cold 21.9, a2-first-lamp 27.2, a2-first-teeth 21.3
+  sending home: scraps -4.1+-1.5, nip -3.0+-1.0, grouper -1.3+-1.3, rockfish +0.6+-0.9, goatfish +2.8+-1.3, wreckfish +5.0+-1.1
+  weakest starter card: scraps; a random common in its place -3.6
+                       act 1: swap, +-, times  act 2: swap, +-, times
+spawning-run             -4.7  1.0   64     -9.3  2.2  106
+grenadier                -5.0  1.0   54     -8.7  2.2  106
+eelpout                  -4.7  1.0   52     -8.7  2.0   62
+little-fry               -4.0  0.9   66     -7.9  2.0  129
+glass-shrimp             -3.6  1.0   74     -7.7  1.9  109
+coffinfish               -4.1  0.9   68     -7.0  1.9  109
+brittle-star             -3.3  1.0   68     -7.6  1.9   98
+reef-edge                -4.2  0.8   56     -6.6  2.4   54
+moray                    -3.4  1.0   74     -7.1  1.9  118
+bomber-worm              -2.9  1.0   54     -6.7  1.9   77
+snipe-eel                -3.9  1.0   72     -5.2  2.1   89
+sea-cucumber             -3.5  1.0   74     -5.4  2.0  120
+trench-amphipod          -4.0  1.2   48     -4.8  1.9   64
+swimming-cucumber        -3.7  1.0   62     -5.1  1.8  100
+sea-spider               -2.3  1.1   44     -6.4  2.4   42
+boil-up                  -2.2  1.2   44     -6.1  2.2   56
+drop-off                 -2.9  1.1   66     -4.7  2.1   66
+bristlemouth             -3.3  0.9   64     -4.1  1.9  117
+hot-seep                 -2.8  1.1   56     -4.5  2.4   50
+krill                    -2.9  1.1   38     -4.3  1.7  103
+spout                    -2.6  1.0   46     -4.5  2.4   55
+feather-star             -3.6  0.9   78     -3.4  2.2   99
+scale-worm               -2.6  1.3   34     -4.3  2.2   50
+yeti-crab                -2.2  1.1   48     -4.3  2.1   62
+vent-shrimp              -3.5  1.1   52     -2.0  2.3   59
+kitefin-shark            -3.0  0.9   36     -2.3  2.5   46
+settle                   -1.5  1.3   68     -3.6  2.2  114
+jet-away                 -1.9  1.1   80     -2.8  2.1  116
+lanternfish              -2.8  1.1   80     -1.9  2.2   99
+giant-larvacean          -2.2  1.2   80     -2.1  2.2  121
+feel-around              -2.0  0.9   80     -2.1  2.2  120
+old-bones                -1.0  1.3   56     -3.0  2.1  118
+giant-tube-worm          -2.0  1.1   46     -2.0  2.2   68
+carry-stones             -0.8  0.9   86     -2.9  1.9  128
+hot-light                -2.2  1.0   38     -0.7  2.5   41
+light-up                 -2.8  0.9   62     +0.5  1.9  107
+jet                      -2.6  1.2   48     +0.4  2.4   69
+change-colour            -2.1  1.4   52     +0.2  2.3  102
+grab                     -1.2  1.3   68     -0.2  2.4   95
+punch                    -1.4  1.2   42     +0.8  2.2   61
+stir-the-silt            -0.3  1.9   56     +0.4  2.1  116
+undertow                 +0.7  1.6   78     -0.6  2.0  101
+sinking                  -0.0  1.2   64     +0.6  1.9  112
+tripod-fish              -0.0  1.4   66     +0.8  2.2  100
+hatchetfish              +1.7  2.4   58     +1.6  2.4  116
