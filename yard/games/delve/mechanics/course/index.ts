@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter } from "./foes/index.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter, saysOf } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -217,7 +217,8 @@ function wallLeaves(d: CourseCardData, t: CourseTuning): boolean {
 const rimeText = (n: number): string => `freezes ${n === 1 ? "the rightmost block of the course with nothing built on it" : `the ${n} rightmost blocks of the course with nothing built on them`} for your next turn`;
 
 /** The words of an enemy's hit words (types.ts HitFlag), shown with its intent: what each does to the course (rule course.guard-first, 2.8). */
-function hitWords(game: Game, flag: string): string | null {
+function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: number }): string | null {
+  if (flag === "stretch") return at !== undefined && courseOf(at.es).foes?.[at.enemy]?.n !== undefined ? null : "for each block of your longest unbroken stretch";
   if (flag === "reach") return "reaches past your walls";
   if (flag === "batter") {
     const n = courseTuning(game).batter;
@@ -516,6 +517,7 @@ function observe(es: EncSim, s: Json): Json {
       snaps: snapsOf(es.game, e.enemy),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
+      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard")),
     })),
     example: example(es, c),
   };

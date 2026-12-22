@@ -246,7 +246,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.won; promise 10. Out of the Lake holds a third eel the cleared room brings in (rule 180). A bluesilver Pick
-    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each; roots-metal Braces hold the eels' bites. The told
+    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each; roots-metal Braces hold the eels' Shocks. The told
     // arrival's roll is stated as the later turn.
     id: "written-wave",
     title: "A third eel still comes in when the first two fall; what the noise told never comes once the fight is won",
@@ -255,10 +255,6 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       act: 2,
       enemies: { EelA: 1, EelB: 2, EelC: 3 },
       rolls: [{ key: "noise/{enc}/2", index: 1 }],
-      picks: [
-        { actor: "EelA", turn: 1, action: move("eel", 1) },
-        { actor: "EelB", turn: 1, action: move("eel", 1) },
-      ],
     }),
     script: [
       work(`${braces(1, 4)},{Pick}@4`),

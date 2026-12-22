@@ -34,7 +34,7 @@ export type FoeFight = {
 const kindOf = (t: Thing): KindKey => (typeof t === "string" ? t : t.kind);
 
 /** The fight in the caves, at 70 health, the course as long as the row (the caves' five at least), and nothing of the noise told. */
-export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
+export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; /** Every foe is lit, so the caves' dark adds nothing to a hit. */ readonly lit?: boolean; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
   const game = opts.game ?? pack;
   const cells = row.map((r) => (r === null ? null : typeof r === "object" && "stands" in r ? { thing: r.stands, stands: true } : { thing: r, stands: false }));
   const deck = cells.flatMap((x) => {
@@ -79,6 +79,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
         if (move === undefined) throw new Error(`${f.key} has no move ${f.move}`);
         e.intent = { action: move.id, hesitate: f.stilled === true };
       }
+      if (opts.lit === true) Object.assign(c, { litAlways: true });
       opts.before?.(es, c);
     },
     game,

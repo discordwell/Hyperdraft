@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 /** A hod-carrier with a question of the test's, making a blow of 11 this turn. */
-const asks = (foe: Foe, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
-  table["hod"] = foe;
+const asks = (foe: Partial<Foe>, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
+  table["hod"] = { says: () => "It asks.", ...foe };
   return foeFight([{ key: "hod", move: "Tip the Hod", ...(stilled === undefined ? {} : { stilled }) }, ...more], row);
 };
 
@@ -28,7 +28,7 @@ describe("a foe's hooks", () => {
   it("are asked in the turn's order, an empty block's among them, and those of its move not when it has lost it", () => {
     const said: string[] = [];
     const say = (w: string) => void said.push(w);
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       before: (_x, at) => say(`before ${at.block + 1}${at.card === null ? " empty" : ""}`),
       lets: (_x, hit) => (say(`lets ${hit.amount} from ${hit.block + 1}`), hit.amount),
       landed: (_x, _hit, dealt) => say(`landed ${dealt.lost}`),
@@ -45,7 +45,7 @@ describe("a foe's hooks", () => {
   });
 
   it("what it says and does is shown before Work: a stopped hit, a blow in the Work, a counted move, one in its move's place", () => {
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       lets: (x, hit) => {
         if (x.me.own?.["let"] !== undefined && x.me.own["let"] !== hit.card) return x.sign("stops", { card: hit.card }), 0;
         x.me.own = { let: hit.card };
@@ -73,7 +73,7 @@ describe("a foe's hooks", () => {
   });
 
   it("its place, the line and a block it holds: the row is refused there, a hit goes past it, and the page sees where it is", () => {
-    const foe: Foe = {
+    const foe: Partial<Foe> = {
       enters: (x) => void (x.me.at = 2),
       shuts: (me) => [me.at!],
       line: (x, line, _who, from, to) => (from <= x.me.at! && x.me.at! <= to ? line : line.filter((f) => f !== x.foe)),

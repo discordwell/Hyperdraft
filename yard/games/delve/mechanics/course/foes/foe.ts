@@ -27,6 +27,8 @@ export type FoeCtx = {
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
   readonly strike: (amount: number, flags?: readonly string[]) => void;
+  /** What a hit of `amount` from it is as it lands: its Rise, the dark's Ravenous, a Blinding in it, before her Guard. */
+  readonly lands: (amount: number) => number;
 };
 
 /** A Work that has ended, as `counted` reads it. */
@@ -44,6 +46,10 @@ export type WorkDone = {
  * asked while it has none (`FoeCtx.move` null). The rest are what it is, and are asked always.
  */
 export type Foe = {
+  /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
+  readonly says: (hard: boolean) => string;
+  /** The rest of its rule, for its wiki page: what counts and what does not. */
+  readonly more?: readonly string[];
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Blocks no card may be laid on now. */
