@@ -104,8 +104,8 @@ function stakeOf(t: DareNumbers, ev: DareCardEv, n: number): Pick<OpenDare, "bet
 }
 
 /** What wins a dare, as a card, its line and its event say it: "next door catches two or more". */
-const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string): string =>
-  d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door} shuts, not held, with ${d.bet} ${d.bet === 1 ? "bar" : "bars"} to spare or fewer` : `${door} ${catches} ${headWord(d.bet)} or more`;
+const betsOn = (d: Pick<OpenDare, "bet" | "tight" | "clean">, door: string, catches: string, heads: (n: number) => string = headWord): string =>
+  d.clean !== undefined ? `${door} ${SHUTS_CLEAN}` : d.tight === true ? `${door}'s bars hold with ${d.bet} or fewer to spare` : `${door} ${catches} ${heads(d.bet)} or more`;
 
 /** What a won dare's pay is multiplied by under the relics the run holds: twice under Double or Nothing. */
 const payTimes = (relics: readonly string[]): number => (holds(relics, "double") ? 2 : 1);
@@ -500,8 +500,8 @@ export function carriedText(r: DareRun | null): string | null {
 }
 
 /**
- * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10). "dare: next door
- * catches two or more. Won: 10 prize money. Lost: 7 health". The cage words the whole card and opens a dare card with
+ * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10). "dare 7 health for
+ * 10 prize money: next door catches 2 or more" (2026-12-22, the words give way to the picture). The cage words the whole card and opens a dare card with
  * this clause (`page.look-alike`).
  *
  * Read for a run (`at`: the game and the relics held), it says the stakes the run's trophies set for the whole run: the
@@ -520,11 +520,11 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
   const relics = at?.held ?? [];
   const times = payTimes(relics);
-  const lost = `Lost: ${forfeitAt(t, 0, relics)} health`;
-  if (typeof n !== "number") return `dare: next door catches ${said((k) => (k === 1 ? "thing" : "things"))} or more. Won: ${t.paysPerHead * times} ${MONEY} a head. ${lost}`;
+  const lost = `dare ${forfeitAt(t, 0, relics)} health for`;
+  if (typeof n !== "number") return `${lost} ${t.paysPerHead * times} ${MONEY} a head: next door catches ${said((k) => (k === 1 ? "thing" : "things"))} or more`;
   const x = stakeOf(t, ev, n);
-  const ahead = x.ahead === undefined ? "" : `, and ${x.ahead * times} bars up as your next fight starts`;
-  return `dare: ${betsOn(x, "next door", "catches")}. Won: ${cleanPaySaid(x.pays * times, (x.clean?.perHead ?? 0) * times, MONEY)}${ahead}. ${lost}`;
+  const ahead = x.ahead === undefined ? "" : `, and ${x.ahead * times} bars next fight`;
+  return `${lost} ${cleanPaySaid(x.pays * times, (x.clean?.perHead ?? 0) * times, MONEY)}${ahead}: ${betsOn(x, "next door", "catches", String)}`;
 }
 
 /** The dare's two trophies' words, from the numbers its rule reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */

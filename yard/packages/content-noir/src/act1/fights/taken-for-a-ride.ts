@@ -33,7 +33,8 @@ export const takenForARide: Fight = {
     mech: says(`Grab the wheel: ${HURTS} to everyone in the car. That's you as well. Your Block counts.`, `The wheel: ${HURTS} to everyone, you too`, {
       rule: { id: "the_wheel", driver: LESTER, hurts: HURTS, step: TALK, to: rewritten("Get to the brake", [symbols(4, "boot", "key")]) },
     }),
-    place: { plate: "bg/district/narrows", mirror: false, ways: [] },
+    // Turned round: the driver sits at the front, on the right.
+    place: { plate: "bg/case/taken_for_a_ride", mirror: true, ways: [] },
     opening: { who: { by: "enemy", enemy: STITCH }, says: "Nice night for it." },
     people: [],
     enemies: [slot(STITCH), slot(LOU), slot(LESTER)],

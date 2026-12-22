@@ -79,6 +79,8 @@ export const rngKeys = {
   openingLeads: (act: ActNo) => key(`openingLeads/a${act}`),
   /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */
   map: (act: ActNo, attempt: number) => key(attempt === 0 ? `map/a${act}` : `map/a${act}/try${attempt}`),
+  /** What a side road of an act's map holds (content `Detour.holds`), by the row its first stop stands on. */
+  road: (act: ActNo, from: number) => key(`road/a${act}/${from}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
   prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards" | "thing") => key(`prize/a${act}/${stop}/${what}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */

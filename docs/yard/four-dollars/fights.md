@@ -1032,7 +1032,7 @@ The members' room, the Athenaeum Club · a room of its own, `case/the_croupier`
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
 - **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours."
-- **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T3, another on T5.
+- **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T2, another on T4: he was alone for two turns, and a strong deck needed no more.
 - **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
 - **Pays:** an elite's prize.
 - **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.

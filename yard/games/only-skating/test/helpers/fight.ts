@@ -7,7 +7,7 @@ import type { ActNo, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEn
 import { SCHEMA, caseId, cardId, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, legalAction, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { caseLineOf } from "../../mechanics/line/data.ts";
 import type { DebtRun, DebtState, LineState } from "../../mechanics/types.ts";
-import { DEBT, LINE } from "../../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 
 export type FightOpts = {
   readonly seed?: number;
@@ -64,7 +64,7 @@ export const read = (game: Game, s: GameState): EncSim => encSim({ game, state: 
 /** The line's and the debt's states in the state's fight, and the debt's run state. */
 export const lineIn = (game: Game, s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
 export const debtIn = (game: Game, s: GameState): DebtState => read(game, s).enc.mech![DEBT] as unknown as DebtState;
-export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [], receipts: [] };
+export const debtRunIn = (run: RunState): DebtRun => (run.mech?.[DEBT] as unknown as DebtRun | undefined) ?? { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
 
 /** A copy of the state with its fight changed (a planted state). */
 export function edit(game: Game, s: GameState, change: (es: EncSim) => void): GameState {
@@ -102,4 +102,13 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 /** The modules' events of a step, in order, as `{ by, ev, n }`. */
 export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
   return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
+}
+
+/** What each hit of the Bailiffs on her side was for, in order: a hit follows its Bailiff's `helps`. */
+export function yoursDealt(events: readonly GameEvent[]): number[] {
+  return events.flatMap((e, i) => {
+    if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.helps) return [];
+    const hit = events.slice(i + 1).find((x) => x.e === "hit");
+    return hit?.e === "hit" ? [hit.amount] : [];
+  });
 }

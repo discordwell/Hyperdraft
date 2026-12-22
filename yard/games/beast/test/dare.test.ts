@@ -761,10 +761,10 @@ describe("the dare's view, its words and its run line", () => {
 
   it("a card's bet says its stakes before it is played: the head count, the pay and the forfeit; the step is the rules'", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money. Lost: ${T.forfeit} health`);
-    expect(betText("bet", { per: "x", n: 1 } as never, said)).toBe(`dare: next door catches 1 thing or more. Won: ${T.paysPerHead} prize money a head. Lost: ${T.forfeit} health`);
-    expect(betText("betAhead", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money, and ${T.aheadBars} bars up as your next fight starts. Lost: ${T.forfeit} health`);
-    expect(betText("betTight", 2, said)).toBe(`dare: next door shuts, not held, with 2 bars to spare or fewer. Won: ${T.tightPays} prize money. Lost: ${T.forfeit} health`);
+    expect(betText("bet", 2, said)).toBe(`dare ${T.forfeit} health for ${pays(2)} prize money: next door catches 2 or more`);
+    expect(betText("bet", { per: "x", n: 1 } as never, said)).toBe(`dare ${T.forfeit} health for ${T.paysPerHead} prize money a head: next door catches 1 thing or more`);
+    expect(betText("betAhead", 2, said)).toBe(`dare ${T.forfeit} health for ${pays(2)} prize money, and ${T.aheadBars} bars next fight: next door catches 2 or more`);
+    expect(betText("betTight", 2, said)).toBe(`dare ${T.forfeit} health for ${T.tightPays} prize money: next door's bars hold with 2 or fewer to spare`);
     expect(dare.rules.map((x) => x.id)).toEqual(["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"]);
     expect(dare.rules.find((x) => x.id === "dare.step")!.text).toBe(`A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.`);
   });

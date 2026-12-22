@@ -192,15 +192,17 @@ if (mode === "take") {
   for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.ways}  ${o.src}`);
 } else if (mode === "page") {
   type Played = Line & { row: Row };
-  const read = (files: string): Played[] => files.split(",").flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Played & { end?: string })).filter((l) => l.end === undefined);
+  /** A fight this long is one that a player could not end: it is no cost. */
+  const UNENDED = 100;
+  const read = (files: string): Played[] => files.split(",").flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Played & { end?: string })).filter((l) => l.end === undefined && l.act > 1 && l.turns < UNENDED);
   const [before, after] = [read(rest[0]!), read(rest[1]!)];
   const id = (l: Line): string => (l.c.startsWith(HOUSE) ? HOUSE : l.c);
   const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
   const of = (all: readonly Played[], c: string, row?: Row): Played[] => all.filter((l) => id(l) === c && (row === undefined ? l.row !== "blind" : l.row === row));
   const cost = (v: readonly Played[]): number => mean(v.map((l) => l.hp0 - l.hp1));
-  const health = (all: readonly Played[], c: string): string => (["blind", "habits", "careful"] as const).map((r) => { const v = of(all, c, r); return v.length === 0 ? "-" : cost(v).toFixed(0); }).join(" / ");
+  const health = (all: readonly Played[], c: string): string => (["blind", "habits", "careful"] as const).map((r) => { const v = of(all, c, r); return v.length === 0 ? "-" : String(Math.round(cost(v))); }).join(" / ");
   const ends = (v: readonly Played[]): string => ["cracked", "passed", "lost"].map((w) => [w, v.filter((l) => (w === "lost" ? l.lost : l.way === w && !l.lost)).length] as const).filter(([, n]) => n > 0).map(([w, n]) => `${w} ${n}`).join(", ");
-  const cell = (all: readonly Played[], c: string): string => { const v = of(all, c); return `${health(all, c)} | ${mean(v.map((l) => l.turns)).toFixed(1)} | ${ends(v)}`; };
+  const cell = (all: readonly Played[], c: string): string => { const v = of(all, c); return v.length === 0 ? `${health(all, c)} | - | -` : `${health(all, c)} | ${mean(v.map((l) => l.turns)).toFixed(1)} | ${ends(v)}`; };
   console.log("| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   const cases = [...new Map([...before, ...after].map((l) => [id(l), l])).values()];
   for (const l of cases.sort((a, b) => cost(of(after, id(a))) - cost(of(after, id(b))))) console.log(`| ${id(l) === HOUSE ? "Ashworth House" : l.name} | ${l.act} | ${l.kind} | ${cell(before, id(l))} | ${cell(after, id(l))} |`);

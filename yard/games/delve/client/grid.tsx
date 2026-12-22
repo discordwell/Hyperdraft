@@ -298,10 +298,10 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
       <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
       {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
       {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
-      {props.atBoss !== undefined && foot !== undefined && <WaitMark at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
+      {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
       {props.atNext?.stops.map((id) => {
         const c = centres.at.get(id);
-        return c === undefined ? null : <WaitMark key={id} at={props.atNext!} h={Math.round(centres.size * 0.8)} style={{ position: "absolute", left: c.x + centres.size * 0.62 + 4, top: c.y - centres.size * 0.42, zIndex: 1 }} />;
+        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(centres.size * 0.8)} style={{ position: "absolute", left: c.x + centres.size * 0.62 + 4, top: c.y - centres.size * 0.42, zIndex: 1 }} />;
       })}
       {harderAhead(map).map((s) => {
         const c = centres.at.get(s.id);
