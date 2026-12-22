@@ -346,7 +346,7 @@ function give(sim: Sim, r: Lantern, lit: number, stop: MapStop, name: string, ch
     case "lantern": {
       // Its first fight in a row is the light itself; what is over burns in the next fight alone, or one answer would pay in every fight of a long streak.
       const next = r.lit === 0 ? lanternTo(r, 1) : r;
-      const flame = flameOf(change.n - (next.lit - r.lit), game);
+      const flame = flameOf(r.lit + change.n, game) - flameOf(next.lit, game);
       return flame === 0 ? next : { ...next, road: { ...roadIn(next), omens: [...roadIn(next).omens, { fights: 1, you: { flame }, from: name, act: run.act }] } };
     }
     case "lanternOut": {

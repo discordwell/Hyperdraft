@@ -72,7 +72,7 @@ export type Change =
   | { readonly do: "allGold"; readonly least: number }
   | { readonly do: "health"; readonly n: number | "all" }
   | { readonly do: "mostHealth"; readonly n: number }
-  /** Lights the lantern if it is out, and the next fight starts with 2 Flame for each `n`. */
+  /** Lights the lantern if it is out, and the next fight starts with the Flame of `n` lights more. */
   | { readonly do: "lantern"; readonly n: number }
   /** `least`: only a lantern with so many lights will do, so what one fight lit does not buy a rare card. */
   | { readonly do: "lanternOut"; readonly goldEach?: number; readonly least?: number }

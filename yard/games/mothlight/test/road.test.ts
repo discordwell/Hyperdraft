@@ -205,7 +205,7 @@ it("Lamplighter's Fee keeps the lantern at an answer that would put it out, and 
   const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "slack", 3);
   const choice = choices.find(c => c.id === "slack")!;
   const line = (at: GameState) => answersAt(game, at.run, at.run.mech!["wick"]!, stop, choice).find(a => a.id === "wait")!.lines[0]!.text;
-  expect(line(state)).toBe("Your lantern goes out, and its 6 Flame with it");
+  expect(line(state)).toBe("Your lantern goes out, and its 4 Flame with it");
   state.run.relics.push(relicId("moth_fee"));
   expect(line(state)).toBe("Pay 10 gold, and your lantern stays lit");
   const after = act(structuredClone(state), "mech:wick:wait");

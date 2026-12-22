@@ -176,7 +176,7 @@ const roles = rolesOf(game, reading);
 // ---- the game's numbers and names ----------------------------------------------------------------------------------------
 
 const eco = game.content.economy;
-const { spark, carry } = WICK_TUNING;
+const { spark, carry, more } = WICK_TUNING;
 const cardOf = (key: string): CardDef => game.content.cards[cardKey(key)]!;
 const card = (key: string): string => cardOf(key).name;
 /**
@@ -285,7 +285,7 @@ export const terms: GameTerms = {
         "It is added before Exposed and Shaken change the hit.",
         "Every card's damage takes it, and so does damage a card sets for next turn. Damage from a Power or a relic is the number written.",
         `To gain it, end your turn with exactly 1 energy: the wick lights, and you gain ${spark}.`,
-        `Each light in your lantern gives you ${carry} as a fight starts.`,
+        `A lit lantern gives you ${carry} as a fight starts, and ${more} more for each light after the first.`,
         ...given(T.flame, "Flame"),
         "A foe can have it too. Then each hit of its attacks does that much more.",
       ],
@@ -336,7 +336,7 @@ export const terms: GameTerms = {
       name: "lantern",
       kind: "keyword",
       forms: ["[Ll]anterns?"],
-      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame, and ${carry} more for each win like it in a row.`,
+      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame, and ${more} more for each win like it in a row.`,
       page: [
         "It is lit with one light or more in it, and dark with none. You set out with it dark.",
         "Win with any other energy and it goes out, and the count starts again from the first.",
@@ -359,7 +359,7 @@ export const terms: GameTerms = {
       name: "light",
       kind: "keyword",
       forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
-      short: `One for each fight in a row won with exactly 1 energy left. Each gives ${carry} Flame as the next fight starts.`,
+      short: `One for each fight in a row won with exactly 1 energy left. The first gives ${carry} Flame as the next fight starts, and each after it ${more} more.`,
       page: [
         "Win with any other energy and every light goes out, however many there were.",
         `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,

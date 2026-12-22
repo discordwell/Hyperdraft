@@ -18,14 +18,15 @@ import type { Road, Waiting } from "./road.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
 /**
- * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for each light;
- * 0 leaves the lantern dark whatever is won, to measure what it is worth. `lean`: how much likelier a card of the deck's own kind
+ * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for the first light,
+ * and `more` for each after it: at 2 for every light a player who kept them began the first beacon with 12 Flame and won it on turn 1 (three
+ * new players of three, 2026-12-22). A `carry` of 0 leaves the lantern dark whatever is won, to measure what it is worth. `lean`: how much likelier a card of the deck's own kind
  * is to stand first on a page, once the deck is wholly of that kind. `beacon`: most health for each light a beacon takes;
  * 0 leaves the lantern lit past it, to measure what that is worth.
  */
-export const WICK_TUNING = { spark: 2, carry: 2, lean: 8, beacon: 2 };
+export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
-export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
+export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Miss once and it goes out.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
@@ -123,7 +124,10 @@ const key = (name: string): CardId => cardId(`moth_${name}`);
 const tuned = (game: Game): typeof WICK_TUNING => (game.content.tuning as { readonly mech?: { readonly wick?: typeof WICK_TUNING } }).mech?.wick ?? WICK_TUNING;
 
 /** The Flame a fight begins with after `lit` such wins in a row. */
-export const flameOf = (lit: number, game?: Game): number => (game === undefined ? WICK_TUNING : tuned(game)).carry * lit;
+export function flameOf(lit: number, game?: Game): number {
+  const { carry, more } = game === undefined ? WICK_TUNING : tuned(game);
+  return lit === 0 || carry === 0 ? 0 : carry + more * (lit - 1);
+}
 
 export const lanternOf = (run: { readonly mech?: Readonly<Record<string, Json>> }): Lantern => (run.mech?.[WICK] as Lantern | undefined) ?? { lit: 0, last: null };
 
@@ -396,7 +400,7 @@ function lightsKept(es: EncSim, s: Fight, energy: number): Omit<After, "gave"> {
 const endsRun = (es: EncSim): boolean => atBeacon(es) && beaconGives(es) === 0 && es.run.act === es.game.content.acts.at(-1)!.act;
 
 /** What the lantern's lights are worth, in health, to a player who could keep them: past Act 1 the first also takes the foes' Flame. */
-const worth = (es: EncSim, lit: number): number => (lit === 0 ? 0 : (es.run.act === 1 ? 4 : 9) + 2 * Math.min(9, lit));
+const worth = (es: EncSim, lit: number): number => (lit === 0 ? 0 : (es.run.act === 1 ? 4 : 9) + flameOf(Math.min(9, lit)));
 
 const cost = (es: EncSim, s: Fight, card: CardUid, face: CardFace): number => {
   if (holds(es, "boats")) return face.cost;

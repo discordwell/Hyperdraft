@@ -43,8 +43,8 @@ describe("1. Lights", () => {
   it("puts lights out at once, and what is out stays out", () => {
     const s = fight(["ends", "furnace+", "match", "cover", "keeper", ...FILL], { lit: 2 });
     const [low, high] = nums("match") as [number, number];
-    const white = 2 * (4 + nums("furnace")[0]!);
-    expect(flame(s)).toBe(4);
+    const white = 2 * (3 + nums("furnace")[0]!);
+    expect(flame(s)).toBe(3);
     expect(says(s, "Strike a Match")).toBe(`Gain ${low} Flame, or ${high} while your lantern is dark. Burns.`);
     expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block.`);
     const one = play(s, "play:1");
@@ -58,7 +58,7 @@ describe("1. Lights", () => {
     const drew = page(play(out, "play:1"));
     expect([drew.energy, drew.hand.length]).toEqual([2, page(out).hand.length + 1]);
     expect(flame(play(dark, "play:3"))).toBe(white + high);
-    expect(flame(play(s, "play:3"))).toBe(4 + low);
+    expect(flame(play(s, "play:3"))).toBe(3 + low);
   });
 
   it("reads the lights as a turn starts, for the Owl, and for the Porch Lamp's first card", () => {

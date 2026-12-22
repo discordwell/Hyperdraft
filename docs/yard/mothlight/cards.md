@@ -269,7 +269,7 @@ A fight can be won after your turn ends, by Bleeding or by a blow set for next t
 Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Owl Feather, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 - The streak becomes a number in the fight that cards read, spend and add to. It starts as the run's streak.
-- Each light gives 2 Flame as a fight starts. A light put out later does not take that Flame back.
+- The first light gives 2 Flame as a fight starts, and each after it 1 more. A light put out later does not take that Flame back.
 - Burn Both Ends and White Flame put lights out at once. What a card puts out stays out, whatever protects the lantern.
 - When you win, the table below sets the lights for the next fight. Take the first row that applies. The North Star then lowers the number to 3.
 - Strike a Match and Porch Lamp read the lights at the moment they are used. Owl Feather reads them as your turn starts.
