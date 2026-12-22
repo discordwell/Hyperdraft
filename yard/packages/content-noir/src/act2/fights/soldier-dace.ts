@@ -61,7 +61,7 @@ export const soldierDace: Fight = {
   ],
   spot: { district: "flats", spot: [0.1, 0.18] },
   story: {
-    speaker: "bust/vendor", knows: ["flats", "precinct"],
+    speaker: "bust/vendor", head: "bust/soldier_dace", knows: ["flats", "precinct"],
     cracked: ["He sat down and said ow. He looked real pleased about it."],
     hands: {},
   },

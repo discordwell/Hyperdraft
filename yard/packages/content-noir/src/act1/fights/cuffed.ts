@@ -22,7 +22,7 @@ export const cuffed: Fight = {
     id: CASE, name: "Cuffed to the Witness", act: 1, tier: "normal", street: false,
     grows: GROWS,
     mech: says("You're cuffed. Play a card, and the card on its right is pitched with it. You can't pitch any other way.", "Each card you play pitches the next", { rule: { id: "cuffed", until: KEY } }),
-    place: { plate: "bg/district/flats", mirror: false, ways: [] },
+    place: { plate: "bg/case/cuffed_to_the_witness", mirror: false, ways: [] },
     opening: { who: { by: "person", person: SID }, says: "I bruise easy, Mr. Sloane." },
     people: [{ who: SID, at: 0.1 }],
     enemies: [slot(GOON), slot(GOON)],
