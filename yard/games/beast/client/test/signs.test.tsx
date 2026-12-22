@@ -73,3 +73,20 @@ describe("the Thing in the White Room's day", () => {
     expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
   });
 });
+
+describe("the Quiet Thing's hush", () => {
+  const eats = (markup: string) => tagged(markup, "data-hushed").map(({ v, tag }) => ({ side: v, n: / data-eats="(\d+)"/.exec(tag)?.[1] ?? null }));
+
+  it("stands on its side of the bars, and says what it would eat of the card held, whoever that is aimed at", () => {
+    const out = foeFight(["quiet", "specimen", { key: "specimen", in: true }], ["hello", "surprise", "duck"], { bars: 12 });
+    expect(eats(page(out))).toEqual([{ side: "loose", n: null }]);
+    expect(eats(page(out, 0))).toEqual([{ side: "loose", n: "2" }]);
+    // Surprise! can go to two things, and none is pointed at.
+    expect(eats(page(out, 1))).toEqual([{ side: "loose", n: "1" }]);
+    expect(eats(page(out, 2))).toEqual([{ side: "loose", n: null }]);
+    expect(playIn(out, 0).signs).toMatchObject([{ kind: "eatsOutside", n: 2 }]);
+    const inside = foeFight([{ key: "quiet", in: true }, "specimen"], ["hello"], { bars: 12 });
+    expect(eats(page(inside, 0))).toEqual([{ side: "cage", n: "2" }]);
+    expect(playIn(inside, 0).signs).toMatchObject([{ kind: "eatsInside", n: 2 }]);
+  });
+});
