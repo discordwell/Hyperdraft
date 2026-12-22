@@ -178,9 +178,12 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
 
 /**
  * Whether an event's act is a gift with a catch (core `HubActs.trap`): a choice that costs health, or whose gamble may,
- * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing.
+ * and that gives something or may. A price in gold, ore or a card of the deck is a trade, and Walk on gives nothing. A
+ * swing at one that is dug is always such a gift: it is heard, and what hears it may wake.
  */
 export function isTrap(payload: string): boolean {
+  const dug = /^event:([a-z]+):b[0-9]+$/.exec(payload);
+  if (dug !== null) return EVENT_BY_ID.get(dug[1]!)?.dig !== undefined;
   const m = /^event:([a-z]+):([0-9]+)$/.exec(payload);
   const c = m === null ? undefined : EVENT_BY_ID.get(m[1]!)?.choices[Number(m[2])];
   if (c === undefined) return false;
