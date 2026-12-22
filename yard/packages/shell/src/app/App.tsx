@@ -20,7 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
-import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
+import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -373,7 +373,7 @@ export function App() {
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
-  const settleMs = store.game.settleMs;
+  const settles = store.game.settleMs, settleMs = typeof settles === "object" ? settles[f?.form ?? "desk"] : settles;
   const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
   useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
@@ -608,7 +608,9 @@ export function App() {
       }}
       onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {
-        if (!swallowClick.current) return;
+        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
+        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        if (!swallowClick.current && !early) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();
