@@ -228,8 +228,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
     own: { word: "tires", says: "It tires: each turn its strikes are weaker." },
-    turns: [[rest("Circle")], [light(14), light(7)], [light(11), light(6)], [light(9), light(4)], [light(7), light(3)], [light(5), light(2)], [light(3), light(2)], [light(2)], [light(1)]],
-    frenzy: [[light(14), light(7)]] },
+    turns: [[rest("Circle")], [light(13), light(6)], [light(11), light(5)], [light(9), light(4)], [light(7), light(3)], [light(5), light(2)], [light(3), light(2)], [light(2)], [light(1)]],
+    frenzy: [[light(13), light(6)]] },
   // Bodies with more than 2 toughness, and speed: it frenzies on turn 5.
   "a2-fangtooth": { name: "Fangtooth", health: 75,
     turns: [[grow(1)], [light(5), light(3)], [heavy(11)], [rake(2), light(5), light(2)]],
@@ -248,7 +248,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [swallow, heavy(11), light(4)], [light(7), light(5)], [swallow, heavy(12), light(5)], [light(8), heavy(9)]],
     frenzy: [[swallow, light(8), heavy(10)]] },
   // Guards that live: each that dies comes back on the wrong side.
-  "a2-phronima": { name: "Pram Bug", health: 64,
+  "a2-phronima": { name: "Pram Bug", health: 68,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "What it sinks joins it as a 3/3 Barrel." },
     turns: [[grow(1)], [light(4), light(2)], [heavy(9), light(2)], [light(5), light(2)], [heavy(10), light(2)], [light(5), heavy(7)]],
     frenzy: [[light(5), heavy(9)]] },
