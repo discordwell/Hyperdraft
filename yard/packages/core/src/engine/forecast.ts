@@ -218,6 +218,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
+    // As much health missing as he really lacks, so a move that heals him (Bishop Carrow's) does here what it will do.
+    state.run.maxHp += UNHURT - state.run.hp;
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;

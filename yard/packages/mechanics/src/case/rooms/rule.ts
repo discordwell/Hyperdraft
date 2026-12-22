@@ -40,8 +40,8 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd" | "blockComing">>;
-  /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned. */
-  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool;
+  /** The turn's symbols and wilds before they are put on the case and its optional step (that one first, or not): what goes on to them is what is returned. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool, optionalFirst: boolean) => Pool;
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
