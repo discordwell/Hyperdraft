@@ -24,7 +24,7 @@ export const paintedOf = (game: Store<GameShape>["game"], foe: string): Painted 
 
 /**
  * A picture's place, `px` high, filled by the painted part of its sheet (`ArtTable.painted`): a square, or as wide as the
- * foe is long, to `wide` of its height. With no measure, a square with the whole sheet in it. Regression (Last Train,
+ * foe is long, to `wide` of its height. With no measure, a square with the whole sheet in it. Regression (a player's run,
  * 2026-12-22): a hound drawn along a sheet three times as wide as high was a speck of 28 by 11 px beside its name.
  */
 export function foeFrame(painted: Painted | null, px: number, wide = 2.4): { readonly w: number; readonly h: number; readonly img: CSSProperties } {

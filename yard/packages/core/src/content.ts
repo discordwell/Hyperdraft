@@ -774,6 +774,11 @@ export type FenceDef = {
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
   /**
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
+   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   */
+  readonly attacks?: number;
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */

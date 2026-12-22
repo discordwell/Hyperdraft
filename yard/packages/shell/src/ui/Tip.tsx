@@ -1032,7 +1032,10 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
   const sides = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP].filter((x) => x >= GAP && x + tip.w <= room.w - GAP).flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })));
   const at = (y: number) => xs.map((x) => ({ x: inX(x), y: inY(y) }));
-  return [...at(ys[0]!), ...sides, ...at(ys[1]!)].find(free) ?? first;
+  // Nowhere by the anchor is clear (a phone's short box, a tall explanation): along the top of the box, nearest the anchor
+  // first, before it stands over what is kept clear. Regression (a player's run, 2026-12-22): a finger held on
+  // HIGHBALL opened its words over the foes' plates, whose health after a highball is what the finger was asking.
+  return [...at(ys[0]!), ...sides, ...at(ys[1]!), ...at(GAP)].find(free) ?? first;
 }
 
 /**

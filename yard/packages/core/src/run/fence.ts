@@ -90,7 +90,7 @@ export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
  * the rest from the reward pool, which never holds them; the last `fence.fixed`
- * of the reward cards come a tier up.
+ * of the reward cards come a tier up, and the first `fence.attacks` are attacks.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -100,8 +100,11 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
   const part = shelfParts(eco.fence);
-  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
+  const attacks = eco.fence.attacks ?? 0;
+  const offered = eco.fence.cards - (eco.fence.shopOnly ?? 0) - (eco.fence.fixed ?? 0);
+  if (attacks < 0 || attacks > offered) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${offered} cards a fight could offer`);
+  const pools = { attack: rewardCards(game).filter((c) => c.type === "attack"), reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
+  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);

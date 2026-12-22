@@ -202,6 +202,15 @@ describe("a whole run by keys", () => {
         const started = events(a.log).flatMap((e) => (e.e === "actStarted" ? [`${ACT_CARD}${(e as { act: number }).act}`] : []));
         expect(a.state.seam.filter((p) => !p.panel.startsWith(ACT_CARD))).toEqual(crossed);
         expect(a.state.seam.filter((p) => p.panel.startsWith(ACT_CARD)).map((p) => p.panel)).toEqual(started);
+        // The step's narration tells none of it: each page says its own as it comes (pages.tsx `over`). Regression (a
+        // player's run, 2026-12-22): a screen reader heard "[scene/a1-close]" and the whole scene before its first page.
+        if (crossed.length > 0) {
+          const told = engine.narrate(a.log, a.before, a.after).join(" ");
+          for (const p of crossed as readonly { readonly panel: string; readonly lines: readonly { readonly says: string }[] }[]) {
+            expect(told).not.toContain(p.panel);
+            for (const l of p.lines) expect(told).not.toContain(l.says);
+          }
+        }
       }
       if (run.state.inner.run.act > 1) expect(run.steps.some((a) => a.state.seam.length > 0)).toBe(true);
       replays(run, seedN, difficulty);

@@ -10,6 +10,7 @@
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { castName } from "../said.ts";
 import { captionNeed } from "./fight.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
@@ -209,7 +210,7 @@ export function phoneShopLayout(size: Size, need: { readonly cards: number; read
   // Over LEAVE, the removal's one control; with the deck open, BACK in its place.
   const ways = phoneWays(f.column, need.removal ? 2 : 1);
   const remove = need.removal ? ways.ways[0]! : null;
-  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - f.column.y, TRADER.h + GAP + wrap(need.line, 12, f.column.w).lines * lineH(12))) };
+  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - GAP - f.column.y, TRADER.h + GAP + (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12))) };
   const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : need.open ? "back" : "remove a card", "control", r, { px: WAY_PX }))];
   const room = { w: f.content.w, h: f.content.h - PRICE_H };
   const n = need.cards + need.relics;

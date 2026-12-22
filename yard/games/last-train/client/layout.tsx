@@ -122,6 +122,8 @@ const PLATE_GAP = 8;
  * under the rail, on the flatcars' wheels, where it read as the train's.
  */
 export const INTENT = { w: 132, h: 34, gap: 12, rail: 24 } as const;
+/** How far an intent beside its foe reaches into the foe's box: its chips stand in the middle of its room, clear of the figure. */
+const INTENT_IN = 22;
 /** A car's chip: a small face of its card over its car, its width a share of the car's length, held between these. */
 export const CHIP = { share: 0.72, least: 26, most: 64, ratio: 0.8, gap: 6 } as const;
 /**
@@ -426,8 +428,13 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       const car = carSpots[p.flatcar - 1]!.spot;
       const w = f.h * wide(f.art);
       const feet = { x: inside(car.feet.x, w), y: Math.min(rail, Math.max(car.box.y, bar.h + 4 + f.h)) };
-      // Its intent over its head, held under the bar (it then stands over the head it names).
-      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, intent: { x: inside(feet.x, INTENT.w), y: Math.max(feet.y - f.h - INTENT.gap, bar.h + 4 + INTENT.h) } };
+      // Its intent over its head; where the bar leaves no room there, beside it in the open sky, behind him, or before him
+      // at the box's end. Regression (a player's run, 2026-12-22): it was held under the bar, over his hat and face.
+      const over = feet.y - f.h - INTENT.gap;
+      const fits = over - INTENT.h >= bar.h + 4;
+      const behind = feet.x + w / 2 + INTENT.w / 2 - INTENT_IN;
+      const x = fits ? feet.x : behind + INTENT.w / 2 <= HI ? behind : feet.x - w / 2 - INTENT.w / 2 + INTENT_IN;
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, intent: { x: inside(x, INTENT.w), y: fits ? over : bar.h + 10 + INTENT.h } };
     }
     if (p.at === "alongside") {
       const i = alongside.indexOf(f);

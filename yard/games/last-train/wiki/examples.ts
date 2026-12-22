@@ -94,7 +94,7 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
       return held.length === 0 ? "The hook holds no card." : `The hook holds ${listed(held)}.`;
     }
     case "named":
-      return (is as readonly number[]).length === 0 ? "No intent names a carriage." : `An intent names carriage ${listed((is as readonly number[]).map(String))}.`;
+      return (is as readonly number[]).length === 0 ? "No foe is going for a carriage." : `A foe is going for carriage ${listed((is as readonly number[]).map(String))}.`;
     case "repeats":
       return `${count(is as number, "repeat")} this turn.`;
     case "drawnPast":

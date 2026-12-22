@@ -35,8 +35,8 @@ export const PROMISES = [
   "A highball's Cinders, one for each carriage that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
-  "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
-  "Dead Man's Switch activates every other carriage when it is knocked loose, hooked or uncoupled.",
+  "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
+  "Dead Man's Switch activates every other carriage when it is destroyed, hooked or uncoupled.",
   "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
   "No rule activates on an announced turn, and no count on the screen counts down.",
   "What the whistle will activate is shown before it is blown, and the whistle activates that.",
@@ -61,7 +61,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.heatAhead]: "if the preceding carriage made Heat this pass",
   [SCALE_COUNTS.repeats]: /\bfor each repeat\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
-  [SCALE_COUNTS.named]: "for each carriage a foe's intent names",
+  [SCALE_COUNTS.named]: "for each carriage a foe is going for",
   [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b/i,
   [SCALE_COUNTS.block]: /\blose all your Block\b/i,
 };
