@@ -115,6 +115,7 @@ export class StageApp {
       endUp: (who, pose) => reads((v, r) => v.endUp(r, pose))(who),
       back: (who, pose) => reads((v, r) => v.back(r, pose))(who),
       head: (who, pose) => reads((v, r) => v.headIn(r, pose))(who),
+      seen: (who) => this.views.get(who)?.seen ?? false,
     });
     // A fight's start on the page: its fighters walk in (director.ts `enters`).
     this.driver.director.enters = true;
@@ -390,6 +391,11 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      if (!v.seen) v.awaited = true;
+      else if (v.awaited) {
+        v.awaited = false;
+        if (idles) d.enter(r.who, t);
+      }
       // Its breath starts when it is first drawn, so a room starts out of step whatever the clock reads.
       if (Number.isNaN(r.born)) r.born = now;
       const s = d.sampleOf(r, t, { now, reduced: level === "off", scale: scene.rect.w / 1440, idles, level });

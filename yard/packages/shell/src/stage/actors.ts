@@ -158,6 +158,11 @@ export function loadPose(art: ArtTable, key: string, pose: string): Promise<Pose
   return p;
 }
 
+/** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`). */
+export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
+  for (const key of figures) for (const pose of game.stage.poses(key)) void loadPose(game.art, key, pose);
+}
+
 /** The outline's width round a figure, in the stage's pixels: thin. */
 const OUTLINE_PX = 1.6;
 
@@ -244,6 +249,10 @@ export class ActorView {
   /** The size the rings were last drawn at. */
   private ringsAt = "";
   private loading = "";
+  /** Whether every picture of the figure being loaded has landed or failed. */
+  private landed = false;
+  /** Whether a frame was laid out before its picture was here: it walks in once it is (app.ts). */
+  awaited = false;
   private readonly tokens: StageTokens;
   destroyed = false;
 
@@ -265,14 +274,24 @@ export class ActorView {
     this.loading = key;
     this.arts.clear();
     this.idle = null;
+    this.landed = false;
     const idle = poses[0] ?? "idle";
-    return poses.map((pose) =>
+    const loads = poses.map((pose) =>
       loadPose(art, key, pose).then((a) => {
         if (a === null || this.destroyed || this.loading !== key) return;
         this.arts.set(pose, a);
         if (pose === idle) this.idle = a;
       }),
     );
+    void Promise.all(loads).then(() => {
+      if (this.loading === key) this.landed = true;
+    });
+    return loads;
+  }
+
+  /** Whether the figure is drawn where it stands: its idle's picture is here, or none of its pictures will come. */
+  get seen(): boolean {
+    return this.idle !== null || this.landed;
   }
 
   /** The figure's pixels per texture pixel: its idle drawn at the scene's height for it. */

@@ -375,12 +375,31 @@ export type Views<G extends GameShape> = {
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
   readonly drawers: Readonly<Record<string, View<G>>>;
   route(model: ModelOf<G>, shell: ShellState): Route;
-  /** A panel over the page, pressed anywhere to go on (an opening, a card between acts), or null. */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G> } | null;
+  /**
+   * A panel over the page, pressed anywhere to go on (an opening, a card between acts), or null. `holds`: the step's
+   * replay waits behind it, so nothing of the page under it is played before the player can see it. (A player's
+   * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
+   */
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true } | null;
+  /**
+   * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
+   * it never does.
+   */
+  waits?(model: ModelOf<G>, at: Waiting): boolean;
+  /** The figures (art keys) the pages just ahead may stand on their stage: their pictures are loaded now. Absent: none. */
+  soon?(model: ModelOf<G>): readonly string[];
   /** What the stage stands now, or null for a page with no stage. */
   stage(model: ModelOf<G>, box: DesignBox): StageScene | null;
   /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes. */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
+};
+
+/** The scene as `Views.waits` reads it. */
+export type Waiting = {
+  /** How long a figure has stood in its place, drawn, in ms: null while it does not; endless with no stage to stand on. */
+  stood(id: FigureId): number | null;
+  /** The player pressed to go on since the wait began: what only takes time is over, what is not yet there is not. */
+  readonly hurried: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -469,8 +488,8 @@ export type Replayer<G extends GameShape> = {
   kind(): "own" | "other" | null;
   /** The first press plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void;
-  /** Jumps to the end now. */
-  finish(): void;
+  /** Jumps to the end now. `stop`: no further than where the page waits (`ReplayerDeps.held`), as a skip does. */
+  finish(stop?: "waits"): void;
   /** The presented view now. */
   view(): ViewOf<G>;
   /** A new session: presented is this view, nothing plays. */
@@ -507,6 +526,12 @@ export type ReplayerDeps<G extends GameShape> = {
   readonly cues: CueTable<G>;
   readonly obs: () => ObsOf<G> | null;
   readonly motion: () => MotionSetting;
+  /**
+   * Whether the replay waits where it stands: the page is not to go on yet (`Views.over` with `holds`, `Views.waits`).
+   * Read after each cue and on every frame; while it is true no cue lands and `progress` is null, so the stage goes on
+   * by the page's own clock. Absent: it never waits.
+   */
+  readonly held?: () => boolean;
   /** Development and tests throw on a fold that does not end on the expected view. */
   readonly strict: boolean;
 };
@@ -804,6 +829,13 @@ export type PlateModel = {
   readonly mark?: string;
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
+  /**
+   * What the turn as it is laid out now leaves the figure with: `hp`, its health then, drawn on its own bar beside what
+   * it has (the owner, 2026-12-21: "they give precise combat calculations"). `glyph`: drawn in the number's place (a
+   * figure that falls). `mark` stands before the number where it is a bound ("≤"), or alone where it is not known ("?",
+   * `hp` null). Absent: nothing is said.
+   */
+  readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
 };
 
 // ---------------------------------------------------------------------------

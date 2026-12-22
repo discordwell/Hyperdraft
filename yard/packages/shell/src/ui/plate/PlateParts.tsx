@@ -8,7 +8,7 @@
 // `data-status`), its count its text.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { FigureId, StatusChip as StatusChipModel } from "../../game.ts";
+import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
 import { PHONE, pressRoom } from "../../theme/css.ts";
@@ -25,12 +25,18 @@ export const valueField = {
 } as const;
 
 /** The bar: health filled in the owner's ink (ShellTokens.plate.health), over the trough. */
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string }) {
+/**
+ * `after`: the health the turn leaves (PlateModel.after): what it takes is drawn hatched on the bar itself, so the bar
+ * shows both what the figure has and what it will have.
+ */
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly after?: number | undefined }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
+  const left = props.after === undefined ? hp : Math.max(0, Math.min(props.after, hp));
   return (
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / max}%`, background: `var(--hp-${props.owner})` }} />
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * left) / max}%`, background: `var(--hp-${props.owner})` }} />
+      {left < hp && <span data-hp-lost={hp - left} style={{ position: "absolute", left: `${(100 * left) / max}%`, top: 0, bottom: 0, width: `${(100 * (hp - left)) / max}%`, opacity: 0.6, background: `repeating-linear-gradient(-55deg, var(--hp-${props.owner}) 0 3px, transparent 3px 6px)` }} />}
     </span>
   );
 }
@@ -53,6 +59,23 @@ export function HpNumbers(props: { readonly figure: FigureId; readonly hp: numbe
       <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
         /{props.max}
       </span>
+    </span>
+  );
+}
+
+/**
+ * What the turn leaves the figure with (PlateModel.after), after its health: "▸ 12", or its glyph for one that falls. Its
+ * words are the plate's tooltip.
+ */
+export function HpAfter(props: { readonly figure: FigureId; readonly after: NonNullable<PlateModel["after"]>; readonly u: number }) {
+  const fs = usePlateText();
+  const { hp, glyph, mark } = props.after;
+  return (
+    <span className="display" data-after-of={props.figure} data-after={hp ?? "?"} {...(glyph === undefined ? {} : { "data-after-glyph": glyph })} style={{ display: "inline-flex", alignItems: "center", gap: 3 * props.u, fontSize: fs(20 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+      <svg width={9 * props.u} height={13 * props.u} viewBox="0 0 9 13" aria-hidden="true" style={{ flex: "none", opacity: 0.8 }}>
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {glyph !== undefined ? <Glyph name={glyph} size={Math.max(16, 24 * props.u)} /> : <span>{`${mark ?? ""}${hp ?? ""}`}</span>}
     </span>
   );
 }

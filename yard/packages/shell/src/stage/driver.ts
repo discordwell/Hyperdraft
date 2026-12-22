@@ -31,6 +31,9 @@ export class StageClock {
   now(): number {
     const now = this.clock.now();
     const p = this.replayer.progress();
+    // No replay, or one that waits (ReplayerDeps.held): the page's clock carries the stage, and a replay that goes on
+    // is laid from where the stage stands then.
+    if (p === null) this.replay = -1;
     if (p !== null) {
       const at = p.t / (p.factor || 1);
       if (p.replay !== this.replay) {

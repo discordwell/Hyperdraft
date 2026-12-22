@@ -254,7 +254,7 @@ export function inertUnder(over: { readonly intro: boolean; readonly panel: bool
 export function App() {
   const store = useStore();
   const snap = useSnap();
-  const { Stage } = useParts();
+  const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fit = useBox(store.game.forms ?? DESK_ONLY);
   if (fit.ok) lastBox.set(store, fit.box);
@@ -286,6 +286,7 @@ export function App() {
     if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held);
   }, [ask !== null]);
   const { views } = store.game;
+  store.hasStage = Stage !== null;
   const s = snap.shell;
   const route = routeOf(views, snap);
   const kind = pageKindOf(s, route);
@@ -304,6 +305,12 @@ export function App() {
   useEffect(() => {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
   }, [variant?.name, store.commit]);
+
+  // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
+  const soon = s.screen === "game" ? (views.soon?.(snap.model) ?? []) : [];
+  useEffect(() => {
+    if (soon.length > 0) load?.(store.game, soon);
+  }, [soon.join("|")]);
 
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
