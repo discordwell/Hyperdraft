@@ -18,11 +18,12 @@ import type {
 } from "../state.ts";
 
 /** A deep copy of plain JSON. */
-function copyJson(v: Json): Json {
+export function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
   if (Array.isArray(v)) return v.map(copyJson);
+  const from = v as { readonly [k: string]: Json };
   const out: Record<string, Json> = {};
-  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
+  for (const k in from) out[k] = copyJson(from[k]!);
   return out;
 }
 
