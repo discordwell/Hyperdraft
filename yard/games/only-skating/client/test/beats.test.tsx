@@ -328,11 +328,14 @@ describe("a ride and their turn", () => {
 
   it("names each foe as the actor of its own act: the wagon shoots as a boss, the Bailiff come for the debt strikes", () => {
     const s = wagonFight();
-    const t1 = take(s, "endTurn:ride");
-    const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
+    // The Bailiff waits a fight's first turn out, so he strikes on the second.
+    const both = [take(s, "endTurn:ride")];
+    both.push(take(both[0]!.state, "endTurn:ride"));
+    const attacks = both.flatMap((t) => beatsOf(t.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0));
+    expect(beatsOf(both[0]!.laid, "attack").some((a) => a.who === FIG.foe(foeUid(s, "bailiff_spin")))).toBe(false);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
     const bailiff = FIG.foe(foeUid(s, "bailiff_spin"));
-    expect(attacks.map((a) => a.who).sort()).toEqual([wagon, bailiff].sort());
+    expect(new Set(attacks.map((a) => a.who))).toEqual(new Set([wagon, bailiff]));
     expect(attacks.find((a) => a.who === wagon)).toMatchObject({ at: [FIG.hero], swing: "shot", weight: "boss" });
     expect(attacks.find((a) => a.who === bailiff)).toMatchObject({ at: [FIG.hero] });
   });
