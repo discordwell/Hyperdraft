@@ -3,8 +3,8 @@
 //
 // What answers his Break is her digging: it is less for each ore she has dug since the last one, and it shakes ore loose
 // for the next. 2026-12-22, from the players' decks of one kind on Hard: he ended Ore, Cracks, Cairns and Edges by the
-// Breaks of his second and sixth turns, and nothing in those decks answered them. On 40 of their boards at his door he
-// ended 15 as he was and 7 so.
+// Breaks of his second and sixth turns, and nothing in those decks answered them. On ten of their boards of each at
+// his door he ended 15 of 40 as he was and 11 so: Ore 4 of 10 where it was 8, the other three 7 of 30 where they were 7.
 
 import { oreDugOf } from "../ops/dig.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
