@@ -34,6 +34,17 @@ def test_it_retreats_to_attack():
     assert "retreat" in made and "attack" in made
 
 
+@pytest.mark.parametrize("energy, attacks", (("WW", True), ("", False)))
+def test_it_blows_their_active_away_only_to_attack_what_comes(energy, attacks):
+    """Iron Bundle leaves play for it: that is a card spent on this turn's attack, not on nothing."""
+    g = position([("Chien-Pao ex", energy), "Iron Bundle", "Frigibax"], ["Charizard ex", "Pidgey"],
+                 deck=("Pidgey",) * 10)
+    made = turn(g)
+    if "attack" not in [m[0] for m in made]:
+        assert "Iron Bundle" not in [g.cards[m[1]].name for m in made if m[0] == "ability"]
+    assert attacks == ("attack" in [m[0] for m in made])
+
+
 def test_it_takes_the_win_that_is_there():
     g = position([("Charizard ex", "RR"), "Pidgey"], [("Drakloak", ""), "Dragapult ex"], prizes=(1, 6),
                  hand=("Boss's Orders", "Iono", "Pidgey"))

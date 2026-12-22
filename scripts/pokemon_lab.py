@@ -33,7 +33,6 @@ with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.core.seeds import bot_rng, seed_for
     from src.ai.pokemon import registry
     from src.ai.pokemon.bot import EFFORTS, Bot
-    from src.ai.pokemon.oldbot import Bot as OldBot
     from src.ai.pokemon.policy import Policy, kept
     from src.ai.pokemon.port import PORT, SEATS
     from src.ai.pokemon.think import Effort
@@ -45,8 +44,6 @@ LAST_TURN = 120
 
 def maker(spec: str) -> Any:
     level, _, rest = spec.partition(":")
-    if level == "old":
-        return lambda seed: lambda seat: OldBot(seat, "hard", bot_rng(seed))
     effort, policy, value = dataclasses.asdict(EFFORTS[level]), Policy(), Value()
     for part in filter(None, rest.split(",")):
         k, v = part.split("=")

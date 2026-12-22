@@ -26,6 +26,8 @@ Mark = tuple
 
 SIZE = max(BY_NUMBER) + 1
 # ---------------------------------------------------------------- the facts of a position, by number
+_KINDS = ("mine", "two of mine", "ready to evolve", "held", "two held", "in front", "theirs in front", "theirs on the Bench",
+          "in the discard pile")
 (MINE, MINE2, OLD, HELD, HELD2, FRONT, THEIR_FRONT, THEIR_BENCH, LOST) = (k * SIZE for k in range(9))
 _plain = 9 * SIZE
 _named: dict[str, int] = {}
@@ -251,7 +253,7 @@ class Eyes:
     def foe(self, m: Mon) -> Mark:
         """One of theirs as a target."""
         k = known(self.g, m)
-        return ("at", k.card.n, min(2, len(m.energy)))
+        return ("at", k.card.name, min(2, len(m.energy)))
 
     def marks(self, move: tuple[str, ...]) -> list[Mark]:
         g, me = self.g, self.me
@@ -264,9 +266,9 @@ class Eyes:
         if what == "end":
             return [("end",)]
         if what == "bench":
-            return [("bench", cards[move[1]].n)]
+            return [("bench", cards[move[1]].name)]
         if what == "stadium":
-            return [("use", cards[g.stadium[0]].n)]
+            return [("use", cards[g.stadium[0]].name)]
         if what == "attack":
             m = s.active
             attack = g.attacks(m)[int(move[1])]
@@ -281,21 +283,21 @@ class Eyes:
             return [("attack", attack.name), ("blow", size, prizes)]
         if what == "retreat":
             m = g.mon(move[1])
-            return [("retreat", known(g, m).card.n, self.strike(move[1])), ("paid", len(move) - 2, len(move) - 2 == len(s.active.energy))]
+            return [("retreat", known(g, m).card.name, self.strike(move[1])), ("paid", len(move) - 2, len(move) - 2 == len(s.active.energy))]
         m = g.mon(move[2]) if len(move) > 2 else None
         if what == "ability":
-            n = g.face(g.mon(move[1])).n
+            n = g.face(g.mon(move[1])).name
             if m is None:
                 return [("ability", n)]
             if g.owner(m.id) != me:
-                damage = {"Dusclops": 50, "Dusknoir": 130}.get(BY_NUMBER[n].name, 30)
+                damage = {"Dusclops": 50, "Dusknoir": 130}.get(n, 30)
                 prizes = g.face(m).prizes if damage >= g.left(m) else 0
                 return [("ability", n, bite(damage, g.left(m)), prizes if prizes < len(s.prizes) else 9), self.foe(m)]
-            letter = "W" if BY_NUMBER[n].type == "W" else "P"
-            return [("ability", n), ("on", known(g, m).card.n, m is s.active, _gain(g, m, letter), min(3, m.damage // 20))]
-        n = cards[move[1]].n
+            letter = "W" if g.face(g.mon(move[1])).type == "W" else "P"
+            return [("ability", n), ("on", known(g, m).card.name, m is s.active, _gain(g, m, letter), min(3, m.damage // 20))]
+        n = cards[move[1]].name
         if what == "energy":
-            return [("energy", n), ("on", known(g, m).card.n, m is s.active, _gain(g, m, cards[move[1]].type), 0)]
+            return [("energy", n), ("on", known(g, m).card.name, m is s.active, _gain(g, m, cards[move[1]].type), 0)]
         if m is None:
             return [("play", n)]
         if what == "evolve":
@@ -304,10 +306,10 @@ class Eyes:
             size = self.reach(m)
             return [("pull", n, size, g.face(m).prizes if size == 3 else 0), self.foe(m)]
         if cards[move[1]].kind == "tool":
-            return [("play", n), ("give", n, known(g, m).card.n, m is s.active)]
-        if n == _SWITCH:
-            return [("play", n), ("in", known(g, m).card.n, self.strike(m.id))]
-        return [("play", n), ("give", n, known(g, m).card.n, m is s.active)]
+            return [("play", n), ("give", n, known(g, m).card.name, m is s.active)]
+        if n == "Switch":
+            return [("play", n), ("in", known(g, m).card.name, self.strike(m.id))]
+        return [("play", n), ("give", n, known(g, m).card.name, m is s.active)]
 
     def _answer(self, a: Any, move: tuple[str, ...]) -> list[Mark]:
         g, me = self.g, self.me
@@ -326,23 +328,20 @@ class Eyes:
                 return [("aim", source, size), self.foe(m)]
             front = m is g.seats[me].active
             if a.kind in ("promote", "switch"):
-                return [("in", known(g, m).card.n, self.strike(pick)), ("send", source)]
+                return [("in", known(g, m).card.name, self.strike(pick)), ("send", source)]
             letter = {"Infernal Reign": "R", "Electric Generator": "L"}.get(source, "")
             if a.kind == "attach":
                 letter = letter or (g.cards[a.data[0]].type if a.data and a.data[0] in g.cards else "")
-                return [("to", source), ("on", known(g, m).card.n, front, _gain(g, m, letter), 0)]
-            return [("mine", source, known(g, m).card.n, front)]
+                return [("to", source), ("on", known(g, m).card.name, front, _gain(g, m, letter), 0)]
+            return [("mine", source, known(g, m).card.name, front)]
         if a.where == "energy":
             holder = next(m for m in g.seats[me].mons() + g.seats[1 - me].mons() if pick in m.energy)
-            return [("shed", source, card.n), ("from", known(g, holder).card.n, holder is g.seats[me].active, min(4, len(holder.energy)))]
+            return [("shed", source, card.name), ("from", known(g, holder).card.name, holder is g.seats[me].active, min(4, len(holder.energy)))]
         if a.kind == "discard":
-            return [("lose", card.n)]
+            return [("lose", card.name)]
         if a.where == "discard":
-            return [("back", source, card.n)]
-        return [("take", card.n), ("find", source, card.n)]
-
-
-_SWITCH = next(n for n, c in BY_NUMBER.items() if c.name == "Switch")
+            return [("back", source, card.name)]
+        return [("take", card.name), ("find", source, card.name)]
 
 
 # ---------------------------------------------------------------- the weights
@@ -405,9 +404,18 @@ class Policy:
         return moves[scores.index(max(scores))]
 
 
+def fact_names() -> list[str]:
+    """Each fact by a name that stays when cards are added or moved."""
+    out = [f"{kind}: {BY_NUMBER[n].name if n in BY_NUMBER else ''}" for kind in _KINDS for n in range(SIZE)]
+    starts = sorted((at, name) for name, at in _named.items())
+    for (at, name), (end, _) in zip(starts, [*starts[1:], (FACTS, "")]):
+        out += [f"{name} {k}" for k in range(end - at)]
+    return out
+
+
 def pack(rows: dict[Mark, Iterable[float]]) -> bytes:
-    """The rows as whole numbers of a byte each, with a scale a row."""
-    out = {}
+    """The rows as whole numbers of a byte each, with a scale a row; first the names of the facts they are over."""
+    out: dict[str, Any] = {"facts": fact_names()}
     for mark, row in rows.items():
         row = list(row)
         top = max((abs(x) for x in row), default=0.0)
@@ -423,6 +431,10 @@ def kept(path: Path = ROWS) -> dict[Mark, array]:
     rows: dict[Mark, array] = {}
     if not path.exists():
         return rows
-    for mark, (scale, small) in json.loads(zlib.decompress(path.read_bytes())).items():
-        rows[tuple(json.loads(mark))] = array("f", [(b - 128) * scale for b in base64.b85decode(small)])
+    body = json.loads(zlib.decompress(path.read_bytes()))
+    there = {name: i for i, name in enumerate(body.pop("facts"))}
+    at = [there.get(name) for name in fact_names()]
+    for mark, (scale, small) in body.items():
+        row = base64.b85decode(small)
+        rows[tuple(json.loads(mark))] = array("f", [0.0 if i is None else (row[i] - 128) * scale for i in at])
     return rows

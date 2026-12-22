@@ -2,7 +2,7 @@
 
 ``features(g, me)`` lists the facts as (number, amount) pairs, seen from ``me``: a fact of the other side counts
 against. ``Value`` multiplies them with the weights; the sum is the log odds of winning. The same list is what the weights are
-fitted on (``scripts/pokemon_fit.py``), so there is one place that says what the bot looks at.
+fitted on (``scripts/pokemon_teach.py value``), so there is one place that says what the bot looks at.
 """
 from __future__ import annotations
 
