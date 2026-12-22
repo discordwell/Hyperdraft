@@ -4,12 +4,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, doorOf, playOf } from '../routes';
 import { table as server } from './api';
 import { End } from './End';
+import { Guest } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { Log, standing, teller } from './Log';
+import { Log, nameOf, standing, teller } from './Log';
 import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
-import { PlayProvider, usePlay } from './play';
+import { usePlay } from './here';
+import { PlayProvider } from './play';
+import type { Level, Who } from './types';
 import { useTable, type Table } from './useTable';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
@@ -33,7 +36,7 @@ function Match({ id }: { id: string }) {
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
   useEffect(() => {
-    if (page) remember(page, turn);
+    if (page && !page.watch) remember(page, turn);
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {
@@ -104,6 +107,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
               onIntro={() => setPanel('intro')}
             />
           )}
+          {page.guest && page.guest.name === null && !over && panel !== 'intro' && <Guest guest={page.guest} />}
           {panel === 'intro' && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End
@@ -170,7 +174,9 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       </header>
     );
   }
-  const whose = table.over ? null : table.thinking ? `${page!.decks.foe.name} is thinking` : table.watching ? page!.decks.foe.name : 'Your turn';
+  const mover = nameOf(page!, page!.turn ?? 'foe');
+  const whose = table.over ? null : table.yours || table.busy ? 'Your turn'
+    : page!.guest && page!.guest.name === null && page!.turn === page!.guest.side ? 'Waiting for your AI' : table.thinking ? `${mover} is thinking` : mover;
   return (
     <header className="t-strip" data-said={said ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
@@ -179,12 +185,20 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
         {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
       </span>
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won ? 'You won' : 'The end'}</button>}
-      <span className="t-strip-decks">{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {page!.level === 'hard' ? 'Hard' : 'Regular'}</span>
+      <span className="t-strip-decks"><Side page={page!} who="you" /> <i>v</i> <Side page={page!} who="foe" />{page!.guest?.side === 'foe' ? '' : `, ${LEVEL[page!.level]}`}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
+}
+
+const LEVEL: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
+
+/** A side's deck, with the AI that plays it. */
+function Side({ page, who }: { page: NonNullable<Table['page']>; who: Who }) {
+  const guest = page.guest?.side === who ? page.guest : null;
+  return <>{page.decks[who].name}{guest?.name && <b className="t-guest-name" data-here={guest.here ? '' : undefined}> {guest.name}{guest.here ? '' : ' (away)'}</b>}</>;
 }
 
 const PACE_WORDS: Record<Pace, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
@@ -197,9 +211,9 @@ function Menu({ table, game, pace, setPace, onClose, onIntro }: {
   return (
     <Sheet title={game.name} onClose={onClose} className="t-menu">
       <dl className="t-menu-facts">
-        <div><dt>You</dt><dd>{page.decks.you.name}</dd></div>
-        <div><dt>Against</dt><dd>{page.decks.foe.name}</dd></div>
-        <div><dt>Level</dt><dd>{page.level === 'hard' ? 'Hard' : 'Regular'}</dd></div>
+        <div><dt>{page.watch ? 'Near side' : 'You'}</dt><dd><Side page={page} who="you" /></dd></div>
+        <div><dt>{page.watch ? 'Far side' : 'Against'}</dt><dd><Side page={page} who="foe" /></dd></div>
+        {page.guest?.side !== 'foe' && <div><dt>Level</dt><dd>{LEVEL[page.level]}</dd></div>}
       </dl>
       <div className="t-menu-pace" role="group" aria-label="How fast the other side moves">
         <span>Its moves</span>
@@ -211,7 +225,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro }: {
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
         {game.wiki && <Link className="t-button" to={`${DRAFT}/${game.id}/wiki`} target="_blank">Wiki</Link>}
         <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>
-        {!table.over && (sure
+        {!table.over && !page.watch && (sure
           ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
           : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}
       </div>

@@ -95,11 +95,10 @@ function Room({ board }: BoardProps<CatsBoard>) {
 }
 
 function tell(step: Step<CatsBoard>, before: CatsBoard) {
-  const s = step.by === 'you' ? '' : 's';
-  if (step.kind === 'play_card') return `play${s} ${step.label}`;
+  if (step.kind === 'play_card') return `plays ${step.label}`;
   if (step.kind === 'choose_pile') {
     const won = [before.trick.pounce, before.trick.counter].map((id) => (id ? before.cards[id]?.name : null)).filter(Boolean).join(' and ');
-    return `take${s} ${won} for ${step.label}`;
+    return `takes ${won} for ${step.label}`;
   }
   return step.label;
 }

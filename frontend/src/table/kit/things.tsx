@@ -1,6 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';

@@ -58,6 +58,13 @@ export interface Deck {
   side?: string | null;
 }
 
+export interface Guest {
+  side: Who;
+  code: string;
+  name: string | null;
+  here: boolean;
+}
+
 export type Level = 'regular' | 'hard';
 
 export interface Page<B extends Board = Board> {
@@ -74,6 +81,10 @@ export interface Page<B extends Board = Board> {
   moves: Move[];
   undo: { can: boolean; why: string | null };
   over: { won: boolean | null; cause: string; turns: number } | null;
+  /** Nobody at this page moves; `you` is the side it looks over the shoulder of. */
+  watch?: boolean;
+  /** A seat that somebody's own AI plays: `name` is null until it has sat down, `here` that it was heard from lately. */
+  guest?: Guest | null;
   /** Answers to a move or an undo: why it was not done. */
   refused?: string | null;
   /** The move was made against an older step; look again. */

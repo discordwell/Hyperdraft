@@ -3,7 +3,7 @@
  * and after, and slides, strikes, lays to rest and counts. Read it as one list: what happens to a board between two steps.
  */
 import { Component } from 'react';
-import { usePlay, type Play } from '../play';
+import { usePlay, type Play } from '../here';
 import type { Step } from '../types';
 import { changeAt, diesByDefault, fatesOf } from './compare';
 import { thing } from './acting';

@@ -1,6 +1,6 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import { TABLE, thing } from './acting';
 import { copyOf } from './motion';
 import { CardBack } from './face';

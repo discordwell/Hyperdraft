@@ -199,3 +199,9 @@
 @media (prefers-reduced-motion: reduce) {
   .t-table *, .t-table *::before, .t-table *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* ---- a seat that somebody's AI plays */
+.t-guest { position: fixed; left: 50%; top: calc(var(--t-strip) + 24px); display: grid; gap: 8px; justify-items: center; padding: 16px 24px; translate: -50% 0; border-radius: var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 14px 50px rgb(0 0 0 / .4); }
+.t-guest code { font: 700 24px ui-monospace, monospace; letter-spacing: .08em; user-select: all; }
+.t-guest-name { font-weight: 700; color: var(--t-ink); }
+.t-guest-name:not([data-here]) { opacity: .6; }
