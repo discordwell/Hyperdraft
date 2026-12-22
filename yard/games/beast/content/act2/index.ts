@@ -32,6 +32,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
+import { waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
 
@@ -84,6 +85,8 @@ export type Piece = {
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
+  /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
+  readonly inTurn?: true;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -154,8 +157,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], people: [RUTH_BEHIND] },
   // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
   // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
-  // where it cost 15.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], people: [RUNNER_HIDING] },
+  // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
+  // less than 7 there, and seven runs that came in with 15 health or less ended in it.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], inTurn: true, people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
@@ -211,7 +215,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: p.things.map((k, i): EnemySlot => (p.inTurn === true && i > 0 ? { ...slot(k), opensWith: waitIds(`a2_${k}`) } : slot(k))),
     waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
     scene: { name: s.title, pattern: null },
     beats: [],
