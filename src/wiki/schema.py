@@ -57,11 +57,17 @@ class CardFace(_Model):
 
 class WikiCard(_Model):
     key: CardKey
+    apart: bool = False
+    """It is in no deck: a hero's power, or what other cards bring into play."""
     face: CardFace
     rules_text: str
     flavor: str
     stats: list[Stat]
     text_sha: str
+    art: str | None = None
+    """The card's picture, as `/api/pic/<art>` takes it."""
+    group: str = ""
+    """The heading it stands under among the cards."""
 
     @model_validator(mode="after")
     def _sha_matches_text(self) -> "WikiCard":
@@ -78,6 +84,15 @@ class DeckEntry(_Model):
 class WikiDeck(_Model):
     name: str
     cards: list[DeckEntry] = Field(min_length=1)
+    line: str = ""
+    art: str | None = None
+
+
+class Question(_Model):
+    """A small question about a rule, as a player asks it, and its answer."""
+
+    ask: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
 
 
 class ManualSection(_Model):
@@ -85,6 +100,7 @@ class ManualSection(_Model):
     heading: str
     paragraphs: list[str]
     proof: str
+    questions: list[Question] = []
 
 
 class GlossaryEntry(_Model):
@@ -112,7 +128,7 @@ class WikiPayload(_Model):
         deck_keys = {e.key for d in self.decks for e in d.cards}
         for key in sorted(deck_keys - set(card_keys), key=str):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
-        for key in sorted(set(card_keys) - deck_keys, key=str):
+        for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):

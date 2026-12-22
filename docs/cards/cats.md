@@ -64,4 +64,5 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - On each cat in your hand while you answer: its number now, and whether it wins. While you lead: its number, which changes with the place you hold it over.
 - Over a place, before you let go: what goes where and what both scores become (`preview`).
 - The head of each house with its rule, and a gift waiting for the next cat ("3 better").
+- Their hand, as far as you see it (always, with Gary at the head).
 - Whose lead it is, the round out of ten, and that a new hand comes after the fifth.

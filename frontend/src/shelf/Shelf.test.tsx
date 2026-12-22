@@ -135,7 +135,7 @@ describe('a card game on the shelf', () => {
     served['/api/table/games'] = 'silent';
     served['/api/table'] = { id: 'm1' };
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('status')).toHaveTextContent('/play/m1');
     expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]);
   });
@@ -159,7 +159,7 @@ describe('a card game on the shelf', () => {
       answer = ok;
     });
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     await waitFor(() => expect(sent).toHaveLength(1));
     fireEvent.click(box('cats').getByRole('link', { name: 'Cats: decks and rules' }));
     answer({ id: 'm1' });
@@ -171,7 +171,7 @@ describe('a card game on the shelf', () => {
     const answers: ((page: unknown) => void)[] = [];
     Object.defineProperty(served, '/api/table', { get: () => new Promise((ok) => answers.push(ok)) });
     open(<CardShelfPage />);
-    for (const [id, name] of [['hearthstone', 'Hearthstone'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
+    for (const [id, name] of [['hearthstone', 'Nine Fires'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
     await waitFor(() => expect(answers).toHaveLength(2));
     expect(sent.map(([, body]) => (body as { game: string }).game)).toEqual(['hearthstone', 'cats']);
     answers[1]({ id: 'cats-match' });
@@ -186,10 +186,10 @@ describe('a card game on the shelf', () => {
     vi.useFakeTimers();
     try {
       open(<CardShelfPage />);
-      fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+      fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
       await act(() => vi.advanceTimersByTimeAsync(60_000));
       expect(screen.getByRole('alert')).toHaveTextContent('did not open');
-      expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
+      expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
     } finally {
       vi.useRealTimers();
     }
@@ -198,9 +198,9 @@ describe('a card game on the shelf', () => {
   it('says so when the match does not open, and can be pressed again', async () => {
     served['/api/table'] = 'down';
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('did not open');
-    expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
+    expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
   });
 
   it('goes on with the match that was left, and forgets one the server no longer has', async () => {
@@ -209,10 +209,10 @@ describe('a card game on the shelf', () => {
     served['/api/table/m1'] = { over: null };
     served['/api/table/m2'] = 404;
     open(<CardShelfPage />);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' }).getAttribute('href')).toBe('/play/m1');
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' }).getAttribute('href')).toBe('/play/m1');
     expect(await box('cats').findByRole('button', { name: 'Play Cats' })).toBeInTheDocument();
     expect(Object.keys(JSON.parse(localStorage.getItem('hyperdraft:table:left')!) as object)).toEqual(['hearthstone']);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' })).toBeInTheDocument();
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' })).toBeInTheDocument();
   });
 });
 
