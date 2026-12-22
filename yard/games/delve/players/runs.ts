@@ -1,7 +1,7 @@
 // Whole runs of delve for the forks that are read on whole runs (bible/forks.json: mason-blow, temper-step, light-room;
 // synthesis 13.15 and 16.4). A run starts from a road's first-morning seed (content/seeds.ts), takes no reward card, is
-// given the cards its plan grants after the fights it names, and forges by its plan's order, with a cap on worked edges
-// where the plan sets one. The engine's searching player plays every fight and every other choice between them. The
+// given the cards its plan grants after the fights it names, and forges by its plan's order, with a cap on the edges
+// raised past the starter's tier where the plan sets one. The engine's searching player plays every fight and every other choice between them. The
 // record is what the forks' measures read (measures.ts): the run's result and acts cleared, and for each fight its
 // Works, what stood on and beside the course as each Work began, the cards laid, a card held in hand with no free
 // block, the health each card took off foes, and the noise heard.
@@ -17,7 +17,7 @@ import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
-import { workedCard } from "../mechanics/course/ops/edges.ts";
+import { countedCard } from "../mechanics/course/ops/edges.ts";
 import { onCourse } from "../mechanics/course/ops/counts.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
@@ -63,10 +63,10 @@ export type Grant = { readonly kind: KindKey; readonly after: number; readonly t
 
 /**
  * How a run is built: its road's seed, the cards granted, the forge's order (the kinds it raises first, each kind's
- * lowest tier first; a kind not named after them, in the forge's own order), and the most worked edges the forge makes
- * (null: no cap). No other card is taken: a reward is skipped, and the player is shown no card to take, buy or remove.
+ * lowest tier first; a kind not named after them, in the forge's own order), and the most edges the forge raises past the
+ * starter's tier (null: no cap). No other card is taken: a reward is skipped, and the player is shown no card to take, buy or remove.
  */
-export type RunPlan = { readonly road: Road; readonly grants: readonly Grant[]; readonly forge: readonly KindKey[]; readonly workedCap: number | null };
+export type RunPlan = { readonly road: Road; readonly grants: readonly Grant[]; readonly forge: readonly KindKey[]; readonly raisedCap: number | null };
 
 // ---- the record -------------------------------------------------------------------------------------------------------
 
@@ -82,8 +82,8 @@ export type WorkRecord = {
   readonly row: readonly string[];
   /** Cards laid. */
   readonly laid: number;
-  /** Worked edges in the row (Temper's count, ops/edges.ts `workedCard`: by its metal or its card, as the bar reads it). */
-  readonly worked: number;
+  /** Edges in the row Temper counts (ops/edges.ts `countedCard`, as `temperBar` reads them; A4 r2: no card marks one). */
+  readonly counted: number;
   /** Blocks a card could be laid in as the Work began, and the blocks the row took. */
   readonly free: number;
   readonly widths: number;
@@ -243,7 +243,7 @@ export function workOf(game: Game, state: GameState, payload: string): WorkRecor
     beside,
     walls,
     row: laid.map((l) => kindOf(l.card)),
-    worked: laid.filter((l) => workedCard(l.data, l.tier, rules.t, rules.starterTier, c.seam.metal)).length,
+    counted: laid.filter((l) => countedCard(l.data, l.tier, rules.t, rules.starterTier, c.seam.metal)).length,
     ...counts,
     held: blocksBind(counts),
   };
@@ -305,20 +305,20 @@ function countedCopy(run: RunState, card: string): number | null {
 /**
  * The raise the plan takes among those offered, or null: the plan's order (its kinds first, in order, each kind's lowest
  * tier first, then the lowest uid; a kind not named after them, in the order offered), and no edge raised past the
- * starter's tier once the deck holds `workedCap` worked edges. Of a spike that reads a count it raises only the copy
+ * starter's tier once the deck holds `raisedCap` edges raised past it. Of a spike that reads a count it raises only the copy
  * that counts, as a person would: 2026-12-12, A2 (ask T5-forge-fold; LN90, LN111): the forks' mason with a second Fold
  * raised the two in turn (204 of 890 raises to the Fold that does not count).
  */
 export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
   const base = starterTier(game);
   const edge = (card: string): boolean => courseData(game, card)?.kind === "edge";
-  const worked = Object.values(run.deck).filter((c) => c.lifetime === "run" && edge(c.card) && c.tier > base).length;
+  const raised = Object.values(run.deck).filter((c) => c.lifetime === "run" && edge(c.card) && c.tier > base).length;
   const raises = offered.flatMap((a, i) => {
     const uid = raiseOf(a);
     const inst = uid === null ? undefined : run.deck[cardUid(uid)];
     if (uid === null || inst === undefined) return [];
     if (countsOne(game, inst.card) && countedCopy(run, inst.card) !== uid) return [];
-    if (plan.workedCap !== null && edge(inst.card) && inst.tier <= base && worked >= plan.workedCap) return [];
+    if (plan.raisedCap !== null && edge(inst.card) && inst.tier <= base && raised >= plan.raisedCap) return [];
     const at = plan.forge.indexOf(kindOf(inst.card) as KindKey);
     return [{ a, rank: [at === -1 ? 1000 + i : at, inst.tier, uid] as const }];
   });

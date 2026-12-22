@@ -1,25 +1,26 @@
-// The probe pack (content/index.ts; T4 unit pack, round 1): the game's own content in place of the scaffold's, and
-// whole runs through the text game's own path, the screen as text, the actions by number as a person types them, and
-// what happened, until the run is over, on both difficulties.
+// The probe pack (content/index.ts; T4 unit pack, round 4): the game's own content in place of the scaffold's, at
+// section 2.11's run and 6.3's pool; nothing in it counts down (promise 38); the Last Park built and dealt by no act
+// until core has a fourth (ask T2-fourth-act); the seams onto each act's page; and whole runs through the text game's
+// own path, the screen as text, the actions by number as a person types them, until the run is over, on both
+// difficulties.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, initialRun, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, StatusTable } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, createLog, endDay, goldRange, initialRun, kindPools, legalActions, makeMap, moduleRelicText, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { isScaffold } from "../../../harness/scaffold/mark.ts";
 import { firstsOf } from "../content/act1.ts";
 import * as pack from "../content/index.ts";
-import { PACK_NAME, PEBBLE, STATUSES, game } from "../content/index.ts";
-import { CARD_KEYS, PART_KEYS, STARTER, STATUS, card, part } from "../content/keys.ts";
+import { FIRST_PARTS, PACK_NAME, PEBBLE, SHOP_ONLY, STATUSES, game } from "../content/index.ts";
+import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FOES, FOE_KEYS, PART_KEYS, STARTER, STATUS, card, fight, foe, part } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
-import { SIGN_HERE } from "../mechanics/debt/fight.ts";
+import { SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
-import { STRONGBOX } from "../mechanics/line/foes.ts";
+import { FOE_STATUSES } from "../mechanics/line/foes.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import { partWords } from "../mechanics/line/words.ts";
-import type { SkateGameTuning } from "../mechanics/types.ts";
-import { DEBT, LINE } from "../mechanics/types.ts";
+import type { FoeDebt, SkateGameTuning } from "../mechanics/types.ts";
+import { DEBT, KINDS, LINE } from "../mechanics/types.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
 function typist(n: number): () => number {
@@ -74,13 +75,18 @@ describe("the probe pack", () => {
     for (const table of [c.cards, c.enemies, c.cases, c.leads, c.relics]) for (const key of Object.keys(table)) expect(key.startsWith("scaffold_"), key).toBe(false);
   });
 
-  it("deals section 8's 31 kinds, holds the Oathless's Sign Here for their fight alone, and a junk card of its own for Hard", () => {
+  it("deals 6.3's 58 cards, holds the Oathless's Sign Here for their fight alone, and a junk card of its own for Hard", () => {
     expect(CARD_DEFS.map((d) => d.id)).toEqual(CARD_KEYS.map(card));
-    for (const d of CARD_DEFS) expect(c.cards[d.id], d.id).toBe(d);
-    expect(c.cards[SIGN_HERE]?.rarity).toBe("special");
+    for (const d of CARD_DEFS) expect(c.cards[d.id]?.name, d.id).toBe(d.name);
+    expect(c.cards[SIGN_HERE_DEF.id]?.rarity).toBe("special");
     expect(c.hardJunk).toBe(PEBBLE.id);
     expect(c.cards[PEBBLE.id]).toEqual(PEBBLE);
     expect(Object.keys(c.cards)).toHaveLength(CARD_KEYS.length + 2);
+  });
+
+  it("sells four of them only at the shop, the readers of the routes a deck goes out of its way for (LN538)", () => {
+    expect(Object.values(c.cards).filter((d) => "shopOnly" in d && d.shopOnly === true).map((d) => d.id).sort()).toEqual(SHOP_ONLY.map(card).sort());
+    expect(c.economy.fence.shopOnly).toBeLessThanOrEqual(SHOP_ONLY.length);
   });
 
   it("starts Scuff on the starter: five Ollies, four Braces and a Boneless", () => {
@@ -88,54 +94,82 @@ describe("the probe pack", () => {
     expect(c.starterDeck).toHaveLength(10);
   });
 
-  it("holds the twelve parts as relics with empty passives, each worded by the line", () => {
+  it("holds the fourteen parts as relics with empty passives, each worded by the module that reads it", () => {
     expect(Object.keys(c.relics).sort()).toEqual(PART_KEYS.map(part).sort());
     for (const k of PART_KEYS) {
       const r = c.relics[part(k)]!;
       expect(r.passives, k).toEqual({ triggers: [], statics: [] });
-      expect(r.says, k).toBe(partWords(k));
+      expect((moduleRelicText(game, r) ?? "").length, k).toBeGreaterThan(0);
     }
   });
 
-  it("plays three energy and five cards a turn, a fix one tier up, and states the line's and the debt's numbers in full", () => {
-    expect(c.economy.energy).toBe(3);
-    const t = c.tuning as SkateGameTuning;
-    expect([t.draw, t.topTier, t.starterTier]).toEqual([5, 1, 0]);
-    expect(t.mech.line).toEqual(LINE_TUNING);
-    expect(t.mech.debt).toEqual(DEBT_TUNING);
-    expect(Object.keys(t.mech).sort()).toEqual([DEBT, LINE].sort());
-  });
-
-  it("states the foes' statuses: Rattled, Slowed, Ridden (closing in), the strongbox and Dues", () => {
-    expect(STATUSES.map((s) => [s.id, s.behaviour, s.ticks])).toEqual([
-      [STATUS.rattled, "takesMore", "never"],
-      [STATUS.slowed, "dealsLess", "sideEnd"],
-      [STATUS.closing, "hitBonus", "never"],
-      [STRONGBOX, "hitBonus", "never"],
-      ["dues", "hitBonus", "never"],
+  // Section 2.11's table, as the pack states it.
+  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's seven cards, three parts and a removal that rises; a Rest's three tenths", () => {
+    const e = c.economy;
+    expect([e.maxHp, e.startGold, e.energy, (c.tuning as SkateGameTuning).draw, e.handCap]).toEqual([70, 99, 3, 5, 10]);
+    expect((["normal", "elite", "boss"] as const).map((t) => goldRange(game.content.economy, t))).toEqual([
+      { lo: 10, hi: 20 },
+      { lo: 25, hi: 35 },
+      { lo: 95, hi: 105 },
     ]);
-    expect(game.statuses).toBe(STATUSES);
+    expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
+    expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
+    expect(e.fence).toEqual({ cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" });
+    expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
+      { common: 50, uncommon: 75, rare: 150 },
+      { common: 150, uncommon: 250, rare: 300 },
+      { base: 75, step: 25 },
+    ]);
+    expect([e.restHeal, e.studyUpgrades, e.healAfterCase]).toEqual([3000, 1, { regular: 0, hard: 0 }]);
   });
 
-  it("plays the line as its defining module and the debt as its risk module, on the chassis's rules", () => {
-    expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual([LINE, DEBT]);
-    expect([game.words?.hero, game.words?.health, game.words?.foeNumbers]).toEqual(["Scuff", "health", "twins"]);
-  });
-
-  it("travels each of its three acts on the zine's page, and opens on two parts from the stash, one taken", () => {
+  it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page of each of its three acts", () => {
+    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
+    expect(FIRST_PARTS.length).toBeGreaterThan(3);
+    for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
     expect(c.map).toBe(MAP);
     expect(c.acts.map((a) => [a.act, a.name])).toEqual([
       [1, "Holy Ground"],
       [2, "No Man's Land"],
       [3, "The Deep End"],
     ]);
-    expect(c.firstChoice).toEqual({ at: "firstFight", relics: [part("shrine_nose"), part("slate_grip_tape")] });
     expect(c.oneWay).toBe("on");
+  });
+
+  it("plays a fix one tier up and states the line's and the debt's numbers in full", () => {
+    const t = c.tuning as SkateGameTuning;
+    expect([t.topTier, t.starterTier, t.spendLimit]).toEqual([1, 0, 0]);
+    expect(t.mech.line).toEqual(LINE_TUNING);
+    expect(t.mech.debt).toEqual(DEBT_TUNING);
+    expect(Object.keys(t.mech).sort()).toEqual([DEBT, LINE].sort());
+  });
+
+  it("plays the line as its defining module and the debt as its risk module, on the chassis's rules", () => {
+    expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual([LINE, DEBT]);
+    expect([game.words?.hero, game.words?.health, game.words?.money, game.words?.relic]).toEqual(["Scuff", "health", "coin", "part"]);
+  });
+
+  it("holds every foe of the plan, and a Bailiff for each god who collects in its coin", () => {
+    expect(Object.keys(c.enemies).sort()).toEqual(FOE_KEYS.map(foe).sort());
+    const gods = FOE_KEYS.filter((k) => FOES[k].kind === "bailiff").map((k) => (c.enemies[foe(k)]!.mech?.[DEBT] as unknown as FoeDebt | undefined)?.god);
+    expect([...gods].sort()).toEqual([...KINDS].sort());
+  });
+
+  // LN613, LN634: Act 4 is built as rules and a case; core's acts are three (ask T2-fourth-act), so no act deals it.
+  it("holds the Last Park's case, fought in tests, and deals it from no act until core has a fourth (ask T2-fourth-act)", () => {
+    const park = fight("a4-park");
+    expect(c.cases[park]?.tier).toBe("boss");
+    for (const a of c.acts) {
+      expect(a.coldOpens, `act ${a.act}`).not.toContain(park);
+      expect(a.boss.fallback, `act ${a.act}`).not.toBe(park);
+      for (const [, pool] of kindPools(game, a.act, MAP)) expect(pool, `act ${a.act}`).not.toContain(park);
+    }
+    expect(FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 4)).toEqual(["a4-park"]);
   });
 
   // T2 round 5 (2026-12-20; `story.seams`, B5.14-seams; story 8.2 and 8.3): Acts 2 and 3 started their first fight
   // straight after the act's opening, with no page between the boss and it, since row 0 of the page was one stop and
-  // core goes straight on from a page with one way on. Each seam is played here from the boss's last reward.
+  // core goes straight on from a page with one way on (LN547). Each seam is played here from the boss's last reward.
   it("comes out of each seam on the next act's page, healed, with each of the act's first fights a way on, and fights only once one is taken", () => {
     for (const from of [1, 2] as const) {
       for (const n of [1, 2, 3, 4, 5]) {
@@ -175,5 +209,32 @@ describe("the probe pack", () => {
     expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
     // Past the first fight: its reward and the page between fights.
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
+  });
+});
+
+// ---- promise 38 -----------------------------------------------------------------------------------------------------------
+
+/**
+ * What in a game counts down, one line each: a status that wears off by itself (it ticks at a side's end or after a
+ * hurt), and a later wave of a fight that comes on a turn's number.
+ */
+export function countdowns(g: Game, statuses: StatusTable): string[] {
+  const out = statuses.filter((s) => s.ticks !== "never").map((s) => `the status ${s.id} wears off (${s.ticks})`);
+  for (const cs of Object.values(g.content.cases)) for (const w of cs.waves) if (w.turn !== null) out.push(`${cs.id} brings a wave on turn ${String(w.turn)}`);
+  return out;
+}
+
+describe("nothing counts down (L75)", () => {
+  it("promise 38: no status lasts an announced number of turns, and no fight of the pack brings anyone on a turn's number", () => {
+    expect(game.statuses).toBe(STATUSES);
+    expect(STATUSES.map((s) => s.id)).toEqual([STATUS.dues, ...FOE_STATUSES.map((s) => s.id)]);
+    expect(countdowns(game, STATUSES)).toEqual([]);
+  });
+
+  it("break: a status that wears off at a side's end, and a fight's wave on turn 3, caught by promise 38's reading", () => {
+    const worn: StatusTable = [...STATUSES, { id: "dazed", behaviour: "dealsLess", ticks: "sideEnd", name: "Dazed" }];
+    const [id, cs] = Object.entries(game.content.cases)[0]!;
+    const waved: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [id]: { ...cs, waves: [{ enemies: [{ enemy: foe("trooper"), cast: null, ownStep: null }], turn: 3 }] } } } };
+    expect(countdowns(waved, worn)).toEqual(["the status dazed wears off (sideEnd)", `${id} brings a wave on turn 3`]);
   });
 });

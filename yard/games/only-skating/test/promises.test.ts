@@ -1,4 +1,4 @@
-// Every promise of the plan (bible/plan.ts `PROMISES`, mechanic synthesis 13.2) has its example: a test in this folder
+// Every promise of the plan (bible/plan.ts `PROMISES`, mechanic synthesis 11.2) has its example: a test in this folder
 // whose title starts with the word and the promise's place in the list, and a colon. A test that is skipped or left to
 // do is no example. No title names a place past the list's end.
 //

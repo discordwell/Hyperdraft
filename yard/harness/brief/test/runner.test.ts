@@ -8,8 +8,8 @@
 // integrator has applied them.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,9 +24,10 @@ import { mirrorHarness } from "../integrate.ts";
 import { readLateNotes } from "../late-notes.ts";
 import { homeRelative } from "../worker.ts";
 import { briefOf, type Call, StubClaude } from "./runtime.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const WF_REVIVE = join(homedir(), ".claude", "skills", "revive-workflow-agents", "wf_revive.py");
-const scratch = mkdtempSync(join(tmpdir(), "yard-n3-runner-"));
+const scratch = testDir("yard-n3-runner-");
 const home = join(scratch, "home");
 const runs = join(scratch, "runs");
 const game = "probe";

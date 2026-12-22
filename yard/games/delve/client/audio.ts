@@ -51,7 +51,8 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
   if (e.e !== "row") return soundOf(e as GameEvent);
-  if (e.from === "hand" && e.to?.startsWith("block:") === true) return "row.lay";
+  // A card moved along the course is heard as it is set down.
+  if (e.to?.startsWith("block:") === true) return "row.lay";
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
   return null;
 }
@@ -68,6 +69,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
+    // ADDENDUM-15 item 2 (2026-12-20): a bed's file is fetched when its bed is first wanted. Regression (the Mac's
+    // browser check of the hosted b5251c643): the press that unlocks sound on the title made every bed's element, and
+    // the browser fetched all six beds (about 8.6 MB) where the build before fetched the one that played.
+    loads: "wanted",
   };
 }
 

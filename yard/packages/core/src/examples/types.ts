@@ -337,7 +337,7 @@ export type RunAction =
   | { readonly do: "skipCard" }
   /** Take the offered boss relic at `at`. */
   | { readonly do: "takeRelic"; readonly at: number }
-  /** Buy the Fence's card at `at`, and call it `label`. */
+  /** Buy the Fence's card at `at` (both shelves in one row, the second's after the first's), and call it `label`. */
   | { readonly do: "buyCard"; readonly at: number; readonly label: CardLabel }
   | { readonly do: "buyRelic"; readonly at: number }
   | { readonly do: "removeCard"; readonly card: CardLabel }

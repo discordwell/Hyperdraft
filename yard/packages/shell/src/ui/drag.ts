@@ -10,9 +10,14 @@
 // (`touch-action: none`, Card.tsx), the finger is captured to it, and a drag the browser or the page takes away (a
 // cancelled pointer, the window losing focus, the page hidden, the phone turned, a press of another pointer after a
 // release that never came) springs the card back, so no drag is left stuck under no finger.
+//
+// A hand wider than its row slides under the finger here, never by the browser's pan (`handRow`, `slides`): the browser
+// decides in the first pixels whether a touch is its scroll, and then the drag is gone. A finger that starts along the
+// row slides it; once the finger leaves the row, or the row has no more to show that way, the card is lifted.
 
 import type { Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
+import { swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -35,6 +40,8 @@ export type DragState = {
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
 export const SLOP = 24;
+/** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
+export const SEAM = 4;
 const THRESHOLD = 6;
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
@@ -164,6 +171,27 @@ export function cancelDrags(): void {
   for (const c of [...live]) c();
 }
 
+/** The part of an element that scrolls along which the hand's slide reads and writes. */
+export type Row = Pick<HTMLElement, "scrollLeft" | "scrollWidth" | "clientWidth">;
+
+/**
+ * The hand's row a finger's press may slide: the nearest box round the pressed card, inside the hand's zone, that scrolls
+ * along and holds more than it shows. Null for a hand that fits, and for a press that is no card of the hand's.
+ */
+export function handRow(target: EventTarget | null): HTMLElement | null {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return null;
+  const zone = target.closest<HTMLElement>('[data-zone="hand"]');
+  for (let el: HTMLElement | null = target; zone !== null && el !== null && zone.contains(el); el = el.parentElement)
+    if (el.scrollWidth - el.clientWidth > 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el;
+  return null;
+}
+
+/** Whether a finger moved by `dx`, `dy` slides the row: it goes along rather than up or down, and the row has more to show that way. Pure. */
+export function slides(row: Row, dx: number, dy: number): boolean {
+  if (Math.abs(dx) <= Math.abs(dy)) return false;
+  return dx > 0 ? row.scrollLeft > 0.5 : row.scrollLeft < row.scrollWidth - row.clientWidth - 0.5;
+}
+
 /** What a drop did: the view took it (it sent an action or changed its local state), or nothing took it. */
 export type DropResult = "taken" | "none";
 
@@ -180,6 +208,8 @@ export function startDrag(opts: {
   readonly blocked: () => boolean;
   /** What the drop means: the view sends the action whose key its model holds for this card on this target. */
   readonly onDrop: (uid: number, target: string | null) => DropResult;
+  /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
+  readonly away?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -189,28 +219,45 @@ export function startDrag(opts: {
   const card = opts.card;
   const grab = { x: start.x - card.x, y: start.y - card.y };
   let dragging = false;
+  /** The hand's row under a finger, where it holds more cards than it shows; and where it stood as the finger began to slide it. */
+  const row = opts.from === "hand" && e.pointerType !== "mouse" ? handRow(e.target) : null;
+  let slidFrom: number | null = null;
+  const inRow = (ev: PointerEvent): boolean => {
+    const r = row!.getBoundingClientRect();
+    return ev.clientY >= r.top && ev.clientY <= r.bottom;
+  };
   let targets: DropTarget[] = [];
   let hand: Rect | null = null;
   const measure = () => {
     targets = targetsOnPage();
-    if (opts.from === "hand") hand = designRect(document.querySelector('[data-zone="hand"]'));
+    if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
   };
   const over = (point: { x: number; y: number }) => {
     if (hand !== null && inside(hand, point.x, point.y, 0)) return null;
-    return dropUnder(targets, point.x, point.y, hand === null ? SLOP : 0);
+    return dropUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    // The button came up outside the window, where no release reached the page: the card is not held any more.
+    if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
-      if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
+      const [dx, dy] = [p.x - start.x, p.y - start.y];
+      if (slidFrom === null) {
+        if (Math.hypot(dx, dy) < THRESHOLD) return;
+        // A card lifted, or a row slid, is no press to read: a finger's hold that opened its words is over, and one still
+        // to come never comes (Tip.tsx `lifted`).
+        tips.lifted(e.pointerId);
+      }
+      if (row !== null && inRow(ev) && (slidFrom !== null || slides(row, dx, dy))) {
+        slidFrom ??= row.scrollLeft;
+        row.scrollLeft = slidFrom - dx;
+        return;
+      }
       dragging = true;
-      // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
-      // comes (Tip.tsx `lifted`).
-      tips.lifted(e.pointerId);
       measure();
     }
     store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: over(p) });
@@ -237,6 +284,7 @@ export function startDrag(opts: {
     window.removeEventListener("pointerup", up, { capture: true });
     window.removeEventListener("pointercancel", cancel, { capture: true });
     window.removeEventListener("pointerdown", other, { capture: true });
+    window.removeEventListener("keydown", escape, { capture: true });
     window.removeEventListener("blur", cancel);
     window.removeEventListener("orientationchange", cancel);
     window.removeEventListener("resize", resized);
@@ -251,9 +299,15 @@ export function startDrag(opts: {
     const point = designPoint(ev.clientX, ev.clientY);
     if (dragging) measure();
     store.set(null);
+    // The row slid under the finger: its release picks no card up.
+    if (!dragging && slidFrom !== null) swallowReleaseClick();
     if (!dragging || s === null) return;
+    // A press that lifted the card is a drag, not a tap: the browser's click after a small one (a finger or a mouse let
+    // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
+    // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
+    swallowReleaseClick();
     const target = over(point);
-    if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
+    if ((target === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {
@@ -272,6 +326,14 @@ export function startDrag(opts: {
     if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
   };
   const lost = () => cancel(new Event("lost"));
+  // Escape lets go of the card held, and of nothing else the page would close by it.
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !dragging) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    swallowReleaseClick();
+    cancel(event);
+  };
   live.add(lost);
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
@@ -286,6 +348,7 @@ export function startDrag(opts: {
   window.addEventListener("pointerup", up, { capture: true });
   window.addEventListener("pointercancel", cancel, { capture: true });
   window.addEventListener("pointerdown", other, { capture: true });
+  window.addEventListener("keydown", escape, { capture: true });
   window.addEventListener("blur", cancel);
   window.addEventListener("orientationchange", cancel);
   window.addEventListener("resize", resized);

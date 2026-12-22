@@ -16,12 +16,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import { KIT, KIT_FLAGS } from "../../content/kit.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import client from "../index.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { COUNTS, VALUE } from "../shape.tsx";
-import { Stats, deepestRow, depthWords, runCounts, statLines } from "../stats.tsx";
+import { EMPTY_KEEPSAKES, Stats, deepestRow, depthWords, runCounts, statLines } from "../stats.tsx";
 import { engine } from "../engine.tsx";
 
 /** The pack's observation as the client's engine gives it off the row: every action wrapped. */
@@ -164,7 +165,12 @@ describe("the statistics drawer", () => {
     expect(numbersOf(drawer(act1))[VALUE.count("keepers")]).toBeUndefined();
     const act3 = withFlags(RUN.at(-1)!, [KIT.song]);
     expect(numbersOf(drawer(act3))[VALUE.count("keepers")]).toBe(1);
-    expect(statLines(act3).find((l) => l.id === "keepers")?.words.line).toContain("the horn");
+    const line = statLines(act3).find((l) => l.id === "keepers")!;
+    expect(line.words.line).toContain("the horn");
+    // A4 r3 (2026-12-19; LN470, LN481): a count of the keepers beaten, never one out of the four there are.
+    expect(line.n.every((x) => !("of" in x) || x.of === undefined)).toBe(true);
+    expect(`${line.words.title} ${line.words.line}`).not.toMatch(/of 4|of four/);
+    expect(drawer(act3)).not.toMatch(/\/4|of 4\b|of four/);
   });
 });
 
@@ -176,5 +182,48 @@ describe("the depth chip before the act's map", () => {
     expect(o.inner.run.map).toBeUndefined();
     expect(runCounts(o).row).toBe(0);
     expect(depthWords(o).line).toBe("The second number is how many rows down you are. You haven't gone down yet.");
+  });
+});
+
+// ADDENDUM 10 item 6c (A4 carry, 2026-12-19): the run panel ("This run") showed only the act and the row. It holds
+// Wren's health of her most, the cards in the deck, the lights lit in a fight, and the keepsakes, each the pack's own.
+describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6c)", () => {
+  it("draws each from the observation, the lights in a fight only, with no word at rest", () => {
+    const fight = RUN.find((s) => s.screen.screen === "encounter" && s.run.relics.length > 0) ?? RUN.find((s) => s.screen.screen === "encounter")!;
+    const board = RUN.find((s) => s.screen.screen === "board" && s.run.act === 1)!;
+    for (const s of [fight, board]) {
+      const o = obsOf(s);
+      const m = drawer(o);
+      const got = numbersOf(m);
+      expect(got[VALUE.count("health")]).toBe(o.inner.run.hp);
+      expect(m).toContain(`/${o.inner.run.maxHp}<`);
+      expect(got[VALUE.count("deck")]).toBe(o.inner.run.deck.length);
+      expect(got[VALUE.count("keepsakes")]).toBe(o.inner.run.relics.length);
+      const lights = s.screen.screen === "encounter" ? (o.inner.screen as { readonly mech?: { readonly course?: { readonly lights?: number } } }).mech?.course?.lights : undefined;
+      expect(got[VALUE.count("lights")]).toBe(lights);
+      expect(wordsOf(m)).toEqual([]);
+      for (const id of ["health", "deck", "keepsakes"]) expect(m).toContain(`data-stat="${id}"`);
+    }
+    expect(typeof numbersOf(drawer(obsOf(fight)))[VALUE.count("lights")]).toBe("number");
+    const named = statLines(obsOf(fight)).find((l) => l.id === "keepsakes")!.words;
+    if (fight.run.relics.length > 0) expect(named.line).toContain(observe(game, fight).run.relics[0]!.name);
+    else expect(named.line).toBe(EMPTY_KEEPSAKES);
+  });
+
+  // A4 r4 fixer (2026-12-20; L102): with none carried the line said "A fight won can give you one." A plain fight gives
+  // none: a harder fight offers one (economy `eliteRelicOffer`), an Act 1 or 2 boss its own, the Trader sells three, and
+  // some events give one. Each source is read off the pack, and the line names it.
+  it("says where a keepsake comes from while Wren carries none, each source the pack has", () => {
+    const eco = game.content.economy;
+    const sources = [
+      ...(eco.eliteRelicOffer > 0 ? ["hard fights"] : []),
+      ...(Object.values(game.content.relics).some((r) => r.rarity === "boss") ? ["bosses"] : []),
+      ...(eco.fence.relics > 0 ? ["the Trader"] : []),
+      ...(EVENTS.some((e) => e.choices.some((c) => [...givesOf(c), ...(betOf(c) ?? []).flatMap((x) => x.gets)].some((x) => x.k === "keepsake"))) ? ["events"] : []),
+    ];
+    expect(sources.length).toBe(4);
+    const none = statLines(obsOf(RUN[0]!)).find((l) => l.id === "keepsakes")!.words;
+    expect(RUN[0]!.run.relics).toEqual([]);
+    for (const s of sources) expect(none.line, s).toContain(s);
   });
 });

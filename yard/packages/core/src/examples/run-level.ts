@@ -19,6 +19,7 @@ import { createLog } from "../engine/log.ts";
 import { actionKey, finishEndedEncounters, legalActions, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
 import { startDay } from "../run/days.ts";
+import { cardsForSale } from "../run/fence.ts";
 import { actDef, playCase } from "../run/leads.ts";
 import { idiv } from "../math.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
@@ -231,7 +232,8 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
       return relic === undefined ? null : { t: "takeRelic", relic };
     }
     case "buyCard": {
-      const slot = screen.screen === "fence" ? screen.stock.cards[a.at] : undefined;
+      // `at` counts both shelves in one row, the second's after the first's (core `cardsForSale`, LN538).
+      const slot = screen.screen === "fence" ? cardsForSale(screen.stock)[a.at]?.slot : undefined;
       return slot === undefined ? null : { t: "buyCard", card: slot.offer.card };
     }
     case "buyRelic": {
@@ -436,9 +438,11 @@ export function runRunExample(game: Game, example: RunExample): RunExampleReport
         }
         if (s.act.do === "takeCard" || s.act.do === "buyCard") {
           const gained = Object.keys(result.state.run.deck).map(Number).filter((uid) => !(uid in state.run.deck));
-          if (gained.length !== 1) throw new Error(`${s.act.do} gained ${gained.length} cards`);
+          // The card taken is the first made; a card taken with a partner (state.ts `RewardOffer`) makes one more.
+          const want = action.t === "takeCard" && state.screen.screen === "reward" && state.screen.queue[0]?.choice === "card" && state.screen.queue[0].options.some((o) => o.card === action.card && o.partner !== undefined) ? 2 : 1;
+          if (gained.length !== want) throw new Error(`${s.act.do} gained ${gained.length} cards`);
           if (labels.cards.has(s.act.label)) throw new Error(`the label ${s.act.label} is already used`);
-          const uid = cardUid(gained[0]!);
+          const uid = cardUid(Math.min(...gained));
           labels.cards.set(s.act.label, uid);
           const got = result.state.run.deck[uid]!;
           cards.set(s.act.label, { label: s.act.label, card: got.card, upgraded: got.tier > 0 });

@@ -3,8 +3,7 @@
 // end that asks for all eight; then a stage end red on a test of the game's own, which still opens its round, and on a
 // test of the harness's, which still holds as HW built it.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSpec, runJob } from "../../cmd/job.ts";
@@ -16,6 +15,7 @@ import { holders } from "../../../packages/lock/src/index.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR } from "../stage/scratch.ts";
 import { YARD } from "../toy.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const made: DryRun[] = [];
 const saved = { ...process.env };
@@ -25,7 +25,7 @@ afterAll(() => {
   rmSync(CONFIG_DIR, { recursive: true, force: true });
 });
 beforeEach(() => {
-  lock = mkdtempSync(join(tmpdir(), "yard-hxck-lock-"));
+  lock = testDir("yard-hxck-lock-");
   Object.assign(process.env, { YARD_LOCK_DIR: lock, YARD_LOCK_SLOTS: "8", N2_LOCK_MODULE: join(YARD, "packages", "lock", "src", "index.ts") });
   delete process.env["YARD_LOCK_COVER"];
   delete process.env["YARD_LOCK_KIND"];
@@ -49,7 +49,7 @@ async function untilTrue(ok: () => boolean, ms = 20_000): Promise<void> {
 
 describe("the HX check: a stage end beside a covered job on every slot", () => {
   it("merges or holds for the machine, and opens no round", async () => {
-    const other = mkdtempSync(join(tmpdir(), "yard-hxck-busy-"));
+    const other = testDir("yard-hxck-busy-");
     Object.assign(process.env, { YARD_READER_KEY_FILE: join(other, "key"), YARD_TEST_VOLUME_BYTES: String(1024 ** 4), YARD_TEST_VOLUME_ROOT: other });
     const out = join(other, "runs", "other", "results", "T5", "r1", "p0.json");
     // A fork chunk of another game: covered by its job's lease of all eight slots, it gives none back until it ends.

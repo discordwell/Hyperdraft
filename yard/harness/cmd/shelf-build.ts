@@ -4,6 +4,9 @@
 //
 // It builds the game's wiki and its client, copies the client's build to <dir>, its cover beside it, and writes
 // <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
+// A game's static wiki is hosted beside its page, in wiki/: the first game's client copies it into its own build
+// (packages/client/vite.config.ts), and a game the shell draws has it built here for it alone and put there after the
+// shell's build (`wikiInto`).
 // The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
 // game's that names its terms, and a game whose wiki is its own static site (the first game's) gets its here, from its
 // glossary and rules. A game with neither has none, as before.
@@ -25,6 +28,7 @@ import { formsOf } from "../../packages/shell/node/load.ts";
 import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadGame } from "./check.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const about = "one game's build for the site's shelf: its client, wiki and cover, and entry.json";
 
@@ -80,20 +84,47 @@ export function shelfEntry(m: Manifest, built: { readonly game: string; readonly
   };
 }
 
+/** What the first game's own client's layout module says of its windows (packages/client/src/shared/layout/screens.ts). */
+export type ClientScreens = { readonly NARROW?: { readonly w: number; readonly h: number }; readonly MIN_SCALE?: number; readonly CLIENT_FORMS?: readonly string[] };
+
 /**
- * The first game's own client's smallest window: its narrow design size times the smallest scale it draws at (`file`:
- * its packages/client/src/shared/layout/screens.ts), or null for a client that has no such module.
+ * The smallest window the first game's own client draws in: the smallest its forms draw in where it names its forms
+ * (`CLIENT_FORMS`, the shell's forms: `smallestFor`), else its narrow design size times the smallest scale it draws at;
+ * null where it says neither. Regression (shell-mend, 2026-12-20; Her Mark's third touch player): the entry said
+ * 615x461, the desk's smallest window, for a client that plays on a phone.
  */
-async function screenOf(file: string): Promise<ShelfEntry["screen"]> {
-  if (!existsSync(file)) return null;
-  const s = (await import(file)) as { readonly NARROW?: { readonly w: number; readonly h: number }; readonly MIN_SCALE?: number };
+export function clientScreen(s: ClientScreens): ShelfEntry["screen"] {
+  const forms = (s.CLIENT_FORMS ?? []).filter((f): f is Form => Object.hasOwn(FORMS, f));
+  if (forms.length > 0) return ((z) => ({ width: z.w, height: z.h }))(smallestFor(forms));
   if (s.NARROW === undefined || s.MIN_SCALE === undefined) return null;
   return { width: Math.ceil(s.NARROW.w * s.MIN_SCALE), height: Math.ceil(s.NARROW.h * s.MIN_SCALE) };
+}
+
+/** The first game's own client's smallest window (`clientScreen`) from its layout module `file`; null with none. */
+async function screenOf(file: string): Promise<ShelfEntry["screen"]> {
+  if (!existsSync(file)) return null;
+  return clientScreen((await import(file)) as ClientScreens);
 }
 
 function run(cmd: string, args: readonly string[], cwd: string): void {
   const r = spawnSync(cmd, [...args], { cwd, stdio: "inherit", env: process.env });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed (${r.status ?? r.signal})`);
+}
+
+/**
+ * Builds game `id`'s static wiki into a folder of this build's own and copies it into `dir` (a shell game's build's
+ * wiki/): its pages, assets/ and the pictures it carries (art/), with the words the shell's build wrote there
+ * (wiki/ask.json) kept. Never another game's wiki left in packages/wiki/dist, and never its report of its checks, which
+ * the wiki build writes beside the folder.
+ */
+function wikiInto(id: string, yard: string, dir: string): void {
+  const own = tempDir("yard-shelf-wiki-");
+  try {
+    run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki")], yard);
+    cpSync(join(own, "wiki"), dir, { recursive: true });
+  } finally {
+    removeDir(own);
+  }
 }
 
 /** Builds game `id` into `out` (replacing it) and returns its entry. */
@@ -102,9 +133,10 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   needPart(m, "client", "the site's shelf");
   const c = clientOf(m)!;
   const yard = join(m.root, "yard");
-  if (m.wiki !== undefined) run("pnpm", ["-s", "wiki:build", "--game", id], yard);
+  if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id], yard);
   await buildClient(m);
   const dist = join(m.root, c.dist);
+  if (m.wiki !== undefined && c.kind === "shell") wikiInto(id, yard, join(dist, "wiki"));
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);

@@ -47,9 +47,9 @@ export function carryOlderRound(a: { readonly repo: string; readonly game: strin
   const head = L.sha(a.repo, `refs/heads/${branch}`);
   const trunk = L.sha(a.repo, c.trunk);
   if (head === null || trunk === null || L.isAncestor(a.repo, head, trunk)) return null;
-  const base = L.git(a.repo, ["merge-base", trunk, head]).trim();
+  const base = L.metTrunk(a.repo, c, head);
   // The stage's own commits, not the trunk's merged into its lane: what it did that the trunk does not hold.
-  const commits = L.git(a.repo, ["log", "--no-merges", "--format=%h %s", `${trunk}..${head}`]).split("\n").filter((l) => l.trim() !== "");
+  const commits = L.git(a.repo, ["log", "--no-merges", "--format=%h %s", `${base}..${head}`]).split("\n").filter((l) => l.trim() !== "");
   const patch = L.git(a.repo, ["diff", "--binary", base, head]);
   const files = L.git(a.repo, ["diff", "--stat=200", base, head]).trimEnd();
   if (patch.trim() === "") return null;

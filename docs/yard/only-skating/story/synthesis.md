@@ -449,12 +449,11 @@ Home is wherever the zine says skaters sleep in that place: under the oldest rai
 the wall inside the dome's door, and the Deep End's old pump room, on the way to the Last Park. Once an act, Scuff and
 whoever is with her say a few words there. Every road crosses it, so what is said there is true of every run.
 
-**The run's opening choice.** At the first home, the stash under the rail holds two things left by earlier skaters, of
-which she takes one, and beside them a third wrapped in a page with DON'T written on it, which she may take as well or
-leave. The wrapped one is a dark god's blessing, given first and paid later. This is the pack's count, and the story
-is held to it by `test/story.test.ts`. The owner asks for more drawn at random here, with one pick (LN545): the pack,
-this paragraph, the screen list's mark and the test change together at T3 (LN551). Whether the wrapped blessing stays
-beside them is T3's; the gods make their own offer at each Rest either way.
+**The run's opening choice.** At the first home, the stash under the rail holds three things left by earlier skaters,
+drawn at random, of which she takes one (LN545, LN551), and beside them two more wrapped in a page with DON'T written
+on it, which she may take as well or leave. The wrapped ones are the gods' first offer (mechanic synthesis 2.7), each
+a dark god's power given first and paid later. The pack, the screen list's mark and `test/story.test.ts` hold this
+count (T4 round 4).
 
 **Act 1's home says nothing about the stash,** so it reads whichever order the engine plays them in (ask
 `T7-home-order`).
@@ -538,7 +537,9 @@ touches down, which is why one turn of Scuff's can take her apart.
 
 A spot favours the kinds of trick its shape asks for, and is drawn with each kind's sign, the same sign the kind and
 its god carry everywhere. More spots than not should favour two. The Last Park favours all four. This table is a
-proposal to T3, keyed on the bible's `page` shapes; the bonus each gives is T3's, and the signs are T6's.
+proposal to T3, keyed on the bible's `page` shapes; the bonus each gives is T3's, and the signs are T6's. T4 round 4
+built it: every fight wears its shape's kind first, and 33 of the page's 44 fights and bosses a second
+(`content/act1.ts` `SPOT_KINDS`).
 
 | Spot's shape | Kind it favours | Why a skater would say so |
 |---|---|---|
@@ -1175,11 +1176,17 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   a need of Act 4 and is filed as ask `T2-fourth-act`.
 - **The pack already plays more of the story than it did.** `content/map.ts` reads the seams, so Act 3 now closes on
   *One Session*. The pack keeps to its three built acts (`BUILT_ACTS` there) until Act 4 is built.
+- **Act 4's fight is built and not yet dealt** (T4 round 4): the Last Park, its foes and its case are in the pack
+  (`content/park.ts`) and fought directly in `test/park.test.ts`, as Act 3's in core until ask `T2-fourth-act` is
+  answered. The seam into it heals her fully on Regular, so the pump room's Rest is a fix and the gods' last offer there
+  (LN634; `PARK_SEAM`).
 - **What the played build never showed (LN578):** the call before the first fight (the pack's intro holds no line of
-  it), a way in on every fight (`opening: null` on every case, LN548), and an ending. Whichever of these is still
-  missing when the acts are built is why a player would still call the story incoherent.
-- Every fight's way in is one line (7); `CaseDef.opening` takes it. Six fights hold more lines after the first, which
-  are A1's to place or drop.
+  it), a way in on every fight, and an ending. Since T4 round 4 every fight opens on its way in (LN548); the call and the
+  ending are still missing, and the ending waits for Act 4.
+- Every fight's way in is one line (7); `CaseDef.opening` takes it (T4 round 4: `content/act1.ts` `caseDefOf`, said by
+  Scuff, by a zine note, or by a foe of the speaker's party). Six fights hold more lines after the first, which are A1's
+  to place or drop. The fights' optional tricks are not placed yet: core's optional step fills only by its own symbols
+  spent at a turn's end, and the line spends none, so each waits for the line to fill a case's optional step.
 - Acts 2 and 3 open on a fork of first fights, with the page between (LN547). Built in round 5: `opens: "fork"` in
   `content/map.ts`, held by `test/map.test.ts` and `test/pack.test.ts`. Act 1 keeps its one first stop.
 - The follow-ups: *Sisters on the Stair* after *The Holy Stair*, *Pressed Men Again* after *Pressed Men*, *The Bought*
@@ -1245,7 +1252,7 @@ missed the intro's margin still learns which god is whose kind (LN624).
 | `T2-client-pins`, `T2-client-follows`, `T2-lane-art`, `T2-close-picture`, `T2-party-mark`, `T2-tip` | graphics, harness | As filed in rounds 2 and 3 | open |
 | `T7-story-ids` | gameplay | The `gods/...` string paths renamed with their readers | open, not taken here: the client reads the paths |
 | `T7-home-order` | gameplay | The home scene before the opening stash | open; the scene reads in either order |
-| `T7-act-seams`, `T7-act3-ending` | gameplay | The seams' cutscenes and the ending placed in the pack | The seams are placed, and Act 3 closes on *One Session* since this round; the run's ending waits for Act 4 |
+| `T7-act-seams`, `T7-act3-ending` | gameplay | The seams' cutscenes and the ending placed in the pack | The seams are placed, and Act 3 closes on *One Session*; the run's ending waits for Act 4 to be dealt (`T2-fourth-act`) |
 | `T2-seams-safe` | harness | `story.seams` reads a pack's seams with no safe place, whatever the pack shows before an act's first fight | filed in round 5 |
 
 The session clock stays the owner's (`T1-session-clock`); the story keeps L75's default.

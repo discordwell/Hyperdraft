@@ -2,8 +2,7 @@
 // by default and by name never in another's place. Before X1 the commands named the first game on 42 lines.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -11,6 +10,7 @@ import { noir } from "@yard/content-noir";
 import { PROBE_FIGHTS, probe1 } from "../../content-probe/src/index.ts";
 import { gameIds } from "../../core/node/manifest.ts";
 import { describeSpec, findLoops, needBench, oneGame, parseFlags, probeDefaults, rand, randomEncounterSetup } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const BIN = fileURLToPath(new URL("../bin/", import.meta.url));
 
@@ -70,7 +70,7 @@ describe("the sim's commands", () => {
     expect(played.length).toBeGreaterThan(0);
     for (const id of played) expect(PROBE_FIGHTS).toContain(id);
     // A task carries the game to a worker thread, which loads it from the manifest's module.
-    const out = join(mkdtempSync(join(tmpdir(), "yard-game-arg-")), "runs.json");
+    const out = join(testDir("yard-game-arg-"), "runs.json");
     const w = spawnSync(process.execPath, [`${BIN}sim-runs.ts`, "--game", "probe", "--bot", "greedy", "--runs", "1", "--workers", "1", "--out", out], { encoding: "utf8" });
     rmSync(dirname(out), { recursive: true, force: true });
     expect(w.status, w.stderr).toBe(0);

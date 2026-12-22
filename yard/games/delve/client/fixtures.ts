@@ -5,12 +5,13 @@
 // the pack under the run's tuning with the fixture's content, and every other state against the pack; nothing the
 // engine makes names one (engine.tsx).
 //
-// The G2 fixtures unit (2026-12-12) wrote the content: five keepsakes and a pool piece's opening line. A frame builds
+// The G2 fixtures unit (2026-12-12) wrote the content: five keepsakes (and a pool piece's opening line, which A4's acts
+// wrote into the pack, 2026-12-18). A frame builds
 // its page from a real state of the run with `offerKeepsakes` and `holdKeepsakes`, in the shape the core gives its own
 // reward pages, so every take and leave on it is the core's own legal action, stepped by the core.
 
 import type { CaseId, Game, GameState, RelicDef, RelicId, RelicRarity, RewardChoice } from "../../../packages/core/src/index.ts";
-import { HERO, gameForRun, indexById, legalActions, relicId } from "../../../packages/core/src/index.ts";
+import { gameForRun, indexById, legalActions, relicId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import type { DelveState, FixtureId } from "./shape.tsx";
@@ -68,34 +69,14 @@ const withKeepsakes = (pack: Game): Game => ({ ...pack, content: { ...pack.conte
 // ---- the piece -------------------------------------------------------------------------------------------------------
 
 /**
- * The fight the `piece` fixture gives an opening line, a pool piece's (story section 7: "a line that says what you
- * find"), and the line's words: Bear in the Hill, said as story section 7.1's table says what is found there. The story's
- * own line for it (bible/story.ts `a1.bear`) holds 13 words, over the 12 a line said over the stage holds (core `Line`,
- * lint 20; the shell's CAPTION_WORDS); the table's says it in 11, narrated.
+ * The pool piece the event screen's frame shows (`FRAME.piece`): Bear in Slop Mountain under its opening line. A4 (the acts,
+ * 2026-12-18) wrote every piece's line into the pack, narrated (core `Line.narrated`), so the frame plays the pack's own
+ * fight and no fixture stands in for it.
  */
-export const PIECE: { readonly case: CaseId; readonly says: string } = { case: fightId(4), says: "Your pick breaks into a cave, and a bear wakes up." };
-
-function withPiece(pack: Game): Game {
-  const kase = pack.content.cases[PIECE.case];
-  if (kase === undefined) throw new Error(`fixtures.ts: the pack has no fight ${PIECE.case} for the piece's line`);
-  return { ...pack, content: { ...pack.content, cases: { ...pack.content.cases, [PIECE.case]: { ...kase, opening: { who: HERO, says: PIECE.says } } } } };
-}
-
-/**
- * Whether the line `s`'s stage holds is narration, said by no one. A pool piece's line is the narrator's (story section 7;
- * bible/story.ts `n(...)`), but the core's `Line` has a speaker and no narrator, so the piece's line is written as the
- * hero's, and the page drew "Wren" over "Your pick breaks into a cave" (G2 verifier, finding 1). The Great Tor's opening
- * is the hero's too, and hers to say ("You're not walking over my house."), so the hero's speaker alone tells nothing:
- * the state on the piece fixture says its line is narrated until the core's line can (ask G2-narrated-line).
- */
-export function narrated(s: Pick<DelveState, "inner" | "fixture">): boolean {
-  const e = s.inner.screen;
-  return s.fixture === "piece" && e.screen === "encounter" && e.enc.caseId === PIECE.case && e.enc.stage.line === "opening";
-}
+export const PIECE: { readonly case: CaseId; readonly says: string } = { case: fightId(4), says: game.content.cases[fightId(4)]!.opening!.says };
 
 export const FIXTURES: Readonly<Record<FixtureId, Fixture>> = {
   keepsakes: { id: "keepsakes", stands: "the keepsakes, A3's pool", content: withKeepsakes },
-  piece: { id: "piece", stands: "a pool piece's opening line, A4's acts", content: withPiece },
 };
 
 // ---- the game a state is played against ------------------------------------------------------------------------------
@@ -127,11 +108,14 @@ export function withFixture(s: DelveState, id: FixtureId): DelveState {
 
 // ---- the keepsakes' pages ----------------------------------------------------------------------------------------------
 
-/** How a keepsake is offered (core `RewardView.choice`): beside a harder fight's card, a boss's one of three, a find. */
-export type KeepsakeOffer = "eliteRelic" | "bossRelic" | "prizeRelic";
+/**
+ * How a keepsake is offered (core `RewardView.choice`): beside a harder fight's card, or a boss's one of three. A find at
+ * a prize stop went with Keld's bench, an event now (A4 r3, 2026-12-19; LN469).
+ */
+export type KeepsakeOffer = "eliteRelic" | "bossRelic";
 
 /** The keepsakes each offer draws from, by rarity, as the core's pools do (run/rewards.ts `relicPool`, `rollChoice`). */
-const POOL: Readonly<Record<KeepsakeOffer, readonly RelicRarity[]>> = { eliteRelic: ["common", "uncommon", "rare"], bossRelic: ["boss"], prizeRelic: ["common", "uncommon", "rare"] };
+const POOL: Readonly<Record<KeepsakeOffer, readonly RelicRarity[]>> = { eliteRelic: ["common", "uncommon", "rare"], bossRelic: ["boss"] };
 
 /** The first `n` keepsakes an offer draws from that the run does not hold. */
 function offered(inner: GameState, offer: KeepsakeOffer, n: number): RelicId[] {
@@ -140,29 +124,23 @@ function offered(inner: GameState, offer: KeepsakeOffer, n: number): RelicId[] {
   return pool.slice(0, n);
 }
 
-/**
- * What a reward page follows, as the core's own pages are: the run's first choice, the choice of a prize stop stood on
- * (on its own row's day: core run/rewards.ts `openPrize`), or a fight's reward, by the fight's tier.
- */
-function rewardOf(inner: GameState): "opening" | "prize" | "normal" | "elite" | "boss" | null {
+/** What a reward page follows, as the core's own pages are: the run's first choice, or a fight's reward, by the fight's tier. */
+function rewardOf(inner: GameState): "opening" | "normal" | "elite" | "boss" | null {
   const screen = inner.screen;
   if (screen.screen !== "reward") return null;
   if (screen.opening === true) return "opening";
-  const map = inner.run.map;
-  const here = map?.stops.find((x) => x.id === map.at);
-  if (here !== undefined && game.content.map?.kinds[here.kind]?.does.does === "prize" && inner.run.day === here.row + 1) return "prize";
   const last = inner.run.lastEncounter;
   return last === null ? null : (game.content.cases[last.case]?.tier ?? null);
 }
 
-/** Where each offer stands: after a harder fight, after a boss, at a prize stop (a find in the ground). */
-const STANDS: Readonly<Record<KeepsakeOffer, ReturnType<typeof rewardOf>>> = { eliteRelic: "elite", bossRelic: "boss", prizeRelic: "prize" };
+/** Where each offer stands: after a harder fight, after a boss. */
+const STANDS: Readonly<Record<KeepsakeOffer, ReturnType<typeof rewardOf>>> = { eliteRelic: "elite", bossRelic: "boss" };
 
 /**
- * `s` (a reward page: a harder fight's, a boss's, or a prize stop's for a find) as the page that offers `n` of the
- * fixture's keepsakes the way `offer` says, on fixture `keepsakes`. The choice opens before the page's own (the core's
- * order: a relic before the card, run/rewards.ts `closeCase` and `openPrize`), and each keepsake is taken by its own
- * legal action; a find is left by the core's `leaveRelic`. The core gives a boss's and a harder fight's relic choice no
+ * `s` (a reward page: a harder fight's or a boss's) as the page that offers `n` of the fixture's keepsakes the way
+ * `offer` says, on fixture `keepsakes`. The choice opens before the page's own (the core's order: a relic before the
+ * card, run/rewards.ts `closeCase`), and each keepsake is taken by its own legal action. The core gives a boss's and a
+ * harder fight's relic choice no
  * leave (ask G2-keepsake-leave), so a page that would offer one keepsake and no leave is refused: a page with one
  * choice is no page (WORDS.md rule 8). A harder fight's is a choice of two meanwhile (core rule 100, ruling 23).
  */

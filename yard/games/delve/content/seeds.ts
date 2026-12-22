@@ -1,8 +1,9 @@
 // The first morning's three offers, as data (docs/yard/delve/mechanic/synthesis.md 4.3 and 16.0 item 9; promise 31; the
 // story's 6.2): Keld offers three things and Wren takes one. Round 6 made each a road's scaler alone, at the starter's
 // tier (it was round 5's a Cairn; the Fold and a wall; Temper and a bluesilver Chisel). Since LN109 (T5 r8) the starter
-// holds no Cairn, no wall but its one and no worked edge, so each seed is its road's scaler with none of its partners:
-// the Cairns, the walls and the worked edges come as the run goes. The run opens on the choice (content `firstChoice`,
+// holds no Cairn and no wall but its one, so the cairn and wall seeds are their roads' scalers with none of their
+// partners: the Cairns and the walls come as the run goes. Since A4 r2 (LN456) Temper counts every edge, the starter's
+// own Picks, Chisel and Mattock among them, and more edges come as the run goes. The run opens on the choice (content `firstChoice`,
 // LN122); `players/` builds each road's deck from the starter and its seed. The T4 architect wrote it (round 4,
 // 2026-12-10).
 
@@ -25,6 +26,48 @@ export const SEEDS: readonly Seed[] = [
  * key (`OPENING_DRAW`), so no one of them is a card a player counts on seeing.
  */
 export const OPENING: readonly KindKey[] = [...SEEDS.flatMap((s) => s.cards), "lightroom", "burst", "featherplug"];
+
+/** A card that feeds a scaler, and what the two do together, which the page says under the pair. */
+export type Partner = { readonly card: KindKey; readonly says: string };
+
+/**
+ * What each of `OPENING` comes with: one of its three, drawn by the run on a key of the scaler's own, and taken with it.
+ * 2026-12-22: an offer should make a player think "Okay I might be able to try and draft this kind of deck" (the
+ * maintainer, docs/yard/BRIEF.md 5.95). A scaler alone read as a big number with nothing under it, and four of the six
+ * won no more than passing it did (Hard, 40 runs each).
+ */
+export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
+  drive: [
+    { card: "heaped", says: "Heaped Cairn counts as two, so Drive Home hits four times." },
+    { card: "waymark", says: "The Waymark lights the room, and Drive Home hits twice." },
+    { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
+  ],
+  fold: [
+    { card: "turf", says: "A wall that gets up again, and hits for what it gains." },
+    { card: "hurdle", says: "Foes that hit it are Blinded, and your walls hit back." },
+    { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
+  ],
+  temper: [
+    { card: "hatchet", says: "Edges lift each other, and this one hits the farthest foe." },
+    { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
+    { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
+  ],
+  lightroom: [
+    { card: "glowworm", says: "With the jar lit too, every card you lay after them gains." },
+    { card: "ineyes", says: "Every light you lay makes both of these stronger." },
+    { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
+  ],
+  burst: [
+    { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
+    { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
+    { card: "muffle", says: "Dig without a sound, then let the vein burst." },
+  ],
+  featherplug: [
+    { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
+    { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
+    { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+  ],
+};
 
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */
 export const OPENING_DRAW = 3;

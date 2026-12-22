@@ -10,7 +10,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
@@ -132,10 +132,13 @@ function factsArgs(argv: readonly string[]): string[] {
 type FormsRead = (m: Manifest) => Promise<{ readonly forms: readonly string[]; readonly files: readonly string[] }>;
 
 /**
- * A shell game's forms kept between loops (`loops/.cache/<id>/forms.json`): the client module the manifest names, and
- * the size and time of every file the client was loaded from, any of which changed or gone reads the client again.
+ * A shell game's forms kept between loops (`loops/.cache/<id>/forms.json`): the checkout's root they were read under
+ * (the manifest's), the client module the manifest names, and the size and time of every file the client was loaded
+ * from, by its place under that root; any of which changed or gone reads the client again. Version 1 kept each file by
+ * its absolute path, so a checkout copied with its ignored cache went on checking the original's files (the kit
+ * verifier, round 3, 2026-12-19: a game made phone-form in the copy got no phone run); it is no cache now.
  */
-type KeptForms = { readonly v: 1; readonly module: string; readonly forms: readonly string[]; readonly files: Readonly<Record<string, readonly [size: number, mtime: number]>> };
+type KeptForms = { readonly v: 2; readonly root: string; readonly module: string; readonly forms: readonly string[]; readonly files: Readonly<Record<string, readonly [size: number, mtime: number]>> };
 
 const stampOf = (f: string): readonly [number, number] | null => {
   try {
@@ -146,17 +149,25 @@ const stampOf = (f: string): readonly [number, number] | null => {
   }
 };
 
-/** The kept forms, where every file they were read from is as it was; else null. */
-function keptForms(file: string, module: string): readonly string[] | null {
+/** A file's place under the checkout's root, or null for a file outside it. */
+function under(root: string, f: string): string | null {
+  const rel = relative(root, f);
+  return rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel) ? null : rel;
+}
+
+/** The kept forms, where they were kept for this root and module and every file they were read from is as it was; else null. */
+function keptForms(file: string, root: string, module: string): readonly string[] | null {
   let k: KeptForms;
   try {
     k = JSON.parse(readFileSync(file, "utf8")) as KeptForms;
   } catch {
     return null;
   }
-  if (k.v !== 1 || k.module !== module || Object.keys(k.files).length === 0) return null;
+  if (k.v !== 2 || k.root !== root || k.module !== module || Object.keys(k.files).length === 0) return null;
   for (const [f, [size, mtime]] of Object.entries(k.files)) {
-    const now = stampOf(f);
+    const at = join(root, f);
+    if (under(root, at) !== f) return null;
+    const now = stampOf(at);
     if (now === null || now[0] !== size || now[1] !== mtime) return null;
   }
   return k.forms;
@@ -165,14 +176,16 @@ function keptForms(file: string, module: string): readonly string[] | null {
 /**
  * Whether a shell game's client is drawn in the phone form, read off its module in Node (packages/shell/node/load.ts
  * `formsRead`: vite loads the client's whole module graph, a second or more) and kept in `cache` (null keeps nothing)
- * until a file the client was loaded from changes, so a loop, a dry run above all, reads it in a few milliseconds. A
+ * until a file the client was loaded from changes, so a loop, a dry run above all, reads it in a few milliseconds. The
+ * files are kept by their place under the checkout's root (`m.root`, which holds yard/ and the art a client may load
+ * from beside it); a cache kept under another root, or a client loaded from a file outside its root, keeps nothing. A
  * client that does not load in Node is planned with the phone run and said so in `note` (the error's first line): the
  * loop goes on to the typecheck and the build, which say why, and the page itself says the form it draws; a game is
  * never planned out of its phone run because its module would not load.
  */
 export async function phoneOf(m: Manifest, load: FormsRead = async (x) => (await import("../packages/shell/node/load.ts")).formsRead(x), cache: string | null = join(YARD, gameCache(m.id), "forms.json")): Promise<{ readonly phone: boolean; readonly note: string | null }> {
   const module = JSON.stringify(m.client ?? null);
-  const kept = cache === null ? null : keptForms(cache, module);
+  const kept = cache === null ? null : keptForms(cache, m.root, module);
   if (kept !== null) return { phone: kept.includes("phone"), note: null };
   let got: Awaited<ReturnType<FormsRead>>;
   try {
@@ -181,13 +194,15 @@ export async function phoneOf(m: Manifest, load: FormsRead = async (x) => (await
     const why = (e instanceof Error ? e.message : String(e)).trim().split("\n")[0] ?? "";
     return { phone: true, note: `${m.id}'s client did not load in Node to say its forms (${why.length > 200 ? `${why.slice(0, 200)}...` : why}): the phone run is planned, and the steps before it say why` };
   }
-  if (cache !== null) {
+  // A file outside the checkout's root would be another checkout's in a copy: nothing is kept, and each loop reads again.
+  const places = got.files.map((f) => under(m.root, f));
+  if (cache !== null && places.every((p) => p !== null)) {
     const files: Record<string, readonly [number, number]> = {};
-    for (const f of got.files) {
+    got.files.forEach((f, i) => {
       const s = stampOf(f);
-      if (s !== null) files[f] = s;
-    }
-    const keep: KeptForms = { v: 1, module, forms: got.forms, files };
+      if (s !== null) files[places[i]!] = s;
+    });
+    const keep: KeptForms = { v: 2, root: m.root, module, forms: got.forms, files };
     const part = `${cache}.${process.pid}`;
     try {
       mkdirSync(dirname(cache), { recursive: true });
@@ -339,11 +354,14 @@ export function planLines(p: LoopPlan): string[] {
 /** How a step ended: it passed, it failed, or it ran past its own budget and was stopped. */
 export type StepEnd = "passed" | "failed" | "stopped";
 
+/** Given a quiet step's output when it ends, passed or failed (a gate reads what its screens tool said: run/records.ts). */
+export type StepSaid = (out: string) => void;
+
 /**
  * Runs a step to its end from yard/; a quiet one prints its output only when it fails. A step with a budget of its own
  * is noted as the loop's waiting while it runs (a stage's end does not count it), and is stopped past its budget.
  */
-export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
+export function runLoopStep(loop: string, s: LoopStep, said?: StepSaid): Promise<StepEnd> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(s.cmd, s.args, { cwd: YARD, stdio: s.quiet === true ? "pipe" : "inherit", env: { ...process.env, ...s.env } });
@@ -368,9 +386,10 @@ export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
       const late = end === "failed" && s.quiet === true && s.alone !== true && isVitest(s.cmd) ? timedOutOnly(out) : null;
       if (late !== null) {
         console.log(`${loop}: ${s.label}: ${late.join(", ")} timed out after ${((performance.now() - t0) / 1000).toFixed(1)} s; run again alone`);
-        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }));
+        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }, said));
         return;
       }
+      if (s.quiet === true) said?.(out);
       if (end === "failed" && s.quiet === true) process.stderr.write(out);
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       console.log(`${loop}: ${s.label} ${end === "passed" ? "" : end === "failed" ? "FAILED " : `stopped at its own budget of ${Math.round(s.own!.budgetMs / 1000)} s after `}${secs} s`);
@@ -392,14 +411,14 @@ type Run = { short: boolean };
  * Runs a lane's steps one after another; a gate that fails stops the lane. A step that reads the frames is not run once
  * their record was stopped at its own budget. Whether every step it ran passed, and whether it stopped.
  */
-async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
+async function runLane(loop: string, steps: readonly LoopStep[], run: Run, said?: StepSaid): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
   let ok = true;
   for (const s of steps) {
     if (s.needsFrames === true && run.short) {
       console.log(`${loop}: not run ${s.label}: the frames record did not finish within its own budget (its rounds are kept, and the next loop resumes it)`);
       continue;
     }
-    const end = await runLoopStep(loop, s);
+    const end = await runLoopStep(loop, s, said);
     if (end === "stopped") {
       run.short = true;
       continue;
@@ -412,15 +431,16 @@ async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Prom
 
 /**
  * Runs a plan: `first` one after another, then the lanes side by side. Every part runs to its end, so a failing unit
- * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed.
+ * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed. `said`
+ * is given each quiet step's output.
  */
-export async function runPlan(loop: string, p: LoopPlan): Promise<boolean> {
+export async function runPlan(loop: string, p: LoopPlan, said?: StepSaid): Promise<boolean> {
   const kept = (p.keeps ?? []).flatMap((f) => (existsSync(f) ? [[f, readFileSync(f)] as const] : []));
   try {
     const run: Run = { short: false };
-    const first = await runLane(loop, p.first, run);
+    const first = await runLane(loop, p.first, run, said);
     if (first.stopped) return false;
-    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run)));
+    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run, said)));
     if (run.short) console.log(`${loop}: what reads the recorded frames was not run: the record resumes on the next loop`);
     return first.ok && lanes.every((l) => l.ok);
   } finally {

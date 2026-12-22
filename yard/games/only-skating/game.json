@@ -10,7 +10,7 @@
   "docs": "docs/yard/only-skating",
   "art": {
     "run": "art-runs/yard-only-skating",
-    "style": "hot-rose",
+    "style": "vigil",
     "references": "docs/yard/only-skating/style/references.json",
     "table": "content",
     "screens": "yard/games/only-skating/art/screens.ts"
@@ -29,7 +29,8 @@
       "yard/games/only-skating/content/intro.ts",
       "yard/games/only-skating/content/index.ts",
       "yard/games/only-skating/test/story.test.ts",
-      "yard/games/only-skating/test/map.test.ts"
+      "yard/games/only-skating/test/map.test.ts",
+      "yard/games/only-skating/look/**"
     ],
     "words": [
       "yard/games/only-skating/game.json"

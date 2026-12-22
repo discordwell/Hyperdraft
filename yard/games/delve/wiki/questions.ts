@@ -1,0 +1,328 @@
+// The questions a player asks of Delve! that a page's lines leave to be worked out, how two mechanics meet most of all,
+// each with its answer in a line or two (packages/wiki/src/registry.ts `Question`). They stand on the page that answers
+// them, in the game and on the hosted wiki, and the ask box gives the answer to one asked in other words at once.
+//
+// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, fights of the pack's own rules and
+//   cards through the real `step`, and fails for a question with none. Change an answer and its proof together.
+// - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
+//   It says no number: the cards' and the foes' numbers move.
+// - `also` are other ways to say the question, dictated and misspelled ones among them. Nothing shows them. One that asks
+//   for a yes or a no wants the same one as `q`, since the answer opens with it.
+//
+// The questions the owner asked or met as he played (docs/yard/BRIEF.md 5.50, 2026-12-18) are `give-cracks` ("how do I
+// give a foe cracks?", LN452), `how-many-lights` ("how many lights do you have going at any given turn", LN444) and
+// `fires-twice-on-the-face` (LN447).
+
+import type { Question } from "../../../packages/wiki/src/registry.ts";
+
+export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
+  "t:cracks": [
+    {
+      id: "give-cracks",
+      q: "How do I give a foe Cracks?",
+      a: "Lay a card whose words say a foe gains Cracks, such as Wedge. A card that doubles Cracks, or adds them only to a foe that has some, does nothing to a foe with none.",
+      also: [
+        "How do I put Cracks on an enemy?",
+        "How do I get Cracks on a monster?",
+        "How do I start Cracks?",
+        "How do I crack a foe?",
+        "What cards give Cracks?",
+        "Which cards put on Cracks?",
+        "Why did my card not give any Cracks?",
+        "Why does doubling Cracks do nothing?",
+      ],
+    },
+  ],
+  "t:snap": [
+    {
+      id: "cracks-snap",
+      q: "Does a foe snap at me when I give it Cracks?",
+      a: "No. Only a hit makes it snap, and Cracks are no hit, not when you give them and not when they take its health. With no wall standing, they hurt it safely.",
+      also: [
+        "Do Cracks make a foe snap?",
+        "Do Cracks trigger the snap?",
+        "Will it snap back if I use Cracks?",
+        "Does it hit me back when Cracks hurt it?",
+        "How do I hurt a foe that snaps without a wall?",
+        "What does a snap do to Cracks?",
+      ],
+    },
+  ],
+  "t:light": [
+    {
+      id: "how-many-lights",
+      q: "How many lights do I have?",
+      a: "Look at the lamp by Wren's health, Lights lit: it counts every light standing, beside the course too, but not Wren's own lamp. One light already lights every foe, and more help only the cards that count them.",
+      also: [
+        "How many lights are lit?",
+        "How many lights do I have going?",
+        "How many lights do you have going at any given turn?",
+        "Where do I see my lights?",
+        "Do I need more than one light?",
+        "Is one light enough?",
+        "Does a second light do anything?",
+        "Does Wren's lamp count as a light?",
+        "Does a light beside the course still count?",
+      ],
+    },
+    {
+      id: "light-this-turn",
+      q: "Does a light help on the turn I lay it?",
+      a: "Yes. The foes act after the Work, so they are lit when they hit: on the meadow your Guard takes their hits, and in the caves no night thing is Ravenous.",
+      also: [
+        "Does a Lampstone work right away?",
+        "Does a light work the same turn?",
+        "Can I still lay a light this turn to see them?",
+        "Does a light start at once?",
+        "When does a light start to work?",
+        "Will a light stop them hitting through my Guard this turn?",
+      ],
+    },
+  ],
+  "t:dark": [
+    {
+      id: "see-in-the-dark",
+      q: "How do I see what a foe in the dark will do?",
+      a: "Set a light, such as a Lampstone, and every foe's intent shows from your next turn on. On the meadow the front foe needs none, since it stands in the light of Wren's lamp.",
+      also: [
+        "How do I see hidden intents?",
+        "How do I see what the enemy is going to do?",
+        "Why can't I see what a foe will do?",
+        "Why is the intent hidden?",
+        "Why can't I see their attack?",
+        "What does the dark hide?",
+        "How do I see in the dark?",
+      ],
+    },
+    {
+      id: "next-move",
+      q: "How does a foe choose its next move?",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      also: [
+        "How does the enemy decide what to do?",
+        "Do foes attack at random?",
+        "What will the foe do after this move?",
+        "What order do a foe's moves come in?",
+        "What is this foe's attack pattern?",
+        "Do enemies repeat their moves?",
+        "Does a foe always start with the same move?",
+        "What happens when a foe loses its next move?",
+      ],
+    },
+  ],
+  "t:cairn": [
+    {
+      id: "cairn-left",
+      q: "Does a Cairn lift what stands to its left?",
+      a: "No. It lifts only what is to its right, a wall that already stands there too. Build it on a block to the left of what you want lifted.",
+      also: [
+        "Does a Cairn lift cards on its left?",
+        "Does a Cairn work both ways?",
+        "Does a Karen lift what is to the left?",
+        "Where should I put a Cairn?",
+        "Where do I build a Cairn?",
+        "What does a Cairn lift?",
+        "Which way does a Cairn lift?",
+        "Why did my Cairn not lift anything?",
+      ],
+    },
+    {
+      id: "lifted-cairn",
+      q: "Does a Cairn that was lifted lift more?",
+      a: "No. The tiers a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, mend, crack and dig.",
+      also: [
+        "Does lifting a Cairn make it lift more?",
+        "Does a Swing Through after a Cairn give more tiers?",
+        "Does a lifted Shim give more?",
+        "Does lifting a lifter help?",
+      ],
+    },
+  ],
+  "t:guard": [
+    {
+      id: "guard-reach",
+      q: "Does Guard stop a hit that reaches past my walls?",
+      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light.",
+      also: [
+        "Does my Guard work against reach?",
+        "Can I block a hit that reaches?",
+        "What stops a hit that goes past my walls?",
+        "How do I stop reach?",
+        "Why did a hit go through my Guard and my walls?",
+        "Does Guard stop attacks past the wall?",
+      ],
+    },
+  ],
+  "t:wall": [
+    {
+      id: "wall-breaks",
+      q: "Does a wall that breaks stop the whole hit?",
+      a: "No. It takes what its health can, and the rest goes on to your next wall, then to Wren. A battering hit uses up a wall's health twice as fast, so more of it goes on.",
+      also: [
+        "Is the rest of the hit lost when a wall breaks?",
+        "What happens to the extra damage when a wall falls?",
+        "Where does the rest of a hit go when a wall falls?",
+        "Why did I get hurt behind a wall?",
+        "Does a wall stop a big hit?",
+        "What happens when a hit is bigger than my wall?",
+      ],
+    },
+    {
+      id: "wall-again",
+      q: "Does a wall that falls keep the health it gained?",
+      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires.",
+      also: [
+        "Does a broken wall come back with its health?",
+        "What happens to the health my wall gained when it breaks?",
+        "If I lay a broken wall again is it as strong as before?",
+        "Does a wall remember its health?",
+        "How much health does a wall have when it stands again?",
+      ],
+    },
+  ],
+  "t:stays-on-its-block": [
+    {
+      id: "leaves-its-block",
+      q: "When does a card that stays on its block leave it?",
+      a: "When the fight ends, and before that only if it is a wall that breaks, a card throws it down, or you lay a card over it. You can lay over it only when no block is free.",
+      also: [
+        "How do I get rid of a card that stays on its block?",
+        "How do I free a block?",
+        "How do I remove a Cairn?",
+        "Can I lay a card over a Cairn?",
+        "Can I replace a wall with another card?",
+        "How long does a card stay on its block?",
+        "Does a card on the course ever go away?",
+        "Can I take a card back off the course?",
+      ],
+    },
+  ],
+  "t:face": [
+    {
+      id: "fires-twice-on-the-face",
+      q: "What if a card fires twice and its first fire empties the seam?",
+      a: "The second fire is not lost. With no ore left there is no face, so the card does the rest of its words: a Pick digs, then hits.",
+      also: [
+        "What happens to the second fire when the seam runs out?",
+        "If the first fire mines the ore out, does it fire again?",
+        "Does Swing Through waste a fire on the face?",
+        "Do I lose the second fire if the ore is gone?",
+        "What does a Pick do when the ore runs out?",
+      ],
+    },
+  ],
+  "t:dig": [
+    {
+      id: "lifted-dig",
+      q: "Does lifting a card help it dig?",
+      a: "Yes. A card digs at the tier it fires at, so with a Cairn to its left it digs more ore, and it can dig a seam too hard for its own metal.",
+      also: [
+        "Does a Cairn help me dig?",
+        "Does a higher tier dig more ore?",
+        "Do gained tiers count for digging?",
+        "How do I dig more ore?",
+        "How do I dig a seam that is too hard?",
+        "Can a stone Pick dig a harder seam?",
+        "Why won't my Pick dig?",
+      ],
+    },
+  ],
+  "t:edge": [
+    {
+      id: "edge-on-the-face",
+      q: "Does an edge on the seam's face still hit?",
+      a: "No, not if it digs: it takes ore in place of its hit. An edge that does not dig, such as a Chisel, hits from there as from any block, and so does one too low a tier for the seam.",
+      also: [
+        "Does a Pick hit when it digs?",
+        "Can a Pick dig and hit at the same time?",
+        "What does an Edge do on the face?",
+        "What happens if I put a Mattock on the face?",
+        "Why did my Pick not hit anything?",
+      ],
+    },
+    {
+      id: "two-tempers",
+      q: "Do two Tempers add up?",
+      a: "Yes. An edge to the right of both gains the tiers of both, so lay both to the left of your edges. In each Work, each one that lifts an edge rings.",
+      also: [
+        "Do Tempers stack?",
+        "Does Temper stack?",
+        "Is a second Temper worth it?",
+        "Does a second Temper do anything?",
+        "Can I use two Tempers at once?",
+        "What happens if I have two Tempers?",
+      ],
+    },
+  ],
+  "t:noise": [
+    {
+      id: "dig-past-the-seam",
+      q: "Does digging more than the seam holds make extra noise?",
+      a: "No. A card takes only the ore that is left, and only that makes noise. Once the seam is empty, a card that digs hits instead and makes none.",
+      also: [
+        "Do I make noise when the seam is empty?",
+        "Is there noise if there is no ore left?",
+        "Does a Pick make noise on an empty seam?",
+        "Does a dig past the seam make noise?",
+        "Does a Mattock make extra noise if there is only a little ore?",
+      ],
+    },
+    {
+      id: "muffled-loose-ore",
+      q: "Does a Muffle quiet ore I shake loose?",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      also: [
+        "Does Muffle work on Shake Loose?",
+        "Does Muffle quiet Struck Lode?",
+        "Is loose ore quiet after a Muffle?",
+        "Can I shake ore loose without noise?",
+      ],
+    },
+    {
+      id: "noise-falls",
+      q: "Does the noise go down if I stop digging?",
+      a: "No. It stays where it is for the fight unless a card that lowers it, such as Hush, takes it down. Even that never takes back a time the dark heard you.",
+      also: [
+        "How do I lower the noise?",
+        "How do I make less noise?",
+        "Does noise go away?",
+        "Does the noise fall by itself?",
+        "Does noise reset each turn?",
+        "How do I get rid of noise?",
+        "When does the noise go down?",
+      ],
+    },
+  ],
+  "t:tell": [
+    {
+      id: "stop-what-comes",
+      q: "Can I stop something that is already coming?",
+      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you.",
+      also: [
+        "How do I stop what the noise woke?",
+        "How do I stop a new monster coming in?",
+        "How do I stop an arrival?",
+        "Can I cancel an arrival?",
+        "What if I win before it gets here?",
+        "Something stirs in the dark, can I stop it?",
+      ],
+    },
+  ],
+  "t:forge": [
+    {
+      id: "forge-metals",
+      q: "Why can't the forge raise my card when I have ore?",
+      a: "Each raise is paid whole in one metal, and that metal must be harder than the card's own. Ore of two metals never adds up to one price, and the price goes by the metal you pay in.",
+      also: [
+        "Why can't I forge my card?",
+        "Why can't I upgrade this card?",
+        "Can I pay the forge with any ore?",
+        "Can I mix ore at the forge?",
+        "Can I use two metals for one raise?",
+        "What ore do I need to raise a card?",
+        "How does the forge's price work?",
+        "Can I use old ore on a better card?",
+      ],
+    },
+  ],
+};

@@ -1692,3 +1692,271 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (round 5) found, for this stage: Acts 2 and 3 are measured again: since T2 round 5 row 1 of their page holds both of the act's first fights as stops the player picks between (MapRules.opens 'fork' in yard/games/only-skating/content/map.ts), and every measure of those acts was taken on maps with one dealt first stop.
 - placed: T5
+
+## LN636
+
+- at: 2026-12-20T09:07:46.988Z
+- by: maintainer
+- rule: The two attempts of LN627, each with the attack it answered, and their side by side are in docs/yard/only-skating/mechanic/attempts/, and this stage builds on both without blending them before they are measured: what both share is built once, each attempt's own rules sit behind one switch as a fork so that both play as variants of the slice and are read by the same reference player on the same seeds, and the six questions of the side by side's section 5 are left open, not settled here.
+- placed: T3
+
+## LN637
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 4. The offer's words are the pack's stand-ins and three sit badly: the home offers 'the Carver: Speed' where the story has Wheels ask the Kick to be fast; the Catch's blessing is named Grip, which is also the count beside the line (LN600); its text says '1 Hold'. Which gift is which god's, and its words, are the rules'.
+- placed: T3
+
+## LN638
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 5. The look's stand-in spots mark a Ramp with spin's arrow, a Floor with Hands and a Stair and a Gap with flip (screens 1 and 4), where story 6.9 proposes ramp for flip, floor for spin, stairs and gaps for Hands; flip's symbol is a halfpipe, so a ramp under spin's arrow is the confusion LN617 names. The slice draws a spot's kinds from the pack. And Act 2's drop ships stand behind the Greedygut in the composed fight, so that screen shows none.
+- placed: T7
+
+## LN639
+
+- at: 2026-12-20T10:25:37.399Z
+- by: maintainer
+- rule: T6's referee (round 5) found, for this stage: Finding 6. No composed screen holds the Receiver's fight, the true last boss (LN620), and at 1.95 of a trooper it is the tallest figure the stage must fit. And Act 2's offer will set the Kick's eyes in the dark over hands that hold things out, near research row look-27 (a dealer's eyes in the dark): keep it a scatter of many eyes, never a pair over two hands.
+- placed: G1
+
+## LN640
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-1. The session arm's level is too soft to read anything but the last fight. At health factor 0.20, where every session reading was taken, the starter with no card after it beats Lord Alabaster in 71.7% of 300 runs and the starter with one 540 in 100%; all die at the Receiver. The page's 540 table starts at 0.4 and leaves this out. Theory: one rule set the level against a Receiver of 4,500, so the acts fell to a fifth. Test: the starter-alone census at each arm's level must die in Act 1 or 2 before a reading is trusted; then set each act on the reference player.
+- placed: T5
+
+## LN641
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-2. In the session arm a run still turns on the 720 (LN572, LN568, LN576, LN558). Runs that land no 720 win 10.6% (104 runs); runs that land one win 72.4%. Strict one-kind decks: spin 100%, grind 37%, Hands 24%, flip 0%. Codex arm: 31.4% against 61.7%; strict spin 76, Hands 66, grind 32, flip 0. Theory: only spin multiplies in the session arm (the owner's question 6). Test: both arms on the reference player with the acts levelled; wins by lead kind and among runs with no 720.
+- placed: T5
+
+## LN642
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-3. The gods' offer has no measure past Act 2 (LN322, LN567, LN573, LN612, LN625). The judging player is a hand rule that refuses in Acts 3 and 4 by construction and, in the codex arm, takes only three of twelve blessings. It takes 134, 15, 3, 0 blessings by act (session) and 126, 110, 0, 0 (codex); no run holds more than three. Theory: past Act 1 the feat outgrows any deck the drafter builds. Test: the built game's weighing and rollouts in its place; refusals by act; each blessing forced alone; a placed player at each act's start.
+- placed: T5
+
+## LN643
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-4. The secret ending is unreached and unshown (LN621, LN625): 0 of 69,300 rows. Codex placed runs all end on turn 1 of the park: 22 most health with eight blessings, and a missed line costs 20 a debt. Session placed all-kinds kit beats the Receiver 93.5% and never redeems Velvet. Test: an existence run first (a built deck and a fixed order that lands the 8x4 from an empty bar under each arm), then a placed player with a planner (LN626).
+- placed: T5
+
+## LN644
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-5. Dead Hang lets a Hands lead ride at a flat price (LN180, LN619). My scripted waiter, 100 dev seeds a cell on the decided rules: a grind waiter loses 0.6, 2.0, 5.0, 9.5, 21.3, 52.6, 122.6, 253.0 health by turn; a Hands waiter 4.3, 5.1, 5.4, 5.9, 5.6, 8.3, 7.1, 8.8 with 473 held and never paid. By turn 5 her line fells every foe of a plain fight in 99% to 100% of fights and that landing cancels the bill. Theory: points never decay, so a waiting line grows until one landing ends the fight. Test: fights.safe-wait with a Hands waiter; arms where the held hit lands at every landing, or once it passes her health.
+- placed: T5
+
+## LN645
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-6. One kind and a splash is not the best deck in the session arm (LN510, LN511): even mix 79.0%, random draft 80.0%, one kind and a second 51.0%, strict 40.0%. The page's theory is the level; its evidence is one row of six, a 9-point lead at about plus or minus 7 with every deck under 34%. Test: fork signature after T-1's levelling.
+- placed: T5
+
+## LN646
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-7. The 540 (five_forty; LN512) still carries the starter in the codex arm: it beats Lord Alabaster in 26.0% of runs with spin on trick points against 30.7% on every point, where the starter alone gets 0%. Theory: three symbols for two energy (one after its fix) feed a payoff that grows faster than linearly in both arms; its reach is in its symbols, not in what spin multiplies. Test: the census with the 540 at two spins; with Long Rail in its place in the codex arm; with two 540s; with a dead card in its place.
+- placed: T5
+
+## LN647
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-8. The feat's damage beside the best other landing is unread (LN574), and the 4x4 is the signature line's best shape, so in Act 2 the landing that clears a debt also carries the largest bonus. Test: by act, mean damage of feat landings against the strongest landing that is no feat.
+- placed: T5
+
+## LN648
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-9. Claims the page makes without a measure: Lean On It as a scaler (LN141), the seen rule in play, a fix against a new card (LN530), the parties on the decided rules (LN352), the Lantern Men.
+- placed: T5
+
+## LN649
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-10. Promise 32 cannot hold in the session arm. skate is listed only while Velvet stands at 1 and the line holds the 8x4; section 3 gives the session arm one landing that puts Velvet to 1 and holds the 8x4, so she is not at 1 while the line holds it and the line is empty after. Word the promise by arm.
+- placed: T4
+
+## LN650
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-11. Promise 36 (a fix is never a number alone; LN529) is broken by the page's own pack: ten fixes are a number alone (Scout, Mixtape, Wind Up, Carve, Rail Ride, Dig In, Grinder's Due, Hold Tight, Late Grab, Showboat). Theory: a reader's fix raises its step, the bump the owner faulted. Test: the same-Rest test by kind of fix (cost, symbol, clause, number).
+- placed: T4
+
+## LN651
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-12. Promise 38 (no rule fires on a turn's number; L75) against two rules of the page: the Teeming eat the spot's bonus after two turns, and the codex arm's Bailiff line ends at its fifth hand. The buildable judge named the second and the page does not answer it.
+- placed: T4
+
+## LN652
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-13. An empty turn's closing-in hit (page 2.1, promise 7) was never played: the simulation deals no hit and does not advance the count on a turn ended with nothing in the line.
+- placed: T4
+
+## LN653
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-14. Section 1's sentence 'here the power comes first and a feat lets the debt go' is false in the session arm, where a blessing sleeps until paid.
+- placed: T4
+
+## LN654
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-15. Flip cards and the Kick's route (LN568, LN576, LN598): flip-led decks win 14% and 3% (base), 0 of 74 strict in each arm. Theory: flip cards carry points in place of symbols, so they feed neither arm's payoff; a flip saves symbols a flip deck does not hold; Four Under keeps a bar that pays nothing. Test: a flip deck with a three-flips-for-two card against the same deck without, same seeds; two more flip payers.
+- placed: A3
+
+## LN655
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-16. The three riding god tricks are small (LN521): on against off +2.0 plus or minus 2.3 (session base) and +1.7 plus or minus 2.8 (codex base). Theory: they act only on a ride and fights end in one or two turns at this level. Test: on against off by fight length after levelling.
+- placed: A3
+
+## LN656
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-17. The Bailiffs' manners change no run (LN577): +0.4, 0.0 and +1.0 points with them off. Theory: each bites only when a hit gets through on a ride, and he is paid or felled within a turn or two. Test: on against off among runs holding two debts or more.
+- placed: A3
+
+## LN657
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-18. The Dark God's Wheels and Cracked Deck do not read strong (LN603). In the session arm both count blessings awake and the judge holds one at most. Test: a placed player with four awake, each part against a dead part.
+- placed: A3
+
+## LN658
+
+- at: 2026-12-20T12:51:59.428Z
+- by: maintainer
+- rule: T3's referee (round 5) found, for this stage: T-19. Three loose rows left thin: no part softens a debt's cost (B1.4-risk-relics); no card applies or reads a status (L27); no rule makes a second deck manipulation better than the first (L26).
+- placed: A3
+
+## LN659
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: A player who does not know of the secret ending is not expected to reach it, so a measure in which no whole-run player reaches it is no fault, and the secret ending is measured with a player who builds for it.
+- quote: Oh not reaching the secret ending is completely fine. You kind of have to know about the secret ending. I gave it very very specific criteria. There's no way that it would know unless it builds specifically for it.
+- mark: instruction, kept
+- placed: T5
+
+## LN660
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The pool holds a lot more cards that give tricks, enough that a deck built for the secret ending can meet its conditions.
+- quote: In order to make the secret ending viable, we're going to need a lot more cards that give you tricks.
+- mark: instruction, kept
+- placed: T3
+
+## LN661
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: The starter deck holds one card that gives each kind of trick, a flip, a spin, a grind and a Hands card, put in place of four of its plain attacks and blocks.
+- quote: I actually think that, of the starter cards, we should have one that gives you each kind of trick. We could pull out two, maybe we pull out two blocks and two attacks (ollies), and we replace them with an ollie that flips and an ollie that spins (or the basic flip and spin cards). Then we pull out two defends and we replace them with the grind one and the hands one. / Or maybe it's a 3-attack, 1-defend. IDK.
+- mark: instruction, kept
+- placed: T3
+
+## LN662
+
+- at: 2026-12-20T16:26:56.989Z
+- by: owner
+- rule: Artifacts are more powerful in general, and for each kind of trick there are artifacts and cards that work together with it.
+- quote: My point is that only skating also needs more powerful artifacts in general so it needs artifacts and cards that are synergistic for the different types of tricks as well.
+- mark: instruction, kept
+- placed: T3
+
+## LN663
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: A piece gives a third copy of a trick when two of that trick are played in one turn, for any kind of trick, where today one piece adds a spin to a spin.
+- quote: So you know how there's one that gives you an extra spin when you already play one spin? That one could just be, say, give you a second trick, give you a third copy of a trick when you play two in a turn (which would actually be very powerful when you are specifically going for that secret ending).
+- mark: example, loose
+- placed: T3
+
+## LN664
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The secret ending asks for one specific way of playing and for luck besides, and is built to be reached rarely even by a player who goes for it.
+- quote: The thing with the secret ending is that it basically requires a very specific playstyle and we should build it like you're going to have to get lucky to get that secret ending successfully.
+- mark: instruction, kept
+- placed: T3
+
+## LN665
+
+- at: 2026-12-20T16:27:50.271Z
+- by: owner
+- rule: The line's multiplier adds 0.25 for each trick in it and, on top, 0.5 when the line holds two kinds of trick, 1 when it holds three kinds and 2 when it holds all four.
+- quote: This is kind of a design decision as well. In terms of multiplier what I want to do is that you add 0.25 for each baseline trick and then you actually add a 0.5: / - If you have two tricks you add 0.5. / - If you have three tricks you add 1. / - If you have all four tricks you add 2. / You're actually able to get some fairly hefty multipliers that way.
+- mark: instruction, kept
+- placed: T3
+
+## LN666
+
+- at: 2026-12-20T16:28:02.708Z
+- by: owner
+- rule: The multiplier's additions for each trick and for the kinds of trick in a line are on top of the multiplier each trick gives by itself, which stays.
+- quote: This is on top of the trick multipliers themselves.
+- mark: instruction, kept
+- placed: T3
+
+## LN669
+
+- at: 2026-12-20T17:25:42.742Z
+- by: maintainer
+- rule: The starter deck with a card of each kind of trick (LN661) and the multiplier's additions for each trick and for the kinds in a line, on top of each trick's own (LN665, LN666), are built in this stage's first fix round and measured from then on, and the mechanic page's sections on the starter and the multiplier are amended to say them.
+- placed: T5
+
+## LN749
+
+- at: 2026-12-21T14:19:14.022Z
+- by: maintainer
+- rule: content.count-twice still failed at T5's gate after its fix round (round 8, a band): spin (line.spin) does the job of the line (line.line): taken away, spin hurts a foe at turn-end; objective the fight at turn-end; out a foe at turn-end; stops a foe at turn-end; guards the hero at turn-end; ends the fight at turn-end; pays the run at turn-end; hand the hero at turn-end; costs the hero at turn-end, and raising the line (line.line) gives back what taking spin (line.spin) away takes . It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN750
+
+- at: 2026-12-21T14:19:14.022Z
+- by: maintainer
+- rule: content.counts-explained still failed at T5's gate after its fix round (round 8, a band): grind (line.grind): "Grinds are my Block. Lead with four and it stays up. Each one lands harder too." it says it saves the hero health or gives Block as a card is played; play shows it at the turn's end. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN751
+
+- at: 2026-12-21T20:33:37.125Z
+- by: maintainer
+- rule: screen.phone-fits still failed at T7's gate after its one fix round (round 6), and its failure leaves the game playable: "ON" stands past the window's bottom edge (350,442 to 396,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN752
+
+- at: 2026-12-21T20:33:37.125Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 6, a band): figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide: 6.6 points where the figures stand (rows 430 to 622), 6.6 under their feet (rows 622 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1

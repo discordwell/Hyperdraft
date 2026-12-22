@@ -159,9 +159,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.buses = { master, music: gain(master), effects: gain(master), ui: gain(master) };
     this.applyVolumes();
     void ctx.resume();
-    // Every file bed's element, loaded inside this press, so each may play later outside one (iOS).
+    // Every file bed's element, loaded inside this press, so each may play later outside one (iOS); for a game whose beds
+    // load as they are wanted (`GameAudio.loads`), only the wanted bed's, which `startBed` makes.
     for (const [id, bed] of Object.entries(this.audio.beds)) {
-      if (!("files" in bed)) continue;
+      if (!("files" in bed) || this.audio.loads === "wanted") continue;
       const m = this.mediaOf(id, bed.files);
       if (m === null || id === this.wanted) continue;
       m.el.preload = "none";

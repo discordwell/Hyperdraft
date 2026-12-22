@@ -4,7 +4,7 @@
 //     so a standing applier to their left reads them;
 //   - bold R5: Brittle Ground and Quarryman's Bar give Cracks only to a foe already cracked;
 //   - the critics B1 and R8: Break Guard, Counterweight, Hook and Dig In through the real port, on core's verbs;
-//   - bold R1's switch `temperBar` "card": no metal works an edge, a card does;
+//   - bold R1's switch `temperBar` "card" (gone at A4 r2, LN456: test/pool/edge.test.ts holds what Temper counts);
 //   - the true-text C6: Tailings Heap is a wall, so Topple throws it down.
 
 import { describe, expect, it } from "vitest";
@@ -12,10 +12,6 @@ import { foldEvents, legalAction, projectView, statusTableOf, step } from "../..
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
-import type { Built, CourseState } from "../../mechanics/types.ts";
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { isWorked } from "../../mechanics/course/standing.ts";
-import { workedCard } from "../../mechanics/course/ops/edges.ts";
 import { callsOf, hitsBy, stackKey } from "../helpers/fake-port.ts";
 import { M, built, laid, move, size, stands, workOnce } from "./kit.ts";
 
@@ -23,7 +19,7 @@ const edge = { card: "pool_edge", data: { kind: "edge" as const, ops: [{ op: "hi
 const cast = move("cast", { op: "spread", at: "next" });
 const wallCard = { card: "pool_wall", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(2), mend: size(1) } } };
 const fold = { card: "pool_fold", data: { kind: "spike" as const, ops: [{ op: "foldMend" as const, who: "front" as const, count: "wall" as const, from: 2 }], wall: { health: size(2), mend: size(1) }, spike: { grows: 0, ring: "ring" as const } } };
-const topple = move("topple", { op: "topple", who: "front" });
+const topple = move("topple", { op: "topple", who: "front", more: size(0) });
 const brittle = stands("brittle", { op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: size(2), from: 1 });
 
 describe("A3 r2: strikes after Cast the Light, and the block a strike names (the true-text C1, C2)", () => {
@@ -66,38 +62,9 @@ describe("A3 r2: the quarry's standing appliers need a foe already cracked (bold
   });
 });
 
-describe("A3 r2: Temper's count by a card alone (bold R1, `temperBar` card)", () => {
-  const card = { ...COURSE_TUNING, temperBar: "card" as const };
-  it("no metal works an edge, and a tier Hone keeps, Keld's Heirloom or Keld's Mark does", () => {
-    // A bluesilver Pick, raised at the forge, is worked under the old bar and not under "card".
-    expect([isWorked({ kind: "edge", tier: 2 }, COURSE_TUNING, 1, 1), isWorked({ kind: "edge", tier: 2 }, card, 1, 1)]).toEqual([COURSE_TUNING.temperBar === "worked", false]);
-    expect(workedCard({ kind: "edge", ops: [] }, 2, card, 1, 1)).toBe(false);
-    expect(workedCard({ kind: "edge", ops: [] }, 1, card, 1, 1, 1)).toBe(true);
-    expect(workedCard({ kind: "edge", worked: true, ops: [] }, 1, card, 1, 1)).toBe(true);
-  });
-
-  it("Temper lifts a bluesilver edge under the old bar and not under the card bar; a Keld's Mark works it under both", () => {
-    const temper = { card: "pool_temper", data: { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "worked" as const }], spike: { grows: 0, ring: "ring" as const } } };
-    const mark = move("mark", { op: "worked", at: "laid" });
-    const course = (): Partial<CourseState> => ({ built: [built(1, temper, 0) as Built] });
-    const at = (t: typeof card | typeof COURSE_TUNING, row: Parameters<typeof workOnce>[0]) => hitsBy(workOnce(row, { foes: [{ hp: 9999 }], cards: [temper], course: course(), t }).f.calls, 3)[0]!;
-    const plain = at(card, [laid(3, edge, 1, 2)]);
-    const marked = at(card, [laid(2, mark, 2), laid(3, edge, 1, 2)]);
-    expect(plain).toBe(at({ ...card, temperPer: 0 }, [laid(3, edge, 1, 2)]));
-    expect(marked).toBeGreaterThan(plain);
-  });
-});
-
-describe("A3 r2: the Anvil, a maker that stands (bold R2)", () => {
-  it("under the card bar, an edge laid to the right of a standing Anvil is worked, and Temper lifts it; one to its left is not", () => {
-    const card = { ...COURSE_TUNING, temperBar: "card" as const };
-    const temper = { card: "pool_temper", data: { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "worked" as const }], spike: { grows: 0, ring: "ring" as const } } };
-    const grind = stands("grind", { op: "worked", at: "right" });
-    const hit = (stone: number) => hitsBy(workOnce([laid(3, edge, 2)], { foes: [{ hp: 9999 }], cards: [temper, grind], t: card, course: { built: [built(1, temper, 0), built(2, grind, stone)] } }).f.calls, 3)[0]!;
-    const plain = hitsBy(workOnce([laid(3, edge, 2)], { foes: [{ hp: 9999 }], cards: [temper], t: card, course: { built: [built(1, temper, 0)] } }).f.calls, 3)[0]!;
-    expect([hit(1) > plain, hit(3) === plain]).toEqual([true, true]);
-  });
-});
+// A4 r2 (2026-12-18; LN449, LN456): bold R1's bar "card" (a card works an edge, no metal does) and bold R2's Anvil that
+// works the edges to its right are gone with the word "worked". Temper counts the edges on the row (`temperBar` "every"
+// or "raised"), and the Anvil lifts the edges to its right while it stands: test/pool/edge.test.ts holds both.
 
 describe("A3 r2: Tailings Heap is a wall (the true-text C6)", () => {
   it("Topple throws a heap down with the walls and hits for its health too", () => {

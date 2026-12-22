@@ -1953,3 +1953,86 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The voxel look (LN471) is in the lane since f8be7de73: the rooms, blocks, tools, Wren, every foe, the cards' pictures, keepsakes and marks are drawn in code from grid models under client/skin (voxels.ts, cast.ts, land.ts, rooms.ts, cards.ts, keepsakes.ts, tools.ts), with no picture file. Round 3 builds on it: a new card, trophy, event or assistant's item gets its drawing from those models, never a picture file or art.tsx's old file table; a new foe or thing gets a model. The palette check of LN9 (client/test/palette.ts, look.test.tsx: no screen led by red plus orange or by near-black) and voxels.test.tsx hold over what round 3 draws.
 - placed: A4
+
+## LN670
+
+- at: 2026-12-20T17:31:33.155Z
+- by: owner
+- rule: Block world's title is DELVE, in capitals, everywhere a player or visitor reads the game's title (the title page, the page's title, the shelf, the wiki); the title is set in one place; the game's id, address and save keys stay, and the King Below stays the name of the person in the story.
+- quote: I would like to rename King Below to DELVE!
+- mark: instruction, kept
+- placed: A5
+
+## LN671
+
+- at: 2026-12-20T17:31:33.155Z
+- by: owner
+- rule: Wherever block world names its mountain to the player, the mountain is Slop Mountain.
+- quote: The mountain can be named "Slop Mountain"
+- mark: instruction, kept
+- placed: A5
+
+## LN672
+
+- at: 2026-12-20T17:54:11.548Z
+- by: owner
+- rule: Block world's title is Delve! (capital D, lower case, with the exclamation mark), in place of DELVE in LN670; the title lives in one place, and a test holds only that the places a player reads it read that one string, since he expects to change it again.
+- quote: Let's compromise and make the title "Delve!" I will probably change it a couple more times :-/
+- mark: instruction, kept
+- placed: A5
+
+## LN678
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.act-seams still failed at A4's gate after its one fix round (round 4), and its failure leaves the game playable: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row. It was carried here (LN385), not sent round again at A4: take it with this stage's work, or say why it stands.
+- placed: F1
+
+## LN679
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.core-share still failed at A4's gate after its fix round (round 4, a band): cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN680
+
+- at: 2026-12-20T19:36:37.515Z
+- by: maintainer
+- rule: content.counts-explained still failed at A4's gate after its fix round (round 4, a band): noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: "Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and someth. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN687
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: content.boss-threatens still failed at A4's gate after its fix round (round 4, a band): the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 61 of 1631 turns (3.7%, over the line of 2.0%), by 34.03 HP on average; runs/delve/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the pla. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN688
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: story.seams still failed at A4's gate after its fix round (round 4, a advisory): story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place. bible: examined 2, found 0 seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case seam 2-3: boss-clo. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN689
+
+- at: 2026-12-20T20:57:17.395Z
+- by: maintainer
+- rule: words.cold-read-list still failed at A4's gate after its fix round (round 4, a advisory): nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`. It was carried here as open tuning (LN377), not sent round again at A4: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN748
+
+- at: 2026-12-21T11:22:01.570Z
+- by: maintainer
+- rule: This round's measuring job stands at 26 of 30 chunks and its result (run/results/A5/r2/p0.json) says complete false, because the top rung's runs on confirm seeds 106, 108, 113 and 117 on Hard (pnpm sim:runs --game delve --bot c3 --policy games/delve/players/run-policy.json --hard --seeds confirm --from 106 --runs 1 --workers 0) do not end in 15 minutes where the other 46 of seeds 100 to 149 take 9 to 509 seconds, and the chunk took 391 seconds before the rollouts player was changed to take the best ends as candidates (sim encounter-search and turn-search): before anything else find on one of those seeds with one thread why the run is that slow, mend the cause with a test that bounds the work of a turn, then start the job again from the lane (it keeps its chunks) and read the whole measure, never a part of it, and while the job runs start no other heavy command
+- placed: A5
+
+## LN749
+
+- at: 2026-12-21T15:21:33.323Z
+- by: maintainer
+- rule: content.fire-census still fails after A5's one fix round (19 cards no player plays and the keepsake Lucky Coin never held; section 4 of run/results/A5/r2/p1/solo.md gives the lab's reading and the drafter's weight of each) and it does not stop play, so by LN385 it is this stage's first work: make each of the 20 worth taking with a change the lab backs or say why it stands, read the census again (pnpm sim:coverage, then the check content.fire-census), and say in your report whether it passes; the reference level was closed at A5 for this failure alone while the ladder passes (the reference wins 153 of 300 on Hard, 58 points over the rung below on reaching the final boss), so read A5 r2's report as the certificate and tune by it.
+- placed: A6

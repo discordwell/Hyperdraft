@@ -5,14 +5,14 @@
 import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
 
 /**
- * The course's tuning the unit tests run on: the shipped tuning with an edge worked by its metal (`temperBar` "worked")
- * and Temper's step of 1 (`temperPer`), the arm the unit tests' numbers were written on.
- * A3 r2 (bold R1) ships the bar "card", where only a card works an edge; the unit tests of Temper's lift, the Work's
- * order and the leaf were written with bluesilver edges as the worked ones, and the lift's arithmetic is the same under
- * both bars. The shipped bar is held by test/pool/revise-r2.test.ts, the examples (examples/spikes.ts) and the tests that
- * play the pack (`game`).
+ * The course's tuning the unit tests run on: the shipped tuning with Temper counting only the edges raised past the
+ * starter's metal (`temperBar` "raised", once called "worked") and Temper's step of 1 rising (`temperPer`,
+ * `temperShape`: 1, 3, 6), the arm the unit tests' numbers were written on: their bluesilver edges count and their stone
+ * edges do not, and the lift's arithmetic is the same under every bar. A4 r2 (LN456) ships the bar and the steps the
+ * smith's measure chose (mechanics/course/tuning.ts); they are held by test/pool/edge.test.ts, the examples
+ * (examples/spikes.ts) and the tests that play the pack (`game`).
  */
-export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "worked", temperPer: 1 };
+export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising" };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
 import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";
@@ -138,7 +138,6 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         pool("spendOre", n);
         return true;
       },
-      forgeFree: (n) => pool("forgeFree", n),
       guardStays: () => pool("guardStays"),
       reachToWalls: () => pool("reachToWalls"),
       marks: () => f.marks,

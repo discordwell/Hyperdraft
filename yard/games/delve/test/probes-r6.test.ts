@@ -9,7 +9,7 @@ import { initialRun, makeMap, observe, seed, withNamedTuning } from "../../../pa
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { FIGHTS, fightId } from "../content/fights.ts";
+import { fightId } from "../content/fights.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -178,7 +178,8 @@ describe("F6: every stop the map lists can be gone to, and none offers the act's
 // moves line marks the first move next on the opening turn, so the merge of 2026-12-11 dropped the sentence and these
 // tests read the mark. After the opening turn the mark is course.test's (promise 27, the text game's half).
 describe("F7: the first turn in the dark says which move comes first", () => {
-  const hisFolk = FIGHTS.find((f) => f.place === "hall")!;
+  // The Old Country's first cold open, The Miners (fight 15).
+  const hisFolk = { n: 15 };
 
   it("F7's guard: His Folk opens in the Old Country's dim starlight with every intent hidden and the moves listed in order", () => {
     const text = screen(packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard"), pack);

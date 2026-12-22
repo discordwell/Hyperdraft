@@ -199,6 +199,19 @@ describe("this client's scripted frames", () => {
     }
   });
 
+  // Regression (G1 r2, art.screens and art.outline): Over the Moon's screen was the ties fight's first turn, its opening
+  // line in the figure band (11.8% at 1280 by 720, over the line) and three empty flatcars pale on the canyon's pale rim
+  // (five figures out). The fight as it stands most of its length: past its first turn, every flatcar's car coupled.
+  it("plays Act 3's burning ties past the first turn until every flatcar carries its coupled car", () => {
+    const s = saveOf("fight-a3-coupled").inner;
+    if (s.screen.screen !== "encounter") throw new Error("not a fight");
+    expect(String(s.screen.enc.caseId)).toBe("a3_ties");
+    expect(s.screen.enc.turn).toBeGreaterThan(1);
+    const train = trainOf(s);
+    expect(Object.keys(train.cars).length).toBe(train.flatcars);
+    expect(byId("fight-a3-coupled")!.tags).toEqual(expect.arrayContaining(["page:fight", "act:3"]));
+  });
+
   it("is made once a variant: the same records every time it is asked", () => {
     expect(frames.scripted()).toBe(all);
   });

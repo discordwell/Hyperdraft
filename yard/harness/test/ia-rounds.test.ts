@@ -10,8 +10,7 @@
 // - a failing check that does not hold opens one fix round, then is carried, and the stage passes; one that holds runs
 //   the whole ladder.
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { castOf, seatsOf } from "../brief/cast.ts";
@@ -23,8 +22,9 @@ import { fileCarried } from "../run/carry.ts";
 import { type GateInput, type RunState, type StageResult, Tx, afterGate, followOwed, initRun, initState, parseResult, readState, stepBack, writeState } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { carriedBackQuestions } from "../stop/read.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ia-rounds-"));
+const root = testDir("yard-ia-rounds-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-15T00:00:00.000Z" };
 const AT = "2026-12-15T04:32:46.024Z";

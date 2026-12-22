@@ -36,6 +36,7 @@ import { DARE_KINDS } from "./pool/dares.ts";
 import { DREAD_KINDS } from "./pool/dread.ts";
 import { GIVEAWAY_KINDS } from "./pool/giveaway.ts";
 import { MARKS_KINDS } from "./pool/marks.ts";
+import { NAN_KINDS } from "./pool/nan.ts";
 import { PLAIN_KINDS } from "./pool/plain.ts";
 import { SHOW_KINDS } from "./pool/show.ts";
 import { STARTER_KINDS } from "./pool/starter.ts";
@@ -44,7 +45,8 @@ import { VOLUME_KINDS } from "./pool/volume.ts";
 export { PREFIX };
 export type { Kind, KindFace, KindOp };
 
-const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS };
+// Nan's own cards come last, so no card of a fight's pool moves in the order the pack deals by.
+const ALL = { ...STARTER_KINDS, ...PLAIN_KINDS, ...MARKS_KINDS, ...SHOW_KINDS, ...VOLUME_KINDS, ...DREAD_KINDS, ...CROWD_KINDS, ...BUILD_KINDS, ...GIVEAWAY_KINDS, ...DARE_KINDS, ...NAN_KINDS };
 
 /**
  * The probe's 53 kinds in the order its cards.ts listed them, which is the order the pack's cards are dealt and offered
@@ -84,7 +86,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
 function faceOf(k: Kind, f: KindFace): CardFace {
   const lead: Op[] = k.aimed ? [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: chosen } as Op] : [];
   const loud: Op = { op: "mech", id: CAGE, ev: "loud", n: f.loud } as Op;
-  const keywords: Keyword[] = [...(k.usedUp === true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
+  const keywords: Keyword[] = [...(k.usedUp === true && f.again !== true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
   return { cost: 0, keywords, effect: [...lead, ...f.ops.map((o) => opOf(o, k.aimed)), loud] };
 }
 
@@ -109,5 +111,6 @@ export function cardDefOf(key: KindKey): ActionCardDef {
     upgraded: faceOf(k, k.upgraded),
     mech: { [CAGE]: data },
     ...(k.kept === true ? { kept: true as const } : {}),
+    ...(k.fenceOnly === true ? { fenceOnly: true as const } : {}),
   } as ActionCardDef;
 }

@@ -44,8 +44,9 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
+import { withinPart } from "../parts.ts";
 
 // ---- the state ---------------------------------------------------------------------------------------------------------
 
@@ -94,6 +95,13 @@ export function creepOf(s: CageState, uid: number): number {
 /** n percent of x, rounded down; a third is a third (synthesis 10: the rule computes the share its words say). */
 function share(x: number, n: number): number {
   return n === 33 ? Math.floor(x / 3) : Math.floor((x * n) / 100);
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  if (ev === "creepLooseByNoise") return share(fight.s.noise, n);
+  return ev === "blockByCreep" ? share(fight.kit.loose().reduce((a, th) => a + creepOf(fight.s, th.uid), 0), n) : null;
 }
 
 /**
@@ -156,7 +164,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
     let to: ThingView | undefined;
     for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && (to === undefined || th.left < to.left)) to = th;
     if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, rest, card);
+    const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
     heard(p, to, took);
@@ -169,10 +177,11 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is.
  */
-function land(p: PointCtx, uid: number, n: number, src: string): void {
-  if (n <= 0) return;
-  const th = p.port.things().find((x) => x.uid === uid);
+function land(p: PointCtx, uid: number, fright: number, src: string): void {
+  const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
+  const n = withinPart(p.s, p.port, th, fright);
+  if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 ? p.port.loseNerveFrom(uid, n, card) : 0;
   let past = n - took;
@@ -398,6 +407,9 @@ function shareWord(n: number): string {
   }
 }
 
+/** What a cash-in turns Creeped Out into, for its clause and the sentence that joins it to a stack (words.ts `cageCardText`): "three times as much Fright". */
+export const asFright = (k: number): string => `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`;
+
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
@@ -412,10 +424,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "doubleCreep":
       return a ? "double a thing's Creeped Out" : "double its Creeped Out";
     case "haunt":
-      return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before Creeped Out lands`;
+      return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
     case "tickNow":
       // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
-      return `the Creeped Out on every loose thing frightens it${k === 100 ? "" : ` ${shareWord(k)} over`} now, and then it has none`;
+      return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
     case "scareByCreep":
       return `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
@@ -425,7 +437,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "copyCreep":
       return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto every other loose thing`;
     case "contagion":
-      return `for the rest of the fight, each thing that runs into the cage copies ${shareWord(k)} its Creeped Out onto every loose thing`;
+      return `for the rest of the fight, each thing that runs in copies ${shareWord(k)} its Creeped Out onto every loose thing`;
     case "creepOnDoor":
       return `for the rest of the fight, each door that shuts gives every loose thing Creeped Out ${num}`;
     case "doubleTick":
@@ -433,7 +445,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepLooseByNoise":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise this turn`;
     case "barsOnOwnRun":
-      return `what this card runs in puts up bars equal to ${shareWord(k)} its push`;
+      return `what this card runs in puts up bars equal to ${k === 100 ? "" : `${shareWord(k)} `}its push`;
     default:
       return ev;
   }
@@ -542,7 +554,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "doubleTick":
       return fright(f.stack * f.ticks) * f.loose;
     case "creepLooseByNoise":
-      return fright(share(Math.floor(k.noise), n) * f.ticks) * f.loose;
+      return fright(((k.noise * n) / 100) * f.ticks) * f.loose;
     // The bars of what the cash-in runs in: the room's push, which the door then needs no card to cover.
     case "barsOnOwnRun":
       return BAR * Math.min(share(k.push, n), 2 * k.push) * f.loose;
@@ -672,6 +684,7 @@ export const dread: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

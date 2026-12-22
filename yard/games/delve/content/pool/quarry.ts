@@ -37,13 +37,33 @@ export const QUARRY_KINDS = {
   // kept by doubling the stacks. Alone in the starter, Brittle Ground cleared the growth line at 8.32 and the Bar at 7.67
   // at tier 2, and four scalers rode them (run/results/A3/r2/p0/judge-bold.md section 4).
   bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: s(2), from: 1 }] } },
-  brittle: { name: "Brittle Ground", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: s(2), from: 1 }] } },
-  split: { name: "Split the Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "tick", who: "every", status: "cracks" }] } },
+  brittle: { name: "Brittle Ground", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: s(2), from: 1 }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud, LN452): it cracks the front foe for M before every foe takes its
+  // Cracks, so it starts the count it spends. Taking no card, the reference with it added fought 4.29 more fights a run
+  // than with it as it was [+3.65, +4.94] (dev[0..120)); as it was it read at a never-played card's level. Cracks on every
+  // foe first read 5.20 over nothing and made it Drill the Line with a tick: the front foe only.
+  split: { name: "Split the Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }, { op: "tick", who: "every", status: "cracks" }] } },
   shatter: { name: "Shatter", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "hitStatus", who: "front", status: "cracks", per: 2, clear: true }] } },
   runcrack: { name: "Run the Crack", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "copyStatus", from: "front", to: "every", status: "cracks" }] } },
   // Guard 1 for each Crack on the front foe. Its count is already sized by M (each applier's M), so its size per Crack
-  // stays 1: M a Crack would square the ladder (Guard 50 at stone behind ten Cracks). Its tier lifts nothing, so the
-  // forge does not offer it (forge.ts `raisable`); the referee's finding 9 lists it as a number that stays, and why.
-  holdsplit: { name: "Hold the Split", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "guardPer", count: "cracksFront", size: s(0, 1) }] } },
-  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }] } },
+  // stays 1: M a Crack would square the ladder (Guard 50 at stone behind ten Cracks); the referee's finding 9 lists it as
+  // a number that stays, and why. What a raise gives is the M beside it (2026-12-22).
+  holdsplit: { name: "Hold the Split", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "guardPer", count: "cracksFront", size: s(0, 1) }, { op: "guard", size: s(1) }] } },
+  // A6 r1 builder (2026-12-21; LN749, census.no-dud, LN452): as it is built every foe gains Cracks M, so the line it
+  // carries starts with it. Taking no card, the reference with it added fought 1.09 more fights a run, against 1.93 fewer
+  // as it was (dev[0..120)).
+  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
+  // LN460): three more cards that start Cracks on a foe that has none, one at each rarity, none on the front foe alone,
+  // beside Wedge (the front foe) and Plug Drill (every foe, on the face). Quarryman's Bar and Brittle Ground keep A3 r2's
+  // rule, Cracks only on a foe already cracked: its reason holds (alone in the starter they fed on its own hits and read
+  // self-starting), and these are the starters a player arranges for them. Each stack is M, as every applier's (B9).
+  // Names and numbers on measurement: run/results/A4/r2/p0/author-act-one.md.
+  scoring: { name: "Scoring Iron", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "status", who: "farthest", status: "cracks", stacks: s(1) }] } },
+  drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
+  // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
+  // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.
+  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
 } as const satisfies Record<string, Kind>;

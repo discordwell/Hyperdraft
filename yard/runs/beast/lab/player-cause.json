@@ -49,67 +49,19 @@
   "every": 1
  },
  "turns": {
-  "read": 525,
-  "beaten": 8,
-  "share": 0.015238095238095238,
-  "meanGain": 41.37,
-  "chance": 346,
+  "read": 235,
+  "beaten": 2,
+  "share": 0.00851063829787234,
+  "meanGain": 83.45,
+  "chance": 165,
   "worst": [
    {
     "seed": 1000024,
     "fight": 12,
     "turn": 1,
-    "gain": 166.1,
-    "made": "Boo!, then Put Up Bars, then The Unboxing, then Hello, Everybody!, then Duck, then End turn",
-    "wider": "Put Up Bars, then Empty the Warehouse, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000129,
-    "fight": 12,
-    "turn": 1,
-    "gain": 131.86,
-    "made": "Biggest Giveaway Ever, then Don't Flinch, then Hello, Everybody!, then Duck, then End turn",
-    "wider": "Don't Flinch, then Empty the Warehouse, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000136,
-    "fight": 19,
-    "turn": 1,
-    "gain": 15.75,
-    "made": "You Won a House!, then Hello, Everybody!, then Domino Effect, then Last to Leave, then Surprise!, then Prize Nobody Asked For, then End turn",
-    "wider": "You Won a House!, then Prize Nobody Asked For, then Domino Effect, then Last to Leave, then Surprise!, then Hello, Everybody!, then Duck, then End turn"
-   },
-   {
-    "seed": 1000129,
-    "fight": 8,
-    "turn": 1,
-    "gain": 6,
-    "made": "Jump Scare, then Put Up Bars, then Conga Line, then Duck, then End turn: hold the door",
-    "wider": "Conga Line, then Put Up Bars, then Jump Scare, then Bet You Can't, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000101,
-    "fight": 6,
-    "turn": 1,
-    "gain": 3.8,
-    "made": "Put Up Bars, then Look Behind You, then Under the Covers, then Surprise!, then Surprise!, then End turn: hold the door",
-    "wider": "Surprise!, then Look Behind You, then Under the Covers, then Surprise!, then Put Up Bars, then End turn: hold the door"
-   },
-   {
-    "seed": 1000080,
-    "fight": 7,
-    "turn": 1,
-    "gain": 3.4,
-    "made": "Brace Yourself, then Prize Nobody Asked For, then Bargain Bin, then Surprise!, then Put Up Bars, then Put Up Bars, then End turn",
-    "wider": "Prize Nobody Asked For, then Put Up Bars, then Bargain Bin, then Surprise!, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1000136,
-    "fight": 13,
-    "turn": 3,
-    "gain": 2.22,
-    "made": "Bring a Friend, then The Big Reveal, then Surprise!, then End turn",
-    "wider": "Bring a Friend, then Surprise!, then Hello, Everybody!, then The Big Reveal, then End turn"
+    "gain": 165.1,
+    "made": "The Unboxing, then Boo!, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Empty the Warehouse, then Put Up Bars, then Duck, then End turn: hold the door"
    },
    {
     "seed": 1000024,
@@ -123,32 +75,87 @@
  },
  "headline": {
   "name": "runs won",
-  "n": 20,
-  "base": 0.15,
-  "wider": 0.1,
-  "diff": -0.05,
-  "lo": -0.14799999999999996,
-  "hi": 0.04799999999999996,
+  "n": 10,
+  "base": 0,
+  "wider": 0,
+  "diff": 0,
+  "lo": 0,
+  "hi": 0,
   "gained": 0,
-  "lost": 1,
+  "lost": 0,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
+ "drafts": {
+  "spec": {
+   "bot": "p4",
+   "t2": {
+    "probes": true,
+    "distinct": true,
+    "maxSteps": 50000
+   },
+   "policy": "games/beast/players/run-policy.json",
+   "lookahead": {
+    "kinds": [
+     "hub"
+    ],
+    "rollout": {
+     "beam": 4
+    },
+    "samples": 2,
+    "horizon": 0
+   },
+   "draft": {
+    "kind": "first"
+   }
+  },
+  "headline": {
+   "name": "runs won",
+   "n": 0,
+   "base": 0,
+   "wider": 0,
+   "diff": 0,
+   "lo": 0,
+   "hi": 0,
+   "gained": 0,
+   "lost": 0,
+   "stalled": {
+    "base": 0,
+    "wider": 0
+   }
+  },
+  "took": {
+   "player": {
+    "taken": 125,
+    "offered": 174
+   },
+   "drafts": {
+    "taken": 0,
+    "offered": 0
+   }
+  }
+ },
  "verdict": "open",
  "reasons": [
-  "not settled on the runs read, so faulted nowhere: the turns beaten on 20 of 200 runs; runs won on 20 of 200 runs"
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs; the run policy's runs won on 0 of 200 runs"
  ],
  "sample": {
   "base": {
-   "runs": 20,
+   "runs": 10,
    "of": 200,
    "full": false,
    "settled": "open"
   },
   "wider": {
-   "runs": 20,
+   "runs": 10,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  },
+  "drafts": {
+   "runs": 0,
    "of": 200,
    "full": false,
    "settled": "open"
@@ -156,25 +163,26 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 1.296,
+  "spent": 1.186,
   "before": 0,
-  "passes": 2,
+  "passes": 1,
   "ended": "budget",
   "first": 10,
   "full": 200,
   "open": [
    "cause:base",
-   "cause:wider"
+   "cause:wider",
+   "cause:drafts"
   ]
  },
  "spent": {
-  "runs": 40,
-  "threadHours": 1.296
+  "runs": 20,
+  "threadHours": 1.186
  },
- "contentHash": "bdbcd09a654523ca",
+ "contentHash": "d70b9a739a223127",
  "making": {
   "version": 1,
-  "mode": "full",
+  "mode": "changed",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -190,8 +198,8 @@
   ]
  },
  "code": {
-  "engineHash": "b0d23f5e9d918f87",
-  "playerHash": "c0d82cb6cccaf7d0",
+  "engineHash": "ec31718c2d0a331b",
+  "playerHash": "cc4bfa9938edd336",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited, studyBackWord } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -76,11 +76,14 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "walkBeat":
       return w.passDay;
     case "takeCard": {
-      const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
+      const got = facesTaken(obs, a.card);
+      return `take ${got.length === 0 ? a.card : got.map(cardLabel).join(" and ")}`;
     }
-    case "skipCard":
-      return "skip the card";
+    case "skipCard": {
+      // Where passing a card pays, the action says exactly what (core rewards.ts `passPay`; the owner, 2026-12-22).
+      const pass = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.pass : undefined;
+      return pass === undefined ? "skip the card" : `skip the card for ${passSaid(pass, w)}`;
+    }
     case "leaveRelic":
       // A prize of one relic is left as one (HP check: "leave them" over one trophy).
       return screen.view === "reward" && screen.choice.choice !== "card" && screen.choice.options.length === 1 ? "leave it" : "leave them";
@@ -89,7 +92,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `take ${relic?.name ?? a.relic}`;
     }
     case "buyCard": {
-      const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
+      // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
+      const item = screen.view === "fence" ? cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot : undefined;
       return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
     }
     case "buyRelic": {
@@ -413,7 +417,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;
   };
   const want = canon(targetNumbered(s, obs));
-  const loose = named.filter((n) => canon(n.name) === want);
+  // "skip the card" is the skip whether or not its name goes on to say what it pays.
+  const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
   const hub = hubShort(s, named);
   if (hub !== null) return hub;

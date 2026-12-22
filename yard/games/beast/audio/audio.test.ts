@@ -43,7 +43,7 @@ const EVENTS: readonly GameEvent[] = [
   ...CAGE_EVENTS.map((k) => ev({ e: "mech", by: CAGE, ev: k, n: 1 })),
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
-  ev({ e: "arrived", enemy: 2, def: thingId("counting"), hp: 68, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
@@ -206,8 +206,11 @@ describe("the mechanic's own sounds", () => {
   });
 
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
-    expect([...PACK_BOSSES]).toEqual([thingId("counting")]);
-    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("counting"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
+    // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), and
+    // Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
+    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125"]);
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe("thing.arrive.boss");
+    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
   });

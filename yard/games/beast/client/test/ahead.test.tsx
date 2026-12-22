@@ -5,7 +5,7 @@
 // (`screen.harder-way`). Without them the gate's map check fails every run page. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/ahead.test.tsx
 // (T7 round 10, the pages unit, 2026-12-15: the template's lead-board test, read on the plan.)
-// On each of the three acts (the unit run, G2, 2026-12-17): the same rule on the fixture's Acts 2 and 3 (fixtures.ts),
+// On each of the three acts (the unit run, G2, 2026-12-17): the same rule on Acts 2 and 3 (acts.ts `atAct`),
 // the sheet's place and "n of 3" read from the game the run is on, Act 3's last stop the front gate with its page, and a
 // mark at the gate for each hard room the run walked past, as many as the bar counts (story 6.1, 6.2).
 
@@ -19,14 +19,15 @@ import type { DesignBox, GameShape, ShellState } from "../../../../packages/shel
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { behindCount } from "../behind.ts";
-import { atAct, fixtureRun, gameAt, gameOf } from "../fixtures.ts";
-import { GATE_ACT, bossOf, gateNumber, layerOf, mapGlyphs, planOf, queueOf, titleLines } from "../grid.tsx";
+import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
+import { GATE_ACT, bossOf, bossPage, layerOf, mapGlyphs, planOf, queueOf, sheetOf, sheetSvg, titleLines } from "../grid.tsx";
 import { PastPlan } from "../history.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 
@@ -34,7 +35,7 @@ const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("
 
 /**
  * The first board of a run that offers two ways on or more (and meets `also`), played by the greedy player at full health
- * from `from` (a new run of the pack's, by default), against the game the state is on (fixtures.ts `gameOf`): by the
+ * from `from` (a new run of the pack's, by default), against the game the state is on (acts.ts `gameOf`): by the
  * first of the player's seeds whose run comes to one before it ends. A3 (2026-12-18): on the pool's cards and trophies
  * the first seed's walk of Act 3 passed its Hard rooms only where one way went on, and ran on to the run's end.
  */
@@ -141,8 +142,8 @@ const glyphOf = (markup: string, id: string): string | null => {
   return at < 0 ? null : (/data-glyph="([^"]*)"/.exec(markup.slice(at))?.[1] ?? null);
 };
 
-describe("the plan on each of the three acts (the fixture)", () => {
-  const start = fixtureRun({ seed: 70_001, difficulty: "regular", variant: null });
+describe("the plan on each of the three acts", () => {
+  const start = packRun({ seed: 70_001, difficulty: "regular", variant: null });
   const boards = [boardWithWays(start), boardWithWays(atAct(start, 2)), boardWithWays(atAct(start, 3, 2))] as const;
 
   it("draws every stop and path ahead on every act, each stop as its own kind with its kind's word, and each harder way's pay", () => {
@@ -164,7 +165,7 @@ describe("the plan on each of the three acts (the fixture)", () => {
   });
 
   // Regression (the unit run, G2, 2026-12-17): the sheet named its place from a list of its own and counted the pack's
-  // acts, so the fixture's Act 2 read "SHEET 2 OF 1".
+  // acts, so Act 2 read "SHEET 2 OF 1".
   it("titles each act's sheet with its place and its sheet of the run's three, by the art key of its plan", () => {
     for (const board of boards) {
       const act = board.run.act;
@@ -176,13 +177,13 @@ describe("the plan on each of the three acts (the fixture)", () => {
     }
   });
 
-  it("draws Act 3's last stop as the front gate, with the page pinned beside it that has a number where its name should be", () => {
+  // A4 r3 (2026-12-21, LN696): the page by the gate named SCP-3125 by its number; the Doorman is Act 3's boss now.
+  it("draws Act 3's last stop as the front gate, with the Doorman's page pinned beside it", () => {
     const [, , three] = boards.map((b) => ({ b, map: layerAt(b).map!, markup: renderPage(b, 1024, 768) }));
     const gate = three!.map.stops.find((s) => s.kind === LAST_STOP)!;
     expect(glyphOf(three!.markup, gate.id)).toBe("gate");
-    expect(gateNumber(gameOf(three!.b), GATE_ACT)).toBe("SCP-3125");
-    expect(attrOf(sheetIn(three!.markup).tag, "data-boss-page")).toBe("SCP-3125");
-    expect(sheetIn(three!.markup).svg).toContain(">SCP-3125</text>");
+    expect(attrOf(sheetIn(three!.markup).tag, "data-boss-page")).toBe("The Doorman");
+    expect(sheetIn(three!.markup).svg).toContain(">DOORMAN</text>");
     expect(mapGlyphs(gameOf(three!.b), GATE_ACT)[LAST_STOP]).toBe("gate");
   });
 
@@ -190,7 +191,7 @@ describe("the plan on each of the three acts (the fixture)", () => {
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
   it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Counting Man", "The Director", "SCP-3125"];
+    const want = ["The Grey Man", "O-5", "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const act = board.run.act;
       const map = layerAt(board).map!;
@@ -211,14 +212,33 @@ describe("the plan on each of the three acts (the fixture)", () => {
       const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, w: 360, h: 300, game: gameOf(board) })));
       expect(/data-boss-page="([^"]*)"/.exec(past)?.[1], `past act ${act}`).toBe(want[i]);
     }
-    expect(titleLines("The Counting Man")).toEqual(["The", "Counting Man"]);
+    expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
+  });
+
+  // Regression (seen on the pages, 2026-12-22): the page by the stair kept the plain shape that stands in for a figure
+  // after the boss was drawn as one.
+  it("puts the boss's own figure on its page once its picture is drawn, and nothing in its place while it is on its way", () => {
+    const board = boards[1]!;
+    const g = gameOf(board);
+    const map = layerAt(board).map!;
+    const sheet = sheetOf(map, 700, 800, g);
+    const room = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
+    const drawn = (still: Still): string => {
+      const svg = sheetSvg(sheet, 2, g, { ...bossPage(g, 2, room), still });
+      return svg.slice(svg.indexOf("data-boss-page"));
+    };
+    const url = "data:image/png;base64,AAAA";
+    expect(drawn({ url })).toContain(`href="${url}"`);
+    expect(drawn({ url })).not.toContain("<svg ");
+    expect(drawn("waiting")).not.toMatch(/<svg |<image /);
+    expect(drawn("none")).toContain("<svg ");
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Counting Man", "The Director", "SCP-3125"];
+    const want = ["The Grey Man", "O-5", "The Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;

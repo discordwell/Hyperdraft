@@ -5,13 +5,14 @@
 // `mech` events) beside the cage's forecast, and a card's preview is the pack's step of it on a copy, read through the
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
-import type { Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
-import { CAGE, DARE, PAYLOADS } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
-import type { CageTurn, CageView, DareView, DoorPayload, EndOffer, PlayPreview, TurnOf } from "./shape.tsx";
+import type { CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
+import { END_PAYLOADS } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
 export function waits(state: GameState): boolean {
@@ -36,7 +37,7 @@ const said = (mech: readonly MechEvent[], by: string, ev: string): number[] => m
  * under The Old Padlock; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2,
  * 2026-12-15): with The Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
  */
-export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
+export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload): number {
   const copy = cloneState(state);
   runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
   return cageStateOf(copy)?.bars ?? 0;
@@ -62,8 +63,8 @@ export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: {
  * end now.
  */
 export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction, cage: CageView): EndOffer | null {
-  if (l.action.t !== "endTurn" || !(PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
-  const payload = l.action.payload as DoorPayload;
+  if (l.action.t !== "endTurn" || !(END_PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
+  const payload = l.action.payload as EndPayload;
   const p = endTurnPlan(game, state, payload);
   if (p === null) return null;
   const mech = p.mech ?? [];
@@ -72,6 +73,9 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const key = l.key as string as ActionKey;
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
+  // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
+  // takes of a hit before Block (cage index.ts `beforeBlock`).
+  const bars = p.taken ?? 0;
   return {
     payload,
     key,
@@ -83,15 +87,15 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     out: does === "burst" ? inside : [],
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total: p.total, afterBlock: p.afterBlock, unknown },
-    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : 0,
+    hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cageStateOf(state)?.bars ?? 0) - bars) : 0,
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
   };
 }
 
-const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0 };
+const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0, taken: 0 };
 
 /**
  * What the cell a door shuts takes of the bars standing (`EndOffer.cellBars`): the bars past the push, and those it
@@ -100,7 +104,7 @@ const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0 };
  */
 function cellBarsOf(cage: CageView, mech: readonly MechEvent[]): EndOffer["cellBars"] {
   const taken = said(mech, CAGE, "taken").reduce((a, n) => a + n, 0);
-  return { spare: Math.max(0, cage.bars - cage.push), kept: Math.max(0, cage.bars - taken) };
+  return { spare: Math.max(0, cage.bars - cage.push), kept: Math.max(0, cage.bars - taken), taken };
 }
 
 /** The ends the pack offers now, `press` first (cage `endTurn.menu`). */
@@ -109,21 +113,45 @@ export function endsOf(game: Game, state: GameState, o: Observation, cage: CageV
     const offer = offerOf(game, state, o, l, cage);
     return offer === null ? [] : [offer];
   });
-  return ends.sort((a, b) => PAYLOADS.indexOf(a.payload) - PAYLOADS.indexOf(b.payload));
+  return ends.sort((a, b) => END_PAYLOADS.indexOf(a.payload) - END_PAYLOADS.indexOf(b.payload));
+}
+
+/** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
+const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "prizeAllBack"]);
+
+/**
+ * The state a play is tried on, and the things whose move it would give away (2026-12-22). A card that turns a thing's
+ * move into Fright is tried with each hidden move as one that hits for none, so nothing the page shows before the play
+ * tells what he has not seen: those things' numbers are the least the play does (`atLeast`).
+ */
+function triedOn(game: Game, state: GameState, card: number, cage: CageView | undefined): { readonly state: GameState; readonly unseen: ReadonlySet<number> } {
+  const held = state.run.deck[card as CardUid];
+  const def = held === undefined ? undefined : game.content.cards[held.card];
+  const face = def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
+  const unseen = new Set(face?.effect.some((op) => op.op === "mech" && GIVES_BACK.has(op.ev)) === true ? (cage?.things ?? []).filter((x) => x.marks.some((m) => m.id === "hiding")).map((x) => x.uid) : []);
+  if (unseen.size === 0) return { state, unseen };
+  const copy = cloneState(state);
+  if (copy.screen.screen === "encounter") for (const e of copy.screen.enc.enemies) if (unseen.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, hesitate: true };
+  return { state: copy, unseen };
 }
 
 /**
  * What each legal play would do to the cage (2.4: the push a thing will have is on the screen before the play that
- * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it. Nothing else of the
- * step is read, so a card that draws shows nothing of what it would draw. A play that ends the fight (the room's last
- * thing locked in) leaves no cage to read, and has no preview.
+ * pushes it past its nerve): the play stepped on a copy, and the cage's view and his Block after it, with his Hype as
+ * the cage holds it and the Stick of Chalk's Fright still waiting. Nothing else of the step is read, so a card that
+ * draws shows nothing of what it would draw. A play that ends the fight (the room's last thing locked in) leaves no cage
+ * to read, and has no preview.
+ * Regression (LN675, the Mac's browser check of the hosted build, 2026-12-20): a card that adds Hype showed none of it,
+ * for the preview read Hype off the cage's view, which holds none until a card in the deck reads it.
  */
 export function previewsOf(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, PlayPreview> {
   const out: Record<string, PlayPreview> = {};
   const was = new Set(cageStateOf(state)?.inCage ?? []);
+  const seen = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   for (const l of legal) {
     if (l.action.t !== "play") continue;
-    const r = step(game, state, l.action, { events: false });
+    const tried = triedOn(game, state, l.action.card, seen);
+    const r = step(game, tried.state, l.action, { events: false });
     if (!r.ok || r.state.screen.screen !== "encounter") continue;
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
@@ -132,10 +160,12 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       push: cage.push,
       door: cage.door,
       block: r.state.screen.enc.player.block,
-      hype: cage.hype,
+      hp: r.state.run.hp,
+      hype: cageStateOf(r.state)?.hype ?? null,
       noise: cage.noise,
+      chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}) }])),
     };
   }
   return out;

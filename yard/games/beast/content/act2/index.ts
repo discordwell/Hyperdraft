@@ -1,0 +1,418 @@
+// Act two, the Offices (A4, the acts rough, the act-two author, 2026-12-19): every encounter of the act, staged, with its
+// things, its people, its words, its place on the Site's plan, its opening and its closing scene, written from the
+// story's Act 2 (bible/story.ts 7.2; docs/yard/beast/story/synthesis.md 7.2 and 12). It has act one's shape
+// (content/act1/index.ts `ACT_ONE`), so the pack's shared files join both the same way: `ACT_TWO.cases` are the act's
+// cases, `ACT_TWO.enemies` its kinds (act2/things.ts), `ACT_TWO.people` the people its rooms and scenes show,
+// `ACT_TWO.act` and `ACT_TWO.leads` its act, `ACT_TWO.flags` its flags, and `ACT_TWO.scenes`, `ACT_TWO.caseRows`,
+// `ACT_TWO.follows` and `ACT_TWO.passed` its rows of the plan (content/map.ts `PLAN`), with each map kind's pool in
+// `ACT_TWO.kinds`. Nothing here imports content/fights.ts, content/map.ts or act one's files.
+//
+// Staging. A fight is won by caging the last thing (promise 11), so its stages are its waves and its calls, in order.
+// The Beast stands at the left of every picture facing right, the open cage before him; the things stand at his right
+// facing him, the first listed nearest. "Together": every thing is on the board from the first turn. "In order": a
+// second wave comes in by the way named once the first is shut in, never on a turn's number (promise 25). A call: the
+// first move of the thing that calls, which the screen shows before it comes (mechanics/cage/index.ts `call`), brings
+// one more in. Ruth stands behind him until the middle room, where O-5 has her held; from there to the act's
+// close no picture shows her (story 7.2), and no pool room shows her, since a pool room can stand past the middle.
+// Each picture is the case's own plate (`bg/case/<id>`), a room of the Offices.
+//
+// Words. Each piece's way in is its scene's opening, his own line, and its way out its close (L111), read from the
+// bible, their one home. The middle room and the last guard post are come to by a row's scene, which says their way in,
+// and their after-the-fight lines play as he comes to the next row, as do the cold opens' sign-off (LN17) and the
+// control room's smudge on his lens (LN198, the lead-up to Act 3's boss).
+//
+// Numbers are drafts (act2/things.ts); A6 tunes them.
+
+import type { ActDef, ActNo, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
+import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
+import { story } from "../../bible/story.ts";
+import type { CaseData } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import { PREFIX } from "../keys.ts";
+import type { ActTwoThingKey } from "./things.ts";
+import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
+import { cageStep } from "../act1/steps.ts";
+import { ACT_TWO_STEPS } from "./steps.ts";
+
+const ACT: ActNo = 2;
+
+// ---- the people ------------------------------------------------------------------------------------------------------
+
+/** A person of the bible's cast as the content names them: `beast_<role>` (content/map.ts's keys, kept; act one's too). */
+const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/-/g, "_")}`);
+
+const RUTH = personOf("keeper");
+const RUNNER = personOf("runner");
+
+/**
+ * The bible's speakers that are things of the act. O-5 stays a person when she speaks in a scene (she is on the
+ * speakers, or in her cell), as act one has her: the boss on the board is the thing `director`. SCP-049 (`dread-4`)
+ * speaks as the thing he is in his fight.
+ */
+const SPEAKING_THINGS: Readonly<Record<string, ActTwoThingKey>> = { sentry: "security", double: "copy", "dread-4": "scp_049" };
+
+function speakerOf(by: StoryLine["by"]): Speaker {
+  if (by === "player") return HERO;
+  if (by === "narrator") throw new Error("content/act2: no line of Act 2 is the narrator's (story 5.3)");
+  const thing = SPEAKING_THINGS[by];
+  return thing === undefined ? { by: "person", person: personOf(by) } : { by: "enemy", enemy: actTwoThingId(thing) };
+}
+
+const lineOf = (l: StoryLine): Line => ({ who: speakerOf(l.by), says: l.text });
+
+// ---- the pieces ------------------------------------------------------------------------------------------------------
+
+/** A piece's kind on the plan (content/map.ts `PLAN.kinds`), as act one's. */
+export type PieceKind = "open" | "fight" | "odd" | "hard" | "middle" | "post" | "boss";
+
+export type Piece = {
+  /** The case's key after the pack's prefix. */
+  readonly key: string;
+  /** The bible's scene it plays. */
+  readonly scene: string;
+  readonly kind: PieceKind;
+  /** The first wave, front first: on the board from the first turn. */
+  readonly things: NonEmpty<ActTwoThingKey>;
+  /** The second wave, "in order": it comes in by `via` once the first is shut in. */
+  readonly then?: { readonly things: NonEmpty<ActTwoThingKey>; readonly via: Way };
+  /** What the first wave's callers call in, in the order their moves call them (the case's `mech.cage.calls`). */
+  readonly calls?: NonEmpty<ActTwoThingKey>;
+  /** The things that hide in it beside any that hide by their own data (synthesis 10). */
+  readonly hides?: readonly ActTwoThingKey[];
+  /** Who stands in the picture and is never in the fight. */
+  readonly people?: readonly Person[];
+};
+
+/** Ruth, behind him at the picture's left, until the middle room. */
+const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
+/** The Thing from the Bottom, hiding behind the guards at the control room's door (story 7.2). */
+const RUNNER_HIDING: Person = { who: RUNNER, at: { x: 0.95, lift: 0.08 } };
+
+/** The door the office's alarm brings Security in by, at the back of the room. */
+const ALARM_DOOR: Way = { id: wayId("alarm_door"), at: { x: 0.95, lift: 0.06 } };
+
+/** Act 2's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_TWO.caseRows`). */
+export const ACT_TWO_PIECES: readonly Piece[] = [
+  // The cold opens, one a run: the top of the stairs, Ruth behind him. Together.
+  { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security", "security"], people: [RUTH_BEHIND] },
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
+
+  // Row 2 (the bible's day 2). Three typewriters typing the same page.
+  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
+  // Clerks in the drawers: one shows, one hides in its drawer.
+  { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
+  // The thing at the head of the table and a clerk; its first move calls one more clerk to the meeting.
+  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"], calls: ["clerk"] },
+  // Row 3. In order: the clerks at their desks, then Security in by the alarm door.
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk", "clerk"], then: { things: ["security"], via: ALARM_DOOR } },
+  // Four of Lab Four's small things.
+  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
+  // The thing in the white room, alone with its tally.
+  { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white"] },
+  // Row 4. The typewriters on her row.
+  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "typewriter"] },
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet"] },
+  // The clerk under the one desk.
+  { key: "a2_department", scene: "a2-department", kind: "odd", things: ["clerk"], hides: ["clerk"] },
+  // Row 5. The last one from Lab Four, alone, after Lab Four.
+  { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
+  // The men in masks by the burned cage.
+  { key: "a2_burned", scene: "a2-burned", kind: "fight", things: ["masked", "masked"] },
+  // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
+  // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
+  // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it; on 1:1 it puts out one more.
+  { key: "a2_clockworks", scene: "a2-clockworks", kind: "hard", things: ["scp_914", "copy"], calls: ["copy"] },
+  // After it (row 7): SCP-049 and one of his patients; his second move cures one more, who joins the fight.
+  { key: "a2_surgery", scene: "a2-surgery", kind: "hard", things: ["scp_049", "patient"], calls: ["patient"] },
+  // SCP-106, alone, rotting the bars off the cage.
+  { key: "a2_rot", scene: "a2-rot", kind: "hard", things: ["scp_106"] },
+  // The middle room, the hall outside the shelters: two guards come to hold Ruth, who stands behind him.
+  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "security"], people: [RUTH_BEHIND] },
+  // The last guard post: her guards three deep, the Thing from the Bottom hiding behind them.
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security", "security"], people: [RUNNER_HIDING] },
+  // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"] },
+];
+
+/** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
+export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
+
+const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
+
+/** The bible's Act 2 scene of a key; a key the bible lacks fails as the pack loads. */
+export function sceneOf(key: string): Scene {
+  const s = story.scenes.find((x) => x.key === key && x.act === ACT);
+  if (s === undefined) throw new Error(`content/act2: the bible has no Act 2 scene ${key}`);
+  return s;
+}
+
+export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
+
+/** The flag the middle room sets as it closes: Ruth is held from here to the act's close (story 6.4; ask G2-ruth-flag). */
+export const RUTH_HELD: FlagId = flagId(`${PREFIX}ruth_held`);
+
+/** What a Hard room's stop shows on the plan before it is chosen: the thing in it, by name (ask T5-walked-hard). */
+const marksOf = (p: Piece): readonly string[] | null => (p.kind === "hard" ? [ACT_TWO_THINGS[p.things[0]].name] : null);
+
+function caseOf(p: Piece): CaseDef {
+  const s = sceneOf(p.scene);
+  const id = pieceCaseId(p);
+  const his = (line: Scene["opening"]): string | null => (line?.by === "player" ? line.text : null);
+  const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
+  const told = his(s.close);
+  const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
+  const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
+  const data: CaseData = {
+    ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
+  };
+  const marks = marksOf(p);
+  return {
+    id,
+    name: s.title,
+    ...(Object.keys(data).length === 0 ? {} : { mech: { [CAGE]: data } }),
+    act: ACT,
+    tier: TIER[p.kind],
+    street: false,
+    place: { plate: `bg/case/${id}`, mirror: false, ways: p.then === undefined ? [] : [p.then.via] },
+    opening: opening === null ? null : { who: HERO, says: opening },
+    people: p.people ?? [],
+    enemies: p.things.map(slot),
+    waves: p.then === undefined ? [] : [{ enemies: nonEmpty(p.then.things.map(slot), `${p.key}'s second wave`), turn: null, via: p.then.via.id }],
+    scene: { name: s.title, pattern: null },
+    beats: [],
+    optional: null,
+    rival: null,
+    onClose: p.kind === "middle" ? [{ op: "setFlag", flag: RUTH_HELD }] : [],
+    followUps: [],
+    ...(told === null ? {} : { told }),
+    ...(marks === null ? {} : { marks }),
+  };
+}
+
+/** Act 2's cases, one a piece. */
+export const ACT_TWO_CASES: readonly CaseDef[] = ACT_TWO_PIECES.map(caseOf);
+
+/** The case ids of a kind's pieces, in the bible's order. */
+export const actTwoCasesOf = (kind: PieceKind): CaseId[] => ACT_TWO_PIECES.filter((p) => p.kind === kind).map(pieceCaseId);
+
+function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
+  const [first, ...rest] = xs;
+  if (first === undefined) throw new Error(`content/act2: ${what} is empty`);
+  return [first, ...rest];
+}
+
+// ---- the flags ----------------------------------------------------------------------------------------------------------
+
+const HARD: readonly CaseId[] = actTwoCasesOf("hard");
+
+/** Each Hard room's flag, set when it is walked past (content/map.ts `PLAN.passed`). Its thing climbs to the front gate (story 6.2; Act 3's). */
+const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) => [c, flagId(`${c}_loose`)]));
+
+/** For act three's gate: each Hard room's flag and the thing it lets loose ahead (story 6.2). */
+export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: EnemyId }[] = ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => ({
+  flag: LOOSE[pieceCaseId(p)]!,
+  thing: actTwoThingId(p.things[0]),
+}));
+
+/**
+ * The flags' words: the player reads `meaning` and `name` (core observe.ts), so each Hard room's names the thing his plan
+ * showed on its stop (`marks`), as act one's do (ask T5-walked-hard). Ruth's are the graphics lane's fixture's
+ * (client/fixtures.ts `RUTH_HELD`), which the Rest room's page reads.
+ */
+const FLAGS: readonly FlagDef[] = [
+  ...ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => {
+    const what = ACT_TWO_THINGS[p.things[0]].name;
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+  }),
+  // 2026-12-21, LN702: the site director's name is O-5.
+  { id: RUTH_HELD, name: "Ruth, held", meaning: "O-5 had Ruth held in a cell, from the middle of the Offices to their end." },
+];
+
+// ---- the plan's rows ------------------------------------------------------------------------------------------------------
+
+const POOL: readonly PieceKind[] = ["fight", "odd", "hard"];
+
+/** Each pool piece's own row, counted from 0 as the core counts: the bible's day less one. */
+const CASE_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(ACT_TWO_PIECES.filter((p) => POOL.includes(p.kind)).map((p) => [pieceCaseId(p), sceneOf(p.scene).day - 1]));
+
+/** A follow-up and the case it follows, from the bible's `follows`. */
+const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
+  ACT_TWO_PIECES.flatMap((p) => {
+    const first = sceneOf(p.scene).follows;
+    if (first === undefined) return [];
+    const of = ACT_TWO_PIECES.find((x) => x.scene === first);
+    if (of === undefined) throw new Error(`content/act2: ${p.scene} follows ${first}, which is no piece`);
+    return [[pieceCaseId(p), pieceCaseId(of)] as const];
+  }),
+);
+
+// ---- the scenes by row ------------------------------------------------------------------------------------------------
+
+/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
+function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
+  const out: EndingSlot[] = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    const two = lines.slice(i, i + 2).map(lineOf);
+    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
+    out.push([{ when: [], panel: `scene/${key}`, says }]);
+  }
+  return out;
+}
+
+/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
+const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
+
+const isAfter = (l: StoryLine): boolean => /^after the fight/i.test(l.when ?? "");
+
+/** The lines a room's scene says before its fight: its way in, then its lines up to the first after the fight. */
+function beforeTheFight(s: Scene): StoryLine[] {
+  const lines = s.lines ?? [];
+  const after = lines.findIndex(isAfter);
+  return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
+}
+
+/** The lines a room's scene says after its fight, its close aside (the close is the case's `told`). */
+function afterTheFight(s: Scene): StoryLine[] {
+  const lines = s.lines ?? [];
+  const after = lines.findIndex(isAfter);
+  return after < 0 ? [] : lines.slice(after);
+}
+
+/**
+ * The scenes played as he comes to a row, whatever room he takes there: O-5's microphone and his block, busier
+ * (row 1, before the cold open); the cold opens' sign-off after the first fight (row 2; LN17: either cold open's, the
+ * same line); the middle room's way in (row 6) and its after-the-fight talk with Ruth (row 7, the row after it); the last
+ * guard post's way in (row 10) and the smudge on his lens at the glass (row 11, the Rest under the lift).
+ */
+const OPENS = ACT_TWO_PIECES.filter((p) => p.kind === "open").map((p) => sceneOf(p.scene));
+const SIGN_OFF = afterTheFight(OPENS[0]!);
+if (OPENS.some((s) => afterTheFight(s).map((l) => l.text).join("|") !== SIGN_OFF.map((l) => l.text).join("|"))) {
+  throw new Error("content/act2: the cold opens' after-the-fight lines differ, so one row's scene cannot say them for either");
+}
+
+const SCENES: readonly RowScene[] = [
+  ...story.scenes.filter((s) => s.act === ACT && (s.slot === "call" || s.slot === "office")).map((s): RowScene => ({ id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, s.lines ?? []) })),
+  // The picture: him at his camera on the stairs, signing off to the shelters' screens.
+  { id: "a2-sign-off", act: ACT, row: rowOf(OPENS[0]!) + 1, panels: panelsOf("a2-sign-off", SIGN_OFF) },
+  ...ACT_TWO_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).flatMap((p): RowScene[] => {
+    const s = sceneOf(p.scene);
+    const before: RowScene = { id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, beforeTheFight(s)) };
+    const after = afterTheFight(s);
+    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(s.key, after) }];
+  }),
+].sort((a, b) => a.row - b.row);
+
+// ---- the act's opening and closing ------------------------------------------------------------------------------------
+
+/** The act's opening (core `ActDef.opening`; story 8, `a2-open`), after its card: O-5's order on the speakers. */
+const OPENING: readonly EndingSlot[] = panelsOf("a2-open", sceneOf("a2-open").lines ?? []);
+/** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O-5 in. */
+const CLOSING: readonly EndingSlot[] = panelsOf("a2-close", sceneOf("a2-close").lines ?? []);
+
+// ---- who the act shows ----------------------------------------------------------------------------------------------------
+
+/**
+ * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them: Ruth,
+ * Nan, Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
+ */
+const PEOPLE: readonly PersonDef[] = (() => {
+  const roles = new Set<string>(["keeper", "runner"]);
+  const lines = [
+    ...story.scenes.filter((s) => s.act === ACT).flatMap((s) => [...(s.lines ?? []), ...(s.opening === undefined ? [] : [s.opening]), ...(s.close === undefined ? [] : [s.close])]),
+  ];
+  for (const l of lines) roles.add(l.by);
+  return [...roles]
+    .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
+    .map((role) => {
+      const who = story.cast.find((c) => c.id === role);
+      if (who === undefined) throw new Error(`content/act2: the bible's cast has no ${role}`);
+      return { id: personOf(role), name: who.name };
+    });
+})();
+
+// ---- the act ------------------------------------------------------------------------------------------------------------
+
+/** The lead board's three leads an act must name (core `ActDef`); a run on the plan reads none of them (ask T4-map-act-leads). */
+function boardLead(key: string, kind: LeadKind, target: CaseId): LeadDef {
+  return { id: leadId(`${PREFIX}lead_a2_${key}`), act: ACT, kind, title: key, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] };
+}
+
+const COLD_OPENS = nonEmpty(actTwoCasesOf("open"), "Act 2's cold opens");
+const BOSS = nonEmpty(actTwoCasesOf("boss"), "Act 2's boss")[0];
+
+const LEADS: readonly [LeadDef, LeadDef, LeadDef] = [
+  boardLead("middle", "midpoint", nonEmpty(actTwoCasesOf("middle"), "Act 2's middle room")[0]),
+  boardLead("hard", "elite", nonEmpty(HARD, "Act 2's Hard rooms")[0]),
+  boardLead("street", "street", COLD_OPENS[0]),
+];
+
+/** Act 2 (story 7.2): the cold opens the plan's first row deals one of, the boss, its opening and its closing. */
+const ACT_DEF: ActDef = {
+  act: ACT,
+  name: "The Offices",
+  coldOpens: COLD_OPENS,
+  boss: { variants: [], fallback: BOSS },
+  midpoint: LEADS[0].id,
+  elites: [LEADS[1].id],
+  pool: [],
+  street: [LEADS[2].id],
+  opening: OPENING,
+  closing: CLOSING,
+};
+
+// ---- the act, as the pack's shared files join it --------------------------------------------------------------------------
+
+/**
+ * Each map kind's pool of Act 2's cases (content/map.ts `PLAN.kinds`): the plain Fight kind takes the rest of its plain
+ * cases. `hard` is all three Hard rooms; the plan puts one before the middle row and two after it by their own rows.
+ */
+const KINDS: Readonly<Record<"open" | "odd" | "hard" | "middle" | "post", readonly CaseId[]>> = {
+  open: COLD_OPENS,
+  odd: actTwoCasesOf("odd"),
+  hard: HARD,
+  middle: actTwoCasesOf("middle"),
+  post: actTwoCasesOf("post"),
+};
+
+export const ACT_TWO: {
+  readonly act: ActDef;
+  readonly leads: readonly LeadDef[];
+  readonly cases: readonly CaseDef[];
+  readonly enemies: typeof ACT_TWO_ENEMIES;
+  readonly people: readonly PersonDef[];
+  readonly flags: readonly FlagDef[];
+  readonly passed: Readonly<Record<CaseId, FlagId>>;
+  readonly scenes: readonly RowScene[];
+  readonly caseRows: Readonly<Record<CaseId, number>>;
+  readonly follows: Readonly<Record<CaseId, CaseId>>;
+  readonly kinds: typeof KINDS;
+  readonly pieces: readonly Piece[];
+} = {
+  act: ACT_DEF,
+  leads: LEADS,
+  cases: ACT_TWO_CASES,
+  enemies: ACT_TWO_ENEMIES,
+  people: PEOPLE,
+  flags: FLAGS,
+  passed: LOOSE,
+  scenes: SCENES,
+  caseRows: CASE_ROWS,
+  follows: FOLLOWS,
+  kinds: KINDS,
+  pieces: ACT_TWO_PIECES,
+};
+
+/** For the art plan: every thing and person the act shows, with the rooms it is in. */
+export const ACT_TWO_CAST: readonly { readonly id: string; readonly name: string; readonly kind: "thing" | "person"; readonly rooms: readonly string[] }[] = [
+  ...[...new Set(ACT_TWO_PIECES.flatMap((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])]))].map((k) => ({
+    id: actTwoThingId(k) as string,
+    name: ACT_TWO_THINGS[k].name,
+    kind: "thing" as const,
+    rooms: ACT_TWO_PIECES.filter((p) => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])].includes(k)).map((p) => sceneOf(p.scene).title),
+  })),
+  ...PEOPLE.map((p) => ({ id: p.id as string, name: p.name, kind: "person" as const, rooms: ACT_TWO_PIECES.filter((x) => (x.people ?? []).some((y) => y.who === p.id)).map((x) => sceneOf(x.scene).title) })),
+];

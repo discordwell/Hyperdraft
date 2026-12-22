@@ -21,7 +21,7 @@ import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as an op's builder names them. */
-export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes";
+export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes" | "P-trader";
 
 /** A pool op's name. */
 export type PoolOpName = PoolOp["op"];
@@ -38,6 +38,9 @@ const oneOf =
   (v) =>
     typeof v === "string" && (xs as readonly string[]).includes(v);
 
+/** Five whole numbers from 0 (types.ts `Steps`). */
+export const isSteps: FieldTest = (v) => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0);
+
 /** The field tests every family's parser is written with. */
 export const is = {
   int: ((v) => typeof v === "number" && Number.isInteger(v)) as FieldTest,
@@ -47,6 +50,10 @@ export const is = {
   nat: ((v) => typeof v === "number" && Number.isInteger(v) && v >= 0) as FieldTest,
   num: ((v) => typeof v === "number" && Number.isFinite(v)) as FieldTest,
   bool: ((v) => typeof v === "boolean") as FieldTest,
+  /** A whole number for each tier, wood to roots-metal (types.ts `Steps`). */
+  steps: isSteps,
+  /** A whole number from 1, the same at every tier, or its steps. */
+  whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
   /** A Size: `{ m, plus }`, both numbers, nothing else. */
   size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
@@ -91,10 +98,13 @@ export type WorkScratch = {
   readonly faceAt: boolean[];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /**
+   * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
+   * left), by its uid; null for none. The Work's `build` reads it.
+   */
+  readonly lampAt: (number | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
-  /** Edges laid this Work are worked (`worked`, Keld's Mark): family `edges`' `workedNow` reads it. */
-  markWorked: boolean;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
   again: boolean;
   /** Things built this Work, in the order built. */
@@ -137,13 +147,13 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `worked`. */
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
   readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
 };
 
-/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), its tier, and what it built. */
+/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), the tier it fires at (what a Size reads), and what it built. Its own metal, what `Steps` read, is `s.tier`. */
 export type FireCtx = WorkCtx & {
   readonly s: Slot;
   readonly b: number;
@@ -247,7 +257,6 @@ export const QUIET_POOL_PORT: PoolPort = {
   exhaustJunk: () => 0,
   ore: () => 0,
   spendOre: () => false,
-  forgeFree: () => undefined,
   guardStays: () => undefined,
   reachToWalls: () => undefined,
   marks: () => 0,

@@ -92,6 +92,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       bothPaired: [...enc.turnState.bothPaired],
       bothDead: [...enc.turnState.bothDead],
       ...(enc.turnState.out === undefined ? {} : { out: [...enc.turnState.out] }),
+      ...(enc.turnState.usedUp === undefined ? {} : { usedUp: [...enc.turnState.usedUp] }),
     },
     bonusRewards: [...enc.bonusRewards],
     delayed: [...enc.delayed],
@@ -104,6 +105,7 @@ function cloneFence(stock: FenceStock): FenceStock {
   return {
     ...stock,
     cards: stock.cards.map((c) => ({ ...c })),
+    ...(stock.secondShelf === undefined ? {} : { secondShelf: stock.secondShelf.map((c) => ({ ...c })) }),
     relics: stock.relics.map((r) => ({ ...r })),
   };
 }

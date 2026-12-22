@@ -149,11 +149,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
   const ctx: Ctx = { gameId: "delve", plan, root: YARD, stamp, workers: 1, plant: null };
 
-  it("passes: the plan's two modules are the pack's, they fit the contract, and the probe runs clean", async () => {
-    const v = await check.run(game, ctx);
-    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-  });
-
+  // The pack as it is passes the same check in contract.soak.test.ts: its probe plays every case, about 55 s alone.
   it("break: the noise declares a write of the course's state, caught by mechanic.contract (its plant, L62)", async () => {
     const planted = await plant.make(game, ctx);
     const v = await check.run(planted.game, planted.ctx);
@@ -189,10 +185,11 @@ describe("the event fold, on a game with statuses of its own", () => {
     folds(board, state, events);
   });
 
-  it("folds a foe's statuses as it comes in: the King's call brings one of his folk", () => {
-    const turn2 = act(fight(20, STONE, 7, [KIT.warmth]), "endTurn:").state;
-    const { state, events } = act(turn2, "endTurn:");
-    expect(enc(state).enemies.map((e) => e.enemy)).toContain(foeId("household"));
-    folds(turn2, state, events);
+  // A4 (2026-12-18): the King opens on his call, one of his rank, the Hall Miners who stand in front of him.
+  it("folds a foe's statuses as it comes in: the King's call brings one of his rank", () => {
+    const start = fight(20, STONE, 7, [KIT.warmth]);
+    const { state, events } = act(start, "endTurn:");
+    expect(enc(state).enemies.filter((e) => e.enemy === foeId("hallminer"))).toHaveLength(3);
+    folds(start, state, events);
   });
 });

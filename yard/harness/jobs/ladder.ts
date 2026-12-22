@@ -127,6 +127,9 @@ type Row = { readonly seed: number; readonly result: string; readonly act: numbe
 type Enc = { readonly played: number; readonly deaths: number };
 export type SimOut = { readonly rows?: readonly Row[]; readonly stats?: { readonly encounters?: Readonly<Record<string, Enc>>; readonly cards?: Readonly<Record<string, { readonly drawn: number; readonly played: number }>> } };
 
+/** How the sim says a whole run ended (packages/sim/src/metrics.ts `RunRow.result`); "capped" and "stalled" are runs that never ended. */
+const RESULTS: readonly string[] = ["won", "lost", "capped", "stalled"];
+
 /**
  * A chunk's sim output, read for the fields the folds take: its rows, each with a seed, a result and an act, and its
  * encounters; and its cards when asked. A chunk that lacks one is refused by name: read as nothing, it would fold into
@@ -142,7 +145,10 @@ export function simOutOf(chunk: string, raw: unknown, o: { readonly cards?: bool
   (out["rows"] as unknown[]).forEach((r, i) => {
     const x = (typeof r === "object" && r !== null ? r : {}) as Record<string, unknown>;
     if (typeof x["seed"] !== "number") no(`row ${i + 1} has no 'seed'`);
-    if (!["won", "lost", "capped"].includes(String(x["result"]))) no(`row ${i + 1} has no 'result' of won, lost or capped`);
+    // "stalled" is the sim's too (packages/sim/src/metrics.ts `RunRow.result`): a run cut off inside a fight in which the
+    // player lost no health in its last turns. Block world's A5 ladder (2026-12-20) held two such runs in 300 seeds and
+    // could not be folded while this list named three results.
+    if (!RESULTS.includes(String(x["result"]))) no(`row ${i + 1} has no 'result' of ${RESULTS.slice(0, -1).join(", ")} or ${RESULTS.at(-1)}`);
     if (typeof x["act"] !== "number") no(`row ${i + 1} has no 'act'`);
   });
   const stats = out["stats"];
@@ -156,7 +162,10 @@ export function simOutOf(chunk: string, raw: unknown, o: { readonly cards?: bool
 export function runsSummary(outs: readonly SimOut[]) {
   const rows = outs.flatMap((o) => o.rows ?? []);
   const won = rows.filter((r) => r.result === "won").length;
-  const capped = rows.filter((r) => r.result === "capped").length;
+  // `capped`: the runs that never ended, cut off at a cap either way; `stalled`: those of them cut off inside a fight in
+  // which the player lost no health in its last turns (a fight that may have no end).
+  const stalled = rows.filter((r) => r.result === "stalled").length;
+  const capped = stalled + rows.filter((r) => r.result === "capped").length;
   const lastAct = Math.max(1, ...rows.map((r) => r.act));
   // Runs that reached at least each act (a won run reached every act it had).
   const reached: Record<string, number> = {};
@@ -172,7 +181,7 @@ export function runsSummary(outs: readonly SimOut[]) {
       enc.set(id, t);
     }
   const dies = [...enc.entries()].filter(([, e]) => e.deaths > 0).sort((a, b) => b[1].deaths - a[1].deaths).map(([id, e]) => ({ encounter: id, deaths: e.deaths, played: e.played }));
-  return { runs: rows.length, won, winRate: rows.length === 0 ? 0 : Math.round((won / rows.length) * 1000) / 10, interval: wilson(won, rows.length), capped, reached, diedInAct, dies };
+  return { runs: rows.length, won, winRate: rows.length === 0 ? 0 : Math.round((won / rows.length) * 1000) / 10, interval: wilson(won, rows.length), capped, stalled, reached, diedInAct, dies };
 }
 
 /** Folds the chunks into the ladder: each rung, each rung against the one below by seed, the top rung's deaths. */
@@ -182,7 +191,7 @@ export function foldLadder(rungs: readonly Rung[], chunks: readonly JobChunk[], 
   const wins = (id: string) => new Map((byRung.get(id) ?? []).flatMap((o) => o.rows ?? []).map((r) => [r.seed, r.result === "won" ? 1 : 0]));
   const table = rungs.map((r) => {
     const s = runsSummary(byRung.get(r.id) ?? []);
-    return { rung: r.id, what: r.what, runs: s.runs, won: s.won, winRate: s.winRate, interval: s.interval, capped: s.capped, reached: s.reached };
+    return { rung: r.id, what: r.what, runs: s.runs, won: s.won, winRate: s.winRate, interval: s.interval, capped: s.capped, stalled: s.stalled, reached: s.reached };
   });
   const steps = rungs.slice(1).map((r, i) => {
     const below = rungs[i]!;

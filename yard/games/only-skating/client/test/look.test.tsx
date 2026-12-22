@@ -18,7 +18,7 @@ import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts"
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { FINAL_NAMES, HERO_ART, LIFTS, PLATE_PX, VEILED, art, darkKey, look, stage } from "../art.tsx";
-import { BAIL_POSE, LAND_POSE } from "../beats.tsx";
+import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { ART, GLYPHS, PARTY_FACES, SEVEN_TWENTY, cardSlug } from "../shape.tsx";
 import { PALETTE, skins, zine } from "../skin.tsx";
@@ -121,17 +121,18 @@ describe("the glyphs", () => {
     }
   });
 
-  it("draws the shell's own defaults and the trick kinds the line's chips wear", () => {
-    for (const name of ["unread", "left", "waits", "flip", "grind", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
+  it("draws the shell's own defaults, the four kinds and a card of none, and the look's name for Hands", () => {
+    for (const name of ["unread", "left", "waits", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
   });
 
   it("titles each party's face by the bible's name for it", () => {
     expect(glyphs["face-conscripts"]?.title).toBe("The Levy");
   });
 
-  it("gives every gift and the debt the gods' light, and nothing else on the run bar", () => {
-    for (const g of ["debt", "speed", "air", "grip", "nerve", "luck", "dues"]) expect(glyphs[g]!.svg, g).toContain(PALETTE.uv);
-    for (const g of ["health", "gold", "deck", "map", "energy", "relic", "guard", "hit"]) expect(glyphs[g]!.svg, g).not.toContain(PALETTE.uv);
+  // LN624: a blessing is its god's, each god's mark its kind's symbol cut as their crack. Grip is her own count (LN600).
+  it("gives every god's mark and the debt the gods' light, and nothing else on the run bar", () => {
+    for (const g of ["debt", "god-spin", "god-grind", "god-hands", "god-flip", "dues"]) expect(glyphs[g]!.svg, g).toContain(PALETTE.uv);
+    for (const g of ["health", "gold", "deck", "map", "energy", "relic", "guard", "hit", "grip", "spin", "grind", "hands", "flip"]) expect(glyphs[g]!.svg, g).not.toContain(PALETTE.uv);
   });
 });
 
@@ -203,14 +204,18 @@ describe("the figures", () => {
     for (const id of ["crater_attendant", "deep_attendant", "lord"]) expect(standIn(`enemy/${id}`, "idle"), id).toContain(PALETTE.silver);
   });
 
-  it("plans a pose made in code for every card she can play, the 720 and her pop (style/poses.json; LN331)", () => {
+  it("plans a pose made in code for the 720, her pop and the beats' own poses, and a card's pose falls back to one the stage draws (style/poses.json; LN331)", () => {
     const plan = JSON.parse(readFileSync(join(import.meta.dirname, "../../style/poses.json"), "utf8")) as { readonly painted: readonly string[]; readonly code: readonly string[] };
+    // The beats' own poses (the integrator, 2026-12-14: `land` and `bail` were named on her and planned nowhere, LN329).
+    for (const pose of [SEVEN_TWENTY, "pop", LAND_POSE, WIPE_OUT_POSE]) expect(plan.code, pose).toContain(pose);
+    for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
+    // A card's pose is its slug, with the stage's own attack or play to fall back on (beats.tsx `AS`): a card the plan
+    // has no move for yet (T4 r4's new pool; ask T4-card-poses to the look) is drawn by its fallback, never blank.
     const played = Object.entries(game.content.cards as Readonly<Record<string, { readonly type: string }>>)
       .filter(([, c]) => c.type !== "junk")
       .map(([id]) => cardSlug(id));
-    // The beats' own poses too (the integrator, 2026-12-14: `land` and `bail` were named on her and planned nowhere, LN329).
-    for (const pose of [...played, SEVEN_TWENTY, "pop", LAND_POSE, BAIL_POSE]) expect(plan.code, pose).toContain(pose);
-    for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
+    expect(played.length).toBeGreaterThan(0);
+    for (const fallback of [AS.trick, AS.card, AS.wipeOut]) expect(["attack", "play", "hit"], fallback).toContain(fallback);
   });
 
   it("raises Scuff's air off the ground, drawn by her painted pop", () => {

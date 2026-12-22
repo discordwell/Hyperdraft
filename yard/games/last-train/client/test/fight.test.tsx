@@ -724,6 +724,15 @@ describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () =>
     expect(veils.map((e) => e.attrs["data-sits-out"])).toEqual(["1"]);
     expect(elements(drawn(storeOf(firstTurn), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs)).toEqual([]);
   });
+
+  // Regression (G1 r2, art.outline): the veil was a box over the car's whole slot, which darkened its ground with it,
+  // so a car sitting out on Act 3's pale canyon rim lost its edge on the composed screens.
+  it("veils the car's own picture, cut to it, and not a box over its ground", () => {
+    const [veil] = elements(drawn(storeOf({ inner: oneCar, lays: [], seam: [] }), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
+    expect(veil!.attrs["data-veil"]).toBe("car");
+    expect(veil!.attrs["style"]).toMatch(/mask-image:url\([^)]*char\.car_[a-z_]+\.idle/);
+    expect(veil!.attrs["style"]).toMatch(/mask-repeat:no-repeat/);
+  });
 });
 
 describe("HIGHBALL (T7 r1 p1, looker-rules 8, looker-screen 10)", () => {

@@ -9,26 +9,26 @@
 //   - round 3's mend (`STAND_CAP`), which caps what stands so a row that hits harder never lowers the leaf;
 //   - round 4's term for Drive Home's count (`DRIVE_TERM`), which pays for a Cairn standing that a later Drive Home counts;
 //   - round 5's terms for the other two roads (`FOLD_TERM`, `TEMPER_TERM`; `synthesis/r5/probe.patch`), which pay for a
-//     wall standing that a Fold still in the deck will read, and for a Temper standing while the deck holds worked edges;
+//     wall standing that a Fold still in the deck will read, and for a Temper standing while the deck holds edges it counts;
 //   - round 6's two (`WAVE_TERM`, `ROAD_BONUS`; `synthesis/r6/README.md`): a written wave still to come is priced as
 //     foes in the room, and each road's kind and scaler standing is worth a little more, outside the mend's cap, but
 //     only while the road's other half is in the deck (the T3 r6 referee's finding 7; LN90);
 //   - where a Cairn stands (`CAIRN_PLACE`; LN89, LN90): its tier for the cards to its right is priced again outside
 //     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat.
 
-import type { CardUid, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
-import { foldSteps, isWorked, temperTiers } from "./standing.ts";
-import { countAtLeaf, fedCount, onCourse, rise } from "./ops/counts.ts";
+import { counted, foldSteps, temperTiers } from "./standing.ts";
+import { countAtLeaf, fedCount, isLight, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { courseTuning } from "./tuning.ts";
-import { magnitudeAt, sizeAt } from "./tiers.ts";
+import { magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** The leaf's price of one point of a foe's health, in Wren's (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP = 0.6;
@@ -44,8 +44,8 @@ const GUARDED = 0.5;
 /** What a light is worth where it shows intents and does no more (the Old Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
 // A3 r1 cap 8 (2026-12-12; synthesis section 2 and bold B7: "The leaf's EDGES_A_WORK 2 and WORKED_A_ROW 3: the course's
-// length"): Temper's term no longer counts at most two edges a Work and prices its lift at three worked edges. It reads
-// the edges and the worked edges a hand holds, each at most the blocks to the Temper's right (`temperRoom`).
+// length"): Temper's term no longer counts at most two edges a Work and prices its lift at three edges. It reads the
+// edges and the counted edges a hand holds, each at most the blocks to the Temper's right (`temperRoom`).
 
 /**
  * Round 3's mend (synthesis 6.1, 13.12; `synthesis/r3/probe.patch` `standCap`): what stands, with the terms below, is
@@ -74,8 +74,8 @@ export const FOLD_TERM = 0.25;
 
 /**
  * Round 5's term for Temper (`synthesis/r5/probe.patch`, `4 * routeTerm` under "chisels"): a Temper standing beside the
- * course is worth one worked row's lift on the edges a Work lays, at the share of turns the deck draws a worked edge,
- * over the turns the fight has left. With no worked edge in the deck it is worth nothing (16.0 item 8).
+ * course is worth one row's lift on the edges a Work lays, at the share of turns the deck draws an edge Temper counts,
+ * over the turns the fight has left. With no such edge in the deck it is worth nothing (16.0 item 8).
  */
 export const TEMPER_TERM = 1;
 
@@ -83,7 +83,10 @@ export const TEMPER_TERM = 1;
  * Round 6's wave term (synthesis 13.15; `synthesis/r6/README.md`, `T3R6_WAVETERM=1`): a written wave still to come is
  * priced as its foes already in the room, at their health and their place in it. Without it the player, safe behind a
  * wall, left the last eel of "Out of the Lake" standing for sixty Works, since the eel its fall brings in costs more at
- * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none).
+ * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none). A4 r1
+ * (the integrator, 2026-12-18): the pack states the chassis's `roomWaves` too, which prices the same wave at the
+ * chassis's leaf; with this term alone the strongest player still held the last crawler of Crawlers' first wave for 100
+ * turns on Hard run seed 1000773 (test/room-waves.test.ts).
  */
 export const WAVE_TERM = 1;
 
@@ -93,7 +96,7 @@ export const WAVE_TERM = 1;
  * Temper) twice it, outside the mend's cap. Without it the player left the Fold and two walls in hand at the
  * Lamp-eaters, whose hits pass walls, and died on the third Work. A thing is paid only while its road's other half is
  * in the deck: a wall while the deck holds a Fold, a Cairn while it holds a Drive Home, a Fold while it holds a wall, a
- * Temper while it holds a worked edge (the T3 r6 referee's finding 7: the probe paid for walls no Fold read; LN90).
+ * Temper while it holds an edge Temper counts (the T3 r6 referee's finding 7: the probe paid for walls no Fold read; LN90).
  */
 export const ROAD_BONUS = 15;
 
@@ -187,12 +190,12 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
-/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits). */
-function meanHit(def: EnemyDef | undefined): number {
+/** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits), on Hard at Hard's sizes. */
+function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
   if (def === undefined) return 0;
   const moves = def.pattern.actions;
   let sum = 0;
-  for (const a of moves) for (const op of a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
+  for (const a of moves) for (const op of (difficulty === "hard" ? a.hardEffect : undefined) ?? a.effect) if (op.op === "attack" && typeof op.amount === "number") sum += op.amount * (typeof op.times === "number" ? op.times : 1);
   return sum / moves.length;
 }
 
@@ -240,10 +243,9 @@ export type Reading = {
   readonly fold: Built | null;
 };
 
-/** The blocks a word reaches from where a thing stands (2.4): next is the block after its last, if the course has one. */
+/** The blocks a word reaches from where a thing stands (2.4; work.ts `reach`): next is the block after its last, block 1 from beside the course, if the course has one. */
 function reached(where: "next" | "right", thing: Built, len: number): number {
-  if (thing.at < 0) return 0;
-  const after = Math.max(0, len - (thing.at + thing.width));
+  const after = Math.max(0, len - Math.max(0, thing.at + thing.width));
   return where === "next" ? Math.min(1, after) : after;
 }
 
@@ -304,16 +306,16 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "guard":
       return Math.min(sizeAt(t, op.size, thing.tier), b.threat);
     case "tier":
-      return FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+      return FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
     case "twice":
       return FOE_HP * b.m * reached(op.at, thing, c.len);
-    // Temper's worth is its term (below): what it lifts depends on the worked edges a Work lays, not on its number.
+    // Temper's worth is its term (below): what it lifts depends on the edges a Work lays, not on its number.
     case "edgeTier":
       return 0;
     case "foldMend":
       return foldYields(r, thing) ? foldYield(r, thing, op) : 0;
     case "loose":
-      return op.n * b.ore;
+      return stepsAt(op.n, thing.tier) * b.ore;
     // Priced once for whatever lights, foe by foe (`lightWorth`).
     case "light":
     case "oreHits":
@@ -338,7 +340,7 @@ function lightWorth(es: EncSim, c: CourseState, t: CourseTuning, works: number):
   const front = frontOf(es);
   let v = 0;
   for (const e of es.enc.enemies) {
-    const hit = meanHit(es.game.content.enemies[e.enemy]);
+    const hit = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     const perWork =
       c.place === "fell" ? (e.uid === front ? 0 : (t.fellDark === "strike" ? GUARDED : READ) * hit) : c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : READ * hit;
     v += Math.min(perWork * works, FOE_HP * (e.hp + e.block / 2) + FOE_ALIVE);
@@ -398,11 +400,8 @@ const roadOfKind = (kind: FeedKind): Road => (kind === "cairn" ? "cairn" : "maso
  * the ore paid at that share of what the forge makes of it: 1 in the module; fork dig-price's policies are players
  * that price it otherwise (players/forks.ts), the rules unchanged. `leaf` is the module's `LEAF` but in a break's test.
  */
-/** A card that lifts the cards by the lights set (Light the Room's `tierPer`). */
+/** A card that lifts the cards by the lights lit (Light the Room's `tierPer`). */
 const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "tierPer" && o.count === "light");
-
-/** A light: a card whose ops light every foe. */
-const isLight = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "light");
 
 /** The ops that take a foe's health. */
 const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "stone", "oreHits", "cairnfall"]);
@@ -424,7 +423,7 @@ function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const run = runOre(es);
   const metal = t.seamMetal[placeIndex(c.place)]!;
   const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
-  return orePrice * (run.ore + run.free * forge);
+  return orePrice * (run.ore + (run.free + (c.freeRaise === true ? 1 : 0)) * forge);
 }
 
 /** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
@@ -439,7 +438,7 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
-  if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)))) v += lightWorth(es, c, t, horizon);
+  if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
   // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
   // turn the fight has left that the deck draws it. The A3 r1 fixer (2026-12-12; fights.every-fight-ends): only a card
   // that hits is paid a hit's step. Paid on any card, the searching player honed a wall at every Work and never struck:
@@ -480,7 +479,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
-    const h = meanHit(es.game.content.enemies[e.enemy]);
+    const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;
   }
@@ -511,7 +510,9 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
       if (share > 0) stands += share * workYield(r, thing, thing.n + k * grows);
     }
   }
-  if (!c.litAlways && c.built.some((x) => data(x.card).ops.some((o) => o.op === "light"))) stands += lightWorth(es, c, t, horizon);
+  if (!c.litAlways && c.built.some((x) => isLight(data(x.card)))) stands += lightWorth(es, c, t, horizon);
+  // A4 r3 (LN468): a wall that holds a Lamp Niche's light is a light while it stands, priced once as any light is.
+  else if (!c.litAlways && c.built.some((x) => x.lamp === true && lightStands(x, data))) stands += lightWorth(es, c, t, horizon);
 
   // Round 4's term: what the Cairns standing add to a Drive Home's hits over Drive Home alone (`rise` of them), each
   // turn the fight has left that the deck draws one.
@@ -536,27 +537,22 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     }
   }
 
-  // Round 5's Temper term: a Temper standing, while the deck holds worked edges, at its lift on the edges a Work lays,
-  // at the share of turns the deck draws a worked edge. A3 r1 cap 8: the edges a Work lays and the worked among them
+  // Round 5's Temper term: a Temper standing, while the deck holds edges it counts, at its lift on the edges a Work lays,
+  // at the share of turns the deck draws one. A3 r1 cap 8: the edges a Work lays and the counted among them
   // are what a hand holds of each, at most the blocks to the Temper's right (`temperRoom`); under `temperCopies` "add"
   // every Temper's lift adds (cap 4), under "largest" the largest counts.
   const starter = starterTier(es.game);
-  // A3 r2 (bold R1): a card worked at any metal (Keld's Heirloom) counts. Under `temperBar` "card" no metal works an
-  // edge, so the cards that work one (Hone's kept tier, Keld's Mark) stand for the worked edge they make in a hand.
-  const makesWorked = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "tierKeep" || o.op === "worked");
-  // An Anvil standing on the course works every edge laid to its right (bold R2).
-  const grinding = c.built.some((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "worked" && o.at === "right"));
-  const worked = (cd: CourseCardData, tier: number): boolean =>
-    (cd.kind === "edge" && (grinding || cd.worked === true || isWorked({ kind: cd.kind, tier }, t, starter, c.seam.metal))) || (t.temperBar === "card" && makesWorked(cd));
+  // A4 r2 (LN456): the edges Temper counts, as `temperBar` decides (standing.ts `counted`); no card marks one.
+  const temperCounts = (cd: CourseCardData, tier: number): boolean => counted({ kind: cd.kind, tier }, t, starter, c.seam.metal);
   const tempers = c.built.filter((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
   if (leaf.temperTerm > 0 && tempers.length > 0) {
-    const draws = drawShare(es, c, t, worked);
+    const draws = drawShare(es, c, t, temperCounts);
     if (draws > 0) {
       const deck = Object.values(es.run.deck);
       const cycling = Math.max(1, deck.length - c.built.length);
       const hand = handSize(c, t);
       const edges = (hand * deck.filter((x) => data(x.card).kind === "edge").length) / cycling;
-      const inHand = (hand * deck.filter((x) => worked(data(x.card), x.tier)).length) / cycling;
+      const inHand = (hand * deck.filter((x) => temperCounts(data(x.card), x.tier)).length) / cycling;
       let tiers = 0;
       let room = 0;
       for (const tp of tempers) {
@@ -588,7 +584,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
       foldPaid = t.foldCopies !== "add";
     }
     // A3 r1 (bold B1): a Temper on its block is paid only while blocks to its right are free for the edges it lifts.
-    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked) && temperRoom(thing, c) > 0) {
+    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0) {
       road += 2 * leaf.roadBonus.edge;
       temperPaid = t.temperCopies !== "add";
     }
@@ -603,7 +599,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   // reaches, at one Work. It reads no foe's health, so a hit never lowers it.
   let place = 0;
   for (const thing of c.built)
-    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
+    if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * stepsAt(op.n, thing.tier) * b.step * reached(op.at, thing, c.len);
 
   // The health the walls hold past what their own tier builds them with, outside the cap.
   const held = c.built.reduce((a, w) => {

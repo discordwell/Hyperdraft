@@ -223,6 +223,11 @@ class Page:
     named: tuple[str, ...]
     words: frozenset[str]
     pairs: frozenset[tuple[str, str]]
+    # What a player says for it before they know the game's name, from its text's last line (OTHER_WORDS): the phrases
+    # ("got out" for the Beast's Cornered), which name it, and the single words ("shield" for Block), which weigh as
+    # its title's do.
+    phrases: tuple[tuple[str, ...], ...] = ()
+    called: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -248,8 +253,13 @@ STOP = frozenset(
     "else every for from get gets give gives giving got had has have how i if in into is it its it's just make makes "
     "me mean means more my no not of on one or so some than that the their them then there these they thing this "
     "those to up use was way what whatever when where which while who why will with work works would you your "
-    "read many much tell explain happen".split()
+    "read many much tell explain happen "
+    # What a player calls whatever they fight, whatever the game's own word is: in the Beast, whose word is "thing", a
+    # question about a monster was sent the one card named for monsters first (kit, 2026-12-21).
+    "monster creature enemy foe".split()
 )
+# The line of a page's text that gives a player's own words for it (packages/wiki/src/registry.ts OTHER_WORDS).
+OTHER_WORDS = "Other words for it: "
 # A word the ranking reads as another: the forms a stem does not join.
 # "What gets through my Guard?" is the question "what passes Guard" (Fell's own words), which the ranking missed.
 ALIKE = {
@@ -260,6 +270,10 @@ ALIKE = {
 # missed the Draw rule. One way only: read as one word on the pages, "draw" found delve's First hand rule for "Do I
 # draw extra cards on the first turn?", and the answers gave the first turn the each-turn draw (6 of 6, ask-mend).
 ASKS_ALSO = {"hand": "draw"}
+# The words after "get" that make it a verb of its own: "get past", "get out". Nothing is got. "Why did the monster hit
+# harder after it got out?" was read as asking how to get something: twelve cards were sent, not the page that says why,
+# and the answer was that only questions about the game are answered (kit, 2026-12-21).
+GET_ON = frozenset("past pass through around by out in into to away back off up down over on free loose rid from".split())
 KIND_WORD = {"term": "a game term", "card": "a card", "trophy": "a trophy", "foe": "a foe", "rule": "a rule"}
 KINDS_WORD = {"term": ("the term", "the terms"), "card": ("the card", "the cards"), "trophy": ("the trophy", "the trophies"), "foe": ("the foe", "the foes"), "rule": ("the rule", "the rules")}
 TERM_WORD = {"status": "a status", "keyword": "a keyword", "symbol": "a symbol", "term": "a game term"}
@@ -372,8 +386,10 @@ def read_wiki(path: Path) -> Wiki | None:
                 lines = [x for x in lines if not x.startswith(f"{label}:")] + [listed(label, refs)]
         body = "\n".join(lines)
         named = tuple(words_of(titles[p["id"]]))
+        given = [tuple(words_of(w)) for x in lines if x.startswith(OTHER_WORDS) for w in x.removeprefix(OTHER_WORDS).split(", ")]
+        phrases, called = tuple(w for w in given if len(w) > 1), frozenset(w[0] for w in given if len(w) == 1)
         said = words_of(f"{titles[p['id']]}\n{short}\n{body}")
-        pages.append(Page(p["id"], str(p.get("kind", "")), titles[p["id"]], heading(p, links), body, makes, reads, links, named, frozenset(said), pairs_of(said)))
+        pages.append(Page(p["id"], str(p.get("kind", "")), titles[p["id"]], heading(p, links), body, makes, reads, links, named, frozenset(said), pairs_of(said), phrases, called))
     df: dict[str, int] = {}
     for page in pages:
         for w in page.words:
@@ -416,13 +432,12 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     # alone, the answer said the wiki does not say which enemies do (ask-mend's verifier).
     foes_asked = any(w in ("which", "what", "who") and {"enemy", "foe", "monster"} & set(asked[i + 1:i + 3]) for i, w in enumerate(asked))
 
+    def says(ws: list[str], name: tuple[str, ...]) -> bool:
+        return bool(name) and any(tuple(ws[i:i + len(name)]) == name for i in range(len(ws) - len(name) + 1))
+
     def names(page: Page, ws: list[str]) -> bool:
-        n = len(page.named)
-        if n == 0:
-            return False
-        if any(ws[i:i + n] == list(page.named) for i in range(len(ws) - n + 1)):
-            return True
-        return "".join(page.named) in ws  # "Sunstone" for Sun-Stone
+        # "Sunstone" for Sun-Stone; a player's own phrase for the page names it as its title does.
+        return says(ws, page.named) or "".join(page.named) in ws or any(says(ws, x) for x in page.phrases)
 
     n_pages = len(wiki.pages)
 
@@ -440,7 +455,8 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
         hits, hints = content & page.words, hinted & page.words
         if not any(vocab[w] * 4 <= n_pages for w in hits | hints):
             return None
-        heft = sum(weight(w) * (2 if w in page.named else 1) for w in hits) + 0.5 * sum(weight(w) * (2 if w in page.named else 1) for w in hints)
+        twice = {*page.named, *page.called}
+        heft = sum(weight(w) * (2 if w in twice else 1) for w in hits) + 0.5 * sum(weight(w) * (2 if w in twice else 1) for w in hints)
         return len(hits) + 0.5 * len(hints) + len(phrases & page.pairs), heft
 
     longest_first = lambda p: (p.kind != "term", -len(p.named), p.id)  # noqa: E731
@@ -465,7 +481,7 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     # foe Cracks", its readers for "what reads Rise", and for anything else ("what gets past my Guard") the pages the
     # question's words find, before the eighteen things that make Guard.
     after = {asked[i + 1] if i + 1 < len(asked) else "" for i, w in enumerate(asked) if w == "get"}
-    giving = bool({"give", "make", "apply", "cause", "put", "inflict", "obtain", "gain"} & set(asked)) or bool(after - {"past", "pass", "through", "around", "by"})
+    giving = bool({"give", "make", "apply", "cause", "put", "inflict", "obtain", "gain"} & set(asked)) or bool(after - GET_ON)
     reading = bool({"read", "count", "spend", "use", "reader"} & set(asked))
     makes = [wiki.by_id[i] for p in named for i in p.makes]
     reads = [wiki.by_id[i] for p in named for i in p.reads]

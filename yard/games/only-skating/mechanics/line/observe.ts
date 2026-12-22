@@ -1,148 +1,32 @@
-// What a player sees of the line (unit line-value; 11.1 `observe`, `narrate`, `tell`, `amountNow`): the line and its
-// tricks, what it lands for on each foe it can land on (`lands`, by uid: `landingOf`'s `deals`, promise 3), spin in
-// degrees with its multiplier, Ridden and what closing in adds, Hold full and spent, the spot and whether it is
-// open, her marks; the text game's lines ("Lands for 84 (line 21 ×4, a 720)."); the line's events in the narration
-// ("Bail: the line of 40 is lost."); and a reader's number now ("(15 now)").
+// What a player sees of the line (synthesis 2.3, 2.4, 2.6; promises 3, 4, 22): the view (`LineView`), the two buttons'
+// prices, the counter under the bar, the text game's lines and the narration. Unit `line-view`.
 //
-// Every count the line declares (counts.ts) is on the view, as the screen says it: `line`, `ridden`, `hold`,
-// `half` (count `spin`; the screen says it in degrees) and `sand`. No other count is: closing in is Ridden drawn on the
-// foe (13.4), the net's mark is the Huntsman's word, read off the foes standing, and the bails of the fight are
-// Everybody Falls' to read, in its number now.
+// The Land button (promise 3) is `landing.ts` `landingOf`, the one reckoning `deal` deals, item by item, with the foes it
+// fells, what Dead Hang's held hit does, and what the gods let go: the settlement `feats.ts` `settle` makes on the same
+// input the debt settles from (`state.ts` `featsInput`), read before the damage while the Bailiffs stand (7.1).
+//
+// The Ride on button (promise 4) is priced on a copy of the real turn, as core's `forecastTurn` reads the foes' turn and
+// then one step further: the copy ends the turn on `ride`, runs their turn and her next turn's start (where Grip, the
+// wipe-out and decay settle; 9.1), and the price is what the copy did. So the closing-in hit, their hits, the Grip spent
+// or the wipe-out, the symbols decay takes and the god trick are the rules' own work, never a second reckoning of them.
+// The copy reads nothing hidden, as `forecastTurn`'s does: the draw pile is drawn again from what is public, a foe
+// whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
-import type { CardUid, EncSim, EnemyState, EnemyUid, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { cardLabel, defOf, forecastTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
-import { debtOf, giftWorks } from "../state.ts";
-import type { LineState, LineTrick, SpotShape, TrickKind } from "../types.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV, payloadText } from "../types.ts";
-import { landable, rideRefusal } from "./payload.ts";
-import { cardLineOf } from "./data.ts";
-import { grabber, landingHalf, landingOf, lineCount, spinTimes, trickWorth } from "./landing.ts";
-import { FOE_EV, lineIntentHidden, netMark } from "./foes.ts";
-import { afterUnwind, closingFor } from "./ride.ts";
-import { lineTuning } from "./tuning.ts";
+import type { CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { gods } from "../../bible/story.ts";
+import { counterWords, settle } from "../feats.ts";
+import type { Settlement } from "../feats.ts";
+import { featsInput, lineOf } from "../state.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
+import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
+import { readerNow } from "./cardop.ts";
+import { landingOf, standsAt } from "./landing.ts";
+import { landable, rideRefusal, skateFor } from "./payload.ts";
+import { closingHit } from "./ride.ts";
+import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
 
-/** One trick in the line as the screen shows it: its card's name (with its tier), its kind or plain, and what it adds now. */
-export type TrickView = { readonly name: string; readonly kind: TrickKind | null; readonly adds: number };
-
-/** The observation's `mech.line`. */
-export type LineView = {
-  /** The line's count before spin, every reader read now (count `line`). */
-  readonly line: number;
-  /** Its tricks, oldest first. */
-  readonly tricks: readonly TrickView[];
-  /** The half turns it lands with, Wind Ups in them (count `spin`), in degrees, its multiplier, and whether it is a 720 or more. */
-  readonly half: number;
-  readonly degrees: number;
-  readonly times: number;
-  readonly seven20: boolean;
-  /** What a landing deals now on each foe it can land on, by uid, before that foe's Block (promise 3); none with an empty line. */
-  readonly lands: Readonly<Record<string, number>>;
-  /** Each foe on the board as the screen names it, by uid. */
-  readonly foes: Readonly<Record<string, string>>;
-  /** What a landing deals before a foe's own share (Rattled), the same on every foe. */
-  readonly raw: number;
-  /** Ridden (count `ridden`), and what closing in adds to every hit on her now. */
-  readonly ridden: number;
-  readonly closing: number;
-  /** Hold left (count `hold`). */
-  readonly hold: number;
-  /** The spot: its shape, the kind it favours and what that kind adds while it is open, and who roped it off (null: no one). */
-  readonly spot: { readonly shape: SpotShape; readonly kind: TrickKind; readonly bonus: number; readonly open: boolean; readonly ropedBy: string | null };
-  /** Her marks: Grabbed (by whom), Roped, Whistled. */
-  readonly grabbedBy: string | null;
-  readonly roped: boolean;
-  readonly whistled: boolean;
-  /** What the sand takes off her next landing (count `sand`), and the net's mark, a foe's word (0: no foe throws one). */
-  readonly sand: number;
-  readonly net: number;
-  /** The tricks a Wright holds out of her discard pile: each card's name, and the Wright's. */
-  readonly seized: readonly { readonly card: string; readonly by: string }[];
-  /** What each end of the turn would cost her (`endsOf`); null with an empty line. */
-  readonly ends: Ends | null;
-  /** Wind Ups played into the line that wait on a spin trick to turn (T5 r3, looker-screen S7: Wind Up showed nothing). */
-  readonly windUps: number;
-};
-
-/**
- * What each end of the turn open to her would cost, read on a copy of their turn (core `forecastTurn`): the health a
- * ride would take and what its line meets (a bail at whose hit, a Hold spent, Marble Bearings' save, or nothing), and
- * what a landing on each foe would take. T5 r2 (looker-screen S1, looker-rules 8, looker-first-timer 2): the screen's
- * Incoming is the ride's, unlabelled, and nothing said a ride would bail, so a ride and a landing read as one price.
- *
- * T5 r3: the copy plays a hidden move as no move (core `forecastTurn`), so with a Forewarned foe's move hidden both ends
- * read "you take nothing" and "the line holds" where the ride bailed (looker-screen S1, looker-rules 5, looker-first-timer
- * 1): `hidden` names each foe whose move the price leaves out, and the words say so. And the price named health alone
- * (looker-first-timer 3, looker-screen S4): `owes` is the debts their turn opens (the Owing's push), `lost` the tricks
- * a riding line loses (polish, a heave), `bailiff` whether a bail while she owes brings a Bailiff in at her next turn,
- * and `winded` whether the health an end takes leaves her Winded (she owes as their turn ends).
- */
-export type EndCost = { readonly takes: number; readonly owes: number; readonly lost: number; readonly winded: boolean };
-export type Ends = {
-  readonly ride: (EndCost & { readonly meets: "bail" | "hold" | "save" | null; readonly by: string | null; readonly hit: number; readonly bailiff: boolean; readonly spinAfter: number | null }) | null;
-  readonly land: Readonly<Record<string, number>>;
-  /** What else a landing on each foe costs beside its health, by uid, where it costs more (a debt, Winded). */
-  readonly landMore: Readonly<Record<string, EndCost>>;
-  /** The foes whose moves are hidden, as the screen names them: no price above counts what they do. */
-  readonly hidden: readonly string[];
-};
-
-/** One end of the turn priced on a copy of their turn. */
-function priceEnd(es: EncSim, payload: string): EndCost & { readonly meets: "bail" | "hold" | "save" | null; readonly foe: number | null; readonly hit: number } {
-  let hit = 0;
-  let owes = 0;
-  let lost = 0;
-  let met: { readonly ev: string; readonly foe: number | null; readonly hit: number } | null = null;
-  const listen = (e: GameEvent, enemyTurn: boolean): void => {
-    if (!enemyTurn) return;
-    if (e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.owed) owes += 1;
-    if (e.e === "mech" && e.by === LINE && e.ev === FOE_EV.lost) lost += e.n;
-    if (met !== null) return;
-    if (e.e === "hit" && e.target.unit === "player") hit = e.amount;
-    else if (e.e === "mech" && e.by === LINE && (e.ev === LINE_EV.bailed || e.ev === LINE_EV.held || e.ev === LINE_EV.saved)) met = { ev: e.ev, foe: (e.about?.foe as number | undefined) ?? null, hit };
-  };
-  const fc = forecastTurn(es, { payload, listen });
-  const m = met as { readonly ev: string; readonly foe: number | null; readonly hit: number } | null;
-  const owed = (debtOf(es)?.owed.length ?? 0) + owes;
-  return {
-    takes: fc.pastBlock,
-    owes,
-    lost,
-    winded: owed > 0 && fc.pastBlock > 0,
-    meets: m === null ? null : m.ev === LINE_EV.bailed ? "bail" : m.ev === LINE_EV.held ? "hold" : "save",
-    foe: m?.foe ?? null,
-    hit: m?.hit ?? 0,
-  };
-}
-
-/** Whether a bail now would tell a Bailiff: she owes a debt whose Bailiff is neither told nor standing (debt/fight.ts `debtTurnStart`). */
-function bailTells(es: EncSim, opened: number): boolean {
-  const d = debtOf(es);
-  if (opened > 0) return true;
-  return d !== null && d.owed.some((x) => !d.told.includes(x.id) && !d.standing.some((b) => b.debt === x.id));
-}
-
-/** The ends of the turn priced (`Ends`): a forecast of the ride where she may ride, and of a landing on each foe she may land on. */
-function endsOf(es: EncSim, s: LineState): Ends | null {
-  if (s.tricks.length === 0 || es.enc.phase !== "player" || es.enc.outcome !== null) return null;
-  let ride: Ends["ride"] = null;
-  if (rideRefusal(es, s) === null) {
-    const r = priceEnd(es, payloadText({ t: "ride" }));
-    // T5 r3 (looker-first-timer 2): a riding line's spin unwinds a half turn as it comes through their turn, and no
-    // screen said so; the ride's price says the spin it keeps (none with Air, which keeps it).
-    const half = landingHalf(s);
-    const kept = giftWorks(es, "air") ? half : landingHalf({ ...s, ...afterUnwind(lineTuning(es.game), s) });
-    ride = { takes: r.takes, owes: r.owes, lost: r.lost, winded: r.winded, meets: r.meets, by: foeByUid(es, r.foe), hit: r.hit, bailiff: r.meets === "bail" && bailTells(es, r.owes), spinAfter: half > 0 && kept < half ? kept * 180 : null };
-  }
-  const land: Record<string, number> = {};
-  const landMore: Record<string, EndCost> = {};
-  for (const foe of landable(es, s)) {
-    const r = priceEnd(es, payloadText({ t: "land", foe: foe as EnemyUid as number }));
-    land[String(foe)] = r.takes;
-    if (r.owes > 0 || r.winded) landMore[String(foe)] = { takes: r.takes, owes: r.owes, lost: r.lost, winded: r.winded };
-  }
-  const hidden = es.enc.enemies.filter((e) => lineIntentHidden(es, s, e.uid)).map((e) => foeName(es, e));
-  return { ride, land, landMore, hidden };
-}
+// ---- names -------------------------------------------------------------------------------------------------------------
 
 /** A foe as the screen names it: its cast name or its kind's, numbered beside a twin (or always, unless the game numbers twins only). */
 function foeName(es: EncSim, e: EnemyState): string {
@@ -152,14 +36,7 @@ function foeName(es: EncSim, e: EnemyState): string {
   return wordsOf(es.game).foeNumbers === "twins" && !twin ? name : `${name} ${e.uid}`;
 }
 
-/** A foe by uid as the screen names it, or "a foe" once it is off the board. */
-const foeByUid = (es: EncSim, uid: number | null): string | null => {
-  if (uid === null) return null;
-  const e = es.enc.enemies.find((x) => x.uid === uid);
-  return e === undefined ? "a foe" : foeName(es, e);
-};
-
-/** A card of the run by its uid as the screen names it ("Kickflip+"), or "a card". */
+/** A card of the run by its uid as the screen names it ("Kickflip+"), or "a card" for one the run does not hold. */
 function cardName(es: EncSim, uid: number): string {
   const inst = es.run.deck[uid as CardUid];
   if (inst === undefined) return "a card";
@@ -167,147 +44,282 @@ function cardName(es: EncSim, uid: number): string {
   return cardLabel({ name: def.name, tierMark: tierMark(es.game, def, inst.tier) });
 }
 
-/** A trick as the screen shows it. A trick held by no card is what a bail left (Wire Pads). */
-function trickView(es: EncSim, s: LineState, t: LineTrick): TrickView {
-  const name = es.run.deck[t.uid as CardUid] === undefined ? "kept from the bail" : cardName(es, t.uid);
-  return { name, kind: t.kind, adds: trickWorth(es, s, t) };
+/** A god by the kind of trick that is his (story `gods`): "the Kick". */
+const godName = (k: Kind): string => gods[k].name;
+
+/** Symbols as a list in `KINDS` order ("a spin and two Hands"), "" for none. */
+const barWords = (b: BarRead): string => andList(KINDS.filter((k) => b[k] > 0).map((k) => kindCount(k, b[k])));
+
+/** A number as the buttons show it: whole numbers whole, any other to two places ("1.5", "4.67"). */
+const figure = (x: number): string => String(Number(x.toFixed(2)));
+
+// ---- the counter under the bar (2.6, promise 22) ------------------------------------------------------------------------
+
+/** The settlement a landing would make now, on the input the debt settles from. */
+const settlementNow = (es: EncSim, s: LineState): { readonly settled: Settlement; readonly owed: number } => {
+  const input = featsInput(es, s.bar);
+  return { settled: settle(input), owed: input.debts.length };
+};
+
+/** The counter under the bar and its outlines (promise 22), from `feats.ts` `settle` on `state.ts` `featsInput`. No outlines while it says nothing. */
+export function counterOf(es: EncSim, s: LineState): { readonly words: string | null; readonly missing: Bar } {
+  const { settled, owed } = settlementNow(es, s);
+  const words = counterWords(settled, owed);
+  return { words, missing: words === null ? emptyBar() : { ...settled.missing } };
 }
 
-/** What a player sees of the line. Reads the fight and writes nothing. */
-export function lineObserve(es: EncSim, s: LineState): Json {
-  const t = lineTuning(es.game);
-  const half = landingHalf(s);
-  const foes: Record<string, string> = {};
-  for (const e of es.enc.enemies) foes[String(e.uid)] = foeName(es, e);
-  // While Grabbed she lands only on the grabber (4.1), so the screen prices no other landing.
-  const lands: Record<string, number> = {};
-  let raw = 0;
-  if (s.tricks.length > 0) {
-    const g = grabber(es, s);
-    for (const e of es.enc.enemies) {
-      if (g !== null && e.uid !== g) continue;
-      const l = landingOf(es, s, e.uid);
-      lands[String(e.uid)] = l.deals;
-      raw = l.raw;
+// ---- the Land button (2.3, promise 3) -------------------------------------------------------------------------------------
+
+/** What a landing's settlement says of the debts: "The Kick lets one go.", "The Kick and the Carver each let one go."; "" for none. */
+function letGoWords(settled: Settlement, owedBy: (id: number) => Kind | null): string {
+  const godsOf = settled.letGo.map((x) => owedBy(x.debt)).filter((k): k is Kind => k !== null);
+  if (godsOf.length === 0) return settled.refused.length > 0 ? "The gods have seen that one." : "";
+  const names = [...new Set(godsOf)].map(godName);
+  if (names.length === 1) return `${capitalize(names[0]!)} lets ${numberWord(godsOf.length)} go.`;
+  return godsOf.length === names.length ? `${capitalize(andList(names))} each let one go.` : `${capitalize(numberWord(godsOf.length))} debts go: ${andList(names)}.`;
+}
+
+/** A running sum as the button shows it: rounded down once, as the landing rounds (`landing.ts`). */
+const shown = (x: number): string => String(Math.floor(x + 1e-9));
+
+/**
+ * The landing's sum as the button shows it, item by item (2.3): the points and spin first, worked out ("10 × 4 + 6 = 46",
+ * a 720 named after it), then each share with its running total ("Signature line, a fifth more: 67"), then the marks
+ * ("Sand takes 6: 61"). The last number is what it deals.
+ */
+function sumWords(l: Landing): string {
+  const sums: string[] = [];
+  const after: string[] = [];
+  let sum = 0;
+  let open = true;
+  let seven20 = false;
+  const close = (): void => {
+    if (!open) return;
+    open = false;
+    const worked = sums.join(" ");
+    after.unshift(sums.length > 1 ? `${worked} = ${shown(sum)}${seven20 ? ", a 720" : ""}` : `${worked}${seven20 ? ", a 720" : ""}`);
+  };
+  for (const i of l.items) {
+    const times = i.words.trim().startsWith("×");
+    if (i.what === "seven20") seven20 = true;
+    else if (open && (i.what === "tricks" || i.what === "plain" || i.what === "spin" || i.what === "codex" || (i.what === "part" && !times))) {
+      sum = i.what === "tricks" ? i.n : i.what === "spin" ? sum * i.n : sum + i.n;
+      sums.push(i.words.trim());
+    } else if (i.what === "mark" || i.what === "sand") {
+      close();
+      sum = Math.floor(sum + 1e-9) - i.n;
+      after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
+    } else {
+      close();
+      sum = i.what === "signature" || i.what === "blessing" || i.what === "part" ? sum * i.n : sum + i.n;
+      after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
     }
   }
+  close();
+  return after.join(". ");
+}
+
+/** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
+export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
+  const landing = landingOf(es, s, foe);
+  const { settled } = settlementNow(es, s);
+  const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
+  const words: string[] = [`${sumWords(landing)}.`];
+  if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
+  const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
+  if (target !== undefined && !landing.fells.includes(foe)) words.push(`${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
+  if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
+  const gone = letGoWords(settled, (id) => owed.get(id) ?? null);
+  if (gone !== "") words.push(gone);
+  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length };
+}
+
+/** A foe by uid as the screen names it, or "a foe" once it is off the board. */
+function named(es: EncSim, uid: number): string {
+  const e = es.enc.enemies.find((x) => (x.uid as number) === uid);
+  return e === undefined ? "a foe" : foeName(es, e);
+}
+
+// ---- the Ride on button (2.4, promise 4) ----------------------------------------------------------------------------------
+
+/** Her health on the copy: high enough that no hit in it fells her, so every hit counts (core `forecastTurn`'s). */
+const UNHURT = 1_000_000_000;
+
+/** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
+type Heard = { readonly ev: string; readonly n: number; readonly at: "end" | "foes" | "start" };
+
+/** What the copy of a ride did: the line after their turn and after her next turn's start, her health at each, her energy, and the line's events. */
+type RideCopy = {
+  readonly mid: LineState | null;
+  readonly after: LineState | null;
+  readonly hpMid: number;
+  readonly hpAfter: number;
+  readonly energy: number | null;
+  readonly heard: readonly Heard[];
+};
+
+/** A log that hears the line's events on the copy, and where in the turn each came; it keeps nothing else. */
+function listening(heard: Heard[]): EventLog {
+  let at: Heard["at"] = "end";
+  return {
+    enabled: true,
+    emit(e: GameEvent) {
+      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, at });
+    },
+    open(block) {
+      if (block === "enemyTurn") at = "foes";
+      else if (block === "turnStart") at = "start";
+    },
+    close() {},
+    take: () => [],
+  };
+}
+
+const copyOf = (s: LineState | null): LineState | null => (s === null ? null : (JSON.parse(JSON.stringify(s)) as LineState));
+
+/** Ends the turn on `payload` on a copy of the fight, runs their turn and her next turn's start, and says what each did. Changes nothing in `es`. */
+function rideCopy(es: EncSim, payload: string): RideCopy {
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  state.run.hp = UNHURT;
+  const heard: Heard[] = [];
+  const copy = encSim({ game: es.game, state, log: listening(heard) });
+  copy.enc.pending = null;
+  // A move hidden now is made by no one on the copy, as on core's forecast: the price counts only what she can see.
+  for (const e of copy.enc.enemies) if (intentHidden(es, e.uid)) e.intent = null;
+  endTurnThroughEnemyTurn(copy, payload);
+  const mid = copyOf(lineOf(copy));
+  const hpMid = copy.run.hp;
+  if (copy.enc.outcome !== null) return { mid, after: null, hpMid, hpAfter: hpMid, energy: null, heard };
+  startPlayerTurn(copy);
+  return { mid, after: copyOf(lineOf(copy)), hpMid, hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, heard };
+}
+
+/** A price that says only `words`: no end of the turn now, or a ride she may not take. */
+function quietPrice(payload: string, words: string): EndPrice {
+  return { payload, words, takes: 0, grip: 0, wipeOut: false, decay: emptyBar(), closingHit: 0, held: 0, godTrick: null };
+}
+
+/** What comes off the bar between two states, by kind. */
+function cameOff(before: BarRead, after: BarRead): Bar {
+  const out = emptyBar();
+  for (const k of KINDS) out[k] = Math.max(0, before[k] - after[k]);
+  return out;
+}
+
+/**
+ * The god trick's line on the button: "Dead Hang: 4 more hanging, 6 in all.", "Last Rail keeps your Block.", "Four Under
+ * keeps the bar."; "" for none. What Dead Hang puts off is "hanging" (LN450: "hold" is what she has, a Grip, a blessing).
+ */
+function godTrickWords(trick: GodTrick | null, holds: number, held: number): string {
+  if (trick === "deadHang") return holds <= 0 || holds === held ? `${GOD_TRICK_NAME.deadHang}: ${held} hanging.` : `${GOD_TRICK_NAME.deadHang}: ${holds} more hanging, ${held} in all.`;
+  if (trick === "lastRail") return `${GOD_TRICK_NAME.lastRail} keeps your Block.`;
+  if (trick === "fourUnder") return `${GOD_TRICK_NAME.fourUnder} keeps the bar.`;
+  return "";
+}
+
+/**
+ * The Ride on (or End turn) button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Decay
+ * takes a spin and a grind." With an empty line it is the End turn button: "End turn: they close in for 2."
+ */
+export function ridePrice(es: EncSim, s: LineState): EndPrice {
+  const payload = payloadText({ t: "ride" });
+  const head = s.cards.length === 0 ? "End turn" : "Ride on";
+  if (es.enc.phase !== "player" || es.enc.outcome !== null) return quietPrice(payload, "");
+  const refused = rideRefusal(es, s);
+  if (refused !== null) return quietPrice(payload, refused);
+  const closing = closingHit(es, s);
+  const c = rideCopy(es, payload);
+  const takes = Math.max(0, UNHURT - c.hpAfter);
+  const atStart = Math.max(0, c.hpMid - c.hpAfter);
+  const wipe = c.heard.find((h) => h.ev === LINE_EV.wipedOut && h.at === "start");
+  const wiped = wipe !== undefined;
+  const spent = c.heard.filter((h) => h.ev === LINE_EV.grip && h.at === "start").length;
+  const mid = c.mid ?? s;
+  const after = c.after ?? mid;
+  const taken = Math.max(0, s.grip - mid.grip);
+  const decay = cameOff(mid.bar, after.bar);
+  const held = mid.held;
+  const landed = c.heard.filter((h) => h.ev === LINE_EV.heldLanded).reduce((n, h) => n + h.n, 0);
+  const lost = s.cards.filter((x) => !mid.cards.some((y) => y.uid === x.uid));
+
+  const words: string[] = [];
+  const hit = wiped ? takes - atStart : takes;
+  const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
+  const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
+  // A wipe-out that costs nothing (Death Grip's first) is said so; one that costs says its health and her energy next turn.
+  const grip = wiped ? (wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : " and wipe out, at no cost this time") : spent > 0 ? ` and spend ${spent} Grip` : "";
+  words.push(`${head}: ${health}${grip}.`);
+  if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
+  if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
+  if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
+  const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
+  if (trick !== "") words.push(trick);
+  if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
+  const off = barWords(decay);
+  if (off !== "") words.push(`Decay takes ${off}.`);
+  return { payload, words: words.join(" "), takes, grip: taken + spent, wipeOut: wiped, decay, closingHit: closing, held, godTrick: mid.riding };
+}
+
+// ---- the view -------------------------------------------------------------------------------------------------------------
+
+/** The view (`LineView`): the line, the bar, Grip, closing in, held, the spot, her marks, both buttons' prices and the counter. Reads; writes nothing. */
+export function lineObserve(es: EncSim, s: LineState): Json {
+  const open = es.enc.phase === "player" && es.enc.outcome === null;
+  const counter = counterOf(es, s);
+  const skate = open ? skateFor(es, s) : null;
   const view: LineView = {
-    line: lineCount(es, s),
-    tricks: s.tricks.map((x) => trickView(es, s, x)),
-    half,
-    degrees: half * 180,
-    times: spinTimes(t, half),
-    seven20: half >= t.seven20,
-    lands,
-    raw,
-    foes,
-    ridden: s.ridden,
-    closing: s.tricks.length > 0 ? closingFor(t, s.ridden) : 0,
-    hold: s.hold,
-    spot: { shape: s.spot.shape, kind: s.spot.kind, bonus: t.spotBonus, open: s.spot.open, ropedBy: foeByUid(es, s.spot.ropedBy) },
-    grabbedBy: foeByUid(es, grabber(es, s)),
-    roped: s.roped,
-    whistled: s.whistled,
-    sand: s.sand,
-    net: netMark(es),
-    seized: s.seized.map((x) => ({ card: cardName(es, x.uid), by: foeByUid(es, x.by) ?? "a foe" })),
-    ends: endsOf(es, s),
-    windUps: s.tricks.some((x) => x.kind === "spin") ? 0 : s.windUps,
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain })),
+    points: { tricks: s.trickPoints, plain: s.plainPoints },
+    bar: { ...s.bar },
+    lead: leadOf(s.bar),
+    grip: s.grip,
+    closing: { turns: s.closing, next: closingHit(es, s) },
+    held: s.held,
+    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus },
+    marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked },
+    tricksThisTurn: s.tricksThisTurn,
+    lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
+    ride: ridePrice(es, s),
+    // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
+    skate: skate === null ? null : payloadText({ t: "skate", foe: skate as number }),
+    counter: counter.words,
+    missing: counter.missing,
   };
   return view as unknown as Json;
 }
 
-// ---- the text game -------------------------------------------------------------------------------------------------
+// ---- the text game -----------------------------------------------------------------------------------------------------
 
-/** A multiplier as the screen says it: "×4", "×1.75". */
-const timesWord = (x: number): string => `×${Number(x.toFixed(4))}`;
-
-const KIND_PLURAL: Readonly<Record<TrickKind, string>> = { flip: "flips", grind: "grinds", grab: "grabs", spin: "spin tricks" };
-const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
-
-/** What a landing deals, and how it is reckoned: "Lands for 84 (line 21 ×4, a 720)." */
-function landsLine(v: LineView): string {
-  // T5 finding 17: a 900 or a 1080 is said by its degrees; "a 720" only for the 720 itself.
-  const how = v.half > 0 ? `line ${v.line} ${timesWord(v.times)}, ${v.degrees === 720 ? "a 720" : v.seven20 ? `a ${v.degrees}` : `spin ${v.degrees}`}` : `line ${v.line}`;
-  const sand = v.sand > 0 ? `, less ${v.sand} for the sand` : "";
-  // T5 r2 (looker-first-timer 8): a Rattled foe's half again was left out of the reckoning ("Lands for 33 (line 13
-  // ×1.75, spin 540)" for 22 times 1.5).
-  const rattled = Object.values(v.lands).some((n) => n > (v.raw ?? n)) ? ", half again on a Rattled foe" : "";
-  const on = Object.entries(v.lands);
-  const all = new Set(on.map(([, n]) => n));
-  const what = all.size <= 1 ? `${on[0]?.[1] ?? 0}` : on.map(([uid, n]) => `${n} on ${v.foes[uid] ?? `foe ${uid}`}`).join(", ");
-  const only = on.length === 1 && v.grabbedBy !== null ? ` on ${v.grabbedBy}` : "";
-  return `Lands for ${what}${only} (${how}${sand}${rattled}).`;
-}
-
-/** Names said as a list: "A", "A and B", "A, B and C". */
-const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-/** What an end costs beside its health: tricks lost, debts opened, Winded (`EndCost`), as clauses after its health. */
-function moreWords(c: { readonly owes: number; readonly lost: number; readonly winded: boolean }): string {
-  let out = "";
-  if (c.lost > 0) out += `, and the line loses ${c.lost === 1 ? "a trick" : `${c.lost} tricks`}`;
-  if (c.owes > 0) out += `, and you owe ${c.owes === 1 ? "one more debt" : `${c.owes} more debts`}`;
-  if (c.winded) out += ", and you are Winded next turn";
-  return out;
-}
-
-/** What each end of the turn costs, as the text game says it under the line: the landing's, then the ride's. */
-function endsLines(v: LineView): readonly string[] {
-  const e = v.ends;
-  if (e === null || e === undefined) return [];
-  const out: string[] = [];
-  const hidden = e.hidden ?? [];
-  // T5 r3 (looker-screen S1): with a move hidden, a price counts only the moves shown, and says which it leaves out.
-  const takes = (n: number): string => (hidden.length > 0 ? (n === 0 ? "you take nothing from the moves shown" : `you take ${n} from the moves shown`) : n === 0 ? "you take nothing" : `you take ${n}`);
-  const unseen = hidden.length === 0 ? "" : hidden.length === 1 ? `; ${hidden[0]}'s move is hidden` : `; the moves of ${andList(hidden)} are hidden`;
-  const more = e.landMore ?? {};
-  const lands = Object.entries(e.land);
-  if (lands.length > 0) {
-    const said = lands.map(([uid, n]) => `${takes(n)}${more[uid] === undefined ? "" : moreWords(more[uid]!)}`);
-    out.push(new Set(said).size === 1 ? `  If you land: ${said[0]}${unseen}.` : `  If you land: ${lands.map(([uid], i) => `on ${v.foes[uid] ?? `foe ${uid}`} ${said[i]}`).join("; ")}${unseen}.`);
-  }
-  const r = e.ride;
-  if (r !== null) {
-    const at = r.by === null ? "" : r.hit > 0 ? ` at ${r.by}'s hit of ${r.hit}` : ` at ${r.by}'s act`;
-    const held = hidden.length > 0 ? ", and a hidden move may bail it" : ", and the line holds";
-    const meets = r.meets === "bail" ? `, and the line bails${at}` : r.meets === "hold" ? `, and a Hold keeps the line${at}` : r.meets === "save" ? `, and Marble Bearings saves the line${at}` : held;
-    // T5 r3 (looker-screen S4): a bail while she owes brings a Bailiff in at her next turn, the larger cost of the bail.
-    const bailiff = r.bailiff === true ? ", and the bail brings a Bailiff in at your next turn" : "";
-    const unwinds = r.meets !== "bail" && r.spinAfter !== null && r.spinAfter !== undefined ? `, and its spin unwinds to ${r.spinAfter === 0 ? "none" : r.spinAfter}` : "";
-    out.push(`  If you ride on: ${takes(r.takes)}${meets}${bailiff}${unwinds}${moreWords({ owes: r.owes ?? 0, lost: r.lost ?? 0, winded: r.winded ?? false })}${unseen}.`);
-  }
-  return out;
-}
+const SPOT_WORDS: Readonly<Record<LineView["spot"]["shape"], string>> = { stairs: "a stair set", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
 
 /** The text game's lines for the line's view. */
 export function lineNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as LineView;
-  const lines: string[] = [];
-  if (v.tricks.length === 0) lines.push(v.hold > 0 ? `The line: empty, with ${v.hold} Hold for the next.` : "The line: empty.");
+  const out: string[] = [];
+  if (v.cards.length === 0) out.push("The line: empty.");
   else {
-    lines.push(`The line: ${v.tricks.map((x) => `${x.name} ${x.adds}${x.kind === null ? "" : ` (${x.kind})`}`).join(", ")}.`);
-    lines.push(`  ${landsLine(v)}`);
-    // T5 r2 (looker-screen S12, looker-first-timer 8): "Ridden 1" beside each foe's "Ridden +2" named two numbers one
-    // word, and read as what riding on would do; it says the line's state now, in turns.
-    if (v.ridden > 0) lines.push(`  The line has ridden ${v.ridden === 1 ? "1 turn" : `${v.ridden} turns`}: every hit on you is ${v.closing} more (each foe's Ridden).`);
-    // T5 r2 (looker-first-timer 6): Hold had no sentence on the fight screen.
-    if (v.hold > 0) lines.push(`  Hold: ${v.hold} left. The first hit of their turn that would bail the line spends one, and the line holds through that turn.`);
-    lines.push(...endsLines(v));
+    const plain = v.points.plain > 0 ? `, ${v.points.plain} plain` : "";
+    out.push(`The line: ${v.cards.map((c) => `${c.name} ${c.points}`).join(", ")}. ${v.points.tricks} in tricks${plain}.`);
   }
-  const waiting = v.windUps ?? 0;
-  if (waiting > 0) lines.push(`  Wound up: ${waiting === 1 ? "a half turn waits" : `${waiting} half turns wait`} for a spin trick in the line.`);
-  const spot = SPOT_WORDS[v.spot.shape];
-  if (v.spot.open) lines.push(`  The spot: ${spot}. ${KIND_PLURAL[v.spot.kind].charAt(0).toUpperCase()}${KIND_PLURAL[v.spot.kind].slice(1)} add ${v.spot.bonus} more.`);
-  else lines.push(v.spot.ropedBy === null ? `  The spot: ${spot}, eaten for the fight.` : `  The spot: ${spot}, roped off by ${v.spot.ropedBy} until he falls.`);
-  if (v.grabbedBy !== null) lines.push(`  Grabbed by ${v.grabbedBy}: you cannot ride, and you land only on him.`);
-  if (v.roped) lines.push("  Roped: no grinds this turn.");
-  if (v.whistled) lines.push("  Whistled: you cannot ride this turn.");
-  if (v.sand > 0) lines.push(`  Sand: your next landing deals ${v.sand} less.`);
-  if (v.net > 0) lines.push(`  The net: a riding line of ${v.net} or more is lost at the Huntsman's act.`);
-  for (const x of v.seized) lines.push(`  Seized: ${x.card}, held by ${x.by} until he falls.`);
-  return lines;
+  const bar = barWords(v.bar);
+  out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
+  if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
+  out.push(`  Closing in: the next hit is ${figure(v.closing.next)}${v.closing.turns > 0 ? `, ${v.closing.turns === 1 ? "1 turn" : `${v.closing.turns} turns`} since you landed` : ""}.`);
+  if (v.held > 0) out.push(`  Hanging: ${v.held}.`);
+  const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
+  out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
+  if (v.marks.grabbedBy !== null) out.push("  Grabbed: you cannot ride, and you land on the grabber.");
+  if (v.marks.roped) out.push("  Roped: no grinds this turn.");
+  if (v.marks.whistled) out.push("  Whistled: you cannot ride this turn.");
+  if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
+  if (v.marks.marked) out.push(`  Marked: your next landing is ${shareWord(0.2)} smaller.`);
+  if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
+  if (v.ride.words !== "") out.push(`  ${v.ride.words}`);
+  if (v.skate !== null) out.push("  You can skate with her.");
+  if (v.counter !== null) out.push(`  ${v.counter}`);
+  return out;
 }
 
 /** The narration's words for one of the line's events, or null for the chassis's plain line. */
@@ -316,34 +328,41 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
   if (ev.by !== LINE) return null;
   switch (ev.ev) {
     case LINE_EV.trick:
-      return `The line: ${ev.n}.`;
-    case LINE_EV.landed:
-      return `The line lands for ${ev.n}.`;
-    case LINE_EV.spun:
-      return `Spun ${ev.n * 180}.`;
-    case LINE_EV.rides:
-      return `The line rides on: it has ridden ${ev.n === 1 ? "1 turn" : `${ev.n} turns`}.`;
+      return `+${ev.n} to the line.`;
+    case LINE_EV.landed: {
+      const bar = barWords(unpackBar(ev.n));
+      return bar === "" ? "You land the line." : `You land the line with ${bar}.`;
+    }
+    case LINE_EV.ultimate: {
+      // LN509: an Ultimate is a named thing with its own word; spin's is the 720.
+      const k = KINDS[ev.n];
+      if (k === undefined) return null;
+      return k === "spin" ? `A ${GOD_TRICK_NAME.seven20}: spin's Ultimate.` : `An Ultimate: ${kindCount(k, 4)}.`;
+    }
+    case LINE_EV.rode:
+      return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.held:
-      return `Hold keeps the line: ${ev.n} Hold left.`;
-    case LINE_EV.bailed:
-      return `Bail: the line of ${ev.n} is lost.`;
-    case LINE_EV.saved:
-      return `Marble Bearings: no bail, the line of ${ev.n} rides on.`;
+      return `${GOD_TRICK_NAME.deadHang}: ${ev.n} hanging.`;
+    case LINE_EV.heldLanded:
+      return `The ${ev.n} hanging lands on you.`;
+    case LINE_EV.grip:
+      return `A Grip covers their turn. ${ev.n} left.`;
+    case LINE_EV.wipedOut:
+      return ev.n > 0 ? `You wipe out: ${ev.n} more.` : "You wipe out.";
+    case LINE_EV.decayed:
+      return ev.n > 0 ? `Decay takes ${ev.n === 1 ? "a symbol" : `${ev.n} symbols`} off the bar.` : null;
+    case LINE_EV.velvet:
+      return "Velvet stops at 1.";
+    case LINE_EV.receiver:
+      return "The Receiver stands up out of her.";
+    case LINE_EV.skated:
+      return "You skate with her.";
     default:
       return null;
   }
 }
 
-/**
- * A reader's number now, its count read on the line as it stands ("(15 now)"): the number its words give, as it would
- * read once in the line. The spot's 2 and the parts' bonuses are their own rules, shown where they are, and not the
- * card's words. Null for a card that reads no count.
- */
+/** What a card in hand reads now (core `amountNow`): cardop.ts `readerNow`. */
 export function lineAmountNow(es: EncSim, s: LineState, card: CardUid): number | null {
-  const inst = es.run.deck[card];
-  if (inst === undefined) return null;
-  const data = cardLineOf(es.game, defOf(es.game, es.run, card));
-  if (data?.reader === undefined) return null;
-  const tier = inst.tier > 0 ? 1 : 0;
-  return trickWorth(es, s, { uid: card, key: data.key, tier, kind: data.kind, adds: data.adds[tier] });
+  return readerNow(es, s, card);
 }

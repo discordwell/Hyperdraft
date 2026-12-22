@@ -4,7 +4,7 @@
 // counts, as Drive Home's line does.
 
 import { guardRiseOf, tierPerTiers } from "../../mechanics/course/ops/counts.ts";
-import { sizeAt } from "../../mechanics/course/tiers.ts";
+import { sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import type { Count, CourseCardData, FeedKind } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Lines } from "./line.tsx";
@@ -58,7 +58,7 @@ export function countGlyph(count: Count): GlyphName {
       return "wall";
     case "light":
       return "lamp";
-    case "worked":
+    case "edges":
       return "edge";
     case "marks":
       return "noise";
@@ -77,9 +77,10 @@ export function countGlyph(count: Count): GlyphName {
  * ops (the integrator joins it; ops/counts.ts `fieldWords` says the same): Waymark "{cairn}", Heaped Cairn "{cairn}×2",
  * Set the Foot "{cairn}→→" (a Cairn for the cards to its right). A wall wears its own mark. Empty for a card with none.
  */
-export function fieldLine(d: CourseCardData): string {
+export function fieldLine(d: CourseCardData, own: number): string {
   const parts: string[] = [];
-  if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${(d.feedsAs ?? 1) === 1 ? "" : `×${d.feedsAs}`}`);
+  const as = stepsAt(d.feedsAs ?? 1, own);
+  if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
   if (d.footing !== undefined) parts.push(`${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }

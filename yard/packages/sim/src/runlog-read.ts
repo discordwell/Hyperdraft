@@ -6,9 +6,9 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
-import type { Action, CardDef, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import type { Action, CardDef, CardFaceView, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import * as core from "@yard/core";
-import { observe } from "@yard/core";
+import { cardsForSale, cardsTaken, facesTaken, observe } from "@yard/core";
 import type { CaseLine, RecorderState, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
 import { RunLogError, buildOf, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
 import { gameForLog } from "./runlog.ts";
@@ -266,7 +266,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
     }
     case "reward":
       if (v.choice.choice === "card")
-        return [...v.choice.options.map((c) => ({ key: `takeCard:${c.card}`, ...cardFeatures(game, c.card), upgraded: c.upgraded })), ...legal.filter((l) => l.action.t === "skipCard").map((l) => ({ key: l.key, skip: true }))];
+        return [...v.choice.options.map((c) => ({ key: `takeCard:${c.card}`, ...cardFeatures(game, c.card), upgraded: c.upgraded, ...(c.partner === undefined ? {} : { partner: c.partner.card }) })), ...legal.filter((l) => l.action.t === "skipCard").map((l) => ({ key: l.key, skip: true }))];
       return v.choice.options.map((r) => ({ key: `takeRelic:${r.relic}`, relic: r.relic, name: r.name }));
     case "board":
       return legal.map((l): Option => {
@@ -281,7 +281,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
     case "fence":
       return legal.map((l): Option => {
         const a = l.action;
-        if (a.t === "buyCard") return { key: l.key, buy: a.card, price: v.cards.find((c) => c.card.card === a.card)?.price ?? null, ...cardFeatures(game, a.card) };
+        if (a.t === "buyCard") return { key: l.key, buy: a.card, price: cardsForSale(v).find((c) => c.slot.card.card === a.card)?.slot.price ?? null, ...cardFeatures(game, a.card) };
         if (a.t === "buyRelic") return { key: l.key, buyRelic: a.relic, price: v.relics.find((r) => r.relic === a.relic)?.price ?? null };
         if (a.t === "removeCard") return { key: l.key, remove: card(a.card), price: v.removalPrice };
         return { key: l.key, leave: true };
@@ -440,11 +440,11 @@ export function runAccount(run: ReadRun): RunAccount {
     // What was offered and taken.
     const v = st.obs.screen;
     if (v.view === "reward") {
-      if (v.choice.choice === "card") offers.push({ ...where, kind: "card", offered: v.choice.options.map((c) => c.card), taken: a.t === "takeCard" ? [a.card] : [] });
+      if (v.choice.choice === "card") offers.push({ ...where, kind: "card", offered: v.choice.options.flatMap((c) => cardsTaken<CardFaceView>(c).map((x) => x.card)), taken: a.t === "takeCard" ? facesTaken(st.obs, a.card).map((c) => c.card) : [] });
       else offers.push({ ...where, kind: "relic", offered: v.choice.options.map((r) => r.relic), taken: a.t === "takeRelic" ? [a.relic] : [] });
     }
     if (v.view === "fence") {
-      if (fenceOffer === null) fenceOffer = { ...where, offered: [...v.cards.map((c) => c.card.card as string), ...v.relics.map((r) => r.relic as string)], taken: [] };
+      if (fenceOffer === null) fenceOffer = { ...where, offered: [...cardsForSale(v).map((c) => c.slot.card.card as string), ...v.relics.map((r) => r.relic as string)], taken: [] };
       if (a.t === "buyCard") fenceOffer.taken.push(a.card);
       if (a.t === "buyRelic") fenceOffer.taken.push(a.relic);
       if (a.t === "removeCard") fenceOffer.taken.push(`-${id(a.card)}`);

@@ -13,7 +13,7 @@ import { statusTerms, termsOf } from "../src/game-terms.ts";
 import { termsShapeFaults } from "../src/load-terms.ts";
 import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
-import { compileTerms, findTerms, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
+import { compileTerms, findTerms, moveNames, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
 import type { MadeBy } from "../src/roles.ts";
 import { coreRoles, makerLineOf, makerLines, rolesOf } from "../src/roles.ts";
 
@@ -124,6 +124,14 @@ describe("finding a game's terms", () => {
     expect(names.length).toBe(Object.keys(scaffold.content.cards).length + Object.keys(scaffold.content.relics).length + Object.keys(scaffold.content.enemies).length + Object.keys(scaffold.content.cases).length);
   });
 
+  it("names a foe's move of two words or more, once, and no move of one word, which may be a term", () => {
+    const [id, dummy] = Object.entries(scaffold.content.enemies)[0]!;
+    const card = Object.values(scaffold.content.cards)[0]!.name;
+    const move = (name: string) => ({ ...dummy.pattern.actions[0]!, name });
+    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: ["Swing at the Cab", "Batter", "Swing at the Cab", card].map(move) } };
+    expect(moveNames({ content: { ...scaffold.content, enemies: { [id]: foe } } })).toEqual(["Swing at the Cab"]);
+  });
+
   it("refuses two terms of one id and an id that is no page's address", () => {
     expect(() => compileTerms({ game: "g", terms: [term({ id: "a", name: "A" }), term({ id: "a", name: "B" })] })).toThrow(/two terms have the id a/);
     expect(() => compileTerms({ game: "g", terms: [term({ id: "Leaves its block", name: "Leaves its block" })] })).toThrow(/not lower case/);
@@ -176,6 +184,12 @@ describe("makers and readers from the game's data", () => {
     expect(coreRoles([{ op: "block", amount: 5 }], scaffold)).toEqual([]);
   });
 
+  it("F3: a count of your Block reads the game's Block term, and nothing where the game names none", () => {
+    const stiffArm = [{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: { sel: "chosen" } }] as const;
+    expect(coreRoles(stiffArm, scaffold, "you", "guard")).toEqual([{ term: "guard", role: "reads" }]);
+    expect(coreRoles(stiffArm, scaffold)).toEqual([]);
+  });
+
   // The verifier of 2026-12-19: the first draft's Rise page said "To give a foe Rise it has none of, lay Spit on Your
   // Hands, or hold Heavy Gloves, Trophy Tooth and Sun-Stone", where only Sun-Stone gives a foe Rise; and its Cracks page
   // said Run the Crack only adds to Cracks a foe holds, where it gives them to foes with none; and (round 2) its pass line
@@ -195,17 +209,38 @@ describe("makers and readers from the game's data", () => {
     ]);
   });
 
+  // Regression (the judge of the Beast's wiki, 2026-12-22): its Starstruck page said "To give a thing Starstruck, play
+  // Selfie, play Free Samples or play Cut to Black. To add to the Starstruck a thing holds, play Selfie, ..." of the same three.
+  it("names what gives a status once, though it adds to what is held too", () => {
+    const selfie: MadeBy = { ref: { kind: "card", id: "Selfie" }, on: ["foes"], ways: ["puts", "adds"] };
+    const plug: MadeBy = { ref: { kind: "card", id: "Plug" }, on: ["foes"], ways: ["adds"] };
+    const say = (r: { readonly id: string }) => `play ${r.id}`;
+    expect(makerLines("Starstruck", [selfie], say)).toEqual(["To give a foe Starstruck, play Selfie."]);
+    expect(makerLines("Starstruck", [selfie, plug], say)).toEqual(["To give a foe Starstruck, play Selfie.", "To add to the Starstruck a foe holds, play Plug."]);
+  });
+
+  // Regression (the fourth game's W1, 2026-12-21): its Rise page said "Foreman, Mender, Mender, Lamp-eater ... gain Rise",
+  // where two of its foes share the name Mender.
+  it("names each maker once where two of them share a name", () => {
+    const foe = (id: string): MadeBy => ({ ref: { kind: "foe", id }, on: ["foes"], ways: ["puts"] });
+    const names: Readonly<Record<string, string>> = { tender: "Mender", tender2: "Mender", wolf: "Wolf" };
+    expect(makerLines("Rise", [foe("tender"), foe("wolf"), foe("tender2")], (r) => names[r.id] ?? r.id)).toEqual(["Mender and Wolf gain Rise by their own moves."]);
+  });
+
   it("reads back the side and way of each line makerLines writes, whatever the game calls a foe, and no other line", () => {
-    const all: MadeBy[] = [{ ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes", "adds"] }];
+    const all: MadeBy[] = [
+      { ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes"] },
+      { ref: { kind: "card", id: "y" }, on: ["foes", "you"], ways: ["adds"] },
+    ];
     for (const foe of [undefined, { one: "thing", many: "things" }]) {
       const lines = makerLines("Cracks", all, (r) => `lay ${r.id}`, foe);
       expect(lines.map((l) => makerLineOf(l, "Cracks")).map((x) => x && `${x.on} ${x.way} ${x.rest}`)).toEqual([
         "foes puts lay x.",
         "foes passes lay x.",
-        "foes adds lay x.",
+        "foes adds lay y.",
         "you puts lay x.",
         "you passes lay x.",
-        "you adds lay x.",
+        "you adds lay y.",
       ]);
     }
     expect(makerLineOf("To give an enemy Cracks, lay Wedge.", "Cracks")).toEqual({ on: "foes", way: "puts", head: "To give an enemy Cracks", rest: "lay Wedge." });
@@ -261,5 +296,20 @@ describe("the registry's terms in the pack's glossary and in a page's address", 
       "terms[0] (A): its page is not a list of lines",
       "terms[0] (A): its makes are not a list of { kind, id }",
     ]);
+  });
+
+  it("refuses questions of the wrong shape, a line each, and two of one id anywhere in the game", () => {
+    const terms = [term({ id: "a", name: "A" })];
+    const good = { id: "a-stays", q: "Does it stay?", a: "No.", also: ["is it kept"] };
+    expect(termsShapeFaults({ game: "g", terms, questions: { "t:a": [good], "u:end": [{ ...good, id: "end" }] } })).toEqual([]);
+    expect(termsShapeFaults({ game: "g", terms, questions: { "t:a": [good, { id: "B c", q: "It stays", a: "No.\nIt goes.", also: "kept" }], "u:end": [good], "u:map": good } })).toEqual([
+      "questions[t:a][1]: its id is not lower case words joined by hyphens",
+      'questions[t:a][1]: its question is not one line that ends in "?"',
+      "questions[t:a][1]: its answer is not one line",
+      "questions[t:a][1]: its other wordings are not a list of words",
+      "questions[u:end][0]: two questions have the id a-stays",
+      "questions[u:map] is not a list",
+    ]);
+    expect(termsShapeFaults({ game: "g", terms, questions: [good] })).toEqual(["`terms.questions` is not an object of lists by page"]);
   });
 });

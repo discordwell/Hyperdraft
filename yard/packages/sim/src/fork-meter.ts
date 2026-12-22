@@ -195,6 +195,9 @@ export class ForkMeter {
     }
     if (!still) {
       const lost = after.run.lastEncounter?.result === "loss";
+      // A turn the encounter ends in as it starts, before any decision (its start's damage takes the last enemy), has no
+      // state of its own: it is counted under the step open in the last state seen, so the split loses no turn.
+      if (this.turn!.type === null) this.turn!.type = stepType(enc);
       this.closeTurn(this.turn!, lost ? "loss" : "victory");
       this.encs.push({ case: enc.caseId, tier: enc.tier, type: caseType(enc), turns: after.run.lastEncounter?.turns ?? enc.turn, result: lost ? "lost" : "won" });
       this.encKey = null;

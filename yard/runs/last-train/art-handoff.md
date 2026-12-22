@@ -1,6 +1,6 @@
 # Last Train: the art handoff
 
-Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-20 at commit `0354f7853`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-last-train/raw/night-line/` as `<file>.png` on the canvas below; `pnpm art:finals --game last-train` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/last-train/art/tables.ts (artTables). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-16 (`../scratch/T7/r2/p0/fixer/art-handoff.r1p1.json`, commit `a7c251fd7`)
+## What changed since the handoff of 2026-12-20 (`../../../yard-trunk/yard/runs/last-train/art-handoff.json`, commit `e1312b6a3`)
 
-- Added: `char.trader.idle`
+- Added: none
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -25,11 +25,13 @@ Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art ta
 | card | 32 | 32 | 0 | 0 | 0 |
 | relic | 17 | 17 | 0 | 0 | 0 |
 | pose | 137 | 130 | 0 | 0 | 7 |
+| face | 3 | 0 | 0 | 0 | 3 |
 | place | 17 | 3 | 0 | 0 | 14 |
 | panel | 7 | 4 | 0 | 0 | 3 |
 | logo | 3 | 3 | 0 | 0 | 0 |
+| other | 4 | 0 | 0 | 0 | 4 |
 
-20 keys the art checks ask a picture of have no final yet.
+23 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
@@ -49,6 +51,9 @@ Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art ta
 | `bg.case.a3_drovers` | a fight's place, checked | The Drovers | 1672x941 | The green smoke is thick here and hides the farthest rims, and in it enormous dark riders on horseback, as tall as hills, are close. The ... |
 | `bg.case.a3_outriders` | a fight's place, checked | Outriders | 1672x941 | Riders' cairns stand on the far canyon rims, and one signal fire burns lime-green on a butte, its smoke trailing. The rest is its act's p... |
 | `bg.case.a3_ties` | a fight's place, checked | Burning Ties | 1672x941 | Far ahead, at the left of the picture, a long low fire burns along the horizon, lemon-white with pale lime edges, its smoke streaming bac... |
+| `bust.ox` | a person's face, checked | Buck | 1024x1024, clear ground | none yet: no person ox in the art tables (people) |
+| `bust.stoker` | a person's face, checked | Clinker | 1024x1024, clear ground | none yet: no person stoker in the art tables (people) |
+| `bust.yokemate` | a person's face, checked | Bright | 1024x1024, clear ground | none yet: no person yokemate in the art tables (people) |
 | `char.car_cinder.idle` | Cinder's piece on the stage (idle), checked | Cinder | 1536x1024, clear ground | A dead car: the bare flatcar, its planks and sides left unpainted ash grey, heaped with dead grey cinders and lumps of clinker, cold and ... |
 | `char.car_ear_tag.idle` | Ear Tag's piece on the stage (idle), checked | Ear Tag | 1536x1024, clear ground | A dead car: the bare flatcar, its planks and sides left unpainted ash grey, with one giant plain lemon-yellow plastic cattle ear tag lyin... |
 | `char.company_town.contact` | a foe's pose (contact), checked | The Company Town | 1536x1024, clear ground | The Company Town, a whole works town on wheels, side-on in exact profile facing screen-left: three sheds with peaked slate roofs in a row... |
@@ -59,6 +64,10 @@ Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art ta
 | `panel.a1_close` | a story picture |  | 1672x941 | Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left acr... |
 | `panel.a2_close` | a story picture |  | 1672x941 | Side-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole... |
 | `panel.devil_desk` | a story picture |  | 1672x941 | The second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of th... |
+| `scene.a1-close` | a picture of act 1's closing |  | 1024x1024 | none yet: the art tables have no words for it |
+| `scene.a2-close` | a picture of act 2's closing |  | 1024x1024 | none yet: the art tables have no words for it |
+| `scene.a2-open` | a picture of act 2's opening |  | 1024x1024 | none yet: the art tables have no words for it |
+| `scene.a3-open` | a picture of act 3's opening |  | 1024x1024 | none yet: the art tables have no words for it |
 
 ## Named by the art tables alone
 

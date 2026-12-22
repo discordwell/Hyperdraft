@@ -18,14 +18,14 @@
 // cage's rules through its `RuleKit`; rules.ts loads the registry, so a family that imports from rules.ts calls what it
 // imports only inside a function, never as its file loads.
 
-import type { CountDef, EncSim, Game, Json } from "../../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, Game, Json, RunState } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, CardInfo, Cell, DoorPayload, FamilyId, IdleWhy, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey, TurnMark } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-build", "P-giveaway", "P-dares", "P-trophies"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-aims";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-aims"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -36,6 +36,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   crowd: "P-crowd",
   build: "P-build",
   giveaway: "P-giveaway",
+  aims: "P-aims",
 };
 
 /** A family's id: a word family, or the trophies' (P-trophies) and the dares' cage side (P-dares), which build no word. */
@@ -80,12 +81,21 @@ export type RuleKit = {
   readonly spendHype: () => number;
   /** Draw n cards a card makes him draw, counted for Previously On. */
   readonly draw: (n: number) => void;
-  /** Calm the cage: everything in it falls back to its nerve; returns the panic taken off. */
+  /** Calm the cage whole, as every found calm does: everything in it falls back to its nerve; returns the panic taken off. */
   readonly calm: () => number;
   /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs. */
   readonly runIn: () => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
   readonly door: (who: readonly number[], how: { readonly held: boolean; readonly mid: boolean }) => TurnMark;
+  /**
+   * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
+   * looked at, SCP-096's count, Megaphone, every family's `aim`), after the families' `again`.
+   */
+  readonly aimAgain: (uid: number) => void;
+  /** Give a thing a prize: it loses its next move. */
+  readonly prize: (uid: number) => void;
+  /** The kinds of mark on a thing (Never Seen This Before's count). */
+  readonly marksOn: (th: ThingView) => number;
   /** A card word that did nothing says why, in the probe's reasons (a family's own reason is its own event). */
   readonly idle: (why: IdleWhy) => void;
 };
@@ -141,8 +151,13 @@ export type Points = {
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null }) => void;
-  /** A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. */
+  /**
+   * A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
+   * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
+   */
   readonly aim?: (p: PointCtx & { readonly th: ThingView }) => void;
+  /** A card's next hit on a thing begins, before it is aimed again: what a card does once a card, it does again (On Camera). */
+  readonly again?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** Fright landed on a thing (its nerve and panic written): On Camera. `n` what landed. */
   readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number }) => void;
   /**
@@ -187,6 +202,17 @@ export type Points = {
   readonly close?: (p: { readonly es: EncSim; readonly s: CageState; readonly ctx: RuleCtx; readonly won: boolean }) => number;
 };
 
+// ---- the number now on a card's face ------------------------------------------------------------------------------------
+
+/**
+ * What a word reads its count from, for the number its card says now (`Family.now`; the cards round, 2026-12-22). `fight`
+ * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
+ * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
+ * fight's says no number there. `run` and `cells` (every cell of the run, the fight's under way among them) stand on
+ * every page of the run.
+ */
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly fight: PointCtx | null };
+
 // ---- a family -------------------------------------------------------------------------------------------------------
 
 /** A trophy a family builds: its words from data (core `Mechanic.relicText`; TT-0.3) and its worth to a run a fight, in health. */
@@ -205,6 +231,13 @@ export type Family = {
   readonly text: (ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said) => string;
   /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`, `CardFight`). */
   readonly worth: (ev: PoolCardEv, n: number, k: CardFight) => number;
+  /**
+   * What a word that counts something would give now, all of it, in what it gives (its Fright, bars, Hype, Block or
+   * cards), or null where its count is not known: a count on the target, which the aim's preview says, and a count of
+   * the fight's with `fight` null. The card's face says it (words.ts `amountsNow`: the floor before the word is added
+   * there), so it reads what `apply` reads, through the kit.
+   */
+  readonly now?: (ev: PoolCardEv, n: number, p: WordNow) => number | null;
   /** What each of its words that grows grows with (scales.ts). */
   readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>>;
   /** Its event's line ("dread:ticked"), or null: `names` the thing it is about, where there is one. */
@@ -223,7 +256,7 @@ export type Family = {
    * Why a card carrying its word cannot be played now, or null where it can (index.ts `canPlay`, as A Hundred Days is
    * refused on an empty cage): Final Round on an empty cage, or at a price that would end the run (synthesis 9.12).
    */
-  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx }) => string | null;
+  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }) => string | null;
   /**
    * What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers
    * for the rest of the fight, and this turn's effects. `say` words one of its words at a number as the card does, with

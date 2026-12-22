@@ -10,6 +10,7 @@
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { CourseState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
+import { isWall } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
@@ -26,7 +27,13 @@ type Revealed = CourseState & { revealed?: true };
  */
 export const revealed = (c: CourseState): boolean => (c as Revealed).revealed === true;
 
-export const LIGHT_OPS: Family<"spread" | "reveal"> = {
+/**
+ * The blocks beside a card on blocks `b` to `end`: the one before it and the one after it, on the course. A thing beside
+ * the course (`b` -1) has none.
+ */
+const besideBlocks = (b: number, end: number, len: number): number[] => (b < 0 ? [] : [b - 1, end + 1].filter((x) => x >= 0 && x < len));
+
+export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
   spread: {
     part: "P-lamplight",
     fields: { at: is.word("next") },
@@ -49,6 +56,33 @@ export const LIGHT_OPS: Family<"spread" | "reveal"> = {
     },
     words: () => "for the rest of the fight, every foe's next move shows, even in the dark",
     // No card that stands holds it; what a shown move is worth is the next turn's play, which the leaf does not see.
+    worth: () => 0,
+    scales: () => [],
+  },
+  // A4 r3 (2026-12-19; LN468, the owner's example, built as given: "lamp niche makes it that adjacent walls gain a
+  // persistent light (instead of staying)"; LN479): the walls on the blocks beside it each hold a light for the rest of
+  // the fight, while they stand, and the niche itself keeps no block. A wall standing beside it takes the light as the
+  // niche fires; a wall laid on the block after it in the same Work takes it as the Work builds it (work.ts `build`), so
+  // "Wall, Lamp Niche, Wall" lights both. The light is the wall's (`Built.lamp`): it counts in the lights lit while the
+  // wall stands, goes dark while it lies flat, and goes with it when it breaks or is thrown down.
+  lampWalls: {
+    part: "P-lamplight",
+    fields: {},
+    fire: (_op, x) => {
+      let lit = 0;
+      for (const nb of besideBlocks(x.b, x.end, x.c.len)) {
+        const wall = x.c.built.find((t) => t.at >= 0 && t.at <= nb && nb < t.at + t.width && isWall(x.r.data(t.card)));
+        if (wall !== undefined) {
+          if (wall.lamp !== true) {
+            wall.lamp = true;
+            lit++;
+          }
+        } else if (nb > x.end) x.w.lampAt[nb] = x.s.uid;
+      }
+      if (lit > 0) x.port.emit("lamped", lit, { card: x.s.uid, block: x.b });
+    },
+    words: () => "the walls beside it hold a light for as long as they stand",
+    // A move: what it did is the Work's, and the leaf prices the lit walls as lights standing (value.ts `lightWorth`).
     worth: () => 0,
     scales: () => [],
   },

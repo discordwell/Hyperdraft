@@ -4,8 +4,7 @@
 // the line that names it; a client already red on the trunk refuses no stage that leaves it as red; a stage that changes
 // no rules, or a graphics stage whose own loop runs the client, runs nothing here.
 
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,6 +12,7 @@ import { carryClientRed, clientAtEnd, failedTests, nextDrawingStage, rulesChange
 import { readLateNotes } from "../brief/late-notes.ts";
 import { readAsks } from "../run/asks.ts";
 import { MACHINE_FAULTS, askSlow, clientFaultAt, processesUnder } from "../run/stage.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 
@@ -45,7 +45,7 @@ function write(wt: string, path: string, text: string): void {
 
 /** A repository whose trunk holds the game's rules and client, as given; returns the worktree and the trunk's commit. */
 function repo(ops: readonly string[], known: readonly string[]): { readonly wt: string; readonly trunk: string } {
-  root = mkdtempSync(join(tmpdir(), "yard-client-suite-"));
+  root = testDir("yard-client-suite-");
   const wt = join(root, "repo");
   mkdirSync(join(wt, "yard"), { recursive: true });
   git(wt, "init", "-q", "-b", "trunk");
@@ -180,7 +180,7 @@ describe("the client at a stage's end", () => {
   }, 180_000);
 
   it("asks the harness once about a slow suite while the ask is open", () => {
-    root = mkdtempSync(join(tmpdir(), "yard-client-suite-"));
+    root = testDir("yard-client-suite-");
     const runs = join(root, "runs");
     const a = { repo: root, game: "g", stage: "T5" };
     askSlow(runs, a, "client", ["the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s"], "2026-12-17T12:00:00.000Z");

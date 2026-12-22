@@ -9,7 +9,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
 import { gods, page, parties, story, tips } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { GIFT_NAME } from "../mechanics/debt/hub.ts";
+import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
@@ -92,7 +92,8 @@ describe("the story's names", () => {
 });
 
 // LN282 (the T2 referee's finding 3): the run's opening choice is one rule, the pack's, said the same way in the screen
-// list and in the story's telling: two things left by earlier skaters, one taken, and the gods' wrapped gift beside them.
+// list and in the story's telling. LN545 (the owner, 2026-12-19) and LN551 (T4 round 4, mechanic synthesis 2.7): three
+// things left by earlier skaters, drawn at random, one taken, and the gods' first offer of two wrapped beside them.
 describe("the run's opening choice", () => {
   const count = ["no", "one", "two", "three", "four", "five"];
   const choice = game.content.firstChoice!;
@@ -100,22 +101,20 @@ describe("the run's opening choice", () => {
   const start = synthesis.indexOf("**The run's opening choice.**");
   const told = start < 0 ? "" : synthesis.slice(start, synthesis.indexOf("\n\n", start)).replace(/\s+/g, " ");
 
-  it("is the pack's: after the first fight, two board parts of which one is taken, and one gift of the gods beside them", () => {
+  it("is the pack's: after the first fight, three board parts drawn at random of which one is taken, and the gods' offer of two beside them", () => {
     expect(choice.at).toBe("firstFight");
-    expect(choice.relics).toHaveLength(2);
+    expect(choice.drawRelics).toBe(3);
+    expect(choice.relics!.length).toBeGreaterThan(choice.drawRelics!);
     expect(choice.cards ?? []).toEqual([]);
-    expect(DEBT_TUNING.shown.stash).toBe(1);
   });
 
   for (const [where, text] of [["bible/screens.json", neow], ["the story synthesis, 6.4", told]] as const)
     it(`is said the same way in ${where}`, () => {
-      expect(text).toContain(`${count[choice.relics!.length]} things left by earlier skaters, of which she takes one`);
-      expect(text).toContain("a third wrapped in a page with DON'T written on it");
-      expect(text).toMatch(/take (it )?as well or leave/);
-      // The guard is for the two-thing stash (finding 3: no "one of the three" that counts the gods' gift in). LN545
-      // (the owner, 2026-12-19, T3's row) asks for three parts drawn at random: when the pack shows three, the count
-      // above asks both tellings to say three, and this guard steps aside.
-      if (choice.relics!.length !== 3) expect(text).not.toMatch(/three things|one of the three/i);
+      expect(text).toContain(`${count[choice.drawRelics!]} things left by earlier skaters, drawn at random, of which she takes one`);
+      expect(text).toContain(`${count[DEBT_TUNING.shown]} more wrapped in a page with DON'T written on it`);
+      expect(text).toMatch(/take (them |one |it )?as well or leave/);
+      // Finding 3's guard: no "one of the three" that counts the gods' gifts in with the parts.
+      expect(text).not.toMatch(/one of the (three|five)\b/i);
     });
 });
 
@@ -298,8 +297,8 @@ describe("the lines and notes the round 2 referee faulted", () => {
 
   // Row 1: the offer is said at every Rest of its act, and at the stash, which show some of the gifts and not the rest.
   it("names no gift in a line of the gods, since a stop shows only some of them", () => {
-    const gifts = Object.values(GIFT_NAME);
-    expect(DEBT_TUNING.shown.rest).toBeLessThan(gifts.length);
+    const gifts = blessingsOf(DEBT_TUNING.bargain).map((b) => b.name);
+    expect(DEBT_TUNING.shown).toBeLessThan(gifts.length);
     const theirs = strings.filter((s) => s.path.startsWith("gods/"));
     expect(theirs.filter((s) => gifts.some((g) => new RegExp(`\\b${g}\\b`, "i").test(s.text))).map((s) => s.path)).toEqual([]);
   });

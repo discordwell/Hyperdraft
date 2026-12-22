@@ -30,8 +30,8 @@ const flush = async () => {
 
 type El = HTMLMediaElement & { readonly loads: number };
 
-function page(world = new RecordingWorld()) {
-  const { store } = testStore({ game: heard });
+function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE) {
+  const { store } = testStore({ game: table === TABLE ? heard : ({ ...tiny, audio: table } as GameClient<TinyShape>) });
   let press: (() => void) | null = null;
   let show: ((on: boolean) => void) | null = null;
   const player = installAudio(
@@ -80,6 +80,25 @@ describe("the shell's sound on a phone", () => {
     p.store.newRun("regular");
     await flush();
     expect(p.world.elements).toHaveLength(2);
+    expect(p.world.bedsHeard()).toContain("fight.webm");
+    expect(p.player.probe().errors).toEqual([]);
+  });
+
+  // A game whose beds load as they are wanted (ADDENDUM-15 item 2, 2026-12-20): the page fetches a bed's file when its
+  // bed is first wanted, and no other; the element is kept and played again when its bed comes back.
+  it("makes a bed's element only when its bed is wanted, for a game whose beds load so", async () => {
+    const p = page(new RecordingWorld(), { ...TABLE, loads: "wanted" });
+    p.press();
+    await flush();
+    expect(p.world.elements).toEqual([]);
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.elements.map((e) => e.src)).toEqual(["fight.webm"]);
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    p.store.toTitle();
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.elements.map((e) => e.src)).toEqual(["fight.webm"]);
     expect(p.world.bedsHeard()).toContain("fight.webm");
     expect(p.player.probe().errors).toEqual([]);
   });

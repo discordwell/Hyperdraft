@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off.",
+      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at half its nerve, rounded down, with no panic, Cornered.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -181,21 +181,49 @@
       ]
     },
     {
+      "id": "cage.still",
+      "by": "cage",
+      "text": "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look.",
+      "kind": "exact",
+      "examples": [
+        "still-watched"
+      ]
+    },
+    {
+      "id": "cage.shy",
+      "by": "cage",
+      "text": "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look.",
+      "kind": "exact",
+      "examples": [
+        "shy-faced"
+      ]
+    },
+    {
+      "id": "cage.field",
+      "by": "cage",
+      "text": "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in.",
+      "kind": "exact",
+      "examples": [
+        "field-grey"
+      ]
+    },
+    {
       "id": "cage.picks",
       "by": "cage",
-      "text": "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
+      "text": "A card you aim can go on any loose thing. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
       "kind": "exact",
       "examples": [
         "hundred-days",
         "hundred-empty",
-        "last-one-in"
+        "last-one-in",
+        "hits-aimed"
       ],
-      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
+      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud, and so does Cage Match while fewer than two things push in the cage. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
     },
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count.",
+      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",
@@ -324,7 +352,7 @@
     },
     {
       "n": 4,
-      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
       "rules": [
         "cage.push",
         "cage.panic"
@@ -358,7 +386,7 @@
     },
     {
       "n": 7,
-      "text": "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+      "text": "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
       "rules": [
         "cage.short",
         "cage.cornered"

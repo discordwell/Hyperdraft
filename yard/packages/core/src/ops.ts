@@ -54,7 +54,9 @@ export type Count =
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
   | { readonly count: "meterFilled" }
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
-  | { readonly count: "spendLimit" };
+  | { readonly count: "spendLimit" }
+  /** Form F3 of the doubled pool: your Block now (rule 72), the number on screen (Stiff-Arm: "Deal damage equal to your Block."). */
+  | { readonly count: "block" };
 
 /** A constant, or `base + per × count`. Integers only. */
 export type Amount = number | { readonly base: number; readonly per: number; readonly of: Count };
@@ -107,6 +109,13 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
+  /**
+   * Form F2 of the doubled pool: the trigger's subject is a card that shows the symbol, a wild counting as any one
+   * (rules 2, 151), or (`drink`) a card with a Drink operation. Only where a card is the subject: Working Stiff's
+   * "Whenever you spend a boot card", Corkscrew's "Whenever you spend a Drink card". A spent card shows what it was
+   * spent with (V34c: a card with dead symbols, 1 wild).
+   */
+  | { readonly cond: "subjectHas"; readonly has: Sym | "drink" }
   /**
    * Rule 181, read by a case's onClose effect: the case is closing passed by fighting, with a step left unfilled. The
    * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
@@ -380,6 +389,13 @@ export type Trigger =
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
   | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }
+  /**
+   * Rule 54 (2026-12-19, LN466: "Artifact that makes everything cracked doesn't fire on new entrants"): once for each
+   * enemy that comes in after the encounter started (a wave, a summon, a module's arrival), as it comes in, and before
+   * it shows an intent. Not for the enemies the encounter starts with. Subject: the enemy. What a relic gives every
+   * enemy as the encounter starts, it gives here too, so a later arrival is not missed.
+   */
+  | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
   /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
@@ -393,7 +409,11 @@ export type Hook = Trigger["on"] | "stepFilled";
 export type StaticMod =
   /** Little Black Book. Still never counts as a different symbol (rule 2). */
   | { readonly mod: "symbolIsWild"; readonly symbol: Sym }
-  | { readonly mod: "scryBonus"; readonly n: number }
+  /**
+   * Each scry reveals n more. With `when` (form F1 of the doubled pool), only while the condition holds, read as each
+   * scry begins (Shot Glass: "If your Drunk is 2 or more, whenever you scry, scry 2 more.").
+   */
+  | { readonly mod: "scryBonus"; readonly n: number; readonly when?: Condition }
   | { readonly mod: "hunchBonus"; readonly n: number }
   | { readonly mod: "drawPerTurn"; readonly delta: number }
   | { readonly mod: "energyPerTurn"; readonly delta: number }
@@ -420,7 +440,15 @@ export type StaticMod =
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
-  | { readonly mod: "hideIntents" };
+  | { readonly mod: "hideIntents" }
+  /**
+   * 2026-12-19, the owner: "an artifact that makes it so that every time you drink you scry 2".
+   * Form F6 of the doubled pool: a Drink card's play (a card with a Drink operation, rule 173) ends with Scry n, the last
+   * step of the player's own play of it, so the pause sits where a card's own scry already does (lint 11), after its
+   * Drunk is added and before anything that watches for the card. Its text names the cards: "Whenever you play a Drink
+   * card, scry 2." (engine/encounter.ts playedEffect).
+   */
+  | { readonly mod: "drinkScries"; readonly n: number };
 
 /** V32: the run numbers a relic may change. */
 export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase";

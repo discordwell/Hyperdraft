@@ -26,7 +26,9 @@ describe("previews", () => {
       }
     }
     expect(plays).toBeGreaterThan(100);
-  });
+    // Every legal play of every recorded state: 1.8 s alone on the doubled pool's frames (2026-12-20); the default 5 s
+    // cut the test off beside the suite's other files on a loaded machine.
+  }, 30_000);
 
   it("read the coming enemy turn's damage past the next turn's new intents (S2)", () => {
     const s = Session.newRun(noir, { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" }, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });

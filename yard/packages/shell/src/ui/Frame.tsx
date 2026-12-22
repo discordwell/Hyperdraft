@@ -4,7 +4,7 @@
 // (`ShellTokens.frame`); where and how round the window is, the game's. A game with no frame draws none of these.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MotionLevel } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
@@ -87,8 +87,10 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   );
 }
 
-/** The share of a scene's window its picture takes on a phone, at the window's left. */
-const PHONE_PICTURE = 0.58;
+/** The share of a scene's window its picture takes on a phone, at the window's left: the widest (`PHONE_SCENE_SHARES`). */
+export const PHONE_PICTURE = 0.58;
+/** The shares a scene's picture steps down through on a phone, the first that leaves its words whole beside it. */
+export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;
@@ -114,18 +116,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
   );
   // On a phone the window is wide and short: the picture at its left, its full height, and the lines and what goes on
   // from them in a column at its right (the intro's phone screen, app/Intro.tsx, stands the same way).
-  if (phone)
-    return (
-      <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
-        <div data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: `0 0 ${PHONE_PICTURE * 100}%`, minWidth: 0, position: "relative" }}>
-          {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w * PHONE_PICTURE)} h={Math.round(r.h)} fit="cover" />}
-        </div>
-        <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap, padding: PHONE.edge }}>
-          {lines}
-          {props.children}
-        </div>
-      </div>
-    );
+  if (phone) return <PhoneScene {...props} />;
   return (
     <div
       data-region="scene"
@@ -137,6 +128,45 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
         {lines}
         {props.children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A scene in the window on a phone: the picture at its left, its full height, at the first share of the window's width
+ * that leaves the words whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
+ * centred by auto margins so a finger scrolls to the first of lines too long for it, and what goes on from them
+ * (`children`) under that column, never over a line.
+ * Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
+ * spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
+ */
+function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
+  const r = props.at.rect;
+  const [n, setN] = useState(0);
+  const share = PHONE_SCENE_SHARES[n]!;
+  const column = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = column.current;
+    if (el === null || el.clientHeight === 0) return;
+    if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
+  });
+  return (
+    <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
+      <div data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
+        {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w * share)} h={Math.round(r.h)} fit="cover" />}
+      </div>
+      <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
+        <div ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+          <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
+            <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+          </div>
+        </div>
+        {props.children !== undefined && (
+          <div className="col" style={{ flex: "none", alignItems: "center" }}>
+            {props.children}
+          </div>
+        )}
       </div>
     </div>
   );

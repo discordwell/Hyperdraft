@@ -2,15 +2,14 @@
 // not made yet may be drawn there as its stand-in; the stop page names each (HO, 2026-12-10). Read from the recorded
 // frames of the stub, whose intro is three screens, planted with the second drawn as its stand-in.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { plantRoot } from "../../plants/screen/base.ts";
 import { introScreenFrames } from "../../plants/screen/intro-base.ts";
 import type { Ctx } from "../../checks/types.ts";
 import { writeStopPage } from "../write.ts";
 import { type FixtureRun, HARNESS, hoursLater, runAtStop } from "./fixture.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const made: FixtureRun[] = [];
 const roots: string[] = [];
@@ -21,7 +20,7 @@ afterEach(() => {
 
 /** The stub's recorded frames: its intro of three screens, those in `standIn` (from 0) drawn as their stand-ins. */
 function frames(standIn: readonly number[]): string {
-  const root = mkdtempSync(join(tmpdir(), "yard-ho-intro-"));
+  const root = testDir("yard-ho-intro-");
   roots.push(root);
   const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 }, workers: 1, plant: null };
   return plantRoot(ctx, "intro", introScreenFrames(standIn)).root;

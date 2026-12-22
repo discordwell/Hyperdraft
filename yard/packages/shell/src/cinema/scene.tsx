@@ -19,7 +19,7 @@ export interface Cinema {
   float?:number;
 }
 
-function release(group: THREE.Object3D) {
+export function release(group: THREE.Object3D) {
   const resources = new Set<{ dispose(): void }>();
   group.traverse(node => {
     if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite || node instanceof THREE.Points || node instanceof THREE.Line)) return;
@@ -120,6 +120,15 @@ function actor(key: string, style: Cinema) {
   return { group, animate, key };
 }
 
+/** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
+export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
+  const rim = new THREE.DirectionalLight(style.rim, 3.1);
+  rim.position.set(2,4,-3);
+  const key = new THREE.DirectionalLight(style.key, 2.1);
+  key.position.set(-3,5,4);
+  scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
+}
+
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
   renderer.autoClear = false;
@@ -133,13 +142,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   camera.position.z = 10;
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
-  for (const scene of style.lightWorld ? [sky,actors] : [actors]) {
-    const rim = new THREE.DirectionalLight(style.rim, 3.1);
-    rim.position.set(2,4,-3);
-    const key = new THREE.DirectionalLight(style.key, 2.1);
-    key.position.set(-3,5,4);
-    scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
-  }
+  for (const scene of style.lightWorld ? [sky,actors] : [actors]) light(scene,style);
   const dust = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(128 * 3),3);
   dust.setAttribute("position",positions);

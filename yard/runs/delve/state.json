@@ -761,25 +761,25 @@
       ]
     },
     "A4": {
-      "status": "gating",
-      "round": 3,
+      "status": "done",
+      "round": 4,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN464, LN465, LN466, LN467, LN468, LN469, LN470): The owner's asks of 2026-12-19 (5.51, ask 4, items 1 to 6) are mechanic and content work of this stage; one measure then reads both rounds.",
+      "role": "fix",
+      "why": "the gate failed on what leaves the game playable: content.act-seams (fail: act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row)",
       "work": [
         "author"
       ],
-      "run": "wf_ccc8486c-8e7",
-      "started": "2026-12-19T08:05:34.755Z",
-      "progress": "2026-12-20T01:37:16.877Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-20T07:15:53.640Z",
+      "progress": "2026-12-20T20:57:17.395Z",
+      "merged": "a7de2b180e8378c0bff6db23fde964c0d7f4aefb",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -788,9 +788,166 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T08:05:34.755Z",
         "cost": null,
-        "read": null
+        "read": 3
+      },
+      "listed": {
+        "bands": [
+          "content.counts-explained: 1 out, carried to A6",
+          "content.core-share: 0.02 out, carried to A6",
+          "content.boss-threatens: no change may be made from its reading, carried to F3"
+        ],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "story.seams (12)",
+          "words.cold-read-list"
+        ]
+      },
+      "follow": null,
+      "measured": {
+        "full": 3,
+        "reads": [
+          {
+            "round": 3,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "full",
+                "made": 9,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 4,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 9,
+                "stood": 0,
+                "why": "the engine changed (2c0327c3fb86ef48 to a34f59c696f60be1)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "carried": [
+        {
+          "check": "content.act-seams",
+          "cls": "gate",
+          "round": 4,
+          "what": "act 1 ends and act 2 begins with no scene: no closing, no opening, no scene on the next act's first row",
+          "to": "F1",
+          "note": "LN678"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 4,
+          "what": "cairn: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it. Its payers are unread, not none: course.cairns stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it",
+          "to": "A6",
+          "note": "LN679"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 4,
+          "what": "noise toward the next mark (noise.toward) (read on runs whose deck holds delve_mattock, delve_temper, delve_fold): it stood in 79 fights of 24 runs and showed what it does in 0 (taken away on 574 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: \"Digging and the cards that ring fill it. When it reaches the mark the dark hears me, and something heavier comes for me a turn or two later.\"",
+          "to": "A6",
+          "note": "LN680"
+        },
+        {
+          "check": "content.boss-threatens",
+          "cls": "band",
+          "round": 4,
+          "what": "the boss reading runs/delve/lab/boss.json (180 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 61 of 1631 turns (3.7%, over the line of 2.0%), by 34.03 HP on average; runs/delve/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within 2 after it threatens (boss.due-within†); felled on the first turn in over 10% of a route's fights is listed as common (boss.first-turn-line†), never failed; The Ice Cave (elite, read in the lab: no run reached it): 0% of 206 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Stone Ring (elite, read in the lab: no run reached it): 5% of 222 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Great Tor (boss): 5% of 416 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Burst the Vein + Raise the Fold + Every Weak Spot), 0 of 3 (Counting Stones + Feather and Plug), 0 of 3 (Drive Home + Feather and Plug + Tailings Heap), 0 of 3 (Drive Home + Raise the Fold), 0 of 3 (Edge on Edge + Raise the Fold + Raise a Course), 0 of 15 (Feather and Plug), 0 of 3 (Feather and Plug + Raise the Fold), 0 of 3 (Feather and Plug + Shatter), 0 of 3 (Feather and Plug + Tailings Heap), 0 of 3 (Lamp in the Eyes), 0 of 3 (Raise the Fold), 0 of 3 (Raise the Fold + Bright as Day), 0 of 3 (Raise the Fold + Landslide), 0 of 3 (Raise the Fold + Raise a Course + Tailings Heap), 0 of 3 (Raise the Fold + Shatter + Topple), 0 of 3 (Raise the Fold + Tailings Heap), 0 of 3 (Tailings Heap), 0 of 3 (no scaler); The Thing in the Lake (elite, read in the lab: no run reached it): 0% of 550 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Foreman (elite, read in the lab: no run reached it): 0% of 440 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Mason (boss): 4% of 91 turns after set-up do nothing; waits 0.1; felled on the first turn 0 of 3 (Burst the Vein + Raise the Fold + Every Weak Spot), 0 of 3 (Capstone + Raise the Fold + Raise a Course + Tailings Heap), 0 of 3 (Deep Echo + Raise the Fold + Bright as Day + Every Weak Spot), 0 of 3 (Deep Echo + Raise the Fold + Raise a Course + Tailings Heap + Every Weak Spot), 1 of 3 (Drive Home + Feather and Plug + Tailings Heap), 0 of 3 (Drive Home + Raise the Fold), 0 of 6 (Edge on Edge + Feather and Plug), 0 of 3 (Edge on Edge + Feather and Plug + Raise the Fold + Raise a Course), 0 of 3 (Feather and Plug + Lamp in the Eyes), 0 of 3 (Feather and Plug + Raise the Fold + Lamp in the Eyes), 0 of 3 (Feather and Plug + Raise the Fold + Tailings Heap), 0 of 3 (Feather and Plug + Tinker's Kit), 0 of 3 (Raise the Fold + Shatter + Topple), 0 of 3 (Raise the Fold + Tailings Heap), 0 of 3 (Stand Behind the Stones + Capstone + Feather and Plug + Raise the Fold + Shatter), 0 of 3 (Stand Behind the Stones + Feather and Plug + Raise the Fold), 0 of 3 (Stand Behind the Stones + Raise the Fold + Landslide + Tailings Heap), 0 of 3 (no scaler); The Lamp-thief (elite, read in the lab: no run reached it): 0% of 674 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Shield-bearer (elite, read in the lab: no run reached it): 0% of 448 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The King (boss): 10% of 93 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Brittle Ground + Raise the Fold + Shatter + Topple), 0 of 3 (Burst the Vein + Drive Home + Raise the Fold + Every Weak Spot), 0 of 3 (Capstone + Raise the Fold + Raise a Course + Tailings Heap), 0 of 3 (Drive Home + Deep Echo + Raise the Fold + Bright as Day + Tailings Heap + Every Weak Spot), 0 of 3 (Drive Home + Deep Echo + Raise the Fold + Raise a Course + Tailings Heap + Every Weak Spot), 0 of 3 (Drive Home + Feather and Plug + Raise the Fold), 0 of 3 (Drive Home + Feather and Plug + Tailings Heap), 0 of 3 (Edge on Edge + Feather and Plug), 0 of 3 (Edge on Edge + Feather and Plug + Raise the Fold + Lamp in the Eyes + Raise a Course), 0 of 3 (Edge on Edge + Feather and Plug + Raise the Fold + Raise a Course + Shatter), 0 of 3 (Feather and Plug + Lamp in the Eyes), 0 of 3 (Feather and Plug + Raise the Fold + Lamp in the Eyes), 0 of 3 (Feather and Plug + Raise the Fold + Tailings Heap), 0 of 3 (Feather and Plug + Raise the Fold + Tinker's Kit), 0 of 3 (Raise the Fold + Bright as Day + Tailings Heap), 0 of 3 (Stand Behind the Stones + Capstone + Feather and Plug + Raise the Fold + Shatter), 0 of 3 (Stand Behind the Stones + Feather and Plug + Raise the Fold), 0 of 3 (Stand Behind the Stones + Feather and Plug + Raise the Fold + Landslide + Raise a Course + Tailings Heap), 0 of 3 (no scaler); common first-turn kills, rare and welcome no longer: The Mason by Drive Home + Feather and Plug + Tailings Heap in 33%",
+          "to": "F3",
+          "note": "LN687"
+        },
+        {
+          "check": "story.seams",
+          "cls": "advisory",
+          "round": 4,
+          "what": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 2, found 12\n  seam 1-2: boss-close > rewards > heal 100%/90% of missing HP > act-card > case > case > case\n  seam 2-3: boss-close > rewards > heal 100%/90% of missing HP > act-card > case > case > case\ncontent: read as delve's content",
+          "to": "A6",
+          "note": "LN688"
+        },
+        {
+          "check": "words.cold-read-list",
+          "cls": "advisory",
+          "round": 4,
+          "what": "nothing examined: the gate could not make the frame facts for the tree it gates: the facts are of client build 7071fca4a19d, the client under the root is be02b73a7282: run `pnpm gfx`",
+          "to": "A6",
+          "note": "LN689"
+        }
+      ]
+    },
+    "A5": {
+      "status": "done",
+      "round": 2,
+      "part": 1,
+      "role": "get-good",
+      "why": "the certificate fails: content.fire-census fail",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": "wf_d43902a1-9da",
+      "started": "2026-12-21T05:40:19.346Z",
+      "progress": "2026-12-21T14:47:17.682Z",
+      "merged": "c940b7fb82ab1fd81597458fedbe1676ab3ba0b0",
+      "outcome": "degraded",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 2,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-20T21:37:53.133Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -800,47 +957,8 @@
       },
       "follow": null
     },
-    "A5": {
-      "status": "pending",
-      "round": 1,
-      "part": 0,
-      "role": "first",
-      "why": "its first round",
-      "work": [
-        "job",
-        "solo"
-      ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs A4",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
     "A6": {
-      "status": "pending",
+      "status": "gating",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -848,15 +966,15 @@
       "work": [
         "tune-round"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_0c214236-077",
+      "started": "2026-12-21T15:21:58.503Z",
+      "progress": "2026-12-21T23:34:32.603Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A5, A4",
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1006,7 +1124,7 @@
       }
     },
     "G3": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1022,7 +1140,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1121,9 +1239,9 @@
       }
     },
     "W1": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
@@ -1131,14 +1249,14 @@
         "look-fix"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-21T05:41:02.044Z",
+      "progress": "2026-12-21T10:35:32.509Z",
+      "merged": "35f8331cb6c858feb22180d9a6b115f38f2208e3",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1149,15 +1267,32 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-21T05:41:02.044Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "44 delve cards with no code model show the stock picture on their wiki pages; the generator draws a card's face glyph as soon as the client gives GameClient.wiki.cardFace (waits on ask W1-card-face)",
+          "48 keepsakes share 12 pictures, and some cards share pictures too (waits on ask W1-keepsake-looks)",
+          "Every fight's plate is the same meadow; each fight needs its own picture (waits on ask W1-case-plate)",
+          "Rules 9 and 10 say the Fold counts itself; the engine does not (waits on ask W1-fold-count)",
+          "Rule text uses workshop words: 'scaler', an undefined 'step', 'Work fires', 'the first morning's', 'a set-down light' (waits on ask W1-rule-words)",
+          "Rules 5 and 30 and the example titles say 'reaches' where they mean 'comes to' (waits on ask W1-reach-word)",
+          "The bucket clause on all five of the King's moves makes his enemy-page sentence 173 words long (waits on ask W1-king-mends)",
+          "Drive Home's line 'You find Cairns among the rewards.' is not an effect (waits on ask W1-drive-home-line)",
+          "A card and a foe are both called Standing Stone (waits on ask W1-stone-names)",
+          "The wild sheep and Tansy's mule are not drawn anywhere, so the People page has no pictures for them (waits on ask W1-people-drawn)",
+          "The text game prints 'delve-probe' as its title (waits on ask W1-play-title)",
+          "The text game never shows a keepsake's words (waits on ask W1-play-keepsake)",
+          "The text game prints chassis lines 'The Shop:' and 'Not in the fight: Marl.' (waits on ask W1-play-chassis-lines)",
+          "The text game names a hidden intent's next move (waits on ask W1-hidden-intent)"
+        ],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "J1": {
       "status": "pending",
@@ -1177,7 +1312,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, W1",
+      "hold": "needs A7, G4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1580,7 +1715,11 @@
     }
   },
   "trust": {
-    "closed": false
+    "closed": true,
+    "since": "A5",
+    "round": 2,
+    "why": "the certificate still fails after its loop: the certificate fails: content.fire-census fail",
+    "at": "2026-12-21T14:47:17.682Z"
   },
   "goLine": null,
   "steps": {},
@@ -1590,17 +1729,5 @@
   ],
   "outbox": [],
   "finished": null,
-  "sentBack": [
-    {
-      "id": "A4",
-      "how": "again",
-      "kept": false,
-      "from": 2,
-      "round": 3,
-      "was": "running",
-      "keys": [
-        "back|A4|keep:|LN464,LN465,LN466,LN467,LN468,LN469,LN470"
-      ]
-    }
-  ]
+  "sentBack": null
 }

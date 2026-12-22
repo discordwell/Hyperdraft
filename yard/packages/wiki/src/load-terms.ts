@@ -53,6 +53,33 @@ export function termsShapeFaults(v: unknown): string[] {
         out.push(`${was}: its ${k} are not a list of { kind, id }`);
     }
   });
+  return [...out, ...questionFaults(o["questions"])];
+}
+
+/** Why a value is not a game's questions (registry.ts `Question`, by the page that answers them), a line each. */
+function questionFaults(v: unknown): string[] {
+  if (v === undefined) return [];
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return ["`terms.questions` is not an object of lists by page"];
+  const out: string[] = [];
+  const ids = new Set<string>();
+  for (const [page, list] of Object.entries(v)) {
+    if (!Array.isArray(list)) {
+      out.push(`questions[${page}] is not a list`);
+      continue;
+    }
+    list.forEach((x: unknown, i) => {
+      const o = (typeof x === "object" && x !== null ? x : {}) as Record<string, unknown>;
+      const at = `questions[${page}][${i}]`;
+      const id = o["id"];
+      if (typeof id !== "string" || !TERM_ID.test(id)) out.push(`${at}: its id is not lower case words joined by hyphens`);
+      else if (ids.has(id)) out.push(`${at}: two questions have the id ${id}`);
+      else ids.add(id);
+      // One line each: a page's text is read a line at a time.
+      if (typeof o["q"] !== "string" || !/^[^\n]*\?$/.test(o["q"])) out.push(`${at}: its question is not one line that ends in "?"`);
+      if (typeof o["a"] !== "string" || o["a"].trim() === "" || o["a"].includes("\n")) out.push(`${at}: its answer is not one line`);
+      if (o["also"] !== undefined && !isStrings(o["also"])) out.push(`${at}: its other wordings are not a list of words`);
+    });
+  }
   return out;
 }
 

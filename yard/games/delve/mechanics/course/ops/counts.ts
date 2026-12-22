@@ -8,8 +8,8 @@
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
 //   - S14: a move with `footing` counts as one of its kind standing for the Work it is laid in, for the cards to its
 //     right (Set the Foot), before the doubling;
-//   - `worked` is the edges laid this Work that the edges family calls worked (edges.ts `workedEdge`: tier, Keld's
-//     Mark, Keld's Heirloom, Hone), the one rule Temper's, Edge on Edge's and Draw the Edge's counts share;
+//   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdge`, as `temperBar` decides; A4 r2,
+//     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
 //     seam's own, and Mother Lode's second count in both), `marks` the noise's marks, `foes` the foes standing,
 //     `statuses` and `cracksFront` the front foe (all through the port), and `kinds` the five kinds of L28 among the
@@ -23,13 +23,13 @@
 import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, OpOf, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
-import { sizeAt } from "../tiers.ts";
+import { sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
-import { workedEdge } from "./edges.ts";
+import { countedEdge } from "./edges.ts";
 import { atPoint, heldInWork } from "../keepsakes.ts";
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
@@ -43,13 +43,27 @@ export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
 
-/** Whether a card is a light (S10): its ops hold `light`, or it feeds the kind `light`. */
-const isLight = (d: CourseCardData): boolean => d.feeds === "light" || d.ops.some((op) => op.op === "light");
+/** How many lights a card is at its own metal, `own`: what its `light` op says (absent: one), none for a card without one. */
+const lightsOf = (d: CourseCardData, own: Tier): number => d.ops.reduce((n, op) => (op.op === "light" ? n + stepsAt(op.n ?? 1, own) : n), 0);
 
-/** How many of `kind` a thing counts as while it stands (S10): its `feedsAs` (absent 1) for the kind it feeds; one for a light. */
-export function feedWeight(d: CourseCardData, kind: FeedKind): number {
-  if (d.feeds === kind) return d.feedsAs ?? 1;
-  return kind === "light" && isLight(d) ? 1 : 0;
+/**
+ * Whether a card is a light (S10): its ops hold `light`. The one test of a light: every reader of light (the count below,
+ * `isLit`, the leaf, the players' records) asks it (A4 r2, LN444).
+ */
+export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "light");
+
+/**
+ * Whether a card is a wall: it stands with a wall's health (its face says "Wall"), or it feeds the kind `wall`. A4 r2
+ * integrator (2026-12-19, LN443, LN448; the A3 r2 true-text C6): Raise the Fold wears "Wall 10" and Pen Them In, which
+ * counts "each wall standing on the course", left it out.
+ */
+export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
+
+/** How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs` (absent 1) for the kind it feeds; one for a wall. */
+export function feedWeight(d: CourseCardData, kind: FeedKind, own: Tier): number {
+  if (kind === "light") return lightsOf(d, own);
+  if (d.feeds === kind) return stepsAt(d.feedsAs ?? 1, own);
+  return kind === "wall" && isWall(d) ? 1 : 0;
 }
 
 /** Where a thing counts toward `kind`: a Cairn or a wall on the course and not flat; a light there or beside it (S10). */
@@ -65,12 +79,21 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
   return m;
 }
 
-/** The things of `kind` standing, each by its weight, before the doubling. */
+/**
+ * The things of `kind` standing, each by its weight, before the doubling. A fight lit for the fight (`litAlways`: Sun-Stone,
+ * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light).
+ */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  let n = 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind);
+  let n = kind === "light" && c.litAlways ? 1 : 0;
+  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
   return n;
 }
+
+/**
+ * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
+ * r3, LN468: `Built.lamp`, counted while the wall stands).
+ */
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in
@@ -82,6 +105,18 @@ function standingWeight(c: CourseState, data: (card: string) => CourseCardData, 
 export function fedCount(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
   return standingWeight(c, data, kind) * doubling(c, data, kind);
 }
+
+/**
+ * The lights lit (A4 r2, 2026-12-18, LN444, the owner: "we should probably have a single system for light ... how many
+ * lights do you have going at any given turn"): the one count of light. Every light on the course or beside it, each by
+ * its weight (Moonstone two), the fight's own light (`litAlways`) as one, all doubled for each Mirror Stone. Every card
+ * that makes a light or reads lights reads this number (`countOf`, `countAtLeaf`), the foes are lit while it is above
+ * nothing (`isLit`), and the fight page shows it on Wren's side (client, LN444 "show this on the left").
+ */
+export const lightsLit = (c: CourseState, data: (card: string) => CourseCardData): number => fedCount(c, data, "light");
+
+/** Whether every foe is lit (2.11): a light is lit (`lightsLit`). The meadow's front foe in Wren's own lamp is the place's rule, not a light (work.ts `litFoe`). */
+export const isLit = (c: CourseState, data: (card: string) => CourseCardData): boolean => lightsLit(c, data) > 0;
 
 /** A road's kind as a person says it (round 5; types.ts `FeedKind`): one, and several. */
 // The integrator (2026-12-12; P-mason's join 3, synthesis T4): the Fold and Pen Them In count every wall (Turf Wall,
@@ -158,8 +193,8 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "wall":
     case "light":
       return (standingWeight(x.c, x.r.data, count) + footings(x, count, self)) * doubling(x.c, x.r.data, count);
-    case "worked":
-      return x.row.filter((l) => workedEdge(x, l)).length;
+    case "edges":
+      return x.row.filter((l) => countedEdge(x, l)).length;
     case "oreDug":
       return oreDugOf(x.c);
     case "oreBeyond":
@@ -204,7 +239,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
       return fight?.foes ?? 0;
     case "kinds":
       return kindsAmong(c.built.filter(stands).map((b) => data(b.card)));
-    case "worked":
+    case "edges":
     case "marks":
     case "statuses":
     case "cracksFront":
@@ -219,10 +254,10 @@ const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "sev
 const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 
-/** What the words of a count need from the card's words (words.ts `Say`): the cards an edge is, and the bar a worked edge clears. */
+/** What the words of a count need from the card's words (words.ts `Say`): the cards an edge is, and the bar an edge Temper counts clears. */
 export type CountSay = Pick<Say, "edges" | "starter" | "t">;
 
-/** The bar an edge clears to be worked, as a card says it (standing.ts `isWorked` under `temperBar`). */
+/** The bar an edge clears to count, as a card says it (standing.ts `counted` under `temperBar`); none under "every". */
 const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "as hard as the seam here or harder" : `${TIER_NAMES[starter + 1] ?? "past the starter's metal"} or better`);
 
 /**
@@ -236,10 +271,11 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "wall":
       return [`${FED_WORDS[count][0]} standing on the course`, `${FED_WORDS[count][1]} standing on the course`];
     case "light":
-      // A3 r2 (the true-text C10): it reads the lights standing, on the course or beside it, not a tally of those set.
-      return ["light standing", "lights standing"];
-    case "worked": {
-      if (say === undefined || say.t.temperBar === "card") return ["worked edge laid this Work", "worked edges laid this Work"];
+      // A3 r2 (the true-text C10): it reads the lights now, on the course or beside it, not a tally of those set. A4 r2
+      // (2026-12-18, LN444): the one count of light is said by one name, "lights lit", on every card and on the screen.
+      return ["light lit", "lights lit"];
+    case "edges": {
+      if (say === undefined || say.t.temperBar === "every") return ["edge laid this Work", "edges laid this Work"];
       const bar = barWords(say.t, say.starter);
       return [`${say.edges} laid this Work that is ${bar}`, `${say.edges} laid this Work that are ${bar}`];
     }
@@ -256,7 +292,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "kinds": {
       // The integrator (2026-12-12; LN159, `cards.words`): "an edge", the keyword whose tooltip names the edges, in place
       // of every edge by name (Tinker's Kit said itself in 48 words).
-      const list = "a Cairn, a wall, a light, an edge, a card that gives Cracks";
+      const list = "a Cairn, a wall, a light, an edge, a card giving Cracks";
       return [`kind laid or standing this Work (${list})`, `kinds laid or standing this Work (${list})`];
     }
     case "cracksFront":
@@ -274,22 +310,6 @@ export function countWords(count: Count, say?: CountSay): string {
 /** `k` of a count, as a person says it: "one Cairn standing on the course", "two lights set this fight". */
 const countedWords = (k: number, nouns: readonly [string, string]): string => `${numberWord(k)} ${k === 1 ? nouns[0] : nouns[1]}`;
 
-/** `n` of a kind as a person says it: "a Cairn", "two Cairns". */
-const asKind = (kind: FeedKind, n: number): string => (n === 1 ? `a ${FED_WORDS[kind][0]}` : `${numberWord(n)} ${FED_WORDS[kind][1]}`);
-
-/**
- * The words of what a card counts as (`feeds`, S10 `feedsAs`, S14 `footing`), one sentence each without the last full
- * stop, for words.ts `courseText` to say beside its ops (the integrator joins them; P-cairn's suggestion of the same in
- * its scratch). A wall says its kind by its own words ("A wall with ..."), so only a thing that is no wall says what it
- * feeds: Waymark and Standing Stone count as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right.
- */
-export function fieldWords(d: CourseCardData): readonly string[] {
-  const out: string[] = [];
-  if (d.feeds !== undefined && d.wall === undefined) out.push(`it counts as ${asKind(d.feeds, d.feedsAs ?? 1)}`);
-  if (d.footing !== undefined) out.push(`in the Work you lay it in, it counts as ${asKind(d.footing, 1)} for the cards to its right`);
-  return out;
-}
-
 // ---- the ops -----------------------------------------------------------------------------------------------------------
 
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
@@ -299,8 +319,8 @@ const FOE_HP = 0.6;
 export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   cairn: "course:Cairns standing on the course",
   wall: "course:drystone walls standing on the course",
-  light: "course:lights set this fight",
-  worked: "course:worked edges laid this Work",
+  light: "course:lights lit",
+  edges: "course:edges laid this Work",
   oreDug: "course:ore dug this fight",
   oreBeyond: "course:ore dug beyond the seam's own this fight",
   marks: "course:times the dark has heard you this fight",

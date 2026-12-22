@@ -1,22 +1,30 @@
-// The end of the turn (unit line-turn; 2.1 step 6, 11.1 `endTurn`; promise 2): `menu` lists `land:<uid>` for each foe
-// that can be landed on (only the grabber while Grabbed) and `ride` (not while Grabbed or Whistled), both only while
-// the line holds a trick, and "" alone with an empty line; `none`, the end that does least (core: the screen's Incoming
-// and the probes end on it, so the line must take it in every state), is "" with an empty line, the ride with a line
-// (it keeps the line and lands nothing), and a landing on the first foe she may land on where she cannot ride. So the
-// screen's intents, read from core's forecast on `none`, show what riding on costs while a line is open (promise 8's
-// bigger number). `problem` refuses the rest in the line's words; `name` and `read` say and take "Land on Trooper 2
-// for 18" and "Ride on"; `cards` is empty for every payload (a landing commits no card of the hand); `search.seeds` is
-// the menu. No `forecast` and no `grow` (11.1). `lineTurnEnd` lands (landing.ts) or rides (ride.ts), lets go what a
-// fallen foe held (foes.ts), and ends Whistled and Roped.
+// The end of the turn (synthesis 2.1, 2.4, 2.10, 9.1 `endTurn` and `turnEnd`): land on a foe, ride on, or skate with
+// Velvet; what each is called, what is refused, and the turn's end itself. Unit `line-ride`.
+//
+// A landing reads the bar before it deals (7.1: "the bar is read before the damage"): `landed` and each `ultimate` are
+// emitted first, so the damage that follows in the step is the landing's (MechAbout.shares), and the debt hears the bar
+// the line held. Then the landing deals (`landing.ts` `deal`), brings the Receiver out of Velvet hit at 1 (promise 31),
+// pays Dead Hang's held hit while a foe stands (promise 14), gives Marble Bearings' and Patchwork Deck's Block, and the
+// line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
+// same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
-import { lineOf } from "../state.ts";
-import type { LinePayload, LineState } from "../types.ts";
-import { parsePayload, payloadText } from "../types.ts";
-import { settleFoes } from "./foes.ts";
-import { grabber, land, landingOf, lineCount } from "./landing.ts";
-import { ride } from "./ride.ts";
+import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import { part } from "../../content/keys.ts";
+import { featsOn, settle } from "../feats.ts";
+import { blessingsHeld, debtsOwed, featsInput } from "../state.ts";
+import { debtTuning } from "../debt/tuning.ts";
+import type { BarRead, LinePayload, LineState } from "../types.ts";
+import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { foeLineOf } from "./data.ts";
+import { deal, landingOf, landingShares } from "./landing.ts";
+import { landPrice, ridePrice } from "./observe.ts";
+import { payHeld, rideOn } from "./ride.ts";
+import { freshLine } from "./state.ts";
+import { lineTuning } from "./tuning.ts";
+
+/** The act whose feats the Last Park asks (2.6): the 8x4 is two of Act 4's Groove. */
+const PARK_ACT = 4;
 
 /** A foe as the screens name it (core Words.foeNumbers): its cast name or its kind's, with its number where a twin stands beside it or the game numbers every foe. */
 export function foeLabel(es: EncSim, uid: number): string {
@@ -28,119 +36,233 @@ export function foeLabel(es: EncSim, uid: number): string {
   return es.game.words?.foeNumbers === "twins" && !twin ? name : `${name} ${uid}`;
 }
 
-const hasLine = (s: LineState | null): s is LineState => s !== null && s.tricks.length > 0;
+const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as EnemyUid)?.hp ?? 0) > 0;
+const holdsCard = (s: LineState): boolean => s.cards.length > 0;
+const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The foes she can land on now: every foe standing, or the grabber alone while Grabbed. */
-export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
-  const g = grabber(es, s);
-  return g !== null ? [g] : es.enc.enemies.map((e) => e.uid);
+/** The foe who has her grabbed while he stands, or null. */
+function grabber(es: EncSim, s: LineState): EnemyUid | null {
+  return s.grabbedBy !== null && standing(es, s.grabbedBy) ? (s.grabbedBy as EnemyUid) : null;
 }
 
-/** Why she cannot ride now, or null. */
-export function rideRefusal(es: EncSim, s: LineState): string | null {
+/** The foes she may land on now: every one standing, or only the grabber while grabbed. */
+export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
-  if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on.`;
+  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid);
+}
+
+/** Why she may not ride now (whistled, or grabbed, with a card in the line), or null. With an empty line she can always stay on. */
+export function rideRefusal(es: EncSim, s: LineState): string | null {
+  if (!holdsCard(s)) return null;
+  const g = grabber(es, s);
+  if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on. Land on ${foeLabel(es, g)}.`;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
 }
 
-/** The ends of the turn the line takes now, in order: a landing on each foe, then the ride; "" alone with an empty line. */
-function menuOf(es: EncSim): readonly string[] {
-  const s = lineOf(es);
-  if (!hasLine(s)) return [payloadText({ t: "none" })];
-  const out = landable(es, s).map((foe) => payloadText({ t: "land", foe }));
-  if (rideRefusal(es, s) === null) out.push(payloadText({ t: "ride" }));
-  return out;
+/** Velvet on the board, or null. */
+function velvetOf(es: EncSim): { readonly uid: EnemyUid; readonly hp: number; readonly block: number } | null {
+  const v = es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "velvet");
+  return v === undefined ? null : { uid: v.uid, hp: v.hp, block: v.block };
 }
 
-/** Why the line does not take this payload now, or null. */
-function problemOf(es: EncSim, payload: string): string | null {
-  const p = parsePayload(payload);
-  if (p === null) return `"${payload}" does not end the turn: land the line on a foe, or ride on.`;
-  const s = lineOf(es);
-  if (!hasLine(s)) return p.t === "none" ? null : "Your line is empty: there is nothing to land or ride, so the turn just ends.";
-  switch (p.t) {
-    case "none":
-      return `Your line holds ${lineCount(es, s)}: land it on a foe, or ride on.`;
-    case "land": {
-      if (enemyByUid(es, p.foe as EnemyUid) === null) return `No foe ${p.foe} stands to land on.`;
-      const g = grabber(es, s);
-      return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
-    }
-    case "ride":
-      return rideRefusal(es, s);
-  }
-}
+/** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
+const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
-/** A payload's name: "End turn", "Ride on", "Land on Trooper 2 for 18" (with the fight; "Land on foe 3" without it). */
-function nameOf(payload: string, fight?: EncSim): string {
-  const p = parsePayload(payload);
-  if (p === null) return payload;
-  if (p.t === "none") return "End turn";
-  if (p.t === "ride") return "Ride on";
-  if (fight === undefined) return `Land on foe ${p.foe}`;
-  const s = lineOf(fight);
-  const on = `Land on ${foeLabel(fight, p.foe)}`;
-  return s === null || enemyByUid(fight, p.foe as EnemyUid) === null ? on : `${on} for ${landingOf(fight, s, p.foe).deals}`;
+/**
+ * Whether she would hold eight blessings free and clear after a landing of this bar's feats (2.10; LN632). Session: eight
+ * blessings, every one awake once this landing's feats wake theirs. Codex: eight blessings and no debt left owed.
+ */
+function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
+  const held = blessingsHeld(es);
+  if (held.length < debtTuning(es.game).perRun) return false;
+  const gone = new Set(settle(featsInput(es, bar)).letGo.map((x) => x.debt));
+  if (lineTuning(es.game).bargain === "session") return held.every((b) => b.awake || gone.has(b.debt));
+  return debtsOwed(es).every((d) => gone.has(d.id));
 }
 
 /**
- * A turn's end typed in the line's words, or null: "end turn"; "ride", "ride on"; "land:3", "land 3", "land on #3", and
- * a name with its number as the screen numbers twins ("Land on Trooper 2 for 18"). A lone foe named without its number
- * is the listed action's own name, which the text game takes before it asks the module.
+ * Velvet's uid when `skate` is listed now (promise 32, by arm; LN649), else null. The line holds the 8x4 and she would
+ * hold eight blessings free and clear after its feats; in the session arm in place of the landing that would put Velvet
+ * to 1 (she stands above it and a landing on her now takes her there), in the codex arm while Velvet stands at 1.
+ */
+export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
+  if (!holdsCard(s)) return null;
+  const v = velvetOf(es);
+  if (v === null || !holds8x4(s.bar)) return null;
+  const floor = lineTuning(es.game).velvetFloor;
+  if (lineTuning(es.game).bargain === "session") {
+    if (v.hp <= floor) return null;
+    if (landingOf(es, s, v.uid).deals < v.hp + v.block - floor) return null;
+  } else if (v.hp > floor) return null;
+  return freeAndClearAfter(es, s.bar) ? v.uid : null;
+}
+
+/** The ends of the turn the line takes now, in order: a landing on each foe she may land on (while the line holds a card), the ride, and skating with Velvet where it is open. */
+function menuOf(es: EncSim): readonly string[] {
+  const s = lineOfFight(es);
+  if (s === null) return [payloadText({ t: "ride" })];
+  const out = holdsCard(s) ? landable(es, s).map((foe) => payloadText({ t: "land", foe })) : [];
+  if (rideRefusal(es, s) === null) out.push(payloadText({ t: "ride" }));
+  const v = skateFor(es, s);
+  if (v !== null) out.push(payloadText({ t: "skate", foe: v }));
+  return out;
+}
+
+const lineOfFight = (es: EncSim): LineState | null => (es.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
+
+/** Why the line does not take this payload now, in its words, or null. */
+function problemOf(es: EncSim, payload: string): string | null {
+  const p = parsePayload(payload);
+  if (p === null) return `"${payload}" does not end the turn: land the line on a foe, or ride on.`;
+  const s = lineOfFight(es);
+  if (s === null) return p.t === "ride" ? null : "There is no line to land.";
+  switch (p.t) {
+    case "ride":
+      return rideRefusal(es, s);
+    case "land": {
+      if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
+      if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
+      const g = grabber(es, s);
+      return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
+    }
+    case "skate":
+      return skateFor(es, s) === p.foe ? null : "You can skate with her only with the 8x4 in the line and all eight blessings free and clear.";
+  }
+}
+
+/** A payload's name: with the fight, the button's price in words (observe.ts); without it, "Ride on", "Land on foe 3", "Skate with her". */
+function nameOf(payload: string, fight?: EncSim): string {
+  const p = parsePayload(payload);
+  if (p === null) return payload;
+  if (p.t === "skate") return "Skate with her";
+  const s = fight === undefined ? null : lineOfFight(fight);
+  if (p.t === "ride") return fight === undefined || s === null ? "Ride on" : ridePrice(fight, s).words;
+  if (fight === undefined || s === null || !standing(fight, p.foe)) return `Land on foe ${p.foe}`;
+  return `Land on ${foeLabel(fight, p.foe)}: ${landPrice(fight, s, p.foe).words}`;
+}
+
+/**
+ * A turn's end typed in the line's words, or null: "ride", "ride on", "end turn", "end"; "land:3", "land 3", "land on #3",
+ * a landing's name with its foe's number before the price ("Land on Trooper 2: 17 × 1.5 = 25"); "skate:4", "skate 4".
  */
 function readTyped(typed: string): string | null {
   const w = typed.trim().toLowerCase().replace(/\s+/g, " ");
-  if (w === "end turn" || w === "end") return payloadText({ t: "none" });
-  if (w === "ride" || w === "ride on") return payloadText({ t: "ride" });
-  const bare = /^land(?::| on| at)? ?#?(\d+)$/.exec(w) ?? /^land (?:on|at) .*? #?(\d+)(?: for \d+)?$/.exec(w);
-  return bare === null ? null : payloadText({ t: "land", foe: Number(bare[1]) });
+  if (w === "ride" || w === "ride on" || w === "end turn" || w === "end" || w.startsWith("ride on:") || w.startsWith("end turn:")) return payloadText({ t: "ride" });
+  const land = /^land(?::| on| at)? ?#?(\d+)$/.exec(w) ?? /^land (?:on|at) [^:]*?#?(\d+)(?::.*)?$/.exec(w);
+  if (land !== null) return payloadText({ t: "land", foe: Number(land[1]) });
+  const skate = /^skate(?::| with her)? ?#?(\d+)$/.exec(w);
+  return skate === null ? null : payloadText({ t: "skate", foe: Number(skate[1]) });
 }
 
-/** The end that does least, which the line takes in every state (see the header). */
+/**
+ * The end that does least, which the line takes in every state: the ride (with an empty line she can only stay on, and
+ * it counts the same), or where she may not ride, a landing on the sturdiest foe she may land on. The forecast, the
+ * screen's intents and the harness's walks end turns on it, so it must be one `problem` takes (T5 r3, looker-first-timer
+ * 4: a landing on the first foe read "it will not live to act" over a landing she had not chosen).
+ */
 function noneOf(es: EncSim): string {
-  const s = lineOf(es);
-  if (!hasLine(s)) return payloadText({ t: "none" });
-  if (rideRefusal(es, s) === null) return payloadText({ t: "ride" });
-  // T5 r3 (looker-first-timer 4): she cannot ride and must land, and the intents and Incoming are read on this end, so
-  // a landing on the first foe that felled the Provost's Man read "it will not live to act" over a landing she had not
-  // chosen. The end that does least lands on the sturdiest foe (most health and Block), so no foe is read as felled
-  // where another landing leaves him standing.
+  const s = lineOfFight(es);
+  if (s === null || rideRefusal(es, s) === null) return payloadText({ t: "ride" });
   const sturdy = (uid: number): number => {
     const e = enemyByUid(es, uid as EnemyUid);
     return e === null ? -1 : e.hp + e.block;
   };
   const foe = [...landable(es, s)].sort((a, b) => sturdy(b) - sturdy(a))[0];
-  return foe === undefined ? payloadText({ t: "none" }) : payloadText({ t: "land", foe });
+  return foe === undefined ? payloadText({ t: "ride" }) : payloadText({ t: "land", foe });
 }
 
+/**
+ * `none` is the ride where she may ride (see `noneOf`). `menu` lists `land:<uid>` for each foe she may land on (only the
+ * grabber while grabbed) when the line holds a card, then `ride`, then `skate:<uid>` where listed. `problem` refuses a
+ * landing on an empty line, `ride` while whistled or grabbed with a card in the line, `skate` unless `skateFor` names that
+ * foe. `name` says the price (observe.ts). `cards` is empty: a payload commits no card. `search.seeds` are the payloads;
+ * `search.reorder` is set, since a reader reads the bar as it is played.
+ */
 export const lineEndTurn: EndTurnPayloads = {
   none: noneOf,
   menu: menuOf,
   problem: problemOf,
-  name: (payload, _card, fight): string => nameOf(payload, fight),
-  cards: (_payload: string) => [],
-  read: (typed, _card) => readTyped(typed),
+  name: (payload, _card, fight) => nameOf(payload, fight),
+  cards: () => [],
+  read: (typed) => readTyped(typed),
   search: {
-    seeds: (es: EncSim, _all: boolean): readonly string[] => menuOf(es),
+    seeds: (es) => menuOf(es),
+    reorder: true,
   },
 };
+
+/** The Receiver stands up out of Velvet hit at 1, at full health, in the same fight, and she is gone (promise 31). */
+function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void {
+  const def = Object.values(es.game.content.enemies).find((d) => foeLineOf(es.game, d.id)?.role === "receiver");
+  if (def === undefined || s.receiver) return;
+  const id: EnemyId = def.id;
+  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+  s.receiver = true;
+  emitMech(es, LINE, LINE_EV.receiver, uid as number, undefined, { foe: uid });
+  defeatEnemies(es, [velvet], "fled");
+}
+
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed, then an `ultimate` for each kind at four or more. */
+function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead): void {
+  emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s) });
+  KINDS.forEach((k, i) => {
+    if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
+  });
+}
+
+/** Lands the line on `foe` (see the header). */
+function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
+  const t = lineTuning(es.game);
+  const bar: BarRead = { ...s.bar };
+  const before = velvetOf(es);
+  emitLanded(es, s, foe, bar);
+  deal(es, s, foe);
+  // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
+  if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
+    const after = enemyByUid(es, before.uid);
+    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
+    else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
+  }
+  // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
+  if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
+  if (es.enc.outcome === null) {
+    const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
+    if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
+    if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
+  }
+  freshLine(es, s);
+}
+
+/** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
+function skateWith(es: EncSim, s: LineState, velvet: EnemyUid): void {
+  emitLanded(es, s, velvet, { ...s.bar });
+  emitMech(es, LINE, LINE_EV.skated, velvet as number, undefined, { foe: velvet });
+  freshLine(es, s);
+  defeatEnemies(
+    es,
+    es.enc.enemies.map((e) => e.uid),
+    "fled",
+  );
+}
 
 /** The payload a turn ended on, or null for one the line did not list or take (the engine checks `problem` first). */
 const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload);
 
-/** The defining module's turn end: land on the foe the payload names, or ride on; nothing with an empty line. */
+/**
+ * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
+ * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
+ * Patchwork Deck's Block, then empties the line. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
+ * on her in their turn for this one, and end with it.
+ */
 export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
+  s.rode = false;
+  s.tookOnRide = false;
   const p = payloadOf(end);
-  if (p !== null && s.tricks.length > 0) {
-    if (p.t === "land" && enemyByUid(es, p.foe as EnemyUid) !== null) land(es, s, p.foe);
-    else if (p.t === "ride") ride(es, s);
-  }
-  // A Wind Up with no trick in the line has no line to ride in: it ends with the turn.
-  if (s.tricks.length === 0) s.windUps = 0;
-  settleFoes(es, s);
-  // Whistled and Roped are put on her in their turn for her next one, and end with it (13.4; ride.ts's header says why
-  // Roped does not end at her turn's start).
+  if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
+  else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
+  else rideOn(es, s);
   s.whistled = false;
   s.roped = false;
 }

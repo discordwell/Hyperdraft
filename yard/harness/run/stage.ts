@@ -92,8 +92,6 @@ const currentBranch = (wt: string): string | null => {
   return r.code === 0 ? r.out.trim() : null;
 };
 
-const mergeBase = (repo: string, a: string, b: string): string => L.git(repo, ["merge-base", a, b]).trim();
-
 const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null && r.state === "held" && r.stage === a.stage && r.game === a.game;
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
@@ -323,7 +321,7 @@ export function startStage(a: StageArgs): StartOut {
     }
     L.git(wt, ["switch", "-c", branch, trunk]);
   }
-  const base = onBranch || resumes ? mergeBase(a.repo, trunk, branch) : trunk;
+  const base = onBranch || resumes ? L.metTrunk(a.repo, c, branch) : trunk;
   for (const l of lanes) if (l !== primary) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
   // A lane moved to the trunk takes the trunk's packages: a free lane may have sat at an older commit since its last stage
   // ended (T1-lane-deps, 2026-12-10). A failed install holds the stage back; the next start tries again.
@@ -376,7 +374,7 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (currentBranch(wt) !== held.branch) faults.push({ code: "lane.branch", path: held.primary, message: `the lane is not on ${held.branch}` });
   const paths = a.paths.map((p) => p.replace(/^\.\//, "").replace(/\/+$/, ""));
   if (paths.length === 0) faults.push({ code: "path.none", path: "", message: "a checkpoint names the unit's paths" });
-  const base = mergeBase(a.repo, c.trunk, held.branch);
+  const base = L.metTrunk(a.repo, c, held.branch);
   const declared = declaredPaths(a.repo, base, a.stage, a.game, lanes, gameLanesIn(wt, a.game));
   for (const p of paths) {
     if (p === "" || p.startsWith("/") || p.split("/").includes("..")) faults.push({ code: "path.bad", path: p, message: "is not a path from the repository root" });
@@ -452,7 +450,7 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   // No check makes a long measure in line here, inside `advance` (NO_INLINE_MEASURE): the gate's job made them first.
   const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000, { env: { [NO_INLINE_MEASURE]: "1" } });
   const code = r.hung || r.code === null ? 2 : r.code;
-  const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
+  const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.metTrunk(a.repo, c, held.branch));
   return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
 }
 
@@ -605,7 +603,7 @@ export function changedSince(a: StageArgs, since: string): readonly string[] {
   if (currentBranch(wt) !== held.branch) out.push(`the ${held.primary} lane is not on ${held.branch}`);
   const head = L.sha(a.repo, `refs/heads/${held.branch}`);
   if (head === null || !L.isAncestor(a.repo, since, head)) return [...out, `${held.branch} no longer holds the round's checkpoint ${since.slice(0, 12)}`];
-  const not = [since, c.trunk, ...(c.remote !== null && L.sha(a.repo, `refs/remotes/${c.remote}/${c.trunk}`) !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])];
+  const not = [since, ...L.trunkRefs(a.repo, c)];
   const merge = trunkMergeSubject(a.game, a.stage);
   for (const l of L.git(a.repo, ["log", "--format=%H%x09%s", head, "--not", ...not]).split("\n").filter(Boolean)) {
     const [commit, subject] = l.split("\t") as [string, string];
@@ -759,8 +757,9 @@ function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lan
     faults.push({ code: "branch.missing", path: held.branch, message: "the stage's branch is gone" });
     return { faults, checkFiles: [] };
   }
-  const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes });
-  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage), ...keptFaults(a.repo, mergeBase(a.repo, c.trunk, head), head, a.stage, a.game, runDir));
+  const base = L.metTrunk(a.repo, c, head);
+  const g = guard({ repo: a.repo, base, head, stage: a.stage, game: a.game, lanes });
+  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage), ...keptFaults(a.repo, base, head, a.stage, a.game, runDir));
   return { faults, checkFiles: g.checkFiles };
 }
 
@@ -884,7 +883,8 @@ async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, bega
 async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[], slow: { loop: string[]; client: string[] }): Promise<Fault | null> {
   const cwd = join(wt, "yard");
   // What the stage changed, from the repository's root: `pnpm game` runs again alone a failing file not among them.
-  const changed = L.gitTry(wt, ["diff", "--name-only", "--no-renames", mergeBase(a.repo, c.trunk, head), head]).out.split("\n").filter(Boolean);
+  const met = L.metTrunk(a.repo, c, head);
+  const changed = L.gitTry(wt, ["diff", "--name-only", "--no-renames", met, head]).out.split("\n").filter(Boolean);
   const changedFile = `${leftFile(a, "ending").replace(/\.pid$/, "")}.changed`;
   mkdirSync(dirname(changedFile), { recursive: true });
   writeFileSync(changedFile, `${changed.join("\n")}\n`);
@@ -952,9 +952,9 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
       slow.loop.push(`${loop.what} ${past}`);
     } else lines.push(`${loop.what}: ${green}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
-  // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts).
-  const trunkAt = L.sha(a.repo, c.trunk);
-  if (!L.isHarnessStage(a.stage) && trunkAt !== null) {
+  // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts),
+  // read against the trunk where the stage met it (`met`).
+  if (!L.isHarnessStage(a.stage)) {
     const began = Date.now();
     const gfx = loopsOf(c, lanes).some((l) => l.cmd.join(" ") === "pnpm gfx");
     // Its time is a loop's: scaled for load from outside the harness as a loop's budget is, ended past it it is carried
@@ -968,7 +968,7 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     // its own red there: only a stage that cannot write the client carries it on.
     const manifest = join(wt, L.gameDir(a.game), "game.json");
     const writes = lanes.includes("graphics") || heldClient(a.stage, a.game, lanes, existsSync(manifest) ? readFileSync(manifest, "utf8") : null) !== null || runs === null;
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: met, gfx, writes, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
@@ -1047,7 +1047,7 @@ async function mergeTrunkInto(a: StageArgs, c: GameConfig, wt: string, limit: nu
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
   }
-  for (const rev of [c.trunk, ...(c.remote !== null ? [`refs/remotes/${c.remote}/${c.trunk}`] : [])]) {
+  for (const rev of L.trunkRefs(wt, c)) {
     const s = L.sha(wt, rev);
     if (s === null || L.isAncestor(wt, s, "HEAD")) continue;
     if (skipRunFolders) {
@@ -1322,7 +1322,7 @@ export function dropStage(a: StageArgs): Out {
 export function stagePaths(a: StageArgs): readonly string[] {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
-  const base = mergeBase(a.repo, c.trunk, held.branch);
+  const base = L.metTrunk(a.repo, c, held.branch);
   return declaredPaths(a.repo, base, a.stage, a.game, lanes, gameLanesIn(c.worktrees[held.primary], a.game))
     .map((g) => g.replace(/\/\*\*$/, ""))
     .filter((p) => !/[*?]/.test(p));

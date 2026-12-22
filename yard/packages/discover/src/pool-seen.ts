@@ -15,8 +15,8 @@
 // A source whose offers name the same few things in every run (an opening choice, a prize stop's stated list) is a named
 // slot: it is read apart, never mixed into its rarity's draw, and listed with the share of runs it shows.
 
-import type { CardDef, Game } from "@yard/core";
-import { cloneState, createLog, finishEndedEncounters, legalAction, newRun, observe, seed as seedOf, step } from "@yard/core";
+import type { CardDef, CardOffer, Game } from "@yard/core";
+import { cardsForSale, cardsTaken, cloneState, createLog, finishEndedEncounters, legalAction, newRun, observe, seed as seedOf, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { flat, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
@@ -131,7 +131,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const k = `${state.run.act}:${state.run.fenceVisits}`;
         if (!shops.has(k)) {
           shops.add(k);
-          cards.push({ a: state.run.act, s: "shop", ids: sc.stock.cards.map((c) => c.offer.card as string) });
+          cards.push({ a: state.run.act, s: "shop", ids: cardsForSale(sc.stock).map((c) => c.slot.offer.card as string) });
           if (sc.stock.relics.length > 0) relics.push({ a: state.run.act, s: "shop", ids: sc.stock.relics.map((r) => r.relic as string) });
         }
       }
@@ -143,7 +143,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const head = sc.queue[0];
         const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
         if (head !== undefined && answers) {
-          if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.map((o) => o.card as string) });
+          if (head.choice === "card") cards.push({ a: state.run.act, s: head.opening === true ? "opening" : head.take === true ? "elite" : from, ids: head.options.flatMap((o) => cardsTaken<CardOffer>(o).map((c) => c.card as string)) });
           else relics.push({ a: state.run.act, s: "opening" in head && head.opening === true ? "opening" : head.choice, ids: head.options.map((r) => r as string) });
         }
       }

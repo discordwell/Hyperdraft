@@ -22,7 +22,7 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
-import { atAct, fixtureRun, gameOf } from "../fixtures.ts";
+import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 
@@ -82,8 +82,16 @@ function didOf(a: Act) {
     out: [...out].sort(),
     clears: evs.some((e) => e.e === "encounterEnded" && e.result === "victory"),
     dare: { won: dare("won"), lost: dare("lost"), owed: dare("owed") },
-    lost: a.from.run.hp - a.state.run.hp,
+    // What the room's bonus healed as the press won the fight (A4 r1: the tenant's "Stay for tea" pays health once the
+    // moth is shut with none out), so `lost` is what the press itself cost.
+    lost: a.from.run.hp - a.state.run.hp + bonusHealed(a.log),
   };
+}
+
+/** The health a room's bonus paid in this log: its heal, told beside the cage's `step`. */
+function bonusHealed(log: Log<BeastEvent>): number {
+  if (mechOf(log, CAGE, "step").length === 0) return 0;
+  return events(log).reduce((n, e) => n + (e.e === "hp" && (e as { unit: { unit: string } }).unit.unit === "player" && (e as { cause?: string }).cause === "heal" ? (e as { delta: number }).delta : 0), 0);
 }
 
 /** Each end the pack offers, pressed: what its offer said beside what the press did. */
@@ -171,6 +179,8 @@ describe("each end's offer is what its press does", () => {
     const moth = thing(s, "moth");
     const ends = expectEndsKept(s);
     expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
+    // The moth shut with none out keeps the room's bonus, which pays as the fight is won.
+    expect(mechOf(act(s, "endTurn:hold" as ActionKey).log, CAGE, "step").length).toBe(1);
   });
 
   it("on a short cage burst: the moth gets out, and its hit comes after", () => {
@@ -284,9 +294,12 @@ function afterPlay(a: Act) {
     bars: view.bars,
     push: view.push,
     door: view.door,
+    hp: a.after.run.hp,
     block: a.after.screen.block,
-    hype: view.hype,
+    // His Hype as the cage holds it, read by a card of the deck or not (LN675).
+    hype: a.after.hype ?? null,
     noise: view.noise,
+    chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
     things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage }])),
   };
@@ -349,10 +362,10 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
       ["endTurn:press", "burst", 0],
       ["endTurn:hold", "shut", 4],
     ]);
-    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck calms the moth back to its
-    // nerve, and the 6 bars then hold its push of 4.
+    // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
+    // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
     const duck = o.turn!.previews[playKey(s, "duck")]!;
-    expect(duck.things[String(moth)]).toEqual({ fright: 8, panic: 0, push: 4, inCage: true });
+    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true });
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
 
@@ -552,18 +565,18 @@ describe("the slice", () => {
     const a = act(there.state, sleep.key);
     expect(a.after.run.hp).toBeGreaterThan(40);
     const local = slice.onStep!({ key: a.key, action: sleep.action, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
-    expect(local.rest).toEqual({ heal: a.after.run.hp - 40 });
+    expect(local.rest).toEqual({ heal: a.after.run.hp - 40, by: "rest" });
     const on = slice.onStep!({ key: "endTurn:press" as ActionKey, action: { t: "endTurn", payload: "press" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
     expect(on).toEqual({ aim: null, rest: null, scene: 0, told: null });
   });
 });
 
-// ---- a run on the fixture (fixtures.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
+// ---- a run in a later act (acts.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
 
-describe("a run on the fixture", () => {
-  it("is stepped, observed and marked against the fixture's game: a later act's fight is named by its name, and its keys replay", () => {
+describe("a run in a later act", () => {
+  it("is stepped, observed and marked against the run's game: a later act's fight is named by its name, and its keys replay", () => {
     // Act 2's cold open, won as the core closes a won fight: its rewards.
-    const s0 = cloneState(atAct(fixtureRun({ seed: 3, difficulty: "regular", variant: null }), 2));
+    const s0 = cloneState(atAct(packRun({ seed: 3, difficulty: "regular", variant: null }), 2));
     encOf(s0).outcome = "victory";
     finishEndedEncounters({ game: gameOf(s0), state: s0, log: createLog(false) });
     let s: BeastState = s0;
@@ -580,7 +593,7 @@ describe("a run on the fixture", () => {
     const fight = engine.marks!(a.log, a.before, a.after).find((m) => m.t === "fight") as { readonly id: string; readonly name: string } | undefined;
     const kase = gameOf(a.state).content.cases[encOf(a.state).caseId]!;
     expect(kase.act).toBe(2);
-    // Regression (the fixtures unit, 2026-12-17): the marks read the pack, which holds no later act, and named the fight by its id.
+    // Regression (the fixtures unit, 2026-12-17): the marks read a game with no later act, and named the fight by its id.
     expect(fight).toMatchObject({ id: kase.id, name: kase.name });
     expect(a.after.screen.view).toBe("encounter");
     const again = keys.reduce((x, k) => {

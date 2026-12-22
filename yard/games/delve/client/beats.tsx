@@ -2,7 +2,8 @@
 // the shell's beats. The stage moves the figures by these beats alone, and the effects overlay flies a `card` beat's
 // card from its `from` zone to its `to` one.
 //
-// - A lay or a lift flies its card between the hand and its block.
+// - A lay, a lift or a move made by a press flies its card between the hand and its block; one made by a drop flies
+//   nothing (`setDown`), as the card is already where it was let go.
 // - A Work lights each block as it fires (a hold). A fire that hits is Wren's attack, set on its `fired` cue, so she
 //   winds up while the block lights and her blow lands on the hit's cue. A foe's act and a foe's snap are its attack
 //   the same way, set on the act's start and on the `snapped` cue. A dig shows Wren's contact pose (the shell's stage
@@ -311,9 +312,26 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
+/** Whether the step being laid out now is a drop's. */
+let dropped = false;
+
+/**
+ * Makes a drop's step (`act`, which lays its replay out before it returns). The card, the row and the forecast stand as
+ * the drop leaves them already (the page's what-if), so its replay has no beat: a flight from the hand would show the
+ * row and its numbers as they were before the drop for a third of a second. Its sound is the event's, and is heard.
+ */
+export function setDown(act: () => void): void {
+  dropped = true;
+  try {
+    act();
+  } finally {
+    dropped = false;
+  }
+}
+
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
-  if (e.e === "row") return e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }];
+  if (e.e === "row") return dropped || e.card === null || e.from === null || e.to === null ? [] : [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   switch (e.e) {
     case "mech":
       return mechBeats(e, cue, at);

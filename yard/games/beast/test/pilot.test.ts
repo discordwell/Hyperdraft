@@ -218,8 +218,8 @@ both(
 both(
   "Duck's calm after the noise",
   {
-    what: "a moth in the cage with 3 panic on 4 bars: Duck calms it to its push and the door shuts free",
-    at: { fight: "moths", hand: ["duck"], things: [{ caged: true, panic: 3 }, { fright: 0 }], bars: 4 },
+    what: "a moth in the cage with 3 panic on 5 bars: Duck leaves it 1, its push and that are what the bars cover, and the door shuts free",
+    at: { fight: "moths", hand: ["duck"], things: [{ caged: true, panic: 3 }, { fright: 0 }], bars: 5 },
     holds: (t) => {
       expect(t.plays).toEqual(["duck"]);
       expect(t.end).toBe("press");
@@ -227,8 +227,8 @@ both(
     },
   },
   {
-    what: "Duck before Hello, Everybody!, whose noise then panics a moth on 4 bars short",
-    at: { fight: "moths", hand: ["duck", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 4 },
+    what: "Duck before Hello, Everybody!, whose noise then panics a moth on 5 bars short",
+    at: { fight: "moths", hand: ["duck", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 5 },
     holds: (t) => {
       expect(t.end).not.toBe("hold");
       if (kinds(t).includes("hello")) expect(placeOf(t, "duck")).toBeGreaterThan(placeOf(t, "hello"));
@@ -267,7 +267,7 @@ both(
   },
   {
     what: "the room's three moths in the cage on bars that hold them: one door pays 9, A Hundred Days would split it 1 and 4",
-    at: { fight: "laundry", hand: ["hundred_days"], things: [{ caged: true }, { caged: true }, { caged: true }], bars: 12 },
+    at: { fight: "moths", hand: ["hundred_days"], things: [{ caged: true }, { caged: true }, { caged: true }], bars: 12 },
     holds: (t) => expect(t.plays).not.toContain("hundred_days"),
   },
 );
@@ -280,7 +280,7 @@ both(
     // A3 r2 (judge-sameness 1.1): Slam the Door frightens what is still loose after its door, so the third starts at
     // none: its Fright and Loud, 7, leave it short of its nerve, 8.
     what: "two moths in the cage on 8 bars and a third loose: slammed now, its Fright and Loud 3 land on the third alone",
-    at: { fight: "laundry", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
+    at: { fight: "moths", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
     holds: (t) => {
       expect(t.plays).toEqual(["slam"]);
       expect(t.end).not.toBe("hold");
@@ -461,7 +461,7 @@ both(
   },
   {
     what: "three fresh moths, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs 24 more to hold",
-    at: { fight: "laundry", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
+    at: { fight: "moths", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
       expect(hpAfter(t)).toBeGreaterThanOrEqual(54);
@@ -472,15 +472,16 @@ both(
 both(
   "the turn's order, Duck after the noise (the search's polish, A2 r1)",
   {
-    what: "two fresh Rat Swarms, Jump Scare, Found You!, Duck, Surprise! and Hello: Duck after the last loud card",
+    what: "two fresh Same Things (Side by Side), Jump Scare, Found You!, Duck, Surprise! and Hello: Duck after the last loud card",
     at: { fight: "pair", hand: ["jump_scare", "found_you", "duck", "surprise", "hello"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
     holds: (t) => {
       expect(placeOf(t, "duck")).toBe(t.plays.length - 1);
-      expect(hpAfter(t)).toBeGreaterThanOrEqual(42);
+      // Duck leaves half (LN743): 38 is the most both shut in leaves him, and the same cards with Duck any earlier leave 34.
+      expect(hpAfter(t)).toBeGreaterThanOrEqual(38);
     },
   },
   {
-    what: "the same with Duck played third, before Surprise! and Hello: 12 more to hold",
+    what: "the same with Duck played third, before the last loud card: 4 more to hold",
     at: { fight: "pair", hand: ["jump_scare", "found_you", "duck", "surprise", "hello"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
     holds: (t) => expect(t.plays.slice(0, 3)).not.toEqual(["jump_scare@1", "found_you@2", "duck"]),
   },

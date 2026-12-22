@@ -1,0 +1,129 @@
+// A tier a card keeps for the fight is on its face (A4 r2 fixer, 2026-12-19; LN449: "no edge carries a mark the player
+// cannot see"; LN450: "a mark a card counts is something the screen shows"). Hone, Keld's Mark and Keld's Heirloom give
+// a card a tier for the rest of the fight (ops/edges.ts `tierKeep`, `CourseState.kept`), where "worked" was the mark
+// before. The Work fired the card at that tier, and its face in the hand said its own: the kept tier was the one thing
+// about the card the screen never showed until it was laid. Keld's Stamp's Picks too: their words said the tier they
+// fire at and no dig, and their faces said their own tier and a dig. Held here: in the hand, a card's face shows the
+// tier it fires at laid alone on the first block, and the face's words say why.
+
+import { describe, expect, it } from "vitest";
+import type { CardFaceView, CaseId, GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import { preview } from "../../mechanics/course/forecast.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { payloadOf } from "../../mechanics/course/row.ts";
+import { cardText } from "../../mechanics/course/words.ts";
+import type { CourseState } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
+import { nextFace } from "../peek.tsx";
+import { faceOf } from "../table.tsx";
+import { cardFace, upgradesOf } from "../wiki.tsx";
+
+/** The meadow's first fight. */
+const FIGHT = Object.values(game.content.cases).find((c) => c.act === 1)!.id;
+
+/** A fight whose deck is `cards` at stone, every card in the first hand, the foes standing through every Work. */
+function fight(cards: readonly KindKey[], relics: readonly string[] = []): GameState {
+  const deck = cards.map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
+  const s = cloneState(encounterState(game, { caseId: FIGHT as CaseId, difficulty: "hard", soured: false, deck, relics: relics as RelicId[], flags: [], hp: 90 }, 3));
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  for (const e of s.screen.enc.enemies) e.hp = 999;
+  return s;
+}
+
+/** The hand's card of kind `k`, as the hand draws it. */
+function inHand(s: GameState, k: KindKey): CardFaceView & { readonly uid: number } {
+  const o = observe(game, s);
+  if (o.screen.view !== "encounter") throw new Error("no fight");
+  const c = o.screen.hand.find((h) => h.card === kindId(k));
+  if (c === undefined) throw new Error(`${k} is not in the hand`);
+  return c as CardFaceView & { readonly uid: number };
+}
+
+/** Lays `ks` from the hand left to right from block 0 and Works; the fight at the next turn's start. */
+function work(s: GameState, ks: readonly KindKey[]): GameState {
+  const row = ks.map((k, at) => ({ uid: inHand(s, k).uid as number, at }));
+  const r = step(game, s, { t: "endTurn", payload: payloadOf(row) });
+  if (!r.ok) throw new Error(`the row ${ks.join(", ")} was refused`);
+  return r.state;
+}
+
+/** The tier the hand's face of kind `k` shows, and the tier the Work fires it at laid alone on block 0. */
+function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; readonly fired: number; readonly line: string; readonly words: string } {
+  const c = inHand(s, k);
+  const f = faceOf(c, c.uid as number, observe(game, s));
+  const shown = Number(/\{glyph:tier\}(\d+)/.exec(f.face.text)?.[1] ?? NaN);
+  const p = preview(game, s, payloadOf([{ uid: c.uid as number, at: 0 }]));
+  const fired = p?.fires.find((x) => x.uid === (c.uid as number))?.tier ?? NaN;
+  return { shown, fired, line: f.face.text, words: f.said.line };
+}
+
+/** The tiers the fight keeps for each card, by uid. */
+const keptOf = (s: GameState): Record<string, number> => (s.screen.screen === "encounter" ? ((s.screen.enc.mech![COURSE] as unknown as CourseState).kept ?? {}) : {});
+
+describe("a tier kept for the fight is on the card's face in the hand (LN449, LN450)", () => {
+  it("a plain Pick shows the tier it fires at, its own", () => {
+    const s = fight(["pick", "brace", "brace", "brace", "brace"]);
+    expect(shownAndFired(s, "pick")).toMatchObject({ shown: 1, fired: 1 });
+  });
+
+  it.each<[string, readonly KindKey[], KindKey]>([
+    ["Hone, the next card", ["hone", "pick"], "pick"],
+    ["Keld's Mark, every edge to its right", ["mark", "pick"], "pick"],
+    ["Keld's Heirloom, itself as it fires", ["heirloom"], "heirloom"],
+  ])("%s: back in the hand, the card shows the tier it keeps, and its words say it keeps it this fight", (_, row, k) => {
+    const s = work(fight([...row, ...Array<KindKey>(5 - row.length).fill("brace")]), row);
+    const uid = inHand(s, k).uid as number;
+    expect(keptOf(s)[String(uid)], "the fight keeps a tier for it").toBe(1);
+    const got = shownAndFired(s, k);
+    expect([got.shown, got.fired]).toEqual([2, 2]);
+    expect(got.words).toMatch(/for the rest of this fight/);
+    // Its peek is the card the forge would make, one tier up from its own, with no tier of this fight's in it.
+    const c = inHand(s, k);
+    const up = nextFace(c, c.uid as number, observe(game, s));
+    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe("2");
+  });
+
+  it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {
+    const s = fight(["pick", "brace", "brace", "brace", "brace"], [keepsakeId("stamp")]);
+    const got = shownAndFired(s, "pick");
+    expect([got.shown, got.fired]).toEqual([2, 2]);
+    expect(got.line).not.toContain("{glyph:seam}");
+    expect(got.words).not.toMatch(/for the rest of this fight/);
+  });
+});
+
+// A raise adds to every card (2026-12-22): a card that lifts the next one lifts it more at each metal from bluesilver up,
+// and the count is read at the metal the forge gave the card, so a lift on the row changes the tier it fires at and not
+// that count. What the forge offers, the wiki's row of tiers and a card lifted on the row each say so.
+describe("what a raise gives is shown before it is bought", () => {
+  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a tier", "gains 2 tiers"]] as const;
+
+  it.each(LIFTERS)("%s: the forge's offer says the lift, and each metal's face on the wiki draws one more", (key, first, second) => {
+    const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, [])!;
+    expect(at(1)).not.toContain(first);
+    expect(at(2)).toContain(first);
+    expect(at(3)).toContain(second);
+    const raised = upgradesOf(cardFace(kindId(key))!, null)!;
+    expect(new Set(raised.map((f) => f.text)).size).toBe(raised.length);
+    const s = fight([key, "brace", "brace", "brace", "brace"]);
+    const c = inHand(s, key);
+    const up = nextFace(c, c.uid as number, observe(game, s))!;
+    expect(up.face.text).toBe(raised.find((f) => f.tier === 2)!.text);
+    expect(up.said.line).toContain(first);
+  });
+
+  it("a Swing Through a Cairn lifts fires a tier up and still says what its own metal gives", () => {
+    const s = fight(["cairn", "swing", "brace", "brace", "brace"]);
+    const laid = [inHand(s, "cairn"), inHand(s, "swing"), inHand(s, "brace")].map((c, at) => ({ uid: c.uid as number, at }));
+    const fires = preview(game, s, payloadOf(laid))!.fires;
+    const tierOf = (i: number): number | undefined => fires.find((f) => f.uid === laid[i]!.uid)?.tier;
+    expect([tierOf(1), tierOf(2)]).toEqual([2, 2]);
+    const swing = game.content.cards[kindId("swing")]!;
+    expect(cardText(game, swing, 2, [], 1)).toBe(cardText(game, swing, 1, []));
+  });
+});

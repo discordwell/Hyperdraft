@@ -1,0 +1,108 @@
+{
+  "job": {
+    "stage": "T5",
+    "round": 7,
+    "game": "only-skating",
+    "what": "only-skating's four forks on the built modules, each arm on its population for its fork's players (players/forks.ts): the arm's whole runs and the starter-alone level on every arm; bargain's offers, the power with no debt, the staller, the lookahead, each blessing forced alone and the placed kits; god-tricks's and signature's deck plans; god-tricks's waiters; spin-on's 540 census: bargain, god-tricks, signature, spin-on",
+    "complete": true,
+    "chunks": 18,
+    "bill": {
+      "arms": 10,
+      "seeds": 200,
+      "interval": "whole runs of 200 dev seeds, paired by seed across arms: two arms within about eight runs won of each other are not told apart; a part read on the pool's first 100 seeds (a deck plan, the lookahead, the level) within about twelve, on its first 40 or 10 (a blessing forced alone, a placed kit) within about twenty and forty; a share of turns or offers read over the thousands a population plays, about 0.03 either way",
+      "estimateThreadHours": 4.8,
+      "measuredThreadHours": 18.10906416666667,
+      "wallHours": 6.036354722222224
+    },
+    "lacks": [
+      {
+        "part": "the secret ending reached by a placed player that plans the 8x4 across turns (LN643, LN626; bargain's question 5): the placed kits are fought by the reference player, which searches one turn",
+        "tool": "a player that plans a line of 32 symbols over several turns"
+      },
+      {
+        "part": "Act 4 in whole runs: the rest and the Last Park dealt by the map after Act 3 (LN613); the kits are placed at the Last Park instead",
+        "tool": "core's fourth act, ask T2-fourth-act"
+      },
+      {
+        "part": "the codex arm's Bailiff line before her next foe, its toll and the Rest's service (bargain's questions 1 to 4 in the codex arm read only what the built game plays)",
+        "tool": "asks T3-judge-line, T3-rest-service and T3-reward-first"
+      }
+    ]
+  },
+  "chunks": [
+    {
+      "id": "census",
+      "file": "../../../jobs/T5/r7/p0/census.json"
+    },
+    {
+      "id": "bargain-session",
+      "file": "../../../jobs/T5/r7/p0/bargain-session.json"
+    },
+    {
+      "id": "bargain-codex",
+      "file": "../../../jobs/T5/r7/p0/bargain-codex.json"
+    },
+    {
+      "id": "god-tricks-lead",
+      "file": "../../../jobs/T5/r7/p0/god-tricks-lead.json"
+    },
+    {
+      "id": "god-tricks-oneshot",
+      "file": "../../../jobs/T5/r7/p0/god-tricks-oneshot.json"
+    },
+    {
+      "id": "god-tricks-off",
+      "file": "../../../jobs/T5/r7/p0/god-tricks-off.json"
+    },
+    {
+      "id": "signature-three",
+      "file": "../../../jobs/T5/r7/p0/signature-three.json"
+    },
+    {
+      "id": "signature-two",
+      "file": "../../../jobs/T5/r7/p0/signature-two.json"
+    },
+    {
+      "id": "signature-off",
+      "file": "../../../jobs/T5/r7/p0/signature-off.json"
+    },
+    {
+      "id": "spin-on-tricks",
+      "file": "../../../jobs/T5/r7/p0/spin-on-tricks.json"
+    },
+    {
+      "id": "spin-on-all",
+      "file": "../../../jobs/T5/r7/p0/spin-on-all.json"
+    },
+    {
+      "id": "strength",
+      "file": "../../../jobs/T5/r7/p0/strength.json"
+    },
+    {
+      "id": "strength-tiers",
+      "file": "../../../jobs/T5/r7/p0/strength-tiers.json"
+    },
+    {
+      "id": "player-cause",
+      "file": "../../../jobs/T5/r7/p0/player-cause.json"
+    },
+    {
+      "id": "growth",
+      "file": "../../../jobs/T5/r7/p0/growth.json"
+    },
+    {
+      "id": "boss",
+      "file": "../../../jobs/T5/r7/p0/boss.json"
+    },
+    {
+      "id": "pool-seen",
+      "file": "../../../jobs/T5/r7/p0/pool-seen.json"
+    },
+    {
+      "id": "fight-ends",
+      "file": "../../../jobs/T5/r7/p0/fight-ends.json"
+    }
+  ],
+  "decisions": [],
+  "sig": "3756224ec5b31b73bb9513d8af222e2fb173073b45602a9f49d4f05c9ae72b1b"
+}

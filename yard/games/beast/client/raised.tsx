@@ -24,6 +24,8 @@ import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
+import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, loudNumber } from "./table.tsx";
@@ -257,6 +259,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       role="group"
       aria-label={props.raised.said.title}
       data-region="raised"
+      data-tip-clear=""
       data-raised-of={String(props.uid)}
       data-raised-side={props.side}
       onPointerDown={(e) => {
@@ -312,13 +315,20 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
   });
   const isOpen = raised !== null && props.shown !== true && openUid === props.uid && (snap.shell.drawer !== null) === inDrawer;
   const [at, setAt] = useState<At | null>(null);
+  /** A long press opened the face: the words it opened are laid out again clear of the face once it is drawn. */
+  const keepWords = useRef(false);
+  useLayoutEffect(() => {
+    if (!keepWords.current || !isOpen || at === null) return;
+    keepWords.current = false;
+    tips.takePress({ keep: true });
+  }, [isOpen, at]);
 
   // A long press with a finger or a pen opens it (a mouse's right press opens it by its menu); its release clicks nothing.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unheld = useRef<(() => void) | null>(null);
   const from = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
+    unheld.current?.();
+    unheld.current = null;
   };
   useEffect(() => stop, []);
 
@@ -369,18 +379,22 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
     pressOpened = false;
     if (e.pointerType === "mouse" || e.button !== 0) return;
     from.current = { x: e.clientX, y: e.clientY };
-    timer.current = setTimeout(() => {
-      timer.current = null;
+    unheld.current = whenHeld(e.timeStamp, TIP_PRESS_MS, () => {
+      unheld.current = null;
+      // A finger that lifted the card into a drag and rests opens nothing over it (drag.ts lifts it at 6 design px, under
+      // this press's slop).
+      if (drags.get() !== null) return;
       pressOpened = true;
-      // The card's own tooltip, timed by the same press, gives way to the face (Tip.tsx `takePress`).
-      tips.clear();
-      tips.takePress();
+      // The words the same press opened (the innermost anchor's: a word on the card, or the card's own) stay, laid out
+      // again clear of the face once it is drawn (Tip.tsx `takePress`, the layout effect below). Regression (the kit's
+      // shell-touch verifier, 2026-12-19; gfx/input/tip.touch.spec.ts "the innermost anchor"): the face closed them.
+      keepWords.current = true;
       openRaised(props.uid);
-    }, TIP_PRESS_MS);
+    });
   };
   const onPointerMove = (e: PointerEvent<HTMLElement>): void => {
     const f = from.current;
-    if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
+    if (unheld.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
   };
   const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
     if (!tookPress()) return;

@@ -3,8 +3,7 @@
 // the stop page's section, and the command run twice or after a kill. The whole flow through real lanes and the real
 // shapes is harness/test/lanes-run/back.test.ts.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { backSection } from "../brief/back.ts";
@@ -18,10 +17,11 @@ import { appendJournal, readJournal } from "../run/journal.ts";
 import { type RunState, Tx, backPlan, endStage, initRun, readRun, readState, readyStages, sendBack, stepBack, writeState } from "../run/state.ts";
 import { renderStopPage } from "../stop/page.ts";
 import { readStop } from "../stop/read.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const AT = "2026-12-10T03:00:00.000Z";
 const LATER = "2026-12-10T04:00:00.000Z";
-const scratch = mkdtempSync(join(tmpdir(), "yard-back-unit-"));
+const scratch = testDir("yard-back-unit-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 let dir = "";
 let n = 0;
@@ -93,6 +93,29 @@ describe("which stages go round, and how", () => {
     writeState(dir, f);
     sendIt(f, ["F5"]);
     expect([f.finished, f.stops["3"].reached]).toEqual([null, null]);
+  });
+
+  // Regression (the third game, 2026-12-21): the acts stage was sent back while the tuning stage, which needs it and
+  // works in the same lane, stood ready with its launch not taken. It stayed ready, a ready stage holds its lane's turn,
+  // and the stage sent back was held behind it for good ("lane gameplay (A5)").
+  it("a stage that stood ready, not launched, waits again when a stage it needs is sent back, and does not hold the lane", () => {
+    const s = readState(dir);
+    s.stops["1"] = { reached: AT, left: AT, visits: 1, page: "stops/1/index.html" };
+    for (const id of ["A1", "A2", "A3", "A4"]) Object.assign(s.stages[id]!, { status: "done", hold: null, started: AT, outcome: "passed" });
+    expect(readyStages(s)).toContain("A5");
+    sendIt(s, ["A4"]);
+    expect(s.stages["A5"]!.status).toBe("ready");
+    const ready = readyStages(s);
+    expect(ready).toContain("A4");
+    expect(ready).not.toContain("A5");
+    expect([s.stages["A5"]!.status, s.stages["A5"]!.hold]).toEqual(["pending", "needs A4"]);
+    // A ready stage whose launch was taken is at work: it is not moved.
+    Object.assign(s.stages["A4"]!, { status: "done" });
+    readyStages(s);
+    Object.assign(s.stages["A5"]!, { status: "ready", run: "wf_x", started: LATER });
+    Object.assign(s.stages["A4"]!, { status: "pending" });
+    readyStages(s);
+    expect(s.stages["A5"]!.status).toBe("ready");
   });
 
   it("the step-back bounds do not bind the owner, and his send-back counts against none", () => {

@@ -6,8 +6,8 @@
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -21,12 +21,13 @@ import { integrationJob } from "../jobs/F6.job.ts";
 import { foldHead } from "../jobs/head.ts";
 import { LADDER_RUNGS, foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
 import { LIMITS } from "../targets.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const TARGETS_SEEDS = LIMITS["seeds.confirm"].value;
 
 const YARD = resolve(import.meta.dirname, "../..");
-const root = mkdtempSync(join(tmpdir(), "yard-jobs-"));
-const tmp = mkdtempSync(join(tmpdir(), "yard-jobs-"));
+const root = testDir("yard-jobs-");
+const tmp = testDir("yard-jobs-");
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(tmp, { recursive: true, force: true });
@@ -237,6 +238,22 @@ describe("the ladder (A5, F2)", () => {
     expect(f.steps).toEqual([expect.objectContaining({ upper: "high", lower: "low", diff: 50, pairs: 40, beats: true })]);
     expect(f.top!.dies.map((d) => d.encounter)).toEqual(["boss", "b"]);
     expect(f.top!.diedInAct).toEqual({ "act 2": 10 });
+  });
+
+  // Block world's A5 (2026-12-20): 30 chunks were measured and the fold refused them, "row 16 has no 'result' of won,
+  // lost or capped": the sim had cut two of 300 runs off as "stalled", a result of its own since 2026-12-11.
+  it("folds a run the sim cut off as stalled: it never ended, and is no win, no loss and no death", () => {
+    const rungs = [{ id: "only", what: "only", flags: [], runSeconds: 1 }];
+    const rows = [
+      { seed: 1, result: "won", act: 2, bossHp: null },
+      { seed: 2, result: "lost", act: 1, bossHp: null },
+      { seed: 3, result: "stalled", act: 2, bossHp: 70 },
+      { seed: 4, result: "capped", act: 1, bossHp: null },
+    ];
+    const f = foldLadder(rungs, [{ id: "only-0" }], [{ rows, stats: { encounters: { a: { played: 4, deaths: 1 } } } }]);
+    expect(f.rungs.map((r) => [r.runs, r.won, r.winRate, r.capped, r.stalled])).toEqual([[4, 1, 25, 2, 1]]);
+    expect(f.top!.diedInAct).toEqual({ "act 1": 1 });
+    expect(() => foldLadder(rungs, [{ id: "only-0" }], [{ rows: [{ seed: 1, result: "left", act: 1, bossHp: null }], stats: { encounters: {} } }])).toThrow(/row 1 has no 'result' of won, lost, capped or stalled/);
   });
 });
 

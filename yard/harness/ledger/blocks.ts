@@ -6,6 +6,10 @@
 // `blocks.json`, beside the ledger, gives a trunk the first number of its block. A trunk it does not name numbers from
 // 1, as before. A block ends where the next one starts, so a trunk that has merged another trunk's notes goes on from
 // its own highest number and never from theirs.
+//
+// Two machines on one trunk are two counters too (found 2026-12-21: a second machine and the first each numbered a
+// note LN749 between two pushes, for different games). A machine's `lanes.json` may give `notes`, the name it numbers
+// under, and `blocks.json` gives that name a start as it gives a trunk one.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -48,30 +52,42 @@ function git(dir: string, args: readonly string[]): string | null {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
+/** This machine's `lanes.json` (in the folder every worktree shares), as an object; null when absent or unread. */
+function lanesFile(dir: string): { readonly trunk?: unknown; readonly notes?: unknown } | null {
+  const common = git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (common === null) return null;
+  const lanes = join(common, "yard", "lanes.json");
+  if (!existsSync(lanes)) return null;
+  try {
+    const raw = JSON.parse(readFileSync(lanes, "utf8")) as unknown;
+    return typeof raw === "object" && raw !== null ? raw : null;
+  } catch {
+    // A lanes file that does not read names nothing: the branch answers.
+    return null;
+  }
+}
+
+const named = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+
 /**
  * The trunk a folder's checkout works for: the one this machine's lanes are cut from (lanes.json in the folder every
  * worktree shares, so a lane answers as its trunk does), else the branch checked out; null outside a repository.
  */
 export function trunkAt(dir: string): string | null {
-  const common = git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-  if (common === null) return null;
-  const lanes = join(common, "yard", "lanes.json");
-  if (existsSync(lanes)) {
-    try {
-      const trunk = (JSON.parse(readFileSync(lanes, "utf8")) as { trunk?: unknown }).trunk;
-      if (typeof trunk === "string" && trunk !== "") return trunk;
-    } catch {
-      // A lanes file that does not read names no trunk: the branch answers.
-    }
-  }
-  return git(dir, ["branch", "--show-current"]) || null;
+  if (git(dir, ["rev-parse", "--git-dir"]) === null) return null;
+  return named(lanesFile(dir)?.trunk) ?? (git(dir, ["branch", "--show-current"]) || null);
 }
 
-/** The block the notes counted against `ledger` are numbered in: this checkout's trunk's, by the file beside it. */
+/** The name a folder's checkout numbers its notes under: this machine's own (lanes.json `notes`), else its trunk's. */
+export function notesNameAt(dir: string): string | null {
+  return named(lanesFile(dir)?.notes) ?? trunkAt(dir);
+}
+
+/** The block the notes counted against `ledger` are numbered in: this checkout's own name's, by the file beside it. */
 export function blockFor(ledger: string | null): Block {
   if (ledger === null) return WHOLE;
   const starts = readBlocks(blocksBeside(ledger));
-  return starts.size === 0 ? WHOLE : blockOf(trunkAt(dirname(ledger)), starts);
+  return starts.size === 0 ? WHOLE : blockOf(notesNameAt(dirname(ledger)), starts);
 }
 
 /** The next free number of a block: one past the highest of `taken` inside it. Throws when the block is full. */

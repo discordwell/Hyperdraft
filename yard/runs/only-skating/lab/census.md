@@ -1,85 +1,197 @@
 # The dud census: only-skating
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed; content 9b23d0db55b5137f, engine d5212511031b9f81, players 0ca980c8b4a826bd. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
+hard, 200 runs an arm on dev seeds from 0, paired by seed; content 0bb2c71f3d8862f9, engine 04e613127cf01a91, players 5a89b27d628995a0. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
 
 ## How these readings were made
 
-- census: all 107 arms made on this content: the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)
+- census: all 181 arms made on this content: the measuring players' code changed (457b5aedd2291faf to 5a89b27d628995a0)
+
+## How far it went
+
+1 passes this start, 10 runs an arm first and up to 200; 4.244 of 4 thread-hours spent; it ended at the budget, 165 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.
 
 ## The players and the price of a place
 
-- strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)): the starter wins 0 of 200; a place costs +1.21 [+0.82, +1.60] fights a run, +0.0 [+0.0, +0.0] points of runs won; 0 runs of all its arms stalled (scored as they stood)
-- expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 200; a place costs +1.06 [+0.61, +1.51] fights a run, +0.0 [+0.0, +0.0] points of runs won; 0 runs of all its arms stalled (scored as they stood)
+- strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 0 of 10; a place costs +2.00 [+0.15, +3.85] fights a run, +0.0 [+0.0, +0.0] points of runs won; 0 runs of all its arms stalled (scored as they stood)
+- expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run, +0.0 [-Infinity, +Infinity] points of runs won; 0 runs of all its arms stalled (scored as they stood)
 
 The starter's engine as the modules state it: none.
 
-The decks a card is meant for (LN79), each the starter and its route's cards: long-line (Pop Out, Pop Out, 50-50, 50-50, Boardslide, Nosegrind, Crooked Grind, Stalefish); seven-twenty (360, 360, 360, Wind Up, Kick Turn, Frontside 180, Scout the Spot, Scout the Spot); quick-line (Roll Away, Roll Away, Heelflip, Heelflip, Kickflip, Kickflip, Pressure Flip, Late Flip); bargain (Owe It, Owe It, Ask Them, Borrowed Air, 360, Kick Turn, Frontside 180); held-line (Hang On, Hang On, Stalefish, Tail Grab, Melon, Boardslide); mixed (Mixtape, Mixtape, Kickflip, 50-50, Tail Grab, Kick Turn, Boardslide, Melon).
+The decks a card is meant for (LN79), each the starter and its route's cards: spin (360, 360, Kick Turn, Frontside 180, Carve, Carve, Wind Up, 540, Body Varial); grind (Fifty-Fifty, Boardslide, Nosegrind, Long Rail, Dig In, Dig In, Darkslide, Darkslide, Scab Over); hands (Tail Grab, Melon, Hang On, Hang On, Hold Tight, Hold Tight, Late Grab, Late Grab, Handplant); flip (Kickflip, Heelflip, Pressure Flip, Double Flip, Showboat, Showboat, Late Flip, Laser Flip, Casper); ride (Long Way Round, Long Way Round, Tail Grab, Hang On, Pressure Flip, Late Flip, Boardslide, Fifty-Fifty); block (Lean On It, Lean On It, Nosegrind, Fifty-Fifty, Boardslide, Crooked Grind, Long Rail, Lockdown); gods (Owe It, Owe It, Pay Them Back, Pay Them Back, 360, 360, Kick Turn, Frontside 180); mix (Smith, Feeble, Fakie 360, Lockdown, Japan, Madonna, Nosebone, Varial, Hardflip, Casper).
 
 ## strongest
 
-| Card | Pay | Runs won | Verdict | Why |
-|---|---|---|---|---|
-| Borrowed Air | -3.92 [-4.37, -3.48] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 38% of fights, about what an even deal gives (41%); it adds -0.2 damage a turn up to turn 5 and +0.5 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (130 more than with the dead card); in the deck of its route bargain it pays -1.60 [-2.31, -0.89] |
-| Ask Them | -3.44 [-3.87, -3.00] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 39% of fights, about what an even deal gives (41%); it adds -0.2 damage a turn up to turn 5 and -0.3 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (113 more than with the dead card); in the deck of its route bargain it pays -4.12 [-4.88, -3.37] |
-| Mixtape | -0.19 [-0.44, +0.06] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds -0.1 damage a turn up to turn 5 and -0.1 after, and half the fights are over by turn 5; its extra lost runs fall in act 2 (3 more than with the dead card); in the deck of its route mixed it pays +0.05 [-0.18, +0.29] |
-| Wind Up | -0.18 [-0.41, +0.04] | +0.0 [+0.0, +0.0] | feeds (act 1: raises +0.02 [+0.00, +0.04]) | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 5 and +0.1 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (5 more than with the dead card); in the deck of its route seven-twenty it pays +1.06 [+0.62, +1.49] |
-| Pop Out | +0.01 [-0.30, +0.33] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 5 and +0.2 after, and half the fights are over by turn 5; its extra lost runs fall in act 2 (1 more than with the dead card); in the deck of its route long-line it pays +1.54 [+1.22, +1.85] |
-| Roll Away | +0.02 [-0.29, +0.33] | +0.0 [+0.0, +0.0] | partners | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 5 and +0.2 after, and half the fights are over by turn 5; its extra lost runs fall in act 2 (1 more than with the dead card); in the deck of its route quick-line it pays +2.38 [+2.03, +2.73] |
-| Owe It | +0.17 [-0.14, +0.48] | +0.0 [+0.0, +0.0] | pays |  |
-| Stalefish | +0.51 [+0.15, +0.87] | +0.0 [+0.0, +0.0] | pays |  |
-| Everybody Falls | +0.54 [+0.24, +0.84] | +0.0 [+0.0, +0.0] | pays |  |
-| Hang On | +0.57 [+0.22, +0.92] | +0.0 [+0.0, +0.0] | pays |  |
-| Scout the Spot | +1.19 [+0.79, +1.58] | +0.0 [+0.0, +0.0] | pays |  |
-| 360 | +1.52 [+1.13, +1.90] | +0.5 [-0.5, +1.5] | pays |  |
-| Melon | +1.66 [+1.27, +2.04] | +0.0 [+0.0, +0.0] | pays |  |
-| Bail Out | +1.82 [+1.41, +2.24] | +0.0 [+0.0, +0.0] | pays |  |
-| Late Flip | +1.84 [+1.45, +2.23] | +0.0 [+0.0, +0.0] | pays |  |
-| Crooked Grind | +1.84 [+1.45, +2.24] | +0.0 [+0.0, +0.0] | pays |  |
-| Tail Grab | +1.89 [+1.49, +2.28] | +0.0 [+0.0, +0.0] | pays |  |
-| Carve | +1.90 [+1.48, +2.31] | +0.0 [+0.0, +0.0] | pays |  |
-| Kickflip | +2.74 [+2.31, +3.17] | +0.0 [+0.0, +0.0] | pays |  |
-| 540 | +2.89 [+2.41, +3.37] | +6.0 [+2.7, +9.3] | pays |  |
-| Heelflip | +3.10 [+2.64, +3.55] | +0.0 [+0.0, +0.0] | pays |  |
-| Lockdown | +3.24 [+2.79, +3.69] | +0.5 [-0.5, +1.5] | pays |  |
-| Nosegrind | +3.73 [+3.26, +4.20] | +0.5 [-0.5, +1.5] | pays |  |
-| 50-50 | +3.76 [+3.29, +4.22] | +0.5 [-0.5, +1.5] | pays |  |
-| Pressure Flip | +3.97 [+3.50, +4.43] | +2.0 [+0.1, +3.9] | pays |  |
-| Kick Turn | +4.01 [+3.52, +4.50] | +4.0 [+1.3, +6.7] | pays |  |
-| Boardslide | +4.17 [+3.69, +4.65] | +1.0 [-0.4, +2.4] | pays |  |
-| Frontside 180 | +4.73 [+4.24, +5.22] | +8.0 [+4.2, +11.8] | pays |  |
+| Card | Runs | Pay | Runs won | Verdict | Why |
+|---|---|---|---|---|---|
+| Bail Out | 10 | +0.00 [-2.13, +2.13] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (45%); it adds +0.1 damage a turn up to turn 4 and -3.6 after, and half the fights are over by turn 4 |
+| Revert | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Pivot | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Body Varial | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route spin it pays +0.00 [-Infinity, +Infinity] |
+| Wind Up | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route spin it pays +0.00 [-Infinity, +Infinity] |
+| 540 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route spin it pays +0.00 [-Infinity, +Infinity] |
+| Inverted 540 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Carve | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route spin it pays +0.00 [-Infinity, +Infinity] |
+| Fakie 360 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| 900 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Fifty-Fifty | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity]; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Boardslide | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity]; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Nosegrind | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity]; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Rail Ride | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Smith | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Feeble | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Crooked Grind | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Dig In | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity] |
+| Long Rail | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity]; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Darkslide | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity] |
+| Lockdown | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route block it pays +0.00 [-Infinity, +Infinity]; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Scab Over | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route grind it pays +0.00 [-Infinity, +Infinity] |
+| Tail Grab | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity] |
+| Melon | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity] |
+| Stalefish | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Hang On | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity] |
+| One Foot | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Nosebone | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Indy | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Hold Tight | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity] |
+| Japan | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Madonna | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Late Grab | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity] |
+| Handplant | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route hands it pays +0.00 [-Infinity, +Infinity] |
+| Kickflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity] |
+| Heelflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity] |
+| Pop Shove-It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Late Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity] |
+| Varial | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Pressure Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity]; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity] |
+| Double Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity] |
+| Showboat | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity] |
+| Hardflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Casper | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity]; in the deck of its route mix it pays +0.00 [-Infinity, +Infinity] |
+| Laser Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route flip it pays +0.00 [-Infinity, +Infinity] |
+| Triple Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4 |
+| Owe It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route gods it pays +0.00 [-Infinity, +Infinity] |
+| Pay Them Back | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route gods it pays +0.00 [-Infinity, +Infinity] |
+| Long Way Round | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route ride it pays +0.00 [-Infinity, +Infinity] |
+| Lean On It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds -22.4 damage a turn up to turn 4 and -21.2 after, and half the fights are over by turn 4; in the deck of its route block it pays +0.00 [-Infinity, +Infinity] |
+| Scout | 10 | +1.40 [-0.74, +3.54] | +0.0 [+0.0, +0.0] | not settled | it is in the first hand in 37% of fights, about what an even deal gives (43%); it adds +2.2 damage a turn up to turn 4 and +3.5 after, and half the fights are over by turn 4; its extra lost runs fall in act 2 (1 more than with the dead card) |
+| Mixtape | 10 | +2.10 [+0.18, +4.02] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Frontside 180 | 10 | +2.10 [+0.27, +3.93] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| 360 | 10 | +2.70 [+0.82, +4.58] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.50 [+0.12, +0.88]) |  |
+| Kick Turn | 10 | +3.70 [+1.79, +5.61] | +0.0 [+0.0, +0.0] | pays |  |
 
 ## expert
 
-| Card | Pay | Runs won | Verdict | Why |
-|---|---|---|---|---|
-| Borrowed Air | -3.96 [-4.50, -3.41] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 39% of fights, about what an even deal gives (41%); it adds +0.2 damage a turn up to turn 6 and +2.8 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (98 more than with the dead card) |
-| Ask Them | -3.56 [-4.10, -3.01] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 39% of fights, about what an even deal gives (40%); it adds +0.1 damage a turn up to turn 6 and +1.1 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (88 more than with the dead card) |
-| Wind Up | -0.05 [-0.12, +0.02] | +0.0 [+0.0, +0.0] | dud | it is in the first hand in 41% of fights, about what an even deal gives (41%); it adds +0.0 damage a turn up to turn 6 and +0.0 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (1 more than with the dead card) |
-| Roll Away | +0.15 [-0.18, +0.49] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.07 [+0.02, +0.12]) |  |
-| Pop Out | +0.15 [-0.18, +0.49] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.07 [+0.02, +0.12]) |  |
-| Mixtape | +0.26 [-0.05, +0.57] | +0.0 [+0.0, +0.0] | pays (act 1: raises +0.05 [+0.01, +0.09]) |  |
-| Owe It | +0.30 [-0.04, +0.65] | +0.0 [+0.0, +0.0] | pays |  |
-| Everybody Falls | +0.50 [+0.06, +0.94] | +0.0 [+0.0, +0.0] | pays |  |
-| Hang On | +0.64 [+0.22, +1.05] | +0.0 [+0.0, +0.0] | pays |  |
-| Stalefish | +0.91 [+0.49, +1.33] | +0.0 [+0.0, +0.0] | pays |  |
-| Scout the Spot | +1.13 [+0.69, +1.56] | +0.0 [+0.0, +0.0] | pays |  |
-| Bail Out | +1.45 [+1.04, +1.85] | +0.0 [+0.0, +0.0] | pays |  |
-| Crooked Grind | +1.62 [+1.20, +2.03] | +0.5 [-0.5, +1.5] | pays |  |
-| 360 | +1.64 [+1.21, +2.06] | +0.0 [+0.0, +0.0] | pays |  |
-| Carve | +1.64 [+1.20, +2.07] | +0.5 [-0.5, +1.5] | pays |  |
-| Late Flip | +1.70 [+1.28, +2.12] | +0.5 [-0.5, +1.5] | pays |  |
-| Melon | +1.76 [+1.32, +2.20] | +0.0 [+0.0, +0.0] | pays |  |
-| Tail Grab | +1.88 [+1.45, +2.31] | +0.5 [-0.5, +1.5] | pays |  |
-| Lockdown | +2.42 [+1.91, +2.93] | +4.5 [+1.6, +7.4] | pays |  |
-| Kickflip | +2.61 [+2.13, +3.09] | +3.5 [+0.9, +6.1] | pays |  |
-| Nosegrind | +3.09 [+2.58, +3.60] | +3.0 [+0.6, +5.4] | pays |  |
-| Heelflip | +3.12 [+2.61, +3.63] | +8.5 [+4.6, +12.4] | pays |  |
-| 50-50 | +3.12 [+2.60, +3.64] | +7.0 [+3.5, +10.5] | pays |  |
-| Boardslide | +3.34 [+2.82, +3.86] | +10.0 [+5.8, +14.2] | pays |  |
-| 540 | +3.54 [+3.00, +4.08] | +22.0 [+16.2, +27.8] | pays |  |
-| Kick Turn | +3.72 [+3.19, +4.25] | +15.0 [+10.0, +20.0] | pays |  |
-| Pressure Flip | +4.28 [+3.76, +4.80] | +17.5 [+12.2, +22.8] | pays |  |
-| Frontside 180 | +4.40 [+3.84, +4.95] | +37.5 [+30.8, +44.2] | pays |  |
+| Card | Runs | Pay | Runs won | Verdict | Why |
+|---|---|---|---|---|---|
+| Scout | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Bail Out | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Mixtape | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Frontside 180 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Kick Turn | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| 360 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Revert | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Pivot | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Body Varial | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Wind Up | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| 540 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Inverted 540 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Carve | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Fakie 360 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| 900 | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Fifty-Fifty | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Boardslide | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Nosegrind | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Rail Ride | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Smith | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Feeble | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Crooked Grind | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Dig In | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Long Rail | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Darkslide | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Lockdown | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Scab Over | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Tail Grab | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Melon | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Stalefish | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Hang On | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| One Foot | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Nosebone | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Indy | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Hold Tight | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Japan | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Madonna | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Late Grab | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Handplant | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Kickflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Heelflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Pop Shove-It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Late Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Varial | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Pressure Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Double Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Showboat | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Hardflip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Casper | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Laser Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Triple Flip | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Owe It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Pay Them Back | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Long Way Round | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+| Lean On It | 0 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | not settled | it adds +0.0 damage a turn up to turn 0 and +0.0 after, and half the fights are over by turn 0 |
+
+## Not settled: for tuning, faulted nowhere
+
+- Scout: +1.40 [-0.74, +3.54] fights a run on 10 runs, across the line of 0.1
+- Bail Out: +0.00 [-2.13, +2.13] fights a run on 10 runs, across the line of 0.1
+- Revert: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Pivot: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Body Varial: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Wind Up: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- 540: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Inverted 540: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Carve: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Fakie 360: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- 900: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Fifty-Fifty: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Boardslide: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Nosegrind: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Rail Ride: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Smith: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Feeble: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Crooked Grind: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Dig In: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Long Rail: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Darkslide: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Lockdown: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Scab Over: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Tail Grab: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Melon: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Stalefish: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Hang On: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- One Foot: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Nosebone: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Indy: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Hold Tight: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Japan: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Madonna: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Late Grab: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Handplant: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Kickflip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Heelflip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Pop Shove-It: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Late Flip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Varial: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Pressure Flip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Double Flip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Showboat: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Hardflip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Casper: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Laser Flip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Triple Flip: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Owe It: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Pay Them Back: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Long Way Round: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
+- Lean On It: +0.00 [-Infinity, +Infinity] fights a run on 0 runs, across the line of 0.1
 
 ## A card whose pay changes sign between the players
 

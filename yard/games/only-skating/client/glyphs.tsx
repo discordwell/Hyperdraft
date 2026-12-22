@@ -8,10 +8,10 @@
 // colour alone, so it reads on paper and on the key ink alike. Inks come from the skin (the colour lint).
 //
 // Beside `GLYPHS`, three names the shell draws by default (`unread`, an intent hidden; `left` and `waits`, the map's marks)
-// and the trick kinds (`flip`, `grind`, `grab`, and `plain` for a trick of none), which the line's chips draw.
+// and the names the look's symbols stand for (`grab`, `rattled`, `slowed`; packet-vigil.md section 14).
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
-import { parties } from "../bible/story.ts";
+import { gods, parties } from "../bible/story.ts";
 import type { GlyphName, PartyId } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -29,6 +29,17 @@ const crack = (d: string, w = 1.6): string => `<path d="${d}" fill="none" stroke
 
 /** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
 const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);
+
+/** Each kind's symbol as one path (LN617: one symbol a kind everywhere), so its god's mark is the same symbol cut as the gods' crack. */
+const KIND_D = {
+  spin: "M19 12a7 7 0 1 1-2.6-5.4",
+  grind: "M2 15.5h20M5.5 15.5v5M18.5 15.5v5",
+  hands: "M11 15V7.5a1.6 1.6 0 0 1 3.2 0V12",
+  flip: "M5 7.5a8 5 0 0 1 14 0",
+} as const;
+
+/** A god's name as a title, the story's (bible `gods`): "the Carver" said as "The Carver". */
+const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toUpperCase()}${gods[k].name.slice(1)}`;
 
 /** A skateboard deck seen side-on, its two wheels under it. */
 const board = (y = 14, x0 = 4, x1 = 20): string => pen(`M${x0} ${y - 1.5}q1 1.5 3 1.5h10q2 0 3 -1.5`) + dot(x0 + 4, y + 2.6, 1.8) + dot(x1 - 4, y + 2.6, 1.8);
@@ -57,31 +68,40 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   elite: { svg: ring(12, 12, 10, 1.8) + ring(12, 12, 7, 1.8) + fill("M12 7.5l1.3 3.2 3.2-1-1.8 2.8 2.8 1.8-3.3.4.2 3.3-2.4-2.3-2.4 2.3.2-3.3-3.3-.4 2.8-1.8-1.8-2.8 3.2 1Z"), title: "Hard fight" },
   // ---- the line ----
   line: { svg: pen("M3 17c4-1 4-8 9-8s5 6 9 4", 2) + dot(3.5, 17, 2.3) + dot(12, 9, 2.3) + dot(20.5, 13, 2.3), title: "Line" },
-  spin: { svg: pen("M19 12a7 7 0 1 1-2.6-5.4", 2.4) + fill("M14 3.5l6 1.2-2.6 5.4Z"), title: "Spin" },
-  ridden: { svg: board(13, 6, 22) + pen("M2 9.5h3M1.5 13h3.5M2 16.5h3", 1.6), title: "Ridden" },
-  hold: { svg: board(16) + pen("M9 15.5V8.5a1.6 1.6 0 0 1 3.2 0V12M12.2 11V7.5a1.6 1.6 0 0 1 3.2 0V15.5", 2), title: "Hold" },
+  spin: { svg: pen(KIND_D.spin, 2.4) + fill("M14 3.5l6 1.2-2.6 5.4Z"), title: "Spin" },
+  grind: { svg: board(9) + pen(KIND_D.grind, 2.4), title: "Grind" },
+  hands: { svg: board(15) + pen(KIND_D.hands, 2.2) + pen("M8 5l-2-2M16 5l2-2", 1.4), title: "Hands" },
+  flip: { svg: board(14) + pen(KIND_D.flip, 2) + fill("M19.5 4.5l.5 4.5-4-1.5Z"), title: "Flip" },
+  plain: { svg: board(17) + pen("M12 3v7M9 7l3 3 3-3", 2), title: "Plain card" },
+  // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
+  grip: { svg: pen("M6 11V8.5a1.5 1.5 0 0 1 3 0V10M9 9.5V7a1.5 1.5 0 0 1 3 0v2.5M12 9.5V7.5a1.5 1.5 0 0 1 3 0V10M15 10a1.5 1.5 0 0 1 3 0v3.5c0 4-2.6 7-6.6 7S5 17.6 5 14.2V12a1.5 1.5 0 0 1 3 0v1", 1.9), title: "Grip" },
+  closing: { svg: pen("M3 5l9 14 9-14", 2.2) + pen("M7 5l5 7.5L17 5", 1.4) + dot(12, 19.5, 1.8), title: "Closing in" },
+  held: { svg: pen("M3 4h18", 2.6) + pen("M12 4v4.5", 2) + fill("M12 10l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Hanging" },
+  decay: { svg: pen("M3 7h18", 2.4) + dot(7, 12, 1.4) + dot(12, 14.5, 1.4) + dot(17, 12, 1.4) + dot(9.5, 18.5, 1.2) + dot(14.5, 20, 1.2), title: "Decay" },
+  wipeout: { svg: pen("M5 7.5q1-1.5 3-1.5h8q2 0 3 1.5", 2) + dot(9, 3.6, 1.8) + dot(15, 3.6, 1.8) + fill("M12 11l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Wipe-out" },
+  ultimate: { svg: fill("M12 1.5l2.5 7 7.5.5-6 4.6 2.2 7.4L12 16.8 5.8 21l2.2-7.4-6-4.6 7.5-.5Z"), title: "Ultimate" },
   land: { svg: board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6), title: "Land" },
   ride: { svg: board(15, 3, 16) + pen("M15 8h6.5M18.5 5l3 3-3 3", 2), title: "Ride on" },
-  bail: { svg: pen("M5 7.5q1-1.5 3-1.5h8q2 0 3 1.5", 2) + dot(9, 3.6, 1.8) + dot(15, 3.6, 1.8) + fill("M12 11l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Bail" },
+  skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
   sand: { svg: ring(12, 15, 6, 2.2) + dot(12, 15, 1.8) + dot(6, 4, 1.3) + dot(10, 3, 1.3) + dot(14.5, 4.5, 1.3) + dot(18.5, 3, 1.3) + dot(8, 7, 1.1) + dot(16.5, 7.5, 1.1), title: "Sand" },
   seized: { svg: pen("M10 5h10v14H10z") + pen("M6 3v8a3 3 0 0 1-3 3", 2.4) + pen("M6 11h5", 2), title: "Seized" },
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
   debt: { svg: ring(12, 12, 9.5, 2) + crack("M8 4.5l3 4.5-2.5 3 4 3.5-1.5 4.5"), title: "Debt" },
-  speed: { svg: crack("M3 8h9M2 12h11M3 16h9", 1.8) + crack("M14 6.5l6.5 5.5-6.5 5.5"), title: "Speed" },
-  air: { svg: crack("M12 20V5M7 10l5-5 5 5", 2) + crack("M3 20.5q9-6 18 0", 1.6), title: "Air" },
-  grip: { svg: `<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="${PALETTE.uv}" stroke-width="4.4"/><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>` + [8, 12, 16].flatMap((x) => [8, 12, 16].map((y) => dot(x, y, 1.1))).join(""), title: "Grip" },
-  nerve: { svg: crack("M12 2.5l8 3V12c0 4.5-3.5 8-8 9.5-4.5-1.5-8-5-8-9.5V5.5Z", 1.6) + crack("M13 6.5l-3 5h4l-3 6", 1.6), title: "Nerve" },
-  luck: { svg: `<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="${PALETTE.uv}" stroke-width="4.4"/><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>` + dot(8.5, 8.5, 1.7) + dot(12, 12, 1.7) + dot(15.5, 15.5, 1.7), title: "Luck" },
+  // ---- the gods: each one's mark is its kind's symbol cut as their crack (LN624, LN617) ----
+  "god-spin": { svg: crack(KIND_D.spin, 1.8), title: godTitle("spin") },
+  "god-grind": { svg: crack(KIND_D.grind, 1.8), title: godTitle("grind") },
+  "god-hands": { svg: crack(KIND_D.hands, 1.6), title: godTitle("hands") },
+  "god-flip": { svg: crack(KIND_D.flip, 1.8), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
-  rattled: { svg: dot(12, 13, 3) + pen("M5 6l2.5 2.5M19 6l-2.5 2.5M3.5 13h3M17.5 13h3M5.5 20l2.5-2.5M18.5 20L16 17.5", 1.8), title: "Rattled" },
-  slowed: { svg: pen("M5 5l7 6 7-6M5 12l7 6 7-6", 2.4), title: "Slowed" },
-  closing: { svg: pen("M3 5l9 14 9-14", 2.2) + pen("M7 5l5 7.5L17 5", 1.4) + dot(12, 19.5, 1.8), title: "Ridden" },
   strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Strongbox" },
   dues: { svg: ring(12, 12, 9, 2) + ring(12, 12, 5.5, 1.4) + crack("M9 3.5l2 5-2 3.5 3 3-1 5.5", 1.3), title: "Dues" },
   grabbed: { svg: pen("M4 20V11a2 2 0 0 1 4 0M8 11V6.5a2 2 0 0 1 4 0V11M12 10V5a2 2 0 0 1 4 0v6M16 10a2 2 0 0 1 4 0v3c0 4-3 7-7 7H8", 2), title: "Grabbed" },
   roped: { svg: pen("M4 21V7M20 21V7", 2.4) + dot(4, 5.5, 2.2) + dot(20, 5.5, 2.2) + pen("M4 9q8 9 16 0", 3), title: "Roped" },
+  // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
+  lantern: { svg: pen("M9 4h6M10 4v2.5M14 4v2.5M8 7h8l1 10H7z", 2) + crack("M12 9.5v5", 1.4) + pen("M9 20h6", 2), title: "Lantern" },
+  oath: { svg: pen("M6 3.5h12v17H6z", 2) + pen("M9 8h6M9 11.5h6", 1.4) + crack("M8 20l8-8", 1.4), title: "Oath" },
+  marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   whistled: { svg: pen("M3 11h9.5a4.5 4.5 0 1 1-4.3 5.8H3z", 2) + pen("M15 6.5l2-3M18.5 8.5l3-1.5M19 12h2.5", 1.6), title: "Whistled" },
-  winded: { svg: pen("M3 8h11a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 17h7", 2), title: "Winded" },
   // ---- intents, by the parties' wants and acts ----
   sack: { svg: pen("M6.5 8h11l2.5 12.5H4Z") + pen("M8.5 5l3.5 3 3.5-3", 2), title: "Takes coin" },
   jaw: { svg: pen("M3 10a9 7 0 0 1 18 0zM3 13h18a9 7 0 0 1-18 0") + fill("M6 10h2.2v-2.4H6zM10.9 10h2.2V7.2h-2.2zM15.8 10H18V7.6h-2.2zM6 13h2.2v2.4H6zM10.9 13h2.2v2.8h-2.2zM15.8 13H18v2.4h-2.2z"), title: "Hit" },
@@ -123,15 +143,18 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   floor: { svg: pen("M2 18.5h20", 2.6) + board(13, 7, 17), title: "Floor" },
 };
 
-/** The shell's defaults and the trick kinds, beside the closed list. */
-const MORE: Readonly<Record<"unread" | "left" | "waits" | "flip" | "grind" | "grab" | "plain", G>> = {
+/**
+ * The shell's defaults beside the closed list, and the names the look's symbols stand for (packet-vigil.md section 14,
+ * the graphics lane's): `grab` for Hands (the art pose keeps the word), and the look's `rattled` and `slowed` chips,
+ * which no status of the pack wears since T4 r4 (the next screen stage brings the look's chips to the pack's).
+ */
+const MORE: Readonly<Record<"unread" | "left" | "waits" | "grab" | "rattled" | "slowed", G>> = {
   unread: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + pen("M3 21L21 3", 2.4), title: "Hidden" },
   left: { svg: pen("M4 18c4-1 7-5 9-10M13 8l-4 1M13 8l1 4M17 4v16"), title: "Left behind" },
   waits: { svg: ring(8, 7, 2.5, 2) + pen("M5 20v-5a3 3 0 0 1 6 0v5") + ring(16, 7, 2.5, 2) + pen("M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
-  flip: { svg: board(14) + pen("M5 7.5a8 5 0 0 1 14 0", 2) + fill("M19.5 4.5l.5 4.5-4-1.5Z"), title: "Flip" },
-  grind: { svg: board(9) + pen("M2 15.5h20M5.5 15.5v5M18.5 15.5v5", 2.4), title: "Grind" },
-  grab: { svg: board(15) + pen("M11 15V7.5a1.6 1.6 0 0 1 3.2 0V12", 2.2) + pen("M8 5l-2-2M16 5l2-2", 1.4), title: "Grab" },
-  plain: { svg: board(17) + pen("M12 3v7M9 7l3 3 3-3", 2), title: "Trick" },
+  grab: { svg: board(15) + pen(KIND_D.hands, 2.2) + pen("M8 5l-2-2M16 5l2-2", 1.4), title: "Hands" },
+  rattled: { svg: dot(12, 13, 3) + pen("M5 6l2.5 2.5M19 6l-2.5 2.5M3.5 13h3M17.5 13h3M5.5 20l2.5-2.5M18.5 20L16 17.5", 1.8), title: "Rattled" },
+  slowed: { svg: pen("M5 5l7 6 7-6M5 12l7 6 7-6", 2.4), title: "Slowed" },
 };
 
 /** A party's face, as each stop of its fights wears it on the map (packet section 5). Each the trope's own head. */

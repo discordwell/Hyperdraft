@@ -1,49 +1,58 @@
-// The line's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (sections 2.2,
-// 2.3, 7.1, 8 and 13.3). A3 and A6 set the game's numbers; these are the probe's. The pack states every key under
-// `content.tuning.mech.line`, so an override or a fork's arm reaches each by path; the module reads them through
-// `lineTuning`, never from this constant. Owned by the T4 architect.
+// The line's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (round 5:
+// sections 2.3 to 2.5, 2.9, 3, 6.3) and the session attempt's rules (attempts/session/rules.json). A3 and A6 set the
+// game's numbers; these are the probe's. The pack states every key under `content.tuning.mech.line`, so an override or a
+// fork's arm reaches each by path; the module reads them through `lineTuning`, never from this constant. Owned by the T4
+// architect.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { LineTuning, SkateGameTuning } from "../types.ts";
 
 export const LINE_TUNING: LineTuning = {
-  // 2026-12-13, LN263 and LN264: the owner's 720, four half turns, built first exactly as given
+  // The switch (synthesis 3): the session arm is built first; the variant `codex` sets this and the debt's together.
+  bargain: "session",
+  // 2026-12-13, LN263 and LN264 (and LN605, 2026-12-19): the owner's 720 at four spins, built first exactly as given.
   seven20: 4,
-  // 2.3: a quarter more a half turn, four times at the 720, a half more each half turn past it; fork step-720.
-  spinStep: 0.25,
-  at720: 4,
-  pastStep: 0.5,
-  step720: "four",
-  curveAt720: 3,
-  // 2.3, fork unwind.
-  unwind: "half",
-  // 2.2, promise 8.
-  closing: 2,
-  // 2.2, promise 26.
-  spotBonus: 2,
-  // Section 8: a fix adds 3 to a trick, 1 to a reader's step, 3 Block to a cover card.
-  fix: { adds: 3, per: 1, block: 3 },
-  // 13.3's forks, each at its built arm.
-  quickLine: "six",
-  scoutTwice: "all",
-  drawGrows: "flat",
-  ridePays: "gifts",
-  // 2.3 and 15.7: the second spin trick of a turn (LN346 names the switch the T3 simulation never set).
-  bellMetal: "second",
-  // 4.1: a bail in front of a Provost costs 8 more.
-  exampleCost: 8,
-  // Section 8's twelve parts, the line's share of them.
+  spin: {
+    // 2026-12-19, LN605: the owner's figures, built as given in the session arm: x1.25, x1.5, x1.75, x4 at the 720, a
+    // half more each spin after. The codex arm halves them (its attempt's own move, attempts/codex/DESIGN.md).
+    session: { plain: { step: 0.25, at720: 4, past: 0.5 }, spot: { step: 1 / 3, at720: 14 / 3, past: 2 / 3 } },
+    // 2026-12-19, LN618: a spin spot's step is a third, two thirds past the 720; the codex arm's a sixth, then a third.
+    codex: { plain: { step: 0.125, at720: 2, past: 0.25 }, spot: { step: 1 / 6, at720: 7 / 3, past: 1 / 3 } },
+  },
+  // Fork spin-on, built arm `tricks` (2.3; LN297, LN512): a plain card's points add after the multiplier.
+  spinOn: "tricks",
+  // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
+  closing: { first: 2, times: 2 },
+  // 2.4: a wipe-out costs 4 more health and one energy next turn.
+  wipeOut: { hp: 4, energy: 1 },
+  // Fork god-tricks, built arm `lead` (2.5).
+  godTricks: "lead",
+  // 2.3 (LN510): a fifth for each other kind, at four or more of one kind with no other above two; fork signature's arm
+  // `three` (built) lets up to three kinds count, `two` caps it at two (draft-2's), `off` turns it off.
+  signature: { arm: "three", step: 0.2, at: 4, bound: 2 },
+  // 2026-12-19, LN618: the spots' bonuses as given (2.9).
+  spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
+  // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28
+  // more for each turn ridden; riding with two of a kind gives 5 Block once a line.
+  codex: { lengthPer: 4, secondKind: 6, perRide: 28, twoOfKindBlock: 5 },
+  // 2.10 (LN614, LN620): Velvet stops at 1.
+  velvetFloor: 1,
+  // 6.3's fourteen parts, the line's numbers.
   parts: {
-    trucksBlock: 2,
-    shrineNose: 3,
-    trenchWheels: 2,
-    kicktailBlock: 1,
-    patchworkKinds: 4,
-    patchworkMore: 0.25,
-    wirePadsKeeps: 1 / 3,
-    slateGrip: 1,
+    bellMetal: 1,
+    foldedDeck: 1,
+    slateTape: 1,
+    organTrucks: 2,
+    wheelsShare: 0.1,
     crackedDeck: 1,
-    hookBearings: 2,
+    wirePads: 8,
+    shrineNose: 4,
+    brassKicktail: 2,
+    toeCaps: 3,
+    nightWheels: 1,
+    marbleBearings: 7,
+    patchworkDeck: 10,
+    trenchWheels: 3,
   },
 };
 

@@ -5,10 +5,10 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Committed, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
+import { parseSettings, readLast, readSettings, readSlot, writeLast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
@@ -110,6 +110,8 @@ export class Store<G extends GameShape> {
   private pageVariant: string | null;
   /** The new-run page's choice (ShellState.variant). */
   private variantChoice: string | null;
+  /** The difficulty of the last run started here (session/save.ts `readLast`): the new-run page opens on it. */
+  private last: Difficulty;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
   /**
@@ -141,6 +143,7 @@ export class Store<G extends GameShape> {
     this.pageVariant = this.knownVariant(deps.variant ?? null);
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
+    this.last = readLast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
@@ -168,6 +171,11 @@ export class Store<G extends GameShape> {
   get recordNotice(): boolean {
     const box = this.deps.runlog ?? null;
     return box !== null && box.sending && !box.started;
+  }
+
+  /** The difficulty the new-run page opens on: what the player started last in this browser, Regular for someone new. */
+  get lastDifficulty(): Difficulty {
+    return this.last;
   }
 
   /** The shell's one clock (SPEC §1 #18): the replay and the stage run on it. */
@@ -319,6 +327,11 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.undo() ? null : "nothing to undo";
       case "cancel":
         this.cancel();
@@ -330,7 +343,10 @@ export class Store<G extends GameShape> {
         this.look(input.what);
         return null;
       case "newRun":
-        this.newRun(input.difficulty, { variant: input.variant });
+        // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
+        // after it, as an action does, so no such press throws the ending away.
+        if (input.again === true && (this.replayer.busy() || this.isInert())) return "inert";
+        this.newRun(input.difficulty, { variant: input.variant, intro: input.again !== true });
         return null;
       case "continue":
         return this.continueRun() ? null : "no save to continue";
@@ -427,6 +443,21 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    this.inertUntil = 0;
+    this.emit();
+  }
+
+  /**
+   * A finger's tap on a control during a replay the player did not start (App.tsx): the replay jumps to its end, and
+   * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
+   */
+  skipToEnd(): void {
+    if (this.replayer.busy()) this.replayer.finish();
+    this.emit();
+  }
+
+  /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
+  goOn(): void {
     this.inertUntil = 0;
     this.emit();
   }
@@ -547,11 +578,11 @@ export class Store<G extends GameShape> {
     if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
     const o = readSlot<G>(this.deps.storage, expectOf(this.game));
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
-    if (o.kind === "stale") return { view: { kind: "stale", why: o.why }, profile: o.profile, env: null };
+    if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
     if (this.pageVariant !== null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
       const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
-      return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
+      return { view: { kind: "stale", why: `the save plays ${title}`, said: SAVE_REFUSED.plays(title) }, profile: env.profile, env: null };
     }
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
@@ -586,9 +617,9 @@ export class Store<G extends GameShape> {
 
   /**
    * A new run under `opts.variant`, else the new-run page's choice. A run started under another variant than the
-   * page's address names moves the address with it, so a reload loads it.
+   * page's address names moves the address with it, so a reload loads it. `intro` false: no introduction (the ending's AGAIN).
    */
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null } = {}): void {
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null; readonly intro?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     const profile = this.profileNow();
@@ -603,6 +634,8 @@ export class Store<G extends GameShape> {
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
       this.variantChoice = variant;
+      this.last = difficulty;
+      writeLast(this.deps.storage, this.game.ns, difficulty);
       if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
         this.pageVariant = variant;
         this.deps.onVariant?.(variant);
@@ -610,7 +643,7 @@ export class Store<G extends GameShape> {
     }
     this.begin(session, this.game.slice.init());
     // A new run opens with the game's introduction, when it has one (L109).
-    if (run && this.game.words.intro !== undefined) this.openIntro();
+    if (run && opts.intro !== false && this.game.words.intro !== undefined) this.openIntro();
   }
 
   /**

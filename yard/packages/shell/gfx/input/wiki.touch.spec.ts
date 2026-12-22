@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, centre, fightWhere, finger, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -39,7 +39,7 @@ const moment = (page: Page) => page.evaluate(() => ({ here: (window as unknown a
 
 async function heldFight(page: Page): Promise<Held> {
   await opened(page);
-  const t = await fightWhere(page, termOnHandCard).catch(() => null);
+  const t = await fightWhere(page, termOnHandCard, handOfTabs).catch(() => null);
   test.skip(t === null, "the game gives no terms, or no hand card says one");
   return t!;
 }
@@ -48,7 +48,7 @@ for (const size of SIZES) {
   test.describe(`a phone held landscape at ${size.width} by ${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("a tap on a term in a hand card opens no words and presses nothing; a hold opens the card's words and its terms, each a way to its page", async ({ page, browserName }) => {
+    test("a tap on a term in a hand card opens no words and presses nothing; a hold opens the card's words and its terms, each a way on to its own words and its page", async ({ page, browserName }) => {
       const t = await heldFight(page);
       const f = await finger(page, browserName);
       const before = await moment(page);
@@ -74,11 +74,22 @@ for (const size of SIZES) {
         const el = document.querySelector(`#yard-tip [data-tip-term="${id}"]`);
         if (el === null) return null;
         const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height };
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, name: el.textContent ?? "" };
       }, t.id);
       expect(row).not.toBeNull();
       expect(row!.h).toBeGreaterThanOrEqual(44);
+      // The term's tap goes in, to its own words (the kit's GRAMMAR.md rule 3), whose Wiki control opens its page (rule 4).
       await tap(f, row!);
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("[data-explain]")].at(-1)?.getAttribute("data-tip-open") ?? null)).toBe(row!.name);
+      const wiki = await page.evaluate(() => {
+        const el = document.querySelector('[data-explain] [data-tip-wiki]');
+        if (el === null) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, page: el.getAttribute("data-tip-wiki") };
+      });
+      expect(wiki?.page).toBe(`t:${t.id}`);
+      expect(wiki!.h).toBeGreaterThanOrEqual(44);
+      await tap(f, wiki!);
       await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null)).toBe(`t:${t.id}`);
       expect(await moment(page)).toEqual(before);
       // The sheet: whole on the screen, every control a finger wide, its words 12 px or more, and it scrolls by the
@@ -127,7 +138,7 @@ test.describe("a phone held landscape at 844 by 390, during the foe's turn", () 
   test.use({ viewport: SIZES[0] });
   test("a tap on the Rules control opens the wiki, and the replay is not skipped by it", async ({ page, browserName }) => {
     await opened(page, "hooks=1&motion=light&frozen=1");
-    const t = await fightWhere(page, termOnHandCard).catch(() => null);
+    const t = await fightWhere(page, termOnHandCard, handOfTabs).catch(() => null);
     test.skip(t === null, "the game gives no terms, or no hand card says one");
     await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
     const end = await moveOn(page);
@@ -154,7 +165,7 @@ test.describe("a phone held landscape at 844 by 390, during the foe's turn", () 
   });
 });
 
-test("a term in the run's introduction, in no card and no control, opens its own popout by a tap, whose more opens its page", async ({ page, browserName }) => {
+test("a term in the run's introduction, in no card and no control, opens its own popout by a tap, whose Wiki control opens its page", async ({ page, browserName }) => {
   await opened(page);
   test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
   await page.tap('[data-control="new-run"]');
@@ -173,7 +184,7 @@ test("a term in the run's introduction, in no card and no control, opens its own
   await tap(f, term!);
   await expect.poll(() => openTip(page)).toBe(term!.name);
   const more = await page.evaluate(() => {
-    const r = document.querySelector("#yard-tip [data-tip-more]")!.getBoundingClientRect();
+    const r = document.querySelector("#yard-tip [data-tip-wiki]")!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
   await tap(f, more);

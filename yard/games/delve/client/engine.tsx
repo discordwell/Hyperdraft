@@ -12,19 +12,25 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, passPaid, passSaid, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, wordsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
+import type { Came } from "../mechanics/course/names.ts";
+import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { gameOf, narrated } from "./fixtures.ts";
+import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
+import { eventPage } from "./event.ts";
+import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
-import { takes, turnOf, waits, withCard } from "./turn.tsx";
+import type { Put } from "./rearrange.ts";
+import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
@@ -54,15 +60,19 @@ const rowEvents = (log: Log<DelveEvent>): RowEvent[] => blocksOf(log).flatMap((b
 const innerLegal = (o: Observation, turn: boolean): Legal<Shape>[] =>
   o.legal.flatMap((l) => (turn && l.action.t === "endTurn" ? [] : [{ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } as DelveAction }]));
 
-/** In a fight's turn: each lay the course takes, a lift for each laid card, the Work; then any other action of the pack's. */
+/** In a fight's turn: each lay the course takes, a lift for each laid card, each move that makes laid cards give way, the Work; then any other action of the pack's. */
 function legalOf(o: Observation, row: readonly Laid[], turn: CourseTurn | null): Legal<Shape>[] {
   if (turn === null) return innerLegal(o, false);
   const out: Legal<Shape>[] = [];
   for (const [uid, spots] of Object.entries(turn.spots))
     spots.forEach((spot, at) => {
-      if ("key" in spot) out.push({ key: spot.key, action: { t: "lay", card: Number(uid), at } });
+      if ("key" in spot && spot.back === undefined) out.push({ key: spot.key, action: { t: "lay", card: Number(uid), at } });
     });
   for (const l of row) out.push({ key: KEY.lift(l.uid), action: { t: "lift", card: l.uid } });
+  for (const [uid, spots] of [...Object.entries(turn.spots), ...Object.entries(turn.moves)])
+    spots.forEach((spot, at) => {
+      if (spot !== null && "key" in spot && spot.back !== undefined) out.push({ key: spot.key, action: { t: "move", card: Number(uid), at } });
+    });
   out.push({ key: KEY.work, action: { t: "work" } });
   return [...out, ...innerLegal(o, true)];
 }
@@ -71,6 +81,15 @@ function legalOf(o: Observation, row: readonly Laid[], turn: CourseTurn | null):
 const LAY = /^lay:([1-9][0-9]*)@(0|[1-9][0-9]*)$/;
 /** A lift's key (`KEY.lift`): the card's uid. */
 const LIFT = /^lift:([1-9][0-9]*)$/;
+/** A move's key (`KEY.move`): the card's uid and the block it is put on. */
+const MOVE = /^move:([1-9][0-9]*)@(0|[1-9][0-9]*)$/;
+
+/** The row a move leaves in this state (rearrange.ts), or null where it moves nothing: a card neither in the hand nor laid, or no room. */
+function putBy(s: DelveState, card: number, at: number): Put | null {
+  if (!waits(s.inner) || s.inner.screen.screen !== "encounter" || !s.inner.screen.enc.piles.hand.some((h) => h.uid === card)) return null;
+  const put = putOf(gameOf(s), s.inner, s.row, card, at);
+  return put === null || payloadOf(put.row) === payloadOf(s.row) ? null : put;
+}
 
 /** The action a key names in this state, or null. A lay and the Work are read against the pack; an inner key as the template reads one. */
 function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
@@ -85,6 +104,8 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
   }
   const lift = LIFT.exec(key);
   if (lift !== null) return turn && s.row.some((l) => l.uid === Number(lift[1])) ? { t: "lift", card: Number(lift[1]) } : null;
+  const move = MOVE.exec(key);
+  if (move !== null) return putBy(s, Number(move[1]), Number(move[2])) === null ? null : { t: "move", card: Number(move[1]), at: Number(move[2]) };
   if (key === KEY.work) return turn && takes(g, s.inner, s.row) ? { t: "work" } : null;
   if (turn && key.startsWith("endTurn:")) return null;
   const l = legalAction(g, s.inner, key);
@@ -137,6 +158,14 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
       const row = s.row.filter((l) => l.uid !== a.card);
       return { ok: true, state: relaid(s, row), action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
     }
+    case "move": {
+      const put = putBy(s, a.card, a.at);
+      if (put === null) return { ok: false, reason: REFUSED };
+      const from = s.row.find((l) => l.uid === a.card);
+      const to = put.row.find((l) => l.uid === a.card)!.at;
+      const back = s.row.filter((l) => put.back.includes(l.uid));
+      return { ok: true, state: relaid(s, put.row), action: a, log: [rowBlock({ e: "row", row: put.row, card: a.card, from: from === undefined ? "hand" : `block:${from.at}`, to: `block:${to}`, back })] };
+    }
     case "work": {
       const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
@@ -161,6 +190,8 @@ const handName = (o: DelveObs, uid: number): string =>
 function nameOf(o: DelveObs, key: ActionKey): string {
   const lay = LAY.exec(key);
   if (lay !== null) return `Lay ${handName(o, Number(lay[1]))} on block ${Number(lay[2]) + 1}`;
+  const move = MOVE.exec(key);
+  if (move !== null) return `${o.row.some((l) => l.uid === Number(move[1])) ? "Move" : "Lay"} ${handName(o, Number(move[1]))} ${o.row.some((l) => l.uid === Number(move[1])) ? "to" : "on"} block ${Number(move[2]) + 1}`;
   const lift = LIFT.exec(key);
   if (lift !== null) return `Lift ${handName(o, Number(lift[1]))} off block ${(o.row.find((l) => l.uid === Number(lift[1]))?.at ?? 0) + 1}`;
   if (key === KEY.work) return o.turn?.work.name ?? "Work";
@@ -180,10 +211,12 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}`;
+      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
     }
-    case "skipCard":
-      return "Skip the card";
+    case "skipCard": {
+      const pay = passPaid(o, a);
+      return pay === null ? "Skip the card" : `Skip the card for ${passSaid(pay, wordsOf(game))}`;
+    }
     case "travel": {
       // A stop of the act's map by its kind's word and what it holds and pays, as its tooltip says it (shell RunMap):
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
@@ -206,10 +239,14 @@ const plain = (name: string): string => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-/** A lay's or a lift's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
+/** A lay's, a lift's or a move's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
 function rowLine(e: RowEvent, o: DelveObs): string | null {
   if (e.card === null) return null;
   const block = (z: string | null) => Number((z ?? "").slice("block:".length)) + 1;
+  if (e.back !== undefined) {
+    const went = e.back.map((l) => ` ${handName(o, l.uid)} goes back to your hand.`).join("");
+    return e.from === "hand" ? `You lay ${handName(o, e.card)} on block ${block(e.to)}.${went}` : `You move ${handName(o, e.card)} from block ${block(e.from)} to block ${block(e.to)}.${went}`;
+  }
   return e.from === "hand" ? `You lay ${handName(o, e.card)} on block ${block(e.to)}.` : `You lift ${handName(o, e.card)} off block ${block(e.from)}.`;
 }
 
@@ -246,27 +283,36 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  */
 function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
-  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
+  // The take first: a card taken changes no health, so what its step gives back is the way's own. A skip's heals too
+  // (core `passPay`), and says that on its control.
+  const skip = o.legal.find((l) => l.action.t === "skipCard");
+  const choice = o.legal.find((l) => l.action.t === "takeCard") ?? skip;
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), so the client takes no
-  // step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it stepped past, is
-  // gone with the board).
+  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
+  // a rest that would mend nothing, which wait on the run page (ADDENDUM 10 item 7; content/map.ts `waits`), so the
+  // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
+  // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+  const back = (a: Action, s: GameState) => Math.max(0, s.run.hp - state.run.hp - (passPaid(o, a)?.health ?? 0));
+  const heal = back(choice.action, r.state);
+  // A skip that heals first can leave less to give back (health stops at its most): the tooltip says so.
+  const passed = skip === undefined || skip === choice || passPaid(o, skip.action) === null ? null : step(g, state, skip.action);
+  const skipHeal = passed !== null && passed.ok ? back(skip!.action, passed.state) : heal;
+  const heals = { ...(heal > 0 ? { heal } : {}), ...(skipHeal !== heal ? { skipHeal } : {}) };
   if (r.state.run.act === state.run.act) {
     // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
-    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
-    const heal = Math.max(0, r.state.run.hp - state.run.hp);
+    // 2026-12-12, LN162).
     // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    return { name: next.case.name, boss, act: null, ...heals, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
   }
-  // A card taken changes no health, so what the step gives back is the heal between the acts.
-  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+  // The heal between the acts.
+  return { name: next.case.name, boss, act: r.state.run.act, ...heals, heal };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
@@ -300,10 +346,49 @@ function fellIn(g: Game, state: GameState, o: Observation, by: DelveTook | undef
   return { name, kind: at?.kind ?? "", ...(by === undefined ? {} : { by }) };
 }
 
+/**
+ * On the reward of a fight that gave one of the King's keepers' things (content/kit.ts; its case's `onClose`), that
+ * thing's flag, so the page shows it as it is gained (A4 r3, 2026-12-19; LN470, LN481).
+ */
+const kitOf = (g: Game, state: GameState): Pick<DelveObs, "kit"> => {
+  const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
+  if (last === null || last.result !== "victory") return {};
+  const close = g.content.cases[last.case]?.onClose ?? [];
+  const kit = close.flatMap((op) => (op.op === "setFlag" && pieceOf(op.flag) !== null && state.run.flags.includes(op.flag) ? [op.flag as string] : []))[0];
+  return kit === undefined ? {} : { kit };
+};
+
+/** The event the run stands at (event.ts), on the board while it does. */
+const eventOf = (g: Game, s: DelveState): Pick<DelveObs, "event"> => {
+  const event = eventPage(g, s.inner);
+  return event === null ? {} : { event };
+};
+
 const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> => {
   const fell = fellIn(g, s.inner, o, s.took);
   return fell === undefined ? {} : { fell };
 };
+
+/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
+const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+
+/**
+ * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
+ * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
+ * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ */
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
+  let foes = after.foes ?? before.foes ?? [];
+  if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
+    const came: Came[] = [...before.foes];
+    walk(blocksOf(log), (e) => {
+      if (e.e === "arrived" && !came.some((c) => c.uid === (e.enemy as number))) came.push({ uid: e.enemy, enemy: e.def, cast: e.cast });
+      return false;
+    });
+    foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
+  }
+  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+}
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
@@ -318,11 +403,46 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * pack, and `namesHeld` reads that off the save itself, so the table needs no edit when the content changes.
  * A3 r3 (2026-12-18; LN426): the table was keyed by the head's own hash, so each change of content closed every
  * released save until the table was edited by hand.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): the hosted build, 36ecdf9d0 (df76…, and efd8… its ring-and-a-half), whose
+ * runs opened as another build's content. What it holds that the head holds otherwise is carried below (`benchBehind`,
+ * `STOOD`); its saves are test/fixtures/hosted-36ecdf9d0, made with that commit's own code.
+ * ADDENDUM-12 part 5 (2026-12-19): the lane's pushed head a87f8dc1b (94bd…, and 9b1e… its ring-and-a-half), whose Trader
+ * sold three cards and two keepsakes; a visit saved there keeps the stock it had, and the next visit is the head's. Its
+ * saves are test/fixtures/lane-a87f8dc1b, made with that commit's own code.
+ * ADDENDUM-15 item 0 (2026-12-20): the hosted pin b5251c643 (9247…, and bad5… its ring-and-a-half). Its content was the
+ * head's when it was hosted; the stage's changes to the content move the head's hash, and its saves open through here.
+ * Its saves are test/fixtures/hosted-b5251c643, made with that commit's own code.
+ * ADDENDUM-15 (2026-12-20): every PLAYABLE head is hosted as soon as it is written, so a head lists its own hashes
+ * here before the stage moves its content. The hosted f3793bc54's (0528…, and 023e… its ring-and-a-half; the content
+ * of 78954b176, whose Trader stays open until the player leaves): its saves are test/fixtures/hosted-f3793bc54, made at
+ * that commit's tree by test/make-saves.test.tsx, which a later head runs to list itself the same way. A save of the
+ * head's own hash opens as stored (the shell asks no migration for it), so a head's listing changes nothing until its
+ * content moves.
+ * ADDENDUM-16 and -17 (2026-12-20): the hosted 0418b3dd1's content was f3793bc54's (0528…, 023e…), already listed.
+ * ADDENDUM-18 (2026-12-20): the head eb09ef6e1, whose words name the mountain (239f…, and f9db… its ring-and-a-half);
+ * its saves are test/fixtures/hosted-eb09ef6e1.
+ * 2026-12-22: the hosted 2e6225981, the first tuning round (d1ac…, and 615f… its ring-and-a-half). One corrected
+ * sentence of the Fold's rule moves the hash after it. Its saves are test/fixtures/hosted-2e6225981. The build with
+ * the sentence corrected (ebb4…, 048c…) is listed too: its saves are test/fixtures/hosted-41bbb23b6. Hard's foes grow
+ * in the pack after these; test/fixtures/hosted-dcf312bf7 holds more saves of the first round's pack (d1ac…, 615f…).
+ * The first pack whose foes grow on Hard (e965…, b0a6…), before the King's Great Blow is cut in two: its saves are
+ * test/fixtures/hosted-3f5abb6cb.
+ * The hosted pack whose King's Great Blow is cut in two on Hard alone (0a5c…, e2f4…): its saves are
+ * test/fixtures/hosted-9f7b3f97c.
+ * The hosted 7b2af148c (4458…, and 2982… its ring-and-a-half), before passing a card paid: its saves are
+ * test/fixtures/hosted-7b2af148c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de"]],
 ];
+
+/**
+ * The listed hashes of the builds whose map's `bench` stop was Keld's bench, a prize stop: the trunk's before the join
+ * (791f…, 31d4…), the shelf's pin (5669…, 2507…) and the hosted 36ecdf9d0 (df76…, efd8…). From a87f8dc1b on the stop is
+ * an event (A4 r3), and a save's own `met` says what its run did at each; only these have `benchBehind` carried.
+ */
+const KELDS_BENCH: ReadonlySet<string> = new Set(["791f722418d71e91", "31d4ef022bec6d89", "5669ff00d7cf546b", "25074b7df50055ca", "df7664bd9e0cf6c9", "efd8d8674528b367"]);
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
 const headHash = (variant: string | null): string | null =>
@@ -343,6 +463,77 @@ function namesHeld(g: Game, inner: GameState): boolean {
   return Object.hasOwn(c.cases, screen.enc.caseId) && screen.enc.enemies.every((e) => Object.hasOwn(c.enemies, e.enemy));
 }
 
+/**
+ * A4 r3 (2026-12-19; LN469, LN480): a released save standing on the map's `bench` stop came to Keld's bench before the
+ * stop was an event, and its card choice was (or is still) the bench's own. Its event is behind it, so the run does not
+ * meet one there too; every `bench` stop it has not reached is an event.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): so is every `bench` stop of the act's map the run has taken: each was Keld's
+ * bench, the event "bench" of the head's pool, and an event is met once a run (course/events.ts `drawable`), so the run
+ * does not meet Keld's Bench again at a later stop. A bench of an act before this one is not on the save's map and
+ * cannot be read.
+ * ADDENDUM-15 follow-up (2026-12-20): only a save of a build whose bench was Keld's (`KELDS_BENCH`). It ran for every
+ * listed hash, so a save of a87f8dc1b, b5251c643 or a later head, whose bench is an event already, standing on a bench
+ * with its event still to choose opened with that event gone and Keld's Bench met for the rest of the run.
+ */
+export function benchBehind(inner: GameState): void {
+  const map = inner.run.map;
+  if (map === undefined) return;
+  const benches = map.stops.filter((s) => s.kind === "bench" && (s.id === map.at || map.taken.includes(s.id)));
+  const r = (inner.run.mech?.[COURSE] ?? { ore: {} }) as CourseRun;
+  const met = r.met ?? [];
+  const behind = benches.filter((b) => !met.some((m) => m.act === inner.run.act && m.stop === b.id));
+  if (behind.length === 0) return;
+  inner.run.mech = { ...(inner.run.mech ?? {}), [COURSE]: { ...r, met: [...met, ...behind.map((b) => ({ act: inner.run.act, stop: b.id, event: "bench", on: true as const }))] } };
+}
+
+/**
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): what a released save may hold standing on the course that the head's pack
+ * no longer stands, by its card, and what it stands as here. Nothing a hosted save (36ecdf9d0) names has left the pack
+ * (every card, keepsake, foe and fight it can name is the head's); one card stands no more:
+ *
+ *   held in the save                                   | carried as
+ *   ---------------------------------------------------|-----------------------------------------------------------------
+ *   Lamp Niche standing on its block: a light, and the | stands on for the rest of that fight and keeps its light, held as
+ *   next card a tier higher (kind "stands", up to      | a lit wall holds one (`Built.lamp`); the head's Lamp Niche is a
+ *   36ecdf9d0)                                         | move that lights the walls beside it and keeps no block (LN468)
+ *
+ * The nearest thing the head has: a thing on its block that is one of the lights lit while it stands, and lifts the
+ * next card as its card still says. Its card in the deck is the same Lamp Niche, a move from the next fight.
+ */
+const STOOD: Readonly<Record<string, (b: Built) => Built>> = {
+  delve_niche: (b) => (b.lamp === true ? b : { ...b, lamp: true }),
+};
+
+/** A released save's fight with each thing standing on the course carried as `STOOD` says. */
+export function stoodCarried(inner: GameState): void {
+  const screen = inner.screen;
+  if (screen.screen !== "encounter") return;
+  const course = screen.enc.mech?.[COURSE] as unknown as CourseState | undefined;
+  if (course === undefined || !Array.isArray(course.built)) return;
+  course.built = course.built.map((b) => (b.at >= 0 ? (STOOD[b.card]?.(b) ?? b) : b));
+}
+
+/** The state each observation was made from, and the what-ifs read off it: a hand comes back to a place it was over. */
+const seen = new WeakMap<DelveObs, { readonly state: DelveState; readonly ifs: Map<ActionKey, DelveObs | null> }>();
+
+/**
+ * What the fight would show with a lay, a lift or a move made, which is not made: the page reads it while a hand holds
+ * the card there (the owner, 2026-12-22: "the numbers show what would happen while you still hold it"). The forecast is
+ * the one an observation makes (turn.tsx `turnOf`), on the row that step would leave; nothing is stepped, saved or
+ * recorded. Null for any other key, and for one this state does not take.
+ */
+export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
+  const at = seen.get(o);
+  if (at === undefined) return null;
+  const known = at.ifs.get(key);
+  if (known !== undefined) return known;
+  const a = actionOf(at.state, key);
+  const r = a === null || (a.t !== "lay" && a.t !== "lift" && a.t !== "move") ? null : stepOf(at.state, a);
+  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: turnOf(gameOf(at.state), r.state.inner, r.state.row, "forecast") };
+  at.ifs.set(key, made);
+  return made;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -356,6 +547,8 @@ export const engine: Engine<Shape> = {
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
+    if (KELDS_BENCH.has(previous)) benchBehind(inner);
+    stoodCarried(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
@@ -364,7 +557,9 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
+    if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
+    return o;
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -391,12 +586,12 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
-  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
-  // A lay and a lift show nothing hidden; the Work deals the next hand, so it is never taken back.
-  undoable: (a) => a.t === "lay" || a.t === "lift",
+  own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
+  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back.
+  undoable: (a) => a.t === "lay" || a.t === "lift" || a.t === "move",
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

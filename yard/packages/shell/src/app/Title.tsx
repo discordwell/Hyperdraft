@@ -5,6 +5,7 @@
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { useForm } from "./box.ts";
@@ -53,12 +54,7 @@ export function Title() {
       )}
     </div>
   );
-  const stale =
-    save.kind === "stale" ? (
-      <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-        Save not loaded: {save.why}.
-      </p>
-    ) : null;
+  const stale = save.kind === "stale" ? <SaveRefused save={save} /> : null;
   // On a phone, held landscape: the title, its hook and any word on the save at the left, the controls in a column at
   // the right, so the page is two short columns and not one tall one.
   if (phone)

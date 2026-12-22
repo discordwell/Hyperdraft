@@ -1,8 +1,8 @@
 {
  "game": "delve",
  "title": "The King Below",
- "at": "2026-12-19T09:37:50.257Z",
- "commit": "947c8c3a9",
+ "at": "2026-12-20T07:41:01.337Z",
+ "commit": "5286d0010",
  "style": "voxel",
  "packet": "yard/games/delve/style/packet-voxel.md",
  "finals": "art-runs/yard-delve/final/voxel",
@@ -1927,6 +1927,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_cairnhammer",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_cairnhammer",
+   "pose": null,
+   "name": "Cairn Hammer",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_capstone",
    "kind": "card",
    "what": "a card",
@@ -2040,6 +2066,32 @@
    "subject": "A bluesilver chisel set to the joint between two cut blocks of stone, a small hammer raised over it.",
    "waiting": null,
    "prompt": "A card illustration for a block-world deckbuilding game about digging down to stop a king under the ground, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: A bluesilver chisel set to the joint between two cut blocks of stone, a small hammer raised over it.\nStyle: a small lit diorama built entirely of small cubes. Every figure, rock, tree and patch of ground is made of cubes, each cube one flat colour with no texture, each block a shade lighter or darker than the next. Light falls from above and a little to the left; corners where cubes meet are a little darker; far things fade into the colour of the place's own air. Every figure and near object has a thin deep indigo outline (#2B295E). Cool grounds in strong clear colour: meadow green, night blue, cave teal, violet stone. Pale green-white glowing stones, glowing moss and bright ore are the only lights. No flame, no orange light, no black. Figures are chunky, each head a rounded mass of cubes with its eyes, nose and cheeks built as cubes in relief. The moon is a round disc in a clear sky. One subject large in the middle of the frame, on the ground of its place, as the reference render shows it. Few marks: broad faces of flat colour and regular joints.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature, no interface.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_claimcairn",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_claimcairn",
+   "pose": null,
+   "name": "Claim Cairn",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -2583,6 +2635,32 @@
    "id": "delve_findgrain",
    "pose": null,
    "name": "Find the Grain",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_flaws",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_flaws",
+   "pose": null,
+   "name": "Look for Flaws",
    "subject": null,
    "waiting": "no brief in art/subjects/cards.json",
    "prompt": null,
@@ -3331,6 +3409,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_mallet",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_mallet",
+   "pose": null,
+   "name": "Burnished Mallet",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_mark",
    "kind": "card",
    "what": "a card",
@@ -3695,6 +3799,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_prospector",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_prospector",
+   "pose": null,
+   "name": "Prospector's Lamp",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_raisecourse",
    "kind": "card",
    "what": "a card",
@@ -3935,6 +4065,32 @@
    "id": "delve_shake",
    "pose": null,
    "name": "Shake Loose",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_shalewall",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_shalewall",
+   "pose": null,
+   "name": "Shale Wall",
    "subject": null,
    "waiting": "no brief in art/subjects/cards.json",
    "prompt": null,
@@ -4241,6 +4397,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_throughstone",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_throughstone",
+   "pose": null,
+   "name": "Through-Stone",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_topple",
    "kind": "card",
    "what": "a card",
@@ -4316,6 +4498,32 @@
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_wall.webp",
    "raw": "art-runs/yard-delve/raw/voxel/card.delve_wall.png",
+   "standIn": null
+  },
+  {
+   "file": "card.delve_walling",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_walling",
+   "pose": null,
+   "name": "Walling Hammer",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
    "standIn": null
   },
   {
@@ -10133,12 +10341,18 @@
  "since": {
   "from": {
    "file": "yard/runs/delve/art-handoff.json",
-   "at": "2026-12-19T01:01:47.760Z",
-   "commit": "a064b6187"
+   "at": "2026-12-19T09:37:50.257Z",
+   "commit": "947c8c3a9"
   },
   "added": [
-   "card.delve_spalling",
-   "card.delve_wedgecairn"
+   "card.delve_cairnhammer",
+   "card.delve_claimcairn",
+   "card.delve_flaws",
+   "card.delve_mallet",
+   "card.delve_prospector",
+   "card.delve_shalewall",
+   "card.delve_throughstone",
+   "card.delve_walling"
   ],
   "dropped": [],
   "renamed": [],

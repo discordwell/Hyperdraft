@@ -47,7 +47,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
     <>
       {props.pool === "glow" && f.kind === "fighter" && floor(shadow * (props.lit ? 2.25 : 1.7), { background: tokens.pool, opacity: POOL_ALPHA })}
       {props.pool === "rings" && props.lit && [0.64, 0.64 * 0.7].map((k) => <div key={k}>{floor(h * k, { border: `2px solid ${tokens.pool}`, boxSizing: "border-box" })}</div>)}
-      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06 })}
+      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06, ...(props.table.shadow === "square" ? { borderRadius: 0 } : {}) })}
       {props.inline === true && drawn !== null ? (
         <div data-figure={f.id} style={{ ...box, width: w }}>
           <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${h / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />

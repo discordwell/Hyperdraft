@@ -1,0 +1,6 @@
+{
+  "stage": "T3",
+  "verdict": "pass",
+  "why": "Read the page's sections 5.1 and 9 against core: every member it names (endTurn with menu, problem and search seeds, cardOp, enemyOp, beforeBlock, afterHit with flags, afterDraw, keepsBlock, hub with leave worth, run close, counts, progress, value) is in packages/core/src/mechanic.ts, and forecastTurn, addEnemy and defeatEnemies with fled are core's; what core lacks is asked by name in six rows. Four growth systems stand without the road (deck, fixes, parts, blessings) and they multiply in one landing. The built debt module's writes name nothing of the line, and the page keeps it so: a Bailiff's manner is a flag on his hit that line reads in its own afterHit. That the Kick's and the Catch's manners still cost her flips' saves and a Grip is the referee's reading 1, asked of the owner at the stop, not a failed word of the gate.",
+  "at": "2026-12-20T12:43:42.275Z"
+}

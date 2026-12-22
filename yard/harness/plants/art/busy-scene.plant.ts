@@ -4,12 +4,12 @@
 // busy line.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plant } from "../../checks/types.ts";
 import type { ArtSource } from "../../checks/art/run.ts";
 import { plantFolder, plantSource, screensSource } from "../../checks/art/run.ts";
+import { tempDir } from "../../../packages/tmp/src/index.ts";
 
 /** The first game's kept finals, and the intro pictures read from them as its scenes. */
 export const FIRST = "final/B";
@@ -29,7 +29,7 @@ export function scenesOf(runs: string, own: ArtSource, plant: string): { readonl
 
 /** A copy of the pictures in `dir` (those named in `only`, or all) with a grid of thin lines every few pixels, in a new folder. */
 export function busied(dir: string, only: readonly string[] | null): string {
-  const out = mkdtempSync(join(tmpdir(), "yard-busy-scenes-"));
+  const out = tempDir("yard-busy-scenes-");
   const py = [
     "import sys, json",
     "from pathlib import Path",

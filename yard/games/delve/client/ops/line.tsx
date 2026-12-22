@@ -5,10 +5,11 @@
 
 import type { CourseTuning, OpOf } from "../../mechanics/types.ts";
 import type { PoolOpName } from "../../mechanics/course/ops/family.ts";
+import type { Settled } from "../../mechanics/course/tiers.ts";
 import type { GlyphName } from "../shape.tsx";
 
-/** One pool op's line at a tier; `counted` is what it reads in the Work as laid, where the forecast gives one. */
-export type Line<K extends PoolOpName> = (op: OpOf<K>, tier: number, t: CourseTuning, counted?: number) => string;
+/** One pool op's line at a tier, its steps read already (table.tsx `opLine`); `counted` is what it reads in the Work as laid, where the forecast gives one. */
+export type Line<K extends PoolOpName> = (op: Settled<OpOf<K>>, tier: number, t: CourseTuning, counted?: number) => string;
 
 /** A family's lines, one an op. */
 export type Lines<K extends PoolOpName> = { readonly [P in K]: Line<P> };

@@ -91,7 +91,7 @@ export function Settings() {
   const skins = store.game.skin.skins;
   const skinNow = store.game.skin.pick(null, s.skin).id;
   return (
-    <Drawer title="SETTINGS" kind="settings">
+    <Drawer title="SETTINGS" kind="settings" rules={false}>
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
         {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its
             first fight's guide asked for again. First, so a phone's short sheet shows it with no scroll. */}

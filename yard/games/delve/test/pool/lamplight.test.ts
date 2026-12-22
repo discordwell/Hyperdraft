@@ -7,7 +7,8 @@
 // says which, so a red one names the family it waits on until the integrator joins the pool. Their numbers are the
 // decided pool's (synthesis 8.4, 10.1): Light the Room lifts rise(L - 1) tiers, L the lights, "five other lights:
 // 10 tiers"; Mirror Stone doubles every light, and a second doubles again (R3: copies add). The A3 r1 fixer made Light
-// the Room no light (2026-12-12; bold.spike-proved), so it never counts itself or its copies.
+// the Room no light (2026-12-12; bold.spike-proved); the owner made it a light again (A4 r2, 2026-12-18, LN442: "it
+// should, itself, count as a light source"), so it counts itself and its copies in the lights lit.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyUid, Json } from "../../../../packages/core/src/index.ts";
@@ -16,11 +17,12 @@ import { course } from "../../mechanics/course/index.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { lightPort, revealed } from "../../mechanics/course/ops/lights.ts";
-import { magnitudeAt } from "../../mechanics/course/tiers.ts";
+import { LIFT_NEXT, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
-import { callsOf, courseOf, eventsOf, hitsBy, lay } from "../helpers/fake-port.ts";
+import { lightsLit } from "../../mechanics/course/ops/counts.ts";
+import { callsOf, courseOf, dataOf, eventsOf, hitsBy, lay } from "../helpers/fake-port.ts";
 import { M, inline, laid, move, size, unwritten, workOnce } from "./kit.ts";
 
 const edge = inline("edge", { kind: "edge", ops: [{ op: "hit", who: "front", size: size(1) }] });
@@ -89,17 +91,18 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the second (LN167 R2); promise 12", () => {
     const d = KINDS.lightroom.course;
-    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }]]);
+    // A4 r2 (2026-12-18, LN442): it is a light, so its first op lights.
+    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT]]);
   });
 
-  // Regression (A3 r1 fixer, 2026-12-12; bold.spike-proved): as a light it counted itself and its copies, so three
-  // copies beside the starter's Lampstone lifted a stone Pick to tier 10 and the routes measure read it self-starting
-  // (alone 25.18 against the line's 2.50). Its copies are not its partners: the lights are.
-  it("copies of Light the Room do not count each other: three beside the course with one Lampstone lift nothing, and with three Lampstones each lifts by the lights alone", () => {
+  // Regression (A4 r2, 2026-12-18, LN442 fault 2: "it should, itself, count as a light source"). The A3 r1 fixer had
+  // made it no light, so beside the course it counted no light of its own and three copies with one Lampstone lifted
+  // nothing. It is a light now: each copy counts in the lights lit, its own among them.
+  it("Light the Room is a light (LN442): three beside the course with one Lampstone are four lights lit, and each lifts by all four", () => {
     const rooms = [standing(1, "lightroom", -1), standing(2, "lightroom", -1), standing(3, "lightroom", -1)];
     const pick = (lamps: number): number => hitsBy(workOnce([lay(9, "pick", 0)], { place: "hall", course: hall([...rooms, ...lampsBeside(lamps)]), foes: [{ hp: 99999 }] }).f.calls, 9)[0]!;
-    // One Lampstone: one light, nothing; three: rise(3 - 1) = 3 tiers from each of the three, 9 in all.
-    expect([pick(1), pick(3)]).toEqual([at(1), at(10)]);
+    // One Lampstone: four lights, rise(4 - 1) = 6 tiers from each of the three, 18 in all; three: six lights, 15 each, 45.
+    expect([pick(1), pick(3)]).toEqual([at(1 + 18), at(1 + 45)]);
   });
 
   // The Work fires its `tierPer` (P-counts).
@@ -114,24 +117,26 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room beside the course lifts every card laid, the first block's too, a count that needs no block (LN167 R2); promise 33", () => {
     const course = hall([standing(1, "lightroom", -1), ...lampsBeside(3)]);
     const { f } = workOnce([lay(2, "pick", 0), lay(3, "pick", 4)], { place: "hall", course, foes: [{ hp: 9999 }] });
-    // Three Lampstones: rise(3 - 1) = 3 tiers on every card of the row.
-    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(4)], [at(4)]]);
+    // Three Lampstones and itself (A4 r2, 2026-12-18, LN442): four lights, rise(4 - 1) = 6 tiers on every card of the row.
+    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(7)], [at(7)]]);
   });
 
   // Family `counts` (P-counts): `tierPer`, the `light` count.
-  it("Light the Room lifts every card to its right rise(L - 1) tiers, L the lights set this fight (P-counts)", () => {
+  it("Light the Room lifts every card to its right rise(L - 1) tiers, L the lights lit, itself among them (P-counts; LN442)", () => {
     const pickAfter = (lights: number): number => {
       const { f } = workOnce([lay(1, "lightroom", 0), lay(2, "pick", 1)], { place: "hall", course: hall(lampsBeside(lights)), foes: [{ hp: 9999 }] });
       return hitsBy(f.calls, 2)[0]!;
     };
-    // One light: nothing; two: a tier; three: three tiers; five: ten (synthesis 10.1).
-    expect([pickAfter(0), pickAfter(1), pickAfter(2), pickAfter(3), pickAfter(5)]).toEqual([at(1), at(1), at(2), at(4), at(11)]);
+    // It is a light itself (A4 r2, 2026-12-18, LN442), so with no Lampstone it is one light: nothing; one more: a tier;
+    // two more: three tiers; three: six; five: fifteen (synthesis 10.1's rise, counted over every light lit).
+    expect([pickAfter(0), pickAfter(1), pickAfter(2), pickAfter(3), pickAfter(5)]).toEqual([at(1), at(2), at(4), at(7), at(16)]);
   });
 
   it("Light the Room counts a light built to its left this Work, not one laid to its right, and lifts nothing to its left (P-counts)", () => {
     const row = [lay(1, "pick", 0), lay(2, "lamp", 1), lay(3, "lamp", 2), lay(4, "lightroom", 3), lay(5, "pick", 4), lay(6, "lamp", 5)];
     const { f } = workOnce(row, { place: "hall", course: hall(), foes: [{ hp: 9999 }] });
-    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 5)]).toEqual([[at(1)], [at(2)]]);
+    // Two Lampstones and itself (A4 r2, 2026-12-18, LN442): three lights, rise(3 - 1) = 3 tiers.
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 5)]).toEqual([[at(1)], [at(4)]]);
   });
 
   it("Mirror Stone doubles every light Light the Room counts, and a second Mirror Stone doubles them again (P-counts)", () => {
@@ -140,8 +145,9 @@ describe("P-lamplight: the lamplight road's cards", () => {
       const { f } = workOnce([lay(1, "lightroom", mirrors), lay(2, "pick", mirrors + 1)], { place: "hall", course, foes: [{ hp: 99999 }] });
       return hitsBy(f.calls, 2)[0]!;
     };
-    // Three Lampstones, count three, then six, then twelve: rise(3 - 1), rise(6 - 1) and rise(12 - 1) tiers.
-    expect([pickAfter(0), pickAfter(1), pickAfter(2)]).toEqual([at(1 + 3), at(1 + 15), at(1 + 66)]);
+    // Three Lampstones and itself (A4 r2, 2026-12-18, LN442), count four, then eight, then sixteen: rise(4 - 1),
+    // rise(8 - 1) and rise(16 - 1) tiers.
+    expect([pickAfter(0), pickAfter(1), pickAfter(2)]).toEqual([at(1 + 6), at(1 + 28), at(1 + 120)]);
   });
 
   it("Lamp in the Eyes hits the front foe once, M for each light; after Cast the Light it hits every foe (B5; P-counts)", () => {
@@ -172,9 +178,38 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(callsOf(second.f.calls, "pool").filter((c) => c.verb === "drawNext")).toEqual([]);
   });
 
-  it("Lamp Niche keeps its block and lifts the card after it a tier at every Work", () => {
+  // A4 r3 (2026-12-19; LN468, the owner's example as given: "lamp niche makes it that adjacent walls gain a persistent
+  // light (instead of staying)"). Before it, the niche kept its block as a light of its own, and no wall held a light.
+  // A6 r1 (2026-12-21; LN749): two tiers, where it was one.
+  it("Lamp Niche keeps no block and is no light; it still lifts the card after it two tiers", () => {
     const { f, c } = workOnce([lay(1, "niche", 0), lay(2, "pick", 1)], { place: "hall", course: hall(), foes: [{ hp: 999 }] });
-    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at])]).toEqual([[at(2)], [[1, 0]]]);
+    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at]), lightsLit(c, dataOf)]).toEqual([[at(3)], [], 0]);
+  });
+
+  it("Lamp Niche between two walls laid in one Work lights both, for as long as they stand: two lights lit", () => {
+    const { f, c } = workOnce([lay(1, "wall", 0), lay(2, "niche", 1), lay(3, "wall", 2)], { place: "hall", course: hall(), foes: [{ hp: 999 }] });
+    expect([c.built.map((b) => [b.uid, b.at, b.lamp === true]), lightsLit(c, dataOf)]).toEqual([[[1, 0, true], [3, 2, true]], 2]);
+    // The left wall takes it as the niche fires, the right one as the Work builds it.
+    expect(eventsOf(f.calls, "lamped")).toEqual([1, 1]);
+    // The next Work, with no niche laid, the walls still light every foe.
+    const next = workOnce([], { place: "hall", course: { ...c, built: c.built.map((b) => ({ ...b })) }, foes: [{ hp: 999 }] });
+    expect(lightsLit(next.c, dataOf)).toBe(2);
+  });
+
+  it("Lamp Niche lights a wall that stood beside it from an earlier Work, and nothing that is not a wall", () => {
+    const course = hall([standing(7, "wall", 0), standing(8, "cairn", 2)]);
+    const { c } = workOnce([lay(1, "niche", 1)], { place: "hall", course, foes: [{ hp: 999 }] });
+    expect(c.built.map((b) => [b.uid, b.lamp === true])).toEqual([[7, true], [8, false]]);
+    expect(lightsLit(c, dataOf)).toBe(1);
+  });
+
+  it("a wall's light goes dark while it lies flat, and comes back as it stands again", () => {
+    const lit = (flat: boolean): Built => ({ ...standing(7, "turf", 0), health: flat ? 0 : 10, flat, lamp: true });
+    expect([lightsLit(courseOf("hall", { built: [lit(false)] }), dataOf), lightsLit(courseOf("hall", { built: [lit(true)] }), dataOf)]).toEqual([1, 0]);
+  });
+
+  it("Lamp Niche's words say what it does: the walls beside it, a light, for as long as they stand (L52, L102)", () => {
+    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("The walls beside it hold a light for as long as they stand. The next card gains 2 tiers.");
   });
 
   it("Dazzle hits every lit foe for M+1: with a light standing, every foe", () => {
@@ -198,11 +233,12 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("the lights that keep their block open with other words than the lights that leave it (T12; B5.29-look-alike)", () => {
     const t = COURSE_TUNING;
     const opening = (key: KindKey): string => courseText(KINDS[key].course, 1, t).split(". ")[0]!;
-    const stays = (["niche"] as const).map(opening);
+    // A4 r3 (LN468): Lamp Niche keeps no block now; Moonstone is the light that does.
+    const stays = (["moonstone"] as const).map(opening);
     const leaves = (["lamp", "glowworm"] as const).map(opening);
     for (const s of stays) for (const l of leaves) expect([s, l, s === l]).toEqual([s, l, false]);
     // The integrator (2026-12-12): "Leaves its block" is a keyword now (P-roads, LN159), so it opens its sentence.
     expect(courseText(KINDS.lamp.course, 1, t)).toMatch(/leaves its block/i);
-    expect(courseText(KINDS.niche.course, 1, t)).toContain("Stays on its block");
+    expect(courseText(KINDS.moonstone.course, 1, t)).toContain("Stays on its block");
   });
 });

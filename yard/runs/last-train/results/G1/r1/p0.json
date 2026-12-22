@@ -1,0 +1,1007 @@
+{
+  "shape": "art-batch",
+  "game": "last-train",
+  "stage": "G1",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "pilot",
+      "name": "pilot",
+      "model": "session",
+      "report": "yard/runs/last-train/results/G1/r1/p0/pilot.md",
+      "late_notes": [
+        {
+          "id": "LN209",
+          "status": "taken",
+          "how": "Read as a judge row: this session made the stage's screens with the harness's own tools from the slice's client. No picture was painted, because the later row LN374 gives the art to Codex."
+        },
+        {
+          "id": "LN210",
+          "status": "taken",
+          "how": "Read as a judge row: Daisy, a cow, rides the engine on every composed fight. Nothing needed changing."
+        },
+        {
+          "id": "LN211",
+          "status": "not mine",
+          "how": "Cow puns in names and lines belong to the story and words stages. This stage wrote no line a player reads."
+        },
+        {
+          "id": "LN212",
+          "status": "not mine",
+          "how": "Balance belongs to the tuning stages."
+        },
+        {
+          "id": "LN213",
+          "status": "not mine",
+          "how": "A mechanic example, for gameplay."
+        },
+        {
+          "id": "LN214",
+          "status": "not mine",
+          "how": "A mechanic rule, for gameplay."
+        },
+        {
+          "id": "LN215",
+          "status": "not mine",
+          "how": "A mechanic rule, for gameplay."
+        },
+        {
+          "id": "LN216",
+          "status": "not mine",
+          "how": "A mechanic example, for gameplay."
+        },
+        {
+          "id": "LN217",
+          "status": "not mine",
+          "how": "A mechanic example, for gameplay."
+        },
+        {
+          "id": "LN218",
+          "status": "not mine",
+          "how": "A mechanic rule, for gameplay."
+        },
+        {
+          "id": "LN219",
+          "status": "taken",
+          "how": "Low Country's composed screen is now the fight with a foe ahead, one aboard and one alongside. Steerworks' screen is the Rail Gang tearing up the track ahead (art/screens.ts FRAMES)."
+        },
+        {
+          "id": "LN220",
+          "status": "taken",
+          "how": "Read as a judge row: the Hangman Express, the Company Town and the Devil riding each have idle, attack and hit finals. Their four contact poses are unpainted and on Codex's handoff."
+        },
+        {
+          "id": "LN221",
+          "status": "taken",
+          "how": "Every composed fight shows the side-on train in the underworld. Over the Moon's screen is the burning ties fight."
+        },
+        {
+          "id": "LN222",
+          "status": "not mine",
+          "how": "How the drawn train shows installed cars is the slice's work (T7), unchanged here."
+        },
+        {
+          "id": "LN223",
+          "status": "not mine",
+          "how": "Balance."
+        },
+        {
+          "id": "LN224",
+          "status": "not mine",
+          "how": "Design and balance."
+        },
+        {
+          "id": "LN225",
+          "status": "not mine",
+          "how": "The owner's rating, placed at T0."
+        },
+        {
+          "id": "LN275",
+          "status": "not mine",
+          "how": "Story fixes, placed at T7."
+        },
+        {
+          "id": "LN276",
+          "status": "not mine",
+          "how": "Words fixes, placed at T7."
+        },
+        {
+          "id": "LN277",
+          "status": "not mine",
+          "how": "Mechanic facts, placed at T3."
+        },
+        {
+          "id": "LN278",
+          "status": "not mine",
+          "how": "Act 3 puns, placed at A4."
+        },
+        {
+          "id": "LN279",
+          "status": "not mine",
+          "how": "T7 already mended the packet and tables. The copied packet keeps those mends, and the art test still reads them."
+        },
+        {
+          "id": "LN280",
+          "status": "not mine",
+          "how": "Sim measures."
+        },
+        {
+          "id": "LN284",
+          "status": "not mine",
+          "how": "Mechanic contract, placed at T4."
+        },
+        {
+          "id": "LN285",
+          "status": "not mine",
+          "how": "Mechanic forks, placed at T4."
+        },
+        {
+          "id": "LN286",
+          "status": "not mine",
+          "how": "Story rules, placed at T4."
+        },
+        {
+          "id": "LN287",
+          "status": "not mine",
+          "how": "Tuning, placed at T5."
+        },
+        {
+          "id": "LN288",
+          "status": "not mine",
+          "how": "Sim players, placed at T5."
+        },
+        {
+          "id": "LN289",
+          "status": "not mine",
+          "how": "Tuning, placed at T5."
+        },
+        {
+          "id": "LN290",
+          "status": "not mine",
+          "how": "T7 took it. The copied packet keeps the ash paint and the ten flatcars."
+        },
+        {
+          "id": "LN304",
+          "status": "taken",
+          "how": "Read as a judge row against the finals: Codex's logo.cowtrain and logo.cowtrans exist, and the world names them. Nothing needed changing."
+        },
+        {
+          "id": "LN305",
+          "status": "taken",
+          "how": "Read as a judge row: the three marks are their own lettering and their own marks (packet section 5). No agency artwork is used."
+        },
+        {
+          "id": "LN307",
+          "status": "not mine",
+          "how": "Superseded by LN310 and LN313, placed at T7."
+        },
+        {
+          "id": "LN308",
+          "status": "taken",
+          "how": "Read as a judge row: CowTrain and CowTrans stay the world's names in the finals and the packet."
+        },
+        {
+          "id": "LN309",
+          "status": "not mine",
+          "how": "A naming rule, placed at T0."
+        },
+        {
+          "id": "LN310",
+          "status": "not mine",
+          "how": "Superseded by LN313, placed at T7."
+        },
+        {
+          "id": "LN311",
+          "status": "taken",
+          "how": "Read as a judge row: logo.last_train reads LAST TRAIN, and game.json's title is Last Train. Nothing needed changing."
+        },
+        {
+          "id": "LN312",
+          "status": "taken",
+          "how": "Read as a judge row: the title mark is a heavy slanted wordmark with its own mark (packet section 5)."
+        },
+        {
+          "id": "LN313",
+          "status": "not mine",
+          "how": "Placed at T7, which wired the three logo keys."
+        },
+        {
+          "id": "LN328",
+          "status": "not mine",
+          "how": "3D stage, T7's. The screens checked here are the 2D fallback, which this stage kept."
+        },
+        {
+          "id": "LN330",
+          "status": "not mine",
+          "how": "3D stage beats, T7's."
+        },
+        {
+          "id": "LN342",
+          "status": "not mine",
+          "how": "3D stage layout, T7's. The renderer slot stays open."
+        },
+        {
+          "id": "LN357",
+          "status": "not mine",
+          "how": "T7's: the research refs and the pose plan's car pieces, which stand in style/poses.json."
+        },
+        {
+          "id": "LN360",
+          "status": "not mine",
+          "how": "Core rules, placed at A1."
+        },
+        {
+          "id": "LN363",
+          "status": "not mine",
+          "how": "Pool size, placed at A3."
+        },
+        {
+          "id": "LN368",
+          "status": "not mine",
+          "how": "The Theatre merge, T7's. The 2D fallback is still what the screen checks read."
+        },
+        {
+          "id": "LN371",
+          "status": "taken",
+          "how": "No picture batch was made. The visuals stay with Codex."
+        },
+        {
+          "id": "LN374",
+          "status": "taken",
+          "how": "Painted nothing. Ran art:catalog --plan and art:handoff (written to this seat's scratch: 219 keys, 30 with no picture), and read Codex's delivery with the art check."
+        },
+        {
+          "id": "LN375",
+          "status": "taken",
+          "how": "Kept every one of Codex's 139 finals. art:finals, tried in scratch first, remade its 50 raw-backed finals byte for byte and changed only manifest.json. The ash paint #BCA2FA is unchanged."
+        },
+        {
+          "id": "LN377",
+          "status": "taken",
+          "how": "The band faults left are listed with their causes for the fix round. The gate was not sent round again in full."
+        },
+        {
+          "id": "LN378",
+          "status": "taken",
+          "how": "Only the screens, whose client and tool changed, were composed again. The finals' readings stand."
+        },
+        {
+          "id": "LN379",
+          "status": "not mine",
+          "how": "Map rule."
+        },
+        {
+          "id": "LN380",
+          "status": "not mine",
+          "how": "Card power."
+        },
+        {
+          "id": "LN381",
+          "status": "taken",
+          "how": "No art was reopened for tuning. Only the client's skin and the screens tool changed."
+        },
+        {
+          "id": "LN382",
+          "status": "taken",
+          "how": "The playable build is not held back. The client tests and pnpm gfx are green."
+        },
+        {
+          "id": "LN387",
+          "status": "not mine",
+          "how": "T7's first agent."
+        },
+        {
+          "id": "LN394",
+          "status": "not mine",
+          "how": "T5's measure."
+        },
+        {
+          "id": "LN395",
+          "status": "not mine",
+          "how": "T5's fence."
+        },
+        {
+          "id": "LN405",
+          "status": "not mine",
+          "how": "T7 round 1's fixer."
+        },
+        {
+          "id": "LN408",
+          "status": "not mine",
+          "how": "Placed at A6."
+        },
+        {
+          "id": "LN409",
+          "status": "not mine",
+          "how": "T5 round 3."
+        },
+        {
+          "id": "LN411",
+          "status": "taken",
+          "how": "art.screens went from 33 faults to 7. The page round the window and the hand's band are now the cab's slate iron, not plum, and each act's screen is a fight that shows its trouble (FRAMES). The 7 left are 2 busyness faults at 1280 by 720 and 5 intro-2 scenes drawn on the devil_desk stand-in."
+        },
+        {
+          "id": "LN413",
+          "status": "not mine",
+          "how": "Placed at F3."
+        },
+        {
+          "id": "LN414",
+          "status": "not mine",
+          "how": "Placed at A6."
+        }
+      ],
+      "found": [
+        {
+          "what": "art.vibrancy: the cast's mean chroma is 20.0, over the references' 6.0 to 19.1. The cars carry it (21.3 on average; car_runaway_boiler 42.8 and 41.6, car_coal_shovel 32.9 and 31.4, car_bellows 31.9 and 28.9), with the Company Town at 26 to 28 and the rail gang, rustler and tie burner at 24. The fix is to paint those figures again with a cooler glow. That is Codex's work, and nothing in the tools can hand a figure repaint on.",
+          "worst": 2,
+          "of": "tuning",
+          "band": "art.vibrancy-and-busyness",
+          "ask": [
+            "G1-cast-repaint"
+          ],
+          "stage": "G1"
+        },
+        {
+          "what": "The intro's second picture, panel.devil_desk, is unpainted, so every new run shows a stand-in drawn in code: a flat desk on a flat ground. Its scene holds 2.09 to 2.23 hues against 2.40 at all five widths (5 art.screens faults).",
+          "worst": 2,
+          "of": "tuning",
+          "band": "art.screens",
+          "stage": "G1"
+        },
+        {
+          "what": "30 keys have no picture, 22 of them checked: the 14 fights' places, the four boss contact poses, car_cinder and car_ear_tag, and the busts of Buck and Clinker. The other 8 are char.trader.idle (the Cash Cow), panels a1_close, a2_close and devil_desk, and four scenes. All are on Codex's handoff.",
+          "worst": 2,
+          "of": "tuning",
+          "stage": "G1"
+        },
+        {
+          "what": "art.screens busyness at 1280 by 720: Low Country reads 12.6% and Over the Moon 11.8%, against 11.4%. At 16:9 the hand's band starts on row 823 of 1080, inside the figure band (to row 880). At 1280 wide the measure scales the screen up 1.5 times, so the cards' edges count about 6.7 points, against 3.0 at 1920.",
+          "worst": 1,
+          "of": "tuning",
+          "band": "art.screens",
+          "stage": "G1"
+        },
+        {
+          "what": "art.outline: 6 figures. Five are the empty flatcars on Over the Moon's canyon rim (median 17 to 21, against 21.5): pale planks on pale rock, in the style stage's car_empty picture. The sixth is the hound alongside in Low Country at 1024 by 768 (14.6% of its edge under 10).",
+          "worst": 1,
+          "of": "tuning",
+          "band": "art.outline",
+          "stage": "G1"
+        },
+        {
+          "what": "art:handoff lists scene.a1-close, scene.a2-close, scene.a2-open and scene.a3-open as having no picture. The client draws them with panel.a1_close, panel.a2_close, panel.home_cab and panel.act3_open (client/pages.tsx SEAM_PANELS), so the painter is handed four keys twice, two of them already painted.",
+          "worst": 1,
+          "of": "gate",
+          "ask": [
+            "G1-handoff-scene-alias"
+          ],
+          "stage": "G1"
+        },
+        {
+          "what": "Seen on the composed screens: in the Devil's fight his plate (140/140) is drawn over his horse's legs; in Low Country the hound's intent sits over its hindquarters; a foe aboard stands on a car under a dark translucent box.",
+          "worst": 1,
+          "of": "tuning",
+          "stage": "G1"
+        }
+      ],
+      "open": [
+        {
+          "what": "art.vibrancy: the cast's chroma is 20.0, over 19.1. The hottest cars and the Company Town need painting again with a cooler glow. The paint is Codex's, and ask G1-cast-repaint covers handing a figure repaint on.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "art.screens: the intro's second scene is under 2.40 hues at every width because panel.devil_desk is unpainted and the intro draws its code stand-in. It is on Codex's handoff.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "30 keys have no picture (22 checked), led by the 14 fights' places and panel.devil_desk. All are on Codex's handoff.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "art.screens: busyness at 1280 by 720 on Low Country (12.6%) and Over the Moon (11.8%), against 11.4%. The cause is the hand's band, which sits inside the figure band at 16:9 and is scaled up 1.5 times at 1280.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "art.outline: the empty flatcars on Over the Moon's canyon rim (5) and the hound at 1024 by 768 (1).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The handoff lists four act-seam scenes that the client draws under panel keys, two of which are already painted.",
+          "worst": 1,
+          "ask": [
+            "G1-handoff-scene-alias"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Devil's plate covers his horse's legs, the hound's intent sits over its hindquarters, and an aboard car is under a dark box, all on the composed fights.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No picture painted (LN374: the art is Codex's). 30 keys still have none, 22 of them checked.",
+        "run/art-handoff.md and run/art-handoff.json are still the handoff of 2026-12-16. This stage's handoff is in the seat's scratch.",
+        "The cast's chroma (art.vibrancy) is unfixed. It needs Codex to paint the hottest figures again, and a repaint route for figures (ask G1-cast-repaint).",
+        "art.screens has 7 faults left: 5 on the intro-2 stand-in and 2 at 1280 by 720.",
+        "art.outline has 6 figures left."
+      ],
+      "decisions": [
+        {
+          "kind": "look",
+          "what": "The page round the window and the hand's band are the cab's slate iron (INK.slateDeep) instead of deep plum. The run bar, plates, chips and cards stay plum.",
+          "alternative": "Keep plum and leave art.screens failing, or darken plum under L* 20, which the skin's own rule forbids (nothing near black).",
+          "evidence": "In plum, those areas covered 19% to 28% of a fight screen in strong violet, the same hue as Act 1's sky, and the fight screens held 3.16 to 3.62 hues against the line of 3.83. In slate, the chosen fights hold 4.10 to 4.40, and the chart and home keep strong colour over the 17.7% floor. The home and the chart already draw the cab in slate.",
+          "overrule": "Set ground and band back to INK.plumDeep in yard/games/last-train/client/skin.tsx."
+        },
+        {
+          "kind": "look",
+          "what": "The stage edges every figure in pale steel (stage.keyline INK.steel). The packet had said the stage draws no edge.",
+          "alternative": "No keyline (the packet's original choice), or a plum keyline.",
+          "evidence": "Outline faults on the chosen fights at five widths: 41 with no keyline, 142 with plum, 22 with steel. The busyness cost of steel was 0.3 to 0.7 points.",
+          "overrule": "Set keyline: null in client/skin.tsx."
+        },
+        {
+          "kind": "screens",
+          "what": "Each fight's composed screen comes from a named frame: Low Country fight-three-places, Steerworks encounter-a2_gang, Over the Moon encounter-a3_ties.",
+          "alternative": "Each act's first frame: one foe and no coupled car.",
+          "evidence": "Act 1's first frame holds 3.72 to 3.79 hues, under 3.83. Act 3's coyotes are over the busyness line at every width. The named frames show the acts' troubles (LN219, LN221) and pass hue at every width.",
+          "overrule": "Empty FRAMES in yard/games/last-train/art/screens.ts, or name other frames there."
+        },
+        {
+          "kind": "record",
+          "what": "art:handoff was written to this seat's scratch, not to run/art-handoff.*.",
+          "alternative": "Overwrite the run folder's handoff.",
+          "evidence": "This brief lets the seat write only its report and notes under run/.",
+          "overrule": "Run pnpm art:handoff --game last-train in the trunk."
+        },
+        {
+          "kind": "tools",
+          "what": "The owner's remark about his Google AI Ultra plan became an ask to the harness (G1-google-route). No route was built.",
+          "alternative": "Build a Google image route in this lane.",
+          "evidence": "P13 forbids new art pipelines. yard/tools/art has only codex_image.py.",
+          "overrule": "The owner or the harness adds the route, then a stage paints the 30 keys with it."
+        }
+      ],
+      "tests": [
+        "yard/games/last-train/client/test/art.test.tsx: the screens tool composes each fight's screen from the frame FRAMES names, before the first frame with its tags (fails without the fix)",
+        "yard/games/last-train/client/test/art.test.tsx: the page round the window and the hand's band are drawn in the cab's iron, with no strong colour",
+        "yard/games/last-train/client/test/art.test.tsx: every figure on the stage is edged in pale steel, lighter than the plum line the pictures carry",
+        "yard/games/last-train/client/test/art.test.tsx: the style packet's mends (LN279), now read from the copy the catalog reads"
+      ],
+      "claims": [
+        "Every G1 gate passes: art.built, art.consistency, art.public-paths, story.one-face-one-person.",
+        "art.screens went from 33 faults to 7, and art.outline from 24 figures to 6.",
+        "art:finals remade its 50 raw-backed finals byte for byte, kept Codex's 139, and changed only manifest.json (case plate names).",
+        "The client unit tests pass (256), and pnpm gfx --game last-train is green."
+      ],
+      "model_runs": 0
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN209",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: this session made the stage's screens with the harness's own tools from the slice's client. No picture was painted, because the later row LN374 gives the art to Codex.)"
+      ]
+    },
+    {
+      "id": "LN210",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: Daisy, a cow, rides the engine on every composed fight. Nothing needed changing.)"
+      ]
+    },
+    {
+      "id": "LN211",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Cow puns in names and lines belong to the story and words stages. This stage wrote no line a player reads.)"
+      ]
+    },
+    {
+      "id": "LN212",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Balance belongs to the tuning stages.)"
+      ]
+    },
+    {
+      "id": "LN213",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic example, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN214",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic rule, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN215",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic rule, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN216",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic example, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN217",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic example, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN218",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A mechanic rule, for gameplay.)"
+      ]
+    },
+    {
+      "id": "LN219",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Low Country's composed screen is now the fight with a foe ahead, one aboard and one alongside. Steerworks' screen is the Rail Gang tearing up the track ahead (art/screens.ts FRAMES).)"
+      ]
+    },
+    {
+      "id": "LN220",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: the Hangman Express, the Company Town and the Devil riding each have idle, attack and hit finals. Their four contact poses are unpainted and on Codex's handoff.)"
+      ]
+    },
+    {
+      "id": "LN221",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Every composed fight shows the side-on train in the underworld. Over the Moon's screen is the burning ties fight.)"
+      ]
+    },
+    {
+      "id": "LN222",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (How the drawn train shows installed cars is the slice's work (T7), unchanged here.)"
+      ]
+    },
+    {
+      "id": "LN223",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Balance.)"
+      ]
+    },
+    {
+      "id": "LN224",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Design and balance.)"
+      ]
+    },
+    {
+      "id": "LN225",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (The owner's rating, placed at T0.)"
+      ]
+    },
+    {
+      "id": "LN275",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Story fixes, placed at T7.)"
+      ]
+    },
+    {
+      "id": "LN276",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Words fixes, placed at T7.)"
+      ]
+    },
+    {
+      "id": "LN277",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Mechanic facts, placed at T3.)"
+      ]
+    },
+    {
+      "id": "LN278",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Act 3 puns, placed at A4.)"
+      ]
+    },
+    {
+      "id": "LN279",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T7 already mended the packet and tables. The copied packet keeps those mends, and the art test still reads them.)"
+      ]
+    },
+    {
+      "id": "LN280",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Sim measures.)"
+      ]
+    },
+    {
+      "id": "LN284",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Mechanic contract, placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN285",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Mechanic forks, placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN286",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Story rules, placed at T4.)"
+      ]
+    },
+    {
+      "id": "LN287",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Tuning, placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN288",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Sim players, placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN289",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Tuning, placed at T5.)"
+      ]
+    },
+    {
+      "id": "LN290",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T7 took it. The copied packet keeps the ash paint and the ten flatcars.)"
+      ]
+    },
+    {
+      "id": "LN304",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row against the finals: Codex's logo.cowtrain and logo.cowtrans exist, and the world names them. Nothing needed changing.)"
+      ]
+    },
+    {
+      "id": "LN305",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: the three marks are their own lettering and their own marks (packet section 5). No agency artwork is used.)"
+      ]
+    },
+    {
+      "id": "LN307",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Superseded by LN310 and LN313, placed at T7.)"
+      ]
+    },
+    {
+      "id": "LN308",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: CowTrain and CowTrans stay the world's names in the finals and the packet.)"
+      ]
+    },
+    {
+      "id": "LN309",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (A naming rule, placed at T0.)"
+      ]
+    },
+    {
+      "id": "LN310",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Superseded by LN313, placed at T7.)"
+      ]
+    },
+    {
+      "id": "LN311",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: logo.last_train reads LAST TRAIN, and game.json's title is Last Train. Nothing needed changing.)"
+      ]
+    },
+    {
+      "id": "LN312",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Read as a judge row: the title mark is a heavy slanted wordmark with its own mark (packet section 5).)"
+      ]
+    },
+    {
+      "id": "LN313",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Placed at T7, which wired the three logo keys.)"
+      ]
+    },
+    {
+      "id": "LN328",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (3D stage, T7's. The screens checked here are the 2D fallback, which this stage kept.)"
+      ]
+    },
+    {
+      "id": "LN330",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (3D stage beats, T7's.)"
+      ]
+    },
+    {
+      "id": "LN342",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (3D stage layout, T7's. The renderer slot stays open.)"
+      ]
+    },
+    {
+      "id": "LN357",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T7's: the research refs and the pose plan's car pieces, which stand in style/poses.json.)"
+      ]
+    },
+    {
+      "id": "LN360",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Core rules, placed at A1.)"
+      ]
+    },
+    {
+      "id": "LN363",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Pool size, placed at A3.)"
+      ]
+    },
+    {
+      "id": "LN368",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (The Theatre merge, T7's. The 2D fallback is still what the screen checks read.)"
+      ]
+    },
+    {
+      "id": "LN371",
+      "status": "taken",
+      "by": [
+        "pilot: taken (No picture batch was made. The visuals stay with Codex.)"
+      ]
+    },
+    {
+      "id": "LN374",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Painted nothing. Ran art:catalog --plan and art:handoff (written to this seat's scratch: 219 keys, 30 with no picture), and read Codex's delivery with the art check.)"
+      ]
+    },
+    {
+      "id": "LN375",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Kept every one of Codex's 139 finals. art:finals, tried in scratch first, remade its 50 raw-backed finals byte for byte and changed only manifest.json. The ash paint #BCA2FA is unchanged.)"
+      ]
+    },
+    {
+      "id": "LN377",
+      "status": "taken",
+      "by": [
+        "pilot: taken (The band faults left are listed with their causes for the fix round. The gate was not sent round again in full.)"
+      ]
+    },
+    {
+      "id": "LN378",
+      "status": "taken",
+      "by": [
+        "pilot: taken (Only the screens, whose client and tool changed, were composed again. The finals' readings stand.)"
+      ]
+    },
+    {
+      "id": "LN379",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Map rule.)"
+      ]
+    },
+    {
+      "id": "LN380",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Card power.)"
+      ]
+    },
+    {
+      "id": "LN381",
+      "status": "taken",
+      "by": [
+        "pilot: taken (No art was reopened for tuning. Only the client's skin and the screens tool changed.)"
+      ]
+    },
+    {
+      "id": "LN382",
+      "status": "taken",
+      "by": [
+        "pilot: taken (The playable build is not held back. The client tests and pnpm gfx are green.)"
+      ]
+    },
+    {
+      "id": "LN387",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T7's first agent.)"
+      ]
+    },
+    {
+      "id": "LN394",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T5's measure.)"
+      ]
+    },
+    {
+      "id": "LN395",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T5's fence.)"
+      ]
+    },
+    {
+      "id": "LN405",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T7 round 1's fixer.)"
+      ]
+    },
+    {
+      "id": "LN408",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Placed at A6.)"
+      ]
+    },
+    {
+      "id": "LN409",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (T5 round 3.)"
+      ]
+    },
+    {
+      "id": "LN411",
+      "status": "taken",
+      "by": [
+        "pilot: taken (art.screens went from 33 faults to 7. The page round the window and the hand's band are now the cab's slate iron, not plum, and each act's screen is a fight that shows its trouble (FRAMES). The 7 left are 2 busyness faults at 1280 by 720 and 5 intro-2 scenes drawn on the devil_desk stand-in.)"
+      ]
+    },
+    {
+      "id": "LN413",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Placed at F3.)"
+      ]
+    },
+    {
+      "id": "LN414",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (Placed at A6.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/last-train/client/test/art.test.tsx: the screens tool composes each fight's screen from the frame FRAMES names, before the first frame with its tags (fails without the fix)",
+    "yard/games/last-train/client/test/art.test.tsx: the page round the window and the hand's band are drawn in the cab's iron, with no strong colour",
+    "yard/games/last-train/client/test/art.test.tsx: every figure on the stage is edged in pale steel, lighter than the plum line the pictures carry",
+    "yard/games/last-train/client/test/art.test.tsx: the style packet's mends (LN279), now read from the copy the catalog reads"
+  ],
+  "left": [
+    "No picture painted (LN374: the art is Codex's). 30 keys still have none, 22 of them checked.",
+    "run/art-handoff.md and run/art-handoff.json are still the handoff of 2026-12-16. This stage's handoff is in the seat's scratch.",
+    "The cast's chroma (art.vibrancy) is unfixed. It needs Codex to paint the hottest figures again, and a repaint route for figures (ask G1-cast-repaint).",
+    "art.screens has 7 faults left: 5 on the intro-2 stand-in and 2 at 1280 by 720.",
+    "art.outline has 6 figures left."
+  ],
+  "claims": [
+    "Every G1 gate passes: art.built, art.consistency, art.public-paths, story.one-face-one-person.",
+    "art.screens went from 33 faults to 7, and art.outline from 24 figures to 6.",
+    "art:finals remade its 50 raw-backed finals byte for byte, kept Codex's 139, and changed only manifest.json (case plate names).",
+    "The client unit tests pass (256), and pnpm gfx --game last-train is green."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "look",
+      "what": "The page round the window and the hand's band are the cab's slate iron (INK.slateDeep) instead of deep plum. The run bar, plates, chips and cards stay plum.",
+      "alternative": "Keep plum and leave art.screens failing, or darken plum under L* 20, which the skin's own rule forbids (nothing near black).",
+      "evidence": "In plum, those areas covered 19% to 28% of a fight screen in strong violet, the same hue as Act 1's sky, and the fight screens held 3.16 to 3.62 hues against the line of 3.83. In slate, the chosen fights hold 4.10 to 4.40, and the chart and home keep strong colour over the 17.7% floor. The home and the chart already draw the cab in slate.",
+      "overrule": "Set ground and band back to INK.plumDeep in yard/games/last-train/client/skin.tsx."
+    },
+    {
+      "kind": "look",
+      "what": "The stage edges every figure in pale steel (stage.keyline INK.steel). The packet had said the stage draws no edge.",
+      "alternative": "No keyline (the packet's original choice), or a plum keyline.",
+      "evidence": "Outline faults on the chosen fights at five widths: 41 with no keyline, 142 with plum, 22 with steel. The busyness cost of steel was 0.3 to 0.7 points.",
+      "overrule": "Set keyline: null in client/skin.tsx."
+    },
+    {
+      "kind": "screens",
+      "what": "Each fight's composed screen comes from a named frame: Low Country fight-three-places, Steerworks encounter-a2_gang, Over the Moon encounter-a3_ties.",
+      "alternative": "Each act's first frame: one foe and no coupled car.",
+      "evidence": "Act 1's first frame holds 3.72 to 3.79 hues, under 3.83. Act 3's coyotes are over the busyness line at every width. The named frames show the acts' troubles (LN219, LN221) and pass hue at every width.",
+      "overrule": "Empty FRAMES in yard/games/last-train/art/screens.ts, or name other frames there."
+    },
+    {
+      "kind": "record",
+      "what": "art:handoff was written to this seat's scratch, not to run/art-handoff.*.",
+      "alternative": "Overwrite the run folder's handoff.",
+      "evidence": "This brief lets the seat write only its report and notes under run/.",
+      "overrule": "Run pnpm art:handoff --game last-train in the trunk."
+    },
+    {
+      "kind": "tools",
+      "what": "The owner's remark about his Google AI Ultra plan became an ask to the harness (G1-google-route). No route was built.",
+      "alternative": "Build a Google image route in this lane.",
+      "evidence": "P13 forbids new art pipelines. yard/tools/art has only codex_image.py.",
+      "overrule": "The owner or the harness adds the route, then a stage paints the 30 keys with it."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

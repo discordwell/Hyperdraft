@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic, Words } from "@yard/core";
-import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, addEnemy, arrivalOrigin, cardLabel, caseId, cloneState, coreOps, createLog, eliteDays, encSim, endTurnPlan, firstEliteBy, foundTier, goldMid, hesitate, legalAction, legalActions, mechValue, migrateSave, mustFollow, newRun, observe, payloadForecast, rngKeys, rollCardOffer, runTurnStart, seed, startEncounter, startPlayerTurn, step, tierMark, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
@@ -196,7 +196,7 @@ describe("ask 4: a module's state in the run, and a reward as the fight closes",
     const { state } = act(s0, `endTurn:${strike}`);
     expect(state.run.lastEncounter?.result).toBe("victory");
     expect(runOf<CairnRun>(state.run, cairn).stones).toBe(4);
-    expect(state.run.gold - s0.run.gold).toBe(fixture.content.economy.gold.normal + 7);
+    expect(state.run.gold - s0.run.gold).toBe(goldMid(fixture.content.economy.gold.normal) + 7);
   });
 
   it("the next fight reads it: ten stones carried start the cairn 2 tall, none 0", () => {

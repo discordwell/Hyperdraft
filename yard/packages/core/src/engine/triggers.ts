@@ -2,7 +2,7 @@
 // Unit: engine (U1).
 
 import type { CardUid, EnemyUid } from "../ids.ts";
-import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { Condition, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { StatusId, StatusKey, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, hitBonusStatus } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
@@ -30,8 +30,8 @@ export type HookEvent =
   | { readonly on: "statusApplied"; readonly subject: Subject; readonly status: StatusId; readonly by: EffectSource }
   | { readonly on: "anyStepFilled" }
   | { readonly on: "meterFull" }
-  /** `paired`: whether the card was Paired as it left the hand to be spent (V19). */
-  | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean }
+  /** `paired`: whether the card was Paired as it left the hand to be spent (V19); `shows`: the symbols it was spent with (F2). */
+  | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean; readonly shows: readonly CardSymbol[] }
   | { readonly on: "turnEnd" }
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
@@ -40,6 +40,8 @@ export type HookEvent =
   | { readonly on: "cardMissed"; readonly card: CardUid; readonly target: EnemyUid | null }
   | { readonly on: "scried" }
   | { readonly on: "enemyDefeated"; readonly enemy: EnemyUid }
+  /** Rule 54 (LN466): the enemy that came in after the encounter started. */
+  | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
   | { readonly on: "caseClosed" };
 
@@ -73,6 +75,7 @@ function subjectOf(event: HookEvent): Subject | null {
     case "statusApplied":
       return event.subject;
     case "enemyDefeated":
+    case "enemyArrived":
       return { subj: "enemy", uid: event.enemy };
     default:
       return null;
@@ -93,8 +96,10 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   const consider = (trigger: Trigger, source: TriggerSource): void => {
     if (!matches(trigger, source, event) || (only !== undefined && !only(source))) return;
-    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
-    firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
+    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand; F2's `subjectHas` reads
+    // the symbols it was spent with.
+    const ctx: EffectCtx = { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired };
+    firing.push({ trigger, source, ctx: event.on === "cardSpent" ? { ...ctx, shows: event.shows } : ctx });
   };
   // activeTriggers' order, with a trigger on another hook passed over before its source is built: a search leaf fires
   // hooks at every step, and building every trigger of every relic and Habit for each was its largest cost (Her Mark 5).
@@ -131,7 +136,23 @@ function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: Re
 function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
   const can = triggerSourcesOf(es.game.content).get(on);
   if (can === undefined) return false;
-  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) || es.enc.enemies.some((e) => can.enemies.has(e.enemy));
+  const playing = habitPlaying(es);
+  return (
+    es.run.relics.some((r) => can.relics.has(r)) ||
+    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
+    (playing !== null && can.cards.has(cardOf(es.run, playing).card)) ||
+    es.enc.enemies.some((e) => can.enemies.has(e.enemy))
+  );
+}
+
+/**
+ * Rule 5 where the game puts a Habit in play first (Tuning.habitInPlayFirst, form F5): the Habit whose text is running,
+ * already in play; null otherwise, and always where the game does not.
+ */
+function habitPlaying(es: EncSim): CardUid | null {
+  const uid = es.enc.piles.resolving;
+  if (uid === null || es.game.content.tuning.habitInPlayFirst !== true) return null;
+  return defOf(es.game, es.run, uid).type === "habit" ? uid : null;
 }
 
 /** The passives of a Habit in play, at its upgrade level. */
@@ -143,12 +164,15 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
 
 /**
  * Visits passives in rule 13 order: relics in the order got, then Habits in
- * the order played. The source is built only when asked for, because these
- * lookups run on every step of a search (the bot engineer's profile: 14%).
+ * the order played, the one being played last where the game puts it in play
+ * first (F5). The source is built only when asked for, because these lookups
+ * run on every step of a search (the bot engineer's profile: 14%).
  */
 function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
   for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
   for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
+  const playing = habitPlaying(es);
+  if (playing !== null) visit(habitPassives(es, playing), () => ({ src: "habit", card: playing }));
 }
 
 type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
@@ -173,10 +197,15 @@ function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly reli
  * walking every static (Her Mark 5: the trace gate's slowest items spent a tenth of their time walking them).
  */
 function mayHold(es: EncSim, kind: StaticModKind): boolean {
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return false;
+  const playing = habitPlaying(es);
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0 && playing === null) return false;
   const can = staticSourcesOf(es.game.content).get(kind);
   if (can === undefined) return false;
-  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card));
+  return (
+    es.run.relics.some((r) => can.relics.has(r)) ||
+    es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) ||
+    (playing !== null && can.cards.has(cardOf(es.run, playing).card))
+  );
 }
 
 /** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
@@ -208,20 +237,35 @@ export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
 
 /**
  * The sum of a numeric static modifier's values (n, delta) now in force; 0 if
- * none. A spendLimitAlways with a condition (V33) counts only while it holds,
- * read now.
+ * none. A spendLimitAlways (V33) or a scryBonus (F1) with a condition counts
+ * only while it holds, read now. With `conditions` "unseen", for a text that
+ * cannot know the state the effect will meet (a part printed after a choice or
+ * a hidden draw, text/hand.ts), a condition that the choice or the draw can
+ * move is left out, and such a bonus left to its relic's own words (Shiner's
+ * Paired cards in hand, which Crime Scene's own Put may take); a condition on
+ * your Drunk is still read now, since only a Drink moves it and no card drinks
+ * between its choice and a later scry (the doubled pool's review, 2026-12-20:
+ * Shot Glass's 2 was left off Second Look's second scry, which revealed it).
  */
-export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways"): number {
+export function staticTotal(
+  es: EncSim,
+  kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways" | "drinkScries",
+  conditions: "now" | "unseen" = "now",
+): number {
   let total = 0;
   for (const { mod: s, source } of staticsWithSource(es, kind)) {
+    const known = (when: Condition) => conditions === "now" || (when.cond === "compare" && when.of.count === "drunk");
+    const holds = (when: Condition | undefined) => when === undefined || (known(when) && evalCondition(es, when, { source, target: null, subject: null, paired: false }));
     switch (s.mod) {
       case "scryBonus":
+        if (holds(s.when)) total += s.n;
+        break;
       case "hunchBonus":
+      case "drinkScries":
         total += s.n;
         break;
       case "spendLimitAlways":
-        if (s.when !== undefined && !evalCondition(es, s.when, { source, target: null, subject: null, paired: false })) break;
-        total += s.delta;
+        if (holds(s.when)) total += s.delta;
         break;
       case "drawPerTurn":
       case "energyPerTurn":
@@ -278,16 +322,22 @@ export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonl
 // ---------------------------------------------------------------------------
 // V28's lint: a trigger whose own effect fires the hook it listens on, with
 // no filter that stops it, never ends (Bad Temper unfiltered: its gainGrit is
-// a status applied to the player, which fires it again).
+// a status applied to the player, which fires it again). T1 of the doubled
+// pool: two or more triggers that fire each other in a ring never end either
+// (one that applies Shaken for your Exposed beside one that applies Exposed
+// for your Shaken), and a status's hook fires even at its cap.
 
 /**
- * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`
- * trigger whose effect applies a status it listens for, from the player (so
- * `by: "enemy"` stops it), to the side it watches. Content lints call this.
+ * Whether trigger `a`, firing, sets off `b`: `b` a `statusApplied` trigger
+ * listening for a status `a`'s effect applies, from the player (so
+ * `by: "enemy"` stops it), to the side it watches. A status aimed at `a`'s
+ * subject lands on the side `a` watches when `a` is a `statusApplied` trigger,
+ * and on either side otherwise. A condition on either is taken to hold.
  */
-export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
-  if (trigger.on !== "statusApplied" || trigger.by === "enemy") return false;
-  return opsIn(trigger.effect).some((op) => {
+export function triggerFeeds(a: Trigger, b: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
+  if (b.on !== "statusApplied" || b.by === "enemy") return false;
+  const subjectSide = a.on === "statusApplied" ? a.to : "both";
+  return opsIn(a.effect).some((op) => {
     let status: StatusKey;
     let side: "player" | "enemy" | "both";
     if (op.op === "gainGrit") {
@@ -295,9 +345,45 @@ export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSI
       side = "player";
     } else if (op.op === "applyStatus") {
       status = op.status;
-      side = op.target.sel === "player" || op.target.sel === "self" ? "player" : op.target.sel === "subject" ? "both" : "enemy";
+      side = op.target.sel === "player" || op.target.sel === "self" ? "player" : op.target.sel === "subject" ? subjectSide : "enemy";
     } else return false;
-    if (trigger.status !== undefined && trigger.status !== status) return false;
-    return side === "both" || side === trigger.to;
+    if (b.status !== undefined && b.status !== status) return false;
+    return side === "both" || side === b.to;
   });
+}
+
+/**
+ * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`
+ * trigger whose effect applies a status it listens for, from the player (so
+ * `by: "enemy"` stops it), to the side it watches. Content lints call this.
+ */
+export function triggerFeedsItself(trigger: Trigger, table: StatusTable = CLASSIC_STATUSES): boolean {
+  return trigger.on === "statusApplied" && triggerFeeds(trigger, trigger, table);
+}
+
+/**
+ * T1: the rings among these triggers, each as the indexes of two or more
+ * `statusApplied` triggers that fire each other round and back (a ring of one
+ * is `triggerFeedsItself`'s), in order of their first index. Content lints
+ * call this over every relic's and Habit's trigger.
+ */
+export function triggerRings(triggers: readonly Trigger[], table: StatusTable = CLASSIC_STATUSES): number[][] {
+  const next = triggers.map((a, i) => (a.on === "statusApplied" ? triggers.flatMap((b, j) => (j !== i && triggerFeeds(a, b, table) ? [j] : [])) : []));
+  // Every trigger a chain from each one sets off.
+  const reach = next.map((first) => {
+    const seen = new Set<number>();
+    const todo = [...first];
+    for (let j = todo.pop(); j !== undefined; j = todo.pop()) {
+      if (seen.has(j)) continue;
+      seen.add(j);
+      todo.push(...next[j]!);
+    }
+    return seen;
+  });
+  const rings: number[][] = [];
+  for (const [i, from] of reach.entries()) {
+    if (!from.has(i) || rings.some((r) => r.includes(i))) continue;
+    rings.push([...from].filter((j) => reach[j]!.has(i)).sort((x, y) => x - y));
+  }
+  return rings;
 }

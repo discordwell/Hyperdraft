@@ -10,6 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
+import { SUBPATH } from "../serve.ts";
 import { ACT_MS, fightWhere, moveOn, opened, openTip, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
@@ -41,6 +42,25 @@ async function termFight(page: Page, query?: string): Promise<Term> {
   return t!;
 }
 
+/**
+ * Opens a term's page by the mouse: a click on it, where it stands in nothing that acts; in a card (a hand card), whose
+ * click and right click are the card's (the kit's GRAMMAR.md rule 6, LN503, LN528), a right click holds the card's
+ * explanation and a click on the term there opens its page (rules 2 and 4).
+ */
+async function clickToPage(page: Page, t: Term): Promise<void> {
+  if (t.card === null) {
+    await page.mouse.click(t.x, t.y);
+    return;
+  }
+  await page.mouse.click(t.x, t.y, { button: "right" });
+  await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  const word = await page.evaluate((id) => {
+    const r = document.querySelector(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, t.id);
+  await page.mouse.click(word.x, word.y);
+}
+
 test("a term rested on opens its popout, its name and short; a click opens its page over the fight, which closes to the same moment", async ({ page }) => {
   const t = await termFight(page);
   const before = await moment(page);
@@ -49,7 +69,15 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   await expect.poll(() => openTip(page)).toBe(t.name);
   const line = await page.evaluate(() => document.getElementById("yard-tip")?.textContent ?? "");
   expect(line.length).toBeGreaterThan(t.name.length);
-  await page.mouse.click(t.x, t.y);
+  if (t.card !== null) {
+    // A click on a term in a card is the card's: no page opens over it (rule 6). Regression (LN503, the owner,
+    // 2026-12-19): a click on a word in a hand card opened the word's page and took the card's click.
+    await page.mouse.click(t.x, t.y);
+    await page.waitForTimeout(300);
+    expect(await wikiPage(page)).toBeNull();
+    expect(await moment(page)).toEqual(before);
+  }
+  await clickToPage(page, t);
   await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
   // Over the page, inside the app's box; the card it was in took no click.
   const inside = await page.evaluate(() => {
@@ -64,11 +92,39 @@ test("a term rested on opens its popout, its name and short; a click opens its p
   expect(await moment(page)).toEqual(before);
   // Closed by its mark too, again to the same moment.
   await page.mouse.move(t.x - 3, t.y);
-  await page.mouse.click(t.x, t.y);
+  await clickToPage(page, t);
   await expect.poll(() => wikiPage(page)).toBe(`t:${t.id}`);
   await page.click("[data-region=wiki] [data-wiki-close]");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
   expect(await moment(page)).toEqual(before);
+});
+
+/** A foe or a relic in sight on the fight that a click does nothing else to, at its centre. */
+const thingInSight = (): (Point & { readonly id: string }) | null => {
+  const ACTS = "button, a[href], [role=button], [data-card]";
+  for (const el of document.querySelectorAll<HTMLElement>('[data-thing^="e:"], [data-thing^="r:"]')) {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (at !== null && at.closest("[data-thing]") === el && at.closest(ACTS) === null) return { id: el.getAttribute("data-thing")!, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return null;
+};
+
+// Regression (2026-12-21): the wiki file was read when an explanation was first held, so in a fresh session a click on a
+// thing (a foe, a relic) opened nothing until then. The owner (LN496): "clicking should bring up the wiki".
+test("the first click on a thing opens its page, with nothing held before it", async ({ page }) => {
+  const reads = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/wiki/ask.json"), { timeout: 15_000 }).catch(() => null);
+  await opened(page);
+  const thing = await fightWhere(page, thingInSight).catch(() => null);
+  const read = await reads;
+  if (read === null) test.skip(!(await page.evaluate(async () => (await fetch("wiki/ask.json")).ok)), "no wiki file stands beside the page");
+  expect(read?.status(), "the wiki file is read with nothing held").toBe(200);
+  const pages = ((await read!.json()) as { pages: { id: string }[] }).pages.map((p) => p.id);
+  test.skip(thing === null || !pages.includes(thing.id), "no foe or relic with a page stands on its fights where a click does nothing else");
+  await page.mouse.move(thing!.x - 2, thing!.y);
+  await page.mouse.move(thing!.x, thing!.y);
+  await page.mouse.click(thing!.x, thing!.y);
+  await expect.poll(() => wikiPage(page)).toBe(thing!.id);
 });
 
 test("the Rules control opens the wiki from the keys: each term a button to its page, a way back, and the focus back on close", async ({ page }) => {
@@ -95,10 +151,33 @@ test("the Rules control opens the wiki from the keys: each term a button to its 
   expect(await moment(page)).toEqual(before);
 });
 
+// Regression (2026-12-21): two games draw the run bar on their endings, and the page's own Rules control (ui/RunBar.tsx
+// `PageRules`, for a page with no bar) stood over the bar's Rules and Settings controls. A game whose ending draws no
+// bar is given one here, at the page's top.
+test("an ending has one Rules control: the run bar's where it draws the bar, else the page's own", async ({ page }) => {
+  await opened(page);
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.id.startsWith("ending")).map((f) => f.save!));
+  test.skip(saves.length === 0, "the game has no scripted ending");
+  const rules = () => page.evaluate(() => [...document.querySelectorAll('[data-control="rules"]')].filter((e) => e.checkVisibility()).map((e) => (e.closest("[data-region=run-bar]") === null ? "page" : "bar")));
+  for (const save of saves) {
+    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    expect(await page.evaluate(() => document.body.getAttribute("data-page-kind"))).toBe("ending");
+    const drawn = await page.evaluate(() => document.querySelector("[data-region=run-bar]") !== null);
+    test.skip(!drawn && (await rules()).length === 0, "the game gives no terms");
+    if (!drawn) {
+      expect(await rules()).toEqual(["page"]);
+      await page.evaluate(() => document.querySelector("[data-region=page-rules]")!.insertAdjacentHTML("beforebegin", '<div data-region="run-bar"><button data-control="rules">?</button></div>'));
+    }
+    expect(await rules()).toEqual(["bar"]);
+    if (!drawn) await page.evaluate(() => document.querySelector("[data-region=run-bar]")!.remove());
+  }
+});
+
 test("the ask box answers from the wiki with no model, in plain words, with the pages it rests on", async ({ page }) => {
   const t = await termFight(page);
   await page.mouse.move(t.x - 3, t.y);
-  await page.mouse.click(t.x, t.y);
+  await clickToPage(page, t);
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-question]") !== null), { timeout: 10_000 }).toBe(true);
   await page.fill("[data-region=wiki] [data-wiki-question]", `how do I get ${t.name.toLowerCase()}`);
   await page.keyboard.press("Enter");
@@ -106,6 +185,64 @@ test("the ask box answers from the wiki with no model, in plain words, with the 
   await expect(answer).toHaveAttribute("data-from", "wiki");
   await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
   expect((await answer.textContent())!.length).toBeGreaterThan(10);
+});
+
+// The page at an address like the site's (`/roguelike/<id>/`), where the ask endpoint stands beside it (wiki/ask.ts).
+// Regression (2026-12-21): the model's answer to "What is Loud?" took the place of the wiki's own, its meaning lost.
+test.describe("on the site's page", () => {
+  const HOSTED = "/roguelike/x/";
+  test.use({ baseURL: async ({ baseURL }, use) => use(baseURL!.replace(SUBPATH, HOSTED)) });
+
+  /** The game at that address with a model that answers `answer`: the questions it was asked, and the panel open on its ask box. */
+  async function hosted(page: Page, answer: string, held: boolean) {
+    const asked: string[] = [];
+    await page.route(`**${HOSTED}**`, async (r) => {
+      const url = r.request().url();
+      if (new URL(url).pathname === `${HOSTED}ask`) {
+        asked.push((r.request().postDataJSON() as { q: string }).q);
+        await r.fulfill({ json: { ok: true, answer, pages: [], held, from: "model" } });
+      } else await r.fulfill({ response: await r.fetch({ url: url.replace(HOSTED, SUBPATH) }) });
+    });
+    const t = await termFight(page);
+    await page.focus('[data-region=run-bar] [data-control="rules"]');
+    await page.keyboard.press("Enter");
+    return { t, asked, box: page.locator("[data-region=wiki] [data-wiki-question]"), answer: page.locator("[data-region=wiki] [data-wiki-answer]") };
+  }
+
+  // Regression (2026-12-21): "Why did the monster hit harder after it got out?" opened with the page that says why, and the
+  // model, which had been sent other pages, put "I can only answer questions about ..." in its place.
+  test("a model that finds no answer in the wiki leaves the page the question names, and says so where it names none", async ({ page }) => {
+    const none = "The wiki does not cover that.";
+    const { t, asked, box, answer } = await hosted(page, none, false);
+    await box.fill(`why did ${t.name} go away?`);
+    await box.press("Enter");
+    await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
+    await expect.poll(() => asked.length).toBe(1);
+    await page.waitForTimeout(300);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    await box.fill("zyx wvu?");
+    await box.press("Enter");
+    await expect(answer).toHaveAttribute("data-from", "model");
+    await expect(answer).toContainText(none);
+  });
+
+  test("what a term is goes to no model, its name over its page's words; any other question does", async ({ page }) => {
+    const { t, asked, box, answer } = await hosted(page, "Words of the model.", true);
+    await box.fill(`how do I get ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer).toHaveAttribute("data-from", "model");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveCount(0);
+    expect(asked).toEqual([`how do I get ${t.name}?`]);
+    await box.fill(`What is ${t.name}?`);
+    await box.press("Enter");
+    await expect(answer.locator("[data-wiki-meaning]")).toHaveText(t.name);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
+    // A call would have gone out with the answer; its reply would have taken the answer's place by now.
+    await page.waitForTimeout(300);
+    await expect(answer).toHaveAttribute("data-from", "wiki");
+    expect(asked).toHaveLength(1);
+  });
 });
 
 test("opened during a drag, the card springs back and nothing is dropped", async ({ page }) => {

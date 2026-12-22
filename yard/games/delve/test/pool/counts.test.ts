@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount, fieldWords } from "../../mechanics/course/ops/counts.ts";
+import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount } from "../../mechanics/course/ops/counts.ts";
 import { isStub } from "../../mechanics/course/ops/family.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
@@ -153,8 +153,10 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
     expect(hitsBy(f.calls, 1)).toEqual([7]);
   });
 
-  it("worked: the edges laid this Work that the edges family calls worked, wherever they lie in the row", () => {
-    const per = move("per-worked", { op: "hitPer", who: "front", count: "worked", per: 1 });
+  // A4 r2 (LN456): the count Temper reads is the edges, as `temperBar` reads them (the unit fixture's bar "raised": the
+  // bluesilver ones), with no mark on any.
+  it("edges: the edges laid this Work that Temper counts, wherever they lie in the row", () => {
+    const per = move("per-edges", { op: "hitPer", who: "front", count: "edges", per: 1 });
     const { f } = workOnce([laid(1, per, 0), laid(2, edge, 1, 2), laid(3, edge, 2), laid(4, edge, 3, 2)], { foes: [{ hp: 999 }] });
     expect(hitsBy(f.calls, 1)).toEqual([2]);
   });
@@ -205,8 +207,9 @@ describe("P-counts: the words, the measure's words and the lines", () => {
 
   it("each op says its count in its numbers at the card's tier", () => {
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Every card to the right gains a tier for each Cairn standing on the course.");
+    // A4 r2 (2026-12-18, LN444): the one count of light is said "lights lit" on every card.
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }] })).toBe(
-      "Every card to the right gains a tier with two lights standing, 3 with three, 6 with four, and so on.",
+      "Every card to the right gains a tier with two lights lit, 3 with three, 6 with four, and so on.",
     );
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 tiers for each Cairn standing on the course after the first two.");
     expect(text({ kind: "move", ops: [{ op: "guardPer", count: "foes", size: size(1) }] })).toBe(`Guard ${M()} for each foe standing.`);
@@ -221,14 +224,7 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && wa.includes(wb)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
     // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card that gives Cracks)");
-  });
-
-  it("what a card counts as is said (S10, S14): a feeder as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right; a wall by its own words", () => {
-    expect(fieldWords({ kind: "stands", feeds: "cairn", ops: [{ op: "light" }] })).toEqual(["it counts as a Cairn"]);
-    expect(fieldWords({ kind: "stands", feeds: "cairn", feedsAs: 2, ops: [] })).toEqual(["it counts as two Cairns"]);
-    expect(fieldWords({ kind: "move", footing: "cairn", ops: [] })).toEqual(["in the Work you lay it in, it counts as a Cairn for the cards to its right"]);
-    expect(fieldWords({ kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } })).toEqual([]);
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card giving Cracks)");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

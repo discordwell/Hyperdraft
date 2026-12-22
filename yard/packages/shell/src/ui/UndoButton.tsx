@@ -1,5 +1,9 @@
 // UNDO (SPEC §6.9): takes back the last step that showed nothing hidden (game.ts `Engine.undoable`), through the one
 // input path; enabled while there is one. Ctrl+Z does the same (App.tsx). A game's table puts it where it wants it.
+// While a replay plays it stays as it is (SPEC §6.10): during the player's own play a press on it takes the play back
+// at once, and during any other replay the press is that replay's skip (app/store.ts `send`).
+// Regression (shell-mend verify, round 1; three games' touch players): disabled while any replay played, a tap on it
+// straight after a play found it disabled at the press and live at the release, and the browser gave it no click.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
@@ -22,7 +26,7 @@ export function UndoButton(props: { readonly style?: CSSProperties }) {
   const n = snap.shell.undoDepth;
   const tip = useTip({ title: "Undo", line: undoLine(n, store.nothingToUndo()), key: "Ctrl+Z" });
   return (
-    <button type="button" {...tip} data-control="undo" disabled={n === 0 || snap.shell.busy} aria-label="Undo" onClick={() => store.send({ kind: "undo" })} style={props.style}>
+    <button type="button" {...tip} data-control="undo" disabled={n === 0} aria-label="Undo" onClick={() => store.send({ kind: "undo" })} style={props.style}>
       <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }} />
       </svg>

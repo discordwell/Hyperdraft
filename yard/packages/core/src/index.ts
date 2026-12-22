@@ -52,6 +52,7 @@ export { coreOps } from "./ops/index.ts";
 export { hesitate } from "./ops/changeIntent.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
+export { partsNow } from "./text/hand.ts";
 export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";
@@ -67,6 +68,7 @@ export * from "./run/economy.ts";
 export * from "./run/save.ts";
 export * from "./run/map.ts";
 export * from "./run/kit.ts";
+export * from "./run/most-health.ts";
 
 export * from "./observe.ts";
 export * from "./parts.ts";

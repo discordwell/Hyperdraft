@@ -1,13 +1,13 @@
 // Case pages and the flags page say, in plain sentences, what the content does.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, PatternDef } from "@yard/core";
+import type { CaseId, CaseTier, Game, PatternDef } from "@yard/core";
 import { actionId, enemyId, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, openingFlags } from "../src/cases.ts";
+import { caseFacts, describeScene, flagFacts, openingFlags, paysText } from "../src/cases.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
@@ -177,5 +177,22 @@ describe("what a case pays", () => {
     const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
     for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
     expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+  });
+
+  // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.
+  it("says a tier's gold range as a range", () => {
+    const ranged: Game = { ...noir, content: { ...noir.content, economy: { ...eco, gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } } } } };
+    const at = (tier: CaseTier) => paysText(ranged, Object.values(noir.content.cases).find((c) => c.tier === tier && c.act === 1)!);
+    expect(at("normal")).toMatch(/^10 to 20 gold; /);
+    expect(at("elite")).toMatch(/^25 to 35 gold; /);
+    expect(at("boss")).toMatch(/^95 to 105 gold; /);
+  });
+
+  // Regression (the fourth game's W1, 2026-12-21): a Hard fight that offers one keepsake said "a choice of 1 keepsakes".
+  it("says an elite's one relic as one, not a choice of one", () => {
+    const single: Game = { ...noir, content: { ...noir.content, economy: { ...eco, eliteRelicOffer: 1 } } };
+    const elite = paysText(single, Object.values(noir.content.cases).find((c) => c.tier === "elite" && c.act === 1)!);
+    expect(elite).toContain("; 1 relic; ");
+    expect(elite).not.toContain("a choice of 1");
   });
 });

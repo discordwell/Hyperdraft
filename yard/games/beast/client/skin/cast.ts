@@ -1,115 +1,54 @@
 import * as THREE from 'three';
+import type { Build, Kit, Motion, Point } from './kit.ts';
+import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { ACT_ONE_FIGURES } from './act1.ts';
+import { ACT_TWO_FIGURES } from './act2.ts';
+import { ACT_THREE_FIGURES } from './act3.ts';
+import { GREY_MAN_FIGURES } from './grey_man.ts';
+import { O5_FIGURES } from './o5.ts';
+import { DOORMAN_FIGURES } from './doorman.ts';
+import { SCP_3125_FIGURES } from './scp_3125.ts';
+import { ACT_ONE_ELITES } from './elites1.ts';
+import { ACT_TWO_ELITES } from './elites2.ts';
+import { ACT_THREE_ELITES } from './elites3.ts';
+import { OLD_THINGS } from './old_things.ts';
 
-type Motion = (time: number, attack: number, hit: number) => void;
-type Point = [number, number, number];
+// The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
+// (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
+// no figure for is built as a plain stand-in that is nobody's look, never another figure's (`castKind` says which).
+
 const { sin, cos, PI } = Math;
-const sides = [-1, 1];
-const ink = 0x102538, slate = 0x3c5685, steel = 0xb7d4df, white = 0xfffdf0, cream = 0xffedbf;
-const pool = 0x72ece0, teal = 0x097b77, emerald = 0x00a478, navy = 0x1e3c61;
-const plum = 0x743573, grape = 0x482456, lilac = 0xd9afd8, chalk = 0xff38ad, blue = 0x1746a9;
 
-class Piece extends THREE.Group {
-  private vertices: number[] = [];
-  private colors: number[] = [];
-  private normals: number[] = [];
-  private indices: number[] = [];
-  private surface: number[] = [];
-
-  shape(color: number, geometry: THREE.BufferGeometry, left: number, up: number, depth: number, tilt = 0) {
-    const tint = new THREE.Color(color);
-    const metal = color === steel || color === navy;
-    const lit = color === chalk || color === pool;
-    geometry.rotateZ(tilt).translate(left, up, depth);
-    const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
-    const offset = this.vertices.length / 3;
-    for (let index = 0; index < position.count; index++) {
-      this.vertices.push(position.getX(index), position.getY(index), position.getZ(index));
-      this.normals.push(normal.getX(index), normal.getY(index), normal.getZ(index));
-      this.colors.push(tint.r, tint.g, tint.b);
-      this.surface.push(metal ? .52 : color === ink ? .24 : .04, lit ? .62 : color === white ? .22 : .06);
-    }
-    for (const index of geometry.index!.array) this.indices.push(index + offset);
-    geometry.dispose();
-  }
-
-  ball(color: number, left: number, up: number, depth: number, width: number, height = width, thick = width, tilt = 0) {
-    const segments = width >= 10 ? 24 : width >= 3 ? 16 : 10;
-    this.shape(color, new THREE.SphereGeometry(1, segments, segments / 2 + 1).scale(width, height, thick), left, up, depth, tilt);
-  }
-
-  box(color: number, left: number, up: number, depth: number, width: number, height: number, thick: number, tilt = 0) {
-    const bevel = Math.min(width, height, thick) * .27;
-    const geometry = new THREE.BoxGeometry(width, height, thick, 4, 4, 4);
-    const limit = new THREE.Vector3(width / 2 - bevel, height / 2 - bevel, thick / 2 - bevel);
-    const low = limit.clone().negate(), position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
-    const point = new THREE.Vector3(), center = new THREE.Vector3();
-    for (let index = 0; index < position.count; index++) {
-      point.fromBufferAttribute(position, index);
-      center.copy(point).clamp(low, limit);
-      point.sub(center).normalize();
-      normal.setXYZ(index, point.x, point.y, point.z);
-      center.addScaledVector(point, bevel);
-      position.setXYZ(index, center.x, center.y, center.z);
-    }
-    this.shape(color, geometry, left, up, depth, tilt);
-  }
-
-  ring(color: number, left: number, up: number, depth: number, radius: number, wire: number, pitch = 0) {
-    this.shape(color, new THREE.TorusGeometry(radius, wire, 7, radius > 10 ? 36 : 20).rotateX(pitch), left, up, depth);
-  }
-
-  cord(color: number, radius: number, ...path: Point[]) {
-    const curve = new THREE.CatmullRomCurve3(path.map(point => new THREE.Vector3(...point)));
-    this.shape(color, new THREE.TubeGeometry(curve, path.length === 2 ? 1 : path.length * 3, radius, 8), 0, 0, 0);
-  }
-
-  tuft(color: number, left: number, up: number, depth: number, width: number, length: number, tilt: number) {
-    const lock = new THREE.LatheGeometry([[0, -.48], [.74, -.39], [1, -.16], [.84, .1], [.47, .32], [0, .62]]
-      .map(([radius, rise]) => new THREE.Vector2(radius! * width, rise! * length)), 10);
-    this.shape(color, lock.scale(1, 1, .78), left, up, depth, tilt);
-  }
-
-  finish(material: THREE.Material) {
-    if (!this.indices.length) return;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setIndex(this.indices);
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.vertices, 3));
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
-    geometry.setAttribute('coat', new THREE.Float32BufferAttribute(this.surface, 2));
-    this.add(new THREE.Mesh(geometry, material));
-    this.vertices = []; this.indices = []; this.normals = []; this.colors = []; this.surface = [];
-  }
-}
-
-function gloss() {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const flinch = { value: 0 }, charge = { value: 0 };
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { flinch, charge });
-    shader.vertexShader = `attribute vec2 coat; varying vec2 polish;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n polish = coat;');
-    shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge;\n${shader.fragmentShader}`
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = polish.x;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.49 - polish.x * 0.45;')
-      .replace('#include <opaque_fragment>', `
-        float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
-        outgoingLight += vColor.rgb * polish.y * (1.0 + charge);
-        outgoingLight += vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
-        outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
-        #include <opaque_fragment>`);
-  };
-  return { material, flinch, charge };
-}
-
-const aliases: Record<string, string> = {
+const aliases: Readonly<Record<string, string>> = {
   moth: 'hall_moth', hands: 'drain_hands', rats: 'rat_swarm', chair: 'office_chair',
   monitor: 'hall_monitor', guard: 'office_guard', eyes: 'thousand_eyes', counting: 'boss_1', player: 'hero',
 };
 
-export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
+/** Codex's eight of beast-v0.5 and the Beast, built in `makeCast` below. */
+const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
+
+/** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
+const FIGURES: Readonly<Record<string, Build>> = {
+  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES,
+  // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
+  ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
+  ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
+  ...OLD_THINGS,
+};
+
+/**
+ * The kind of figure a key stands as, its key behind `enemy/` and `beast_` (through the first cast's names), or null
+ * where the cast has no figure of its own for it and builds the stand-in.
+ */
+export function castKind(key: string): string | null {
   const id = key.replace(/^enemy\//, '').replace(/^beast_/, '');
   const kind = aliases[id] ?? id;
+  return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
+}
+
+/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
+export function makeCast(key: string, close = false): { root: THREE.Group; animate: Motion } {
+  const kind = castKind(key) ?? 'stand_in';
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
   root.add(rig);
@@ -159,7 +98,11 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     return palm;
   }
 
-  if (kind === 'hero') {
+  const build = FIGURES[kind];
+  if (build !== undefined) {
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, turn: value => { turn = value; }, facing };
+    build(kit);
+  } else if (kind === 'hero') {
     turn = .35;
     for (const side of sides) {
       body.ball(grape, 15 * side, -34, 0, 11, 13, 11);
@@ -215,9 +158,9 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
       const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
       motions.push((time, attack, hit) => {
-        arm.rotation.y = -side * (wave ? 1.21 * attack : .22 + .5 * attack);
+        arm.rotation.y = -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack);
         arm.rotation.z = side * (.07 * sin(time * 2) + hit * .52);
-        elbow.rotation.z = (wave ? .18 : -1.14) + (wave ? -1.77 : -.46) * attack;
+        elbow.rotation.z = (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack;
         elbow.rotation.x = .16 + .32 * attack;
         palm.rotation.z = (wave ? .33 * sin(time * 5) : .27) * (1 - attack);
         palm.rotation.x = .95 * attack;
@@ -436,9 +379,8 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       });
     }
     motions.push((time, attack) => { mask.rotation.z = .19 * sin(time * 1.7) + .46 * attack; });
-  } else if (kind === 'thousand_eyes' || kind === 'runner') {
-    const heap = kind === 'runner';
-    const hide = heap ? 0xa9c9bc : 0xe7f2ee, iris = heap ? pool : emerald;
+  } else if (kind === 'thousand_eyes') {
+    const hide = 0xe7f2ee, iris = emerald;
     const mass = joint(body);
     mass.ball(hide, 0, 0, 0, 22, 49, 21);
     for (let index = 0; index < 11; index++) {
@@ -463,14 +405,14 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
         lids.ball(white, left - 1.6, .9, depth + 6, .5);
       }
       motions.push((time, attack, hit) => {
-        const open = heap ? 1 - .8 * Math.max(0, sin(time * 3 + row)) ** 24 : Math.min(1, attack * (1.4 + row * .13));
+        const open = Math.min(1, attack * (1.4 + row * .13));
         lids.scale.y = .02 + open * (1 - .95 * hit);
         lids.visible = open > .06;
       });
     }
     for (const side of sides) {
       const arm = joint(mass, side * 18, 21, 0);
-      arm.cord(hide, heap ? 6 : 3, [0, 0, 0], [side * 10, -16, 0], [side * 9, -36, 3], [side * 12, -48, 5]);
+      arm.cord(hide, 3, [0, 0, 0], [side * 10, -16, 0], [side * 9, -36, 3], [side * 12, -48, 5]);
       const palm = hand(arm, [side * 12, -50, 5], .58, hide, side, 5);
       palm.rotation.z = PI;
       motions.push((time, attack, hit) => {
@@ -480,9 +422,9 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     }
     motions.push((time, attack, hit) => {
       mass.rotation.z = -.09 + .05 * sin(time * 1.4) + .2 * attack;
-      mass.scale.set(heap ? 1.38 : 1, (heap ? .56 : 1) - .12 * hit, 1);
+      mass.scale.set(1, 1 - .12 * hit, 1);
     });
-  } else {
+  } else if (kind === 'boss_1') {
     const bone = 0xf2e5c7;
     turn = .55;
     const hump = joint(body, 0, -19, 0);
@@ -520,6 +462,11 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       head.position.y = 29 + 1.4 * cos(time * 2) + 9 * attack;
       head.rotation.z = -.11 + .06 * sin(time * 2);
     });
+  } else {
+    // The stand-in, for a key the cast has no figure for: a plain grey sack with two eyes, nobody's look.
+    body.ball(0x9aa7b4, 0, 0, 0, 24, 30, 22);
+    eyes(body, 10, 18, 7, 4);
+    motions.push((time, attack, hit) => { body.scale.y = 1 + .03 * sin(time * 2) + .1 * attack - .1 * hit; });
   }
   for (const piece of pieces) piece.finish(material);
   const animate: Motion = (time, attack, hit) => {
@@ -529,6 +476,8 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
     for (const motion of motions) motion(time, attack, hit);
   };
   animate(0, 0, 0);
+  // `setFromObject` reads a skinned mesh through the world matrix of its last whole update, so give it one first.
+  root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(body, true);
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
@@ -541,7 +490,7 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
 // in code as a stand-in until the 3D redo paints them (LN193; art/tables.ts lists them): one plain person on their back,
 // head to the left, one arm flung out, in their role's clothes (a D-class's faded jumpsuit, a scientist's white coat, a
 // soldier's slate-blue uniform and helmet), out cold with crosses for eyes and nothing of a wound. Still: no idle, no
-// flinch. Everything above this section is Codex's cast at beast-v0.5, unchanged (LN367).
+// flinch. The eight figures above this section are Codex's cast at beast-v0.5 (LN367); the acts' are in act1.ts to act3.ts.
 
 /** A lying figure's length in the units a standing rig is tall: the 2D stand-in's length over its height (client/art.tsx `fallen`). */
 const FALLEN_LENGTH = 2.3;
@@ -589,38 +538,16 @@ export function makeFallen(key: string): { root: THREE.Group; animate: Motion } 
   return { root, animate };
 }
 
-// ---- SCP-3125 (G2, the unit "look", 2026-12-17) ------------------------------------------------------------------------
-//
-// The last boss at the front gate (story 7.3; LN196, LN197), as the packet draws it ("The last boss and the ending"): the
-// one thing with no ink line and no colour of its own, a soft pale oval like a thumbprint on glass, with no arm, finger,
-// limb, eye, face or joint. Built here in code as a stand-in until the 3D redo (LN193, LN200): three shells of pale cream,
-// each fainter and wider than the one inside it, lit by nothing (the floodlights do not light it) and writing no depth,
-// so what stands behind it shows through. It breathes slowly; struck, it shrinks a little (the more who look, the smaller
-// it is); its move spreads it wide and pale. The client's figure key is `SMUDGE` (client/art.tsx `ROLE_ART`).
-
 /** The art key SCP-3125 stands as, on the 2D stage and here. */
 export const SMUDGE = 'enemy/scp_3125';
 
-/** The art key the Director stands as (client/art.tsx draws her in code; skin/theatre.tsx builds the Hall Monitor's rig). */
+/** The art key the Director stands as (client/art.tsx draws her in code; skin/o5.ts builds her). */
 export const DIRECTOR = 'enemy/beast_director';
 
-export function makeSmudge(key: string): { root: THREE.Group; animate: Motion } {
-  const root = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group();
-  root.name = key;
-  root.add(rig);
-  rig.add(body);
-  for (const [size, opacity] of [[1, .5], [1.16, .28], [1.34, .14]] as const) {
-    const shell = new THREE.SphereGeometry(1, 32, 20).scale(.34 * size, .5 * size, .18 * size);
-    body.add(new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ color: cream, transparent: true, opacity, depthWrite: false })));
-  }
-  const bounds = new THREE.Box3().setFromObject(body, true);
-  rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
-  bounds.getCenter(rig.position).multiplyScalar(-rig.scale.y);
-  const animate: Motion = (time, attack, hit) => {
-    const breath = 1 + .025 * sin(time * 1.3);
-    const shrink = 1 - .14 * hit;
-    body.scale.set(breath * shrink * (1 + .3 * attack), breath * shrink, shrink);
-  };
-  animate(0, 0, 0);
-  return { root, animate };
+/** The Doorman at the front gate keeps the Porter's art key (skin/doorman.ts). */
+export const PORTER = 'enemy/villain';
+
+/** The stage builds fallen people separately and sends the rest through the cast. */
+export function figureOf(key: string): string | null {
+  return key.startsWith('fallen/') ? 'fallen' : castKind(key);
 }

@@ -1,0 +1,55 @@
+{
+  "head": "b6567ddc952005dcfbd90cffe3c844412b80ac24",
+  "faults": [
+    {
+      "code": "kept.changed",
+      "path": "docs/yard/only-skating/style/draft-1.md",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path docs/yard/only-skating/style/draft-1.md --kept docs/yard/only-skating/style/draft-1.md=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "docs/yard/only-skating/style/draft-2.md",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path docs/yard/only-skating/style/draft-2.md --kept docs/yard/only-skating/style/draft-2.md=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "docs/yard/only-skating/style/draft-codex.md",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path docs/yard/only-skating/style/draft-codex.md --kept docs/yard/only-skating/style/draft-codex.md=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "docs/yard/only-skating/style/references.json",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path docs/yard/only-skating/style/references.json --kept docs/yard/only-skating/style/references.json=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/art/tables.ts",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/art/tables.ts --kept yard/games/only-skating/art/tables.ts=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/client/standins.tsx",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/client/standins.tsx --kept yard/games/only-skating/client/standins.tsx=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/client/views.tsx",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/client/views.tsx --kept yard/games/only-skating/client/views.tsx=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/client/vitest.config.ts",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/client/vitest.config.ts --kept yard/games/only-skating/client/vitest.config.ts=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/game.json",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/game.json --kept yard/games/only-skating/game.json=\"<the finding that made it false>\"` names the finding that made it false"
+    },
+    {
+      "code": "kept.changed",
+      "path": "yard/games/only-skating/style/poses.json",
+      "message": "is changed from T6's result, which the owner said stands (LN578, LN577, LN613, LN614, LN620, LN621, LN622, LN624); `pnpm yard stage checkpoint T6 --game only-skating --unit reasons --path yard/games/only-skating/style/poses.json --kept yard/games/only-skating/style/poses.json=\"<the finding that made it false>\"` names the finding that made it false"
+    }
+  ]
+}

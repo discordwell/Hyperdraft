@@ -58,8 +58,8 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 }
 
 /**
- * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a harder fight, a rest, the
- * bench's card, the trader's gold; the act's boss its own.
+ * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a harder fight, a rest, an
+ * event (A4 r3), the trader's gold; the act's boss its own.
  */
 export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
   const kinds = game.content.map?.kinds ?? {};
@@ -71,6 +71,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
     // 6): it was a heart down in the rock, and nothing on the map said the rest is a climb back home.
     if (does.does === "rest") return [k, "house"];
     if (does.does === "prize") return [k, "card"];
+    if (does.does === "event") return [k, "event"];
     if (does.does === "fence") return [k, "gold"];
     return [k, "on"];
   });
@@ -78,7 +79,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
 }
 
 /** The kinds of the map that are a harder fight (the elite's tier): their stops are marked "Harder" with their pay. */
-const HARDER_KINDS: ReadonlySet<string> = new Set(Object.entries(game.content.map?.kinds ?? {}).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : [])));
+export const HARDER_KINDS: ReadonlySet<string> = new Set(Object.entries(game.content.map?.kinds ?? {}).flatMap(([k, d]) => (d.does.does === "fight" && d.does.tier === "elite" ? [k] : [])));
 
 /** The word a harder way wears under its stop (packet section 8: "Harder", with what it pays beside it). */
 export const HARDER = "Harder";
@@ -154,7 +155,7 @@ export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; 
 }
 
 /** A harder stop's tooltip: its kind's word and what is there, and what it pays beyond a plain fight. */
-const harderWords = (stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } => {
+export const harderWords = (stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } => {
   const pays = stopPays(stop);
   return { title: `${word}: ${stop.says ?? ""}`, line: pays.length === 0 ? "A harder fight." : `A harder fight. Win it for ${pays.map((p) => p.says).join(" and ")} on top of what you dig.` };
 };
@@ -254,8 +255,8 @@ export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<
   );
 }
 
-/** Wren's own picture, the hero's idle final (art.tsx `HERO_ART`): the map's mark of where she stands. */
-export const HERE_ART = "char/player/idle";
+/** The map marks Wren with the fight's own idle model. */
+export const HERE_ART = "hero";
 
 /**
  * Where Wren stands, drawn as her own figure beside the stop and never as a word (G2, 2026-12-12; L60: the screen shows
@@ -305,11 +306,8 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
 
 // ---- the section the map is drawn over -------------------------------------------------------------------------------
 
-/**
- * The voxel run section's own layout, in its pixels (`bg.run.section`, 1672 by 941, built by the style stage's
- * compose/world.py; read off the final by the pages unit, 2026-12-11): the shaft's middle, under the hole in the turf by
- * the door; the cut face under the turf; and the slab's foot under the shaft, over the pale sky it floats in.
- */
+/** Keep the original cover coordinates. The 288 × 162 shaft projection
+ * has the same centre line, surface and foot as the authored section. */
 export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856 } as const;
 
 /** The section covering a room, as the stage covers a fight with its plate, its slab's foot on the room's foot. */

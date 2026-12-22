@@ -13,17 +13,38 @@
 // none. A mouse's press closes what is open and what waits, until the mouse moves
 // again, and no hover opens while a replay plays (`quiet`); a hold still does.
 // `TipLayer` draws the open one beside its anchor.
+//
+// The explanation grammar (the kit's GRAMMAR.md, the owner's LN473, LN496, LN528, LN536, LN537): a tooltip is a thing's
+// or a word's explanation. A right click on its anchor holds it (as a finger's always is), the hold key on the anchor the
+// keyboard is on too (ui/explain.ts `HOLD_KEY`; Tab then goes into it); held, it stays as the pointer leaves the anchor,
+// carries a pin mark and a firmer edge, and the pointer can go into it: a word inside it opens its own explanation
+// beside it, and a word in that one the next, three at most (ui/explain.ts `EXPLAIN_DEPTH`), the chain `Tips.chain`.
+// A click inside goes to the wiki: on a word, its page;
+// anywhere else, the page of what the explanation explains (`Open.page`), where the build holds that page
+// (wiki/pages.ts). A click outside, Escape, the wiki opening, a drag starting and the page changing close the chain, and
+// the closing press does nothing else. A card's held explanation shows its upgrades (`CardSection`).
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { swallowReleaseClick } from "./click.ts";
+import { eventNow, whenHeld } from "./hold.ts";
+import { BoxContext } from "../app/box.ts";
+import { StoreContext } from "../app/context.tsx";
+import type { CardFace } from "../game.ts";
+import type { InputKind } from "../app/input.ts";
+import { inputKind, useInputKind } from "../app/input.ts";
+import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardFaceOf } from "./card/faces.ts";
+import { Card, RulesText } from "./card/Card.tsx";
+import { PHONE } from "../theme/css.ts";
 
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
- * keyword's page), drawn as a control in the popout a finger opened (`[data-tip-more]`).
+ * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`).
  */
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly more?: TipMore | undefined };
 
@@ -47,8 +68,20 @@ function checkWords(w: TipWords): void {
 /** The open tooltip's element's id (the anchor's `aria-describedby`). */
 const TIP_ID = "yard-tip";
 
-/** `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure whose tooltip stands by its plate). */
-type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement };
+/**
+ * An open explanation. `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure
+ * whose tooltip stands by its plate). `pinned`: held (a finger's, a right click's, the hold key's), so it stays until a
+ * press outside the chain, and the pointer can go into it. `page`: the wiki page of what it explains, or null. `by`:
+ * the input that held it. `depth`: 1 for the explanation of a thing or a word on the page, 2 and 3 for those opened
+ * inside it (`Tips.goIn`), whose `el` is the word that opened them.
+ */
+export type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement; readonly page?: string | null; readonly by?: InputKind; readonly depth?: number };
+
+/** What opens an explanation held, or one inside a held one: its id, words, anchor and page. */
+export type Held = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly from: HTMLElement; readonly page: string | null };
+
+/** Where an explanation's own way to the wiki goes (wiki/store.ts hands it in, so this file does not import the panel). */
+type WikiOpener = (page: string) => void;
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
@@ -56,11 +89,16 @@ export type Hover = { readonly id: number; readonly el: HTMLElement; readonly wo
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
 
-/** A finger's pointer event as the tooltips read it: which finger, and where. */
-export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number };
+/**
+ * A finger's pointer event as the tooltips read it: which finger, where, and when it happened (the event's own
+ * `timeStamp`, on `performance.now()`'s clock; absent where the caller has none, read as when it is handled).
+ */
+export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
+/** How long after the page's first drawing its wiki file is read, out of the way of what it draws with. */
+const PAGES_AFTER_MS = 1000;
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -70,8 +108,9 @@ export const TIP_SLOP = 10;
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped (a
  * button, a link, a control), so its words open on a hold alone (touch rule 2); else a tap opens them too (rule 1).
  * `took`: the anchor's release click is taken, so a press that opened words is not also a press on what it lies on.
+ * `untook`: that click is not coming (the press became a drag), so the anchor takes no later click for it.
  */
-export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void };
+export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void; readonly untook?: () => void };
 
 /** What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). */
 export const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
@@ -102,13 +141,15 @@ export class Tips {
   private readonly listeners = new Set<() => void>();
   private nextId = 1;
   private unpin: (() => void) | null = null;
+  /** The last press whose words opened, and how its anchor stops waiting for its click (`lifted`). */
+  private taken: { readonly pointerId: number; readonly untook: () => void } | null = null;
   /** A long-press opened a card's peek: until it ends, no tooltip opens by that press. */
   private pressTaken = false;
   /**
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -124,6 +165,19 @@ export class Tips {
   private last: { readonly x: number; readonly y: number } | null = null;
   /** A replay plays: no hover or focus opens, and what was open closed as it began. */
   private hushed = false;
+  /** The explanations open inside the held one, depth 2 then 3 (`goIn`); empty unless the one open is held. */
+  private inner: Open[] = [];
+  /** The chain as last drawn: the open one and those inside it (a stable value for React between changes). */
+  private chainNow: readonly Open[] = [];
+  /** How deep in the chain the mouse is: over the box of this depth, or over the word that opened it (`overWord`). */
+  private mouseAt = 1;
+  private inTimer: ReturnType<typeof setTimeout> | null = null;
+  private inWaiting: number | null = null;
+  private graceTimer: ReturnType<typeof setTimeout> | null = null;
+  private wikiOpener: WikiOpener | null = null;
+  /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
+  private fingerDown: number | null = null;
+  private heldPress: number | null = null;
   constructor(on: TipsOn = { win: typeof window === "undefined" ? null : window, doc: typeof document === "undefined" ? null : document }) {
     this.on = on;
     const win = on.win;
@@ -133,13 +187,193 @@ export class Tips {
     win.addEventListener("pointermove", (e) => this.moved(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerdown", (e) => this.pressed(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerup", (e) => this.touchUp(e as globalThis.PointerEvent), { capture: true, passive: true });
+    win.addEventListener("pointerup", (e) => this.released(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointercancel", (e) => this.touchCancel(e as globalThis.PointerEvent), { capture: true, passive: true });
+    // Heard before the page's keys (App.tsx listens on the window after): Escape closes a held chain and does nothing
+    // else; the hold key holds the explanation of the thing the keyboard is on (rule 1 and 2 by the keys).
+    win.addEventListener("keydown", (e) => this.key(e as globalThis.KeyboardEvent), { capture: true });
   }
   readonly subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
   };
   readonly get = (): Open | null => this.open;
+  /** The chain open now: the explanation of a thing or a word on the page, then those opened inside it, in order. */
+  readonly chain = (): readonly Open[] => this.chainNow;
+  /** The way an explanation goes to the wiki (app/App.tsx sets it to the wiki's own open, wiki/store.ts). */
+  setWiki(open: WikiOpener): void {
+    this.wikiOpener = open;
+  }
+  /**
+   * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
+   * nothing done, for a page it does not hold: a click on a thing with no page does nothing.
+   */
+  wiki(page: string | null | undefined): boolean {
+    if (!hasPage(page) || this.wikiOpener === null) return false;
+    // The keyboard in the chain goes back to the thing it explains, so closing the page gives it back there.
+    const root = this.open;
+    const at = typeof document === "undefined" ? null : document.activeElement;
+    if (root !== null && at?.closest(EXPLANATION) != null) focusQuietly(root.from ?? root.el);
+    this.clear();
+    this.wikiOpener(page);
+    return true;
+  }
+  /**
+   * Holds an explanation (a right click, the hold key): the one open stays as it is, held, where it is the same anchor's;
+   * else this one opens held. Held, it stays as the pointer leaves, and the next press outside the chain closes it.
+   */
+  hold(h: Held, by: InputKind): void {
+    wantPages();
+    this.disarm();
+    this.show(h.id, h.words, h.el, true, h.from, { page: h.page, by });
+  }
+  /**
+   * Opens `o` inside the held chain at `depth` (2 or 3), beside the word `o.el` in the one at `depth - 1`: a sibling's
+   * there gives way to it, and any deeper closes. Nothing opens past `EXPLAIN_DEPTH`, nor outside a held chain.
+   */
+  goIn(depth: number, h: Held, by: InputKind): void {
+    if (this.open === null || !this.open.pinned || depth < 2 || depth > EXPLAIN_DEPTH || depth > this.inner.length + 2) return;
+    const was = this.inner[depth - 2];
+    if (was?.id === h.id && was.el === h.el && this.inner.length === depth - 1) return;
+    this.inner = [...this.inner.slice(0, depth - 2), { id: h.id, words: h.words, el: h.el, from: h.from, pinned: true, page: h.page, by, depth }];
+    if (this.open.id !== h.id) looked(tipLook(h.words.title));
+    this.emit();
+  }
+  /** Keeps the first `keep` explanations of the chain and closes the rest (a word that opened one has left the page). */
+  trim(keep: number): void {
+    if (this.inner.length + 1 <= keep || keep < 1) return;
+    this.inner = this.inner.slice(0, keep - 1);
+    this.emit();
+  }
+  /** The deepest explanation inside the chain closes (a phone's back control). */
+  back(): void {
+    if (this.inner.length === 0) return;
+    this.inner = this.inner.slice(0, -1);
+    this.emit();
+  }
+  /** Whether the explanation at `depth` was opened by this word (its element). */
+  opener(depth: number, el: Element): boolean {
+    return this.inner[depth - 2]?.el === el;
+  }
+  /**
+   * The mouse came over a word inside the held explanation of `depth`: where it opened the next one already, the mouse is
+   * in that one now; else that one opens after the rest's wait, in place of a sibling's (rule 3). A word in the deepest
+   * opens nothing.
+   */
+  overWord(depth: number, h: Held): void {
+    if (this.open?.pinned !== true) return;
+    if (this.opener(depth + 1, h.el)) {
+      this.at(depth + 1);
+      return;
+    }
+    this.at(depth);
+    this.stopIn();
+    if (depth >= EXPLAIN_DEPTH) return;
+    this.inWaiting = h.id;
+    this.inTimer = setTimeout(() => {
+      this.inTimer = null;
+      this.inWaiting = null;
+      if (!h.el.isConnected) return;
+      this.goIn(depth + 1, h, "mouse");
+      this.at(depth + 1);
+    }, IN_HOVER_MS);
+  }
+  /** The mouse left a word inside the explanation of `depth`: its wait stops, and what it opened stays the grace's time. */
+  outWord(depth: number, id: number): void {
+    if (this.inWaiting === id) this.stopIn();
+    this.at(depth);
+  }
+  /** The mouse came over the box of the explanation at `depth`. */
+  overBox(depth: number): void {
+    this.at(depth);
+  }
+  /**
+   * The mouse left the box of an explanation: it is over none until it comes over another (the browser sends the leave
+   * before the enter), and past the grace every one inside the held one closes, unless it has come over one by then.
+   */
+  outBox(): void {
+    this.at(1);
+  }
+  /** Where the mouse is in the chain now: past the grace, every explanation deeper than that closes. */
+  private at(depth: number): void {
+    this.mouseAt = Math.max(1, depth);
+    if (this.graceTimer !== null) clearTimeout(this.graceTimer);
+    this.graceTimer = setTimeout(() => {
+      this.graceTimer = null;
+      if (this.inner.length + 1 > this.mouseAt) {
+        this.inner = this.inner.slice(0, Math.max(0, this.mouseAt - 1));
+        this.emit();
+      }
+    }, IN_GRACE_MS);
+  }
+  private stopIn(): void {
+    if (this.inTimer !== null) clearTimeout(this.inTimer);
+    this.inTimer = null;
+    this.inWaiting = null;
+  }
+  /**
+   * A key: Escape closes a held chain and goes no further (no aim is cancelled by it); the hold key on the thing the
+   * keyboard is on holds its explanation, and the keyboard goes into it.
+   */
+  private key(e: globalThis.KeyboardEvent): void {
+    const o = this.open;
+    if (e.key === "Escape" && o?.pinned === true) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const inChain = elementOf(e.target)?.closest(EXPLANATION) != null;
+      const back = o.by === "keys" || inChain ? (o.from ?? o.el) : null;
+      this.clear();
+      if (back !== null) focusQuietly(back);
+      return;
+    }
+    if (e.key === "Tab" && o?.pinned === true && !e.altKey && !e.ctrlKey && !e.metaKey && this.tabInChain(o, elementOf(e.target), e.shiftKey)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (!isHoldKey(e) || e.repeat) return;
+    const t = elementOf(e.target);
+    if (t === null || t.matches("input, textarea, select, [contenteditable=true]") || t.closest(EXPLANATION) !== null) return;
+    if (o?.pinned === true && (o.from === t || o.el === t)) return;
+    // The explanation the keyboard's focus opened, held as it is; else the focused anchor's, from its words on the page.
+    const own = o !== null && (o.from === t || o.el === t) ? o : null;
+    const title = t.getAttribute("data-tip");
+    if (own === null && title === null) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const el = t as HTMLElement;
+    this.hold(own !== null ? { id: own.id, words: own.words, el: own.el, from: own.from ?? own.el, page: own.page ?? null } : { id: this.id(), words: { title: title ?? "", line: t.getAttribute("data-tip-line") ?? "" }, el, from: el, page: null }, "keys");
+  }
+  /**
+   * Tab with a chain held (rule 3 by the keys): the chain stands in the page's tab order just after the thing it explains.
+   * From the thing, Tab goes into it, to its first word (whose focus opens that word's own), else its first control;
+   * Shift+Tab from its first stop goes back to the thing; Tab from its last goes on to the page's next stop after the
+   * thing. True where the focus was moved. Regression (the kit's shell-things verify r1, 2026-12-20): the chain is drawn
+   * last on the page, and Tab from the held trophy went on through ten of the page's controls before reaching it.
+   */
+  private tabInChain(o: Open, t: Element | null, back: boolean): boolean {
+    const doc = this.on.doc as Document | null;
+    if (t === null || doc === null || typeof doc.querySelectorAll !== "function") return false;
+    const anchor = o.from ?? o.el;
+    const stops = [...doc.querySelectorAll<HTMLElement>(EXPLANATION)].flatMap(tabStops);
+    const first = stops[0];
+    if (first === undefined) return false;
+    if (!back && t === anchor) {
+      (doc.querySelector<HTMLElement>(`#${TIP_ID} [data-in-word]`) ?? first).focus();
+      return true;
+    }
+    if (back && t === first) {
+      focusQuietly(anchor);
+      return true;
+    }
+    if (!back && t === stops.at(-1)) {
+      const next = nextStop(doc, anchor);
+      if (next === null) return false;
+      next.focus();
+      return true;
+    }
+    return false;
+  }
   id(): number {
     return this.nextId++;
   }
@@ -147,11 +381,21 @@ export class Tips {
    * Opens `words` beside `el`. `pinned`: a finger opened it, so it stays until the next tap anywhere but on it, and a
    * replay playing does not stop it (a hold reads a chip during the foe's turn).
    */
-  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement): void {
+  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement, opts: { readonly page?: string | null; readonly by?: InputKind } = {}): void {
     if ((pinned && this.pressTaken) || (this.hushed && !pinned)) return;
+    // A held explanation stays (rule 2): a focus or a hover elsewhere opens nothing in its place.
+    if (!pinned && this.open?.pinned === true && this.open.id !== id) return;
     this.clearPin();
-    if (this.open?.id !== id) looked(tipLook(words.title));
-    this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }) };
+    const same = this.open?.id === id;
+    if (!same) looked(tipLook(words.title));
+    // The same anchor's again (its words changed, or it is held now): its page, its input and what is open inside it stay.
+    // A page not given is read from the anchor when drawn (`pageOfOpen`).
+    const page = opts.page ?? (same ? this.open?.page : undefined) ?? null;
+    const by = opts.by ?? (same ? this.open?.by : undefined) ?? (pinned ? "touch" : undefined);
+    if (!same || !pinned) this.inner = [];
+    if (pinned) wantPages();
+    if (pinned && this.fingerDown !== null) this.heldPress = this.fingerDown;
+    this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }), page, ...(by === undefined ? {} : { by }), depth: 1 };
     const doc = this.on.doc;
     if (pinned && doc !== null) {
       // The next tap anywhere closes a pinned tip (the tap that opened it has already ended), and presses nothing.
@@ -167,17 +411,27 @@ export class Tips {
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each.
+   *
+   * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
+   * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
+   * the browser's menu there (rule 2).
    */
   private tapWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
-    if (t?.closest(`#${TIP_ID}`) != null) return;
+    if (t?.closest(EXPLANATION) != null || t?.closest(`#${TIP_ID}`) != null) return;
     const open = this.open;
     this.hide(id);
+    const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
+    if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
-    if (anchor !== null && anchor !== open?.from && anchor !== open?.el && !actsOf(anchor)) return;
+    const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
+    if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
+    // A finger's second tap on a word whose explanation is open: its page (rule 4 by finger), where it stands in nothing
+    // that acts and the build holds one.
+    if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
@@ -189,33 +443,58 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
-    const timer = setTimeout(() => {
-      if (this.pressing?.timer !== timer) return;
+    // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
+    // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
+    // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
+    const at = e.timeStamp ?? eventNow();
+    const off = whenHeld(at, TIP_PRESS_MS, () => {
       this.pressing = null;
       // The page took the anchor away while the finger held it: it opens none.
       if (!p.from.isConnected) return;
-      p.took();
+      this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-    }, TIP_PRESS_MS);
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer };
+    });
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
     const p = this.pressing;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
   }
-  /** A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). */
+  /**
+   * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
+   * the hold's time from the press, its words open, whether or not its timer has run (a page busy through the hold).
+   */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
-    if (p.press.acts || !this.tapsOpen || Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
-    p.press.took();
+    const held = (e.timeStamp ?? eventNow()) - p.at >= TIP_PRESS_MS;
+    if ((p.press.acts || !this.tapsOpen) && !held) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
+    this.take(p.press, e.pointerId);
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
+  }
+  /** The press of `pointerId` opened `p`'s words: its anchor takes the release click, until that press is a drag. */
+  private take(p: Press, pointerId: number): void {
+    p.took();
+    this.taken = p.untook === undefined ? null : { pointerId, untook: p.untook };
   }
   /** The browser took the finger (a scroll, a gesture of its own): the press is over. */
   touchCancel(e: TouchAt): void {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
+    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
+  }
+  /**
+   * A finger lifted. Where its press opened the explanation open now, its release's click goes nowhere, wherever it lands:
+   * on the anchor, or on the explanation standing under the finger. Regression (the kit's shell-things build,
+   * 2026-12-20): a held card's explanation, its upgrades with it, stood over the finger at 800 by 360, and the hold's
+   * release pressed its Wiki control.
+   */
+  private released(e: TouchAt & { readonly pointerType: string }): void {
+    if (e.pointerType === "mouse") return;
+    if (this.heldPress !== null && this.heldPress === e.pointerId && this.on.win !== null) swallowReleaseClick(this.on.win);
+    this.fingerDown = this.heldPress = null;
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -232,6 +511,11 @@ export class Tips {
    */
   lifted(pointerId: number): void {
     if (this.pressing?.pointerId === pointerId) this.dropPress();
+    // Its release click goes to no anchor now (ui/drag.ts swallows a lifted press's click). Regression (shell-touch
+    // verify, 2026-12-19): a hold that opened a card's words and then dragged it left the card taking the next click, so
+    // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
+    if (this.taken?.pointerId === pointerId) this.taken.untook();
+    this.taken = null;
     this.clear();
   }
   /** Whether a press is under way that may still open words. For tests. */
@@ -239,13 +523,14 @@ export class Tips {
     return this.pressing !== null;
   }
   private dropPress(): void {
-    if (this.pressing !== null) clearTimeout(this.pressing.timer);
+    this.pressing?.off();
     this.pressing = null;
   }
   hide(id: number): void {
     if (this.open?.id !== id) return;
     this.clearPin();
     this.open = null;
+    this.inner = [];
     this.emit();
   }
   /**
@@ -293,10 +578,14 @@ export class Tips {
    * T7-tip-press, the second game's slice, 2026-12-11): Work's tooltip stayed open through the whole replay of a Work
    * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768.
    */
-  pressed(e: PointerAt): void {
+  pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
     this.tapsOpen = true;
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse") {
+      this.fingerDown = e.pointerId ?? null;
+      this.heldPress = null;
+      return;
+    }
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
     if (this.open !== null && !this.open.pinned) this.clear();
@@ -333,13 +622,15 @@ export class Tips {
   }
   private arm(h: Hover): void {
     this.disarm();
-    if (this.hushed) return;
+    // A held explanation stays as it is while the mouse rests elsewhere (rule 2): a hover opens nothing in its place.
+    // Nor over a card being dragged.
+    if (this.hushed || this.open?.pinned === true || dragging()) return;
     if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
     else
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
         // The page took the element away while its tooltip waited: it opens none.
-        if (h.el.isConnected) this.show(h.id, h.words(), h.anchor(), false, h.el);
+        if (h.el.isConnected && this.open?.pinned !== true && !dragging()) this.show(h.id, h.words(), h.anchor(), false, h.el);
       }, TIP_HOVER_MS);
   }
   /**
@@ -370,6 +661,7 @@ export class Tips {
     if (this.open === null) return;
     this.clearPin();
     this.open = null;
+    this.inner = [];
     this.emit();
   }
   /**
@@ -408,11 +700,50 @@ export class Tips {
     this.unpin = null;
   }
   private emit(): void {
+    if (this.open === null) {
+      this.inner = [];
+      this.stopIn();
+    }
+    this.chainNow = this.open === null ? [] : [this.open, ...this.inner];
     for (const l of this.listeners) l();
   }
 }
 
 export const tips = new Tips();
+
+/**
+ * The wiki page of what an explanation explains: the one it was opened with, else its anchor's: the thing's
+ * `data-thing`, the word's term (`data-term`, a status chip's `data-term-of`), the card it is or holds (wiki/pages.ts
+ * `cardPage`), else the term its title names whole ("Cracks 2"), else what the game says of that title (game.ts
+ * `WikiParts.thingPage`). Null where none is known; whether the build holds the page is wiki/pages.ts `hasPage`.
+ */
+export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): string | null {
+  if (o.page != null) return o.page;
+  const a = o.from ?? o.el;
+  const attr = (n: string) => (typeof a.getAttribute === "function" ? a.getAttribute(n) : null);
+  const thing = attr("data-thing");
+  if (thing !== null) return thing;
+  const term = attr("data-term") ?? attr("data-term-of");
+  if (term !== null) return `t:${term}`;
+  const card = cardFaceOf(a);
+  if (card !== null) return cardPage(card.face);
+  return thingPageNamed(o.words.title);
+}
+
+/** What Tab stops on: links, controls that are not disabled, and anything given a tab index of 0 or more. */
+const TABBABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]";
+
+/** Whether Tab stops on `el`: it is drawn, not inert, and its tab index is not below 0. */
+const tabStop = (el: HTMLElement): boolean => el.tabIndex >= 0 && el.closest("[inert]") === null && el.getClientRects().length > 0;
+
+/** The stops inside `root`, in the page's order. */
+const tabStops = (root: Element): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(tabStop);
+
+/** The page's first stop after `el`, outside any explanation, or null where it is the last. */
+function nextStop(doc: Document, el: Element): HTMLElement | null {
+  for (const s of doc.querySelectorAll<HTMLElement>(TABBABLE)) if ((el.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && s.closest(EXPLANATION) === null && tabStop(s)) return s;
+  return null;
+}
 
 /** The element being given focus back by a closing layer (`focusQuietly`), whose focus opens no tooltip. */
 let quietFocus: Element | null = null;
@@ -449,8 +780,15 @@ export type TipProps = {
   readonly onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
   readonly onFocus: (e: FocusEvent<HTMLElement>) => void;
   readonly onBlur: (e: FocusEvent<HTMLElement>) => void;
-  /** A press that opened the tooltip (a hold, or a tap on words alone) is not also a tap: its click goes nowhere. */
+  /**
+   * A press that opened the tooltip (a hold, or a tap on words alone) is not also a tap: its click goes nowhere. A mouse's
+   * click on an anchor that does nothing else opens its page (rule 6).
+   */
   readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void;
+  /** The thing's wiki page, where the anchor names it (`useTip`'s `page`; `useThing`). */
+  readonly "data-thing"?: string;
+  /** A right click holds its explanation (rule 2), and the browser's menu does not open over it. */
+  readonly onContextMenu: (e: MouseEvent<HTMLElement>) => void;
 };
 
 /**
@@ -477,6 +815,7 @@ export function byPointer(mouse: TipProps, touch: TipProps): TipProps {
       touch.onClickCapture(e);
       mouse.onClickCapture(e);
     },
+    onContextMenu: mouse.onContextMenu,
   };
 }
 
@@ -492,7 +831,54 @@ export type TipOpts = {
    * `[data-control]`, `[role=button]`), else false (`actsOf`).
    */
   readonly acts?: boolean;
+  /**
+   * The wiki page of what it explains (`t:<term>`, `c:<card>`, `r:<trophy>`, `e:<foe>`, `u:<rule>`): the anchor carries
+   * it as `data-thing`. Absent: an anchor's own `data-thing`, its term or card, or the term its title names (`pageOfOpen`).
+   */
+  readonly page?: string | null;
 };
+
+/** The contextmenu events an anchor inside another has taken already: the innermost under the pointer holds its own. */
+const heldBy = new WeakSet<Event>();
+
+/**
+ * A right click on an anchor (`el`, the innermost under the pointer that claims the event): its explanation held, and the
+ * browser's menu kept shut there. A drag under way keeps its right click (a game that puts a picked-up card down by
+ * it); a finger's long press, which also sends one on some phones, holds by the finger's own rule (touch rule 2).
+ */
+export function holdOnRightClick(e: MouseEvent<HTMLElement>, h: () => Held): void {
+  const ne = e.nativeEvent;
+  // Taken already: by an anchor inside this one, or by a game's own right click (delve's and beast's peeks, until
+  // `GameClient.upgradesOf` stands in for them).
+  if (heldBy.has(ne) || e.defaultPrevented || dragging()) return;
+  heldBy.add(ne);
+  e.preventDefault();
+  // Inside an explanation a right click holds nothing more (it is held already), and opens no menu over it.
+  if (e.target instanceof Element && e.target.closest(EXPLANATION) !== null) return;
+  if (inputKind() === "touch" || (ne as Partial<globalThis.PointerEvent>).pointerType === "touch") return;
+  tips.hold(h(), (ne as Partial<globalThis.PointerEvent>).pointerType === "mouse" || (e.detail ?? 0) > 0 || e.button === 2 ? "mouse" : "keys");
+}
+
+/** Whether a card is being dragged now (ui/drag.ts hands its store in: this file does not import the drag's). */
+let dragging: () => boolean = () => false;
+export function setDragging(f: () => boolean): void {
+  dragging = f;
+}
+
+/** What a click in an anchor lands in that acts: a card, a control. */
+const PRESSED_BY = `[data-card], ${ACTING}`;
+
+/**
+ * Whether a mouse's click on an anchor goes to its page (rule 6): the anchor is the innermost under the click, acts on
+ * no click itself, and stands in nothing that does (a word inside a hand card is the card's to pick up; LN503, the owner
+ * could not play a card picked up by a click).
+ */
+export function clickGoesToPage(el: HTMLElement, target: Element, acts?: boolean): boolean {
+  if (target.closest("[data-tip]") !== el) return false;
+  if (actsOf(el, acts) || el.parentElement?.closest(PRESSED_BY) != null) return false;
+  const actor = target.closest(PRESSED_BY);
+  return actor === null || actor === el || !el.contains(actor);
+}
 
 /**
  * The handlers for one tooltip's anchor. `reduced` opens a hover at once (ui-v2 section 9: reduced motion shows
@@ -516,12 +902,16 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
-  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
+  // The pointer of the press under way: a mouse's click on an anchor that does nothing else opens its page.
+  const by = useRef("");
+  const held = (from: HTMLElement): Held => ({ id: id.current, words: wordsRef.current, el: opts.anchor?.() ?? from, from, page: opts.page ?? null });
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,
     "data-tip-line": words.line,
     ...(opts.acts === undefined ? {} : { "data-tip-acts": opts.acts ? "true" : "false" }),
+    ...(opts.page == null ? {} : { "data-thing": opts.page }),
     ...(open?.id === id.current ? { "aria-describedby": TIP_ID } : {}),
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
@@ -540,12 +930,14 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerDown: (e) => {
-      if (e.pointerType === "mouse") return;
+      by.current = e.pointerType;
+      // A press inside an explanation is the explanation's (a part of an upgrade's face drawn there claims none).
+      if (e.pointerType === "mouse" || e.currentTarget.closest(EXPLANATION) !== null) return;
       pressed.current = false;
       // The innermost anchor on the press's path claims it first; an outer one's claim is refused (Tips.touchDown).
       const from = e.currentTarget;
       const el = opts.anchor?.() ?? from;
-      tips.touchDown({ id: id.current, el, from, words: () => wordsRef.current, acts: actsOf(from, opts.acts), took: () => void (pressed.current = true) }, touch(e), e.nativeEvent);
+      tips.touchDown({ id: id.current, el, from, words: () => wordsRef.current, acts: actsOf(from, opts.acts), took: () => void (pressed.current = true), untook: () => void (pressed.current = false) }, touch(e), e.nativeEvent);
     },
     onPointerUp: (e) => {
       if (e.pointerType !== "mouse") tips.touchUp(touch(e));
@@ -561,13 +953,31 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
     },
     onClickCapture: (e) => {
-      if (!pressed.current) return;
-      pressed.current = false;
+      if (pressed.current) {
+        pressed.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+      }
+      // A mouse's click on a thing or a word that does nothing else opens its page (rule 6; the owner, 2026-12-19, LN496:
+      // "hovering over something should bring up a tooltip and clicking should bring up the wiki"), where the build
+      // holds it; a thing with no page takes the click for nothing.
+      if (by.current !== "mouse" || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
+      const page = pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current });
+      if (!hasPage(page)) return;
       e.stopPropagation();
       e.preventDefault();
+      tips.wiki(page);
     },
+    onContextMenu: (e) => holdOnRightClick(e, () => held(e.currentTarget)),
   };
 }
+
+/**
+ * A thing on the page with a wiki page (`page`, its id there) and its explanation (`words`): the anchor's handlers, and
+ * `data-thing` on it (the kit's contract for things: that is all a game draws for one; GRAMMAR.md).
+ */
+export const useThing = (page: string | null, words: TipWords, opts: Omit<TipOpts, "page"> = {}): TipProps => useTip(words, { ...opts, page });
 
 /** The term an anchor is (ui/Words.tsx `[data-term]`), whose own popout marks it no more. */
 const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.getAttribute === "function" ? (el.getAttribute("data-term") ?? undefined) : undefined);
@@ -585,13 +995,22 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change).
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
+ * it fits neither above nor below, it stands beside the anchor where a side has room.
  */
 export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
   const below = anchor.y + anchor.h + GAP;
+  // Fitting neither above nor below (a held card's explanation, its upgrades with it, on a phone's short box): beside it,
+  // where a side has the room, so the anchor and the finger on it stay in sight.
+  if (above < GAP && below + tip.h > room.h - GAP) {
+    const right = anchor.x + anchor.w + GAP;
+    const left = anchor.x - GAP - tip.w;
+    const x = right + tip.w <= room.w - GAP ? right : left >= GAP ? left : null;
+    if (x !== null) return { x, y: inY(anchor.y + anchor.h / 2 - tip.h / 2) };
+  }
   const ys = above >= GAP ? [above, below] : [below, above];
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
@@ -604,15 +1023,303 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
 }
 
 /**
- * Draws the open tooltip in its container's design pixels (the container is the screen's box, scaled as a whole):
- * above its anchor when there is room, else below, never past the box's edges.
+ * Where an explanation opened inside another stands (rule 3): beside the one it opened from (`prev`), level with the word
+ * that opened it (`word`), so neither covers the other where the box allows: right, then left, then below, then above;
+ * held inside the box. Where every side covers one before it (`clear`), the first that leaves the word in sight.
+ */
+export function placeBeside(prev: Box, word: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
+  const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
+  const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
+  const level = word.y - 7;
+  const sides = [
+    { x: prev.x + prev.w + GAP, y: level },
+    { x: prev.x - GAP - tip.w, y: level },
+    { x: word.x, y: prev.y + prev.h + GAP },
+    { x: word.x, y: prev.y - GAP - tip.h },
+  ].map((p) => ({ x: inX(p.x), y: inY(p.y) }));
+  const box = (p: { readonly x: number; readonly y: number }): Box => ({ ...p, w: tip.w, h: tip.h });
+  return sides.find((p) => !meets(box(p), word) && !clear.some((c) => meets(box(p), c))) ?? sides.find((p) => !meets(box(p), word)) ?? sides[0]!;
+}
+
+/** A held explanation's mark: a pin, so a player learns it stays (rule 2). */
+function PinMark() {
+  return (
+    <svg data-held-mark="" role="img" aria-label="Held" width="14" height="14" viewBox="0 0 14 14" style={{ flex: "none", marginTop: 4 }}>
+      <path d="M5 1h4l-.5 4 2.5 2.5H3L5.5 5zM7 7.5V13" style={{ fill: "currentColor", stroke: "currentColor", strokeWidth: 1.2, strokeLinejoin: "round" }} />
+    </svg>
+  );
+}
+
+/** The words an explanation says that are not its own sentence: a card's upgrade caption, the hold key's hint. */
+export const EXPLAIN_WORDS = {
+  wiki: "Wiki",
+  noUpgrade: "No further upgrade.",
+  upgraded: "Upgraded",
+  upgrades: "Upgrades",
+  holdBefore: "Press",
+  holdAfter: "to hold it.",
+} as const;
+
+/** The size an upgrade's face is drawn at in an explanation: on a phone its rules text stays at 12 px (`PHONE.rules`). */
+const UPGRADE_FACE = { desk: { w: 120, h: 168 }, phone: { w: 96, h: 134 } } as const;
+
+/**
+ * A card's part of its explanation: its own words (where the explanation is not already its words alone) and, held, its
+ * upgrades, each drawn as the card it becomes, in order, from the game's pack (`GameClient.upgradesOf`), or "No further
+ * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
+ */
+function CardSection(props: { readonly face: CardFace; readonly held: boolean; readonly words: boolean; readonly phone: boolean }) {
+  const store = useContext(StoreContext);
+  if (store === null) return null;
+  const ups = props.held ? (store.game.upgradesOf?.(props.face, store.getSnapshot().model) ?? null) : null;
+  const size = props.phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
+  return (
+    <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
+      {props.words && props.face.text.trim() !== "" && (
+        <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <RulesText text={props.face.text} size={props.phone ? PHONE.rules + 1 : 14} tips={true} names="after" />
+        </div>
+      )}
+      {ups !== null &&
+        (ups.length === 0 ? (
+          <div data-upgrades="" data-upgrades-none="" style={{ marginTop: 6, fontSize: "var(--fs-sm)", fontStyle: "italic" }}>
+            {EXPLAIN_WORDS.noUpgrade}
+          </div>
+        ) : (
+          <div data-upgrades="" style={{ marginTop: 6 }}>
+            <div className="small" style={{ fontSize: props.phone ? PHONE.text : "var(--fs-xs)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+              {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
+            </div>
+            {/* Many tiers scroll inside the explanation, sideways; a face is never shrunk under the text floor. */}
+            <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
+              {ups.map((u, i) => (
+                <div key={i} data-upgrade={i + 1} style={{ flex: "none" }}>
+                  <Card face={u} w={size.w} h={size.h} tips kindWord={false} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+/** An explanation's room inside its edge. */
+const PAD = { y: 7, x: 10 } as const;
+/** A held explanation's head: its title, and its controls at the far side. */
+const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 };
+/**
+ * A finger's: it stays while the words scroll under it, so the way to the page and the way out are always in reach. What
+ * sticks in a scroller rests inside the scroller's padding, so its top is as far above that: at 0 it lay on the first line.
+ */
+const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "sticky", top: -PAD.y, zIndex: 1, margin: `-${PAD.y}px -${PAD.x}px 0`, padding: `${PAD.y}px ${PAD.x}px 0`, background: "inherit" };
+/** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
+const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
+
+/** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three. */
+function widthFor(face: CardFace | null, held: boolean, phone: boolean): number {
+  if (face === null || !held) return WIDTH;
+  const f = phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
+  return Math.max(WIDTH, 3 * f.w + 2 * 8 + 24);
+}
+
+/**
+ * One explanation of the chain: its words, its words' own words marked (inside a held one, each opens its own: rule 3),
+ * a card's part (rule 7), and, held, its mark, its close mark, its way to the wiki (rule 4) and on a phone a way back.
+ */
+function Explanation(props: {
+  readonly open: Open;
+  readonly place: { readonly x: number; readonly y: number } | null;
+  readonly box: (el: HTMLDivElement | null) => void;
+  readonly phone: boolean;
+  readonly input: InputKind;
+  readonly back: boolean;
+  readonly closes: boolean;
+}) {
+  const o = props.open;
+  const depth = o.depth ?? 1;
+  const held = o.pinned;
+  // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
+  const finger = props.phone || props.input === "touch" || o.by === "touch";
+  const tap = finger ? TOUCH_MIN : 28;
+  const page = pageOfOpen(o);
+  const toWiki = held && hasPage(page);
+  const anchor = o.from ?? o.el;
+  const card = depth === 1 ? cardFaceOf(anchor) : null;
+  // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
+  const cardOwn = card !== null && card.el === anchor;
+  const cardShown = card !== null && (held || cardOwn);
+  const by = useRef("");
+  const style: CSSProperties = {
+    position: "absolute",
+    left: props.place?.x ?? 0,
+    top: props.place?.y ?? 0,
+    visibility: props.place !== null ? "visible" : "hidden",
+    maxWidth: widthFor(card?.face ?? null, held, props.phone),
+    padding: `${PAD.y}px ${PAD.x}px`,
+    zIndex: "var(--z-tip)",
+    pointerEvents: "none",
+    border: "var(--stroke) solid var(--line)",
+    borderRadius: "var(--radius)",
+    boxShadow: "var(--shadow-hard)",
+    textAlign: "left",
+    textTransform: "none",
+    // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
+    ...(held
+      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, props.phone)}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      : {}),
+  };
+  const title = (
+    <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
+      {o.words.title}
+    </div>
+  );
+  // A finger's way to the wiki stands in the head, beside the way out. Regression (the kit, 2026-12-22): at the
+  // foot it lay under the fold of every held card at 750 by 340, below what the card becomes.
+  const wiki = (at: CSSProperties) =>
+    toWiki && (
+      <button type="button" data-tip-wiki={page} onClick={() => tips.wiki(page)} style={{ minHeight: tap, ...at }}>
+        {EXPLAIN_WORDS.wiki.toUpperCase()}
+      </button>
+    );
+  const close = props.closes && (
+    <button type="button" data-tip-close="" aria-label="Close" onClick={() => tips.clear()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px -6px 0 0" }}>
+      ✕
+    </button>
+  );
+  // Regression (the kit, 2026-12-22): a finger's popout alone drew it, so a mouse could not ask why a card was
+  // refused.
+  const more = held ? o.words.more : undefined;
+  // The terms its sentence and its card's words say already, marked there: the rest of its anchor's are listed under.
+  const said = `${o.words.line}\n${cardShown ? card.face.text : ""}`;
+  return (
+    <div
+      ref={props.box}
+      id={depth === 1 ? TIP_ID : `${TIP_ID}-${depth}`}
+      role="tooltip"
+      className="tip"
+      data-explain={depth}
+      data-tip-open={o.words.title}
+      data-pinned={held ? "true" : undefined}
+      data-explain-page={toWiki ? page : undefined}
+      style={style}
+      onPointerEnter={(e) => e.pointerType === "mouse" && tips.overBox(depth)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && tips.outBox()}
+      onPointerDown={(e) => {
+        by.current = e.pointerType;
+      }}
+      onClick={(e) => {
+        // A mouse's click anywhere in a held explanation but on a word or a control: the page of what it explains (rule
+        // 4). The owner, 2026-12-19 (LN537): "a click once you're inside the menu takes you to the wiki".
+        if (!held || by.current !== "mouse" || !(e.target instanceof Element)) return;
+        if (e.target.closest("button, a[href], input, [data-in-word]") !== null) return;
+        tips.wiki(page);
+      }}
+    >
+      <ExplainContext.Provider value={{ depth, held }}>
+        {held ? (
+          <div data-tip-head="" style={finger ? FINGER_HEAD : HEAD}>
+            {props.back && (
+              <button type="button" data-tip-back="" aria-label="Back" onClick={() => tips.back()} style={{ flex: "none", minWidth: tap, minHeight: tap, padding: 0, margin: "-3px 0 0 -6px" }}>
+                ‹
+              </button>
+            )}
+            {title}
+            {finger ? (
+              // A finger's explanation always stays: no pin says so. The two controls keep together, on a row of their own
+              // where the title's longest word leaves them no room.
+              <div style={{ ...HEAD, flex: "none", marginLeft: "auto" }}>
+                {wiki({ flex: "none", padding: "0 10px", fontSize: "var(--fs-md)", marginTop: -3 })}
+                {close}
+              </div>
+            ) : (
+              <>
+                <PinMark />
+                {close}
+              </>
+            )}
+          </div>
+        ) : (
+          title
+        )}
+        {/* A card's own explanation says its words as the card does, its glyphs and keywords drawn (`CardSection`). */}
+        {!cardOwn && (o.words.line !== "" || o.words.key !== undefined) && (
+          <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+            <Words text={o.words.line} not={termOf(anchor)} />
+            {o.words.key !== undefined && (
+              <span className="keycap" data-tip-key={o.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
+                {o.words.key}
+              </span>
+            )}
+          </div>
+        )}
+        {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
+        {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+        {cardShown && <CardSection face={card.face} held={held} words={cardOwn || o.words.line.trim() !== card.face.text.trim()} phone={props.phone} />}
+        {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
+        {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
+        {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
+        {!held && props.input === "keys" && depth === 1 && (
+          <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: "var(--fs-xs)" }}>
+            {EXPLAIN_WORDS.holdBefore}{" "}
+            <span className="keycap" style={{ verticalAlign: "middle" }}>
+              {HOLD_KEY}
+            </span>{" "}
+            {EXPLAIN_WORDS.holdAfter}
+          </div>
+        )}
+        {more !== undefined && (
+          <button
+            type="button"
+            data-tip-more=""
+            onClick={() => {
+              tips.clear();
+              more.go();
+            }}
+            style={{ display: "block", width: "100%", minHeight: tap, marginTop: 8 }}
+          >
+            {more.label}
+          </button>
+        )}
+        {!finger && wiki({ display: "block", width: "100%", marginTop: 8 })}
+      </ExplainContext.Provider>
+    </div>
+  );
+}
+
+/**
+ * Draws the open explanation in its container's design pixels (the container is the screen's box, scaled as a whole):
+ * above its anchor when there is room, else below, never past the box's edges; and those opened inside a held one,
+ * each beside the one before (`placeBeside`), or on the phone form in its place with a way back (the kit's GRAMMAR.md
+ * rule 3: at 800 by 360 three explanations 300 px wide do not stand side by side, and one beside its anchor's covers
+ * the anchor).
  */
 export function TipLayer() {
-  const open = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
-  const ref = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<{ readonly id: number; readonly x: number; readonly y: number } | null>(null);
+  const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
+  // Drawn again when the wiki file comes in: a Wiki control appears for a page the build holds.
+  useSyncExternalStore(subscribePages, pagesNow, pagesNow);
+  const store = useContext(StoreContext);
+  const phone = useContext(BoxContext)?.form === "phone";
+  const input = useInputKind();
+  useEffect(() => {
+    setThingPages(store?.game.wiki?.thingPage);
+    setGameTerms(store?.game.words.terms, store?.game.words.title);
+  }, [store]);
+  // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
+  // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
+  // or a trophy opened nothing: only the terms' pages are known without it.
+  useEffect(() => {
+    const t = setTimeout(wantPages, PAGES_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [store]);
+  const boxes = useRef<(HTMLDivElement | null)[]>([]);
+  const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
+  // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
+  const [, resized] = useState(0);
+  const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
+  useEffect(() => () => watched.current?.ro.disconnect(), []);
   // A scroll that moves the anchor from under its tooltip closes it (peek look: one stayed put over Study's grid after
-  // the grid scrolled). A scroll elsewhere (a log running on) leaves it.
+  // the grid scrolled). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
     const scrolled = (e: Event) => {
       const el = tips.get()?.el;
@@ -621,96 +1328,82 @@ export function TipLayer() {
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => window.removeEventListener("scroll", scrolled, { capture: true });
   }, []);
+  // On the phone form one explanation is drawn, the deepest, in the first's place; on a desk each beside the one before.
+  const shown = phone ? chain.slice(-1) : chain;
   useLayoutEffect(() => {
-    const tip = ref.current;
-    const box = tip?.offsetParent as HTMLElement | null | undefined;
-    if (open !== null && !open.el.isConnected) {
+    const root = chain[0];
+    if (root === undefined) return;
+    if (!root.el.isConnected) {
       // Its anchor is gone (an enemy fell, the screen changed): so is its tooltip.
       tips.clear();
       return;
     }
-    if (open === null || tip === null || box === null || box === undefined) return;
-    const b = box.getBoundingClientRect();
-    const scale = box.offsetWidth === 0 ? 1 : b.width / box.offsetWidth;
-    const a = open.el.getBoundingClientRect();
-    const ax = (a.left - b.left) / scale;
-    const ay = (a.top - b.top) / scale;
-    const aw = a.width / scale;
-    const ah = a.height / scale;
-    const tw = tip.offsetWidth;
-    const th = tip.offsetHeight;
+    // A word that opened one has left the page (the one it stood in changed): that one closes, and those after it.
+    const lost = phone ? -1 : chain.findIndex((o, i) => i > 0 && !o.el.isConnected);
+    if (lost > 0) {
+      tips.trim(lost);
+      return;
+    }
+    const first = boxes.current[0];
+    const host = first?.offsetParent as HTMLElement | null | undefined;
+    if (first == null || host == null) return;
+    const b = host.getBoundingClientRect();
+    const scale = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
+    const rel = (r: DOMRect): Box => ({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
+    const room = { w: host.offsetWidth, h: host.offsetHeight };
     // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px.
-    const clear = [...box.querySelectorAll("[data-tip-clear]")].map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
-    });
-    const { x, y } = placeTip({ x: ax, y: ay, w: aw, h: ah }, { w: tw, h: th }, { w: box.offsetWidth, h: box.offsetHeight }, clear);
-    if (at?.id !== open.id || Math.abs(at.x - x) > 0.5 || Math.abs(at.y - y) > 0.5) setAt({ id: open.id, x, y });
+    const clear = [...host.querySelectorAll("[data-tip-clear]")].map((el) => rel(el.getBoundingClientRect()));
+    const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
+    for (let i = 0; i < shown.length; i++) {
+      const o = shown[i]!;
+      const el = boxes.current[i];
+      if (el == null) return;
+      const size = { w: el.offsetWidth, h: el.offsetHeight };
+      if (i === 0) {
+        const p = placeTip(rel(root.el.getBoundingClientRect()), size, room, clear);
+        out.push({ id: o.id, ...p, box: { ...p, ...size } });
+        continue;
+      }
+      // The word, inside the one before, where that one stands now.
+      const prev = out[i - 1]!;
+      const pr = rel(boxes.current[i - 1]!.getBoundingClientRect());
+      const wr = rel(o.el.getBoundingClientRect());
+      const word = { x: wr.x - pr.x + prev.box.x, y: wr.y - pr.y + prev.box.y, w: wr.w, h: wr.h };
+      const p = placeBeside(prev.box, word, size, room, out.map((x) => x.box));
+      out.push({ id: o.id, ...p, box: { ...p, ...size } });
+    }
+    const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);
+    if (moved) setAt(out.map((p) => ({ id: p.id, x: p.x, y: p.y })));
+    if (typeof ResizeObserver === "function") {
+      watched.current ??= { ro: new ResizeObserver(() => resized((n) => n + 1)), els: new Set() };
+      const w = watched.current;
+      for (const el of boxes.current.slice(0, shown.length))
+        if (el != null && !w.els.has(el)) {
+          w.els.add(el);
+          w.ro.observe(el);
+        }
+      for (const el of [...w.els])
+        if (!el.isConnected) {
+          w.els.delete(el);
+          w.ro.unobserve(el);
+        }
+    }
   });
-  if (open === null) return null;
-  const placed = at !== null && at.id === open.id;
-  // A finger's popout (pinned) is touchable: its close mark and its way on are controls, and long words scroll inside
-  // it, which never stands past the box's edges (touch rule 1; on the phone form a design px is a CSS px, so its words
-  // read at their own sizes).
-  const touch = open.pinned;
-  const style: CSSProperties = {
-    position: "absolute",
-    left: placed ? at.x : 0,
-    top: placed ? at.y : 0,
-    visibility: placed ? "visible" : "hidden",
-    maxWidth: WIDTH,
-    padding: "7px 10px",
-    zIndex: "var(--z-tip)",
-    pointerEvents: "none",
-    border: "var(--stroke) solid var(--line)",
-    borderRadius: "var(--radius)",
-    boxShadow: "var(--shadow-hard)",
-    textAlign: "left",
-    textTransform: "none",
-    ...(touch ? { pointerEvents: "auto", maxWidth: `min(${WIDTH}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" } : {}),
-  };
-  const title = (
-    <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase", ...(touch ? { flex: 1, minWidth: 0, paddingTop: 6 } : {}) }}>
-      {open.words.title}
-    </div>
-  );
-  const more = touch ? open.words.more : undefined;
+  if (chain.length === 0) return null;
   return (
-    <div ref={ref} id={TIP_ID} role="tooltip" className="tip" data-tip-open={open.words.title} data-pinned={open.pinned ? "true" : undefined} style={style}>
-      {touch ? (
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-          {title}
-          <button type="button" data-tip-close="" aria-label="Close" onClick={() => tips.hide(open.id)} style={{ flex: "none", minWidth: TOUCH_MIN, minHeight: TOUCH_MIN, padding: 0, margin: "-3px -6px 0 0" }}>
-            ✕
-          </button>
-        </div>
-      ) : (
-        title
-      )}
-      <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-        <Words text={open.words.line} not={termOf(open.from)} way="mark" />
-        {open.words.key !== undefined && (
-          <span className="keycap" data-tip-key={open.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
-            {open.words.key}
-          </span>
-        )}
-      </div>
-      {open.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{open.words.math}</div>}
-      {open.words.extra !== undefined && <div style={{ marginTop: 4 }}>{open.words.extra.node}</div>}
-      {touch && <PopoutTerms from={open.from} title={open.words.title} line={open.words.line} onGo={() => tips.hide(open.id)} />}
-      {more !== undefined && (
-        <button
-          type="button"
-          data-tip-more=""
-          onClick={() => {
-            tips.hide(open.id);
-            more.go();
-          }}
-          style={{ display: "block", width: "100%", minHeight: TOUCH_MIN, marginTop: 8 }}
-        >
-          {more.label}
-        </button>
-      )}
-    </div>
+    <>
+      {shown.map((o, i) => (
+        <Explanation
+          key={o.depth ?? 1}
+          open={o}
+          place={at[i]?.id === o.id ? { x: at[i]!.x, y: at[i]!.y } : null}
+          box={(el) => void (boxes.current[i] = el)}
+          phone={phone}
+          input={input}
+          back={phone && (o.depth ?? 1) > 1}
+          closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
+        />
+      ))}
+    </>
   );
 }

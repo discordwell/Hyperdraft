@@ -25,6 +25,7 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -116,11 +117,7 @@ export function Title(props: ViewProps<Shape>) {
             CREDITS
           </TipButton>
         )}
-        {save.kind === "stale" && (
-          <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-            Save not loaded: {save.why}.
-          </p>
-        )}
+        {save.kind === "stale" && <SaveRefused save={save} />}
       </div>
     </div>
   );
@@ -147,12 +144,12 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 }
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
-const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
   { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
-function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
   const tip = useTip({ title: props.d.title, line: props.d.line });
   return (
     <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>

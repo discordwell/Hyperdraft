@@ -30,10 +30,10 @@ import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts
 import { trophyId } from "../../content/keys.ts";
 import { NOISE_CARRIERS, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES, carryBpsOf } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
-import { kindId } from "./cards.ts";
 import { cageOps } from "./data.ts";
-import { statusNames, statusesOn } from "./rules.ts";
+import { statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
+import { caughtInRun } from "./ops/build.ts";
 import { famOf } from "./ops/index.ts";
 import { cageTuning } from "./tuning.ts";
 import { BAR, BLOCK, FOE_HP } from "./value.ts";
@@ -90,9 +90,6 @@ function triggerAmount(game: Game, k: TrophyKey, op: "heal" | "draw"): number {
   throw new Error(`${TROPHIES[k].name}'s passives hold no ${op} of a number`);
 }
 
-/** The card A Hundred Days by its name in this game. */
-const hundredName = (game: Game): string => game.content.cards[kindId("hundred_days")]?.name ?? "A Hundred Days";
-
 // ---- worth ------------------------------------------------------------------------------------------------------------
 
 /**
@@ -124,9 +121,9 @@ const FIGHT = {
   aimed: 6,
   /** Prop Box's statuses and marks on an aimed card's thing, on average: Cornered after a burst, a prize, a mask. */
   marked: 0.3,
-  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off. */
+  /** Calms a fight with something in the cage (the starter's two Duck), and the panic each takes off: half of 4 (LN743). */
   calms: 1,
-  panic: 4,
+  panic: 2,
   /** A guard's cuts a fight, and the bars each cuts (12.1). */
   cuts: 0.5,
   cut: 4,
@@ -138,8 +135,8 @@ const FIGHT = {
   /** A Volume turn's big noise; the Hype a Show deck holds as a turn starts. */
   noise: 4,
   hype: 6,
-  /** Cells on the block that A Hundred Days shut, on average over a run, and the heads of the block's biggest cell. */
-  hundredCells: 1,
+  /** Things shut in by the middle of a run (ops/build.ts prices Tally Marks at the same), and the heads of the block's biggest cell. */
+  caught: 30,
   biggestCell: 3,
   /** Things that run in after another on the same turn, a fight (a door of two or more's second head, and the chain's). */
   chained: 0.7,
@@ -208,7 +205,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for every ${N.laugh_track.per} panic it took off.`,
+    text: () => `Each time the cage is calmed, gain ${N.laugh_track.hype} Hype for ${N.laugh_track.per === 1 ? "each point of" : `every ${N.laugh_track.per}`} panic it took off.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {
@@ -228,13 +225,13 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => FIGHT.cuts * (FIGHT.cut - share(FIGHT.cut, N.gaffer.cutBps)) * BAR,
   },
   tally_wall: {
-    text: (game) => `Each fight starts with ${N.tally_wall.block} Block for each cell ${hundredName(game)} shut.`,
-    worth: () => N.tally_wall.block * FIGHT.hundredCells * BLOCK,
+    text: () => `Each fight starts with ${N.tally_wall.block} Block for every ${N.tally_wall.every} things you have shut in this run.`,
+    worth: () => N.tally_wall.block * Math.floor(FIGHT.caught / N.tally_wall.every) * BLOCK,
   },
-  // Prop Box counts and says the statuses and marks Never Seen This Before counts, from the one list the cage keeps of
-  // them (rules.ts `STATUS_LIST`, TT-0.4): a mark the list gains, Prop Box counts and says.
+  // Prop Box counts the marks Never Seen This Before counts, from the one list the cage keeps of them (rules.ts
+  // `statusesOn`, TT-0.4), and says them as it does (2026-12-22).
   prop_box: {
-    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each of these on it: ${andList(statusNames())}.`,
+    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each kind of mark on it.`,
     worth: () => N.prop_box.fright * FIGHT.aimed * FIGHT.marked * FOE_HP,
   },
   teleprompter: {
@@ -322,7 +319,7 @@ function noiseCarrier(r: RuleCtx["r"]): TrophyKey | null {
 const at: Points = {
   init: ({ s, ctx, block }) => {
     const st = own(s);
-    if (ctx.r.tally_wall) st.start.block += N.tally_wall.block * block.filter((c) => c.hundred).length;
+    if (ctx.r.tally_wall) st.start.block += N.tally_wall.block * Math.floor(caughtInRun(s) / N.tally_wall.every);
     // A kept cap (A3 r2 referee, G5): the block's biggest cell, a top over its cells. It pays a run that built one big door
     // (judge-bold B17, no threshold); every cell's heads would pay what every deck makes as it cages (LN297).
     if (ctx.r.studio_audience) st.start.hype += N.studio_audience.hype * Math.max(0, ...block.map((c) => c.heads));

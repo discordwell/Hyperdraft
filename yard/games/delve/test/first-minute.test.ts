@@ -69,7 +69,7 @@ describe("Drive Home counts the Cairns standing on the course as it fires (2.4; 
     expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
   });
 
-  it("the fake fight's starter tier is the pack's, so a worked edge in work.test is one the game calls worked", () => {
+  it("the fake fight's starter tier is the pack's, so an edge raised past it in work.test is one the game calls raised", () => {
     expect(game.content.tuning.starterTier).toBe(STARTER_TIER);
   });
 

@@ -1,12 +1,13 @@
-// The fight unit's tests (T7 r1, 2026-12-14: table.tsx, line.tsx, fight.tsx, gestures.tsx). The fight's layout holds
-// three foes, the line and a hand of ten inside every size of the grid with no part over another, and its tallest figure
-// over half the art check's figure band; a trooper stands a head over Scuff and the big ones half again her height.
-// Every legal action of the plan's example fight has its gesture's target on the page; a card with a foe is picked up by
-// a press, played by a press on its foe's plate or figure, rings its foes while dragged, and with one foe plays from a
-// drop anywhere on the stage, against one foe as against three; each landing mark's claims are
-// what the engine's own step does; the sticker says "End turn", the ride by its glyph with a line open, and is drawn
-// off with why while she cannot ride; every glyph the fight draws is one the look draws, and a foe's hit is its party's
-// want. Run from yard/:
+// The fight unit's tests (T7 r1, 2026-12-14: table.tsx, line.tsx, fight.tsx, gestures.tsx; brought to the T4 r4 rules
+// by unit client, 2026-12-20). The fight's layout holds three foes, the line and a hand of ten inside every size of the
+// grid with no part over another, and its tallest figure over half the art check's figure band; a trooper stands a head
+// over Scuff and the big ones half again her height. Every legal action of a boss fight with a Bailiff standing has its
+// gesture's target on the page; a card with a foe is picked up by a press, played by a press on its foe's plate or
+// figure, rings its foes while dragged, and with one foe plays from a drop anywhere on the stage, against one foe as
+// against three; the line dragged rings every foe it can land on (LN503); each landing mark's claims are what the
+// engine's own step does, and a landing of four of a kind wears the word Ultimate (LN509); the sticker says "End turn",
+// the ride by its glyph with a line open, and is drawn off with why while she cannot ride; every glyph the fight draws is
+// one the look draws, and a foe's hit is its party's want. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/fight.test.tsx
 
 import { createElement } from "react";
@@ -26,19 +27,20 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe } from "../../content/keys.ts";
-import type { DebtRun } from "../../mechanics/types.ts";
-import { endTurn, fightOf, play, read } from "../../test/helpers/fight.ts";
-import { handUid, plantHand } from "../../test/helpers/fixture.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
 import { AIMED_LOOK, playAt, playsOf } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { CONTROL, DROP, END, GLYPHS, PARTY_FACES, SEL, ZONE } from "../shape.tsx";
-import { STICKER_W } from "../line.tsx";
+import { LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE } from "../line.tsx";
+import { blessingsOf } from "../../mechanics/debt/blessings.ts";
+import { armOf } from "../../mechanics/state.ts";
 import { BAR_H, END_W, intentOf, layoutOf, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
+import { AIMING, blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
 
 const engine = client.engine;
 
@@ -54,33 +56,35 @@ const boxes = SIZE_GRID.map(([w, h]) => {
 
 // ---- fights ---------------------------------------------------------------------------------------------------------------
 
-/** A turn: the hand planted, the cards played in order. */
-function lay(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState {
-  let s = plantHand(game, s0, hand, read(game, s0).enc.player.energy);
-  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
-  return s;
-}
+/** The uid of the hand's first card of a key. */
+const handUid = (_g: unknown, s: GameState, k: CardKey): number => uidInHand(s, k);
 
-const uidOf = (s: GameState, k: Parameters<typeof foe>[0]): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid;
-
-/** The plan's example fight (the mechanic page's section 9), turn 1: the Pay Wagon and the Bailiff for Speed, three Ollies in the line. */
-function exampleTurnOne(): GameState {
-  const deck: readonly CardKey[] = [...STARTER, "three_sixty", "frontside_180", "kick_turn", "wind_up", "pop_out", "fifty_fifty", "boardslide", "stalefish"];
-  const debt = (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 });
-  const s = fightOf(game, fight("a1-boss"), deck, { seed: seedsOf("dev", 1)[0]!, parts: ["slate_grip_tape"], act: 1, debt });
-  return lay(s, ["ollie", "ollie", "ollie", "pop_out"], ["ollie", "ollie", "ollie"]);
+/** Act 1's boss while she owes a debt of the Carver's: the Pay Wagon and his Bailiff, three Ollies in the line. */
+function bossWithABailiff(): GameState {
+  const s = fightOf(game, fight("a1-boss"), STARTER, { seed: seedsOf("dev", 1)[0]!, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
+  return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"], 3);
 }
 
 /** Three troopers of the Levy on the stairs: the hand dealt, and the same with two Ollies in the line. */
 const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER);
-const troopersWithALine = (): GameState => lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"]);
-/** The same with three Ollies in the line, enough to fell the trooper it lands on and carry on to the next. */
-const troopersFelled = (): GameState => lay(troopers(), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]);
+const troopersWithALine = (): GameState => lay(troopers(), ["ollie", "ollie", "brace", "brace", "boneless"], ["ollie", "ollie"], 3);
+/** The same with the first trooper at 1 health, so the landing on him fells him and carries on to the next. */
+const troopersFelled = (): GameState =>
+  edit(game, troopersWithALine(), (es) => {
+    es.enc.enemies[0]!.hp = 1;
+  });
+/** The troopers with four spins on the bar: a landing of four of a kind, an Ultimate (LN509). */
+const troopersFourSpins = (): GameState => {
+  const spin = tricksOf("spin")[0]!;
+  let s = troopers();
+  for (let i = 0; i < 4 && read(game, s).enc.mech!["line"] !== undefined && (read(game, s).enc.mech!["line"] as { bar: { spin: number } }).bar.spin < 4; i++) s = lay(s, [spin, spin, spin, spin, spin], [spin]);
+  return s;
+};
 
 /** A Greedygut on his second turn: she is Grabbed; three Ollies in the line. */
 function grabbed(): GameState {
-  const s = endTurn(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }), "").state;
-  return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"]);
+  const s = endTurn(game, fightOf(game, fight("a2-first-scouts"), STARTER, { act: 2 }), "ride").state;
+  return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"], 3);
 }
 
 /** The page a state draws, at a window's size, settled, as markup; `then` acts on the page's store before it is drawn. */
@@ -185,11 +189,11 @@ describe("the fight's layout", () => {
 });
 
 describe("the fight's gestures", () => {
-  it("draws the target of every legal action of the example's first turn, at two sizes", () => {
-    const s = exampleTurnOne();
+  it("draws the target of every legal action of a boss fight with a Bailiff standing, at two sizes", () => {
+    const s = bossWithABailiff();
     const legal = engine.legal(engine.observe(s));
     // The line is open: the wagon and the Bailiff can each be landed on, and she can ride.
-    expect(legal.map((l) => l.key)).toEqual(expect.arrayContaining([END.land(uidOf(s, "pay_wagon")), END.land(uidOf(s, "bailiff")), END.ride]));
+    expect(legal.map((l) => l.key)).toEqual(expect.arrayContaining([END.land(uidOf(s, "pay_wagon")), END.land(uidOf(s, "bailiff_spin")), END.ride]));
     for (const size of [[1024, 768], [1440, 900]] as const) {
       const m = page(s, size);
       for (const l of legal) {
@@ -216,12 +220,16 @@ describe("the fight's gestures", () => {
 // (the Unbending Captain, the Provost) Pressure Flip was drawn as a card with one play: a press on it did nothing and
 // rang no foe, so the foe's plate took no press after it; a drag up onto the stage, as every card with no foe is played,
 // sprang it back; nothing marked the foe while it was dragged. Only a drop inside the foe's own box played it.
-describe("a card with a foe", () => {
-  const hand: readonly CardKey[] = ["pressure_flip", "carve", "ollie", "brace", "boneless"];
-  const deck: readonly CardKey[] = [...STARTER, "pressure_flip", "carve"];
-  /** Pressure Flip and Carve in hand against one foe (the Unbending Captain), and against three troopers. */
+// T4 r4 (2026-12-20): no card of the pool takes a foe (its Pressure Flip puts a flip on the bar and Block, no target),
+// so these run on whichever card of the pool takes one (test/pack.tsx `AIMING`), and wait while none does; the line
+// dragged onto a foe, the gesture that takes one now, is held under "a landing mark".
+describe.skipIf(AIMING === null)("a card with a foe", () => {
+  const aiming = AIMING ?? "pressure_flip";
+  const hand: readonly CardKey[] = [aiming, "ollie", "ollie", "brace", "boneless"];
+  const deck: readonly CardKey[] = [...STARTER, aiming];
+  /** The card in hand against one foe (the Unbending Captain), and against three troopers. */
   const fights = { "one foe": () => lay(fightOf(game, fight("a1-orders"), deck), hand, []), "three foes": () => lay(fightOf(game, fight("a1-first-boots"), deck), hand, []) } as const;
-  const aimed: readonly CardKey[] = ["pressure_flip", "carve"];
+  const aimed: readonly CardKey[] = [aiming];
   /** The opening tag of the hand's control that holds a card. */
   const controlOf = (markup: string, uid: number): string => {
     const card = [...markup.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(` data-card-zone="hand"`));
@@ -253,7 +261,7 @@ describe("a card with a foe", () => {
 
     it(`plays a card picked up by a press on its foe's plate or its figure, against ${what}`, () => {
       const s = make();
-      const uid = handUid(game, s, "pressure_flip");
+      const uid = handUid(game, s, aiming);
       const plays = playsOf(engine.legal(engine.observe(s)), uid);
       expect(plays.map((p) => p.target).sort()).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number).sort());
       const m = page(s, [1440, 900], (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
@@ -285,7 +293,7 @@ describe("a card with a foe", () => {
   it("plays a card with one foe to be for wherever on the stage it is dropped, and one with several only on its foe", () => {
     for (const [what, make] of Object.entries(fights)) {
       const s = make();
-      const plays = playsOf(engine.legal(engine.observe(s)), handUid(game, s, "pressure_flip"));
+      const plays = playsOf(engine.legal(engine.observe(s)), handUid(game, s, aiming));
       expect(playAt(plays, DROP.stage), what).toBe(plays.length === 1 ? plays[0]!.key : null);
       for (const p of plays) expect(playAt(plays, DROP.foe(p.target!)), what).toBe(p.key);
     }
@@ -294,7 +302,7 @@ describe("a card with a foe", () => {
 
 describe("a landing mark", () => {
   it("claims what the engine's own step does, on every foe it takes from and on her health", () => {
-    const states = [exampleTurnOne(), troopersWithALine(), grabbed(), troopersFelled()];
+    const states = [bossWithABailiff(), troopersWithALine(), grabbed(), troopersFelled()];
     expect(turnOf(troopersFelled())!.ends.some((e) => e.took.some((t) => t.falls))).toBe(true);
     let held = 0;
     for (const s of states) {
@@ -329,6 +337,63 @@ describe("a landing mark", () => {
   it("draws nothing while the line is empty", () => {
     expect(tagsWith(page(troopers()), "data-land")).toEqual([]);
   });
+
+  // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
+  it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
+    const s = troopersWithALine();
+    expect(tagsWith(page(s), "data-ringed")).toEqual([]);
+    drags.set({ uid: LINE_UID, from: ZONE.line, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 200, h: 40, over: null });
+    try {
+      const ringed = tagsWith(page(s), "data-land").filter((t) => t.tag.includes('data-ringed="true"')).map((t) => t.value);
+      expect(ringed.sort()).toEqual(read(game, s).enc.enemies.map((e) => `e${e.uid}`).sort());
+    } finally {
+      drags.set(null);
+    }
+  });
+
+  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen.
+  it("wears the word Ultimate on a landing of four of a kind, and on no other", () => {
+    const four = troopersFourSpins();
+    expect((read(game, four).enc.mech!["line"] as { bar: { spin: number } }).bar.spin).toBeGreaterThanOrEqual(4);
+    const lands = tagsWith(page(four), "data-land");
+    expect(lands.length).toBeGreaterThan(0);
+    for (const t of lands) expect(t.tag).toContain('data-ultimate="spin"');
+    expect(page(four)).toContain(`>${ULTIMATE}<`);
+    for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
+  });
+});
+
+// LN621, LN622 (2026-12-19): Skate with her, a second control beside the landing, only while it is listed: Velvet stands
+// to be put to 1 by this landing, Scuff holds eight blessings free and clear after it, and the line holds the 8x4.
+describe("Skate with her", () => {
+  /** The Last Park with eight blessings awake and the 8x4 on the bar, a line that puts Velvet to 1 (planted). */
+  const theSecret = (): GameState => {
+    const ids = blessingsOf(armOf(game)).slice(0, 8);
+    const s = fightOf(game, fight("a4-park"), STARTER, { act: 3, debt: (r) => ({ ...r, blessings: ids.map((b, i) => ({ id: b.id, god: b.god, act: 1 + Math.floor(i / 2), debt: i + 1, awake: true })), nextId: 9 }) });
+    return edit(game, s, (es) => {
+      const l = es.enc.mech!["line"] as unknown as { bar: Record<string, number>; cards: unknown[]; trickPoints: number };
+      l.bar = { spin: 8, grind: 8, hands: 8, flip: 8 };
+      l.cards.push({ uid: es.enc.piles.hand[0]!.uid as number, key: "ollie", tier: 0, points: 200, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
+      l.trickPoints = 200;
+    });
+  };
+
+  it("stands beside Velvet's landing, by the bible's words, carrying the skate, while it is listed", () => {
+    const s = theSecret();
+    const skate = turnOf(s)!.ends.find((e) => e.kind === "skate")!;
+    expect(skate).toBeDefined();
+    const m = page(s, [1440, 900]);
+    const t = tagsWith(m, "data-skate");
+    expect(t.map((x) => x.value)).toEqual([`e${skate.foe}`]);
+    expect(t[0]!.tag).toContain(`data-action-key="${skate.key}"`);
+    const at = m.indexOf(t[0]!.tag);
+    expect(m.slice(at, m.indexOf("</button>", at)).replace(/<[^>]*>/g, "")).toContain(SKATE_WITH_HER);
+    expect(SKATE_WITH_HER).toBe("Skate with her");
+  });
+
+  it("is drawn nowhere else", () => {
+    for (const s of [troopersWithALine(), bossWithABailiff(), troopersFourSpins()]) expect(tagsWith(page(s), "data-skate")).toEqual([]);
+  });
 });
 
 describe("the sticker", () => {
@@ -350,7 +415,8 @@ describe("the sticker", () => {
     expect(m.slice(at, m.indexOf("</button>", at))).toContain('data-glyph="ride"');
     const empty = sticker(page(troopers()));
     expect(empty.words).toBe("End turn");
-    expect(empty.tag).toContain(`data-action-key="${END.empty}"`);
+    // With nothing in the line she can only stay on, which is the ride (2.1).
+    expect(empty.tag).toContain(`data-action-key="${END.ride}"`);
     const none = page(troopers());
     const from = none.indexOf(empty.tag);
     expect(none.slice(from, none.indexOf("</button>", from))).not.toContain('data-glyph="ride"');
@@ -383,7 +449,7 @@ describe("the fight's glyphs", () => {
     // just-in foe's waiting mark, T7 r1 p1 fixer, 2026-12-15).
     const known = new Set<string>([...GLYPHS, ...PARTY_FACES, ...Object.keys(glyphs)]);
     for (const g of known) expect(glyphs[g], `the look draws ${g}`).toBeDefined();
-    for (const s of [exampleTurnOne(), troopersWithALine(), grabbed()]) {
+    for (const s of [bossWithABailiff(), troopersWithALine(), grabbed(), troopersFourSpins()]) {
       const used = new Set(tagsWith(page(s), "data-glyph").map((t) => t.value));
       for (const g of used) expect(known.has(g), `the glyph ${g}`).toBe(true);
     }

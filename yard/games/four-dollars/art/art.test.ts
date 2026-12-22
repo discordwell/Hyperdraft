@@ -14,8 +14,7 @@
 //
 // Run: pnpm exec vitest run --config games/four-dollars/art/vitest.config.ts (from yard/).
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "../../../packages/content-noir/src/index.ts";
@@ -41,6 +40,7 @@ import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
 import { WORDS } from "./words.ts";
 import { COMPOSED, HUB, HUB_PARTS, MAP_CLOSING, ROOM_CLOSING, TILES, hubFile } from "./hub.ts";
 import { HUB_SPOTS, hubSpec, readDesign } from "./hubspots.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 /** The first game, read through its manifest as the art catalog reads it (tools/art/catalog.ts). */
 const M = readManifest("four-dollars");
@@ -69,11 +69,8 @@ const shownAs = (id: string): string => (id === "debtor" || drawn.some((d) => d.
 const extraCards = EXTRA_CARDS.filter((id) => content.cards[id as keyof typeof content.cards] === undefined);
 const briefs = readSubjects(SUBJECTS_DIR);
 
-function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "yard-art-"));
-}
 function tempPaths(): ArtPaths {
-  const root = tempDir();
+  const root = testDir("yard-art-");
   const p = { jobsDir: join(root, "catalog"), rawDir: join(root, "raw"), finalDir: join(root, "final"), lockedDir: join(root, "locked"), rejectedDir: join(root, "rejected") };
   for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
   return p;
@@ -1240,7 +1237,7 @@ describe("the picture briefs", () => {
   });
 
   it("reads the briefs files, missing files as none, and refuses a brief that is not text", () => {
-    const dir = tempDir();
+    const dir = testDir("yard-art-");
     expect(readSubjects(dir)).toEqual({ card: {}, relic: {} });
     writeFileSync(join(dir, "cards.json"), JSON.stringify({ [someCard]: "  a brief  " }));
     expect(readSubjects(dir).card).toEqual({ [someCard]: "a brief" });
@@ -1292,7 +1289,7 @@ describe("per-image amendments (amendments.json: a looker's reject answered in t
   });
 
   it("reads one skin's amendments, none when the file or the skin is absent, and refuses one without a why or with a field it does not know", () => {
-    const path = join(tempDir(), "amendments.json");
+    const path = join(testDir("yard-art-"), "amendments.json");
     expect(readAmendments(path, "B")).toEqual({});
     writeFileSync(path, JSON.stringify({ C: { "card/x": { why: "y" } } }));
     expect(readAmendments(path, "B")).toEqual({});

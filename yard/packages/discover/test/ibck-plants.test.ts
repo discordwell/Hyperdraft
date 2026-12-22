@@ -10,8 +10,7 @@
 // 4. HZ's standing readings under the new shape: a round that retunes three cards plays those arms again, keeps the
 //    rest, and shows nothing kept as fresh.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { CardDef, Content, Game } from "@yard/core";
@@ -20,6 +19,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { ArmStander, MeasureBudget, armContent, censusAgainst, contentParts, emptyAgg, judgeCensus, measureCensus, packStamped, renderCensus, unpackStamped } from "../src/index.ts";
 import type { BudgetRead, CensusChunk, CensusJob, CensusMeasured, CensusRun, ContentParts, Pool, Sampled, StampedArm } from "../src/index.ts";
 import { writeWhole } from "../bin/budgeted.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const LINE = 0.1;
 const FULL = 200;
@@ -88,7 +88,7 @@ class Plants {
 
 const players = [{ name: "p", what: "a planted player", spec: { bot: "greedy" as const } }];
 const ref = { module: "test:ibck-plants", export: "game" };
-const root = mkdtempSync(join(tmpdir(), "yard-ibck-"));
+const root = testDir("yard-ibck-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 type Run = { readonly arms: Sampled[]; readonly last: { readonly text: string; readonly read: BudgetRead } | null; readonly passes: number[] };

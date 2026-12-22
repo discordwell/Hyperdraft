@@ -26,7 +26,7 @@ import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.giveaway`), plain JSON. */
 export type GiveawayState = {
@@ -105,6 +105,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       throw new Error(`the Giveaway has no word ${ev}`);
   }
 }
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+}
+/** Its words that count the cards used up this fight. */
+const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed"]);
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
@@ -317,11 +324,15 @@ function counts(): readonly CountDef[] {
       on: "fight",
       read: (es) => es.enc.piles.exhausted.length,
       set: (es, s, n) => setUsed(es, s as unknown as CageState, n),
-      // Synthesis 7, the Used up row: the sentence a player would say of it.
-      says: "Every card that leaves for the fight counts, and my Giveaway cards read it.",
+      // Synthesis 7, the Used up row: the sentence a player would say of it. A4 r2 (content.counts-explained, LN172): it
+      // said only that it counts, and play showed what a used-up card does first, which is to stay out of his draws.
+      says: "Every card I use up is out for the rest of the fight, so I draw my other cards instead. My Giveaway cards read it.",
       // Raised by a used-up card played and by a give-away, both in a card's play; nothing lowers it in a fight. Taken
-      // away, Bargain Bin and Empty the Warehouse frighten less (Bars on the House's bars and Bury the Tape's Hype follow).
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
+      // away, those cards go back to the discard pile and come round in the hand the next turn draws. A4 r2: it claimed a
+      // foe's health, through Bargain Bin and Empty the Warehouse, and the plain player's runs, whose drafts take its
+      // makers (Don't Flinch, Gift Card, Clear the Shelves) and none of its readers, took it away on 1483 steps and never
+      // saw one; they saw the next hand change in 16 fights. The readers' Fright is theirs, said on each reader's face.
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hand", when: "turn-start" }] },
       mechanic: "used up",
     },
   ];
@@ -372,6 +383,7 @@ export const giveaway: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows: {
     scareByUsed: "cards used up this fight",
     barsByUsed: "cards used up this fight",
