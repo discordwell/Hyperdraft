@@ -33,6 +33,8 @@
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
+//   --ahead L,S,N               each turn's best L lines that leave different things standing are played one turn on, on the same S
+//                               samples, the next turn searched in N steps, and the line whose next turn ends best is played (off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -70,6 +72,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
 import type { RunKind } from "./lookahead.ts";
+import type { Ahead } from "./next-turn.ts";
 import { RUN_KINDS } from "./lookahead.ts";
 
 export type Config = {
@@ -163,7 +166,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number; ahead?: Ahead } = {};
   let rollouts: number | undefined;
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
@@ -293,6 +296,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         t2.maxSteps = int(flag, next());
         if (t2.maxSteps < 1) throw new Error("--max-steps needs a whole number of 1 or more");
         break;
+      case "--ahead": {
+        const n = next().split(",").map((x) => int(flag, x));
+        if (n.length !== 3 || n[0]! < 2 || n[1]! < 1 || n[2]! < 1) throw new Error("--ahead needs LINES,SAMPLES,STEPS: 2 lines or more, 1 sample or more, 1 step or more");
+        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]! };
+        break;
+      }
       case "--chance-shrink": {
         const v = Number(next());
         if (!Number.isFinite(v) || v < 0) throw new Error("--chance-shrink needs a number of 0 or more");
@@ -477,7 +486,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   if (s.habitsSalt !== undefined) parts.push(`salt=${s.habitsSalt}`);
-  if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
+  if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${typeof v === "object" ? Object.values(v).join("/") : v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   if (s.bossC3 !== undefined) parts.push(`boss-c3=${s.bossC3.width},${s.bossC3.rollouts},${s.bossC3.horizon}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);

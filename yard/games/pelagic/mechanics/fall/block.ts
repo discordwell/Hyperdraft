@@ -15,6 +15,7 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV } from "../types.ts";
 import { FALL_SOURCE, acts, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { ownHears } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
@@ -44,6 +45,8 @@ const STRUCK = "turn.struck ";
 const STRUCK_SUNK = "turn.strucksunk";
 export const setsForth = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, topOf(s, f))] = 1);
 export const hasSunk = (s: FallState, f: Follower): void => void (s.flags[STRUCK + bearerId(s, f)] === 1 && (s.flags[STRUCK_SUNK] = (s.flags[STRUCK_SUNK] ?? 0) + 1));
+/** Whether it has set out on a strike this turn. */
+export const hasStruck = (s: FallState, f: Follower): boolean => s.flags[STRUCK + bearerId(s, topOf(s, f))] === 1;
 /** How many of the others strike this turn: those that have, one gone since too, and those told to. */
 function othersStrike(es: EncSim, s: FallState, f: Follower): number {
   const who = new Set(Object.keys(s.flags).filter((k) => k.startsWith(STRUCK)).map((k) => k.slice(STRUCK.length)));
@@ -305,6 +308,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
+  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 

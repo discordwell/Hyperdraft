@@ -226,7 +226,6 @@ const edge = { kind: "edge", ops: [] } as CourseCardData;
 const moveCard = { kind: "move", ops: [] } as CourseCardData;
 const cairn = { kind: "stands", feeds: "cairn", ops: [] } as unknown as CourseCardData;
 const wall = { kind: "stands", feeds: "wall", ops: [] } as unknown as CourseCardData;
-const foot = { kind: "move", footing: "cairn", ops: [] } as unknown as CourseCardData;
 
 describe("P-keepsakes: each point as the keepsakes held change its number", () => {
   it("workStart: Plumb Line lifts block 1; Echo Stone a tier a mark; Tinker's Box a tier a status on the front foe; Night's Bargain every card; Heavy Hammer every edge", () => {

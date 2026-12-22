@@ -1,6 +1,6 @@
 // The questions a game's own pages answer (packages/wiki/src/registry.ts `GameTerms.questions`), found by a question typed
-// (src/wiki/questions.ts): the same question has the answer its author wrote, at once, with no model. A wrong answer is
-// worse than none, so one in other words is only offered, under whatever answers it.
+// (src/wiki/questions.ts): the same question has the answer its author wrote, at once, with no model. One in other words
+// has the answer of the question it fits best, under that question's words, and the next few are offered below.
 
 import { describe, expect, it } from "vitest";
 import type { GameTerm, GameTerms } from "../../wiki/src/registry.ts";
@@ -143,6 +143,55 @@ describe("the ask box's answer to it", () => {
   it("gives way to a term's own words where the question asks only what the term is", () => {
     expect(answerLocal("what is Mud?", FILE, null)).toMatchObject({ term: "Mud", answer: "The last wagons stop. Made by Bog." });
     expect(answerLocal("what is Mud?", FILE, null).asked).toBeUndefined();
+  });
+
+  // Regression (2026-12-22): of 20 questions nobody had written an answer's words for, 7 were answered right by their
+  // first line, and the right question stood unopened among those offered under most of the rest.
+  it("is the answer of the question it fits best where it is asked in other words", () => {
+    const say = (q: string) => answerLocal(q, null, compiled, TERMS);
+    for (const [q, id] of [
+      ["is there any way of clearing all this mud off", "mud-clear"],
+      ["if I'm galloping does the mud still stop me?", "mud-gallop"],
+      ["will the shield I have now still be there next turn", "block-stays"],
+      ["my wagon didn't hit anything, how come", "wagon-why"],
+    ] as const) {
+      const a = say(q);
+      expect(a.fits?.[0]?.question.id, q).toBe(id);
+      expect(a.answer, q).toBe(a.fits![0]!.question.a);
+      expect([a.asked, a.term], q).toEqual([undefined, undefined]);
+    }
+  });
+
+  it("is two answers where two questions fit about as well, and never a third", () => {
+    const fits = answerLocal("will my shield still protect the wagons next turn", null, compiled, TERMS).fits ?? [];
+    expect(fits.map((x) => x.question.id).sort()).toEqual(["block-stays", "block-wagon"]);
+  });
+
+  it("is the page's own words where the question names a page and asks only what it is, or fits no question", () => {
+    for (const q of ["what does Mud even do", "what is a gallop"]) expect(answerLocal(q, null, compiled, TERMS).fits, q).toBeUndefined();
+    expect(answerLocal("why is the sky blue", null, compiled, TERMS).fits).toBeUndefined();
+  });
+
+  it("is a page's own words where its name, or a player's phrase for it, is nearly all that is asked", () => {
+    for (const [q, page] of [["how do I get some armor", "t:block"], ["where are the wagons", "t:wagon"], ["how do I go faster than the others", "t:gallop"]] as const) {
+      const a = answerLocal(q, null, compiled, TERMS);
+      expect([a.fits, a.pages[0], a.named], q).toEqual([undefined, page, true]);
+    }
+  });
+
+  it("is of no other card than the one it names", () => {
+    const cards = parseAskFile({
+      v: 1,
+      game: "stub",
+      title: "Stub",
+      build: "0",
+      pages: [
+        { id: "c:bog", kind: "card", title: "Bog", text: "Adds 2 Mud.\nIs Bog worth playing? Yes.", links: [], questions: [{ id: "bog", q: "Is Bog worth playing?", a: "Yes. It pays for itself." }] },
+        { id: "c:fen", kind: "card", title: "Fen", text: "Adds 3 Mud.", links: [] },
+      ],
+    })!;
+    expect(answerLocal("so is a Bog really worth playing early on", cards, null)).toMatchObject({ answer: "Yes. It pays for itself.", fits: [{ page: "c:bog" }] });
+    expect(answerLocal("so is a Fen really worth playing early on", cards, null)).toMatchObject({ answer: "Adds 3 Mud.", pages: ["c:fen"] });
   });
 
   it("takes the questions out of the page's text, and leaves a file that gives none as it was", () => {

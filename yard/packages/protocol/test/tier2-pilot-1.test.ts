@@ -49,6 +49,15 @@ describe("missing information 7 and wording 17: what moves a number", () => {
     const biter = screen(game, s).enemies[0]!;
     expect(biter.intent?.parts).toEqual([{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed", on: "you", stacks: 0 }] }]);
     expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 3 (counts your Exposed 0 by then, rule 47)");
+    // Regression (Pelagic's lead, 2026-12-22): three strikes said "its Grown 7 and its Grown 7 and its Grown 7". Strikes that count alike say it once.
+    const obs = observe(game, s);
+    const strikes = (stacks: readonly number[]): string => {
+      const v = obs.screen as ReturnType<typeof screen>;
+      const enemies = v.enemies.map((e, i) => (i > 0 ? e : { ...e, intent: { ...e.intent!, parts: stacks.map((n) => ({ part: "hit" as const, how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed" as const, on: "you" as const, stacks: n }] })) } }));
+      return renderObservation({ ...obs, screen: { ...v, enemies } } as typeof obs);
+    };
+    expect(strikes([0, 0, 0])).toContain("(counts your Exposed 0 by then, rule 47)");
+    expect(strikes([2, 1, 1])).toContain("(counts your Exposed 2 and your Exposed 1 by then, rule 47)");
     // The hit lands as shown: 3, and no Exposed after your turn ends.
     const hits = flat(act(game, s, spendAction([])).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
     expect(hits).toEqual([3]);

@@ -9,7 +9,7 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
 import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
@@ -225,9 +225,11 @@ const calledBy = (called: Called | undefined, enemy: string | undefined) => (mov
 
 /**
  * What changes a pattern: rule 139's swaps, then the moves only the fight itself sets, each opened by what `called` says
- * of it, those of one opening in one sentence. `part` says a move, and `told` holds the ones said already.
+ * of it, those of one opening in one sentence. `part` says a move, and `told` holds the ones said already. `here`: for a
+ * reader in the fight, who is not told what others open with, but where the move he sees could be either: one of its order
+ * made once more before it.
  */
-function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>, called: (move: ActionId) => string): Behaviour {
+function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>, called: (move: ActionId) => string, here = false): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
@@ -281,7 +283,8 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
 
   // What a slot of some fight has it make before its order (core `EnemySlot.opensWith`; the Beast's wind-ups, 2026-12-22).
   const openings = actor === "enemy" ? opensWith(game, pattern) : [];
-  if (openings.length > 0) sentences.push(["In some fights it opens with ", ...openings.flatMap((ids, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...ids.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)])]), "."]);
+  const some = here ? openings.filter((ids) => ids.some((id) => told.has(id))) : openings;
+  if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((ids, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...ids.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)])]), "."]);
 
   // A move the pattern holds and never picks is one the fight itself sets (a game module: the Beast's spiders on the
   // last turn of SCP-3125's script). No odds or place in an order can be claimed for it, so it is only named.
@@ -348,10 +351,13 @@ export function sameOnHard(game: Game, foe: EnemyDef, parts: Added = []): string
   return foeHealth(game, foe).hard === null ? "It is the same on Hard." : `On Hard only its ${w.healthLost ?? healthWord(w)} changes.`;
 }
 
+/** The health a foe has as it comes into one fight, on the first and the last day its people may be met on (content `CaseDef.grows`). */
+export const healthIn = (game: Game, enemy: EnemyDef, difficulty: Difficulty, c: CaseDef): readonly number[] => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c));
+
 /** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
 export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {
   const cases = Object.values(game.content.cases).filter((c) => enemiesOfCase(game.content, c).has(enemy.id));
-  const all = cases.flatMap((c) => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)));
+  const all = cases.flatMap((c) => healthIn(game, enemy, difficulty, c));
   if (all.length === 0) all.push(enemyMaxHp(game, { difficulty }, enemy));
   return [Math.min(...all), Math.max(...all)];
 }
@@ -376,12 +382,15 @@ export function foeHealth(game: Game, enemy: EnemyDef): { readonly regular: stri
  * How a foe picks its next move, naming its moves only: for a reader who has what each does beside it (its page in the
  * game, the ask file, its explanation in a fight). The same data as `describePattern`'s sentences, whose claims the
  * simulator holds. `beside`: the reader has the foe's own sentence beside this one already (its hover in a fight opens
- * with it), so a move its rule puts in is named and not said again.
+ * with it), so a move its rule puts in is named and not said again. `next`: the reader has the foe before him, and this
+ * is the move it makes next, so what other fights have its kind open with is left out, and what this one still opens
+ * with is said. Regression (2026-12-22): four of a hover's twelve lines told of openings the fight did not have, and at 1024
+ * by 768 they stood over the fight's own numbers.
  *
  * The owner, 2026-12-22 (BRIEF 5.95): "You're also going to have to explain how the mechanic where the enemy decides when
  * it's going to try to eat works". Every game's page of a foe gave its moves, and none said in what order they come.
  */
-export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<Pick<EnemyDef, "id">>, called?: Called, beside = false): string {
+export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<Pick<EnemyDef, "id">>, called?: Called, beside = false, next?: ActionId | null): string {
   const { pattern } = enemy;
   const words = (id: ActionId): string => actionText(tcOf(game), actionOf(pattern, id), "enemy");
   const name = (id: ActionId): string => actionOf(pattern, id).name;
@@ -395,8 +404,14 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   const then = pattern.then;
   const out: string[] = [];
   const told = new Set<ActionId>([...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))]);
+  // What it still opens with here, after the move it makes next.
+  const opening = next == null || told.has(next) ? undefined : opensWith(game, pattern).find((ids) => ids.includes(next));
+  if (opening !== undefined) opener.unshift(...opening.slice(opening.indexOf(next!) + 1));
   // The opener said, `rest` goes on from it: "It opens with A. After that it ...".
-  const after = (rest: string): string => (opener.length === 0 ? capitalize(rest) : `It opens with ${inTurn(opener)}. After that ${rest}`);
+  const after = (rest: string): string => {
+    if (opening !== undefined) return opener.length === 0 ? `After this move ${rest}` : `After this move comes ${inTurn(opener)}. Then ${rest}`;
+    return opener.length === 0 ? capitalize(rest) : `It opens with ${inTurn(opener)}. After that ${rest}`;
+  };
   if (then.kind === "cycle") {
     const order = [...then.order];
     // An opener that ends as the round does is a part of the round.
@@ -406,7 +421,7 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
     }
     const leaves = actionOf(pattern, order[0]!).effect.some((op) => op.op === "flee" && op.target.sel === "self");
     if (order.length > 1) out.push(after(`its moves go in order: ${inTurn(order)}, then round again.`));
-    else if (opener.length === 0) out.push(`It does the same every turn: ${said(order[0]!)}.`);
+    else if (opener.length === 0 && opening === undefined) out.push(`It does the same every turn: ${said(order[0]!)}.`);
     else out.push(after(leaves ? `comes ${said(order[0]!)}.` : `it uses ${said(order[0]!)} every turn.`));
   } else {
     const odds = pickOdds(then.options);
@@ -421,7 +436,7 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
     told.add(put.move);
     out.push(`Its own rule can put in ${said(put.move)} instead.`, ...(beside ? [] : [putSays(put)]));
   }
-  return [...out, ...changes(game, pattern, "enemy", said, told, calledBy(called, enemy.id)).sentences.map(plainSentence)].join(" ");
+  return [...out, ...changes(game, pattern, "enemy", said, told, calledBy(called, enemy.id), next !== undefined).sentences.map(plainSentence)].join(" ");
 }
 
 /** What a foe does beside its moves: what a case's own step makes of them, and what it does as something happens. */

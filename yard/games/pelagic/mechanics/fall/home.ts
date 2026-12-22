@@ -93,9 +93,9 @@ export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
  * `follows` the deck by itself (a plain source); or it comes `always` (Hard's silt).
  */
 export type Stands = "counts" | "free" | "follows" | "always";
-export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number };
+export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number; readonly grown: number };
 /**
- * Her cards for the deck's page: who stays home and how often each was cast, the act's least beside how many go down that
+ * Her cards for the deck's page: who stays home, how often each was cast and what each has grown for the fights to come, the act's least beside how many go down that
  * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
  */
 export type DeckView = {
@@ -114,6 +114,7 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
     stands: counts(game, c) ? "counts" : canStay(game, c) ? "free" : cardOf(game, c.card) === null ? "always" : "follows",
     home: r.home.includes(c.uid),
     cast: castOf(r, c),
+    grown: (r.grown?.[String(c.uid)] ?? 0) + (r.next?.[String(c.uid)] ?? 0),
   }));
   return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
 }

@@ -111,6 +111,8 @@ const economy: Economy = {
  * The marks among the statuses do nothing in core's hit (content/statuses.ts): their factors are 1.
  */
 const tuning: PelagicTuning = {
+  // A card played this turn is not dealt again in it: a turn ends for want of cards, whatever takes followers back to the hand.
+  playedStaysOut: true,
   spendLimit: 0,
   draw: 1,
   hunch: { threshold: 99, wilds: 0, allFive: 0 },

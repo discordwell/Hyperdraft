@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 import type { DeckWork, ThingView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
 import { BARE } from "./closer.tsx";
+import { PAGE_CARD, PageCard } from "./pick.tsx";
 import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
@@ -33,7 +33,7 @@ export function StashThings(props: { readonly things: readonly ThingView[]; read
         if (t.gives === "card")
           return (
             <ActionButton key={at} actionKey={key} moveOn="thing" style={{ ...BARE, textTransform: "none" }}>
-              <Card face={faceOf(t.card, 1000 + at)} w={size.w} h={size.h} zone={ZONE.reward} tips kindWord={false} />
+              <PageCard face={faceOf(t.card, 1000 + at)} size={size} zone={ZONE.reward} />
             </ActionButton>
           );
         if (t.gives === "gold") return <Tile key={at} k={key} size={size} glyph="gold" word={`+${t.n}`} tip={{ title: `${t.n} coin`, line: "A shop takes it." }} />;
@@ -52,7 +52,7 @@ function Tile(props: { readonly k: ActionKey | null; readonly size: { readonly w
   return (
     <ActionButton actionKey={props.k} tip={tip} moveOn="thing" style={{ width: w, height: h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: Math.round(h * 0.07), padding: 8, textTransform: "none", whiteSpace: "normal", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
       <Glyph name={props.glyph} size={Math.round(w * 0.46)} />
-      <span className="display" style={{ fontSize: w < 120 ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.1, textAlign: "center" }}>
+      <span className="display" style={{ fontSize: w < 120 ? "var(--fs-md)" : w > PAGE_CARD.w * 1.5 ? Math.round(w * 0.12) : "var(--fs-xl)", lineHeight: 1.1, textAlign: "center" }}>
         {props.word}
       </span>
     </ActionButton>

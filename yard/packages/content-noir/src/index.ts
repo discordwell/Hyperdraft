@@ -37,9 +37,6 @@ export const content: Content = {
   acts,
   starterDeck,
   hardJunk: HANGOVER,
-  // The owner, 2026-12-22, of another game of his: "It would be nice to be able to avoid taking them if we desire." Every
-  // boss relic has its price, so a boss's three, and an elite's two, can be left.
-  leaveRelics: "any",
   fallEndsCase: true,
 };
 

@@ -202,14 +202,14 @@ export function hubName(h: Pick<HubView, "name" | "price">): string {
   return `${h.name} (${h.price})`;
 }
 
-/** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
+/** Names for the observation's legal actions, in their order. Those that share a name are numbered: "burn Ember (2)". */
 export function actionNames(obs: Observation): NamedAction[] {
   const look = lookupOf(obs);
   const w = vocabularyOf(obs).words;
   const named = obs.legal.map((legal) => ({ name: nameOf(obs, look, legal, w), legal }));
-  const seen = new Map<string, number>();
-  for (const n of named) seen.set(n.name, (seen.get(n.name) ?? 0) + 1);
-  return named.map((n) => ((seen.get(n.name) ?? 0) > 1 ? { name: `${n.name} [${n.legal.key}]`, legal: n.legal } : n));
+  const alike = new Map<string, NamedAction[]>();
+  for (const n of named) alike.set(n.name, [...(alike.get(n.name) ?? []), n]);
+  return named.map((n) => ((all) => (all.length > 1 ? { name: `${n.name} (${all.indexOf(n) + 1})`, legal: n.legal } : n))(alike.get(n.name)!));
 }
 
 /** A look's answer the observation does not list, though the step takes it (any order of any cards shown: core scryMenu), by its key; null for any other key. */
@@ -224,8 +224,10 @@ function unlistedAnswer(obs: Observation, key: string): LegalAction | null {
  * label, with no number; a target by the name the screen gives it, with its number only where another foe standing has
  * the same name. The text game keeps `actionNames`, whose names a player types back (the HG cold read, 2026-12-09: the
  * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
+ * `called`: the name a game gives a foe for the whole of its fight, as `narrate`'s `foeName`, so the control and the log
+ * call it the same; null names it as above.
  */
-export function spokenName(obs: Observation, key: string): string {
+export function spokenName(obs: Observation, key: string, called?: (uid: number) => string | null): string {
   const legal = obs.legal.find((l) => (l.key as string) === key) ?? unlistedAnswer(obs, key);
   if (legal === null) return key;
   const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
@@ -234,6 +236,8 @@ export function spokenName(obs: Observation, key: string): string {
   const look: Lookup = {
     card: (uid) => cards.get(uid) ?? "a card",
     enemy: (uid) => {
+      const own = called?.(uid) ?? null;
+      if (own !== null) return own;
       const e = enemies.find((x) => x.uid === uid);
       if (e === undefined) return "a foe";
       return enemies.some((x) => x.uid !== uid && enemyName(x) === enemyName(e)) ? `${enemyName(e)} ${uid}` : enemyName(e);

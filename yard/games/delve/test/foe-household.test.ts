@@ -144,6 +144,20 @@ describe("the King's Miner lays his pick on her course", () => {
       }
     });
 
+    it("where two open a fight he lays none on turn 2, says nothing of it before, and makes his move; with one of them down he digs", () => {
+      const two = [MINER, MINER] as const;
+      let f = hall([null, thick], 1, two);
+      for (const [turn, at, move] of [[1, 3, "household_4"], [2, undefined, "household_2"], [3, 4, "household_4"], [4, undefined, "household_1"]] as const) {
+        expect([his(f), read(f.s, game).enc.enemies[0]!.intent!.action], `turn ${turn}`).toEqual([[at, undefined], move]);
+        const t = asShown({ ...f, payload: "" });
+        expect(picks(t).length, `turn ${turn}`).toBe(at === undefined ? 0 : 1);
+        f = { ...f, s: t.next, payload: "" };
+      }
+      const one = hall([null, thick, "pick"], 1, [MINER, { ...MINER, hp: 1 }]);
+      const next = press({ ...one, s: edit(one.s, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 1)), game) }).next;
+      expect(his({ ...one, s: next })).toEqual([1, one.uids[1]]);
+    });
+
     it("of two as thick the one further right; with none standing, block 3", () => {
       const two = hall([thick, null, thick]);
       expect(his(two)).toEqual([2, two.uids[2]]);
@@ -171,6 +185,6 @@ describe("the King's Miner lays his pick on her course", () => {
     };
     expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 2], [null, null, 0]]);
     const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, { key: "tender" }] }), s }).next;
-    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Strike", null, 0], ["Hammer", null, 1]]);
+    expect(line(lit)).toEqual([["Two Blows", null, 1], ["Strike", null, 0], ["Hammer", null, 1]]);
   });
 });

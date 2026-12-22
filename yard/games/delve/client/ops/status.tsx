@@ -5,16 +5,13 @@
 
 import { STATUS_ID } from "../../content/statuses.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
-import type { StatusWord, Who } from "../../mechanics/types.ts";
+import type { StatusWord } from "../../mechanics/types.ts";
 import { countGlyph } from "./counts.tsx";
 import type { Lines } from "./line.tsx";
-import { REACH, g } from "./line.tsx";
+import { REACH, WHO, g } from "./line.tsx";
 
 /** A status's glyph, as its chip on a foe wears it: its id in the game's table. */
 export const statusGlyph = (w: StatusWord): string => `{glyph:${STATUS_ID[w]}}`;
-
-/** The foes a line names, after its number, as the course's own lines mark them (table.tsx `WHO`). */
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 
 export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
   status: (op, tier, t) => `${statusGlyph(op.status)}${typeof op.stacks === "number" ? op.stacks : sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,

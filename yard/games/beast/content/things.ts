@@ -60,7 +60,7 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)], winds: ["Circle the Light", "Drop from the Ceiling"] },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
   chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)], winds: ["Roll Back", "Roll Right Over You"], waits: true },
-  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"] },
+  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"], long: true },
   hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)], winds: ["Feel for You", "Grab and Pull"], long: true },
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
   rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
@@ -97,7 +97,7 @@ export const hitOf = (m: Pick<Move, "hit" | "times">): number => m.hit * m.times
 
 /** The ids of the turn a thing winds up and of the blow after it (`long`: of the turn it winds up before those), and of the turn a hider waits before its own order. */
 export const windUpIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["long"] : []), "wind", "blow"].map((x) => actionId(`${PREFIX}${key}_${x}`));
-export const waitIds = (key: string): readonly ActionId[] => [actionId(`${PREFIX}${key}_wait`)];
+export const waitIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["wait_long"] : []), "wait"].map((x) => actionId(`${PREFIX}${key}_${x}`));
 
 /** The turn a thing waits out before its own order, `next` said over it. */
 export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "times">): ActionDef => ({ id: waitIds(key)[0]!, name, effect: [{ op: "mech", id: CAGE, ev: "winds", n: hitOf(next) } as Op] });

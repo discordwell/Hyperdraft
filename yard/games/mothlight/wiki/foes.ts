@@ -2,8 +2,8 @@
 // `dial`). No order of moves holds for one, so its page says its rule in its own words, with the moves the rule names,
 // in place of the order the wiki reads from a pattern (packages/wiki/src/own.ts `OwnPart.place`).
 
-import type { ActionId, EnemyDef } from "../../../packages/core/src/index.ts";
-import { actionText, withVoice } from "../../../packages/core/src/index.ts";
+import type { ActionId, CaseId, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
+import { actionText, enemyDef, enemyMaxHp, withVoice } from "../../../packages/core/src/index.ts";
 import { hardMove } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
@@ -64,12 +64,37 @@ function movesOf(foe: EnemyDef): string[] {
   return [];
 }
 
+const thenOf = (room: Room): readonly (readonly EnemyId[])[] => (room.then ?? []).map((r) => ("held" in r ? [...r.held, ...r.spent] : r));
+
+/** Who comes into a fight once those who stand in it have fallen. */
+export function caseParts(id: string): readonly OwnPart[] {
+  const fight = game.content.cases[id as CaseId], waves = thenOf((fight?.mech?.["foes"] as unknown as Room | undefined) ?? { dark: 0 });
+  if (fight === undefined || waves.length === 0) return [];
+  const health = (foe: EnemyId): string => {
+    const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => enemyMaxHp(game, { difficulty, day: 1 }, enemyDef(game.content, foe), fight));
+    return `${regular} health, ${hard} on Hard`;
+  };
+  const lines = waves.map((wave) => {
+    const said = [...new Set(wave)].map((foe) => {
+      const n = wave.filter((x) => x === foe).length, more = fight.enemies.some((e) => e.enemy === foe), { name } = enemyDef(game.content, foe);
+      return n === 1 ? `${more ? "another" : "the"} ${name} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
+    });
+    const many = wave.length > 1;
+    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` behind Block for half ${many ? "their" : "its"} health` : ""}. ${fight.tier === "normal" ? `You can strike ${many ? "them" : "it"} at once, and ${many ? "they make" : "it makes"} no move that turn` : `Nothing hurts ${many ? "them" : "it"} until your next hand, but ${many ? "they strike" : "it strikes"} at once if the last of them fell on your turn`}.`;
+  });
+  return [{ title: "More to come", lines }];
+}
+
 export function enemyParts(id: string): readonly OwnPart[] {
   const foe = (game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
   const lines = foe === undefined ? [] : movesOf(foe);
-  const dark = (alone: boolean) => Object.values(game.content.cases).find((c) => c.mech?.["foes"] !== undefined && c.enemies.some((e) => e.enemy === id) && (c.enemies.length === 1) === alone)?.mech!["foes"] as Room | undefined;
-  const [one, more] = [dark(true)?.dark, dark(false)?.dark];
-  const starts = one === undefined || more === undefined ? `it starts with ${one ?? more} Flame.` : `it starts with ${more} Flame, or ${one} where no other foe stands with it.`;
+  // In a room's first wave or a later one, alone or beside another.
+  const dark = (alone: boolean) => Object.values(game.content.cases).flatMap((c) => {
+    const room = c.mech?.["foes"] as unknown as Room | undefined;
+    return room === undefined ? [] : [c.enemies.map((e) => e.enemy), ...thenOf(room)].filter((wave) => wave.some((e) => e === id) && (wave.length === 1) === alone).map(() => room.dark);
+  });
+  const [one, more] = [dark(true), dark(false)].map((ns) => (ns.length === 0 ? undefined : Math.max(...ns)));
+  const starts = one === undefined || more === undefined || one === more ? `it starts with ${one ?? more} Flame.` : `it starts with ${more} Flame, or ${one} where no other foe stands with it.`;
   return [
     ...(lines.length === 0 ? [] : [{ title: "What it does", lines, place: "moves" } as const]),
     ...(one === undefined && more === undefined ? [] : [{ title: "In the dark", lines: [`While your lantern is dark, ${starts}`] }]),

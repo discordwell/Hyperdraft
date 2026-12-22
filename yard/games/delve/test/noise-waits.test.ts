@@ -67,7 +67,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
   it("the boss's fight shows him from its first turn, and he steps in front of the boss as turn 2 starts, as heavy as he waited", () => {
     const s = enter(7, { act: 1, count: 0, waits: wolf(3) });
     expect(NOISE_TUNING.waitTurn).toBe(2);
-    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, "boss"]]);
+    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.turns, a.waited])).toEqual([[WOLF, 3, 1, "boss"]]);
     expect(kindsOf(s)).toEqual(["delve_tor"]);
     const then = work(s, "", game).state;
     expect(kindsOf(then)).toEqual([WOLF, "delve_tor"]);
@@ -105,7 +105,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     const one = { kind: actSends(game, run), level: 1 };
     expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("A Starving Wolf (16 health) goes to wait in the next fight");
     sendAhead(run, one, 2, "next");
-    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("The Starving Wolf waiting in the next fight comes with 26 health, not 16");
+    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("The Starving Wolf waiting in the next fight comes with 26 health, not 16, and each hit 4 harder");
     sendAhead(run, one, 2, "next");
     const held = run.mech![NOISE] as unknown as NoiseRun;
     expect(held).toEqual({ act: 1, count: 5, waits: wolf(2), next: wolf(3) });
@@ -114,7 +114,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     // so a fight won by then never felt what an event had woken.
     const s = enter(2, held);
     expect(viewOf(s).told).toEqual([]);
-    expect(kindsOf(s)).toEqual([...kindsOf(enter(2, { act: 1, count: 5 })), WOLF]);
+    expect(kindsOf(s)).toEqual([WOLF, ...kindsOf(enter(2, { act: 1, count: 5 }))]);
     const es = read(s, game);
     expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).toMatchObject({ waits: wolf(2) });
     expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).not.toHaveProperty("next");

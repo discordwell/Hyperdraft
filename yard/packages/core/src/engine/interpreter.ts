@@ -3,7 +3,7 @@
 // Unit: operations and text (U2).
 //
 // Loop: take the top frame; if it is finished, pop it (and if its `done` is
-// set, call encounter.finishCardPlay); else run effect[next] through
+// set, a played card moves on or the turn has begun); else run effect[next] through
 // game.rules.ops[op.op].execute and advance `next`. Stop when the stack is
 // empty, when `enc.pending` is set (scry; the remaining stack moves into it),
 // or when `enc.outcome` is set (rule 39: nothing else happens).
@@ -33,10 +33,10 @@ import { aboutToAttack } from "./intents.ts";
 import { blowsOf } from "./blows.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { opsIn, progressSteps, windowsLit } from "../query.ts";
+import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
-import { mechCount } from "../mechanic.ts";
+import { mechCount, runTurnBegun } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -99,7 +99,8 @@ function driveDownTo(es: EncSim, floor: number): void {
       es.stack.pop();
       const fired = announced.get(frame);
       if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
-      if (frame.done !== null) finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "cardPlayed") finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "turnBegun") runTurnBegun(es);
       continue;
     }
     frame.next += 1;
@@ -198,7 +199,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "inHand":
       return enc.piles.hand.length;
     case "filledSteps":
-      return progressSteps(enc.progress).filter((s) => s.filled && s.over !== true).length;
+      return stepsFilled(enc.progress);
     case "deed":
       return progressSteps(enc.progress).find((s) => s.deeds !== undefined)?.deeds?.last ?? 0;
     case "enemiesNamed":
