@@ -291,6 +291,8 @@ button.fi-pin { cursor: pointer; }
 
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(212 * var(--u, 1px)); top: 50%; } }
+/* On a phone in the empty street between both rows: what it does to a Trader is seen beside it. */
+@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { top: 53%; width: 165px; } }
 
 /* The words are on the card that is held up; pointed at, it shows its picture, and the words stand beside it. */
 .t-table:has(.fi) .t-announce-words, .t-inspect-face .fi-card-text { display: none; }
