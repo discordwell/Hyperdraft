@@ -2,7 +2,7 @@
 import given from '../names/shadow.json' with { type: 'json' }
 
 const RED = '#a4492f', GREEN = '#4f7f63', BLUE = '#3f6fa8', GOLD = '#9a7424', VIOLET = '#6a58a6'
-const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, ...more } }
+const card = (id, tone, more = {}) => { const { name, text, goes } = given.cards[id]; return { name, text, goes, tone, pic: id, ...more } }
 const foe = (id, more = {}) => { const { name, text, piece, falls } = given.foes[id]; return { name, text, piece, falls, ...more } }
 
 export const LESSONS = given.lessons
