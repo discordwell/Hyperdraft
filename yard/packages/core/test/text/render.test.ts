@@ -116,6 +116,7 @@ describe("card text forms", () => {
       "Deal 3 damage for each different symbol among the other cards in your hand.",
     );
     expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");
+    expect(text([dmg(0, { amount: { base: 4, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "player" }, every: 5 } } })])).toBe("Deal 4 damage, plus 1 for each 5 Grit you have.");
   });
 
   it("an upgrade that changes the cost prints Costs N first", () => {

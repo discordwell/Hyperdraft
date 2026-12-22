@@ -15,7 +15,7 @@ import { EAR_TAG, game } from "../content/index.ts";
 import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, STRENGTH } from "../content/foes.ts";
+import { FLAGGED, PRESS, STRENGTH } from "../content/foes.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FIRST_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
@@ -73,12 +73,16 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
   return { result: state.screen.result, commands, screens, fights, acts: state.run.act };
 }
 
-/** A move as the table below writes it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength). */
+/** A move as the table below writes it: "hit 5", "car:rear 8", "drag 2", "board:rear", "block 6", "+1" (its Strength, and 1 more for each `PRESS` it has). */
 function said(op: Op): string {
   if (op.op === "attack") return `${op.flags?.[0] ?? "hit"} ${String(op.amount)}${op.times === 1 ? "" : `x${String(op.times)}`}`;
   if (op.op === "mech") return op.n === 0 ? op.ev : `${op.ev} ${String(op.n)}`;
   if (op.op === "gainBlock") return `block ${op.amount}`;
-  if (op.op === "applyStatus") return `+${String(op.stacks)}`;
+  if (op.op === "applyStatus") {
+    const n = op.stacks;
+    const pressed = typeof n !== "number" && n.per === 1 && n.of.count === "statusStacks" && n.of.status === op.status && n.of.target.sel === "self" && n.of.every === PRESS;
+    return pressed ? `+${n.base}` : `+${JSON.stringify(n)}`;
+  }
   return op.op;
 }
 
@@ -109,7 +113,7 @@ const NUMBERS: Readonly<Record<FoeKey, { readonly hard: readonly string[]; reado
   repo_man: { hard: ["72", "board:third, +1", "again", "car:mine 10, +1", "hit 9, +1"], regular: ["61", "board:third, +1", "again", "car:mine 9, +1", "hit 8, +1"] },
   slag_ladle: { hard: ["60", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["51", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
   company_town: { hard: ["300", "town 8"], regular: ["255", "town 7"] },
-  town_model: { hard: ["23", "hit 8", "car:rear 8"], regular: ["20", "hit 7", "car:rear 7"] },
+  town_model: { hard: ["23", "hit 8, +2", "car:rear 8, +2"], regular: ["20", "hit 7, +2", "car:rear 7, +2"] },
   tie_burner: { hard: ["156", "drag 1, hit 8, +1", "hit 13, +1"], regular: ["133", "drag 1, hit 7, +1", "hit 12, +1"] },
   outrider: { hard: ["62", "hit 8, +1", "car:rear 9, +1"], regular: ["53", "hit 7, +1", "car:rear 8, +1"] },
   coyote: { hard: ["80", "board:rear, +1", "again", "car:mine 8, +1", "hit 8, +1"], regular: ["68", "board:rear, +1", "again", "car:mine 7, +1", "hit 7, +1"] },

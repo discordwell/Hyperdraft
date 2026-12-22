@@ -18,7 +18,7 @@ import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES, STRENGTH } from "../content/foes.ts";
+import { FOES, PRESS, STRENGTH } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
@@ -819,7 +819,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Strength"],
       short: "Each of the foe's hits does that much more. It never wears off.",
-      page: ["Most foes gain 1 with every move they make, so a long fight gets harder.", "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
+      page: [`Most foes gain 1 with every move they make, and 1 more for each ${PRESS} they already have. So a long fight gets harder, and then much harder: Block alone holds for a while, not for ever.`, "The number over a foe already counts it.", `${foe("hangman")} also gains ${t.hangmanStep} for each card its hook holds, and loses that when the ${foe("hook_car")} falls.`],
       rules: [],
     }),
     row({
