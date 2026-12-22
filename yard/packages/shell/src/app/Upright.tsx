@@ -55,7 +55,7 @@ function Cover() {
 
 export function Upright(props: { readonly words: string; readonly turn: boolean }) {
   const { game } = useStore();
-  const home = (import.meta.env["VITE_YARD_HOME"] as string | undefined) || null;
+  const home = (import.meta.env as Readonly<Record<string, unknown>>)["VITE_YARD_HOME"] as string | undefined;
   return (
     <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)", color: "var(--paper)" }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
@@ -69,7 +69,7 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
           {props.turn && <Turning />}
           <span style={{ textWrap: "balance" }}>{props.words}</span>
         </p>
-        {home !== null && (
+        {home !== undefined && home !== "" && (
           <a href={home} data-control="other-games" className="display" style={{ ...QUIET, display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16, textDecoration: "none" }}>
             Other games
           </a>
