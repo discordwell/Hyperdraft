@@ -5,7 +5,7 @@ import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
 import "../src/shared/assets/drawings.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
-import { loadPose, paintingFile, raster } from "../src/stage/actors.ts";
+import { loadPose, raster } from "../src/stage/actors.ts";
 import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
 import { copySize, shapeOf } from "../src/stage/shape.ts";
 import { ahead } from "../src/shared/assets/ahead.ts";
@@ -31,7 +31,7 @@ await initAssets(noir.content);
 // No scene stands here for a body to wait for.
 ahead.want([], []);
 
-/** A painting no fight draws yet (Dunne's blows), straight from the paintings' folder. */
+/** A painting no fight draws yet (Dunne's blows, someone newly painted), straight from the paintings' folder. */
 async function unmet(id: string, pose: string): Promise<PoseArt | null> {
   const c = await raster(`/@fs${(globalThis as unknown as { __PAINTINGS__: string }).__PAINTINGS__}/char.${id}.${pose}.webp`).catch(() => null);
   if (c === null) return null;
@@ -54,16 +54,18 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   sheet.height = high * rows.length;
   const arts = new Map<string, PoseArt>();
   for (const pose of new Set(["idle", ...rows.flat().flatMap((s) => [s.pose, s.was ?? "idle"])])) {
-    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : loadPose(id, pose, 1).then((art) => art ?? unmet(id, pose)));
+    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : unmet(id, pose));
     if (a !== null) arts.set(pose, a);
   }
   const idle = arts.get("idle")!;
   const k = (high * TALL) / Math.max(...[...arts.values()].map((a) => Math.min(1.25 * (idle.bottom - idle.top), a.bottom - a.top)));
   // In a change of pose both poses stand on the same spot, so its cells are as wide as the two of them reach about it.
   const reach = (a: PoseArt): readonly [number, number] => { const x = a.placed?.anchor ?? a.feetX; return [(x - a.left) * k, (a.right - x) * k]; };
-  const changes = rows.flat().some((s) => s.was !== undefined);
+  const changes = rows.flat().some((s) => s.was !== undefined || s.does !== undefined);
   const before = Math.max(...[...arts.values()].map((a) => reach(a)[0]));
-  const after = Math.max(...[...arts.values()].map((a) => reach(a)[1]));
+  // One who goes over by his joints lies as long as he is tall.
+  const falls = rows.flat().some((s) => s.does !== undefined) ? 0.72 * (idle.bottom - idle.top) * k : 0;
+  const after = Math.max(falls, ...[...arts.values()].map((a) => reach(a)[1]));
   const wide = Math.ceil(Math.max(least, changes ? before + after + 30 : 0, ...[...arts.values()].map((a) => (a.right - a.left) * k + 40)));
   sheet.width = wide * cols;
   const g = sheet.getContext("2d")!;
@@ -86,11 +88,11 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
         const art = arts.get(pose)!;
         const ax = art.placed?.anchor ?? art.feetX;
         const ay = art.placed?.baseline ?? art.bottom;
-        return { art, ax, ay, file: person ? id : paintingFile(id, "", pose) };
+        return { art, ax, ay, file: person ? id : `char.${id}.${pose}` };
       };
       const one = stands(s.pose);
       // The painting's middle in the cell's, the feet on one line; in a change both poses stand on the same spot.
-      const x = s.was === undefined ? wide / 2 + (one.ax - (one.art.left + one.art.right) / 2) * k : (wide - before - after) / 2 + before;
+      const x = !changes ? wide / 2 + (one.ax - (one.art.left + one.art.right) / 2) * k : (wide - before - after) / 2 + before;
       g.save();
       g.beginPath();
       g.rect(c * wide, r * high, wide, high);

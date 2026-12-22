@@ -331,13 +331,16 @@ const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
     lands: { hips: { across: -22, up: -8 }, chest: { z: 0.2, y: -0.1 }, head: { z: -0.06 }, upA: { z: -0.3 }, upB: { z: -0.3 }, coatA: { z: -0.16 }, coatB: { z: -0.16 } },
     past: { chest: { z: 0.05 }, head: { z: -0.03 } },
   },
-  hit: { lands: { hips: { across: 16, up: -10 }, chest: { z: -0.17, y: 0.1 }, head: { z: -0.16, y: 0.06 }, upA: { z: -0.34 }, loA: { z: -0.2 }, upB: { z: -0.4 }, loB: { z: -0.24 }, coatA: { z: 0.12 }, coatB: { z: 0.12 } } },
+  hit: { lands: { hips: { across: 16, up: -10 }, chest: { z: -0.17, y: 0.1 }, head: { z: -0.16, y: 0.06 }, upA: { z: -0.34 }, loA: { z: -0.2 }, upB: { z: 0.3 }, loB: { z: 0.2 }, coatA: { z: 0.12 }, coatB: { z: 0.12 } } },
   // He goes over backward, his knees giving under him, and lies on the floor.
-  defeat: { lands: { root: { z: -1.34, across: -230, up: 46 }, hips: { up: -70 }, chest: { z: 0.2 }, head: { z: -0.16 }, upA: { z: -0.5 }, loA: { z: -0.3 }, upB: { z: -0.7 }, loB: { z: -0.4 }, coatA: { z: 0.1 }, coatB: { z: 0.1 } } },
+  defeat: { lands: { root: { z: -1.34, across: -230, up: 74 }, hips: { up: -70 }, chest: { z: 0.2 }, head: { z: -0.16 }, upA: { z: -0.5 }, loA: { z: -0.3 }, upB: { z: -0.12 }, loB: { z: -0.1 }, coatA: { z: 0.1 }, coatB: { z: 0.1 } } },
 };
 
-/** The same pose with every turn the short way round: an arm that came over his head in a blow goes home straight down. */
-const nearest = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j, { ...t, z: round(t.z ?? 0) }]));
+/**
+ * On his way home from an act, `left` of it still to go: every turn the short way round, so an arm that came over his head
+ * goes straight down, and brought before him for most of the way, so it does not pass through him.
+ */
+const homeward = (p: Pose, left: number): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j, { ...t, z: round(t.z ?? 0) * left, x: (t.x ?? 0) * left, y: (t.y ?? 0) * (j.endsWith("A") || j.endsWith("B") ? Math.min(1, left * 3) : left), across: (t.across ?? 0) * left, up: (t.up ?? 0) * left }]));
 
 /** What he does for a pose with no painting: his own, a second blow like his first where he has only one, or anyone's. */
 function actOf(body: Body, pose: string, dir: 1 | -1): Act {
@@ -564,7 +567,7 @@ export function turnsOf(body: Body, m: Move): Pose {
     else out = sum(out, { chest: { y: -dir * back * 1.3 }, head: { y: dir * back * 1.1 }, upA: { z: dir * back * 0.7 }, loA: { z: dir * back * 0.4 } });
     // Out of a blow he comes home from where it left him, his arms a little after his body.
     const left = m.left ?? 1 - ease(s / 0.3);
-    if (m.did !== undefined && m.did !== "" && left > 0) out = sum(out, nearest(actOf(body, m.did, dir).lands), (m.did === "hit" ? 0.8 : m.did === "move" ? 0.4 : 1) * left);
+    if (m.did !== undefined && m.did !== "" && left > 0) out = sum(out, homeward(actOf(body, m.did, dir).lands, (m.did === "hit" ? 0.8 : m.did === "move" ? 0.4 : 1) * left));
     if (before !== null && left > 0) out = sum(out, before, (kind === "idle" ? 0.7 : 0.35) * left);
     if (m.stride !== null) out = sum(out, walking(m.stride, dir));
   } else if (blow) {

@@ -133,8 +133,11 @@ type Uniforms = {
   /** The opening he is seen through, on the canvas, and how many corners it has (0: none). */
   readonly uClip: { value: THREE.Vector2[] };
   readonly uCorners: { value: number };
-  /** A body's joints. */
-  readonly uJoints: { value: THREE.Matrix4[] };
+  /**
+   * A body's joints, each as a turn and a shift that can be mixed (a dual quaternion, two to a joint): cloth between two joints
+   * goes round the bend. Mixed as matrices it was pinched to a thread where an arm goes over his head.
+   */
+  readonly uJoints: { value: THREE.Vector4[] };
   /** How far back the cloth under another part is pushed, in the scene's units. */
   readonly uUnder: { value: number };
 };
@@ -215,13 +218,21 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         "#include <common>",
         `#include <common>\n${BEND}
         varying float vUp; varying vec2 vAt, vFoldUv, vSide; varying mat3 vCarried;
-        uniform mat4 uJoints[${JOINTS.length}];
+        uniform vec4 uJoints[${JOINTS.length * 2}];
         uniform float uUnder;
         attribute vec3 bone, weight;
         attribute vec2 foldUv, side;`,
       )
-      .replace("#include <beginnormal_vertex>", "mat4 joints = uJoints[int(bone.x)] * weight.x + uJoints[int(bone.y)] * weight.y + uJoints[int(bone.z)] * weight.z; vCarried = mat3(joints); vec3 objectNormal = vCarried * normal;")
-      .replace("#include <begin_vertex>", "vFoldUv = foldUv; vSide = side; vec3 transformed = (joints * vec4(bent(position), 1.0)).xyz; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;")
+      .replace("#include <beginnormal_vertex>", `vec4 q = uJoints[int(bone.x) * 2];
+        vec3 turnsBy = weight * vec3(1.0, dot(q, uJoints[int(bone.y) * 2]) < 0.0 ? -1.0 : 1.0, dot(q, uJoints[int(bone.z) * 2]) < 0.0 ? -1.0 : 1.0);
+        q = q * turnsBy.x + uJoints[int(bone.y) * 2] * turnsBy.y + uJoints[int(bone.z) * 2] * turnsBy.z;
+        vec4 d = uJoints[int(bone.x) * 2 + 1] * turnsBy.x + uJoints[int(bone.y) * 2 + 1] * turnsBy.y + uJoints[int(bone.z) * 2 + 1] * turnsBy.z;
+        float whole = length(q); q /= whole; d /= whole;
+        vec3 q2 = q.xyz * 2.0;
+        vCarried = mat3(1.0 - q.y * q2.y - q.z * q2.z, q.x * q2.y + q.w * q2.z, q.x * q2.z - q.w * q2.y, q.x * q2.y - q.w * q2.z, 1.0 - q.x * q2.x - q.z * q2.z, q.y * q2.z + q.w * q2.x, q.x * q2.z + q.w * q2.y, q.y * q2.z - q.w * q2.x, 1.0 - q.x * q2.x - q.y * q2.y);
+        vec3 moved = 2.0 * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz));
+        vec3 objectNormal = vCarried * normal;`)
+      .replace("#include <begin_vertex>", "vFoldUv = foldUv; vSide = side; vec3 transformed = vCarried * bent(position) + moved; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;")
       // Cloth that runs in under another part lies behind it at every turn: the last few pixels of depth are not left to the
       // two shapes, which would bite saw teeth into the upper one's edge.
       .replace("#include <project_vertex>", "#include <project_vertex>\n gl_Position.z = (projectionMatrix * (mvPosition - vec4(0.0, 0.0, side.y * uUnder, 0.0))).z;");
@@ -355,6 +366,18 @@ export const inkOf = (hex: string): THREE.Color => new THREE.Color(hex);
 
 const REST: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
 
+const Q = new THREE.Quaternion();
+
+/** Each joint's matrix as a turn and a shift (the shader's `uJoints`). */
+function mixable(joints: readonly THREE.Matrix4[], out: readonly THREE.Vector4[]): void {
+  for (const [i, m] of joints.entries()) {
+    const { x, y, z, w } = Q.setFromRotationMatrix(m);
+    const [tx, ty, tz] = [m.elements[12]!, m.elements[13]!, m.elements[14]!];
+    out[i * 2]!.set(x, y, z, w);
+    out[i * 2 + 1]!.set(0.5 * (tx * w + ty * z - tz * y), 0.5 * (ty * w + tz * x - tx * z), 0.5 * (tz * w + tx * y - ty * x), -0.5 * (tx * x + ty * y + tz * z));
+  }
+}
+
 /** One figure on the stage. `root` holds his mesh and his shadow. */
 export class Standing {
   readonly root = new THREE.Group();
@@ -372,13 +395,14 @@ export class Standing {
     uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
     uCorners: { value: 0 },
     uUnder: { value: 0 },
-    uJoints: { value: JOINTS.map(() => new THREE.Matrix4()) },
+    uJoints: { value: JOINTS.flatMap(() => [new THREE.Vector4(), new THREE.Vector4()]) },
   };
   /**
    * The painting shown, when it was cut to on the stage's clock, and the body he had before it; and in his standing body, what
    * he does by its joints (body.ts `Act`), what he did before that, and at which of his blows.
    */
   private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; did: string } = { file: "", does: "", blow: 0, since: 0, was: null, did: "" };
+  private readonly joints = JOINTS.map(() => new THREE.Matrix4());
   private readonly paint = paintMaterial(this.u);
   private readonly flesh = bodyMaterial(this.u);
   private readonly cast = shadowMaterial(this.u);
@@ -414,7 +438,8 @@ export class Standing {
     if (now.file !== s.file) this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: bodyOf(now.file), did: "" };
     else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, did: now.does };
     if (body !== null) {
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null }), this.u.uJoints.value);
+      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null }), this.joints);
+      mixable(this.joints, this.u.uJoints.value);
       this.wear(this.flesh, body.geometry, body.sheet);
       this.thrown.uniforms["map"]!.value = body.sheet;
       this.shadow.geometry = body.shadow;
