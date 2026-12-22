@@ -14,11 +14,12 @@ _last: Optional[float] = None
 
 
 def touched(request: Request) -> None:
-    """A route that a person's move comes in by depends on this. An AI from outside moves by ``/mcp`` and a bot in the server;
-    a robot of ours that tries the page says so in its browser's name, or has none."""
+    """What the tables, the draft and the older boards run at every request: a person who sends something plays, one who
+    only looks does not. An AI from outside moves by ``/mcp`` and a bot in the server; a robot of ours that tries the page
+    says so in its browser's name, or has none."""
     global _last
     browser = request.headers.get("user-agent", "")
-    if browser.startswith("Mozilla/") and "Headless" not in browser:
+    if request.method != "GET" and browser.startswith("Mozilla/") and "Headless" not in browser:
         _last = time.monotonic()
 
 

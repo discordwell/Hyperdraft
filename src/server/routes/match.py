@@ -4,7 +4,7 @@ Match Routes
 Endpoints for creating and managing game matches.
 """
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Request
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
 from pydantic_core import to_jsonable_python
 from typing import Any, Callable, Optional
 import asyncio
@@ -21,12 +21,13 @@ from ..models import (
     ReplayResponse,
 )
 from .. import agents, bot_room, replay_archive, ultra_telemetry
+from ..quiet import touched
 from ..modes.base import broadcast_state
 
 # Deck imports
 from src.decks import ALL_DECKS, get_random_deck, load_deck
 
-router = APIRouter(prefix="/match", tags=["match"])
+router = APIRouter(prefix="/match", tags=["match"], dependencies=[Depends(touched)])
 
 _CARD_REF_SEP = "::"
 

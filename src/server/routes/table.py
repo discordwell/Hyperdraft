@@ -26,8 +26,7 @@ from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match, Stale, Standing
 
 log = logging.getLogger(__name__)
-router = APIRouter(prefix="/table", tags=["table"])
-BY_HAND = [Depends(touched)]
+router = APIRouter(prefix="/table", tags=["table"], dependencies=[Depends(touched)])
 
 IDLE_S = 3600.0  # a match nobody has asked about for an hour leaves memory; it is on disk
 SEATED_MOST = 500  # matches in memory; beyond it those nobody has asked about for ``QUIET_S`` go too, the longest first
@@ -197,7 +196,7 @@ async def games() -> dict[str, Any]:
     return {"games": listed}
 
 
-@router.post("", dependencies=BY_HAND)
+@router.post("")
 async def open_match(ask: Open) -> dict[str, Any]:
     return _page(await seat(ask), -1)
 
@@ -271,7 +270,7 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
     return _page(seated, since)
 
 
-@router.post("/{match_id}/move", dependencies=BY_HAND)
+@router.post("/{match_id}/move")
 async def move(match_id: str, ask: Move) -> dict[str, Any]:
     """Make a move. ``refused`` holds the reason when it was not made; ``late`` that the client was behind."""
     seated = await _at(match_id)
@@ -289,7 +288,7 @@ async def move(match_id: str, ask: Move) -> dict[str, Any]:
         return {**_page(seated, ask.at), "refused": refused, "late": late}
 
 
-@router.post("/{match_id}/preview", dependencies=BY_HAND)
+@router.post("/{match_id}/preview")
 async def preview(match_id: str, ask: Move) -> dict[str, Any]:
     seated = await _at(match_id)
     async with seated.lock:
@@ -301,7 +300,7 @@ async def preview(match_id: str, ask: Move) -> dict[str, Any]:
             return {"ok": False, "reason": "late"}
 
 
-@router.post("/{match_id}/undo", dependencies=BY_HAND)
+@router.post("/{match_id}/undo")
 async def undo(match_id: str, ask: At) -> dict[str, Any]:
     """Take the last move back, once for each step it is asked at: a page that heard no answer asks again."""
     seated = await _at(match_id)
@@ -314,7 +313,7 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
         return {**_page(seated, ask.at), "refused": refused, "late": late}
 
 
-@router.post("/{match_id}/again", dependencies=BY_HAND)
+@router.post("/{match_id}/again")
 async def again(match_id: str) -> dict[str, Any]:
     """A rematch: the same decks, level and options, dealt anew."""
     seated = await _at(match_id)
@@ -324,7 +323,7 @@ async def again(match_id: str) -> dict[str, Any]:
     return _page(await seat(ask, was.options), -1)
 
 
-@router.post("/{match_id}/concede", dependencies=BY_HAND)
+@router.post("/{match_id}/concede")
 async def concede(match_id: str, ask: At) -> dict[str, Any]:
     seated = await _at(match_id)
     if watched(seated):

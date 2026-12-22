@@ -30,6 +30,7 @@ def test_only_what_a_person_does_ends_the_quiet(site, monkeypatch):
     site.post("/api/table", json={"game": "cats", "guest": "foe"}, headers={"User-Agent": "curl/8.7.1"})
     site.get(f"/api/table/{match}", headers=PERSON)
     site.get("/api/table/games", headers=PERSON)
+    site.get("/api/match/decks", headers=PERSON)
     assert quiet_s(site) == quiet.NOBODY_S, "a robot of ours, a script, and somebody who only looks"
     site.post(f"/api/table/{match}/preview", json={"move": "none", "at": 0}, headers=PERSON)
     assert quiet_s(site) < 60
@@ -39,7 +40,8 @@ def test_only_what_a_person_does_ends_the_quiet(site, monkeypatch):
 
 
 @pytest.mark.parametrize("path, body", [("/table", {"game": "cats"}), ("/draft", {}), ("/draft/0123456789abcdef/pick", {"cards": [], "made": 0}),
-                                        ("/table/0123456789abcdef/move", {"move": "x", "at": 0}), ("/table/0123456789abcdef/undo", {"at": 0})])
-def test_a_move_at_a_table_and_in_the_draft_counts(site, path, body):
+                                        ("/table/0123456789abcdef/move", {"move": "x", "at": 0}), ("/table/0123456789abcdef/undo", {"at": 0}),
+                                        ("/match/0123456789abcdef/action", {"action_type": "PASS", "player_id": "x"})])
+def test_a_move_at_a_table_in_the_draft_and_on_an_older_board_counts(site, path, body):
     site.post(f"/api{path}", json=body, headers=PERSON)
     assert quiet_s(site) < 60
