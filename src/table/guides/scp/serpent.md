@@ -18,4 +18,4 @@ Once a turn, for 1 money, look at a laid card. You know what you open, so lies c
 
 ## Against The Second Chance
 
-They take back what you steal. Steal what they cannot protect again, and be at 9 before the third Report.
+They take back what you steal. Steal what they cannot protect again, and be at 8 before the third Report.

@@ -84,8 +84,10 @@ minion(H, "red_hunter", "Chain Fang", 5, 5, 4, "Beast. Rush. After this attacks 
 
 minion(H, "blade_rat", "Blade Rat", 3, 4, 2, "Beast. Charge.", "kamigawa/ink_eyes_servant_of_oni", "Charge", **BEAST)
 
-minion(H, "pack_mother", "Mother of the Pack", 6, 6, 5, "Beast. When this dies, summon two 1/1 Hounds with Charge.",
-       "kamigawa/resounding_roar", dies=lambda g, me, m: g.summon(me, "hound", 2), worth=2, **BEAST)
+minion(H, "pack_mother", "Mother of the Pack", 6, 6, 5,
+       "Beast. When this dies, summon two 1/1 Hounds with Charge. Ember: Summon one.",
+       "kamigawa/resounding_roar", dies=lambda g, me, m: g.summon(me, "hound", 2),
+       ember=lambda g, me, card, t: g.summon(me, "hound"), worth=2, **BEAST)
 
 
 def _hounds(g, me, src, t):

@@ -47,6 +47,7 @@ export const springs = (beat: Beat): boolean => SPRINGS.test(beat.kind);
 export interface Held {
   id: string;
   fresh: boolean;
+  glance?: boolean;
 }
 
 /** The names of the cards a step held up, its beats' too. */

@@ -27,7 +27,7 @@ def _ghast(c):
 
 
 rule("Shambling Ghast", dies(_ghast, aim(lambda g, s, src, o: is_creature(o) and o.ctl != s, "-1/-1 on a creature of theirs",
-                                        optional="A Treasure instead")))
+                                        optional="a Treasure instead")))
 
 
 def _rise(c):

@@ -318,6 +318,139 @@ def _():
         assert Scene(mine=[name], hand=["Dark Hole"], deck=good).do("play", "Dark Hole").asked == (0, "main")
 
 
+@plays("Elemental HERO Stratos")
+def _():
+    him, wild = "Elemental HERO Stratos", "Elemental HERO Wildheart"
+    s = Scene(hand=[him], deck=[wild, "Don Zaloog"], their_backs=["Mirror Force"]).do("summon", him)
+    assert s.options == {wild, None} and s.pick(wild).at(wild) == "hand"
+    s = Scene(hand=["Marauding Captain", him], mine=[wild], deck=["Don Zaloog"], their_backs=["Mirror Force", "Trade-In"])
+    s.do("summon", "Marauding Captain").pick(him)
+    assert s.options == {"their Mirror Force", "their Trade-In", None}  # one other HERO, one card
+    assert s.pick("their Mirror Force").at("their Mirror Force") == "grave" and s.asked == (0, "main")
+
+
+@plays("Warrior Lady of the Wasteland")
+def _():
+    lady = "Warrior Lady of the Wasteland"
+    s = Scene(mine=[lady], theirs=["Luster Dragon"], deck=["Obnoxious Celtic Guard", lady, "Don Zaloog", "Goblin Attack Force"])
+    s.do("attack", lady, "their Luster Dragon")
+    assert {s.d.name[c] for c in s.options} == {"Obnoxious Celtic Guard", lady}  # earth, and 1500 or less
+    assert s.pick("Obnoxious Celtic Guard").stands("Obnoxious Celtic Guard") == "atk"
+
+
+@plays("Obnoxious Celtic Guard")
+def _():
+    him = "Obnoxious Celtic Guard"
+    s = Scene(mine=[him], theirs=["Luster Dragon"]).do("attack", him, "their Luster Dragon")
+    assert s.at(him) == "field" and s.life == (7500, 8000)
+    s = Scene(mine=[him], theirs=["Airknight Parshath/def", "Breaker the Magical Warrior"])
+    assert s.do("attack", him, "their Breaker the Magical Warrior").at(him) == "grave"  # 1600 is not enough to be shrugged off
+
+
+@plays("Decoy Dragon")
+def _():
+    him, big, foe = "Decoy Dragon", "Blue-Eyes White Dragon", "their Raiza the Storm Monarch"
+    s = Scene(mine=[him], theirs=["Raiza the Storm Monarch"], grave=[big, "Red-Eyes Black Dragon"], first=1).do("attack", foe, him)
+    assert s.at(big) == "field" == s.at(him) and s.at(foe) == "grave" and s.life == (8000, 7400)
+    s = Scene(mine=[him], theirs=["Raiza the Storm Monarch"], grave=["Luster Dragon"], first=1).do("attack", foe, him)
+    assert s.at(him) == "grave" and s.life == (5900, 8000)  # nobody of level 7 to step in
+    s = Scene(mine=[him + "/set"], theirs=["Raiza the Storm Monarch"], grave=[big], first=1).do("attack", foe, him)
+    assert s.at(big) == "grave"  # face-down it calls nobody
+    s = Scene(mine=[him], theirs=["Raiza the Storm Monarch"], their_backs=["Torrential Tribute"], grave=[big], first=1)
+    s.do("attack", foe, him).do("answer", "their Torrential Tribute")
+    assert {s.at(c) for c in (him, big, foe)} == {"grave"} and s.life == (8000, 8000) and s.asked == (1, "main")
+    s = Scene(mine=[him], theirs=["Blue-Eyes White Dragon"], backs=["Mirror Force"], grave=[big], first=1)
+    s.do("attack", "their Blue-Eyes White Dragon", him).do("answer", "Mirror Force")
+    assert s.at(big) == "field" and s.at("their Blue-Eyes White Dragon") == "grave"
+
+
+@plays("Exploder Dragon")
+def _():
+    him = "Exploder Dragon"
+    s = Scene(mine=[him], theirs=["Blue-Eyes White Dragon"]).do("attack", him, "their Blue-Eyes White Dragon")
+    assert s.at(him) == s.at("their Blue-Eyes White Dragon") == "grave" and s.life == (8000, 8000)
+    s = Scene(mine=[him], theirs=["Raiza the Storm Monarch"], first=1).do("attack", "their Raiza the Storm Monarch", him)
+    assert s.at("their Raiza the Storm Monarch") == "grave" and s.life == (6600, 8000)
+    assert Scene(mine=[him]).do("attack", him).life == (8000, 8000)
+    s = Scene(mine=[him], theirs=["Sangan"], hand=["Dark Hole"]).do("play", "Dark Hole")
+    assert s.at(him) == "grave"
+
+
+@plays("Blizzard Dragon")
+def _():
+    him, foe = "Blizzard Dragon", "their Blue-Eyes White Dragon"
+    s = Scene(mine=[him], theirs=["Blue-Eyes White Dragon", "Luster Dragon"]).do("use", him, foe)
+    assert not s.can("use", him)
+    s.do("end")
+    assert s.d.active == 1 and not s.can("attack", foe) and not s.can("turn", foe) and s.can("attack", "their Luster Dragon")
+    s = Scene(mine=[him], theirs=["Man-Eater Bug/set"]).do("use", him, "their Man-Eater Bug").do("end")
+    assert s.d.active == 1 and not s.can("flip", "their Man-Eater Bug")
+    s = Scene(mine=[him], theirs=["Spirit Reaper"]).do("use", him, "their Spirit Reaper")
+    assert s.at("their Spirit Reaper") == "grave"  # aimed at
+
+
+def test_a_frozen_monster_that_comes_back_is_free():
+    s = Scene(mine=["Blizzard Dragon"], theirs=["Luster Dragon"], backs=["Compulsory Evacuation Device"])
+    s.do("use", "Blizzard Dragon", "their Luster Dragon").do("play", "Compulsory Evacuation Device", "their Luster Dragon")
+    s.do("end")
+    assert s.do("summon", "their Luster Dragon").can("attack", "their Luster Dragon", "Blizzard Dragon")
+
+
+@plays("Ancient Rules")
+def _():
+    rules, big = "Ancient Rules", "Blue-Eyes White Dragon"
+    assert not Scene(hand=[rules, "Luster Dragon", "Raiza the Storm Monarch"]).moves("play", rules)
+    s = Scene(hand=[rules, big, "Sangan"]).do("play", rules, big)
+    assert s.at(big) == "field" and s.can("attack", big) and s.can("summon", "Sangan")  # it was no Normal Summon
+
+
+@plays("Cards of Consonance")
+def _():
+    cards, stone, big = "Cards of Consonance", "The White Stone of Legend", "Blue-Eyes White Dragon"
+    assert not Scene(hand=[cards, "Masked Dragon", "Sangan"]).moves("play", cards)
+    s = Scene(hand=[cards, stone], deck=["Sangan", "Kuriboh", big]).do("play", cards)
+    assert s.at(stone) == "grave" and s.at(big) == "hand" and s.held() == 3  # two drawn, and the stone brings the third
+
+
+@plays("Burst Stream of Destruction")
+def _():
+    burst, big = "Burst Stream of Destruction", "Blue-Eyes White Dragon"
+    assert not Scene(hand=[burst], mine=["Red-Eyes Black Dragon"], theirs=["Sangan"]).moves("play", burst)
+    s = Scene(hand=[burst], mine=[big, "Luster Dragon"], theirs=["Raiza the Storm Monarch", "Sangan/set"]).do("play", burst)
+    assert {s.at(c) for c in ("their Raiza the Storm Monarch", "their Sangan")} == {"grave"}
+    assert not s.can("attack", big) and s.can("attack", "Luster Dragon")
+    s = Scene(hand=[burst], mine=[big], theirs=["Sangan", "Kuriboh"]).do("attack", big, "their Sangan")
+    assert not s.moves("play", burst)  # it has attacked
+
+
+@plays("A Wingbeat of Giant Dragon")
+def _():
+    beat, big = "A Wingbeat of Giant Dragon", "Red-Eyes Black Dragon"
+    assert not Scene(hand=[beat], mine=["Luster Dragon"], their_backs=["Mirror Force"]).moves("play", beat)
+    s = Scene(hand=[beat], mine=[big], their_backs=["Mirror Force", "Trade-In"], up=["Mountain", "their Gravity Bind"])
+    s.do("play", beat, big)
+    assert s.at(big) == "hand" and {s.at(c) for c in ("Mountain", "their Mirror Force", "their Gravity Bind")} == {"grave"}
+
+
+@plays("Chaos Sorcerer")
+def _():
+    him = "Chaos Sorcerer"
+    assert not Scene(hand=[him], grave=["Sangan"]).can("call", him)
+    s = Scene(hand=[him], grave=["Sangan", "Marshmallon"], theirs=["Luster Dragon", "Sangan/set"]).do("call", him)
+    assert s.atk(him) == 2300 and {m[2][0] for m in s.moves("use", him)} == {"their Luster Dragon"}  # only what is face-up
+    s.do("use", him, "their Luster Dragon")
+    assert s.at("their Luster Dragon") == "banished" and not s.can("attack", him)
+
+
+@plays("Dust Tornado")
+def _():
+    s = Scene(backs=["Dust Tornado"], hand=["Mirror Force", "Sangan"], theirs=["Sangan"], up=["their Gravity Bind"], first=1)
+    s.do("end").do("answer", "Dust Tornado", "their Gravity Bind")
+    assert s.at("their Gravity Bind") == "grave" and s.options == {"Mirror Force", None}
+    s.pick("Mirror Force")
+    assert s.at("Mirror Force") == "field" and s.at("Sangan") == "hand"
+
+
 @plays("Kuriboh")
 def _():
     s = Scene(theirs=["Luster Dragon", "Vorse Raider"], hand=["Kuriboh"], first=1).do("attack", "their Luster Dragon")
