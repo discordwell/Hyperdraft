@@ -11,7 +11,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
-import { isLent } from "./deals.ts";
+import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
@@ -140,6 +140,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return `${op.at === "next" ? "a dig in the next block makes" : "digs to the right make"} no noise this Work. Ore shaken loose still does`;
     case "topple":
       // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold, which the words name.
+      if (t.toppleWalls === 1) return `throw down the nearest wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for its health and ${n(op.more)} more. It goes to the discard pile`;
       return `throw down every wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for their health and ${n(op.more)} more. They go to the discard pile`;
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
@@ -363,7 +364,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
     parts.push(...wallText(data.wall, tier, t, spike || data.feeds === "wall"));
     const order = wallOrder(t);
     if (order !== null) parts.push(order);
-    parts.push(wallFlat(t, spike, data.wall.fall));
+    parts.push(data.body === undefined ? wallFlat(t, spike, data.wall.fall) : `If foes break it, it gets up with ${risesWith(sizeAt(t, data.wall.health, tier))} health`);
   }
   // Where it stands: first, but a light says what it does before it says where it goes, as the Lampstone's words did
   // ("After this Work it moves off the course and keeps shining beside it", T5 r1).
@@ -605,6 +606,10 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A card gains a tier for good.";
     case "returned":
       return n === 1 ? "A card goes back to the King." : `${n} cards go back to the King.`;
+    case "landed":
+      return `A foe you felled joins your deck: a wall of ${n}.`;
+    case "rose":
+      return `A wall breaks and gets up with ${n} health.`;
     default:
       return null;
   }
@@ -666,6 +671,11 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} stands again${at}.`;
     case "raised":
       return `${card} gains a tier for good.`;
+    // You Broke It, You Keep It (2026-12-22).
+    case "landed":
+      return a.block === undefined ? `${card} joins your deck: a wall of ${n}.` : `${card} joins your deck, and lies on block ${a.block + 1}: a wall of ${n}.`;
+    case "rose":
+      return `${card}${at} breaks and gets up with ${n} health; its block is free.`;
     case "kept":
       return `${card}${at} keeps ${n === 1 ? "a tier" : `${n} tiers`} for the rest of the fight.`;
     case "honed":

@@ -78,6 +78,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
+  const left = arrival.left ?? hp;
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -86,7 +87,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
-    hp,
+    hp: left,
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
@@ -96,7 +97,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     exposedFresh: false,
   };
   es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from });
   return state;
 }
 
@@ -440,9 +441,10 @@ export function aimable(es: EncSim): EnemyState[] {
 /** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
- * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
+ * (delve's body that gets up, 2026-12-22); absent, all of it.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

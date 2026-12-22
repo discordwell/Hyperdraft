@@ -135,7 +135,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -158,6 +158,7 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
   const edgesAs = v["edgesAs"];
   if (edgesAs !== undefined && (kind !== "edge" || !(isInt(edgesAs) && edgesAs >= 2))) out.push(`${where}.edgesAs is a whole number from 2 on an edge, or absent`);
+  if (v["body"] !== undefined && (typeof v["body"] !== "string" || kind !== "stands" || v["wall"] === undefined)) out.push(`${where}.body is a foe's id on a wall that stands, or absent`);
   if (v["comesBack"] !== undefined && (v["comesBack"] !== true || kind === "stands" || kind === "spike" || v["usedUp"] === true)) out.push(`${where}.comesBack is true on a card that leaves its block and is not used up, or absent`);
 }
 

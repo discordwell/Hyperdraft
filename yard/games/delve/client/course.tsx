@@ -810,7 +810,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const said = items.map((b) => besideWords(b, b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale)));
   // On a phone the column is one tap that lists each thing in it: a thing is drawn under a finger's size (verify-r1).
   const phone = isPhone(props.l);
-  const rows: readonly Listed[] = phone ? items.map((b, k) => ({ glyph: BESIDE_GLYPH[b.look], title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null })) : NONE;
+  const rows: readonly Listed[] = phone ? items.map((b, k) => ({ glyph: (BESIDE_GLYPH[b.look] ?? "wall"), title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null })) : NONE;
   return (
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}

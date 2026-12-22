@@ -241,9 +241,11 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
 export function weightOf(game: Game, run: RunState, kind: string, level: number): { readonly hp: number; readonly rise: number } {
   const t = noiseTuning(game);
   const above = Math.max(0, level - 1);
-  const base = enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind)));
-  return { hp: Math.round((base * (10_000 + t.hpPerLevel * above)) / 10_000), rise: t.hitPerLevel * above };
+  return { hp: heavier(t, enemyMaxHp(game, run, enemyDef(game.content, enemyId(kind))), level), rise: t.hitPerLevel * above };
 }
+
+/** The health of a foe of `hp` that comes at noise `level`. */
+export const heavier = (t: Pick<NoiseTuningAll, "hpPerLevel">, hp: number, level: number): number => Math.round((hp * (10_000 + t.hpPerLevel * Math.max(0, level - 1))) / 10_000);
 
 /**
  * The roll that says when a tell's arrival comes in: one a tell, named by the fight and the turn the tell showed (at

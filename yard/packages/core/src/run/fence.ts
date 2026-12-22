@@ -147,7 +147,7 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
   return defs.map((def) => {
     if (def === undefined) return false;
     if (def.type === "junk") return def.leaves !== "never";
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }

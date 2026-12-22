@@ -160,6 +160,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   hushed: null,
   raised: null,
   returned: null,
+  // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
+  landed: "course.built",
+  rose: "course.broke",
 };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */

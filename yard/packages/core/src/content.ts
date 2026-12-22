@@ -51,9 +51,9 @@ type CardCommon = {
    * must hold, as Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every
    * deck holds from the first fight to deal with a thing past its nerve; the shop offered to take that card out). A copy
    * beside another may go (beast T5 r5, LN255: kept by kind, six of the starter's ten could never leave, and the remover
-   * thinned only the four cards left). Absent: the shop may take it.
+   * thinned only the four cards left). "every": it takes no copy of it (delve's bodies, 2026-12-22). Absent: the shop may take it.
    */
-  readonly kept?: true;
+  readonly kept?: true | "every";
   /**
    * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
    * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts

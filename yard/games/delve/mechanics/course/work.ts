@@ -414,7 +414,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (w.flat) {
       w.flat = false;
       port.emit("stood", w.health, { card: w.uid, block: w.at });
-    } else port.emit("mended", mend, { card: w.uid, block: w.at });
+    } else if (mend > 0) port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
     if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => mend, { block: w.at });
   };
@@ -422,12 +422,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /**
    * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for their health,
    * while a Fold stands that times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow), and for `more`
-   * (2026-12-22: with no wall to its left it still hits). A3 r1
+   * (2026-12-22: with no wall to its left it still hits). Under `toppleWalls` only so many, the nearest first. A3 r1
    * (synthesis 7): the walls are those the Fold counts, every card that feeds `wall`, so not the Fold and not a wall
    * that is no wall for the count (Tailings Heap).
    */
   const topple = (uid: number, b: number, who: Who, more: number): void => {
-    const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && r.data(w.card).feeds === "wall" && r.data(w.card).wall !== undefined);
+    const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && r.data(w.card).feeds === "wall" && r.data(w.card).wall !== undefined).slice(t.toppleWalls === undefined ? 0 : -t.toppleWalls);
     const times = t.toppleFold > 0 && foldNow() !== null ? 1 + t.toppleFold * walls.length : 1;
     let sum = 0;
     for (const w of walls) {

@@ -45,12 +45,14 @@ function Chip(props: { readonly mark: DealMark; readonly size: number }) {
   );
 }
 
+/** The place in the slab her pick strikes as the hand comes over it. */
+const HOLLOW = 52;
+
 function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
   if (deal === null) return <NoWager held={held} phone={phone} />;
   const s = phone ? 5 : 8;
   const ink = held ? tone(INK.stone, 2) : INK.stone;
-  const hollow = phone ? 32 : 52;
-  const cut = (on: boolean): CSSProperties => ({ display: "grid", placeItems: "center", width: hollow, height: hollow, flex: "none", ...(on ? { background: tone(INK.stone, -6), boxShadow: `inset 0 ${s / 2}px 0 ${tone(INK.stone, -9)}` } : {}) });
+  const cut = (on: boolean): CSSProperties => ({ display: "grid", placeItems: "center", width: HOLLOW, height: HOLLOW, flex: "none", ...(on ? { background: tone(INK.stone, -6), boxShadow: `inset 0 ${s / 2}px 0 ${tone(INK.stone, -9)}` } : {}) });
   return (
     <span
       style={{
@@ -68,23 +70,32 @@ function Wager({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>) {
         ...CUT(INK.stone),
       }}
     >
-      <span className="display" style={{ fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.12 }}>
-        {deal.name}
-      </span>
-      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>{deal.face}</span>
-      <span aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={cut(false)}>
-          <Cut rows={CROWN} ink={INK.coal} size={hollow * 0.86} />
-        </span>
-        {won > 0 && (
-          <span className="display" style={{ fontSize: phone ? 13 : "var(--fs-lg)" }}>
-            Won ×{won}
+      <span className="display" style={{ display: "flex", gap: 6, fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.12 }}>
+        <span style={{ flex: 1 }}>{deal.name}</span>
+        {/* A phone's slab has no hand over it to strike for: his crown stands by the name, and the words have the height. */}
+        {phone && won > 0 && <span>×{won}</span>}
+        {phone && (
+          <span aria-hidden="true">
+            <Cut rows={CROWN} ink={INK.coal} size={22} />
           </span>
         )}
-        <span style={cut(true)}>
-          <Cut rows={STRUCK} ink={INK.gold} size={hollow * 0.66} style={{ clipPath: held ? "inset(0 0 0 0)" : "inset(0 0 100% 0)", transition: held ? "clip-path 220ms steps(5)" : "none" }} />
-        </span>
       </span>
+      <span style={{ flex: 1, fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: phone ? 1.28 : 1.4 }}>{deal.face}</span>
+      {!phone && (
+        <span aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <span style={cut(false)}>
+            <Cut rows={CROWN} ink={INK.coal} size={HOLLOW * 0.86} />
+          </span>
+          {won > 0 && (
+            <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
+              Won ×{won}
+            </span>
+          )}
+          <span style={cut(true)}>
+            <Cut rows={STRUCK} ink={INK.gold} size={HOLLOW * 0.66} style={{ clipPath: held ? "inset(0 0 0 0)" : "inset(0 0 100% 0)", transition: held ? "clip-path 220ms steps(5)" : "none" }} />
+          </span>
+        </span>
+      )}
     </span>
   );
 }

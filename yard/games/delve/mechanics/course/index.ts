@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starter
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { layLent, markLent, returnLent } from "./deals.ts";
+import { getsUp, handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
@@ -194,7 +194,7 @@ function tellStruck(es: EncSim, w: WallStruck): void {
   if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
-  if (w.fell === "broke") {
+  if (w.fell === "broke" && !getsUp(es, w)) {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
     toDiscard(es, w.uid as CardUid);
@@ -355,6 +355,7 @@ function init(es: EncSim): Json {
   // Keepsake point `fightStart` (Stone Annex's longer course; the things that stand with no card, S24): the course's
   // length, with the keepsakes writing what stands to the state.
   c.len = atPoint("fightStart", { es, c, n: c.len });
+  layFelled(es, c);
   return c as unknown as Json;
 }
 
@@ -674,6 +675,7 @@ export const course: Mechanic = {
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
       if (s === null) return keep(ore);
       const c = st(s);
+      if (es.enc.outcome === "victory") layFelled(es, c);
       const back = es.enc.outcome === "victory" ? returnLent(es, c) : 0;
       if (back > 0) emitAbout(es, "returned", back);
       // ADDENDUM-16 item 1 (2026-12-20): the cards a Work did not fire because Wren went down in it, after "You go down".
@@ -702,6 +704,8 @@ export const course: Mechanic = {
       const c = st(s);
       const t = courseTuning(es.game);
       countFallen(es, c);
+      layFelled(es, c);
+      handTopple(es);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts, and what the
       // foes' turn took is counted for Crust of Bread.
@@ -727,11 +731,13 @@ export const course: Mechanic = {
         shy(es, c, r.t);
       };
       const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
+      lookBeforeWork(es, c);
       const fired = (at: number, uid: number, tier: number, times: number): void => {
         if (at === FROM_HAND) markLent(es, c, uid);
         port.fired(at, uid, tier, times);
       };
       work(c, laid, { ...port, built, fired }, r);
+      layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
       if (es.enc.outcome !== null) return;

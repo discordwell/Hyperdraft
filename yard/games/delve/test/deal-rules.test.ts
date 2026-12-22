@@ -3,18 +3,19 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
-import { deckCards, gameForRun, newRun, relicPool, rewardCards, seed } from "../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, deckCards, defOf, gameForRun, newRun, relicPool, removableAt, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { IDS } from "../content/act1/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { canTake } from "../mechanics/course/events.ts";
 import { forecast } from "../mechanics/course/forecast.ts";
+import { forgeMenu } from "../mechanics/course/forge.ts";
 import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { rowOf } from "../mechanics/course/row.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
-import { courseEvents, courseIn, deckOf, edit, foeAt, read, work } from "./helpers/course-fixture.ts";
+import { courseEvents, courseIn, deckOf, edit, foeAt, raise, read, work } from "./helpers/course-fixture.ts";
 
 const KIND_KEYS = Object.keys(KINDS) as KindKey[];
 /** The kind of a card in the deck. */
@@ -22,8 +23,8 @@ const kindOf = (s: GameState, uid: number): Kind => KINDS[KIND_KEYS.find((k) => 
 /** The course as the dealt game holds it. */
 const courseOf = (dealt: Game) => dealt.rules.mechanics.defining!;
 
-type Deal = "double-or-nothing" | "borrow-what-you-like";
-const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like"];
+type Deal = "double-or-nothing" | "borrow-what-you-like" | "you-broke-it";
+const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like", "you-broke-it"];
 
 /** A new run under a deal, and the game it plays. */
 function runOf(deal: Deal): { readonly dealt: Game; readonly state: GameState } {
@@ -166,3 +167,130 @@ describe("Borrow What You Like", () => {
     expect([deckOf(at, "guide"), deckOf(at, "temper").length, tierOf(at, "mattock")]).toEqual([[], 1, 2]);
   });
 });
+
+describe("You Broke It, You Keep It", () => {
+  const { dealt, state } = runOf("you-broke-it");
+  /** The bodies in the run's deck, by name and health. */
+  const bodies = (s: GameState) => deckCards(s.run).flatMap((c) => bodyIn(dealt, c.card) ?? []);
+  const bodyIn = (g: Game, card: string) => {
+    const def = g.content.cards[card as CardId]!;
+    const d = ((def.type === "junk" ? undefined : def.mech?.["course"]) ?? {}) as { readonly body?: string; readonly wall?: { readonly health: { readonly plus: number } } };
+    return d.body === undefined ? null : [{ foe: d.body, health: d.wall!.health.plus }];
+  };
+  /** What stands on the course: its block and its health. */
+  const standing = (s: GameState) => courseIn(s, dealt).built.map((b) => [b.at, b.health]);
+  const names = (s: GameState) => read(s, dealt).enc.enemies.map((e) => [e.enemy, e.hp, e.maxHp]);
+  /** So many wolves, the front one on its last health. */
+  const wolves = (deck: readonly Entry[], n: number) =>
+    edit(
+      fightIn(dealt, deck),
+      (es, c) => {
+        c.foes = [];
+        es.enc.enemies.splice(n);
+        es.enc.enemies[0]!.hp = 1;
+      },
+      dealt,
+    );
+
+  it("his Topple is in the hand every turn, beside the whole draw", () => {
+    expect(deckOf(state, "topple")).toHaveLength(1);
+    const deck: Entry[] = [...STARTER, ...STARTER, ...STARTER, "topple"];
+    let s = foesAt(encounterState(dealt, { caseId: IDS.flock, difficulty: "hard", soured: false, deck: deck.map((k) => ({ card: kindId(k as KindKey), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 70 }, 3), 200, dealt);
+    for (let turn = 0; turn < 3; turn++) {
+      const { hand } = read(s, dealt).enc.piles;
+      const len = courseIn(s, dealt).len;
+      expect(hand.filter((h) => s.run.deck[h.uid]!.card === kindId("topple"))).toHaveLength(1);
+      expect(hand, "a card more than the turn draws").toHaveLength(len + 2 + 1);
+      // Laid one turn and left in the hand the next: it comes back either way.
+      s = foesAt(work(s, turn === 0 ? row(s, ["topple", 0]) : "", dealt).state, 200, dealt);
+    }
+  });
+
+  it("Topple throws the nearest wall to its left and leaves the rest", () => {
+    const s = edit(
+      foesAt(fightIn(dealt, ["wall", "wall", "topple"]), 200, dealt),
+      (es, c) => {
+        const [a, b] = es.enc.piles.hand.map((h) => h.uid).filter((u) => es.run.deck[u]!.card === kindId("wall"));
+        raise(es, c, a!, 0, { health: 30 });
+        raise(es, c, b!, 1, { health: 10 });
+      },
+      dealt,
+    );
+    const after = work(s, row(s, ["topple", 2]), dealt);
+    expect(courseEvents(after.events)).toContain("toppled:1");
+    expect(standing(after.state).map(([at]) => at)).toEqual([0]);
+  });
+
+  it("a foe he fells lies on the first free block with its full health, and Topple throws it", () => {
+    const s = wolves(["pick", "topple"], 2);
+    const full = read(s, dealt).enc.enemies[0]!.maxHp;
+    // The Pick is on the first block and leaves it, so the wolf lies there, and the other one bites it.
+    const r = work(s, row(s, ["pick", 0]), dealt);
+    expect(courseEvents(r.events)).toContain(`landed:${full}`);
+    expect(bodies(r.state)).toEqual([{ foe: foeIdOf(dealt, "wolf"), health: full }]);
+    const [at, health] = standing(r.state)[0] ?? [];
+    expect(at).toBe(0);
+    expect(health).toBeLessThan(full);
+    const t = foesAt(r.state, 100, dealt);
+    const front = foeAt(t, 0, dealt);
+    const thrown = work(t, row(t, ["topple", 1]), dealt).state;
+    expect(100 - read(thrown, dealt).enc.enemies.find((e) => e.uid === front)!.hp).toBe(health! + 5);
+    expect(standing(thrown)).toEqual([]);
+    expect(bodies(thrown), "thrown, it is his still").toHaveLength(1);
+  });
+
+  it("one the foes break gets up at the back with half its health, and leaves the deck", () => {
+    const s = wolves(["pick", "topple"], 3);
+    const full = read(s, dealt).enc.enemies[0]!.maxHp;
+    // Two wolves stand, and bite the one that fell for all it has.
+    const r = work(s, row(s, ["pick", 0]), dealt);
+    expect(courseEvents(r.events)).toContain(`rose:${full / 2}`);
+    expect(names(r.state).at(-1)).toEqual([foeIdOf(dealt, "wolf"), full / 2, full]);
+    expect(standing(r.state)).toEqual([]);
+    expect(deckCards(r.state.run).filter((c) => c.lifetime === "run" && bodyIn(dealt, c.card) !== null)).toEqual([]);
+  });
+
+  it("the last foe of a fight joins the deck, and one that came in at a noise level keeps that health", () => {
+    const heavy = 37;
+    let s = edit(fightIn(dealt, ["sledge"]), (es, c) => ((es.enc.enemies.length = 1), (c.foes = [])), dealt);
+    s = edit(s, (es) => void addEnemy(es, foeIdOf(dealt, "wolf") as never, { origin: arrivalOrigin(es, foeIdOf(dealt, "wolf") as never), cast: null, ownStep: null, from: null, hp: heavy }), dealt);
+    const near = Object.keys(dealt.content.cards).flatMap((c) => bodyIn(dealt, c) ?? []).filter((b) => b.foe === foeIdOf(dealt, "wolf")).map((b) => b.health);
+    for (let turn = 0; turn < 8 && !won(s); turn++) {
+      // Each on its last health, and the course clear of the ones that fell.
+      s = edit(foesAt(s, 1, dealt), (_es, c) => (c.built = []), dealt);
+      s = work(s, deckOf(s, "sledge").some((u) => read(s, dealt).enc.piles.hand.some((h) => h.uid === u)) ? row(s, ["sledge", 1]) : "", dealt).state;
+    }
+    expect(won(s)).toBe(true);
+    const got = bodies(s).map((b) => b.health);
+    expect(got.length).toBeGreaterThanOrEqual(2);
+    expect(got).toContain(near.reduce((a, b) => (Math.abs(b - heavy) < Math.abs(a - heavy) ? b : a)));
+  });
+
+  it("the foes that run as a boss falls are not his, and the boss is", () => {
+    const wolf = foeIdOf(dealt, "wolf") as never;
+    const s = edit(
+      fightIn(dealt, ["pick"], IDS.tor),
+      (es) => {
+        es.enc.enemies[0]!.hp = 1;
+        es.enc.enemies[0]!.block = 0;
+        addEnemy(es, wolf, { origin: arrivalOrigin(es, wolf), cast: null, ownStep: null, from: null });
+      },
+      dealt,
+    );
+    const after = work(s, row(s, ["pick", 0]), dealt).state;
+    expect(won(after)).toBe(true);
+    expect(bodies(after).map((b) => b.foe)).toEqual([foeIdOf(dealt, "tor")]);
+  });
+
+  it("no forge raises one, no one takes one out of the deck, and none is a found card", () => {
+    const s = wolves(["pick", "topple"], 2);
+    const { run } = work(s, row(s, ["pick", 0]), dealt).state;
+    const body = deckCards(run).find((c) => bodyIn(dealt, c.card) !== null)!;
+    expect(removableAt(dealt, [body, body])).toEqual([false, false]);
+    expect(forgeMenu(dealt, run, { ore: { "2": 99 } }).map((o) => o.payload)).not.toContain(`raise:${body.uid}`);
+    expect(defOf(dealt, run, body.uid).rarity).toBe("starter");
+  });
+});
+
+/** A foe's id in the pack. */
+const foeIdOf = (g: Game, key: string): string => Object.keys(g.content.enemies).find((k) => k === `delve_${key}`)!;

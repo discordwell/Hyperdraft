@@ -1931,6 +1931,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
+  if (data.body !== undefined) return `body:${data.body}`;
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
@@ -1949,8 +1950,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
-  if (s.wall) return s.flat ? "wall-flat" : "wall";
-  return standsLook(card, o);
+  const own = standsLook(card, o);
+  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
+  return own;
 }
 
 /**

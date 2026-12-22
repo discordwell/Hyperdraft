@@ -1,6 +1,7 @@
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import type { BuiltLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
+import { onGrid } from "./cast.ts";
 import { construction, implement } from "./equipment.ts";
 import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
@@ -64,7 +65,14 @@ const EVENT_ITEMS: Readonly<Record<string, Item>> = {
 /** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, the forge with room at its left for Keld, and the fire a card burns on. */
 const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/sit": ["fell",null,I.iron,"forge"], "night/burn": ["fell","fire"] };
 
-const recipe = (key: string) => NIGHT_ITEMS[key] ?? (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
+/** A foe she felled, on its card (content/bodies.ts), at any noise level: the foe lying where it fell. */
+const BODY = /^card\/(delve_\w+?)_body(_\d+)?$/;
+const felled = (key: string): Item | undefined => {
+  const foe = BODY.exec(key)?.[1];
+  return foe === undefined ? undefined : ["fell", `body:${foe}`];
+};
+
+const recipe = (key: string) => NIGHT_ITEMS[key] ?? felled(key) ?? (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
 export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
 
 export function monolith(metal: string) {
@@ -119,7 +127,7 @@ function object(name: ObjectName, place: Place, metal: string) {
     case "wall": case "wall-flat": case "stands": case "lamp": case "light-room": case "lode": case "spike": case "temper":
       return construction(name,place);
     case "lantern": return implement("lamp");
-    default: return implement(name,metal);
+    default: return name.startsWith("body:") ? onGrid(`enemy/${name.slice("body:".length)}`, "defeat", 26) : implement(name as Tool,metal);
   }
 }
 

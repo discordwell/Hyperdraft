@@ -1088,7 +1088,7 @@ function Ending(props: Props) {
             <RunDeal />
           </div>
         )}
-        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 172 : 250 }} />}
+        {offer && <DealOffer send={props.send} none={false} style={{ alignSelf: "stretch", minHeight: phone ? 140 : 250 }} />}
         {ways(
           // The credits are the title page's too: a phone's one row of ways under the wagers leaves them there.
           offer && phone ? null : (
