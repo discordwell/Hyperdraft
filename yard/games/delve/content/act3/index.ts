@@ -3,8 +3,8 @@
 //
 // What the join takes from here (content/index.ts, fights.ts, foes.ts, acts.ts, map.ts and bible/story.ts):
 // - the enemy table: `ACT3_ENEMIES` in place of the pack's Act 3 foes (`household`, `tender`, `tender2`, `hungry`,
-//   `stowe`: same ids, the King's moves rebuilt), and five new ones (`hound`, `hornblower`, `thief`, `bearer`,
-//   `hallminer`);
+//   `stowe`: same ids, the King's moves rebuilt), and six new ones (`hound`, `hornblower`, `thief`, `bearer`,
+//   `hallminer`, `toll`);
 // - the case table: `ACT3_CASES` in place of fights 15 to 20, with six new fights (301 to 306);
 // - Act 3's `ActDef` and its leads from `ACT3_PARTS`: three cold opens, the middle fight 301, the elites 306 and 19, the
 //   plain pool, the boss 20; on the map, the `open` kind's cases take the three cold opens, the `middle` kind's 301,
