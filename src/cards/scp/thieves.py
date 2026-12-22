@@ -213,9 +213,10 @@ job("coldtrail", "The Cold Trail", "mnr/mnr-cold-trail-reopened",
     "Take all the heat off a laid card. Gain 1 money for each.", cost=1,
     _targets=lambda s, c: [p for p in s.laid() if s.cells[p].heat], _play=_cool)
 job("fire", "The Burning Elevator", "kbo/kbo-burning-elevator-anomaly", "Wreck a door, open or closed.", cost=1,
-    _targets=lambda s, c: [(p, d) for p in range(len(s.cells)) for d in s.cells[p].doors
+    # by its place and not its number: in a deal of what the thieves cannot see another door stands there
+    _targets=lambda s, c: [(p, i) for p in range(len(s.cells)) for i, d in enumerate(s.cells[p].doors)
                            if s.cards[d].key != "front"],
-    _play=lambda s, c, t: s.wreck(t[1]))
+    _play=lambda s, c, t: s.wreck(s.cells[t[0]].doors[t[1]]))
 job("riot", "The Witness Riot", "goi/goi-witness-riot-anomaly", "The guards lose 4 money.", cost=1, _play=_robbed)
 job("picket", "The Parahuman Picket", "goi/goi-parahuman-picket-anomaly",
     "The guards have 1 action less next turn. Draw a card.", cost=1,

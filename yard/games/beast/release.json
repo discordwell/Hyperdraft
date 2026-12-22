@@ -1,14 +1,14 @@
 {
- "commit": "d7756101d417adf66cd24d2e80bbf57cd58a2fc6",
+ "commit": "6d4e1cab6f27093a98a124f90c64ef6c7fc38bb6",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T17:12:29Z",
+ "moved": "2026-12-22T19:12:23Z",
  "news": {
-  "said": "The Doorman can be beaten now",
-  "at": "2026-12-22T17:12:29Z"
+  "said": "Don't look at SCP-096",
+  "at": "2026-12-22T19:12:23Z"
  }
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+from math import inf
 
 import pytest
 
@@ -246,7 +247,7 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
         second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
         game.core.sides[foe].deck = kept + [second._replace(key=other)]
         game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
-        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", inf, seed)]  # no clock: one that runs out on a busy machine leaves only "End turn"
 
     for seed in range(12):
         assert seen("snare", seed) == seen("powder_keg", seed)

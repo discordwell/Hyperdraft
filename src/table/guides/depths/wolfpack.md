@@ -6,7 +6,7 @@ Fire in this order: boats without Pack first, Wolf Cubs and Flagship Fenris afte
 
 ## What to keep
 
-Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired. Wolf Admiral for a turn when everybody has fired: launch it then, they all fire again, and it fires last itself, with everything the two volleys gave it.
+Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired. Wolf Admiral for a turn when everybody has fired: launch it then, they all fire again, and it fires last itself, with everything the two volleys gave it. Kill the guards with the first volley, even with bad shots, and hit the Flagship with the second.
 
 ## Lines
 
@@ -30,7 +30,7 @@ One Charge Pattern at your depth sinks a whole pack of Cubs. It does not reach t
 
 ## Against Silent Hunter
 
-End it by round 5: you win three in four of those, after that they win two in three. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one is a mine.
+End it by round 5: you win three in four of those, after that they win two in three. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one is a mine. Two looks a turn at shapes that turn out to be decoys lose the match: strike with what you see.
 
 ## Against Carrier
 

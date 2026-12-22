@@ -247,6 +247,19 @@ def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighe
     assert asked.tries == fared[0].tries > next(w for w in fared if w.line == lines[0]).tries
 
 
+def test_a_game_that_says_how_many_deals_are_enough_is_not_kept_waiting():
+    import time
+
+    from src.table.thinking import weigh
+    clear, close = _Counting({"good": 0.9, "bad": 0.1}), _Counting({"one": 0.5, "other": 0.5})
+    for game, fewest, most in ((clear, 100, 300), (close, 600, 1000)):
+        game.enough = 1000
+        began = time.monotonic()
+        fared = weigh(game, game, "p1", [(_move(id_),) for id_ in game.worth], 1, until=began + 20)
+        assert fewest <= sum(w.tries for w in fared) <= most and time.monotonic() < began + 10
+        assert game is close or fared[0].line[0].id == "good"
+
+
 @pytest.mark.parametrize("game", ["minecraft", "yugioh"])
 def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     from src.table.thinking import think

@@ -30,7 +30,7 @@ Your boats are small shooters up high. Do not race Wolfpack in the first five ro
 
 ## Against Wolfpack
 
-It wins nearly every match that ends by round 5, you win more than half of the others. Charge Pattern on the pack is the best card you have here: they gather at one depth to strike, and it comes before they do.
+It wins nearly every match that ends by round 5, you win more than half of the others. Charge Pattern on the pack is the best card you have here: they gather at one depth to strike, and it comes before they do. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Carrier
 
