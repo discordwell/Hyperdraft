@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { actionKey, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
   BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, RUN_TABLE, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
