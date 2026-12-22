@@ -4,6 +4,7 @@
 
 import type { Condition, EnemyId } from "@yard/core";
 import { caseId, enemyId, goldText, leadId } from "@yard/core";
+import { MR_PLUMB } from "../../favors.ts";
 import { action, attack, cycle, damage, says, step, symbols, together } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
@@ -35,7 +36,7 @@ export const undertakers: Fight = {
   ],
   case: {
     id: CASE, name: "Two Undertakers", act: 1, tier: "normal", street: false,
-    mech: says(`The one left standing pays you. Plumb, left: a card. Osgood, right: ${goldText(OSGOOD_PAYS)} gold.`, "Who is left pays you"),
+    mech: says(`The one left standing pays you. Plumb, left: a card and a favor. Osgood, right: ${goldText(OSGOOD_PAYS)} gold.`, "Who is left pays you"),
     grows: GROWS,
     place: { plate: "bg/case/a_clean_pair_of_hands", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PLUMB }, says: "I had his father." },
@@ -51,7 +52,7 @@ export const undertakers: Fight = {
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [stands(PLUMB), down(OSGOOD)], says: "Only Plumb standing", gold: { min: 12, max: 20 }, card: true },
+      { when: [stands(PLUMB), down(OSGOOD)], says: "Only Plumb standing", gold: 0, card: true, owes: MR_PLUMB },
       { when: [stands(OSGOOD), down(PLUMB)], says: "Only Osgood standing", gold: OSGOOD_PAYS, card: false },
       { when: [stands(PLUMB), stands(OSGOOD)], says: "Both", gold: { min: 12, max: 20 }, card: false },
       { when: [], says: "Neither", gold: 10, card: false },

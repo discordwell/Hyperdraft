@@ -2,7 +2,7 @@
 // the rules its pages cite, its decks' names, its five symbols and Drunk's table. The builder prints them where any
 // game's lines go; another game's are its own.
 
-import type { CaseId, Game } from "@yard/core";
+import type { CaseId, Game, Growth } from "@yard/core";
 import { drunkChances, drunkFree } from "@yard/core";
 import type { Model } from "../model.ts";
 import type { OwnPart, WikiOwn } from "../own.ts";
@@ -21,13 +21,20 @@ function drunkTable(model: Model): string {
   return `<table class="mini"><caption>Drunk as your turn starts</caption><thead><tr><th>Drunk</th><th>Attack misses</th><th>Symbols dead</th></tr></thead><tbody><tr><td>0 to ${drunkFree(t)}</td><td>0%</td><td>0%</td></tr>${rows.join("")}</tbody></table>`;
 }
 
+/** What a fight that gets ready has on the day it is walked into. */
+function whenLine(g: Growth): string {
+  const [from, to] = g.days;
+  const [least, most] = g.healthBps.map((b) => b / 100);
+  return `Up to day ${from} its people have ${least}% of their health, from day ${to} ${most}%${to - from > 1 ? ", and as much more each day between" : ""}.`;
+}
+
 /** A fight's odd rule, as the fight says it at its start, and the day its people have grown by. */
 function caseParts(id: string, game: Game): readonly OwnPart[] {
   const c = game.content.cases[id as CaseId];
   const says = (c?.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says;
   return [
     ...(says === undefined ? [] : [{ title: "The odd rule", lines: [says.line] }]),
-    ...(c?.grows === undefined ? [] : [{ title: "Later", lines: [`From day ${c.grows.from} its people have ${c.grows.healthBps / 100 - 100}% more health.`] }]),
+    ...(c?.grows === undefined ? [] : [{ title: "Early and late", lines: [whenLine(c.grows)] }]),
   ];
 }
 
