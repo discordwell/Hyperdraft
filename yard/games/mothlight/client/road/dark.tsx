@@ -59,7 +59,7 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
 }
 
 function Line({ line }: { readonly line: LineView }) {
-  const more = line.icon === "soot" ? "Soot is a card you cannot play." : line.relic?.text;
+  const more = line.icon === "soot" ? "A card you can neither play nor remove." : line.relic?.text;
   const ink: CSSProperties = { color: line.cost ? "var(--danger)" : "var(--pale)" };
   return (
     <span style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 10, fontSize: 19, lineHeight: 1.32, alignItems: "start" }}>
