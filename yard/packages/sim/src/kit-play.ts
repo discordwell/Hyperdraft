@@ -196,25 +196,23 @@ function parse(game: string, flags: readonly string[]): ReturnType<typeof cli.pa
 /**
  * The flags of the build's strongest player: the one it measures its own content by (harness/jobs/ladder.ts
  * `measuringRung`). A build from before it had one gets the same player as far as it knows the flags: the lookahead
- * player, on the game's own card table where it has one, else on the prior one. The route is the command's to lay
- * (bin/play-build.ts), the same on every build of the game: one the build measures itself with is left out.
+ * player, on the game's own card table where it has one, else on the prior one. What a game was measured to be won more by
+ * is the command's to lay (bin/play-build.ts), the same on every build: a build is asked for its player without it.
  */
 async function strongestFlags(game: string): Promise<readonly string[]> {
   const ladder = join(YARD, "harness/jobs/ladder.ts");
   type Manifests = { readManifest(id: string): unknown; readonly DEFAULT_GAME?: string };
   const m = existsSync(MANIFESTS) ? ((await import(pathToFileURL(MANIFESTS).href)) as Manifests) : null;
   if (m !== null && existsSync(ladder)) {
-    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown) => { readonly flags: readonly string[] } | null };
-    const rung = measuringRung?.(m.readManifest(game)) ?? null;
-    if (rung !== null) return withoutRoute(rung.flags);
+    const { measuringRung } = (await import(pathToFileURL(ladder).href)) as { measuringRung?: (m: unknown, rungs: undefined, measured: false) => { readonly flags: readonly string[] } | null };
+    const rung = measuringRung?.(m.readManifest(game), undefined, false) ?? null;
+    if (rung !== null) return rung.flags;
   }
   const table = `games/${game}/players/run-policy.json`;
   const start = ["--bot", "p4", ...(existsSync(join(YARD, table)) ? ["--policy", table] : m === null || m.DEFAULT_GAME === game ? [] : ["--policy", "prior"])];
   const rest = [["--la-kinds", "hub"], ["--la-beam", "4"], ["--la-samples", "2"], ["--la-horizon", "0"], ["--probes", "1"], ["--distinct", "1"], ["--max-steps", "50000"]];
   return [...start, ...rest.filter((f) => knows(game, f)).flat()];
 }
-
-const withoutRoute = (flags: readonly string[]): readonly string[] => flags.filter((f, i) => !["--route", "--route-numbers"].some((r) => f === r || flags[i - 1] === r));
 
 function knows(game: string, flags: readonly string[]): boolean {
   try {

@@ -9,8 +9,9 @@
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
 //                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
 //                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
-//                      A name takes more flags after it: "strongest --omit jab". Where a route was measured to win it more
-//                      runs of the game (players/strongest.json), strongest goes by that route, on any build of the game
+//                      A name takes more flags after it: "strongest --omit jab". What strongest was measured to win more runs
+//                      of the game by (players/strongest.json) is laid on it on every build, and rows name it: a route, and
+//                      flags unless the player names a --bot of its own. "strongest --bot p4" --route own has neither
 //   --habits NAME      lay these habits on the player (src/habits.ts)
 //   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
 //   --route NAME --route-numbers FILE   lay a route by the price of its fights on the player: priced, rests or priced-rests
@@ -53,7 +54,7 @@ import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { mendBuild } from "../src/kit-mend.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
-import { strongestRoute } from "../src/strongest.ts";
+import { takenUp } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -188,9 +189,11 @@ const OWN_WAY = "own";
 function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   const asked = text(a, "route");
   if (asked !== undefined && asked !== OWN_WAY && !isRoute(asked)) throw new Say(`--route takes ${[...Object.keys(ROUTES), OWN_WAY].join(", ")}; a route of the sim's own goes with the player: --player "strongest --route ${asked}"`);
-  // A person's habits choose their own road, so the strongest player's route is not laid under them.
   const words = player.trim().split(/\s+/);
-  const its = asked === undefined && a["route-numbers"] === undefined && a["habits"] === undefined && words[0] === "strongest" && !words.includes("--route") ? strongestRoute(YARD, game) : null;
+  // What was measured is the strongest player's; one with a person's habits chooses by those.
+  const taken = words[0] === "strongest" && a["habits"] === undefined ? takenUp(YARD, game) : { flags: [], route: null };
+  const its = asked === undefined && a["route-numbers"] === undefined && !words.includes("--route") ? taken.route : null;
+  const who = taken.flags.length === 0 || words.includes("--bot") ? player : [words[0], ...taken.flags, ...words.slice(1)].join(" ");
   const route = asked === OWN_WAY ? undefined : (asked ?? its?.name);
   const numbers = text(a, "route-numbers") ?? (its === null ? undefined : join(YARD, its.numbers));
   const cards = text(a, "cards");
@@ -204,7 +207,7 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
     ...(a["draft"] === undefined ? {} : { draft: text(a, "draft")! }),
   };
-  return { game, pack, player, laid };
+  return { game, pack, player: who, laid };
 }
 
 /** The numbers a route plays by are the player's own on this build: another game's are refused, another build's said. */
@@ -248,7 +251,7 @@ async function play(a: Args): Promise<void> {
   const pack = packOf(build.yard, game);
   const ask = askOf(a, game, pack, player);
   const name = nameOf(ask);
-  if (a["route-numbers"] !== undefined) checkNumbers(ask.laid.routeNumbers!, game, build.commit);
+  if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit);
   const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });

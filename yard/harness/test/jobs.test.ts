@@ -201,18 +201,21 @@ describe("the ladder (A5, F2)", () => {
     expect(() => measuringRung(m)).toThrow(/yard\/games\/toy\/players\/search\.json must be \{ "beam": N \}/);
   });
 
-  it("measures by the route its strongest player was measured to win more by, and by the player's own way elsewhere", async () => {
+  it("measures by what its strongest player was measured to win more by, and as before elsewhere", async () => {
     const { measuringRung } = await import("../jobs/ladder.ts");
-    const root = join(tmp, "routed");
+    const root = join(tmp, "measured");
     const players = join(root, "yard/packages/sim/players");
     mkdirSync(players, { recursive: true });
-    const own = measuringRung(manifest(root))!.flags;
-    const measured = { player: "strongest", build: "abc", wins: { won: 1, of: 2 } };
-    writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy: measured } }));
-    expect(measuringRung(manifest(root))!.flags).toEqual(own);
-    writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy: { ...measured, route: { name: "rests", numbers: "route/toy.json" } } } }));
-    expect(measuringRung(manifest(root))!.flags).toEqual([...own, "--route", "rests", "--route-numbers", "packages/sim/players/route/toy.json"]);
-    expect(measuringRung(manifest(root, "another"))!.flags).not.toContain("--route");
+    const flags = (id = "toy", measured = true) => measuringRung(manifest(root, id), undefined, measured)!.flags;
+    const own = flags();
+    const entry = { player: "strongest", build: "abc", wins: { won: 1, of: 2 } };
+    const write = (toy: object) => writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy } }));
+    write(entry);
+    expect(flags()).toEqual(own);
+    write({ ...entry, flags: "--bot t2 --boss-c3 4,6,4", route: { name: "rests", numbers: "route/toy.json" } });
+    expect(flags()).toEqual([...own, "--bot", "t2", "--boss-c3", "4,6,4", "--route", "rests", "--route-numbers", "packages/sim/players/route/toy.json"]);
+    expect(flags("toy", false)).toEqual(own);
+    expect(flags("another")).not.toContain("--boss-c3");
   });
 
   it("plays a game whose modules list no act between fights and grow no row as its rung plays it", async () => {
