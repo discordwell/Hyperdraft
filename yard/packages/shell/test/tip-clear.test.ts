@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -86,5 +86,26 @@ describe("the upgrade a held card shows, in a game that sets its size", () => {
     expect(drawnAs({ w: 168 }, 336, 1)).toBe(2);
     expect(drawnAs({ w: 168 }, 336, 2)).toBe(1);
     expect(drawnAs({ w: 168 }, 120, 1)).toBe(1);
+  });
+});
+
+// Regression (LN528, "right clicking on a card selection should show upgrades"; 2026-12-22): beside cards offered at 188
+// and 152 px, two games' upgrades stood at 120 px and half of them in 11 px words.
+describe("the upgrade a held card shows, in a game that leaves its size to the shell", () => {
+  it("starts from the card's own size, so the two are read at one size, and grows from there for words that need it", () => {
+    expect(faceSizes(false, undefined, 188)[0]).toEqual({ w: 188, h: 263 });
+    for (const wide of [0, 90, 120, 152, 188, 208, 400]) {
+      const sizes = faceSizes(false, undefined, wide);
+      expect(sizes[0].w).toBeGreaterThanOrEqual(Math.min(wide, 216));
+      expect(sizes[0].w).toBeGreaterThanOrEqual(120);
+      expect(sizes.map((s) => s.w)).toEqual([...new Set(sizes.map((s) => s.w))].sort((a, b) => a - b));
+      expect(sizes.at(-1)).toEqual({ w: 216, h: 302 });
+    }
+  });
+
+  it("leaves a game's own size and a phone's sizes as they are", () => {
+    expect(faceSizes(false, { w: 168, h: 234 }, 276)).toEqual([{ w: 168, h: 234 }]);
+    expect(faceSizes(true, { w: 168, h: 234 }, 276)).toEqual(faceSizes(true, undefined));
+    expect(faceSizes(true, undefined)[0].w).toBe(96);
   });
 });
