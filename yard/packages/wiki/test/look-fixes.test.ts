@@ -149,6 +149,15 @@ describe("the generator, on any game", () => {
     expect(css).not.toMatch(/font: 1[0-2]px/);
   });
 
+  // 2026-12-22: in Safari a foe's and a relic's page showed no picture on any screen wider than a phone's: its column was as
+  // wide as the picture, and the picture as wide as its column. And between a phone and a desk a card's two faces ran past the
+  // screen's edge with its facts.
+  it("gives a foe's or a relic's picture a column of a width of its own, and a card's facts a row of their own on a narrow screen", () => {
+    const css = firstPage("assets/site.css");
+    expect(css).toMatch(/\n\.hero\.hero-figure \{ grid-template-columns: minmax\(0, \d+px\) /);
+    expect(/@media \(max-width: 1040px\) \{[\s\S]*?\n\}/.exec(css)![0]).toContain(".hero:not(.hero-figure):not(.hero-place) { grid-template-columns: minmax(0, 1fr); }");
+  });
+
   // looker-screen 8: the Hit icon's tooltip named Guard and walls, and neither opened.
   it("links the words of an intent icon's tooltip", () => {
     const tips = JSON.parse(/window\.YARD_TIPS=(.*);\n/.exec(firstPage("assets/tips.js"))![1]!) as Record<string, { d: string; h?: string }>;
