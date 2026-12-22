@@ -171,8 +171,6 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   if (es.enc.outcome !== null || isGone(es, unit)) return;
   const lost = takeHp(es, unit, n, "bleeding", by);
   for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
-  const e = enemyOrNull(es, unit);
-  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
 }
 

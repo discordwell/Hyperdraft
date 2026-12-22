@@ -1,11 +1,13 @@
 // The page the sheets are drawn on (person-sheet.ts): one person's paintings, and the body the stage makes of them.
+import { Texture } from "pixi.js";
 import * as THREE from "three";
 import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
 import "../src/shared/assets/drawings.ts";
-import { initAssets } from "../src/shared/assets/resolve.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
-import { loadPose, paintingFile } from "../src/stage/actors.ts";
+import { loadPose, paintingFile, raster } from "../src/stage/actors.ts";
+import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
+import { copySize, shapeOf } from "../src/stage/shape.ts";
 import { ahead } from "../src/shared/assets/ahead.ts";
 import { loadBody } from "../src/stage/body.ts";
 import { LIGHTS } from "../src/stage/cinema.ts";
@@ -28,6 +30,22 @@ await initAssets(noir.content);
 // No scene stands here for a body to wait for.
 ahead.want([], []);
 
+/** A painting no fight draws yet (Dunne's blows), straight from the paintings' folder. */
+async function unmet(id: string, pose: string): Promise<PoseArt | null> {
+  const c = await raster(`/@fs${(globalThis as unknown as { __PAINTINGS__: string }).__PAINTINGS__}/char.${id}.${pose}.webp`).catch(() => null);
+  if (c === null) return null;
+  const { cw, ch } = copySize(c.width, c.height);
+  const small = document.createElement("canvas");
+  Object.assign(small, { width: cw, height: ch });
+  const g = small.getContext("2d")!;
+  g.drawImage(c, 0, 0, cw, ch);
+  const a = g.getImageData(0, 0, cw, ch).data;
+  const shape = shapeOf((i) => a[i * 4 + 3]!, c.width, c.height);
+  const entry = artManifest()?.characters[id];
+  const placed = entry !== undefined && entry.canvas[0] === c.width && entry.canvas[1] === c.height ? entry : null;
+  return shape === null ? null : { ...shape, mask: null, texture: Texture.from(c), placed, poseScale: 1, status: "real" };
+}
+
 async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide: least }: Cells): Promise<string> {
   const person = id.startsWith("person.");
   const cols = Math.max(...rows.map((r) => r.length));
@@ -35,7 +53,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   sheet.height = high * rows.length;
   const arts = new Map<string, PoseArt>();
   for (const pose of new Set(["idle", ...rows.flat().flatMap((s) => [s.pose, s.was ?? "idle"])])) {
-    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : loadPose(id, pose, 1));
+    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : loadPose(id, pose, 1).then((art) => art ?? unmet(id, pose)));
     if (a !== null) arts.set(pose, a);
   }
   const idle = arts.get("idle")!;
