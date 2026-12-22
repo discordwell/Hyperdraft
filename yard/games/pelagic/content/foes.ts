@@ -147,8 +147,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Who is to go down its throat, and who is to strike it out again: one big bite a turn, which any body stops.
   "a1-first-fangs": { name: "Lancetfish", health: 24,
     own: { word: "keeps", each: 6, says: "It swallows whole what it sinks, and every 6 damage frees one." },
-    turns: [[grow(1)], [heavy(4)], [heavy(6), light(2)], [heavy(5), light(3)], [heavy(7), light(3)], [heavy(6), light(3), light(2)], [heavy(8), light(3)]],
-    frenzy: [[light(4), heavy(8)]] },
+    turns: [[grow(1)], [light(5)], [heavy(6), light(3)], [light(6), light(3)], [heavy(8), light(4)], [light(7), light(4)], [heavy(9), light(5)]],
+    frenzy: [[light(6), heavy(9)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", health: 24,
     own: { word: "fewer", each: 4, says: "It strikes once for every 4 health left, or part of 4." },
@@ -191,7 +191,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 32,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [light(3), light(2)], [heavy(7)], [light(4), light(3)], [heavy(8), light(2)], [light(4), light(3), light(2)], [heavy(8), light(3)], [light(4), light(3)]],
+    turns: [[grow(1)], [heavy(5)], [light(4), light(2)], [heavy(7), light(3), light(2)], [light(5), light(3), light(2)], [heavy(8), light(3), light(2)], [light(5), light(3), light(2)], [heavy(8), light(3)]],
     frenzy: [[light(4), light(2), heavy(7)]] },
   // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
   // Then many small guards, or an end to him.

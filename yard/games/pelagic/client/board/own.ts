@@ -38,9 +38,12 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   // By the end of the plan; with a key in the hand and no plan, as that is let go. A ring closes on one place more after it.
   const end = out?.own ?? key?.fall.hunter?.own ?? null;
   const ring = out?.ring ?? null;
-  const full = own.count !== null && own.count.of !== null && leavesBy(out);
+  // Full by the plan: it leaves on that; or it lets one go, and counts again from what is left over.
+  const most = own.count?.of ?? null;
+  const full = most !== null && leavesBy(out);
+  const frees = most !== null && (out?.told ?? []).some((t) => t.ev === FALL_EV.frees);
   const { n } = own.count ?? { n: 0 };
-  const then = ring?.places ?? (full ? own.count!.of! : (end?.count?.n ?? n));
+  const then = ring?.places ?? (full || frees ? most : (end?.count?.n ?? n));
   return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
 }
 
