@@ -25,6 +25,7 @@ import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { DARE } from "../mechanics/types.ts";
+import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -884,12 +885,18 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   giveaway: { glyph: "power", bare: true },
 };
 
-/** A face's acts in order, each as its glyph and number: the cage's words, core's Block and its put-back, the dare's bet. */
-function actsOf(face: { readonly effect: readonly Op[] }): readonly CardNumber[] {
+/**
+ * A face's acts in order, each as its glyph and number: the cage's words, core's Block and its put-back, the dare's bet.
+ * `now`: the numbers its counts make now, each in place of its rule, the floor's in it.
+ */
+function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNow[] = []): readonly CardNumber[] {
   const again = face.effect.flatMap((op, i) => (op.op === "mech" && op.ev === "aimAgain" ? [i] : []));
   // A card that hits more than once: its first hit's acts, each with how many times ("4×3").
-  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }).map((x) => ({ ...x, times: again.length + 1 }));
-  return face.effect.flatMap((op: Op): CardNumber[] => {
+  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => ({ ...x, times: again.length + 1 }));
+  return face.effect.flatMap((op: Op, i: number): CardNumber[] => {
+    if (now.some((a) => a.floor === i)) return [];
+    const made = now.find((a) => a.op === i);
+    if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, now: true }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
     if (op.op === "mech" && op.id === DARE) return typeof op.n === "number" ? [{ glyph: "dare", n: op.n }] : [];
     if (op.op !== "mech") return [];
@@ -927,11 +934,23 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
 }
 
 /**
+ * What a card in the hand does now, as its narrow face, its spine or its tab shows it: a number its count makes now
+ * stands in place of its rule ("18", not "6" and "3 for each Hype"), so it moves on the card as the count moves (the
+ * cards round, 2026-12-22); every other number as `cardNumbers` gives it.
+ */
+export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): readonly CardNumber[] {
+  const now = cageOf(o)?.now?.[String(h.uid)];
+  const face = now === undefined ? null : faceDef(o, h);
+  return face === null ? cardNumbers(o, h) : actsOf(face, now).slice(0, 3);
+}
+
+/**
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
- * ("a card for every 4 Hype"). `times`: how many times the card does it.
+ * ("a card for every 4 Hype"). `times`: how many times the card does it. `now`: the number its count makes now, in a card
+ * of the hand.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every"; readonly times?: number };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every"; readonly times?: number; readonly now?: true };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {

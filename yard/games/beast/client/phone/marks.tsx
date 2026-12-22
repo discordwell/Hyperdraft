@@ -5,6 +5,7 @@
 // Starstruck and a narrow line's push were nowhere on the page and in no column's list.
 // And a card's marks on its tab: what it does, as the desk's narrow face writes it.
 
+import type { CSSProperties } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -94,15 +95,18 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
   return kept;
 }
 
+/** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
+export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
+
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none). */
 export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number }) {
   const loud = props.loud ?? null;
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
-        <span key={i} data-card-number={x.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+        <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
           <Glyph name={x.glyph} size={MARK_PX} />
-          {chipNumber(x)}
+          {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}
         </span>
       ))}

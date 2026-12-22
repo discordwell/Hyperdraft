@@ -37,6 +37,7 @@ import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
+import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
 import type { Family, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
@@ -220,10 +221,19 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   }
 }
 
-/** What a word that counts would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   if (fight === null) return null;
-  return ev === "blockByHype" ? n * fight.kit.hype() : null;
+  switch (ev) {
+    case "blockByHype":
+      return n * fight.kit.hype();
+    case "hypeByNoise":
+      return share(fight.s.noise, n);
+    case "premiere":
+      return n * wouldSpend(fight);
+    default:
+      return null;
+  }
 }
 
 // ---- the worth -------------------------------------------------------------------------------------------------------
