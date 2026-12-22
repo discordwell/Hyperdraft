@@ -101,7 +101,7 @@ export const acts = [
     pool("wreck", "The Wreck", [c.weight, c.urchin]),
     pool("kelp", "Black Kelp", [c.lamprey, c.gloam], 12),
     pool("jetty", "Cold Mooring", [c.heron, c.moon], 12),
-    pool("reef", "Anchor Ground", [c.weight, c.angler], 25),
+    pool("reef", "Anchor Ground", [c.weight, c.heron], 25),
     street("shoal", "The Shoal", [c.gloam]),
     hard("deep", "Noon Hole", [c.ray]),
     hard("compass", "The Still Point", [c.dial]),

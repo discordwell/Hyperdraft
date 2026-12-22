@@ -150,7 +150,7 @@ describe("what your cards do to its blow", () => {
     expect(four.run.hp).toBe(200);
     const blocked = play(four, "play:1");
     expect(marks(blocked)).toEqual({ counts: 5 });
-    expect(blocked.run.hp).toBe(200 - (8 - 6));
+    expect(blocked.run.hp).toBe(200 - (7 - 6));
     expect(marks(end(four))).toEqual({ counts: 1 });
   });
 

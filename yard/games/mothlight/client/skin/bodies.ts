@@ -1,11 +1,11 @@
 export type Body = "crab" | "jelly" | "gull" | "ray" | "boss";
 
-/** Foes with no body of their own yet, and the nearest one they wear. */
+/** Foes with no body of their own yet, and the one they wear till then: no two kinds in one fight look alike. */
 const WEARS: Readonly<Record<string, Body>> = {
-  post: "crab", clam: "crab", sprat: "jelly", puff: "jelly", seal: "ray", port: "jelly", star: "jelly", snuff: "gull",
-  wax: "jelly", leech: "jelly", beadle: "crab", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
+  post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull",
+  wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
-  drop: "jelly", angler: "ray", gloam: "jelly", urchin: "crab", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull",
+  drop: "jelly", angler: "ray", gloam: "jelly", urchin: "jelly", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull",
   ring: "boss", total: "boss", last: "boss", light: "crab", keeper: "crab", lit: "crab",
 };
 

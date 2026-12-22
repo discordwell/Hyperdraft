@@ -90,17 +90,17 @@ const choir = {
   chime: foe(2, "jelly", "Blue Chime", "regular", 58, [], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
   gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
     { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
-  acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(18)], ["Drip", hit(7, 2)]),
+  acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
   leech: foe(2, "leech", "Font Leech", "regular", 92, [{ is: "drinks", n: 4 }], ["Sip", hit(8)], ["Gulp", block(6), hit(6)]),
-  beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 8 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(12)]),
+  beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 7 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(11)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
-  effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(21)], ["Grope", hit(8, 2)]),
+  effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(19)], ["Grope", hit(8, 2)]),
   chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1)]),
-  ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(12), on("shaken")], ["Breach", hit(6, 2)], ["Bass note", on("exposed"), block(12)]),
+  ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(5, 2)], ["Bass note", on("exposed"), block(12)]),
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(11)], ["Glint", hit(8), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(6)], ["Beat time", hit(15)]),
 };
-const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(21)], ["Lead lines", block(10), hit(14)]);
+const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(23)], ["Lead lines", block(10), hit(16)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(16)], ["Boom", hit(8, 2)], ["Hum", block(12), hit(10)]);
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
   { is: "answers" }, returns("When it falls her choir rises. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
