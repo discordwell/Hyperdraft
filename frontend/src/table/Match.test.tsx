@@ -292,6 +292,23 @@ describe('a match in the page', () => {
       expect(await screen.findByText('Your last move is not over yet')).toBeInTheDocument();
       expect(moves()).toEqual(['a']);
     });
+
+    it('a card dragged then that cannot be used after it says why', async () => {
+      first = hand(0, [move('a', { source: 'a' }), move('b', { source: 'b' })]);
+      await sit('Ant');
+      const bee = screen.getByLabelText('Bee');
+      under(document.querySelector('.t-board')!);
+      point('pointerdown', screen.getByLabelText('Ant'), 10, 200);
+      point('pointermove', window, 50, 20);
+      point('pointerup', window, 50, 20);
+      point('pointerdown', bee, 10, 200);
+      point('pointermove', window, 50, 20);
+      moved = hand(1, [move('b', { source: 'b', why_not: 'Costs 3, you have 0' })]);
+      await back();
+      expect(await screen.findByText('Costs 3, you have 0')).toBeInTheDocument();
+      point('pointerup', window, 50, 20);
+      expect(moves()).toEqual(['a']);
+    });
   });
 
   // It picked up what it was let go over, which then stood ready to attack (2026-12-22).

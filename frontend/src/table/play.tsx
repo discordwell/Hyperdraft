@@ -66,7 +66,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** What the pointer went down on. It outlives a new board: a card is often pulled before the last move has come back. */
   /** The one pointer that acts, from press to release: another finger does not let go of what this one holds. */
   const acting = useRef<number | null>(null);
-  const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean } | null>(null);
+  const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean; told?: boolean } | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
   const binders = useRef(new Map<string, (el: HTMLElement | null) => void>());
 
@@ -438,10 +438,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
         }
       } else if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
       else if (usable(press.id) && s.hold?.picked.length === 0) setBy('drag');
-      else if (press.id !== null && !press.slid) {
-        const why = s.table.yours && !s.hold ? refusalOf(s.moves, press.id) : null;
-        if (why) note(why, thing(press.id));
+      else if (press.id !== null) {
         press.slid = true;
+        const why = s.table.yours && !s.hold && !press.told ? refusalOf(s.moves, press.id) : null; // known only once the last move is back
+        if (!why) return;
+        press.told = true;
+        note(why, thing(press.id));
       }
     };
 
