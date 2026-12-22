@@ -151,7 +151,8 @@ export class Actor {
     if (r === undefined || r.landed >= r.plan.blows.length) return;
     r.contacts[r.landed++] = t;
     if (r.landed === r.plan.blows.length) {
-      this.leave(r, t);
+      // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+      if (r.plan.bitten !== true) this.leave(r, t);
       return;
     }
     r.contacts.push(t+dur);
@@ -161,7 +162,12 @@ export class Actor {
       r.ways.push({ t0: t+30, t1: t+dur-30, from: this.x(t+30), to: foe.near+(3-reachOf(r.move))*this.ground.cell });
   }
 
-  struck(t: number, hard: boolean) { if (this.busy(t)) this.hurt = { t, hard }; }
+  struck(t: number, hard: boolean) {
+    if (!this.busy(t)) return;
+    this.hurt = { t, hard };
+    const r = this.last();
+    if (r !== undefined && r.plan.bitten === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
+  }
 
   /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
   clearWay(t: number) {

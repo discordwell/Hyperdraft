@@ -102,9 +102,16 @@ describe("what the foes have on the course", () => {
 });
 
 describe("what a foe holds or does on the stage", () => {
-  const told = { will: [], done: [], reaches: false } as const;
+  const told = { will: [], done: [], reaches: false, blows: 0 } as const;
   const sign = (kind: FoeSign["kind"], foe = 7): FoeSign => ({ foe, kind, on: { block: 0 } });
   const does = (f: object, t: object = {}): string | null => doingOf({ uid: 7, ...f } as never, { ...told, ...t });
+
+  it("gets the Bear up a step for each blow the noise gives it, and has the Den Mother bristle until her last snap", () => {
+    expect([0, 1, 2, 3, 4].map((blows) => does({ ask: "bear" }, { blows }))).toEqual([null, null, "hears-1", "hears-2", "hears-3"]);
+    expect(does({ ask: "dam" }, {})).toBeNull();
+    expect(does({ ask: "dam" }, { will: [sign("snaps"), sign("snaps")], done: [sign("snaps")] })).toBe("bristles");
+    expect(does({ ask: "dam" }, { will: [sign("snaps")], done: [sign("snaps")] })).toBeNull();
+  });
 
   it("shuts the shell from the first card it stops, and opens it when the Work is over", () => {
     expect(does({ ask: "shell" }, { will: [sign("stops")] })).toBeNull();
@@ -196,7 +203,8 @@ describe("what a foe holds or does on the stage", () => {
     const flown = (f: ReturnType<typeof put>) => flights({ inner: f.s, row: [{ uid: f.uids[0]! as unknown as number, at: 0 }] }).beats.flatMap((b) => (b.beat === "card" && f.uids.includes(b.uid as never) ? [[f.uids.indexOf(b.uid as never), b.from, b.to]] : []));
     const f = put(0, false), g = put(2, true);
     expect(flown(f).filter(([i]) => i === 0)).toEqual([]);
-    expect(flown(g)).toEqual([[0, `box:${g.foes[0]!}`, "discard"], [1, `box:${g.foes[0]!}`, "hand"]]);
+    // After these the small deck is shuffled, and she draws the discarded one again.
+    expect(flown(g).slice(0, 2)).toEqual([[0, `box:${g.foes[0]!}`, "discard"], [1, `box:${g.foes[0]!}`, "hand"]]);
     // It leaves its block as it sticks.
     expect(goesBy(doneTo([{ foe: 7, kind: "sticks", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
     expect(does({ ask: "stone", n: 1 }, { done: [sign("sticks")] })).toBe("stuck-2");
@@ -294,7 +302,7 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
+    for (const key of ["bear+hears-1", "bear+hears-3", "dam+bristles", "stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

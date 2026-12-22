@@ -178,6 +178,20 @@ describe("Wren in her row", () => {
     expect(actor.act(500)?.at).toBe(.5);
   });
 
+  // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+  it("stays by a foe that strikes back at her until that has landed, and then goes on", () => {
+    const at = (bitten: boolean) => {
+      const actor = new Actor(ground(() => "a"));
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], digs: 0, metal: null, nth: 1, stood: false, then: null, ...(bitten ? { bitten } : {}) }, 0, 300);
+      actor.landed(300, 280);
+      const there = actor.x(300), waits = actor.x(700);
+      actor.struck(900, true);
+      return { stays: Math.abs(waits - there) < 1, home: actor.x(2400), over: !actor.busy(2400) };
+    };
+    expect(at(true)).toEqual({ stays: true, home: 225, over: true });
+    expect(at(false)).toEqual({ stays: false, home: 225, over: true });
+  });
+
   it("goes home when a replay ends early, whatever was still to come", () => {
     const actor = new Actor(ground(() => "a"));
     actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w", "w"], digs: 0, metal: null, nth: 1, stood: false, then: null }, 0, 300);

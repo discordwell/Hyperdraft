@@ -774,7 +774,8 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const artOf = (e: (typeof foes)[number]): string => {
     const uid = e.uid as unknown as number;
     const move = o.turn?.after.foes.find((x) => x.uid === uid)?.counted ?? e.intent;
-    const doing = doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: move?.parts.some((x) => x.part === "hit" && x.flags?.includes("reach")) === true });
+    const hits = (move?.parts ?? []).flatMap((x) => (x.part === "hit" ? [x] : []));
+    const doing = doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: hits.some((x) => x.flags?.includes("reach")), blows: hits.reduce((n, x) => n + x.hits, 0) });
     return doingArt(look.figureArt(e.enemy), doing ?? (keptFor(m, by, e.enemy, uid) ? LIES : null));
   };
   const figures: StageFigure[] = l.figures.flatMap((f): StageFigure[] => {

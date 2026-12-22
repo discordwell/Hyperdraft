@@ -70,6 +70,12 @@ const DIGITS: Readonly<Record<number, string>> = { 1: ".#. ##. .#. .#. ###", 2: 
 const DOING: Readonly<Record<string, Partial<Blow>>> = {
   horn: { arm: 104, hand: 0, tilt: 9, nod: 10 },
   hangs: { up: 6, nod: -22, tilt: -6 },
+  // The Den Mother low and ready to snap. The Bear: its head comes up, it shows its teeth, and its front comes off the
+  // ground; no higher than its number hangs.
+  bristles: { low: 3, tilt: -7, nod: 6, jaw: 4, reach: -2, stride: 12 },
+  "hears-1": { nod: 12, reach: -1, low: 1 },
+  "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
+  "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
 };
 
 /** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame. The shell moves the feet. */
@@ -350,9 +356,10 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   const grain = stone ? "rock" : "hide";
   const tall = maw ? 13 : bear ? 10 : 8;
   b(p.hide, 0,0,0, 10,tall,9, grain);
+  const pricked = s.doing.startsWith("hears") ? 3 : 0;
   for (const x of [0,7]) {
-    b(p.hide, x,tall,1, 4,bear ? 2 : rat ? 1 : 3,4, grain);
-    b(dam ? I.copper : I.mane, x+1,tall,0, 1,bear ? 1 : 2,1);
+    b(p.hide, x,tall,1, 4,(bear ? 2 : rat ? 1 : 3)+pricked,4, grain);
+    b(dam ? I.copper : I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
   }
   b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
   if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
@@ -407,6 +414,8 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   }
   if (dam) {
     for (let i=0;i<4;i++) b(p.accent,-3+i*3,leg+high-3,-1,3,9-i*2,10,"hide",i-2);
+    // Her hackles, up along her back.
+    if (s.doing === "bristles") for (let i=0;i<5;i++) b(i%2 ? I.mane : p.accent,1+i*3,leg+high,2, 2,5-Math.floor(i/2),5,"hide",i%2);
     b(p.hide,length,leg+3,4,5,4,4,"hide");
     b(p.accent,length+3,leg-1,4,4,5,4,"hide");
   }

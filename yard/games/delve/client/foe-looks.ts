@@ -8,12 +8,15 @@ import type { CourseView } from "./shape.tsx";
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
 /** How many lumps of ore a Digger's creel shows; past them it is full. */
 const ORE = 6;
+
+/** How many steps the Bear gets up by. */
+const HEARS = 3;
 
 const hasCard = (h: Held | undefined): boolean => (h?.holds?.length ?? 0) > 0;
 const hasBlock = (h: Held | undefined): boolean => (h?.n ?? 0) > 0;
@@ -43,6 +46,10 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     }
     // The third card splits it.
     case "stone": { if (said(told.done, "splits") > 0) return "split"; const n = (f.n ?? 0) + said(told.done, "sticks"); return n === 0 ? null : `stuck-${Math.min(n, 3)}`; }
+    // It gets up as it hears her: a step for each blow past its first.
+    case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
+    // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.
+    case "dam": return said(told.will, "snaps") > said(told.done, "snaps") ? "bristles" : null;
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
