@@ -369,6 +369,7 @@ export const HEAT: Cards = {
     plain: {
       text: "Act: gain 1 Heat mana for each turn it has stood.",
       rule: ['act: mana(stood,"heat")'],
+      act: "gain mana",
     },
     practised: {
       text: "Act: gain 1 mana of any colour for each turn it has stood.",
