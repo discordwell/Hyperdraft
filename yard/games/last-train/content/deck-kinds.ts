@@ -8,9 +8,11 @@ import type { CardKey } from "./keys.ts";
 const kind = (id: string, name: string, keys: readonly CardKey[]): DeckKind => ({ id, name, cards: keys.map(card) });
 
 export const DECK_KINDS: readonly DeckKind[] = [
-  kind("firebox", "Firebox", ["coal_shovel", "hot_box", "bellows", "clinkers_rake", "stokers_pride", "runaway_boiler", "steam_hammer", "scalding_jet", "firebox_blast", "pressure_valve"]),
-  kind("works", "the Works", ["double_shift", "coupling_rod", "flywheel", "rivet_gun", "open_her_up", "cut_loose", "dead_mans_switch"]),
-  kind("dining", "the Dining Car", ["mail_car", "salvage_crew", "dining_car", "whistle_stop", "pressure_valve", "rivet_gun"]),
-  kind("ash", "Ash", ["ash_hopper", "spark_shower", "blowdown", "clinkers_rake", "open_her_up"]),
-  kind("bullbar", "the Bull Bar", ["cowcatcher", "armour_plate", "hot_box", "ram"]),
+  kind("firebox", "Firebox", ["coal_shovel", "hot_box", "bellows", "clinkers_rake", "stokers_pride", "runaway_boiler", "steam_hammer", "scalding_jet", "well_done", "firebox_blast", "pressure_valve"]),
+  kind("works", "the Works", ["double_shift", "coupling_rod", "trip_hammer", "flywheel", "rivet_gun", "open_her_up", "kerosene", "cut_loose", "dead_mans_switch"]),
+  kind("dining", "the Dining Car", ["mail_car", "salvage_crew", "dining_car", "whistle_stop", "kitchen_car", "pressure_valve", "rivet_gun"]),
+  kind("ash", "Ash", ["ash_hopper", "spark_shower", "ash_blanket", "blowdown", "clinkers_rake", "open_her_up"]),
+  kind("bullbar", "the Bull Bar", ["cowcatcher", "armour_plate", "cow_tipping", "hot_box", "ash_blanket", "ram"]),
+  kind("wreckers", "the Wreckers", ["powder_car", "kerosene", "cut_loose", "dead_mans_switch"]),
+  kind("herd", "the Herd", ["cowhand", "buckshot", "cowcatcher", "cow_tipping", "trip_hammer", "kitchen_car"]),
 ];
