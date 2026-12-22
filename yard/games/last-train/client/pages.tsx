@@ -17,6 +17,7 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -26,6 +27,7 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
+import { STRIP } from "./strip.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
@@ -322,6 +324,27 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
 }
 
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
+/**
+ * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
+ * Berth's cards or its card set under it.
+ */
+export function rewardStrip(m: Props["model"]): number {
+  return berthOf(m).length > 0 || m.berthed !== undefined ? 0 : STRIP.high;
+}
+
+/** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
+function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const ground: CSSProperties = { position: "absolute", bottom: 0, background: "var(--ground)" };
+  return (
+    <>
+      <div aria-hidden="true" style={{ ...ground, left: -left, right: -right, top: props.top }} />
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, left: -left, width: left, top: 0 }} />}
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, right: -right, width: right, top: 0 }} />}
+    </>
+  );
+}
+
 export function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -335,9 +358,11 @@ export function Reward(props: Props) {
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
+  const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
   return (
     <>
-    <Page {...props} region="reward" style={{ bottom: room }}>
+    {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
+    <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
       {won !== null && <Haul won={won} o={o} />}
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
@@ -426,9 +451,12 @@ const DECK_PILES = 6;
 
 /**
  * Her crate in one row at every width of the grid: its cards and fittings at their full size, shrunk together to fit a
- * narrow page, a card never under the least face (at 1024 by 768 the five cards and two fittings stand at 127 px).
+ * narrow page, a card never under the least face (at 1024 by 768 the five cards and two fittings stand at 127 px). In a
+ * window wide and tall enough they stand at the reward's size. Regression (played at 1728 by 934, 2026-12-21): the Ash
+ * Hopper's words stood 11 px tall over half an empty page.
  */
 export function crateOf(box: DesignBox, cards: number, relics: number): { readonly card: { readonly w: number; readonly h: number }; readonly relicW: number } {
+  if (box.size.h >= 900 && (cards + relics) * (REWARD_CARD.w + SHOP_GAP) <= box.size.w - 48) return { card: REWARD_CARD, relicW: REWARD_CARD.w };
   const natural = cards * (SHOP_CARD.w + SHOP_GAP) + relics * (SHOP_RELIC + SHOP_GAP);
   const fit = Math.max(FACE_LEAST.w / SHOP_CARD.w, Math.min(1, (box.size.w - 48) / Math.max(1, natural)));
   return { card: { w: Math.floor(SHOP_CARD.w * fit), h: Math.floor(SHOP_CARD.h * fit) }, relicW: Math.floor(SHOP_RELIC * fit) };
@@ -705,7 +733,10 @@ export function TrainAtRest(props: { readonly carriages: number; readonly w: num
   );
 }
 
-/** The run's end, won or lost, with the run bar still up; TITLE goes back to the title. */
+/** The ending's one press to the next run, in Daisy's own words on the page of a run lost (ui/Again.tsx says the difficulty after it). */
+export const AGAIN_WORDS = "Take it again";
+
+/** The run's end, won or lost, with the run bar still up: the next run one press away, and the title. */
 export function Ending(props: Props) {
   const lt = pageObs(props.model) ?? null;
   const o = lt?.inner;
@@ -720,7 +751,7 @@ export function Ending(props: Props) {
   const title = won ? (LAST_SCENE?.title ?? "") : "";
   // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
   if (won && props.model.seamAt < picturesOver(props.model).length) return <Page {...props} region="ending">{null}</Page>;
-  const w = Math.min(won ? 1040 : 720, props.box.size.w - 96, Math.round(1.77 * (props.box.size.h - 260)));
+  const w = Math.min(won ? 1040 : 720, props.box.size.w - 96, Math.round(1.77 * (props.box.size.h - 310)));
   const h = Math.round(won ? w / 1.77 : w / 2);
   const { w: W, h: H } = props.box.size;
   return (
@@ -747,9 +778,15 @@ export function Ending(props: Props) {
         </span>
       )}
       <Lines lines={lines} />
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </TipButton>
+      <div className="col" style={{ alignItems: "center", gap: 12 }}>
+        {o !== undefined && <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} />}
+        <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+          {o !== undefined && <ChooseButton send={props.send} />}
+          <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
+            TITLE
+          </TipButton>
+        </div>
+      </div>
     </Page>
     </>
   );
@@ -860,7 +897,13 @@ export function SeamOver(props: Props) {
   // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
   if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
   const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  return (
+    <>
+      {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
+      <UnderStrip box={props.box} top={BAR_H} ends />
+      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+    </>
+  );
 }
 
 /**

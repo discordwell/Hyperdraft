@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -495,6 +495,24 @@ function greedyTurn(game: Game, state: GameState, params: T2Params, counter: Sea
 export type HabitTurns = { readonly all: number; readonly symbols: number };
 
 /**
+ * The most turns past the next that a Habit with a gate at the turn's start is tried in before it is worth nothing. A
+ * Bruiser deck gains Grit every turn, so from none to Hard-Boiled's 5 takes about two.
+ */
+const GATE_TURNS = 2;
+
+/**
+ * Whether the Habit `uid` acts as a turn starts only behind a gate (Hard-Boiled: "if you have 5 or more Grit"). That
+ * gate reads what earlier turns built, and a sample's next turn starts from the root with nothing played, so a gate shut
+ * there may open a turn or two later.
+ */
+function gatedAtTurnStart(game: Game, state: GameState, uid: CardUid): boolean {
+  const def = defOf(game, state.run, uid);
+  if (def.type !== "habit") return false;
+  const face = cardOf(state.run, uid).tier > 0 ? def.upgraded : def.base;
+  return face.passives.triggers.some((t) => t.on === "turnStart" && t.when !== null);
+}
+
+/**
  * What the Habit `uid` in hand is worth in play over `turns`: on
  * `habitSamples` re-drawn samples of the root, the turn ends here with
  * nothing played or spent and the Habit out of the deck; the next turn is
@@ -505,8 +523,18 @@ export type HabitTurns = { readonly all: number; readonly symbols: number };
  * energy for Old Partner's Fill) is paid only on those turns too: on the
  * others a player does not pay it. A sample where either turn ends the fight
  * counts as nothing: a Habit has no turns left to work in.
+ *
+ * A Habit gated as the turn starts (gatedAtTurnStart) that changes nothing in
+ * the next turn is tried in the turn after that, up to GATE_TURNS more, and
+ * counts over the turns left from the first one it works in. Read on the next
+ * turn alone, Hard-Boiled below 5 Grit was worth nothing even beside Bad
+ * Temper in play, and was spent for its wild in every fight. Tried later,
+ * beside Bad Temper in play it is played in 7 of 12 Act 1 elite cases (1
+ * before); an ordinary case closes before its Fill pays, and there it is
+ * still spent (2026-12-20).
  */
 export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: HabitTurns, params: T2Params, counter: SearchCounter): number {
+  const later = gatedAtTurnStart(game, root, uid) ? GATE_TURNS : 0;
   let total = 0;
   for (let k = 1; k <= params.habitSamples; k++) {
     const without = determinize(game, root, mix(root.run.seed, uid, k));
@@ -525,13 +553,25 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
       counter.steps++;
       if (s.enc.outcome === null) greedyTurn(game, state, params, counter);
     };
-    turn(withIt, wes);
-    turn(without, es);
-    if (wes.enc.outcome !== null || es.enc.outcome !== null) continue;
-    const onCase = caseValue(wes, params.weights) - caseValue(es, params.weights);
-    const rest = evaluate(wes, params.weights) - evaluate(es, params.weights) - onCase;
+    let onset = 0;
+    let onCase = 0;
+    let rest = 0;
+    let ended = false;
+    for (;;) {
+      turn(withIt, wes);
+      turn(without, es);
+      if (wes.enc.outcome !== null || es.enc.outcome !== null) {
+        ended = true;
+        break;
+      }
+      onCase = caseValue(wes, params.weights) - caseValue(es, params.weights);
+      rest = evaluate(wes, params.weights) - evaluate(es, params.weights) - onCase;
+      if (onCase !== 0 || rest !== 0 || onset >= later || onset + 1 >= turns.all) break;
+      onset++;
+    }
+    if (ended) continue;
     const bought = onCase > 0 && rest < 0;
-    total += (bought ? onCase + rest : onCase) * turns.symbols + (bought ? 0 : rest) * turns.all;
+    total += (bought ? onCase + rest : onCase) * Math.max(0, turns.symbols - onset) + (bought ? 0 : rest) * Math.max(0, turns.all - onset);
   }
   return params.habitSamples <= 0 ? 0 : total / params.habitSamples;
 }

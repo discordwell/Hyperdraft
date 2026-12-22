@@ -36,7 +36,7 @@ export const tagValue = (tags: readonly string[], name: string): string | undefi
 
 /** A box of `form` at `size` (the box's context, as App gives it). */
 export function boxAt(size: Size, form: Form = "phone") {
-  const b = boxFor(size, form);
+  const b = boxFor(size, form, true);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   expect(b.box.form ?? "desk").toBe(form);
   return b.box;

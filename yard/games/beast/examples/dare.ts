@@ -395,8 +395,8 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 // the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
 // while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
 // hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
-// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 44 with quiet cards, and
-// his hit takes him from 8 to 2. Turn 2 frightens him to 14, Last One In runs him in, the door shuts on one, and it
+// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 43 of his nerve, and his
+// hit takes him from 8 to 2. Turn 2 frightens him to 11, Last One In runs him in, the door shuts on one, and it
 // loses Last to Leave's dare on two. Its forfeit of 7 finds him at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
@@ -435,9 +435,9 @@ const DARE_LAST_FIGHT: ModuleExample = {
     { act: { do: "play", card: "TakeA", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },
     { act: { do: "play", card: "LtL", target: null } },
-    // A3 r1: Double Take's better face frightens first, then doubles: he is at 14 of his nerve, past half.
+    // A3 r1: Double Take's better face frightens first, then doubles: he is at 11 of his nerve, past half.
     { act: { do: "play", card: "TakeB", target: "C" } },
-    { expect: [{ check: "enemyHp", enemy: "C", is: 14 }, { check: "hand", is: ["LastIn", "SteelB"] }] },
+    { expect: [{ check: "enemyHp", enemy: "C", is: 11 }, { check: "hand", is: ["LastIn", "SteelB"] }] },
     { act: { do: "play", card: "LastIn", target: null } },
     { act: { do: "play", card: "SteelB", target: null } },
     {

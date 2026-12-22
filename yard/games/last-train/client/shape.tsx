@@ -19,7 +19,7 @@
 // before it fires. The stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -127,6 +127,8 @@ export type LtObs = {
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
+  /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
+  readonly flatcars?: number;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
 };
@@ -174,6 +176,8 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
    * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
@@ -192,9 +196,10 @@ export type Ending = "end" | "highball";
 
 /**
  * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
- * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell.
+ * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell. `by`: the
+ * foe that came on after it and stands where it stood.
  */
-export type Fallen = { readonly uid: number; readonly kind: string };
+export type Fallen = { readonly uid: number; readonly kind: string; readonly by?: number };
 
 /** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
 export type Rest = { readonly heal: number };
@@ -262,6 +267,8 @@ export type Model = {
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
+  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  readonly brief?: readonly EnemyView[];
   readonly removing?: true;
   readonly ending?: Ending;
   readonly saying?: { readonly by: string; readonly text: string };
@@ -309,6 +316,8 @@ export const ART = {
   engine: "engine",
   caboose: "car_caboose",
   empty: "car_empty",
+  /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
+  flat: "car_flat",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${kind}`,
 } as const;

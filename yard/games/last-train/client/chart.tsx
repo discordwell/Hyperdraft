@@ -49,6 +49,7 @@ import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { stripFor } from "./strip.tsx";
 import { PhoneRunBody } from "./phone/chart.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
 
@@ -233,7 +234,7 @@ function Waiting(props: { readonly act: number }) {
   // The map's marks take no pointer; this one says who he is, and has his page (none for a foe the wiki keeps to itself).
   const tip = useTip({ title: name ?? "", line: `The boss at the end of Act ${props.act}.` }, { focusable: false, page: foe === undefined ? null : foePage(foe as string) });
   return name === undefined || foe === undefined ? null : (
-    <span {...tip} data-waiting={foe} style={{ pointerEvents: "auto", display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK }}>
+    <span {...tip} data-waiting={foe} style={{ pointerEvents: "auto", display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK, transform: "translateX(-10px)" }}>
       <span style={{ width: WAITING.w, height: WAITING.h }}>
         <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
       </span>
@@ -386,6 +387,8 @@ export function runParts(m: Model): RunParts {
   return { stops: stopsOpen(m.legal), choice, berth, offer, plain };
 }
 
+/** The chart's painted frame past its sheet (`ChartSheet`'s shadow), clear of the strip over it. */
+const CHART_FRAME = 10;
 /** The height of Water's choice under the map. */
 const CHOICE_H = 96;
 /** The height of a plain row: a note, or the plain controls. */
@@ -543,7 +546,7 @@ export const CLOSE_ROW = 32;
  */
 export const REWARD_AROUND = 210 + CLOSE_ROW;
 
-export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly per: number; readonly scrolls: boolean; readonly h: number };
+export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly foot: number; readonly per: number; readonly scrolls: boolean; readonly h: number };
 
 /**
  * `n` cards of the deck laid at the bottom of the page for a Berth or The Offer (`foot`: a line under each): every one of them whole, side by side in one row while the page is
@@ -552,7 +555,7 @@ export type DeckRow = { readonly face: { readonly w: number; readonly h: number 
  * and the last runs off the page"): one row held them all, each drawn over the one before.
  */
 export function deckRow(n: number, size: { readonly w: number; readonly h: number }, foot = 0): DeckRow {
-  if (n === 0) return { face: BERTH_FACE, per: 0, scrolls: false, h: 0 };
+  if (n === 0) return { face: BERTH_FACE, foot, per: 0, scrolls: false, h: 0 };
   const width = size.w - 2 * PAD - 2 * SCROLLBAR;
   const most = Math.max(1, Math.floor((width + BERTH_GAP) / (FACE_LEAST.w + BERTH_GAP)));
   const rows = Math.ceil(n / most);
@@ -563,11 +566,11 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
   const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
   const h = Math.round(w * FACE_RATIO);
   const all = rows * (h + foot) + (rows - 1) * BERTH_GAP;
-  return { face: { w, h }, per, scrolls: all > room, h: around + Math.min(all, room) };
+  return { face: { w, h }, foot, per, scrolls: all > room, h: around + Math.min(all, room) };
 }
 
 /** The rows `deckRow` laid, as a grid. */
-const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
+const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h + lay.foot, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
 export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
@@ -699,17 +702,20 @@ function FittingKey() {
   );
 }
 
+/** The heading's two ends over the moving land: each on a flat ground of its own, so its words stay still and plain. */
+const HEAD_CHIP: CSSProperties = { background: CAB_WALL, borderRadius: 6, padding: "4px 10px" };
+
 /** The heading over the map: the act's name, and the key to the trouble marks on the stops ahead and to a fitting. */
-function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | null; readonly top: number }) {
+function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | null; readonly top: number; readonly over?: boolean }) {
   const marks = props.map === null ? [] : marksAhead(props.map);
   const fitting = props.map !== null && props.map.stops.some((s) => s.been === undefined && s.pays?.relic === true);
   return (
     <div data-region="chart-head" className="row" style={{ position: "absolute", left: PAD, right: PAD, top: props.top, height: HEAD_H, alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "nowrap" }}>
-      <span className="display" style={{ fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+      <span className="display" style={{ fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...(props.over === true ? HEAD_CHIP : {}) }}>
         {game.content.acts[props.o.run.act - 1]?.name ?? ""}
       </span>
       {(marks.length > 0 || fitting) && (
-        <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)" }}>
+        <span data-region="chart-key" className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-sm)", ...(props.over === true ? HEAD_CHIP : {}) }}>
           {marks.map((w) => (
             <MarkSaid key={w} trouble={troubleOfMark(w)} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
               <Mark mark={w} size={18} />
@@ -723,23 +729,32 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
   );
 }
 
+/** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
+export function stripOf(m: Model, box: DesignBox): number {
+  const o = pageObs(m)?.inner;
+  return o === undefined || box.form === "phone" ? 0 : stripFor(box.size.h, underMap(m, o, runParts(m), box.size).h);
+}
+
 /**
  * The run's body between fights: the heading, the act's chart and under it what the stop stood on offers, in the box
  * under the bar from `top` down (the water tower's page keeps its note over it).
  */
-export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly top: number }) {
+export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly strip?: number }) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
   const parts = runParts(m);
   const under = underMap(m, o, parts, props.box.size);
-  const y = props.top + HEAD_H;
+  // The strip where the land goes by under the run's train (the stage's, scene.tsx `runScene`); the heading stands on it.
+  const strip = props.strip ?? 0;
+  const y = props.top + (strip === 0 ? HEAD_H : strip + CHART_FRAME);
   const { w, h } = props.box.size;
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   return (
     <>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
-      <ChartHead o={o} map={map} top={props.top} />
+      <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
+      <ChartHead o={o} map={map} top={props.top + (strip === 0 ? 0 : 6)} over={strip > 0} />
       {map !== null && <ChartSheet act={o.run.act} map={map} open={parts.stops} x={PAD} y={y} w={w - 2 * PAD} h={Math.max(0, h - y - under.h - 8)} />}
       {under.nodes}
     </>
@@ -750,7 +765,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} />}
+      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} strip={stripOf(props.model, props.box)} />}
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

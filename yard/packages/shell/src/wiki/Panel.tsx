@@ -10,6 +10,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AskFile, AskPage, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { Art } from "../ui/Art.tsx";
+import { useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
@@ -337,6 +339,43 @@ function Questions(props: { readonly of: readonly Question[]; readonly own: stri
   );
 }
 
+/** The side of a page's picture, in px: a foe's at rest, a trophy's. */
+const PICTURE = { foe: { desk: 132, phone: 112 }, trophy: { desk: 88, phone: 80 } } as const;
+
+/**
+ * What a page is about, drawn beside its name as the game draws it: a card's face, a trophy's picture, a foe at rest (its
+ * figure on a stage built in 3D, `WikiParts.foes`), by the names every shell game's pictures go by (art/names.ts). Nothing
+ * on a word's or a rule's page, nor for a foe with no picture. Regression (the kit, 2026-12-22): the page of a thing
+ * pointed at on the screen was words alone.
+ */
+function PagePicture(props: { readonly page: AskPage }) {
+  const { game } = useStore();
+  const phone = useForm() === "phone";
+  const { kind } = props.page;
+  const id = props.page.id.slice(2);
+  const foe = useFoePicture(kind === "foe" ? id : null);
+  const at: CSSProperties = { float: "right", margin: "0 0 8px 12px" };
+  if (kind === "card") {
+    const face = game.wiki?.cardFace?.(id) ?? null;
+    if (face === null) return null;
+    return (
+      <span data-wiki-picture={props.page.id} style={at}>
+        <Card face={face} w={NARROW_UNDER} h={Math.round(NARROW_UNDER / FACE_ASPECT)} tips={false} kindWord={!phone} />
+      </span>
+    );
+  }
+  if (kind !== "foe" && kind !== "trophy") return null;
+  // A figure still being drawn keeps its place, so the words beside it do not move when it comes (BRIEF 5.13).
+  if (kind === "foe" && foe === null) return null;
+  const side = PICTURE[kind][phone ? "phone" : "desk"];
+  return (
+    <span data-wiki-picture={props.page.id} style={{ ...at, width: side, height: side }}>
+      {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
+      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+    </span>
+  );
+}
+
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
@@ -362,6 +401,7 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   ));
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
+      <PagePicture page={p} />
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>

@@ -68,12 +68,15 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
+/** The encounter's foes with those the step playing out brought in and felled (`Model.brief`), in the order they came. */
+export const foesOf = (enc: EncounterView, brief: readonly EnemyView[] | undefined): readonly EnemyView[] => (brief === undefined ? enc.enemies : [...enc.enemies, ...brief].sort((a, b) => (a.uid as number) - (b.uid as number)));
+
 /** The foes the page draws: the encounter's, those the replay still shows standing, in board order. */
-export function standingFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
+export function standingFoes(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "brief">>): readonly EnemyView[] {
   const enc = encounterOf(pageObs(m));
   const v = m.view?.inner.encounter ?? null;
   if (enc === null || v === null) return [];
-  return enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid));
+  return foesOf(enc, m.brief).filter((e) => v.enemies.some((x) => x.uid === e.uid));
 }
 
 /** Where a foe stands now: on the flatcar the presented view boards it on, else where its kind's trouble comes from (one that boards stands alongside until it does). */
@@ -90,7 +93,7 @@ export const flatcarsOf = (o: LtObs | null): number => o?.fight?.train.flatcars.
  * What the layout is made from on this page, or null off a fight. Until the replay has folded the fight in, the train
  * stands bare and no foe stands (the page draws its parts in their places; the stage stands nothing yet).
  */
-export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>): LayoutInput | null {
+export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief">>): LayoutInput | null {
   const o = pageObs(m);
   if (o === null || o.fight === null || encounterOf(o) === null) return null;
   const n = flatcarsOf(o);
@@ -105,8 +108,11 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const up = new Set(standing.map((f) => f.uid));
   // Felled foes keep their places, in the order they stood (T7 r2 looker-screen 8, first-timer 3: a foe's fall moved the
   // rest, and a foe ahead's moved the whole train, in one step).
-  const gone = (m.fallen ?? []).filter((f) => !up.has(f.uid)).map((f) => ({ uid: f.uid, kind: f.kind, place: placeOf({ uid: f.uid as never, enemy: f.kind as never }, null), gone: true as const }));
-  const foes = gone.length === 0 ? standing : [...standing, ...gone].sort((a, b) => a.uid - b.uid);
+  // One that came on after a fall stands in the place it left.
+  const fallen = m.fallen ?? [];
+  const seat = (uid: number): number => { const f = fallen.find((x) => x.by === uid); return f === undefined ? uid : seat(f.uid); };
+  const gone = fallen.filter((f) => !up.has(f.uid) && (f.by === undefined || !(up.has(f.by) || fallen.some((x) => x.uid === f.by)))).map((f) => ({ uid: f.uid, kind: f.kind, place: placeOf({ uid: f.uid as never, enemy: f.kind as never }, null), gone: true as const }));
+  const foes = fallen.length === 0 ? standing : [...standing, ...gone].sort((a, b) => seat(a.uid) - seat(b.uid));
   const laden = Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => {
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
     return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
@@ -115,7 +121,7 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
 }
 
 /** The train's layout for the page's box, or null off a fight. */
-export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>, box: DesignBox, aspect: Aspect): TrainLayout | null {
+export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief">>, box: DesignBox, aspect: Aspect): TrainLayout | null {
   const input = layoutInputOf(m);
   return input === null ? null : (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
 }

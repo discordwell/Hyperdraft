@@ -94,6 +94,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How do I see in the dark?",
       ],
     },
+    {
+      id: "next-move",
+      q: "How does a foe choose its next move?",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      also: [
+        "How does the enemy decide what to do?",
+        "Do foes attack at random?",
+        "What will the foe do after this move?",
+        "What order do a foe's moves come in?",
+        "What is this foe's attack pattern?",
+        "Do enemies repeat their moves?",
+        "Does a foe always start with the same move?",
+        "What happens when a foe loses its next move?",
+      ],
+    },
   ],
   "t:cairn": [
     {
@@ -109,6 +124,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "What does a Cairn lift?",
         "Which way does a Cairn lift?",
         "Why did my Cairn not lift anything?",
+      ],
+    },
+    {
+      id: "lifted-cairn",
+      q: "Does a Cairn that was lifted lift more?",
+      a: "No. The tiers a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, mend, crack and dig.",
+      also: [
+        "Does lifting a Cairn make it lift more?",
+        "Does a Swing Through after a Cairn give more tiers?",
+        "Does a lifted Shim give more?",
+        "Does lifting a lifter help?",
       ],
     },
   ],
@@ -242,6 +268,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "muffled-loose-ore",
+      q: "Does a Muffle quiet ore I shake loose?",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      also: [
+        "Does Muffle work on Shake Loose?",
+        "Does Muffle quiet Struck Lode?",
+        "Is loose ore quiet after a Muffle?",
+        "Can I shake ore loose without noise?",
+      ],
+    },
+    {
       id: "noise-falls",
       q: "Does the noise go down if I stop digging?",
       a: "No. It stays where it is for the fight unless a card that lowers it, such as Hush, takes it down. Even that never takes back a time the dark heard you.",
@@ -286,6 +323,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How does the forge's price work?",
         "Can I use old ore on a better card?",
       ],
+    },
+  ],
+  "t:gold": [
+    {
+      id: "skip-pays",
+      q: "What do I get for skipping a card?",
+      a: "Skipping the cards a fight offers pays some gold, and a little health if you have lost any. Skip says how much before you press it.",
+      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "Why did I get gold for skipping?", "What does Skip for mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+    },
+  ],
+  "u:course.first-hand": [
+    {
+      id: "first-pair",
+      q: "Why do I choose two cards at the start?",
+      a: "The first morning offers pairs: a strong card, and one that feeds it. You take both into your deck, and your first fight deals both into your first hand.",
+      also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
     },
   ],
 };

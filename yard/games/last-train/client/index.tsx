@@ -6,7 +6,8 @@
 // 2026-12-14, LN311 and LN313 (the owner: "The official title and the title that you show can be "Last Train.""): the
 // title the game shows is Last Train, the manifest's; the title page draws it as its logo (title.tsx).
 //
-// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. No sound yet (LN202 is J1's).
+// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. Its sound is
+// the shell's nine sounds over one track (audio.ts).
 // The stage table's `renderer` slot is art.tsx's, left open for the volumetric Theatre (LN328, LN368): the 2D stage and
 // the painted poses are the fallback the screen checks read.
 
@@ -14,6 +15,7 @@ import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -61,13 +63,15 @@ export const client: GameClient<Shape> = {
   gestures,
   frames,
   facts,
-  audio: null,
+  audio,
   wiki: { cardFace, why, thingPage },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).
   forms: ["desk", "phone"],
+  // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
+  fillsWindow: true,
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
 };

@@ -1,0 +1,98 @@
+// What the wiki's own words read from the pack: the numbers, shares and names that its terms (terms.ts) and its answered
+// questions (questions.ts) both say. Nothing here is typed that the game's content or its mechanics' tuning holds, so a
+// tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
+
+import { goldText } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { pieceCaseId } from "../content/fights.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { cellPay } from "../mechanics/cage/value.ts";
+import { numberWord } from "../mechanics/cage/words.ts";
+import { dareTuning } from "../mechanics/dare/tuning.ts";
+
+export { numberWord };
+
+export const cage = cageTuning(game);
+export const dare = dareTuning(game);
+const { content } = game;
+const eco = content.economy;
+
+/** A share of ten thousand as a person says it: "half", "a tenth", "nine tenths"; a percent where tenths don't say it. */
+export function share(bps: number): string {
+  if (bps === 5000) return "half";
+  if (bps === 1000) return "a tenth";
+  return bps % 1000 === 0 ? `${numberWord(bps / 1000)} tenths` : `${bps / 100}%`;
+}
+export const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+// ---- the cage and the dare ---------------------------------------------------------------------------------------------
+
+export const doorPrice = cage.doorPrice;
+/** What a burst leaves a thing of its nerve. */
+export const burstShare = share(cage.burstBps);
+/** What a cell of so many things pays (the cage's own `cellPay`). */
+export const cellOf = (heads: number): number => cellPay({ heads, classes: Array.from({ length: heads }, () => "safe" as const) }, false);
+/** The sizes of dare the pack's cards bet on, each once, the least first. */
+export const dareSizes: readonly number[] = [
+  ...new Set(
+    Object.values(content.cards).flatMap((def) =>
+      def.type === "junk" ? [] : [def.base, def.upgraded].flatMap((f) => f.effect.flatMap((o) => ((o as { readonly id?: string; readonly ev?: string }).id === "dare" && (o as { readonly ev?: string }).ev === "bet" ? [(o as { readonly n: number }).n] : []))),
+    ),
+  ),
+].sort((a, b) => a - b);
+
+// ---- the cards an answer names -----------------------------------------------------------------------------------------
+
+/** A card's name, and the number its unraised face gives a word it says to the cage. A card that says no such word throws. */
+export const cardName = (k: KindKey): string => content.cards[kindId(k)]!.name;
+export function cardSays(k: KindKey, ev: string): number {
+  const def = content.cards[kindId(k)]!;
+  const op = def.type === "junk" ? undefined : def.base.effect.find((o) => (o as { readonly ev?: string }).ev === ev);
+  if (op === undefined) throw new Error(`${def.name} does not say ${ev} to the cage`);
+  return (op as unknown as { readonly n: number }).n;
+}
+
+// ---- the things an answer takes its example from -----------------------------------------------------------------------
+
+/** The nerve of the lead of an Act 1 Hard room: the example a thing's line is read by. */
+export const exampleNerve: number = content.enemies[content.cases[pieceCaseId({ key: "room_096" })]!.enemies[0]!.enemy]!.hp as number;
+/** A move of several hits, and how its sign says it (client/turn.tsx): the first Act 1's boss has. */
+export const manyHits: { readonly times: number; readonly amount: number } = (() => {
+  const boss = content.enemies[content.cases[content.acts[0]!.boss.fallback]!.enemies[0]!.enemy]!;
+  for (const a of boss.pattern.actions) for (const o of a.effect) if (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" && o.times > 1) return { times: o.times, amount: o.amount };
+  throw new Error("the first act's boss has no move of several hits");
+})();
+
+// ---- the run -----------------------------------------------------------------------------------------------------------
+
+/** What a Rest stop gives, from the pack's economy: the share of full health a rest heals, and the cards a Read makes better. */
+export const restHeals = `${eco.restHeal / 100}%`;
+export const readMakes = eco.studyUpgrades;
+/** What the boss of an act heals of missing health, on each setting: "all", "nine tenths of". */
+export const bossHeals = (on: "regular" | "hard"): string => (eco.bossHealMissing[on] === 10000 ? "all" : `${share(eco.bossHealMissing[on])} of`);
+/** How much more nerve a boss and a Hard fight's big thing have on Hard. */
+export const hardNerve = share(eco.hard.eliteBossHp - 10000);
+/** The card a deck starts with on Hard. */
+export const hardCard = content.cards[content.hardJunk]!.name;
+export const removal = eco.removal;
+/** What skipping the cards a fight offers pays: the money, and as much health as this. */
+export const skipPays = eco.passPays ?? { health: 0, gold: 0 };
+/** The trophy that heals as a fight is won. */
+export const healsAFight: string = Object.values(content.relics).find((r) => r.passives.triggers.some((t) => t.on === "caseClosed" && t.effect.some((o) => o.op === "heal")))!.name;
+/** What a Hard fight and an act's boss pay on top of the cells. */
+export const hardPays = goldText(eco.gold.elite);
+export const bossPays = goldText(eco.gold.boss);
+/** How many trophies a Hard fight offers, one to take. */
+export const hardTrophies = numberWord(eco.eliteRelicOffer);
+
+/** How many acts a run has, how many bosses are not the run's last, and the acts the wiki may name: it keeps the last to itself. */
+export const acts = numberWord(content.acts.length);
+export const bossesBefore = numberWord(content.acts.length - 1);
+export const actsNamed: readonly string[] = content.acts.slice(0, -1).map((a) => a.name.replace(/^The /, "the "));
+
+const kinds = content.map!.kinds;
+/** How many Hard fights an act's map has, and how many trophies a Stores room offers. */
+export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
+export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);

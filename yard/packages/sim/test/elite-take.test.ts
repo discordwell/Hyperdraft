@@ -80,7 +80,9 @@ describe("the elite's take", () => {
       expect(powers.has(got[1]!.cards[0]!)).toBe(true);
       expect(got[1]!.rarities[1]).toBe("rare");
       expect(got[1]!.take).toMatch(/'s take$|: the take$/);
-      expect(powers.size).toBe(5);
+      // The doubled pool's powers (its plan, section 7: economy.powers holds 10): the five Demon Forms, and Hothead (U5),
+      // Casing the Joint (U6), Word Gets Around (U7), Connections (U8) and The Big Picture (U9).
+      expect(powers.size).toBe(10);
     });
   }
 

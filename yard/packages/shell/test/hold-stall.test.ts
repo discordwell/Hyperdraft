@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips } from "../src/ui/Tip.tsx";
+import { whenHeld } from "../src/ui/hold.ts";
 
 function anchor(tips: Tips, title: string, acts: boolean) {
   const el = { isConnected: true } as HTMLElement;
@@ -49,5 +50,77 @@ describe("a finger's hold on a busy page", () => {
     tips.touchDown(end.press, at(performance.now() - 300));
     vi.advanceTimersByTime(TIP_PRESS_MS - 300 + 5);
     expect(open(tips)).toBe("End turn");
+  });
+});
+
+// A page busy past the hold's time as a finger taps: its timer and the finger's lift both wait, and either may come first.
+describe("a lift that waits behind a busy page", () => {
+  let now = 0;
+  beforeEach(() => {
+    now = 0;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  /** The page is busy for `ms`, then runs the timers that came due meanwhile. */
+  const busy = (ms: number) => {
+    now += ms;
+    vi.advanceTimersByTime(TIP_PRESS_MS);
+  };
+  /** The page is free for `ms`. */
+  const free = (ms: number) => {
+    now += ms;
+    vi.advanceTimersByTime(ms);
+  };
+
+  // Regression (the kit, 2026-12-22): a tap of 60 ms on END TURN, on a page busy for 600 ms, opened END TURN's words and
+  // ended no turn, one time in four in Chromium: the hold's timer, due while the page was busy, ran before the lift was heard.
+  it("is heard before the hold is told: the tap acts and no words open", () => {
+    const tips = new Tips({ win: new EventTarget(), doc: new EventTarget() });
+    const end = anchor(tips, "End turn", true);
+    tips.touchDown(end.press, at(0));
+    busy(600);
+    expect(open(tips), "the timer ran late: it says nothing yet").toBeNull();
+    tips.touchUp(at(60));
+    free(1000);
+    expect(open(tips)).toBeNull();
+    expect(end.took.n, "the control acts").toBe(0);
+  });
+
+  it("is heard first where the press itself was handled late, past the hold's time", () => {
+    const tips = new Tips({ win: new EventTarget(), doc: new EventTarget() });
+    const end = anchor(tips, "End turn", true);
+    now = 600;
+    tips.touchDown(end.press, at(0));
+    free(5);
+    expect(open(tips)).toBeNull();
+    tips.touchUp(at(60));
+    free(1000);
+    expect(open(tips)).toBeNull();
+  });
+
+  it("still opens the words of a finger that stays down, soon after the page is free again", () => {
+    const tips = new Tips({ win: new EventTarget(), doc: new EventTarget() });
+    const end = anchor(tips, "End turn", true);
+    tips.touchDown(end.press, at(0));
+    busy(600);
+    expect(open(tips)).toBeNull();
+    free(100);
+    expect(open(tips)).toBe("End turn");
+  });
+
+  it("tells a hold once and on time on a page that is not busy, and never one called off", () => {
+    const told: string[] = [];
+    whenHeld(0, TIP_PRESS_MS, () => told.push("held"));
+    whenHeld(0, TIP_PRESS_MS, () => told.push("off"))();
+    free(TIP_PRESS_MS - 1);
+    expect(told).toEqual([]);
+    free(1);
+    expect(told).toEqual(["held"]);
+    free(1000);
+    expect(told).toEqual(["held"]);
   });
 });

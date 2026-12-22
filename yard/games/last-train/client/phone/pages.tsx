@@ -223,18 +223,18 @@ export function phoneShedLayout(size: Size): Page & { readonly frame: PhoneFrame
   return { size, parts, frame: f, face: PHONE_FACE };
 }
 
-/** The ending on a phone: its picture at the left as tall as the content, its lines and TITLE in the column at the right. */
+/** The ending on a phone: its picture at the left as tall as the content, its lines, the next run and TITLE in the column at the right. */
 export function phoneEndingLayout(size: Size, need: { readonly won: boolean }): Page & { readonly frame: PhoneFrame; readonly picture: Rect; readonly lines: Rect } {
   const frame = phoneFrame(size);
   const COLUMN = Math.min(Math.round(size.w * 0.42), 380);
   const column: Rect = { x: size.w - SIDE - COLUMN, y: frame.content.y, w: COLUMN, h: frame.content.h };
-  const ways = phoneWays(column, 1);
+  const ways = phoneWays(column, 2);
   const room: Rect = { x: SIDE, y: frame.content.y, w: column.x - GAP - SIDE, h: frame.content.h };
   const ph = Math.min(room.h, need.won ? room.w / 2 : room.h);
   const pw = need.won ? Math.min(room.w, ph * 2) : Math.round(ph * 0.7);
   const picture: Rect = { x: room.x + (room.w - pw) / 2, y: room.y + (room.h - ph) / 2, w: pw, h: ph };
   const lines: Rect = { x: column.x, y: column.y, w: column.w, h: ways.top - column.y };
-  const parts: Part[] = [part("bar", "area", frame.bar), part("picture", "picture", picture), part("lines", "words", lines, { px: 13 }), part("title", "control", ways.ways[0]!, { px: WAY_PX })];
+  const parts: Part[] = [part("bar", "area", frame.bar), part("picture", "picture", picture), part("lines", "words", lines, { px: 13 }), part("again", "control", ways.ways[0]!, { px: WAY_PX }), part("title", "control", ways.ways[1]!, { px: WAY_PX })];
   return { size, parts, frame: { ...frame, column }, picture, lines };
 }
 

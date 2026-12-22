@@ -40,7 +40,7 @@ const check: Check = {
   rows: ["L109"],
   level: "reader",
   cls: "gate",
-  holds: { stage: false, why: "a reader's reading of the intro" },
+  side: { is: "advice", why: "a reader's reading of the intro" },
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.intro-missing", "screen.intro-unread", "screen.intro-screen-missing", "screen.intro-stand-in"],
   reads: ["facts"],

@@ -4,6 +4,11 @@ import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = .92, MIDDLE = .53;
+/** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
+const AWAY_MS = 4000, FRAME_MS = 100;
+
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
   const latest = useRef(props);
@@ -16,7 +21,9 @@ export function makeStage(style:Cinema) {
     const surface = canvas.current;
     if (failed || !surface) return;
     const {clock,replay,table} = latest.current;
-    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true});
+    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
+      plays:(who,name)=>scene.plays(who,name),
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
@@ -40,7 +47,11 @@ export function makeStage(style:Cinema) {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig,stamp);
+        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
@@ -48,16 +59,18 @@ export function makeStage(style:Cinema) {
           if (effect.kind === "impact") hit = Math.max(hit,power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
-        const size = rig.height * .92;
+        const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value);
+        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
-        return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
-          box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
+        const [across,aloft] = scene.stands(rig.who);
+        const x = pose.x+across*size, y = pose.y-aloft*size;
+        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+          box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       scene.draw(time);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
@@ -70,8 +83,15 @@ export function makeStage(style:Cinema) {
       if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
-    const lost = () => fail(true);
+    // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns: three
+    // asks for them (its renderer's own `webglcontextlost`) and builds the scene on them again. The painted stage takes
+    // over only where they stay away. Regression (the kit, 2026-12-22): one loss put the painted stage in this one's place
+    // for the rest of the run, though the browser had given the graphics back within the second.
+    let away = -1, seen = clock.now();
+    const lost = () => { away = 0; };
+    const back = () => { away = -1; draw(); };
     surface.addEventListener("webglcontextlost",lost);
+    surface.addEventListener("webglcontextrestored",back);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
@@ -80,6 +100,10 @@ export function makeStage(style:Cinema) {
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
     clock.loop(() => {
       if (!active) return false;
+      // Frames shown without the graphics, and not the time the page stood behind another app.
+      const now = clock.now();
+      if (away >= 0 && (away += Math.min(now - seen,FRAME_MS)) > AWAY_MS) { fail(true); return false; }
+      seen = now;
       const moving = facts.moving || director.moving(driver.time.now());
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
         draw();
@@ -90,6 +114,7 @@ export function makeStage(style:Cinema) {
     return () => {
       active = false;
       surface.removeEventListener("webglcontextlost",lost);
+      surface.removeEventListener("webglcontextrestored",back);
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);

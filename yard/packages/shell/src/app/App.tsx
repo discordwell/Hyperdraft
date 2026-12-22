@@ -38,6 +38,7 @@ import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
+import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { IntroPanel } from "./Intro.tsx";
@@ -53,11 +54,22 @@ tips.setWiki((page) => wiki.open(page));
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
- * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's).
+ * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
+ * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[]): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets), [v.w, v.h, v.insets, forms]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
+}
+
+/**
+ * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
+ * it on each, in design px.
+ */
+export function withBleed(box: DesignBox, window: number): DesignBox {
+  const left = Math.max(0, box.offset.x / box.scale);
+  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
+  return left === 0 && right === 0 ? box : { ...box, bleed: { left, right } };
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -132,6 +144,8 @@ function viewOf<G extends GameShape>(views: Views<G>, route: Route): View<G> {
       return views.services[route.service] ?? views.run;
     case "rest":
       return views.rest ?? views.run;
+    case "ending":
+      return views.ending ?? Ending;
     default:
       return views[route.view];
   }
@@ -167,7 +181,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   if (Stage === null) return null;
   const skin = store.skin;
   return (
-    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)", ...(props.frame === null ? {} : { clipPath: windowClip(props.frame, props.box.size) }) }}>
+    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)", ...(props.scene.hidden === true ? { visibility: "hidden" } : {}), ...(props.frame === null ? {} : { clipPath: windowClip(props.frame, props.box.size) }) }}>
       <Stage
         scene={props.scene}
         table={store.game.stage}
@@ -179,6 +193,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
         form={props.box.form ?? "desk"}
+        {...(props.box.bleed === undefined ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         onApi={(api) => {
@@ -222,6 +237,16 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
 
+/** The page a stage stands on where its game names none (StageTable.pages). */
+const FIGHT_ALONE: readonly PageKind[] = ["fight"];
+
+/**
+ * The page the stage stands on: under the run's introduction still the title's, for a game whose stage stands there, so
+ * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
+ * introduction's pictures and were standing there when it closed.
+ */
+export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -256,9 +281,12 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
   if (fit.ok) lastBox.set(store, fit.box);
-  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
+  const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
+  const bleeds = store.game.stage.bleeds === true;
+  const { w: windowW } = useViewport();
+  const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
@@ -324,7 +352,9 @@ export function App() {
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
-  const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
+  const staged = store.game.stage.pages ?? FIGHT_ALONE;
+  const on = stagePage(kind, intro !== null, staged);
+  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
@@ -387,9 +417,10 @@ export function App() {
       ref={box}
       data-region="app"
       data-form={f.form ?? "desk"}
+      data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
-      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
+      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible" }}
       onPointerDownCapture={(e) => {
         // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
         // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right

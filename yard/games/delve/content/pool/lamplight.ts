@@ -9,6 +9,7 @@
 // course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
+import { LIFT_NEXT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -41,7 +42,7 @@ export const LAMPLIGHT_KINDS = {
     width: 1,
     type: "skill",
     rarity: "rare",
-    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } },
+    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
   glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "drawNext", n: 1 }] } },
@@ -49,7 +50,7 @@ export const LAMPLIGHT_KINDS = {
   // fired at every Work keeps the front foe blinded while it stands (types.ts PoolOp: Undermined and Blinded may be flat).
   // A3 r2 (bold R10; LN85, LN88, content.dud-census: -2.90 fights a run, a block held where a hit would stand): it
   // counts as two lights, as Heaped Cairn counts as two Cairns, so it pays for its block in a deck of lights.
-  moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", feeds: "light", feedsAs: 2, ops: [{ op: "light" }, { op: "status", who: "front", status: "blinded", stacks: s(0, 1) }] } },
+  moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light", n: [2, 2, 3, 3, 4] }, { op: "status", who: "front", status: "blinded", stacks: [1, 1, 1, 2, 2] }] } },
   // A4 r3 (2026-12-19; LN468, the owner's example, built as given: "lamp niche makes it that adjacent walls gain a
   // persistent light (instead of staying)"; LN467, LN479: a card made to join two roads, the lights and the walls): it
   // keeps no block and is no light itself; the walls beside it hold a light for as long as they stand (ops/lights.ts
@@ -58,15 +59,15 @@ export const LAMPLIGHT_KINDS = {
   // as the owner gave them. Taking no card, the reference with it added fought 1.78 more fights a run than with it as it
   // was [+1.22, +2.35] (dev[0..120)); as it was it read at a never-played card's level, and a draw added read no better.
   niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls" }, { op: "tier", at: "next", n: 2 }] } },
-  // Every light counts twice while it stands; it is not a light. A second Mirror Stone doubles again (R3: copies add;
+  // Every light counts twice while it stands; it is no light itself. A second Mirror Stone doubles again (R3: copies add;
   // the referee's finding 9): family `counts` builds the doubling.
-  mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }] } },
+  mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }, LIFT_NEXT] } },
   // B5: one hit of M on the front foe for each light lit.
   ineyes: { name: "Lamp in the Eyes", width: 1, type: "attack", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hitPer", who: "front", count: "light", per: s(1) }] } },
   // Blinded 1 on every foe for each light lit (a flat stack a count: Blinded counts turns).
   noon: { name: "Bright as Day", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "light", per: s(0, 1) }] } },
   // S35: whatever the next card does to a foe, it does to every foe (a payload's partner: Lamp in the Eyes, Drive Home).
-  cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }] } },
+  cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }, LIFT_NEXT] } },
   // S39: every foe's next move shows for the rest of the fight, even in the dark (mechanics/course/ops/lights.ts says why
   // not "this turn"): the dark's answer for a deck with no light.
   eyes: { name: "Night Eyes", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "reveal" }] } },

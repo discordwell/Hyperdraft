@@ -27,11 +27,13 @@ import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
+import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { defeatedWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
+import { walkMove } from "../engine/walk.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
 function lasts(tc: TextCtx, id: StatusKey): boolean {
@@ -78,7 +80,9 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
-  return mechCardText(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) ?? cardText(tc, def, tier > 0, body);
+  const es = tc.combat?.es;
+  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null });
+  return mechCardText(tc.game, def, tier, tc.relics ?? es?.run.relics, now) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**
@@ -121,6 +125,14 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   return out;
 }
 
+/** A foe's move in a fight: each part read from the state the parts before it leave (rule 68). Any other effect: as `tc` is. */
+function movePartCtx(tc: TextCtx, effect: Effect): PartCtx {
+  const combat = tc.combat;
+  if (combat === null || combat.countsUnknown === true) return () => tc;
+  const walk = walkMove(combat.es, combat.ctx, effect);
+  return (part) => ({ ...tc, combat: { ...combat, es: walk(part) } });
+}
+
 /**
  * An effect as lower-case clauses in one sentence, joined with "and" ("gain 1
  * energy and draw 1 card"). With `orders`, they join as separate orders, with
@@ -131,7 +143,15 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
 export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: boolean } = {}): string {
   const held = heldNow(tc, effect);
   if (held !== null) return held;
-  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
+  const at = movePartCtx(tc, effect);
+  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops, (k) => at(item.at + k)) : opText(at(item.at), item.op)));
+  if (voiceOf(tc) === "you") {
+    // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
+    // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i - 1]!.startsWith(YOUR) && !parts[i]!.startsWith(YOUR)) parts[i] = `you ${parts[i]!}`;
+    }
+  }
   if (voiceOf(tc) === "you" && opts.orders === true && parts.length > 1) return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
   if (voiceOf(tc) === "you") return andList(parts);
   // "gains 10 Block" and "gains 1 Grit" read "gains 10 Block and 1 Grit".
@@ -142,6 +162,7 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
 }
 
 const GAINS = "gains ";
+const YOUR = "your ";
 
 /**
  * An actor's effect whose `if` on a run condition (a flag, a kit piece) stops a part now, read off the fight's state, as
@@ -196,11 +217,18 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "subjectHas":
+      return `if it is ${subjectCard(cond.has)}`;
     case "passed":
       return "if the case was passed by fighting";
     case "piece":
       return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
   }
+}
+
+/** F2's card: "a boot card", a card that shows a boot (a wild counts, rule 2), or "a Drink card". */
+function subjectCard(has: Sym | "drink"): string {
+  return has === "drink" ? "a Drink card" : `a ${has} card`;
 }
 
 /**
@@ -283,9 +311,16 @@ function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null)
     }
     return `${effectText(tc, op.else, null)} Paired: ${then} instead.`;
   }
-  const lead = `${capitalize(conditionText(tc, op.cond))}, ${then}.`;
+  const cond = conditionText(tc, op.cond);
+  // After a condition on the target, the clause names it once more as "its" (the doubled pool's review, 2026-12-20: "If
+  // the target has 3 or more Shaken, change an enemy's intent to Hesitate" named one enemy two ways).
+  const lead = `${capitalize(cond)}, ${cond.includes(THE_TARGET) ? then.replace(AN_ENEMYS_INTENT, "its intent") : then}.`;
   return op.else.length === 0 ? lead : `${lead} Otherwise, ${clauses(tc, op.else)}.`;
 }
+
+const THE_TARGET = "the target";
+/** changeIntent's clause on the chosen enemy (ops/changeIntent.ts). */
+const AN_ENEMYS_INTENT = "an enemy's intent";
 
 /** Operations named by a bolded keyword of the rules; their clause keeps its capital. */
 const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance", "exhaustFromHand"];
@@ -306,9 +341,9 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
   const vtc = withVoice(tc, enemy ? "it" : "you");
   const body = clauses(vtc, trigger.effect);
-  // "Whenever you spend a Paired card" carries its condition in the lead.
-  const pairedSpend = trigger.on === "cardSpent" && trigger.when?.cond === "paired";
-  const cond = trigger.when === null || pairedSpend ? "" : `${conditionText(vtc, trigger.when)}, `;
+  // "Whenever you spend a Paired card" and (F2) "Whenever you spend a boot card" carry their condition in the lead.
+  const spent = trigger.on !== "cardSpent" ? null : trigger.when?.cond === "paired" ? "a Paired card" : trigger.when?.cond === "subjectHas" ? subjectCard(trigger.when.has) : null;
+  const cond = trigger.when === null || spent !== null ? "" : `${conditionText(vtc, trigger.when)}, `;
   const only = trigger.effect.length === 1 ? trigger.effect[0] : undefined;
   switch (trigger.on) {
     case "encounterStart":
@@ -328,6 +363,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "statusApplied": {
       const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
+      // Form F4 of the doubled pool: every card says it gains Grit, so the trigger on your Grit says so too.
+      if (trigger.to === "player" && trigger.status !== undefined && trigger.status === hitBonusStatus(statusTableOf(tc.game))) return `Whenever you gain ${status}, ${cond}${body}.`;
       return trigger.to === "enemy"
         ? `Whenever you apply ${status} to an enemy, ${cond}${body}.`
         : `Whenever ${status} is applied to you, ${cond}${body}.`;
@@ -337,7 +374,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "meterFull":
       return `When the meter fills, ${cond}${body}.`;
     case "cardSpent":
-      return `Whenever you spend ${pairedSpend ? "a Paired card" : "a card"}, ${cond}${body}.`;
+      return `Whenever you spend ${spent ?? "a card"}, ${cond}${body}.`;
     case "turnEnd":
       return `At the end of your turn, ${cond}${body}.`;
     case "hunch":
@@ -366,8 +403,10 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
   switch (mod.mod) {
     case "symbolIsWild":
       return `Your ${mod.symbol} symbols are wild.`;
-    case "scryBonus":
-      return `Whenever you scry, scry ${mod.n} more.`;
+    case "scryBonus": {
+      const more = `whenever you scry, scry ${mod.n} more`;
+      return mod.when === undefined ? sentence(more) : `${capitalize(conditionText(tc, mod.when))}, ${more}.`;
+    }
     case "hunchBonus":
       return `Each Hunch gives you ${mod.n} more ${mod.n === 1 ? "wild" : "wilds"}.`;
     case "drawPerTurn":
@@ -407,6 +446,8 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":
       return "You cannot see enemy intents.";
+    case "drinkScries":
+      return `Whenever you play a Drink card, scry ${mod.n}.`;
   }
 }
 

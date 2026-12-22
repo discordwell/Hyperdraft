@@ -19,7 +19,8 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
-import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
+import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
+import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -115,8 +116,21 @@ describe("the wiki's pages of delve's things", () => {
       ["t:snap", "Why did it hit me back?"],
       ["t:rime", "What does frozen mean?"],
       ["u:course.draw", "How many cards do I draw?"],
+      ["e:delve_wolf", "What does the wolf do?", "How much health does the wolf have?"],
+      ["e:delve_serpent", "How do I beat the snake?"],
+      ["e:delve_maren", "What does the Mason do?"],
     ] as const)
       for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
+    // A foe is answered with what it does. Regression (2026-12-22): "Health 16." was all of it.
+    for (const a of ["Bite", "Tear", "Howl"]) expect(answerLocal("What does the wolf do?", file, compiled).answer).toContain(`\n${a}: `);
+  });
+
+  // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
+  it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const compiled = compileTerms(terms, MANIFEST.title);
+    for (const pages of [file.pages, termPages(terms)])
+      for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
 
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {

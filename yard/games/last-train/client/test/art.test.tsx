@@ -208,11 +208,14 @@ describe("the figures", () => {
   });
 
   // LN328, LN342, LN368: no Theatre is merged, so the stage table names no renderer and the 2D stage draws.
-  it("names no renderer, flashes a struck figure toward white fire, fades the beaten, stands each place as a picture", () => {
+  it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
-    expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "fade" });
-    expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats" });
-    expect(stage.pool).toBe("glow");
+    expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    expect(stage.looks("enemy/yard_bull")).toMatchObject({ defeat: "tumbles" });
+    // The train is there already, running, and the shell draws no oval under it.
+    for (const id of ["engine", "car_steam_hammer", "car_caboose", "player"]) expect(stage.looks(id)).toMatchObject({ enters: "stands", floor: false });
+    expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats", holds: 0.39 });
+    expect(stage.pool).toBeNull();
     expect(redOrOrange(nightLine.tokens.stage.flash)).toBe(false);
   });
 });
@@ -461,7 +464,7 @@ describe("the skin", () => {
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
     const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
-    const box = boxFor({ w: 1440, h: 900 });
+    const box = boxFor({ w: 1440, h: 900 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Title, { box: box.box, model, send: () => undefined })));

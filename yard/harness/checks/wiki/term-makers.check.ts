@@ -28,7 +28,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import type { MadeBy, RoleReading, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
-import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
+import { WIKI_WORDS, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 /** What the check is given beside the context: a probe's reading, where a plant or a test gives one. */
 export type MakersCtx = Parameters<Check["run"]>[1] & { readonly terms?: GameTerms | null; readonly reading?: RoleReading; readonly title?: string; readonly makers?: MakersSeen };
@@ -125,7 +125,7 @@ export type Thing = { readonly ref: Ref; readonly name: string };
  * lists whose reading gives it a side and a way is named on that side's and way's line, as `makerLines` writes it.
  */
 export async function lineFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], things: readonly Thing[], file: string): Promise<Fault[]> {
-  const { makerLineOf } = await import("../../../packages/wiki/src/roles.ts");
+  const { makerLineOf, saidAs } = await import("../../../packages/wiki/src/roles.ts");
   const { findHits, formMatchers } = await import("../../../packages/wiki/src/match.ts");
   const items = things.map((x) => ({ ...x, matchers: formMatchers([x.name]) }));
   const faults: Fault[] = [];
@@ -148,7 +148,7 @@ export async function lineFaults(held: readonly GameTerm[], made: (term: string)
     for (const m of by)
       for (const on of m.on)
         for (const way of m.ways)
-          if (!named.has(`${on} ${way} ${key(m.ref)}`)) fault(t, `the terms' reading says the ${m.ref.kind} ${m.ref.id} gives ${on} ${t.name} (${way}), and no line of ${t.name}'s page that says so names it`);
+          if (saidAs(way, m.ways) && !named.has(`${on} ${way} ${key(m.ref)}`)) fault(t, `the terms' reading says the ${m.ref.kind} ${m.ref.id} gives ${on} ${t.name} (${way}), and no line of ${t.name}'s page that says so names it`);
   }
   return faults;
 }
@@ -182,7 +182,7 @@ const check: Check = {
   rows: [TRUE_TO_ENGINE],
   level: "engine",
   cls: "gate",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.maker-unlisted", "wiki.maker-side", "wiki.maker-way", "wiki.maker-line"],
   needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how; a status's page says how a player comes by it in the lines roles.ts `makerLines` writes from that reading.",

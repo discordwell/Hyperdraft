@@ -37,7 +37,7 @@ export function drawn(id: string): string {
   store.settleNow();
   client.frames.place(f.tags, (i) => store.send(i));
   store.settleNow();
-  const b = boxFor({ w: 1440, h: 900 });
+  const b = boxFor({ w: 1440, h: 900 }, "desk", true);
   if (!b.ok) throw new Error("1440 by 900 is a size of the grid");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }

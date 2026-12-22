@@ -35,7 +35,8 @@ import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { deskPair } from "../pair.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -308,6 +309,39 @@ describe("the run's first choice", () => {
   });
 });
 
+// 2026-12-22 (docs/yard/BRIEF.md 5.95): each offer is a road's big card and one that feeds it, taken with one press.
+describe("the first morning's pairs", () => {
+  it("draws each offer's two cards, the big one first, each its own control for the one take, over what they do together", () => {
+    const store = storeOf(frame(FRAME.opening));
+    const { model } = store.getSnapshot();
+    const page = viewOf(store, client.views.reward!, model);
+    const screen = model.obs!.inner.screen;
+    const options = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options : [];
+    expect(options).toHaveLength(3);
+    const slabs = page.split(/(?=<div data-pair=)/).slice(1);
+    expect(slabs).toHaveLength(3);
+    options.forEach((offer, i) => {
+      const slab = slabs[i]!;
+      const key = html(model.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && l.action.action.card === offer.card)!.key);
+      expect([...slab.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1])).toEqual([html(offer.name), html(offer.partner!.name)]);
+      expect(slab.split(`data-action-key="${key}"`)).toHaveLength(3);
+      expect(slab.split(`aria-label="Take ${html(offer.name)} and ${html(offer.partner!.name)}"`)).toHaveLength(3);
+      expect(textOf(slab.slice(slab.indexOf("<div data-pair-says")))).toContain(html(offer.says!));
+    });
+    // Two cards never share the number a raised face opens by.
+    const uids = [...page.matchAll(/data-card-uid="(\d+)"/g)].map((m) => m[1]);
+    expect(new Set(uids).size).toBe(6);
+  });
+
+  it("stands three abreast on every desk", () => {
+    for (let w = 1024; w <= 1440; w += 16) {
+      const box = deskPair(w);
+      expect(3 * box.size.w + 2 * 18, `${w} wide`).toBeLessThanOrEqual(w - 2 * 16);
+      expect(box.behind.w, `${w} wide`).toBeGreaterThanOrEqual(136);
+    }
+  });
+});
+
 describe("a keepsake offered", () => {
   // screens.json, Treasure and Combat rewards: "taken or left". The engine lets a find's keepsakes be left (core
   // `leaveRelic`); a boss's three wait on the core (ask G2-keepsake-leave).
@@ -504,6 +538,18 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     for (const line of CREDITS) expect(credits).toContain(html(line));
     expect(credits).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(credits).not.toContain(`data-control="${CONTROL.credits}"`);
+  });
+
+  // The next run is one press from every page of the ending, on the difficulty just played (2026-12-22: three presses a start).
+  it("starts the next run in one press from each page, saying the difficulty it plays", () => {
+    const won = storeOf(frame(FRAME.summary));
+    const pages = [pageOf(won)];
+    won.send({ kind: "local", msg: { t: "credits" } });
+    pages.push(pageOf(won), pageOf(storeOf(frame("ending-lost"))));
+    const lost = JSON.parse(JSON.stringify(frame("ending-lost"))) as ReturnType<typeof frame>;
+    (lost.inner.run as { difficulty: string }).difficulty = "hard";
+    for (const p of pages) expect(p).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Regular<`));
+    expect(pageOf(storeOf(lost))).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Hard<`));
   });
 
   it("names, when Wren falls, the fight she fell in and how deep she got, over the place she fell", () => {

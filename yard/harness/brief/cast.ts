@@ -6,7 +6,7 @@
 // three set designs and the critics' lenses; T5: four model players and two first-timers; A7: challengers,
 // breakers, first-timers). Every other stage takes its shape's default.
 
-import { type Shape, type StageId, stageOf } from "../graph.ts";
+import type { Shape, StageId } from "../graph.ts";
 
 export type Seat = {
   readonly role: string;
@@ -135,7 +135,7 @@ const STAGE: Readonly<Record<StageId, Over>> = {
 /**
  * The seats that mend a several round's referee findings of the gate's own words before the round returns (harness unit
  * HW, gap 3; shapes/several.js runs them only when the referee found such a finding): a fixer in the lane, and a second
- * reader who confirms each. Every several round has them, the revise, the critics' revision and the following round too.
+ * reader who confirms each. Every several round has them, a fix round and the following round too.
  */
 const GATE_FIX: Cast = { fixer: [seat("fixer", "fixer", "gate-fixer")], confirm: [seat("confirm", "confirm")] };
 
@@ -169,7 +169,7 @@ function full(id: StageId, shape: Shape): Record<string, Seat[]> {
   }
 }
 
-/** The seats of one round. `role` is the round's role in state.json: "first", "fix", "premise", "redo", ... */
+/** The seats of one round. `role` is the round's role in state.json: "first", "fix", "premise", "following", ... */
 export function castOf(id: StageId, shape: Shape, role: string): Cast {
   const cast = seatsFor(id, shape, role);
   if (!JUDGMENT.stages.has(id)) return cast;
@@ -179,10 +179,6 @@ export function castOf(id: StageId, shape: Shape, role: string): Cast {
 function seatsFor(id: StageId, shape: Shape, role: string): Cast {
   const all = full(id, shape);
   if (role === "premise") return { solo: [seat("solo", "premise", "premise", { model: STRONGEST })] };
-  if (shape === "art-batch" && role === "redo") return { batch: [seat("batch", "redo", "redo")], looker: all["looker"]!, finals: all["finals"]! };
-  if (shape === "art-batch" && role === "amend-packet") return { ...all, pilot: [seat("pilot", "amend-packet", "amend-packet")] };
-  if (shape === "several" && role === "new-drafts") return all;
-  if (shape === "several" && role === "critics-revision") return { judge: all["judge"]!, synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]!, ...GATE_FIX };
   // A panel that follows a stage the owner sent back (`yard back`) draws no drafts: its synthesis seat revises the
   // standing synthesis, and its critics, the judges' lenses seated after it, read the revision with the referee.
   if (shape === "several" && role === "following")
@@ -191,11 +187,10 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
       referee: [...all["judge"]!.map((j) => ({ ...j, role: "referee", name: j.name.replace(/^judge-/, "critic-"), brief: j.brief.replace(/^judge-/, "critic-"), duty: "critic", text: "judge" })), ...all["referee"]!],
       ...GATE_FIX,
     };
-  if (shape === "build" && role === "gap-briefs") return { ...all, architect: [seat("architect", "gap-briefs", "gap-briefs")] };
-  // A following round of any other shape mends its own last result (LN384): the fix seats, never the first round's.
-  const fixing = role === "band" || role === "harness-fix" || role === "following" || (stageOf(id).fix.includes(role) && role !== "look-fix");
-  if (!fixing) return all;
-  const fix = seat(ORDER[shape][0]!, "fix", role === "harness-fix" ? "harness-fix" : role === "following" ? "mend" : "fix");
+  // A fix round mends what a person cannot get past, and a following round its own last result (LN384): the seats that
+  // mend, never the first round's.
+  if (role !== "fix" && role !== "following") return all;
+  const fix = seat(ORDER[shape][0]!, "fix", role === "following" ? "mend" : "fix");
   switch (shape) {
     case "several":
       return { synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]!, ...GATE_FIX };
@@ -208,8 +203,13 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
       return { fixer: [{ ...fix, role: "fixer" }] };
     case "solo":
       return { solo: [{ ...fix, role: "solo" }] };
-    default:
-      return all;
+    // Its lookers, diagnoses and pictures are for a round that works on the game, and a following one is that.
+    case "look-fix":
+      return role === "following" ? all : { fixer: [{ ...fix, role: "fixer" }] };
+    case "tune-round":
+      return role === "following" ? all : { builder: [{ ...fix, role: "builder" }] };
+    case "art-batch":
+      return role === "following" ? all : { finals: [{ ...fix, role: "finals" }] };
   }
 }
 
