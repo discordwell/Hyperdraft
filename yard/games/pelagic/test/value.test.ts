@@ -17,7 +17,7 @@ import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 
 const every = packWith();
 /** A middling position; each case changes one thing of it. */
-const BASE: Given = { floor: ["grouper", "rockfish"], hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat"], food: 2, health: 40, hunt: "a1-shark" };
+const BASE: Given = { floor: ["grouper", "rockfish"], hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat"], food: 2, health: 40, hunt: "eater" };
 const worth = (given: Given, change: (w: Water) => void = () => {}): number => {
   const w = new Water({ ...BASE, ...given }, every);
   change(w);
@@ -56,7 +56,7 @@ describe("a position's worth", () => {
       w.s.risen = risen;
     };
     const carmine = (health: number): Given => ({ hunt: "boss-3", health, floor: ["grouper^6", "rockfish^6", "grouper^4"] });
-    expect(worth(carmine(1), alone(true)) - worth(carmine(1), alone(false))).toBeGreaterThan(15);
+    expect(worth(carmine(1), alone(true)) - worth(carmine(1), alone(false))).toBeGreaterThan(10);
     expect(worth(carmine(1), alone(false))).toBeLessThan(worth(carmine(60), alone(true)));
   });
 

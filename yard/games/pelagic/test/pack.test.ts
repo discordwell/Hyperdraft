@@ -25,8 +25,12 @@ function typist(n: number): () => number {
   };
 }
 
-/** The pack with health enough that no fight is lost, so a player who picks at random still sees every act. */
-const sturdy = (g: Game): Game => ({ ...g, content: { ...g.content, economy: { ...g.content.economy, maxHp: 1_000_000 } } });
+/** The pack with health enough that no fight is lost, and hunters a player who picks at random can sink, so that he still
+ *  sees every act: a frenzied hunter takes every body he has each turn, which would end the fight for anybody else. */
+const sturdy = (g: Game): Game => {
+  const enemies = Object.fromEntries(Object.entries(g.content.enemies).map(([k, e]) => [k, { ...e, hp: Math.min(e.hp, 40), hardBaseHp: Math.min(e.hardBaseHp ?? e.hp, 40) }]));
+  return { ...g, content: { ...g.content, enemies, economy: { ...g.content.economy, maxHp: 1_000_000 } } };
+};
 
 /** Turns past which a fight is taken for one that never ends. */
 const ENDLESS = 150;
