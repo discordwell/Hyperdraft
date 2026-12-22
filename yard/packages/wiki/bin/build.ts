@@ -20,7 +20,7 @@ const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist", import.meta.url));
 
 // What a run gives (src/plan/), for a game that says it. A plan that cannot be read is said and holds the wiki back from nothing.
-const planned = await loadPlan(manifest).catch((e: unknown) => (console.error(`${manifest.id}'s plan cannot be read: ${e instanceof Error ? e.message : String(e)}`), null));
+const planned = await loadPlan(manifest, game).catch((e: unknown) => (console.error(`${manifest.id}'s plan cannot be read: ${e instanceof Error ? e.message : String(e)}`), null));
 for (const f of planned === null ? [] : planFaults(planned.plan)) console.error(`${manifest.id}'s plan: ${f}`);
 const result = buildWiki(game, planned === null ? {} : { plan: planned.plan });
 rmSync(out, { recursive: true, force: true });
