@@ -7,7 +7,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
-import { Boss, at, both, clamp, fall, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
+import { Boss, at, both, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
 import { crown, plain } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
@@ -88,7 +88,6 @@ export class King extends Boss {
   private readonly comes = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
   /** The Great Blow on its way through the floor to her, for each time his staff comes down. */
   private waves: Wave[] = [];
-  private toLand = 0;
   private painted = { key: "", n: 0 };
   /** On how many slabs he stood as he went down. */
   private stood = 0;
@@ -101,7 +100,6 @@ export class King extends Boss {
     this.guarded = false;
     this.comes.clear();
     this.waves = [];
-    this.toLand = 0;
   }
 
   override seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean) {
@@ -123,21 +121,10 @@ export class King extends Boss {
     this.guarded = guarded;
   }
 
-  /** He makes a move of his, whose first of `hits` blows lands at `t+dur`; `from` and `to`, his own place and Wren's. */
-  override does({ move, hits, t, dur, from, to }: Doing) {
-    this.toLand = 0;
+  override does({ move, lands, t, dur, from, to }: Doing) {
     if (move === KING_CALLS) this.called = t;
     if (move === KING_DARKENS) this.dark = { ...goes(this.dark, LAMPS, t, OUT), t0: t+Math.max(0, dur-OUT) };
-    if (move !== KING_CRASHES || hits === 0) return;
-    this.waves = [{ t0: t+dur*DOWN, t1: t+dur, from, to }];
-    this.toLand = hits-1;
-  }
-  /** A blow has landed on Wren, and the next is due `dur` after it. */
-  override landed(t: number, dur: number) {
-    const last = this.waves.at(-1);
-    if (this.toLand === 0 || last === undefined) return;
-    this.toLand--;
-    this.waves.push({ ...last, t0: t+dur*AGAIN, t1: t+dur });
+    if (move === KING_CRASHES) this.waves = flights(lands, t, DOWN, AGAIN).map(w => ({ ...w, from, to }));
   }
   /** One of his Miners comes in, from the niche nearest to its place. */
   override enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
@@ -237,7 +224,7 @@ export class King extends Boss {
 
   /** The Great Blow on its way: the floor is thrown up slab by slab from his staff to her. */
   override before(v: View, _home: number, y: number, height: number) {
-    this.waves = this.waves.filter(w => v.t < w.t1+2*TOSSED);
+    if (this.waves.every(w => v.t >= w.t1+2*TOSSED)) this.waves = [];
     const k = (height*this.body/v.unit/50).toFixed(2), foot = y+height*.05;
     this.waves.forEach((w, n) => {
       const many = Math.max(6, Math.round(Math.abs(w.from-w.to)/(height*.13)));
