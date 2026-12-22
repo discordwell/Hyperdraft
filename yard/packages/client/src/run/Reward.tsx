@@ -11,7 +11,7 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, PartView, PassPay } from "@yard/core";
+import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -26,7 +26,6 @@ import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
-import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
@@ -207,25 +206,11 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
   );
 }
 
-const PayPart = (props: { readonly sym: "heart" | "coin"; readonly n: number }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: 3, ["--cut" as string]: "var(--ink)" }}>
-    <Sym name={props.sym} size={20} />
-    {`+${props.n}`}
-  </span>
-);
-
-/** Takes none of the cards; what that pays now (core `passPay`) stands on the button in the run bar's own signs. */
-function Skip(props: { readonly actionKey: string | null; readonly pay: PassPay | undefined }) {
-  const pay = props.pay ?? { health: 0, gold: 0 };
-  const parts = [...(pay.health > 0 ? [`${pay.health} HP`] : []), ...(pay.gold > 0 ? [`${pay.gold} gold`] : [])];
-  const tip = useTip({ title: "Skip", line: parts.length === 0 ? "Take none of these cards." : `Take none of these cards and get ${parts.join(" and ")}.` });
+function Skip(props: { readonly actionKey: string | null }) {
+  const tip = useTip({ title: "Skip", line: "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      <span data-pass-pays={parts.join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>
-        SKIP
-        {pay.health > 0 && <PayPart sym="heart" n={pay.health} />}
-        {pay.gold > 0 && <PayPart sym="coin" n={pay.gold} />}
-      </span>
+      SKIP
     </ActionButton>
   );
 }
@@ -266,7 +251,7 @@ export function Reward(props: { readonly frame: Frame }) {
         </div>
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
-          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} pay={choice.pass} />}
+          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
         </div>
       </div>
     </RunScreen>

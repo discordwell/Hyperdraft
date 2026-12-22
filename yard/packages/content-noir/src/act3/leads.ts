@@ -4,7 +4,7 @@
 
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
+import { FIRE_UNANSWERED, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { LAPEL_LAMP } from "../act2/flags.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "./cases.ts";

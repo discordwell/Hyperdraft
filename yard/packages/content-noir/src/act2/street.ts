@@ -6,7 +6,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { DRIVER, MOTORMAN } from "../people.ts";
+import { DRIVER, MOTORMAN } from "../act1/people.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";

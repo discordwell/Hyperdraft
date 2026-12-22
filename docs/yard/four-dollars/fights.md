@@ -1,0 +1,1732 @@
+# Harrow, 1931: the fights
+
+The design the game is built from: every fight, lead and event, what the engine needs for them, and who builds what. It is made from two designers' lists, five measured runs, and fights played by hand on Hard in all three acts. Everything here is for the live pack, `yard/packages/content-noir` (`content-anchor` is an old frozen copy).
+
+| | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| Openings (kept + new) | 3 + 1 | 1 + 2 | 1 + 2 |
+| Midpoints | 1 + 1 | 1 + 1 | 1 + 1 |
+| Day 11 | | 1 + 1 | |
+| Bosses | 1 + 1 | 1 + 2 | 1 + 2 |
+| Elites | 3 + 4 | 3 + 4 | 3 + 5 |
+| Ordinary cases | 17 + 17 | 9 + 15 | 5 + 15 |
+| **Fights** | **49** | **41** | **36** |
+| On the board as leads, of ten kinds | 43 | 36 | 33 |
+| Events | 8 | 8 | 8 |
+
+126 fights, where today there are 63: 74 new, 52 kept, 11 cut because they were the same scene in another act's clothes.
+
+---
+
+## 1. What playing it showed
+
+Measured on Hard over five whole runs of a quick test player, 471 turns. Each cell is a poor turn, a middling one, a good one.
+
+| A turn is worth | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| Damage, ordinary case | 0 / 6 / 15 | 0 / 24 / 52 | 24 / 55 / 87 |
+| Damage, elite | 10 / 22 / 35 | 14 / 32 / 60 | 31 / 68 / 135 |
+| **Symbols placed** | **1 / 2 / 3** | **1 / 2 / 3** | **1 / 2 / 3** |
+| Block at the end of it | 0 / 4 / 5 | 0 / 7 / 12 | 6 / 9 / 14 |
+| Biggest single hit | 0 / 4 / 7 | 0 / 10 / 16 | 9 / 13 / 21 |
+| Cards left in hand after pitching | 1 / 2 / 3 | 1 / 2 / 4 | 0 / 2 / 3 |
+
+**Damage grows nine times over a run. Symbols do not grow at all.** That is the whole fault. Each act asks more symbols and sends more health, so by Act 3 the steps are the slow way and the fists the quick one: 27 of 34 ordinary cases in Acts 2 and 3 were closed by beating everybody, for about 4 health each. By hand, on day 10 of Act 2, I closed The Steward's Report on turn 2 without being touched: six people, 163 damage, and not a word of the case read.
+
+So **the asks stay the same size in every act** (about 6 to 9 in an ordinary case, 4 to 11 for an elite, 9 to 14 for a boss), and what grows is what stands in the way of them. It grows by rules more than by health: in Act 3 one 1-energy card drops a man of 41.
+
+## 2. Rules for every fight, old and new
+
+1. **Nobody swings on turn 1**, unless you did something that turn to earn it, and the fight says so. The first people in the room count as just in, the way arrivals do. The old cases lose a turn of damage by this, out of three or four. Give it back as a quarter more on their people's hits.
+2. **The odd rule is said at the start, with its number,** before the first card, and a short form stays by the End Turn button. The words are written here under **Says**. A fight with no Says line has no odd rule.
+3. **Beating everybody still closes an ordinary case, and pays its gold and its card.** What somebody gives you because you helped (a favor, an exhibit, an upgrade, a relic, a removal) comes only by the steps.
+4. **An elite is beaten, and his steps are filled.** Both, in either order. Every new elite here keeps to that.
+5. **In Act 3 the League's people get up.** Ushers, Lamplighters, Masked and Faceless Guests, Choristers, Dead Men, and the new ones marked *gets up*. Beaten, one lies where he fell. He is still for your next two turns, then stands again with half his health. Everybody down at once, with nobody left to come, closes the case. A room where all are down stays quiet until the next people's own turn: in Act 3, beating a room brings nobody early. So a beating buys two quiet turns to pitch in, and closing an Act 3 case on fists alone is a feat.
+6. **An Act 3 elite who goes down before his steps are filled gets up the same way.** Once they are filled he stays down.
+7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
+8. **The calendar adds health, not people.** In a new fight everybody has a quarter more from day 7. An extra man would break the counts below.
+9. **An ordinary case costs a strong player about 5 health in Act 1, 8 in Act 2 and 10 in Act 3,** or one thing that lasts. Today it is 2 in every act. The numbers in the new fights are first numbers, set against section 1's table: none of these fights has been built or run. Act 1 stays the gentle act: what it charges, it charges for things you chose to reach for.
+10. **The next run is dealt what the last one did not meet.** Openings, midpoints, bosses, elites, ordinary cases and events are each a pile, and what you met goes to the bottom of it. This is worth more than any ten fights.
+11. **The map shows the act's midpoint and boss from its first day,** by name and face, so you can draft toward them.
+12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
+
+**How to read an entry.** Every number is what a player on Hard reads. Write the data so that Hard comes out as printed: an elite's or boss's health divided by 1.1; in Acts 2 and 3 the case's largest step one smaller; a wave with a turn one turn later (never before turn 2). *T3* means in the room on your turn 3, and swinging as it ends. *9 twice* is two hits of 9. *Answer: lips* beside a swing means: pitch a lips at that man and not at the case, and he does not do it. *Just in* is how arrivals come: they do nothing on the turn they appear. *Lens or book 4* is a step that asks four symbols, each a lens or a book; a pitched card gives every symbol it shows. People already in the game (Goon, Mugger, Torpedo and the rest) fight as they do now unless a number is given. *Cost* is what I expect a strong player to lose. *Comes as* names the kinds of lead it suits (section 7). *Needs* names parts from section 11; "own rule" is a rule only that fight has.
+
+**Where the fists get their night.** A strong hand is fun and has to stay fun: Ring the Bell, Five on the Stairs, Taken for a Ride, The Powder Shed, The Breakwater Light, Grudge Night, Around the Block, and the second half of The Wrong Husband.
+
+---
+
+## 3. Act 1: On Account
+
+A strong turn is about 15 damage or 10 Block, and 2 symbols. Everybody's swings together come to 8 to 12 a turn from T2.
+
+### Opening
+
+#### 1. Box Forty-One
+Potter's field, six in the morning · plate `act/1`
+
+*The county is burying Dot Pruitt, and the two men with shovels are paid by the box.*
+
+- **Says:** "Eight shovelfuls and the lid asks 2 more. The diggers only hit back."
+- **Who:** Dominic and Cap, gravediggers, 24 each. From T1 each throws a shovelful a turn: *Earth on the Lid*, 8 boxes. They never swing first. Hit one, and that turn he puts the shovel to you for 9 instead of digging. A Ragpicker comes for the boots on T2, another on T4.
+- **Asks:** *Down in the hole*, boot or key 2, and *What the list says*, lens or book 1. Then *Get the lid up*, key or boot 3.
+- **Pays:** 12 to 18 gold, a card, and the burial slip, an exhibit for Act 3. Inside the box: a pair of boots. Somebody wrote her down dead before she was missing.
+- **Teaches:** look at what a man is doing before you hit him. A shovel is not a fist.
+- **Best:** leave the diggers alone, pitch the keys, hit the Ragpicker. **Wrong:** knock a digger down to stop the dirt. It costs 9 a turn, and the other one keeps digging.
+- **Cost** 3 · **Needs** a second move
+
+### Midpoint
+
+#### 2. The Eleventh Day of the Dance
+The Starlight Ballroom, upstairs on Lantern Row · plate `case/last_call_at_the_gilded_bell`, mirrored, a banner over the bell: HOUR 611
+
+*Hold a card for the next tune, and the man with the ruler makes you pay for holding it.*
+
+Dot hid here nine days as Number Thirty-One. Her partner is still dancing, with her coat over his arm.
+
+- **Says:** "The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you 3 for each one."
+- **Who:** Major Dix Farrell, floor judge, 60. T1 he reads the rules. From T2 the ruler: 3 damage for each card you are still holding. A Goon comes down from the balcony on T3, another on T5. The tune goes through all five symbols in a dealt order before any comes round again, and the next two are always shown.
+- **Asks:** together *Number Thirty-One's locker*, key or lens 4, and *Wake Eddie without stopping him*, lips or boot 4. Then *Off the floor*, boot or key 3. Optional *Let him sit down*, lips 1: heals 6.
+- **Pays:** 18 to 26 gold and a card. The same beat as the Jungle: Dot's tin, the clipping of Augie at his captain's trial, and Eddie: "She told me. Lucky ones learn pockets. The rest go up the Hill."
+- **Breaks:** pitching whatever is left over.
+- **Best:** holding is free on T1, so keep the two cards the next tune wants and play the rest. **Wrong:** sit on the big hit for later, at 3 a turn.
+- **Cost** 10 · **Needs** own rule (cards stay in hand; a symbol counts twice; a swing that counts your hand)
+
+### Boss
+
+#### 3. Captain Royce
+The Fourth Precinct, two in the morning · plate `case/the_school_on_cable_street`, cells down one side, his desk across the middle
+
+*Every other turn he offers you a pen or a beating.*
+
+Royce is the captain Augie testified against three years ago, and he walked. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot in a cell until the Hill sends a car.
+
+- **Says:** "Sign It, and he puts the stick down. What you sign stays in your deck and is read out at the end."
+- **Who:** Captain Royce, 210. T1 he slides a paper across: "Sit down, Augie." T2 the blackjack, 9 and 1 Exposed. T3 *Sign or Bleed*, 18. Then the two in turn, and 2 Grit a turn from T6. On his 18 turns you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck). T3 a Flatfoot.
+- **Signed Statement:** Junk. It stays until the run ends or the Fence takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
+- **Asks:** together *The keys to the cells*, key or boot 3, and *The captain's drawer*, lens or book 3: the Flatfoot sees the Ragman's book, and goes home. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed), and beat Royce.
+- **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close must carry the same facts as Fenn's: "Royce quit talking around three. He'd shot Fenn at supper and put the book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I gave her back her tin. I took the book."
+- **Breaks:** calling a junk card free.
+- **Best:** sign once, on the turn 18 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
+- **Cost** 20 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss
+
+### Elites
+
+#### 4. Ma Mulcahy's Table
+A boarding house, suppertime · plate `case/somebodys_been_in_her_room`, a long table where the bed was
+
+*Nobody fights at Ma's table, and Ma says when it's supper.*
+
+- **Says:** "Odd turns are supper: nobody swings, and her boys mend 8. Hit anybody at supper and every boy gets 2 Grit."
+- **Who:** Ma, 40, never swings. Big Pat, 40: 9. Little Pat, 28: 5 twice. Francis, 22: 4 and 2 Exposed. On even turns the boys get up from the table. Hit Ma, ever, and it is 4 Grit each.
+- **Asks:** *Ask Ma about the girl upstairs*, lips or lens 4: she sends the two younger boys to bed. Beat Big Pat.
+- **Pays:** an elite's prize and 4 max health. You ate.
+- **Breaks:** swinging every turn.
+- **Best:** set up and pitch at supper, hit on the even turns. **Wrong:** go for Ma, because she feeds them 24 health a supper.
+- **Cost** 12 · **Needs** a second move; new pay
+
+#### 5. Fingers Farrow Wants Your Best
+The trolley barn · plate `case/dips_on_the_trolley_act1`
+
+*He lifts the dearest card you leave lying about.*
+
+- **Says:** "As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit 1 harder."
+- **Who:** Ned Farrow, "Fingers", 80. T1 he shakes your hand, and lifts. From T2 he hits for 6 twice, 1 more a hit for each card he holds. Deal him 15 in a turn and he drops the last one back into your hand. T3 his nephew, a Pickpocket.
+- **Asks:** *Which car he sleeps in*, boot or key 3. Then *Turn out his pockets*, lens or key 4: every card he holds comes to your hand, free this turn, and he has 2 Exposed. Beat him.
+- **Pays:** an elite's prize, and one of the five cards offered is already upgraded. It was somebody else's.
+- **Breaks:** leaving the big card for later.
+- **Best:** leave him a Duck. Or feed him three big ones, empty his pockets, and play all three for nothing. **Wrong:** stop one energy short of the two-cost card.
+- **Cost** 12 · **Needs** takes a card
+
+#### 6. The Dolan Brothers
+The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`, sides of beef on the line
+
+*Hit one, and the other gets mad.*
+
+- **Says:** "Hit one and not the other, and the other gains 3 Grit."
+- **Who:** Ray and Roy, 46 each. T1 they roll up their sleeves. From T2 each hits for 6. When one goes down, the other swings twice a turn for the rest of the fight.
+- **Asks:** *Tell Ray what Roy said*, lips or book 3, then *Tell Roy what Ray did*, lips or lens 4. From then on they swing at each other, Grit and all, and never at you. Beat both.
+- **Pays:** an elite's prize.
+- **Breaks:** one man at a time.
+- **Best:** there are two good lines, and the second is the one to tell people about. Bring them down level and drop both on one turn. Or hit Ray alone on purpose, let Roy work himself up, and then turn him loose on his brother. **Wrong:** Ray down on T3, and Roy at 9 Grit, twice a turn.
+- **Cost** 14 · **Needs** a second move
+
+#### 7. Three Minutes with Victor
+The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
+
+*He is a bear, and he squeezes whatever pushes back.*
+
+- **Says:** "The hug: 6, and twice your Block."
+- **Who:** Victor, 110. T1 he stands up, and you both think it over. Then in turn: a paw, 14; a hug, 6 and twice your Block, after which he has 2 Exposed. From T6 the paw lands twice, 9 each. Colonel Bixby, his trainer, is asleep on a bale.
+- **Asks:** beat Victor (he sits down; nobody hurts the bear), and *What's under his straw*, lens or key 4. Optional *The honey cake*, lips or key 3: he skips his next hug, and there is a third relic to choose from. He was sleeping on it.
+- **Pays:** an elite's prize.
+- **Breaks:** all the Block you can get, every turn.
+- **Best:** Block the paw, drop your guard for the hug, hit him while he is open. **Wrong:** 30 Block into a hug. It comes for 66, and 36 gets through.
+- **Cost** 14 · Works today, less the third relic
+
+### Ordinary cases
+
+#### 8. Nobody Touches Him
+The rail yards, before the day shift · plate `case/chalk_on_the_water_tower`
+
+*A dog won't let anyone near a dead man, and she's right.*
+
+- **Says:** "She bites whoever reaches for him: 9. That's you, if you pitch at his pocket."
+- **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. Two Yard Bulls, one now and one on T3, who want the body gone: on the turn a bull would raise his lantern he reaches for it instead, and she bites him for 9.
+- **Asks:** *His coat pocket*, lens, key or boot 4. Or first *Talk to her*, lips or key 3: she lies down, and stops biting anybody.
+- **Pays:** 12 to 16 gold and a card. Fill the pocket with Duchess still on her feet and she follows you home. **Duchess**, a relic: as each fight opens she bites the biggest one for 8, and in Act 3 she growls at mirrors, so you see what is hidden.
+- **Rewards:** Block kept for the turn you choose to reach.
+- **Best:** let her have a bull, take one bite behind a Duck, done in two reaches. **Wrong:** hit her. She has never hurt a man who kept his hands to himself.
+- **Cost** 5, for a dog that works all run · Comes as Walk-in, Old File · **Needs** a second move
+
+#### 9. The Back Room at Dunphy's
+Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
+
+*What you don't use is your poker hand.*
+
+- **Says:** "When your turn ends, add up what your unused cards cost. Reach his number and the pot is yours."
+- **Who:** Silk Dunphy, dealer, 45, never swings. He shows his number as your turn starts: 2, 3, 3, 4, 3. Reach it, 8 gold; miss it, you pay 4. Two Goons on the door: one swings from T2, both once you have won two pots.
+- **Asks:** win three pots, or *Catch him dealing seconds*, lens or key 5.
+- **Pays:** the pots and a card.
+- **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
+- **Best:** sit on Rough Up and one more, block with the rest, out by T4 with 24 gold. **Wrong:** hit Silk. He goes down, the table is over, and only the lens is left.
+- **Cost** 6 · its own pay · **Needs** any one closes; pay that counts; own rule (cost of the cards left)
+
+#### 10. He Can't Talk With His Jaw Broke
+The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
+
+*Bring him down to 8 health without dropping him.*
+
+- **Says:** "He talks at 8 health or less. He can't talk at none."
+- **Who:** Skeets Marsh, getaway driver, 40. T1 he begs. Even turns 6 Block, odd turns a knife, 7. A Goon from T2, a Mugger on T4.
+- **Asks:** Skeets at 1 to 8 health as your turn ends, or *Frighten him*, lips or book 5. Drop him, and all that is left is to beat his friends: gold, and no card.
+- **Pays:** 12 to 20 gold and a card. At exactly 1 health, 20 gold more.
+- **Breaks:** the biggest number wins.
+- **Best:** Rough Up, two small hits, stop. **Wrong:** Haymaker with 3 Grit.
+- **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** deeds; any one closes
+
+#### 11. Four Pieces of a Letter
+The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
+
+*The letter is torn in four, and the pieces are in your deck.*
+
+- **Says:** "A Torn Page counts as 2 books. The janitor burns whatever is on top of your discard pile."
+- **Who:** four **Torn Pages** shuffled into your draw pile (they can't be played, only pitched, and they are gone after the case). Pops Wetzel, janitor, 20, never swings: from T2 he burns the top card of your discard pile for the rest of the case. Gil Haskett, house detective, 36: 7 from T2, 10 from T4.
+- **Asks:** *Put it together*, book or lens 8.
+- **Pays:** 10 to 14 gold, and the card that closes it is upgraded for good.
+- **Rewards:** scry and draw. Here you scry to find the good card, and keep it.
+- **Best:** two pages in one hand: 4 in a turn. **Wrong:** leave a page unused in your hand. It goes on top of the pile, and he burns it.
+- **Cost** 6 · Comes as Lesson, Evidence · **Needs** dealt cards; new pay
+
+#### 12. Mrs. Toth's Furniture
+An eviction on Tar Street · plate `case/the_paddy_wagon_act1`, the movers' van at the curb
+
+*Six things in the flat, two movers, and whatever is still inside is your pay.*
+
+- **Says:** "They carry out two things a turn. What's inside at the end is yours."
+- **Who:** the Nowak cousins, 26 each. From T1 each carries one thing out a turn. Hit one, and that turn he drops it and swings for 8 instead. Marshal Odom, 30: T1 he reads the order aloud; from T2, 7 and 1 Shaken.
+- **The things,** in the order they go: a radio (8 gold), a mattress (heal 6), a stove (12 gold), a trunk (1 of 3 cards), her husband's overcoat (4 max health), the sewing machine (upgrade a card).
+- **Asks:** *Read the marshal his own order*, book, lens or lips 5. It ends the case. Any time, 1 boot or key carries one thing of your choice back in. 15 gold is a symbol here: it is rent.
+- **Pays:** 8 to 12 gold, and the things. If the flat empties, the movers go home and you get the gold.
+- **Breaks:** dealing first with the man who has a number over his head. The two without one are taking your pay.
+- **Best:** a small hit on each cousin early, two 8s into your Block, four things saved. **Wrong:** beat the movers. They were never against you, and the marshal gets free swings.
+- **Cost** 5 to 15, as you choose · Comes as Neighbor's Trouble · **Needs** a second move; money; pay that counts; new pay
+
+#### 13. Five on the Stairs
+The iron stairs of the Cable Street El · plate `case/twelve_dollars_and_a_watch`
+
+*Only the top man can reach you, and only he can be reached.*
+
+- **Says:** "Only the front man can be hit, and only he hits: 4, and 2 more for each man behind him."
+- **Who:** in a line, a Goon, a Goon, Tiny Roarke (40), a Mugger, a Goon. T1 they climb. From T2 the front man swings: 12 with all five up. A hit on everybody goes all the way down. When a man drops, what is left of that hit lands on the man behind.
+- **Asks:** *The gate behind you*, key or lens 4, then *Over the tracks*, boot or key 3.
+- **Pays:** 12 to 20 gold and a card.
+- **Breaks:** picking off the weak one. Rewards one huge hit, Dragnet, Bar Brawl, and Bleeding on all.
+- **Best:** the big hit on a man with 5 health left, and two go down the stairs together. **Wrong:** a turn of small hits at a man who only gets replaced.
+- **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** out of reach; own rule (what is left of a hit goes on)
+
+#### 14. Ring the Bell
+Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_act1`, the high striker standing over the booths
+
+*One blow of 18 rings the bell. Nothing smaller counts.*
+
+- **Says:** "He laughs off any hit under 18. A better blow, a better prize: 18, 26, 34."
+- **Who:** the Great Magnus, strongman, 90. T1 he flexes; then 7, 7, 11, and round again. A hit under 18 does nothing to him, and he gains 4 Block. A Goon on T4 and another on T5.
+- **Asks:** one blow of 18 on Magnus, or *Loosen the spring*, key or boot 6.
+- **Pays:** at 18, 12 to 20 gold and a card. At 26, 20 gold more. At 34, a common relic off the prize shelf as well.
+- **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
+- **Best:** three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
+- **Cost** 8 to 16, for the size of the prize · its own pay · **Needs** deeds; any one closes; pay that counts
+
+#### 15. Down in the Third
+The ring at Kessler's Gym · plate `case/the_gray_homburg`
+
+*Kid Donnelly has been paid to lie down in the third round. Not the second. Not the fourth.*
+
+- **Says:** "He falls in round 3 or it's no good. Round 3 is your turn 3."
+- **Who:** Kid Donnelly, 40. Round 1 he touches gloves. Round 2 he hits for 6 twice, then drops his hands: 2 Exposed on him. Round 3 he stands there and waits for it. From round 4, 8 twice. If he falls early, or is up after the third, Mr. Laszlo's two men come over the ropes, a Mugger and then a Goon, and the Kid is out of it.
+- **Asks** any one: put him down in round 3; or *Tell him to win it*, lips or book 5, and you go down instead; or beat Laszlo's men.
+- **Pays:** down in the third, 32 to 42 gold. He wins: no gold, and Kid Donnelly owes you one. Laszlo's men: 10 to 14 gold.
+- **Rewards:** knowing what your hand is worth, to the point.
+- **Best:** leave him one good turn's work. He is Exposed in round 3, so that turn hits half as hard again. **Wrong:** your best hand in round 2.
+- **Cost** 4 · its own pay · **Needs** deeds; any one closes; favors
+
+#### 16. Two Undertakers
+The back door of the morgue · plate `case/a_clean_pair_of_hands`
+
+*Two undertakers, one body, and each is paid by the head.*
+
+- **Says:** "Whoever is still standing takes the body."
+- **Who:** Mr. Plumb, 28, buries the Flats on credit. Mr. Osgood, 36, has the county contract. T1 they argue. T2 each hits the other for 8. T3 both turn on you, 7 each: you are touching the customer. Then it repeats.
+- **Asks:** together *Who he was*, lens or book 3, and *Sign for him*, lips or key 3.
+- **Pays** by who is standing when it closes. Plumb alone: a card, and he owes you one. Osgood alone: 30 to 40 gold, and the body is ashes by noon. Both: 12 to 18 gold and a card. Neither: 10 gold.
+- **Rewards:** Shaken and Exposed, aimed. Each is a vote.
+- **Best:** pick your man on turn 1 and let the other one do half the work. **Wrong:** hit them both.
+- **Cost** 5 · its own pay · Works today, less the favor
+
+#### 17. Visiting Hours
+St. Brendan's, Ward C, two in the morning · plate `case/wine_cellar`, whitewashed, beds and screens
+
+*Two men with flowers have come to finish a patient, and they need the ward asleep.*
+
+- **Says:** "Play 3 cards in a turn and somebody stirs. Then they stand still."
+- **Who:** two visitors, 24 each. T1 they put the flowers down. After that: if you played 3 cards or more this turn they stand still with 6 Block; if not, 7 each and 1 Grit. A third comes on T4 with a bigger bouquet, a Mugger.
+- **Asks:** *What Frankie saw*, lens or lips 3, and *Wake the ward*: three noisy turns, or lips or boot 4. When it wakes they walk out.
+- **Pays:** 14 to 20 gold, a card, and a hot tip.
+- **Rewards:** many small cards. Noise is your shield, and pitching makes none.
+- **Best:** keep the free drink for the turn that only has two other plays in it. **Wrong:** one big hit a turn.
+- **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · **Needs** deeds
+
+#### 18. Day Twenty
+The flagpole on Lindauer's roof · plate `case/the_roofs`
+
+*A man has sat on a flagpole for twenty days on a bet, and every swing you take shakes the pole.*
+
+The man who would have to pay has sent two fellows with a saw.
+
+- **Says:** "Each Attack you play: 1 Sway. At 10 he comes down, and the bet is lost."
+- **Who:** Sparrow Quinn, up the pole. Two sawyers, 20 each: T1 they unwrap the saw, then each adds 1 Sway a turn. Lefty, a Goon: 7 a turn from T2.
+- **Asks:** *Take the saw*, key or boot 3; the sawyers swing instead, 5 each. *The man holding the bet*, lips or book 4.
+- **Pays:** 36 gold, less 2 for each Sway. At 3 Sway or less, Sparrow owes you one. At 10 he lands in the awning, alive and broke, and there is no gold.
+- **Rewards:** Block, Shaken and pitching. A case for a deck that needn't hit.
+- **Best:** don't swing at all. **Wrong:** beat the sawyers. Forty health of Jabs is seven Sway.
+- **Cost** 6 · its own pay · **Needs** own rule; pay that counts; favors
+
+#### 19. The Pot
+A dice game behind the fish market · plate `act/2`
+
+*The bigger the pot, the harder they hit, and you can leave whenever you like.*
+
+- **Says:** "The pot grows 10 gold a turn. Each of them hits for 2, and 1 more for every 10 in it."
+- **Who:** Nickels, 22, and the Butcher, 30. T1 everybody rolls. The pot starts at 10 and grows to 80. From T2 both swing.
+- **Asks:** *Pick up the pot and go*, boot or key 3, whenever you like. Optional *Switch his dice*, lens or lips 2: 20 more in the pot, at once.
+- **Pays:** the pot, and no card. Beat them both and the fish man wants half.
+- **Rewards:** Block, and knowing when you have enough.
+- **Best:** fill the way out to 2 of 3, then stay one turn longer than feels right. **Wrong:** stay for 80 with 20 health.
+- **Cost** as much as you like · its own pay · **Needs** pay that counts
+
+#### 20. Mrs. Abernathy Goes In
+A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`
+
+*A sixty-year-old woman with a hatchet goes for whoever is holding the drink.*
+
+- **Says:** "The hatchet: 14, to whoever holds the glass. Pitch a lips or a key at somebody, and it's his."
+- **Who:** Mrs. Abernathy of the Temperance League, 45. T1 she breaks the bar mirror, then 14 a turn. The doorman, 30, hands you the glass as each of your turns starts. A Goon.
+- **Asks:** *The count room*, key or boot 3. *The ledger behind the bar*, book or lens 3.
+- **Pays:** 14 to 20 gold and a card. If you never hit her, she owes you one.
+- **Breaks:** every card you pitch goes at the case. Here one a turn is worth more as somebody else's trouble.
+- **Best:** pass the glass every turn; she does your fighting at 14 a swing. **Wrong:** hit the old lady. She stops caring who has the glass.
+- **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** answer (a card pitched at a person); favors
+
+#### 21. The Ice House
+Front Street, among the blocks · plate `case/rats_in_the_coal_cellar_act1`, the boiler dressed as the ice machine
+
+*Nothing melts in here: Block stays, yours and theirs.*
+
+A man is frozen in block nineteen. His watch says ten past three.
+
+- **Says:** "Block stays from turn to turn. Theirs too."
+- **Who:** Arne Skog, foreman, 34. Odd turns, from T1, he stacks: 5 Block on everybody he works with. Even turns the tongs, 9. A Goon now, another on T3.
+- **Asks:** *Which block he's in*, lens or book 4. *Get the tongs under it*, boot or key 4.
+- **Pays:** 12 to 20 gold and a card.
+- **Breaks:** keeping Block for the turn they swing. Here a Duck on turn 1 is still there on turn 4.
+- **Best:** two turns of Block, then everything you have at the case from behind your wall. **Wrong:** fists on T4, through three coats of ice.
+- **Cost** 4 · Comes as Evidence, Quiet Job, Old File · **Needs** own rule (Block stays)
+
+#### 22. Taken for a Ride
+The back seat of a Packard · plate `district/narrows`, sliding past the windows
+
+*Grab the wheel, and everybody in the car gets hurt, you too.*
+
+- **Says:** "Grab the wheel: 18 to everyone in the car. That's you as well. Your Block counts."
+- **Who:** Lester, the driver, 24, never swings. Stitch and Deaf Lou, 28 each, one on each side of you: 5 each from T2. If you are still in the car on T5 it is Pier Six, and a Mugger and then a Goon are waiting.
+- **Asks:** *Talk the driver round*, lips or book 5: he lets you out at the streetcar stop, and it closes. *Grab the wheel*, boot or key 3, ends nothing: it does the 18, then opens again asking 1 more.
+- **Pays:** 14 to 20 gold and a card. If Lester let you out, a hot tip too.
+- **Breaks:** thinking Block is only for their swings.
+- **Best:** 18 Block first, then the wheel: two men left on 10, and nothing on you. **Wrong:** the wheel with 20 health and no Block.
+- **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** own rule (a step that does something and opens again)
+
+#### 23. Cuffed to the Witness
+The back stairs of the county jail, going down · plate `district/flats`
+
+*Every card you play drags the next one along.*
+
+- **Says:** "Play a card, and the card on its right is pitched with it. That is the only pitching you can do."
+- **Who:** Sid Pomeroy, bookkeeper, on the other end of the cuffs. Two Goons, a Mugger on T3.
+- **Asks:** *Down the back stairs*, boot or key 4. *Where he threw the key*, lens or lips 3: the cuffs come off, and you pitch as you always do.
+- **Pays:** 12 to 18 gold and a card. Get him down the stairs and he signs what he knows: an exhibit.
+- **Breaks:** playing the hand in any old order. A one-card turn pitches one card, and the last card in the row drags nothing.
+- **Best:** look along the row first, and play the card to the left of the one you want to throw. **Wrong:** play the good hit and drag your Block away with it.
+- **Cost** 5 · Comes as Evidence, Rush Job · **Needs** own rule (the neighbor is pitched)
+
+#### 24. The Tin Derby
+A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, five tin horses on a track
+
+*Five tin horses, one for each symbol, and yours runs on what you pitch.*
+
+- **Says:** "Every symbol you pitch moves its horse one length. The first one home pays its odds."
+- **Who:** Pick Hanratty, who runs the stall, 30: from T2 he cranks the favorite one length a turn. A Goon on T2, another on T3.
+- **The horses:** which symbol is long and which is short is dealt each time. 4 lengths pays 15 gold, 5 pays 22, 6 pays 30, 7 pays 40, 8 pays 55. A wild moves any horse. If the favorite gets home on the crank alone, you get 8.
+- **Asks:** any one horse home closes it.
+- **Pays:** the odds, and a card. Hanratty saw who Dot got into the car with, and he only talks to winners.
+- **Rewards:** a deck that lives on one symbol. (The Wire Chief is waiting for that deck in Act 2.)
+- **Best:** count your symbols on turn 1 and back the longest horse your deck can bring home. Knock Hanratty down and the favorite stops, so fists buy time. **Wrong:** a length each for three horses.
+- **Cost** 6 · its own pay · **Needs** any one closes; pay that counts
+
+### Act 1's new people
+
+| Who | Look | Voice |
+|---|---|---|
+| Dominic and Cap | One tall, one wide, burlap over their shoulders, one lantern between them | "Forty-one. Forty-two's by the fence." |
+| Major Dix Farrell | White dinner jacket, megaphone, an eighteen-inch ruler; no major | "Only the weak sit down, folks!" |
+| Eddie Kane | A dancer asleep on his feet, a number on his back, a girl's coat over his arm | "She said she'd be right back." |
+| Captain Royce | Dress blues at two in the morning, reading glasses, a good pen | "You signed for me every Friday." |
+| Ma Mulcahy and her boys | Ladle and house shoes; three sizes of the same man | "You'll wash your hands." |
+| Fingers Farrow | A coat with too many pockets, bare wrists | "You weren't using it." |
+| Ray and Roy Dolan | Twin butchers, one apron clean, one not | "That's my brother." "That's MY brother." |
+| Victor | A brown bear, moth-eaten ruff, a wrestler's belt | (breathing) |
+| Colonel Bixby | Ringmaster's coat over long johns, asleep on a bale | "He likes you." |
+| Duchess | Brindle mastiff, gray muzzle, a lantern strap for a collar | (a low growl; a tail) |
+| Silk Dunphy | White cuffs, green eyeshade, a pianist's hands | "Cards don't care who's asking, Mr. Sloane." |
+| Skeets Marsh | A small man in a big driving coat, goggles on his forehead | "Not the face. I drive with my face." |
+| Pops Wetzel | A bent janitor, ash to the elbows, a shovel | "Paper's paper. It all burns nice." |
+| Gil Haskett | House detective, brown derby, toothpick | "Guests use the front, pal." |
+| Mrs. Toth | Hat on, sitting on her own trunk | "The machine goes back in first." |
+| The Nowak cousins | Leather aprons, one rope for the two of them | "Lady, it's a dollar a room." |
+| Marshal Odom | Long coat, the order in one hand, his watch in the other | "I read it. I don't write it." |
+| Tiny Roarke | Fills the stairs, bowler on the back of his head | "'Scuse me. 'Scuse me. Coming up." |
+| The Great Magnus | Leopard skin over long johns, waxed moustache, cold | "Is good! Now with the arm." |
+| Kid Donnelly | Green trunks, thick ears, a very clean robe | "Hit me where it shows, all right?" |
+| Mr. Laszlo | Camel coat over his shoulders, ringside, peanuts | "Third round. I bought a hat on it." |
+| Mr. Plumb | A tall hat gone green, patched gloves | "I had his father." |
+| Mr. Osgood | Striped trousers, a new hearse, a receipt book | "The county pays by the box." |
+| The visitors | Good suits, lilies held in front | "Family." |
+| Sparrow Quinn | Blanket, goggles, a bucket on a string | "What day is it down there?" |
+| The sawyers | Two men, one saw | "Don't look up. He waves." |
+| Nickels and the Butcher | A fur coat and no shirt; an apron and sleeve garters | "Again." |
+| Mrs. Abernathy | Black bonnet, white ribbon, a small bright hatchet | "Who has the glass?" |
+| Arne Skog | Leather shoulder pad, tongs, frost in his eyebrows | "Nineteen's sold." |
+| Stitch, Deaf Lou, Lester | Two big men with their knees up; a driver who won't use the mirror | "Nice night for it." "I just drive." |
+| Sid Pomeroy | One cuff, one sleeve garter, a crushed hat | "I'm left-handed. I told them I'm left-handed." |
+| Pick Hanratty | A straw hat in the wrong season, five strings of pennants | "They're only tin, brother." |
+
+---
+
+## 4. Act 2: Black Water
+
+A strong turn is about 50 damage or 20 Block, and still 2 or 3 symbols. Everybody's swings together come to 14 to 20 a turn from T2.
+
+### Openings (with Section Four; two of the three are on the board on day 1)
+
+#### 25. On the Book
+The company store, payday · plate `case/sorkin_writes_everything_down`
+
+*The first two are free. The third calls in all three.*
+
+- **Says:** "Company Credit: 2 energy, and you owe 1. Owe 3 and he collects, 8 for each."
+- **Who:** Mr. Pope, storekeeper, 60. As each of your turns starts he puts one **Company Credit** in your hand (0: gain 2 energy, owe 1; pitched unsigned, it is a book). Owe 3, and on his next turn he hits you for 8 for each one owed and starts a new page. Otherwise he smiles. A clerk with an axe handle, 26: 9 a turn from T2. T3 a Torpedo.
+- **Asks:** *Get Mrs. Sabo her flour*, key, boot or lips 3. *Read the big book*, book or lens 4: what you owe is torn out, and he never collects again.
+- **Pays:** 16 to 22 gold and a card, less 6 gold for each one you still owe. Behind the counter, Tom Pruitt's card, 1921: ACT OF GOD, the balance carried to his widow. Every card is stamped by the Ashworth Trust.
+- **Rewards:** a hand full of dear cards. It asks how much you dare to owe.
+- **Best:** take two, stop, and take the rest on the turn the book is read. **Wrong:** take it because it is free.
+- **Cost** 7 · **Needs** dealt cards; own rule (what you owe)
+
+#### 26. The Night Exchange
+Harrow Telephone, third floor, nobody to fight · plate `case/the_hill_account`, the switchboard standing in front of the vault
+
+*Five turns at the switchboard. Every call you catch pays, and you can't catch them all.*
+
+- **Says:** "Three lines light each turn and go dead when it ends. Pitch a line's symbol to take the call."
+- **Who:** Opal Finch, night operator, has gone for a smoke and left you the headset. Nobody swings.
+
+| Turn | Lines |
+|---|---|
+| T1 | Rosa, lips: 10 gold · Nell Pacek, key: heal 6 · a wrong number, boot: 3 gold and an earful |
+| T2 | **Crown Hill 1**, lens: "Section Four was an act of God, if the Ledger asks." Let it ring, and the midpoint has one more man · Sorkin, key: one thing at your next Fence is half price · the Ledger's night desk, book: see both elites to come and their relics |
+| T3 | Doc Hennessy, lens and book: remove a card · Rosa again, lips: 10 gold · a drunk, boot: a Bourbon in your first hand tomorrow |
+| T4 | **Crown Hill 1**, book: let it ring, and the act's boss has one more man · Gorski, lips and boot: a lead joins your board with its first step 2 full · a girl crying, lips: nothing. She says thank you |
+| T5 | A line that was cut off in 1921, book, key and lens: 1 of 3 rare cards · Rosa, lips: 10 gold · the time lady, any: 2 gold |
+
+- **Asks:** nothing has to be filled. It closes as T5 ends.
+- **Pays:** what you caught, and a card.
+- **Breaks:** taking the easy symbol now. Draw, Pocket and a third pitch are worth more here than anywhere.
+- **Best:** spend T4 digging for T5's three. **Wrong:** Rosa's gold every time, while Crown Hill rings.
+- **Cost** what you missed · **Needs** own rule (steps that last one turn); new pay
+
+### Midpoint
+
+#### 27. The Women at the Gate
+The ore track at Number Nine, shift change · plate `district/cut`
+
+*Each man on the ore car stops for one voice, and his wife is standing in front of him.*
+
+- **Says:** "You can't hit a man while his wife stands there. Every 2 names, one of them stops pushing."
+- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4.
+- **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 3. Then *Break a crate*, key, boot or lens 2; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
+- **Pays:** 18 to 26 gold and a card. The same beat as Down Number Nine: men who don't know their wives, black glass, and crates stenciled C.I.L., for Mr. Ashworth's League.
+- **Breaks:** hitting first and asking later.
+- **Best:** call one man early to slow the car, then the rest in any order. **Wrong:** look for somebody to hit.
+- **Cost** 8 · **Needs** out of reach
+
+### Day 11 (with The Last Rally)
+
+#### 28. Both Sides of the Street
+Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
+
+*They are fighting each other until you hit one.*
+
+- **Says:** "The strikers aren't yours to hit. Hit a Special, and this turn he comes for you. Shaken and Exposed aren't hits."
+- **Who:** three Specials (34, swing 10) face three strikers (24, swing 8), and each man hits the one across from him every turn. T3 a truck, and two more Specials. T5 Captain Horace Strake on his horse, 60: always you, 16. Each striker who falls, whoever drops him, takes 8 gold off the pay.
+- **Asks:** together *Read Walt's report out loud*, lips or book 3, and *Stop the truck*, boot or key 3. Then *Get Gorski's name on it*, book or lips 3.
+- **Pays:** 45 gold less the fallen, and a card. Dunne's line closes it, as at the Rally: "Sit down in Number Nine, then. Gate Nine's mine to open."
+- **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
+- **Best:** Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** Bar Brawl, and three men and a captain turn round.
+- **Cost** 8 health and 8 gold · **Needs** a second move; pay that counts
+
+### Bosses (with Sluice Gate Nine)
+
+#### 29. The Mayor's Special
+A campaign train on the lake trestle, election eve · plate `case/coffee_in_the_jungle_act1`
+
+*He is worth as much as the people clapping for him.*
+
+- **Says:** "Everyone clapping mends him 5, and puts 3 on his speech."
+- **Who:** Mayor Hale, 250. T1 he waves. Then in turn: a speech, 6, and 3 more for each other person in the room; and he turns to the crowd, who mend him 5 each. Two bandsmen (14) and two committee ladies (16) clap, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and one well-wisher (16) gets on, while fewer than six are aboard.
+- **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 5: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
+- **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
+- **Asks you:** the people who make him strong have done nothing. Clearing them works for a turn or two. The book works for good.
+- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 21.
+- **Cost** 25 · Works today
+
+#### 30. Election Night
+The rotunda, City Hall · plate `case/union_hall_thursday_night`, whose three gold frames already hold one face
+
+*Three Hales, one after another, and each has learned how you beat the last one.*
+
+- **Says:** "Beat a Hale with your hands, and the next takes half from hits. Fill his step instead, and the next one's step asks 4 more."
+- **Who:** the portraits are of 1889, 1909 and 1929. With the count going against him, he steps out of the frames. Each has 110 health and a step of 8, and all three steps are open from the start. Beat him either way, and the next steps down and does not swing that turn. One whose step is already full is gone as he steps down.
+  - *1889, the mine owner:* T1 he draws off his gloves; then a cane, 16; then the cane, 10, and a Special comes in (34, swing 10); round again.
+  - *1909, the reformer:* the gavel, 9 twice; then 10 and 14 Block; round again.
+  - *1929, the one on the radio:* 24; then 12 twice; then 12 and he mends 15; round again.
+- **Asks:** *Recount the First Ward*, lens or book 8. *The Third*, lips or boot 8. *The Cut*, book or key 8.
+- **Pays:** the boss's prize. The last one dries to river silt on the marble, with the paymaster's book in his chair, so Act 3 finds him gone as it does today.
+- **Breaks:** one good trick. A deck that can only hit faces 110, then 220, then 220.
+- **Best:** hit the first while you pitch for the second, then hit the third. **Wrong:** keep using the fists because they are working.
+- **Cost** 25 to 35 · **Needs** own rule; any one closes (each Hale goes either way)
+
+### Elites
+
+#### 31. Soldier Dace
+Kessler's Gym, the same ring · plate `case/the_gray_homburg`
+
+*Only the first blow each turn hurts him.*
+
+- **Says:** "After your first hit on him in a turn, every other hit does 1."
+- **Who:** Soldier Dace, heavyweight, 110. T1 he touches gloves. T2 8 twice. T3 the right hand, 22. T4 he ties you up: 12 Block. Round again, 3 harder each time. Bleeding still bites him. Sweets Malloy, his manager, 30: sponges him for 8 a turn from T2.
+- **Asks:** *What's in the water bottle*, lens or book 4, then *Tell him so*, lips or boot 4: from then on he feels every hit. Beat him.
+- **Pays:** an elite's prize.
+- **Breaks:** many small hits.
+- **Best:** one Exposed Haymaker a turn, the rest into Block and talk, and Flurry once he can feel it. **Wrong:** Flurry on T1. Four hits for the price of one.
+- **Cost** 18 · **Needs** own rule
+
+#### 32. Nobody Move
+The Harrow Trust, Narrows branch · plate `case/the_hill_account`
+
+*He keeps the clerk in front of him for as long as he's calm.*
+
+- **Says:** "While he's calm, your hits on him land on Agnes. Shake him, or fill a step, and he isn't calm that turn."
+- **Who:** Lonnie Pike, 90. Agnes Bloor, bank clerk, 20. T1 "Nobody move." T2 16, *answer: lips*. T3 he shoots the ceiling, and his driver comes in, a Torpedo. T4 20, *answer: lips*. Round again from T2. A hit on everybody always hits Agnes.
+- **Asks:** *Get him talking*, lips or book 3, and *Her way out*, key or boot 4. After that nothing stands in front of him. Beat Pike.
+- **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
+- **Breaks:** hitting everybody at once.
+- **Best:** a Sweet Talk before the hits, every turn. **Wrong:** Dragnet, for the driver.
+- **Cost** 15 · **Needs** answer; out of reach (somebody in front)
+
+#### 33. Yes or No, Mr. Sloane
+The coroner's inquest, County Building · plate `case/night_court`
+
+*A plain card is worth two here, and a clever one gets you shouted at.*
+
+- **Says:** "A card with one symbol counts twice. A card with more counts once. He hits 4 for each different symbol you pitch, and 4 more."
+- **Who:** Counselor Alden Rooke, for the company, 110. T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 8, four kinds 20. Two deputies (30), one on T2, one on T4: 8 each.
+- **Asks:** *What did you see*, lens or book 5, then *Who told you to say that*, lips or boot 6. Beat Rooke.
+- **Pays:** an elite's prize.
+- **Breaks:** fishing for a Hunch with wide cards.
+- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 24.
+- **Cost** 15 · **Needs** own rule (what a card counts for; a swing that reads your pitch)
+
+#### 34. The Wire Chief
+The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
+
+*He has heard everything, and he hangs up when you repeat yourself.*
+
+- **Says:** "A symbol you pitched last turn is dead this turn."
+- **Who:** Cyril Voss, 110, never swings. T1 he listens. Then he rings somebody each turn, one man a call, never more than two in the room: a Goon, a Flatfoot, a Torpedo. From T5 everybody gains 1 Grit a turn.
+- **Asks:** *Your own line*, lens or key 4. *Tell him something new*, four different symbols, one of each. Beat Voss.
+- **Pays:** an elite's prize, and a call you overheard: pick the next lead that comes to the board from three.
+- **Breaks:** living on one symbol.
+- **Best:** two kinds one turn, the other three the next. **Wrong:** your best symbol twice on T1, and nothing to say on T2.
+- **Cost** 14 · **Needs** silences; new pay
+
+### Ordinary cases
+
+#### 35. The Powder Shed
+Behind the Cut · plate `case/pour_night`
+
+*They throw lit sticks into your hand. Throw them back.*
+
+- **Says:** "Lit Stick: 1 energy, 18 to one man. In your hand when the turn ends, it's 18 to you."
+- **Who:** Halfhand Rusk, powder man, 40: puts a **Lit Stick** in your hand on T1 and every turn after, two a turn from T4. Pitched, a stick is a boot. A Miner now and another on T3.
+- **Asks:** *The back wall*, boot or lens 4, then *The company's own seal*, key or book 4.
+- **Pays:** 14 to 24 gold and a card.
+- **Breaks:** junk in the hand is something to get rid of. This junk is the best attack in the act.
+- **Best:** throw it or pitch it, every turn; from T4, one of each. **Wrong:** 3 energy on your own cards, and 18 to the face just this once.
+- **Cost** 7 · Comes as Walk-in, Cash Up Front, Rush Job · **Needs** dealt cards
+
+#### 36. The Old Man's Last Box
+The bank that failed, two in the morning · plate `case/sorkins_vault`
+
+*The safe opens in one turn or not at all.*
+
+- **Says:** "Four in one turn, or the pins drop. Between the watchman's rounds you're alone."
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, 40, looks in on T3, T6 and T9 and swings 24, *answer: lips* ("Just locking up, Perley"). Drop him, and the alarm goes: a Special every other turn from then on.
+- **Asks:** *The box*, key or lens 4, all in one turn. *Let Jimmy listen*, any 2, twice if you like: the box asks 1 less each time. Or *Blow it*, boot 8, a bit at a time, and a Flatfoot comes up on every turn you use a boot.
+- **Pays** one of three things in the box: 45 to 60 gold; a ring, which is a common relic; or a bundle of letters, which is an exhibit, and Jimmy owes you one.
+- **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
+- **Best:** a quiet turn or two building the hand, then one turn of four. **Wrong:** open with three, and lose them.
+- **Cost** one 24, or a card with lips on it · its own pay · **Needs** own rule (a step that empties); answer; any one closes; new pay; favors
+
+#### 37. The Judge's Private Bottle
+Chambers, County Building · plate `case/ashworth_study`
+
+*The drunker you are, the less he makes you ask.*
+
+- **Says:** "He asks 10, less 1 for each Drunk you are."
+- **Who:** Judge Thaddeus Birdsall, not yours to hit, pours. As each of your turns starts he puts a **Good Scotch** in your hand (0: gain 1 energy, draw 1, Drink 2). His two nephews (30), one on T2, one on T3: 5 each, plus your Drunk.
+- **Asks:** *Sign it, Judge*, lips or book, 10 less your Drunk as you stand.
+- **Pays:** 10 to 14 gold, and the judge owes you one. You start tomorrow's case with half the Drunk you leave with.
+- **Breaks:** drinking only on the last turn. Rewards the drinkers' deck.
+- **Best:** be at 5 by T3 and ask for the other 5. **Wrong:** 8 Drunk, dead symbols, and nothing left that can ask.
+- **Cost** 8, and a head tomorrow · Comes as Neighbor's Trouble · **Needs** dealt cards; own rule (what a step asks); favors
+
+#### 38. The Other Detective
+Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
+
+*She's quicker than you are, and she can be bought.*
+
+- **Says:** "Six boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
+- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T4 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo on T2, another on T3.
+- **Asks:** together *The bellhop's story*, lips or lens 3, *The register*, book or lens 3, and *The connecting door*, key or boot 3.
+- **Pays:** 45 gold and a card. If she fills hers first, you go home with your health and nothing else.
+- **Rewards:** gold spent in a fight, and Beat Him to It.
+- **Best:** pay her once, on the turn you would be one short. **Wrong:** pay her every turn, and win nothing.
+- **Later:** pay her twice in all and she remembers. She turns up at the last boss with a box of papers, and one step there starts 2 full.
+- **Cost** 10 to 25 gold, 6 health · its own pay · **Needs** answer (with gold)
+
+#### 39. Everybody Sit Down
+The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
+
+*When you name him, he shoots. The last turn isn't free.*
+
+- **Says:** "Name him, and he fires before it's over: 16, and 5 more for each turn you've talked."
+- **Who:** Julian Voorhees, his mother, two cousins and the family doctor, 30 each, in chairs. Nobody swings while you talk. Hit any one of them and all five are on their feet, 8 each a turn.
+- **Asks:** *The glass*, lens or key 3, and *The alibi*, lips or book 3. Then *It was you, Julian*, any 2: he fires as it fills.
+- **Pays:** 16 to 24 gold, and a card one tier better.
+- **Breaks:** closing the case before anybody acts. Everywhere else the closing turn is free.
+- **Best:** fill the six fast, then wait one turn for Block and the last two in the same hand. **Wrong:** close on T4 as always, and take 36.
+- **Cost** 10 to 36, as well as you plan · Comes as Walk-in, Quiet Job, Lesson · **Needs** own rule (a last word); a second move
+
+#### 40. The Breakwater Light
+The end of the Narrows · plate `district/narrows`
+
+*You can only hit the man in the light, and only the men in the dark can hit you.*
+
+- **Says:** "The beam moves one man to the right each turn. Pitch a lens at the lamp, and it stays."
+- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 6, 8, 5, 6. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
+- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 4.
+- **Pays:** 14 to 24 gold and a card.
+- **Rewards:** looking three turns ahead, one big hit, and Bleeding.
+- **Best:** hold the beam a second turn on the Torpedo. **Wrong:** the big hit on whoever happens to be lit.
+- **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** out of reach; answer (a card pitched at the lamp)
+
+#### 41. The Long Drift
+A mile in, Number Nine · plate `case/section_four`
+
+*They're three turns away, and you can hear them coming.*
+
+- **Says:** "Nobody for three turns. Then five at once, 9 each."
+- **Who:** nobody. Boots, and the five of them on the screen from T1: three Miners (30) and two of the Deep Shift (32). They walk in for T4 together, and swing as it ends: 45.
+- **Asks:** together *Shore it*, boot or key 4, *Find the seam*, lens or lips 3, *Copy the marks*, book or lens 3.
+- **Pays:** 14 to 24 gold and a card; two picks if you are out before they come.
+- **Breaks:** leaving one harmless man up to buy time. Here the time is given to you, and the question is what for.
+- **Best:** decide on turn 1. All ten symbols before they come, or every Habit you own and a fight. **Wrong:** half of each.
+- **Cost** 0 or 20 · Comes as Rush Job, Evidence, Old File · **Needs** gets up (only its empty room that stays empty)
+
+#### 42. Knock Three Times
+A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_act1`
+
+*The door wants three knocks and won't say which. A wrong one is crossed off.*
+
+- **Says:** "Three slots, one symbol each. A card tries every symbol it shows. A wrong one stays crossed off."
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 8, and 2 more for each wrong knock so far. Another on T5.
+- **Asks:** the three, in any order; the same symbol may come twice. You choose which slot a card goes to. A wild opens any slot.
+- **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6, or a Bourbon for the next case.
+- **Rewards:** wide cards, and remembering.
+- **Best:** the three-symbol cards first, the wild for the last slot. **Wrong:** the wild on T1.
+- **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · **Needs** hidden things; own rule (crossed off)
+
+#### 43. Going Up
+The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
+
+*There's room for three, so the best man to have in the elevator is one who is no trouble.*
+
+- **Says:** "The car holds three. Drop a man, and the doors open for the next one."
+- **Who:** Cleo runs the car, and is not in it. Aboard: a tax clerk (14) who steps on your foot for 3, Alderman Fitch (30) and his cigar, 1 Shaken a turn, and a Precinct Dick. Then, one for each empty place: a Bouncer (34, 11), then four Torpedoes.
+- **Asks:** together *Eleventh floor*, key or boot 5, and *What the alderman is carrying*, lens or lips 3; if you drop him, it is in his coat and asks 2 more.
+- **Pays:** 16 to 24 gold, and a card one tier better.
+- **Rewards:** leaving people alone.
+- **Best:** Shaken on the Dick, and ride with the clerk. **Wrong:** clear the car, and go up with a Bouncer and two Torpedoes.
+- **Cost** 7 · Comes as Walk-in, Quiet Job · Works today
+
+#### 44. Bread over the Wall
+The fence at Number Nine, during the sit-down · plate `case/chalk_on_the_water_tower`
+
+*Your coat is full of bread, so your hand is too.*
+
+- **Says:** "You draw up to five, bread included. Three loaves over and you may go."
+- **Who:** a Flatfoot on the gate (24): 9 a turn from T2, and he takes a loaf out of your hand as he does it. A Torpedo on T2.
+- **Asks:** five **Loaves** start in your hand beside your first five cards. They can't be played, they stay, and they fit one step: *Over the wall*, 5 loaves. *The guard looks the other way*, lips or boot 3: he takes no more. Once 3 loaves are over, you may close it as any turn ends.
+- **Pays:** 10 to 16 gold and a card. All five, and Local 12 owes you one. At Sluice Gate Nine, *Get the men out* asks 1 less for every 2 loaves.
+- **Rewards:** throwing before you are comfortable, and a third pitch.
+- **Best:** two loaves on T1, while the hand is free. **Wrong:** deal with the guard first, with five loaves and nothing else to hold.
+- **Cost** 8 · Comes as Neighbor's Trouble · **Needs** dealt cards; own rule (draw up to five); favors
+
+#### 45. Too Heavy
+The last ferry out of the Cut · plate `district/cut`, the dock going away behind
+
+*The boat is sinking, and the only way across is to throw things over.*
+
+- **Says:** "The river hits you for the boat's Weight. Over the Side: a card out of this case, and 1 Weight less."
+- **Who:** Captain Peg Toomey at the wheel. Weight starts at 8, and from T2 the river hits you for it every turn. Two Bootleggers sit on a crate that weighs 4; it goes over when both are down. **Over the Side** stays in your hand (0: Exhaust a card, 1 less Weight).
+- **Asks:** *Hold her straight*, key or boot 5. *Talk the families aft*, lips or book 2: 2 less Weight.
+- **Pays:** 10 to 16 gold. One card you threw over stays at the bottom of the lake: pick it, and it is out of your deck. Finish at 3 Weight or less, and Captain Toomey owes you one.
+- **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
+- **Best:** throw the starting cards you want gone. **Wrong:** keep everything, and Block 8 a turn.
+- **Cost** 8 · Comes as Neighbor's Trouble · **Needs** dealt cards; new pay; favors
+
+#### 46. Dutch Albrecht's Funeral
+A chapel on Lantern Row · plate `case/the_athenaeum_choir`
+
+*Every gun in Harrow is here in black, and nobody is allowed to go first.*
+
+- **Says:** "Nobody swings until somebody is hit. Put 3 Shaken or Exposed on one man, and he'll blame the man beside him."
+- **Who:** two of Dutch's Torpedoes (24, 3 three times) and two Narrows men (28, 8), sitting turn about. While nobody has been hit they stand there, and each gains 1 Grit a turn. Hit one yourself, and all four come for you. Get one of them to go first, and the two gangs swing at each other for the rest of the service. T4 Cousin Otto (34), drunk, who doesn't know the rules: 9 a turn, and nobody minds if you hit him.
+- **Asks,** in order: *Pay your respects*, lips or book 3; *Look in the coffin*, lens or key 3; *Walk out slow*, boot or key 3.
+- **Pays:** 18 to 26 gold, and one of three guns out of the coffin: boot cards, uncommon or better.
+- **Rewards:** slow Habits, and the talker. Statuses start wars here.
+- **Best:** two turns of setting up, then a Shaken and an Exposed on the man who will take it worst, and walk out between them. **Wrong:** swing at four men on T1, or stay until each has 5 Grit.
+- **Cost** 8 · Comes as Walk-in, Quiet Job · **Needs** a second move; own rule (blame)
+
+#### 47. Air
+A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, from below
+
+*Ten energy for the whole dive, and none of it comes back.*
+
+- **Says:** "10 energy, and it doesn't refill. Pitching needs no air."
+- **Who:** one of Hale's Divers (34) on T2, after the same trunk: 10, then 12 Block. Another on T4.
+- **Asks:** *The first deck*, any 2. Then *The hold*, key or boot 3. Then *What the divers came for*, lens or key 4. After the first, you may come up whenever you like: *Blow the tanks*, any 1.
+- **Pays** by how deep you went. The first deck: 14 to 20 gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
+- **Rewards:** heavy cards early and pitching late. Anything that gives energy is air.
+- **Best:** spend the big energy on the first diver, then go down on pitched cards. **Wrong:** 3 a turn as always, and T4 with none.
+- **Cost** 6 to 15, by depth · Comes as Evidence, Old File · **Needs** own rule (energy); any one closes; new pay
+
+#### 48. One of Each
+Registration day, the school in the Ninth Ward · plate `case/the_school_on_cable_street`
+
+*Five people have to get through the door, and no two of them are the same.*
+
+- **Says:** "Five voters, five different symbols."
+- **Who:** Honest Abe Zucker, ward heeler, 34, who is registering the graveyard. In turn he buys you a drink (1 Drunk) and votes a Repeater (18, 7), never more than three at once: the same man in a new hat. They stop when Zucker does. A Flatfoot on T2.
+- **Asks:** *Five voters*, one each of boot, lens, lips, key and book. Then *Strike the dead from the list*, book or lens 3.
+- **Pays:** 14 to 20 gold, and you strike a name of your own: remove a card.
+- **Rewards:** mixed hands, and Hunch.
+- **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door on one turn. **Wrong:** chase the Repeaters.
+- **Cost** 7 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
+
+#### 49. The Roxy
+The picture house on Lantern Row, the late show · plate `case/union_hall_thursday_night`, mirrored, the screen over the portraits
+
+*Nobody can find you while the reel runs, and the reel is your draw pile.*
+
+- **Says:** "While you have a draw pile, nobody can see you. Hit a man, and he can. When it runs out, the lights come up."
+- **Who:** two Precinct Dicks and two Torpedoes (30 each), walking the aisles with flashlights. In the dark only a man you hit this turn swings, 10. When your draw pile is empty the lights come up for good, and all of them do.
+- **Asks:** *Which row*, lens or lips 4, and *What he's got under his coat*, key or boot 3. Then *The fire door*, boot or book 2.
+- **Pays:** 14 to 24 gold and a card.
+- **Breaks:** drawing every card you can, and being proud of a thin deck. The one case in Harrow that a fat deck loves.
+- **Best:** count your pile on T1. At five a turn, twenty-five cards is five turns. **Wrong:** Case File, for two more cards.
+- **Cost** 0 for a fat deck, 20 for a thin one · Comes as Walk-in, Quiet Job, Old File · **Needs** own rule
+
+### Act 2's new people
+
+| Who | Look | Voice |
+|---|---|---|
+| Mr. Pope | Sleeve protectors, a pencil on a chain | "I'll put it on the book." |
+| Opal Finch | Night operator, headset, cardigan, bored to the bone | "Number, please. No, the other kind of number." |
+| The wives at the gate | Nell Pacek with a lunch pail; Mrs. Sabo; a girl who is out of breath | "He answers to Walter. He hates Walter." |
+| A Special | Street clothes, a new badge, an axe handle the city bought | "Deputized at noon." |
+| Captain Horace Strake | Mounted, caped, on a horse that bites | "Clear the street. I shan't say please." |
+| Bandsmen and committee ladies | Red coats; sashes, white gloves, real tears | "Isn't he wonderful?" |
+| Hale of 1889, Hale of 1909 | The mayor's face over a mine owner's whiskers; over a stiff collar | "My father told me about you." |
+| Soldier Dace | A heavyweight in an army robe, both eyebrows scarred | "One at a time. That's the rules." |
+| Sweets Malloy | A tiny manager, a huge cigar, a towel round his neck | "He's fine! Look at him! He's fine!" |
+| Lonnie Pike | Good-looking, sweating, a new hat with the tag on | "I'm calm. Do I look calm? I'm calm." |
+| Agnes Bloor | Bank clerk, pince-nez, ink on her cuff, furious | "He hasn't even filled in a slip." |
+| Counselor Alden Rooke | Gray silk, half-glasses, never looks up from the page | "Yes or no, Mr. Sloane." |
+| Cyril Voss | Headset, slippers, one hand always on a plug | "You said that yesterday." |
+| Halfhand Rusk | Powder man, three fingers on one hand, sticks in his belt | "Catch." |
+| Jimmy Zelenko | Ear trumpet, sandpapered fingertips | "Don't tell me. Let me hear it." |
+| Perley Hoyt | An old watchman, lantern, carpet slippers | "Anybody there? Say no if there ain't." |
+| Judge Thaddeus Birdsall | A robe over pajamas, a very good bottle | "The court finds your glass empty." |
+| Vera Toole | Cloche, camel coat, a notebook, already writing | "I'd have had it by lunch. Ten dollars, and I'll have lunch." |
+| Julian Voorhees | Dinner jacket, white scarf, one hand in his pocket | "How clever. Do go on." |
+| Captain Nye | Lighthouse keeper in oilskins, eyes white from the lamp | "Stand still in the light. They all do." |
+| Cleo | Pillbox hat, one white glove, never looks round | "Step in or step off." |
+| Alderman Fitch | Fills the car, a cigar, a sash he forgot to take off | "Which floor am I?" |
+| Captain Peg Toomey | Oilskins, a cork leg, a whistle | "Overboard or under. Choose." |
+| Cousin Otto | A black suit two sizes small, a carnation in his teeth | "Dutch would've laughed." |
+| Honest Abe Zucker | Checked vest, pockets full of pencils | "He's voted here since he died." |
+| The Repeater | One man with a stack of hats | "Name's Smith. This time." |
+
+---
+
+## 5. Act 3: The Long Night
+
+A strong turn is about 90 damage or 28 Block, and still 2 or 3 symbols. Everybody's swings together come to 20 to 28 a turn from T2. *Gets up* is rule 5. The people in these fights get up again, or are the one you came to save, or are tied to you, or are not what is hurting you.
+
+### Openings (with the Civic Improvement Ball; two of the three are on the board on day 1)
+
+All three carry the same beat: Ashworth is served, and steps back into a mirror.
+
+#### 50. The Wake for Augie Sloane
+Doyle and Sons, Cable Street · plate `case/ashworth_study`, a cloth over the big mirror, a coffin on trestles
+
+*Five mourners hold your five best cards, and you choose who to ask first.*
+
+The Ledger had your obituary this morning. The League has paid for the flowers and hired the mourners, and Ashworth has come to pay his respects. You sit up and hand him the papers. He takes the cloth off the mirror and goes.
+
+- **Says:** "Beat a mourner or answer him, and your card comes back, free this turn. On turn 4 they all stand up."
+- **Who:** five Hired Mourners, 40 each, *get up*, each with one of your five dearest cards face up in his lap and one symbol over his head (*answer*). T1 they weep. The ones you have not spoken to stay in their chairs. One who has lost his card stands up and hits for 10. On T4 everybody stands.
+- **Asks:** *Sign your own book*, book or lens 3, then *Serve the papers*, boot or lips 5; each exhibit you carry fills 1, as at the Ball.
+- **Pays:** 22 to 30 gold and a card.
+- **Breaks:** a deck that waits for its one card. Tonight you have all five, in the order you choose.
+- **Best:** the Habit first and the big hit last. **Wrong:** all five back by T2, and five men on their feet.
+- **Cost** 10 · **Needs** takes a card; answer; gets up
+
+#### 51. Five Chairs
+The barber shop at the Harrow Club · plate `case/the_civic_improvement_ball`, its mirrors facing each other down the room
+
+*Five men under hot towels, and one of them is Ashworth.*
+
+- **Says:** "Any symbol lifts a towel. Two lens on the tray, and you know which chair."
+- **Who:** five chairs in a dealt order. The wrong man sits up and stays up, with 45 health. Judge Amory: 14 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot (40, 12). Mr. Lindauer, of the store: 2 Exposed on you, and his valet's 12. Bishop Carrow forgives you, heals you 5, and goes back to sleep.
+- **Asks:** *Whose gloves are on the tray*, lens 2, or lift towels, any 1 each. Once you have him, *Serve the papers*, boot or lips 5, exhibits filling it. He steps out of the chair into the mirrors with lather on his face, and two Faceless Guests step out, one a turn. Then *Past the striped pole*, boot or key 3.
+- **Pays:** 22 to 30 gold and a card.
+- **Breaks:** guessing when you could look. Pay two to know, or gamble one at a time.
+- **Best:** one gamble, then the gloves. **Wrong:** lift all five: three angry men and a blessing.
+- **Cost** 10 · **Needs** hidden things; silences; gets up
+
+### Midpoint (with The Reading Room)
+
+#### 52. Lot Thirty-One
+An auction on Crown Hill · plate `case/the_reading_room`, a rostrum and forty gilt chairs
+
+*The lots are people's notes, and lot thirty-one is Dot.*
+
+The Trust is selling its books before a court can read them. Dot sits beside you: "Put your hand up, mister."
+
+- **Says:** "You pay what your cards cost: a 2-energy card pays 2, a free one nothing. 15 gold pays 1."
+- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 60 each. A gentleman on the telephone, who is not there to be hit. The lot starts at 6. Each bidder still up raises it 1 a turn, and the telephone never stops. Nobody swings until the hammer falls. Then whoever lost swings 15 a turn, and two Ushers come to close the doors, one a turn.
+- **Asks:** *Lot thirty-one*, 6 and rising, paid in what your cards cost. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve*, 3 more the same way: a stranger owes you one, a favor at random.
+- **Pays:** 20 to 30 gold and a card. The same beat as the Reading Room: Dot on the roll, unpaid, Augie's name beside hers, how the door opens, and the book in the kit.
+- **Breaks:** pitching the scraps. Your best cards are the money.
+- **Best:** pitch the two dearest cards you hold on T1, and drop Mrs. Van Alst with the rest. **Wrong:** spend two turns beating the bidders, and lose to the telephone.
+- **Cost** 12, or 45 gold · **Needs** own rule (a card counts what it costs); money; favors; gets up
+
+### Last bosses (with The Ashworth House)
+
+#### 53. Pruitt Against the Ashworth Trust
+Night session, Courtroom One · plate `case/night_court`, five tall windows behind the bench
+
+*Five windows are lit behind the bench, and he lives on them. Every witness puts one out.*
+
+- **Says:** "Each lit window mends him 10 a turn. Swear a witness, and one goes dark. A favor you still hold is a witness."
+- **Who:** Corwin Ashworth, 280. T1 he compliments the court. Then in turn: *Cross-examine*, 13 twice; *Objection*, 22, *answer: book* ("Overruled"). From T5, 2 Grit a turn. Each time a witness swears, a Masked Guest comes for him, never more than two up. With all five lit he mends 50.
+- **Asks:** *Swear a witness*, five of them, one each of boot, lens, lips, key and book, 3 symbols apiece, in any order. A favor fills the witness of its own symbol whole (section 8). A kit piece or an exhibit fills 1. After three are sworn, *What I signed*, book or lips 4. Beat Ashworth. The other two witnesses are for you, not for the case.
+- **Pays:** the ending the story has: the notes void, Ida at the table, dust and gloves.
+- **Asks you:** what did you do for people? With nobody behind you he mends 50 a turn and you are doing it all yourself. With three favors he starts at 20.
+- **Breaks:** racing.
+- **Best:** all act long, keep the favors whose symbols your deck lacks. **Wrong:** race him with five windows lit.
+- **Cost** most of what you have · **Needs** favors; answer; exhibits and lit windows. The mending works today
+
+#### 54. The Midnight Incline
+The cable car up Crown Hill · plate `district/crown_hill`, going down past the windows
+
+*He has as many lives as he has passengers, and it comes out of them.*
+
+Served with papers, Ashworth takes the last car home. Five people he has collected are asleep on the benches, and they are people this run has met.
+
+- **Says:** "The first 250 you deal him comes out of the sleepers, 50 each. Name one, and he gets off and takes his 50 with him."
+- **Who:**
+  - Ashworth reads his newspaper at the top end: 300 health, 50 of it his own and 50 for each passenger, theirs first. T1 he opens the paper; T3 24; T4 12 twice; T5 14 Block; round again from T3. Every 50 you deal him, one sleeper gets up as his (46, 10, *gets up*).
+  - The Conductor, 80, *gets up*: 18 on T2 and every third turn after, *answer: key* ("Tickets, please"); 10 on the others.
+  - Landings on T4, T6, T8 and T10: the sleepers you have named get off, an Usher gets on, and every swing in the car is 2 bigger.
+- **Asks:** *Say his name*, once for each passenger, 3 of that one's own symbol. A kit piece, or a favor of that symbol, fills 2. When nobody is left on the benches, beat him at his last 50, or *Read him his own name*, book or lips 3.
+- **Pays:** the ending. The last picture is the people who walked back down, and it is as many as you saved.
+- **Breaks:** the biggest number at the biggest man. Fists still win this one, and you will see what they cost.
+- **Best:** the Conductor down for two quiet turns, wake the ones whose symbols you hold, and save every hit for the last 50. **Wrong:** 130 damage on T2, and two dead men on their feet.
+- **Cost** most of what you have · **Needs** own rule (lives); gets up; answer; exhibits and lit windows
+
+### Elites
+
+#### 55. The Undertaker
+Crale and Sons, the back room · plate `case/a_clean_pair_of_hands`
+
+*Every man you beat goes to work for him.*
+
+- **Says:** "He hits for 10, and 6 more for every man you've beaten here."
+- **Who:** Amos Crale, 150. T1 he takes off his hat. From T2 he swings, and what you have added stays added. Two Pallbearers (48) from the start, one more each turn while fewer than three are up: 8 each from T2. They stay down. They have been counted.
+- **Asks:** *The register*, book or lens 4, and *The one that's nailed shut*, key or boot 4. Beat Crale.
+- **Pays:** an elite's prize.
+- **Breaks:** clearing the room.
+- **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
+- **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
+
+#### 56. The Quiet House
+The League's rest home, after lights out · plate `case/the_school_on_cable_street`, two rows of white beds
+
+*Everyone's asleep, and every card you play after the third wakes one of them.*
+
+- **Says:** "Three cards a turn are quiet. Each one after that wakes a sleeper. Pitching makes no noise."
+- **Who:** six sleepers, 55 each. One who is woken hits for 18 this turn and the next, then lies down again. Hit one, and he wakes. Matron Edda Pruce, 110, *gets up*, walks the ward: from T2 16 a turn, *answer: key*.
+- **Asks:** *The linen room*, key or boot 4, and *The charts*, lens or book 4. Beat the Matron.
+- **Pays:** an elite's prize.
+- **Breaks:** playing every card you can. It is the one reason not to take the card that costs 1, draws 2 and gives 1 back.
+- **Best:** three good plays, two good pitches, never a fourth. **Wrong:** a free card. "It costs nothing."
+- **Cost** 15 · **Needs** own rule (cards played); answer; gets up
+
+#### 57. The Croupier
+The members' room, the Athenaeum Club · plate `case/last_call_at_the_gilded_bell`
+
+*He turns over your next card. On red you pay what it costs, on black he does.*
+
+- **Says:** "What's on top when your turn ends. Red: he hits 13 for each energy it costs. Black: you get that much energy next turn."
+- **Who:** Valentine Orr, 130. The top card of your draw pile lies face up all fight. Odd turns are black, even turns red. An Usher on T3, another on T5.
+- **Asks:** *The wheel*, lens or key 4, and *The house book*, book or lips 4. Beat Orr.
+- **Pays:** an elite's prize. Close it on a black turn, and 25 gold more.
+- **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.
+- **Best:** a free card on red, a two-cost on black, turn about. **Wrong:** throw the Hangover out on T1.
+- **Cost** nothing for a deck that looks, 26 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up
+
+#### 58. The Other Mr. Sloane
+Your office, your chair, your coat · the office room
+
+*He fights with your deck.*
+
+- **Says:** "He plays the top two cards of your draw pile at you. Draw them first, and he can't."
+- **Who:** the one from the mirror, 150, buttoned the other way. T1 he reads your mail. Then the two top cards of your draw pile lie face up all your turn, and he plays them as it ends: an Attack does to you what it does, with the Grit you have; Block goes to him; anything else he pockets with a frown. They go to your discard pile.
+- **Asks:** *Which of us signed it*, book or lips 4: after that he plays one card a turn. *Break the glass in the door*, boot or key 4. Beat him.
+- **Pays:** an elite's prize.
+- **Breaks:** a deck of nothing but big attacks.
+- **Best:** scry, and leave him two Sweet Talks; or draw the big one out from under his hand. **Wrong:** the deck that beat Act 2 by hitting for 30.
+- **Cost** 15 · **Needs** own rule (he plays your cards)
+
+#### 59. The Bailiff Comes Up
+The stairs on Cable Street · the office room, the door open on the landing
+
+*He has a writ, he is very polite, and he takes the newest thing first.*
+
+- **Says:** "Each turn he tags a relic, newest first, and it's off for this fight. Six tags, and he leaves with the last one."
+- **Who:** Ezra Lott, 130. He tags from T1. From T2 he hits for 10, and 2 more for each tag. Two movers (46, 11), one on T2, one on T4. When there is nothing left to tag he only hits. If he gets to six he tips his hat and goes: the case pays nothing, and the sixth relic is his.
+- **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. 15 gold takes off one tag. Beat Lott.
+- **Pays:** an elite's prize.
+- **Breaks:** leaning on your relics.
+- **Best:** win early, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
+- **Cost** 14 · **Needs** own rule (relics off); money
+
+### Ordinary cases
+
+#### 60. Forty Men at the Pay Window
+The old colliery office · plate `case/the_ledger_cage`, its cage for the window
+
+*The drowned of 1889 want their last week's wages, and they get up until they are paid.*
+
+- **Says:** "Two symbols pay a man. One, if he's down. 15 gold is a symbol."
+- **Who:** three drowned miners at the window, 44 each; two of the three swing each turn from T2, 13 each. Three more in line behind them. Put one down, and he is up two turns later, whole.
+- **Asks:** *Pay six men*, book or key 2 each, or 1 while he is down. A paid man tips his cap and walks into the lake.
+- **Pays:** 10 gold, the pay book of 1889, which is an exhibit, and the last man leaves his lamp: a candle for the kit.
+- **Breaks:** trying to clear the room. Fists and symbols do half each, and each makes the other cheaper.
+- **Best:** put one down, sign him at half price, next man. Money finishes the last two for 30 gold if they are down. **Wrong:** try to finish them.
+- **Cost** 10 · Comes as Evidence · **Needs** gets up; money; own rule (half price)
+
+#### 61. The Wrong Husband
+Supper at the Sabos' · plate `case/rosa_hears_things`, mirrored
+
+*Two Joe Sabos at one table, and whatever you do to one happens to the other.*
+
+- **Says:** "What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow."
+- **Who:** two of Joe, 70 each. T1 both say grace. Then 11 each. Mrs. Sabo, by the stove, holding the bread knife.
+- **Asks:** *Ask what only Joe would know*, lips or lens 4. *Look at the window behind him*, book or lens 3. Then the wrong one stands up alone: 90 health, 22 a turn, nothing shared. Beat him.
+- **Pays:** 20 to 28 gold and a card, and Mrs. Sabo owes you one. Beat them both, and it pays nothing.
+- **Breaks:** swinging first. It is the case where a strong hand is the danger, until the last turn, when it is the answer.
+- **Best:** Block 22, talk for three turns, and keep your big turn for after. **Wrong:** swing.
+- **Cost** 10 · Comes as Neighbor's Trouble · **Needs** own rule (shared damage); favors
+
+#### 62. The Midnight Reading
+Station WHRW, on the Ledger's roof · plate `case/the_roofs`
+
+*The announcer is crying, and he can't stop reading out your cards.*
+
+- **Says:** "He reads out your dearest card: you can't play it this turn. You can still pitch it."
+- **Who:** Guy Merrill, announcer, 50, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T3.
+- **Asks:** *Read them something else*, book or lips 4, and *Cut the tower*, key or boot 4.
+- **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
+- **Rewards:** decks whose good cards are worth pitching.
+- **Best:** pitch what he reads. **Wrong:** hit the man at the microphone.
+- **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
+
+#### 63. After Hours at Lindauer's
+The department store, the street windows · plate `district/lantern_row`
+
+*The dummies only move when you're not looking.*
+
+- **Says:** "Pitch a lens, or scry, and they hold still. Any other turn they come a step nearer. Three steps, and they have you."
+- **Who:** three dummies in evening clothes, 50 each, *get up*. Each starts three steps off. On a turn you neither pitch a lens nor scry, every one on his feet takes a step. At arm's length each hits for 16 a turn. Look, and they go stiff where they stand, and nobody swings.
+- **Asks:** *The night gate*, key or boot 4, then *Through Housewares*, boot or lips 4. No lens: a lens only holds them.
+- **Pays:** 16 to 28 gold and a card.
+- **Rewards:** scry. And a man on the floor is not walking.
+- **Best:** run three turns blind, then look once, at the right moment. **Wrong:** look every turn, and pitch one card at the gate for the rest of the night.
+- **Cost** 8 · Comes as Walk-in, Old File, Cash Up Front · **Needs** own rule; gets up
+
+#### 64. Strand at My Door
+The landing on Cable Street · the office room, a tall mirror by the coat rack
+
+*He can't see what is coming up behind him, so he thinks you're swinging at nothing.*
+
+Lieutenant Strand has a warrant, and he hates it. He wants you in a cell until morning, because a cell has no mirror.
+
+- **Says:** "Play an Attack, or say nothing to him, and he closes a cuff. Two cuffs, and you sleep in the cell."
+- **Who:** Strand, 90, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. Two Masked Guests come out of the landing mirror, on T2 and T3 (46, 12 each). He never turns round.
+- **Asks:** *Tell him*, lips or book 7. Each exhibit you carry fills 1. When it fills, he turns round.
+- **Pays:** Strand owes you one, and his is the best favor in the game. No gold.
+- **If you put him down:** it says so on the lead. A Flatfoot joins every ordinary case for the rest of the act.
+- **Asks you:** is a day and 20 health really losing?
+- **Best:** one symbol to him every turn, and Block for the rest. **Wrong:** hit the thing behind him.
+- **Cost** 12, or a day · its own pay · **Needs** own rule (cuffs, a lost day); favors; exhibits
+
+#### 65. The Client Wants to Go
+A penthouse on Lantern Row · plate `case/the_civic_improvement_ball`, dark, one suitcase
+
+*The man who hired you is the one in your way.*
+
+Caspar Lund sold his years in 1911, and enjoyed them. They come for him tonight. He is paying you to see that nobody makes a fuss.
+
+- **Says:** "They only want him. Do nothing, and he goes at midnight, and you're paid."
+- **Who:** two tall men in gray gloves, 60 each, *get up*. Each comes 1 step a turn for Lund, 8 steps between them, so it is midnight as T4 ends. They don't swing at you unless you hit them, then 14. Lund, 40: gives 12 Block to whichever one you hurt, and pours you a very good drink each turn (0: 1 energy, Drink 1).
+- **Asks:** nothing. Or *Read him what he signed*, book or lips 6, and he changes his mind; then *Out by the kitchen*, boot or key 3, with both of them after you.
+- **Pays:** let him go, 75 to 95 gold, and one more window is lit at the last boss. Save him: no gold, and Lund owes you one.
+- **Breaks:** doing what the lead says without reading it.
+- **Best:** whichever you are short of. **Wrong:** fight the two while he shields them.
+- **Cost** what you decide · its own pay · **Needs** a second move; favors; exhibits and lit windows
+
+#### 66. The Toll on Hill Road
+The four gates, nobody to fight · plate `act/3`
+
+*At every gate he asks for something, and you pick what.*
+
+- **Says:** "At each gate: take the hit, pay the gold, or give him the dearest card in your hand until the act ends."
+- **Who:** a voice and a lantern behind the bars. T1 is for nothing. T2 18, T3 22, T4 26, T5 30, and on up. Each can be paid instead with gold, 10, then 14, 18, 22; or with the dearest card in your hand, which he keeps until the act ends.
+- **Asks:** *Gate by gate*, any 2, four times over, one gate a turn at most.
+- **Pays:** 40 to 50 gold, and an uncommon card or better, already upgraded.
+- **Breaks:** thinking health is the only thing you spend.
+- **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
+- **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
+
+#### 67. Grudge Night
+The Anchor, closing time · plate `case/closing_time_at_the_anchor`
+
+*Everyone you ever beat up to close a case has sent somebody.*
+
+- **Says:** "One man for each case you closed with your fists."
+- **Who:** one man for each ordinary case this run that ended with everybody on the floor: at least 2, at most 8. 36 health, 9 a swing, and they stay down. Two come in each turn until they are all here.
+- **Asks:** *Buy the house a round*, lips or key 7. 20 gold fills 3, once.
+- **Pays:** 9 gold a man, and a card.
+- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you."
+- **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
+- **Cost** what you owe · its own pay · **Needs** own rule (a count kept all run); money; pay that counts
+
+#### 68. Dead Letter Office
+The Main Post Office, sub-basement · plate `case/sorkin_writes_everything_down`
+
+*Whatever you Exhaust comes back to your hand next turn.*
+
+- **Says:** "Exhausted cards are returned to sender: back in your hand next turn. Each one makes him hit 3 harder."
+- **Who:** Dedrick Loom, postmaster, 110, *gets up*. T1 he stamps. From T2 10, and 3 more for each card that has come back. Two Sorters (48, *get up*), 9 each, on T2 and T4.
+- **Asks:** *Return to sender*, lips or book 4, and *The pigeonhole with your name on it*, key or lens 4.
+- **Pays:** 16 to 28 gold and a card.
+- **Breaks:** keeping the one-shot card for the last wave. Play it tonight, and tomorrow, and the day after.
+- **Best:** Everybody Freeze every other turn, Deduce every single one. **Wrong:** hold it, as always.
+- **Cost** 10 · Comes as Walk-in, Lesson, Old File · **Needs** own rule; gets up
+
+#### 69. Five at Table
+Madame Zofia's, over the laundry on Cable Street · plate `case/somebodys_been_in_her_room`
+
+*Three of the five are dead, and the dead do the same thing every turn.*
+
+- **Says:** "The dead repeat themselves. Pitch 2 lens or lips at the one you think is dead."
+- **Who:** Madame Zofia, a fake whose table has started talking, not yours to hit. A colonel, a widow, a typist, a banker and a priest, 45 each. T1 the lamp is out. From T2 each shows one act: raps the table (12 to you), stares (nothing), passes you a note (you draw 1 more next turn), weeps (4 Block to everyone). A dead one does the same every turn. A living one changes, though each may repeat himself once. Two of the dead rap; one only stares.
+- **Asks:** name the three dead, lens or lips 2 each. Right, and he is gone for good. Wrong, and an insulted guest walks out with 15 gold of your pay, and everybody raps. Hit a dead one and he gets up; hit a living one, and that is a wrong guess.
+- **Pays:** 50 gold and a card. Insult nobody, and Zofia owes you one.
+- **Rewards:** looking. It is the one fight that is a case.
+- **Best:** name a rapper on T4, when the living have given themselves away. **Wrong:** trust the quiet one who has stared twice.
+- **Cost** 15 for certainty, less for nerve · its own pay · **Needs** hidden things; answer (a pitch at a person); gets up; favors
+
+#### 70. The League's Free Clinic
+A whitewashed cellar in the Narrows · plate `case/wine_cellar`
+
+*They'll sell you an answer for 5 health, as often as you like.*
+
+- **Says:** "Give a pint: 5 health fills 1. Each pint costs 2 more than the last."
+- **Who:** Nurse Ivy Marrow at the desk, not yours to hit. Two Orderlies (48, *get up*), 12 each from T2. Two more on T4.
+- **Asks:** together *The donors' list*, book or lens 4, *The cold room*, lens or key 3, and *Out the back*, key or boot 3.
+- **Pays:** 16 to 28 gold and a card.
+- **Breaks:** never paying in health when there is a slower way.
+- **Best:** pitch for three turns, then buy the last three for 21 while 48 is on its way. **Wrong:** four pints on T1, before you know how many you need.
+- **Cost** 12 to 32, by your own hand · Comes as Rush Job, Evidence · **Needs** own rule; gets up
+
+#### 71. Around the Block
+Cable Street, ten past three · plate `case/the_paddy_wagon_act1`
+
+*The street starts over every fourth turn, and only the case remembers.*
+
+- **Says:** "After every third turn everything is as it was: their health, yours, your deck. Filled symbols stay."
+- **Who:** four men in gray, 60 each. A lap is three turns: on the first they only walk, on the second 4 each, on the third 6 each. Then the street is as it was when you came in: their health, yours, your Habits, your Drunk, every pile. Each new lap they have 2 more Grit, and every lead on your board is a day older. The first lap comes to 40, the second to 56.
+- **Asks:** together *Which window*, lens or lips 4, *Which door*, boot or key 4, and *What's the number*, book or lens 4. Or beat all four inside one lap.
+- **Pays:** 24 to 36 gold and a card.
+- **Breaks:** looking after your health, and setting up. Neither lasts here.
+- **Best:** Block only what would kill you, take the rest on the chin, and dig for symbols. The health comes back, and they don't go away. **Wrong:** play your Habits on the first turn of every lap.
+- **Cost** days, not health · Comes as Walk-in, Old File · **Needs** own rule (put the room back)
+
+#### 72. Walk Tuesday Home
+Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_the_viaduct`
+
+*They're after Tuesday, and your Block covers him.*
+
+- **Says:** "Every swing is at him, and your Block stands in front. Hit a man, and that turn he turns on you."
+- **Who:** Old Tuesday, 40, beside you. Three Lamplighters: T1 one lights his pole; T2 12; T3 12 and 12; from T4 all three.
+- **Asks:** *Keep walking*, boot or lips 4, then *The mission door*, key or boot 4.
+- **Pays:** 10 to 14 gold, and Tuesday chalks your door: the next elite's first swing misses. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
+- **Breaks:** "I can take 12 and close a turn sooner." It isn't you who takes it.
+- **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 24 coming at an old man on 20.
+- **Cost** as much of his as you take on yourself · Comes as Neighbor's Trouble · **Needs** a second move; own rule (your Block covers him); gets up
+
+#### 73. Ten Cards
+A box · no plate: boards, a crack of light, dirt coming through it
+
+*You wake up in a box with ten cards, and that's all there is.*
+
+- **Says:** "Ten cards. None drawn after, none thrown away. Your energy comes back every turn."
+- **Who:** an Usher sits on the lid (60, *gets up*). The whole night is on the screen from T1, as the air goes: nothing, then 10, 16, 22, 28.
+- **Asks:** together *Get an arm loose*, boot or lens 2, *The nails*, key or boot 3, and *Which way is up*, lens, lips or book 2. With the Usher down, *The nails* asks 2 less.
+- **The deal:** ten cards from the top of your deck. You may send back up to three, once.
+- **Pays:** 16 to 28 gold. Of the cards still in your hand when the lid opens, pick one: it is upgraded.
+- **Breaks:** counting on next turn's hand.
+- **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
+- **Cost** 10 · its own pay · **Needs** own rule (no draw, no discard); new pay
+
+#### 74. The Funhouse
+The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_crown_hill`, mirrors all round
+
+*After every third turn you and he change places: your health for his.*
+
+- **Says:** "As turn 3 ends you change places. His health is yours, and yours is his."
+- **Who:** the man in the glass, 80, with your face pulled long. T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost.
+- **Asks:** *Which one is the door*, lens or key 4, and *Break the rest*, boot or key 4.
+- **Pays:** 16 to 28 gold and a card.
+- **Breaks:** hitting a man because he is there. Every point you take off him before the trade is a point you will be missing after it.
+- **Best:** go in nearly dead. Let him hit you for two turns, keep your hands in your pockets, trade, and then take him apart with 70 health while he has your 20. **Wrong:** a great first turn. You trade your 65 for his 15.
+- **Cost** the only case in Harrow that can cost less than nothing · Comes as Walk-in, Cash Up Front, Old File · **Needs** own rule (the trade); gets up
+
+### Act 3's new people
+
+| Who | Look | Voice |
+|---|---|---|
+| The Hired Mourners | Black crepe, faces a little too smooth, dry handkerchiefs | "So young. So sudden. So prepaid." |
+| Judge Amory, Commissioner Haig, Mr. Lindauer, Bishop Carrow | A sheet to the chin, steam, one telling shoe each | "This is a private club." |
+| Mr. Pryce | White tie, ivory gavel, very tall and thin | "Do I hear a year?" |
+| Mrs. Van Alst and Mr. Thorne | A paddle and a lorgnette; a paddle and an ear plug | "I had one from the Flats before. It didn't last." |
+| The Conductor | Brass buttons, no eyes under the cap, a ticket punch | "Tickets, please. Yours is a single." |
+| Amos Crale and the Pallbearers | A tape measure round his neck, kindly; four men the same height | "Forty-two long. Thank you, Mr. Sloane." |
+| Matron Edda Pruce | Starched, enormous, one squeaking shoe | "Shh." |
+| Valentine Orr | Croupier in white gloves, hair parted with a ruler | "The house thanks the gentleman." |
+| The Other Mr. Sloane | Augie, buttoned the other way, smiling | "I'd have read it first." |
+| Ezra Lott | Bowler, a string of tags round his neck | "Sign here, and I'm sorry about the stairs." |
+| The men of 1889 | Caps with candles, water running out of their sleeves | "Is it Friday?" |
+| The Sabos | Her in an apron with the bread knife; him, twice | "Joe takes sugar." |
+| Guy Merrill | Dinner jacket, wet face, both hands on the stand | "And this one goes out to Mr. Harold Beck." |
+| The dummies | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
+| Lt. Strand (he has a face; he needs a body) | Hat in one hand, cuffs in the other | "Make it easy on both of us, Augie." |
+| Caspar Lund | Evening clothes, very sunburned, one suitcase, empty | "I had a lovely time." |
+| The two in gray gloves | Tall, patient, the same coat | (they wait for him to finish his drink) |
+| The Tollman | A lantern and a hand between iron bars | "Something, sir. It needn't be much." |
+| The grudges | Somebody's brother, eight of him | "You remember my brother." |
+| Dedrick Loom and the Sorters | Sleeve garters, stamps on his fingertips | "Insufficient." |
+| Madame Zofia | A bathrobe under the shawl, the wire still tied to her toe | "I don't do that voice." |
+| The five at table | Colonel, widow, typist, banker, priest; five cups, three cold | "Do join hands. Whoever you are." |
+| Nurse Ivy Marrow | White cap, red cross, a tray of cookies | "Just a pinch. There. Another?" |
+| The men in gray | Four hats, four overcoats, one walk | "Evening." (the same way each time) |
+| The man in the glass | Augie, pulled seven feet tall, then exactly Augie | "Your turn." |
+
+---
+
+## 6. The old fights
+
+52 stay. Most of them are plain rooms, and a run needs plain rooms, where a deck can show what it is. What was wrong with them was one shape and one price.
+
+**All of them** play by rules 1 to 8, and:
+
+- **The asks come down.** In Acts 2 and 3 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. Today those of Act 3 ask 11 to 15.
+- **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
+  - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, Two Drunks Swinging, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart.
+  - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill.
+  - *Your own step brings them,* one man as each step fills: The Ashworth Study, Chalk on the Water Tower, The Packard on Pier Nine, No Name on the Tag, The Steward's Report, Last Call at the Gilded Bell, The Bag Man, Coffee on the Picket Line, Stop the Presses.
+- **"Asks more" goes.** These four trouble the fighter now, and give the thinker something to do:
+
+| Who | Was | Is |
+|---|---|---|
+| Usher, *Hush* | a step asks 1 more | 14, *answer: lips* |
+| Bouncer, *Bar the Door* | a step asks 1 more | 12, *answer: key* |
+| Bookkeeper, *Cook the Books* | a step asks 1 more, or beat him | 8, *answer: book* |
+| Butler, *Turn Down the Lamps* | a step asks 1 more | he reaches for the bell, *answer: key*, or a Goon comes, one at a time |
+
+**Cut, 11.** Each was an Act 1 scene with a later act's people in it. Act 2: Rye Under the Bread, Rye on the Trolley, The Wake at the Anchor, The Raid Wagon, The Pit Mouth. Act 3: The Shell Game, Rats in the Coal Cellar, A Truck Off Pier Nine, Two Drunks Swinging, The Paddy Wagon, Coffee in the Jungle. The Act 1 originals stay, and no story flag hangs on any of the 11.
+
+**A line of its own.** Fourteen that shared a question get one change each.
+
+| Fight | Its line | The change |
+|---|---|---|
+| Night Court | *The lookout is up in the gallery.* | The Nightbird is out of reach until *June's story* fills. Today she goes down on T1, and the case is over |
+| Down in the Wine Cellar | *One candle.* | Four rats and a Goon, and nobody else. The candle goes out as T4 starts, and every rat bites twice from then on |
+| The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn he reaches for it, *answer: key*, or a Goon comes |
+| The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you don't pitch to it |
+| No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 |
+| Dips on the Trolley | *They're after your wallet.* | What you don't block comes out of your gold, and out of your health only when that is gone |
+| The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card |
+| The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer |
+| Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, and no timed arrivals |
+| A Truck Off Pier Nine | *The water's rising.* | 2, 4, 6, 8, on up. Smoke Over Tar Street keeps its smoke as it is |
+| The Numbers Man | *He's full of nickels.* | 4 gold falls out of him for each 10 damage, up to 40. He is out of the door as T4 ends |
+| The Bag Man | *Three men, three bags, and one has the money.* | Drop the wrong man, and the right one leaves next turn. *Find the right bag* shows you which |
+| Coffee on the Picket Line | *Six cups in the pot.* | One a turn: drink it (heal 3), or hand it to a picket (8 Block). Three left at the close is a hot tip |
+| The Dead Cart | *The cart keeps rolling.* | It reaches the gate as T6 ends, and then the case asks 3 more. With the driver down it stands still for two turns |
+
+Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8). The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman, Hale at Sluice Gate Nine and the Ashworth House keep their fights.
+
+**The old elites.** Every elite breaks one habit, and no two the same one. The lead says it in a line ("Leave him alone and he counts your money").
+
+| Elite | The habit | The change |
+|---|---|---|
+| Big Sal | Stalling | He counts your money only on a turn you didn't hurt him: 10 Block and 4 Grit |
+| The Peacoat | Letting the small hits through | Each hit of his that draws blood gives him 1 Grit. He no longer gains it by laughing |
+| The Professor | Going straight for the big man | He takes half while one of his boys is standing |
+| Leland Coyle | Fists first, reading later | On any turn you put nothing on *The pages*, one more burns: it asks 1 more, up to 3 |
+| Gus the Bricklayer | Ignoring what isn't aimed at you | None: the pour does it |
+| Benny Lusk | Taking what is free | None: the Bourbon does it |
+| Graves | Beating whoever comes out, and never breaking the mirror | None beyond rule 6 |
+| Honoria Vail | Leaving the small voices for last | None: they give everybody Grit |
+| The County Recorder | Living off the next draw | None: he puts a Chalked Palm on top of it |
+
+With the 13 new ones: swinging every turn (Ma Mulcahy), leaving the big card for later (Farrow), one man at a time (the Dolans), all the Block you can get (Victor), many small hits (Dace), hitting everybody (Pike), wide cards for a Hunch (Rooke), one symbol (Voss), clearing the room (Crale), playing every card (the Quiet House), scrying only to throw away (Orr), nothing but big attacks (the Other Mr. Sloane), leaning on relics (Lott). 22 elites, 22 habits.
+
+---
+
+## 7. Leads
+
+Every lead is one of ten kinds, and the kind is a stamp and one line on it. It prints what it pays, what it risks and what it changes before you take it. **The board never shows two of a kind.** Each case lists the kinds it can come as, and is dealt as one of them, so the same case can be a Quiet Job in one run and an Old File in the next.
+
+A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its own gold and cards in place of those. Anything else a case gives (an exhibit, a favor, an upgrade) comes whatever the kind. A case marked *its own pay* is printed with that pay, and counts as a kind of its own.
+
+| Gold | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| Ordinary case | 12 to 20 | 14 to 24 | 16 to 28 |
+| Elite | 28 to 40 | 30 to 44 | 34 to 50 |
+| Boss | 90 to 110 | 90 to 110 | |
+| Optional step | 5 to 10 | 6 to 12 | 8 to 14 |
+
+#### Walk-in
+*Somebody climbs the stairs with a story.*
+- **Pays:** the gold above and 1 of 3 cards. **Risks:** nothing. **Changes:** nothing. Goes cold by itself.
+- **Best:** for a deck still short of its card. **Wrong:** with a deck that is full, out of habit.
+
+#### Cash Up Front
+*The money is on the desk before he has sat down.*
+- **Pays:** 26 to 38 gold in Act 1, 32 to 46, 38 to 56, the moment you take it. No card. **Risks:** the client lied. One more man than the lead shows, in the last arrival. **Changes:** nothing.
+- **Best:** the day before the Fence, with something in its window. **Wrong:** at 20 health, because it is a lot of money.
+
+#### Quiet Job
+*A client who can't have a scene.*
+- **Pays:** twice the gold and two picks of 3 cards, if nobody is beaten down. If anybody is, nothing. **Risks:** the whole fee. **Changes:** nothing.
+- **Best:** for a deck that asks, Shakes and blocks. **Wrong:** for a brawler who means to behave.
+
+#### Rush Job
+*She has a train at midnight.*
+- **Pays:** the gold and two picks if you close by the end of T3 (T4 where the case asks 9 or more). Else 10 gold. **Risks:** the hits you would have blocked. **Changes:** nothing.
+- **Best:** for a deck that starts fast. **Wrong:** 20 health spent to save a second pick.
+
+#### Neighbor's Trouble
+*Somebody who has no money, and says so first.*
+- **Pays:** 5 to 8 gold, no card, and one thing in kind, printed on the lead: a bed (a Rest, no day used), mending (upgrade a card), Sunday dinner (4 max health), or the person owes you one, where the case says so. **Risks:** one more person on the other side. **Changes:** who stands behind you at the end.
+- **Best:** when the gold you have can wait. **Wrong:** walking past all of them, and finding out in Courtroom One.
+
+#### Evidence
+*Doc, Dot, Old Tuesday, or a dead man's pocket.*
+- **Pays:** 5 to 10 gold and an exhibit or a piece for the kit. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
+- **Best:** two or three a run, one of them early. **Wrong:** never taking one, because it pays nothing today.
+
+#### Crook's Errand
+*Big Sal, Benny, Laszlo, Lund. "It's only a parcel, Augie."*
+- **Pays:** 45 to 60 gold in Act 1, 55 to 70, 65 to 85. No card. **Risks:** nothing tonight. **Changes:** one of his men stands in this act's boss fight from the start (a Mugger, a Torpedo, an Usher). One an act.
+- **Best:** early in the act, for a thing you have already picked out at the Fence. **Wrong:** the day before the boss, with nowhere left to spend it.
+
+#### Old File
+*It has been in the drawer, and it gets better and worse in there.*
+- **Pays:** a card, 10 gold, and 10 more for each day it has waited. **Risks:** one more man for every two days. **Changes:** nothing. On the fifth day it is gone.
+- **Best:** on its third or fourth day. **Wrong:** one more day than it had.
+
+#### A Lesson
+*Somebody better than you wants to see it done properly.*
+- **Pays:** 8 to 12 gold, no new card, and the card that closes the case, by the last symbol or the last blow, is upgraded for good. **Risks:** you wait a turn for the right card. **Changes:** that card.
+- **Best:** with one card your deck lives on. **Wrong:** closing in a hurry with a Duck.
+
+#### A Grudge
+*He wants you, and the lead says what about you he can't stand.*
+- **Pays:** 1 of 2 relics, 1 of 5 cards, and an elite's gold. **Risks:** the hardest case of its week, aimed at one habit. **Changes:** your deck. Left alone it sours, as now.
+- **Best:** the one whose line isn't about you. **Wrong:** the one whose line is, two days early, for the relic.
+
+**Three ways to sit on the board.** Any kind can come with one of these.
+- **Tonight only.** One day, and half again the gold.
+- **Two at once.** Two leads joined by a line. Follow one, and the other goes cold tonight, with what that costs printed on it. Mrs. Toth's movers come at eight. So do the men with flowers.
+- **A chain.** Three links, each open one day. The first two pay gold and nothing else. The third pays a relic too. The Water Tower's chain becomes a decision.
+
+**What the old cases come as**
+
+| Kind | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| Walk-in | Closing Time, Ninth Street, Sorkin, Ragman's Cart, Dips, Two Drunks | Glass Plates, Last Call | The New Lamp |
+| Cash Up Front | The Packard, A Truck, Closing Time | Crates, The Bag Man | Stop the Presses |
+| Quiet Job | The Ashworth Study, Two Drunks, The Paddy Wagon | Steward's Report, Rosa, Hill Account | The Last Car |
+| Rush Job | The Wine Cellar, The Packard, A Truck | Crates | Stop the Presses |
+| Neighbor's Trouble | Smoke Over Tar Street, The Wine Cellar, Rats, Ninth Street | Coffee on the Picket Line, Glass Plates | The New Lamp, The Dead Cart |
+| Evidence | The Ashworth Study, Chalk, No Name, Coffee in the Jungle | Steward's Report, Hill Account | |
+| Crook's Errand | Sorkin | Rosa, The Bag Man | The Last Car |
+| Old File | Chalk, No Name, Ragman's Cart | Coffee on the Picket Line | The Man in the Rain, The Dead Cart |
+| A Lesson | Rats, Coffee in the Jungle, Dips | Last Call | The Man in the Rain |
+| Its own pay | The Shell Game | The Numbers Man | |
+
+**On the board:** 43 cases in Act 1, 36 in Act 2, 33 in Act 3.
+
+---
+
+## 8. Favors, exhibits and lit windows
+
+What you did for people, what you can prove, and what you let him have. All three are counted at the last boss.
+
+**Favors.** Somebody owes you one. You carry three. A fourth pushes one out, and you pick which. *Tonight* is once, at any time on your turn, for no energy. A click only looks at it, as with a card: you throw it to use it. *At the end* is the symbol of the witness they make.
+
+| Who | Earned at | Tonight | At the end |
+|---|---|---|---|
+| Kid Donnelly | Down in the Third | Hits one person for 30 in Act 1, 45, 60. He never misses | boot |
+| Mr. Plumb | Two Undertakers | Takes away one person, no elite and no boss, with 20 health or less in Act 1, 30, 40; or anyone lying down, for good | lens |
+| Sparrow Quinn | Day Twenty | Scry 8, then draw 2 | lens |
+| Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you have had a drink this fight | book |
+| Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
+| Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
+| Local 12 | Bread over the Wall | 30 Block, and it stays next turn | boot |
+| Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
+| Judge Birdsall | The Judge's Private Bottle | One step takes any symbol for the rest of the fight | book |
+| Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
+| Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
+| Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |
+| Lt. Strand | Strand at My Door | Arrests one person who is no elite and no boss | any |
+
+- **At the last boss** a favor you still hold can be spent tonight, or it stands up as a witness. In the Courtroom it swears the witness of its symbol whole. At the Ashworth House the ritual step of its symbol starts 2 full. On the Incline it fills 2 of a name.
+- **What it asks you:** Emil's flash in Act 2, when you are at 11 health, or a window dark in Act 3.
+
+**Exhibits.** The burial slip, Sid's testimony, the letters, the black glass, the pay book, and the ones the game already has. Each fills 1 of *Serve the papers* at any Act 3 opening (up to 3), 1 of *Tell him* on your landing, and 1 of a witness in the Courtroom. **Kit pieces** do what they do now, and fill 1 of a witness, or 2 of a name on the Incline.
+
+**Signed Statements.** Each one still in your deck makes the last boss's biggest step ask 1 more.
+
+**Lit windows.** Three things light one for him: letting Caspar Lund go, drinking the tonic, telling the lamp about Sal. In the Courtroom that is a window more than there are witnesses: he mends 10 more, and it goes dark when *What I signed* fills. At the Ashworth House, *Open the windows* asks 1 more. On the Incline there is one more passenger.
+
+A run that only ever took the money arrives with a full purse, every window lit, and nobody at the door.
+
+---
+
+## 9. Events
+
+An event is a caller, not a day. On the mornings of days 3 and 8, before you pick a lead, somebody is in the chair. The morning after a boss is always the same caller, and opens the act. A run sees 8 of the 24, dealt from the ones the last run did not see. No event uses a day unless it says so. Every one of them has at least two answers I would sit and think about.
+
+### Act 1
+
+#### The Sealed Letter
+A boy from Western Union. *"Not to be opened before the Long Night. That's all it says, mister."*
+- **Keep it:** it goes into your deck: no symbol, can't be played. On Act 3's first morning it opens: 1 of 3 rare cards, upgraded, and the letter is gone.
+- **Open it now:** 1 of 3 uncommon cards.
+- **Sell it to Sorkin:** 45 gold.
+- **The doubt:** a dead card through two bosses. **Wrong:** selling it on day 3 to buy a common you will throw out later.
+
+#### Sorkin's Window
+He slides the glass up. *"I never heard of anybody. What have you got?"* He comes only if you own a relic.
+- **Pawn a relic:** 90 gold. It is sold by supper.
+- **Leave one on a ticket:** no money, and no relic. On Act 3's first morning the ticket is worth your pick of three boss relics.
+- **Sell him a card:** it leaves your deck, and he pays 20 gold.
+- **The doubt:** two acts without it. **Wrong:** 90 gold for the relic your deck is built on.
+
+#### The Barber on Ninth
+Carmine, a striped pole, a razor he talks with. *"Little off the top? Trust me. Nobody trusts me."*
+- **A trim, 40 gold:** remove a card you pick.
+- **"Whatever you think":** free. He takes two cards at random from your whole deck, and you see which when the chair turns round.
+- **Just the news, 10 gold:** your next elite shows you three relics, not two.
+- **The doubt:** he may take the one good thing you own. **Wrong:** letting him choose on day 8, when there are four good things.
+
+#### Rosa Wants a Partner
+The Gilded Bell needs a roof. *"You'd own a piece of the noise, honey."*
+- **60 gold:** in Act 2 she gives you 30 back and a hot tip. In Act 3 the place pays 140 gold and a relic.
+- **20 gold:** a Bourbon now, and 40 gold in Act 2.
+- **"Another time":** she buys you supper. Heal 6.
+- **The doubt:** 60 gold is a card, today. **Wrong:** the 60 when that card was the one you needed.
+
+#### Friday Money
+The desk sergeant has kept an envelope since your captain's trial. It has your name on it. *"Every Friday, Augie. I never knew what to do with yours."*
+- **Take it:** 80 gold, and a Signed Statement in your deck.
+- **Give it to a family in the book:** a stranger owes you one, a favor at random.
+- **Burn it on his desk:** upgrade a card. The next Flatfoot you meet has 3 Grit.
+- **The doubt:** it is the most anybody will offer you in Act 1. **Wrong:** this and the Captain's pen in the same act. That is two papers with your name on them at the last boss.
+
+#### Irma Krantz, Tattoos
+Sleeves of ships, a magnifier on a headband. *"Hold still. This one's forever."*
+- **Put a card on your arm:** pick one. It is in your opening hand in every fight, it can never leave your deck, and it costs 5 max health.
+- **Cover up an old one:** remove a card. 3 max health.
+- **Just the anchor, 25 gold:** the first Block you gain each fight is 5 more.
+- **The doubt:** which card you will still want on day 36. **Wrong:** the best one in the deck today.
+
+#### Feld's Shelf
+The cobbler has forty pairs that nobody came back for. *"Take. They only look at me."*
+- **The miner's pair:** your first boot card each fight costs 0. Rest heals you half as much.
+- **The dancer's pair:** draw 2 more on turn 1. Your Block is 1 less, always.
+- **Pay for three pairs, 40 gold:** he reads you the names. That is an exhibit.
+- **The doubt:** both pairs are good, and both pinch. **Wrong:** the dancer's, for a deck that blocks five times a turn.
+
+#### Big Sal's Terms
+He has brought his own chair. *"I like you, Sloane. I like everybody who pays."* He comes only if you have not beaten him this run.
+- **Borrow 120 gold:** on day 6 of Act 2 he wants 170. If you don't have it, he is in that act's boss fight from the first turn (80 health, 12).
+- **Borrow 50:** he wants 60.
+- **"No, sir":** coffee. Heal 6.
+- **The doubt:** 120 gold on day 3 is a different run. **Wrong:** 120 with nothing at the Fence worth buying.
+
+### Act 2
+
+#### The Morning After the Ragman (day 1)
+The office. Dot is asleep on the sofa in your coat, and the telephone is about to ring.
+- **Sleep till noon:** heal fully, and the Hangover is gone until Act 3.
+- **Let Dot go through the files:** pick one favor of three, from people you have not met.
+- **Answer the telephone:** pick one of three leads for today. It pays double, and the special police are in it.
+- **The doubt:** you have never had a morning off. **Wrong:** answering at half health because it is ringing.
+
+#### Doc's Table
+The morgue, a clean sheet. *"Sit. Not there."* He comes when you are under half health.
+- **"Sew it up properly":** heal 30, and a day is gone.
+- **"Something for the pain":** heal 30 now, and a second Hangover in your deck for good.
+- **"Tell me about the drowned men":** nothing for you. Act 3's midpoint starts with one step 2 full.
+- **The doubt:** you are at 25 health, and he is telling you something. **Wrong:** the needle, for a deck that already draws badly.
+
+#### Somebody Else's Coat
+The girl at the Gilded Bell hands you the wrong one, and turns away. One pocket. She is coming back.
+- **The left pocket:** a common relic. Its owner is at your next case (a Torpedo, 44 health).
+- **The right pocket:** 30 to 60 gold.
+- **Hang it up:** she saw you. One thing at your next Fence is half price.
+- **The doubt:** you can feel which one is heavy. **Wrong:** the relic, the day before an elite.
+
+#### The Strike Fund
+Matt Gorski's hat goes round, and stops in front of you. *"Whatever you can stand."*
+- **50 gold:** his men stand at the Hill's gates at the end. The last boss's first two arrivals never come.
+- **Give a card, uncommon or better:** they turn out for you at this act's boss, who starts one man short.
+- **Walk on:** nothing.
+- **The doubt:** it buys you nothing you can see. **Wrong:** walking on, for that reason.
+
+#### Miss Toole Proposes a Trade
+She has your deck fanned out on your own desk. *"That one. You don't know how to use it."* She means your best.
+- **Give it to her:** for the relic she is wearing, and she turns it face up first.
+- **Cut for it:** one of your cards at random, for 1 of 3 uncommon ones.
+- **No deal:** she takes a lead off your board on her way out.
+- **The doubt:** she is right about half the time. **Wrong:** cutting with a deck you have already trimmed.
+
+#### Ostrow's Studio
+Trays, red light, one good chair. *"I can print anything twice."*
+- **Pay him, 45 gold:** copy a card.
+- **Leave him the plate:** the same copy, free. In Act 3, whoever wears your face always has that card.
+- **Sit for a portrait:** upgrade three cards. A day is gone.
+- **The doubt:** the card worth copying is the one you would hate to meet. **Wrong:** leaving the plate of a 30-damage attack.
+
+#### The Company Doctor's Tonic
+A small brown bottle. It is cold, and a little salt. *"All the men take it."*
+- **Drink it:** heal fully, 8 max health. One more window is lit at the end.
+- **Take the bottle to Doc:** an exhibit.
+- **Pour it out in front of him:** remove a card. Your next elite has one more man.
+- **The doubt:** you feel wonderful. **Wrong:** drinking it with five windows and no friends already.
+
+#### The Headline
+June Lacey, the Ledger, pencil out. *"Give me a name, or I'll give you one."*
+- **"Name and picture":** every ordinary case pays 8 gold more this act, and its first arrival comes a turn sooner.
+- **"Keep me out of it":** your next two cases have one man fewer.
+- **"Print his rates," 30 gold:** this act's boss starts with his first step 2 full.
+- **The doubt:** being known pays every day, and costs every day. **Wrong:** the picture, for a deck that needs its first three turns.
+
+### Act 3
+
+#### The Morning After Hale (day 1)
+Every mirror in the building has somebody in it who is late for something.
+- **Cover the mirrors:** in every case this act the first to arrive comes a turn later.
+- **Pawn the good coat:** 90 gold. 6 max health gone.
+- **Ask Old Tuesday for the marks:** a piece for the kit now, and two Chalked Palms in the deck.
+- **The doubt:** all three help you at different ends of the act. **Wrong:** the coat, when the Fence has nothing left for you.
+
+#### The Rent
+The telephone. A dry voice, reading. *"You are behind."* He only calls people who have something.
+- **Pay in days:** two days gone. All your health back.
+- **Pay with a friend:** give up a favor, or your piece of the Gilded Bell. Take 1 of 2 boss relics.
+- **Hang up:** your next case has one more man, and pays double.
+- **The doubt:** it is a very good relic, and the friend is Kid Donnelly. **Wrong:** a friend whose symbol your deck can't make.
+
+#### Your Obituary, for Correction
+The Ledger's night desk. It is already set in type. Pick what it says, and it is true for the rest of the act.
+- **"A hard man":** every case starts with 4 Grit. You pitch 1 card fewer on turn 1.
+- **"A careful man":** every case's first step starts 2 full. You draw 1 card fewer on turn 1.
+- **"A drinking man":** 2 more energy on turn 1 of every case, and 2 Drunk.
+- **The doubt:** none of them is bad. It asks what you think you are. **Wrong:** the one you would like to be.
+
+#### Sorkin Shuts Up Shop
+Everything on the counter is something you walked past.
+- **A card you turned down this run:** take it, upgraded.
+- **The relic you didn't take from an elite:** for one relic you own.
+- **"Nothing, Abe":** he buys any two of your cards for 60 gold.
+- **The doubt:** you know now which one you should have taken. **Wrong:** buying it back out of regret.
+
+#### Big Sal on the Landing
+He is standing very straight, and he is frightened. *"There's a man in my window with a lamp, Sloane. I live on the fourth floor."*
+- **Let him in:** he owes you one. Once, everything thrown at you in one turn lands on him. A Lamplighter joins each of your cases until you use him.
+- **20 gold and a coat:** he leaves you his ledger, an exhibit.
+- **Tell the lamp where he is:** your next elite has a third less health. One more window is lit at the end.
+- **The doubt:** he would have told them about you. **Wrong:** letting him in, and saving him for the end.
+
+#### The Lit Window Across the Street
+Somebody is sitting in it with your hat on.
+- **Watch him:** look through your whole deck and remove two cards. 8 max health.
+- **Put your light out:** in your next case nobody new arrives. You draw 1 card fewer each turn of it.
+- **Throw something:** you fight the Other Mr. Sloane tonight. No day used, and the full prize.
+- **The doubt:** you feel him counting. **Wrong:** throwing something with a deck of thirty-damage hits.
+
+#### The Mirror in the Hall
+It has been polished, and not by you.
+- **Look:** copy any card you own. A Chalked Palm comes with it.
+- **Break it:** 10 health. In your next case nobody gets up.
+- **Turn it to the wall:** heal 8.
+- **The doubt:** the case after this one is the elite you have been saving a good hand for. **Wrong:** breaking it before a case with nobody in it.
+
+#### Dot Wants to Come Along
+She has her hat on already. *"I know that house, mister. You don't."*
+- **Let her:** your next two cases start with the first step done. Drop below half health in either, and she is hurt, and you lose a day at the hospital.
+- **Let her teach you instead:** she has better hands than you. Key cards count twice in your next case.
+- **"No":** she goes anyway. An exhibit in the morning, and tomorrow's lead never comes.
+- **The doubt:** she is right. **Wrong:** letting her, at 40 health.
+
+New faces: the Western Union boy, Carmine the barber, Irma Krantz, Mr. Feld (a cobbler's apron, tacks in his mouth), the company doctor (a white coat, dry hands, wet shoes). The others are people the game has.
+
+---
+
+## 10. Early risk that pays by Act 3
+
+A run that takes none of these should reach the last boss a little too weak. One that takes three of them well should have about a boss relic, two half-filled steps and 150 gold more. Each has a real price on the day.
+
+| Act 1 or 2 | The price then | What Act 3 gets |
+|---|---|---|
+| Reaching past Duchess (8) | A bite of 9 in the first week | 8 damage as every fight opens, and she growls at mirrors |
+| Letting Kid Donnelly win (15) | The whole purse, 32 to 42 gold | A witness, whole: 10 less mending every turn |
+| Not signing for Royce (3) | 18, twice, in a boss fight | The last boss asks what he should, and no more |
+| The Sealed Letter | A dead card for two acts | An upgraded rare, 1 of 3 |
+| A relic on Sorkin's ticket | Two acts without it | A pick of three boss relics |
+| Rosa's partnership | 60 gold, when 60 is a card | 140 gold and a relic |
+| Paying Miss Toole twice (38) | 25 gold in one fight | A step 2 full at the last boss |
+| Five loaves over the wall (44) | Two turns with half a hand | Two fewer at Sluice Gate Nine, and Local 12 behind you |
+| The Strike Fund | 50 gold | Two arrivals fewer at the last boss |
+| The burial slip, Sid's testimony, the letters, the black glass | A weaker reward that night | The papers half served before you open your mouth |
+| Cases cracked and not beaten | Health and turns | A quiet Grudge Night (67), and Quiet Jobs you can trust yourself with |
+
+---
+
+## 11. What the engine needs
+
+Each part once, with the fights that use it. The case module (`mechanics/src/case/module.ts`) keeps no state in a fight today, but the module contract (`core/src/mechanic.ts`) already lets it: hooks for the turn's start and end, a card drawn, whether a card may be played, what it costs, a hit before Block, who can be aimed at, whether Block stays, whether a cleared room is over. Most of what follows is that contract used, and a few new places in core where it is asked. I read all of this. I built none of it.
+
+**Works today, content only:** Two Undertakers (less the favor), Three Minutes with Victor (less the third relic), The Mayor's Special, Going Up, One of Each (less the removal), and the Courtroom's mending.
+
+### Shared parts
+
+| | Part | What it is | Used by | Whose |
+|---|---|---|---|---|
+| 1 | **Room rules** | The frame for everything a single fight does its own way. A case names a rule; the rule is one file, with its own numbers kept in the fight. It hears: turn start, card drawn, card played, card pitched, person hit, person beaten, step filled, turn end. It may say: whether a card can be played or pitched, what a pitched card counts for on a step, what a step asks now, what a swing is worth now, who can be aimed at, whether the room is over, what the case pays. It also carries the case's **Says** line: on the screen before the first card, and short beside End Turn for the whole fight | 38 fights, listed below | Act 1 |
+| 2 | **Nobody swings on turn 1** | The first people in the room come in as arrivals do, just in | Every fight | Act 1 |
+| 3 | **A second move** | A person shows a second, smaller intent beside the first: what he does instead if you hit him this turn (or shield him, or touch what he guards). People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
+| 4 | **Takes a card** | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
+| 5 | **Deeds, and any one closes** | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
+| 6 | **Pay that counts** | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
+| 7 | **The desk** | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). `opensOn` becomes a list, two of it dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
+| 8 | **Answer** | A swing that shows a symbol, a price in gold, or a card. Pitch that at him and not at the case, and he does not do it. A card can also be pitched at a person or at a thing (the glass, the lamp, a man at a séance) | 20, 32, 36, 38, 40, 50, 53, 54, 56, 66, 69; the four who made steps ask more; the Paddy Wagon | Act 2 |
+| 9 | **Money is a symbol** | In a case that says so, 15 gold fills 1, as often as you like | 12, 52, 59, 60, 67 | Act 2 |
+| 10 | **Out of reach** | Somebody you can't aim at just now, and why; somebody who stands in front of somebody | 13, 27, 32, 40; Night Court | Act 2 |
+| 11 | **Dealt cards** | A case's own cards, put in your hand or your draw pile, gone when it ends. Some hurt you if you still hold them | 11, 25, 35, 37, 44, 45 | Act 2 |
+| 12 | **Silences** | A symbol that is dead this turn, or a card you can pitch and can't play, shown on the card | 34, 51, 62 | Act 2 |
+| 13 | **Hidden things** | Who or what is under the towel, dealt from the seed, shown when you pay for it, and never leaked to the test players | 42, 51, 69; the Bag Man | Act 2 |
+| 14 | **The deal** | Every pile (openings, midpoints, bosses, elites, cases, day 11, events) is dealt with what the last run met at the bottom, and the list is written into the run, so a seed replays. Lists of openings, midpoints, bosses and late cases where there is one of each today. The map names the act's midpoint and boss, with their faces | Rules 10 and 11 | Act 2 |
+| 15 | **Gets up** | Rules 5 and 6. A person can lie down, be still for two turns, and stand up with half his health; and an empty room can stay empty until the next arrivals' own turn | All of Act 3; 41 | Act 3 |
+| 16 | **New pay** | Upgrade, remove, copy, max health, a named relic, a third relic to choose from, two picks, an exhibit or a kit piece, the choice of the next lead. A reward is gold, a card or a relic today | 4, 7, 11, 12, 26, 34, 36, 45, 47, 48, 73; sections 7 and 9 | Act 3 |
+| 17 | **Favors** | Section 8: a rack of three, thrown like a card, kept across the run | 15, 16, 18, 20, 36, 37, 44, 45, 52, 53, 54, 61, 64, 65, 69; Glass Plates | Act 3 |
+| 18 | **What stands up at the end** | Witnesses, exhibits, statements and lit windows, read by the three last bosses and by *Serve the papers* | 3, 50, 51, 53, 54, 64, 65; the Ashworth House | Act 3 |
+
+Whoever builds a part builds its piece of the screen, its line in the text game, and what the test players need to use it. A part they can't use measures as a fight they lose.
+
+### Rules one fight owns
+
+Each is one file on part 1. An asterisk marks the ones that need a small new place in core as well.
+
+- **Act 1:** the Dance (cards stay in hand*, the tune's symbol counts twice, a swing that counts your hand) · Dunphy's (what your unused cards cost) · Five on the Stairs (what is left of a hit goes on to the next man*) · Day Twenty (Sway) · the Ice House (everybody's Block stays) · Taken for a Ride (a step that does something, then opens again) · Cuffed to the Witness (the next card along is pitched as you play*).
+- **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing).
+- **Act 3:** Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*) · the Funhouse (health changes hands).
+
+---
+
+## 12. Who builds what
+
+Three builders, one an act. Nobody edits another's files, and each shared part has one owner.
+
+### The seam: where each act's things go
+
+The game is split by act, so three can build at once. An act's builder adds a fight inside these files and nowhere else (N is the act):
+
+| What | Where |
+|---|---|
+| People to fight, cases, leads, flags, the cards and relics only this act gives | `content-noir/src/actN/`. Split it into as many files as you like; `actN/index.ts` lists what the act puts in the game, and the pack's own `index.ts` joins the three |
+| The act itself: its openings, midpoint, boss, elites, pool, street, calendar and cutscenes | `actN/act.ts` |
+| Who only stands by or speaks | `actN/people.ts` |
+| A lead's line, who says it, its picture | `actN/hooks.ts` |
+| Where a case stands on the map, and the face on a lead's pin | `actN/city.ts` |
+| What is said when a case closes | `content-noir/src/story/actN.ts` |
+| A rule one fight has | `mechanics/src/case/rooms/actN/`, one file a rule, listed in that folder's `index.ts`. Part 1 gives the rules what they hear and may say |
+| A shared part of section 11 | `mechanics/src/case/parts/`, one file a part, named as there, its owner's act on the first line. The first part makes the folder |
+| The room a case is played in, the names it gives people, whose paintings a new man borrows | `client/src/assets/acts/actN.ts` |
+| The body a new man fights in: whose figure, and his own cloth, build, hat and stoop | `client/src/stage/noir-cast-actN.ts` |
+| Tests | `content-noir/test/actN-fights.test.ts` |
+
+Two files belong to all three, and git keeps both sides' lines in them without asking (`.gitattributes`):
+
+- `content-noir/src/retired.ts`. A landing that changes the content adds the hash the content had before it, so that the owner's run goes on.
+- `client/src/shared/assets/catalog.gen.ts`, which is generated. After a merge, `node packages/client/scripts/sync-art.ts` writes it again.
+
+Some lints state the old design (1, 8, 14, 16 to 21, 25). They are advice: when a fight here breaks one, change what it says or drop it.
+
+Every fight lands whole: its people with bodies, its room, its words, its Says line and its wiki page. A person who has no body of his own yet borrows one (a Goon's, a Flatfoot's, an Usher's) and lands anyway.
+
+### Part one: Act 1, and the shared parts 1 to 7
+
+1. The seam (done).
+2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else.
+3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness**.
+4. **Captain Royce**, and **The Eleventh Day of the Dance**. Royce's pen comes into your hand the way Benny Lusk's Bourbon does today (`addCard`); the paper that stays in your deck is one small new thing. With these two, two runs of Act 1 in a row can share no landmark.
+5. The second move, with **The Dolan Brothers**, **Ma Mulcahy's Table**, **Box Forty-One** and **Nobody Touches Him**. Acts 2 and 3 are waiting for this one.
+6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
+7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's**.
+8. The desk: the ten kinds, the two mornings, Act 1's events, openings as a list.
+9. **The Pot**, **Day Twenty**, **Taken for a Ride**.
+10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.
+11. The old Act 1 cases, from section 6.
+
+### Part two: Act 2, and the shared parts 8 to 14
+
+1. **The Mayor's Special**, **Going Up**, **One of Each**. They work today.
+2. The deal, with the map's names. From here on two runs differ, whatever else is late.
+3. Answer, with **The Other Detective** and **Nobody Move**, and the Bouncer and the Bookkeeper changed. Acts 1 and 3 are waiting for it.
+4. Money, and dealt cards, with **The Powder Shed** and **On the Book**. Act 1 is waiting for both.
+5. **Election Night**.
+6. Out of reach, with **The Women at the Gate** and **The Breakwater Light**.
+7. Silences and hidden things, with **The Wire Chief** and **Knock Three Times**. Act 3 is waiting for both.
+8. **Soldier Dace**, **Yes or No**, **The Old Man's Last Box**.
+9. **The Roxy**, **The Night Exchange**, **Both Sides of the Street**, **Everybody Sit Down**, **Air**.
+10. **The Judge's Private Bottle**, **Bread over the Wall**, **Too Heavy**, **Dutch Albrecht's Funeral**, **The Long Drift**.
+11. Act 2's events, and the old Act 2 cases.
+
+### Part three: Act 3, and the shared parts 15 to 18
+
+1. Gets up, over every Act 3 fight there is, at once, with the asks brought down. It is the one change that makes symbols matter again, and it can be judged before a single new fight is in.
+2. New pay, and favors. Both other acts are waiting for them.
+3. **The Undertaker**, **Forty Men at the Pay Window**, **Strand at My Door**, **The Wrong Husband**.
+4. **Pruitt Against the Ashworth Trust**, with what stands up at the end.
+5. **The Midnight Incline**.
+6. **The Quiet House**, **The Croupier**, **The Other Mr. Sloane**, **The Bailiff**.
+7. **The Funhouse**, **Ten Cards**, **After Hours at Lindauer's**, **Dead Letter Office**, **The Free Clinic**, **Around the Block**.
+8. **The Wake for Augie Sloane**, **Lot Thirty-One**, **Five Chairs**.
+9. **The Midnight Reading**, **The Client**, **The Toll**, **Grudge Night**, **Walk Tuesday Home**, **Five at Table**.
+10. Act 3's events, and the old Act 3 cases.
+
+---
+
+## 13. How to tell it worked
+
+Over a hundred runs on Hard by the strong test player:
+
+- two runs in a row share under 15% of their fights (75% today);
+- an ordinary case costs about 5 health in Act 1, 8 in Act 2, 10 in Act 3, or one thing that lasts;
+- under a quarter of Act 3's ordinary cases are closed by beating everybody, and the ones that are, are Grudge Night and its like;
+- each kind of lead is taken between 8 and 20% of the time;
+- no elite costs less than 10 health on average, and none is beaten the same way as another;
+- somebody spends a favor before the last boss, and somebody else saves one.
+
+**What I am least sure of.**
+
+- **Two turns down.** If beating a man in Act 3 feels like a tax, make it three before he gets up, not less health.
+- **Favors kept for ever.** If nobody spends one early, make *tonight* stronger, not the witness weaker.
+- **Three that need the picture to explain them:** Five Chairs, Five at Table, Knock Three Times. If the screen can't, cut them.
+- **Two that must be read at a glance:** Around the Block and the Funhouse. Show both numbers changing places before it happens.
+- **Clocks.** The owner does not want a timer. The Roxy's draw pile, Vera Toole's boxes, the Dead Cart and the Rush Job come closest. Each is a number you can move, and each should go in front of him early.
+- **A deck that can only hit.** Act 3 now asks something of it. If brawlers starve, give them more nights of their own (section 2's list), not a way round the rule.
+- **The Funhouse** can be farmed by coming in at 5 health. That is the joke, but if it is always the right lead, send the Faceless Guest on T2.
+
+**Last to build, if something has to wait:** hidden things (part 13) and its three fights, which nothing but the Bag Man shares, then the chains of leads.

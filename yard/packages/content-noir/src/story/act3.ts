@@ -3,7 +3,7 @@
 // Ball on, the plants are paid: the homburg on Ashworth, the chalked palms, the lamps, one hand since 1849.
 
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED } from "../flags.ts";
+import { FIRE_UNANSWERED } from "../act1/flags.ts";
 import { JOE_PUT_DOWN } from "../act3/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
 import { THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "../act3/spine.ts";

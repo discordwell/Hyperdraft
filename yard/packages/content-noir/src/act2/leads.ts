@@ -4,7 +4,7 @@
 
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_FOUND } from "../flags.ts";
+import { LETTER_FOUND } from "../act1/flags.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { A2_8, BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "./cases.ts";
 import { DOWN_NUMBER_NINE, SECTION_FOUR } from "./spine.ts";

@@ -54,7 +54,7 @@ export const act3LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_last_car_act3")]: "bust/motorman",
 };
 
-/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `leadPictures`). */
+/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `act1LeadPictures`). */
 export const act3LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
   [A3_5]: "lead/athenaeum_choir",
 };

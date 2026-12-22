@@ -45,14 +45,14 @@ export const act2LeadBringers: Readonly<Record<LeadId, Speaker>> = {
 };
 
 /**
- * What a lead card holds in its corner where no person brought it (W5; act1/hooks.ts `leadCorners`): Pour Night's note in
+ * What a lead card holds in its corner where no person brought it (W5; act1/hooks.ts `act1LeadCorners`): Pour Night's note in
  * a miner's block capitals (act2.pictures.md; its words set in code, W11, `new:lead:a2_6_pour_night:note`).
  */
 export const act2LeadCorners: Readonly<Record<LeadId, ArtKey>> = {
   [A2_6]: "office/prop/note.pour_night",
 };
 
-/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `leadPictures`). */
+/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `act1LeadPictures`). */
 export const act2LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
   [A2_1B]: "lead/fish_trucks",
   [street("street_policy_writer_act2")]: "lead/numbers_man",
