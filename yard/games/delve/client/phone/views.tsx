@@ -29,7 +29,7 @@ import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { RestYard } from "../skin/theatre.tsx";
-import { FireOut, NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE, RaiseIt, SHUT_NIGHT, openNight, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
@@ -37,7 +37,8 @@ import { DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, rem
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
-import { HOSTS, choiceLine } from "../views.tsx";
+import { HOSTS, choiceLine, openingLine } from "../views.tsx";
+import { DigPage } from "../dig.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
@@ -128,37 +129,63 @@ export function PhoneRun(props: Props) {
         <RunSection act={o.inner.run.act} room={{ w: size.w, h: size.h - BAR_H }} clear={size.w - l.map.x - l.map.w} />
       </div>
       <PlaceHead act={o.inner.run.act} r={rectOf(l, "place")!} />
-      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} />
+      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
     </PhonePage>
   );
 }
 
-/** Keld's list's line on a phone, where no pointer passes over a card: her cards are drawn as she would make them, and a hold reads both. */
-const PHONE_LIST_LINE = "Each card as Keld would make it. Tap the one she raises.";
-
-/** Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
-function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
-  const l = phoneNightLayout(props.size, { cards: props.picks.length });
+/**
+ * Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
+ * place with its raise beside it, and a tap on the raise spends the night. Back goes to the row, then shuts it unspent.
+ */
+function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+  const { o } = props;
+  const held = pickedOf(props.picks, props.picked);
+  const l = phoneNightLayout(props.size, { cards: props.picks.length, ...(held === null ? {} : { picked: RAISE }) });
+  const list = rectOf(l, "night list")!;
+  const placed = (name: string): CSSProperties => at(shift(rectOf(l, name)!, list));
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(rectOf(l, "night list")!), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
-      <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, rectOf(l, "night list")!)), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {PHONE_LIST_LINE}
+    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
+      <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
+        {held === null ? LIST_LINE : pickWords(held).title}
       </h2>
-      <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })} style={{ ...at(shift(rectOf(l, "back")!, rectOf(l, "night list")!)), minHeight: TAP }}>
+      <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: held === null ? SHUT_NIGHT : openNight("sit") })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
-      <div data-zone="sit" style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
-        {props.picks.map((p) => (
-          <NightPick key={p.key} pick={p} o={props.o} size={l.face} raised />
-        ))}
-      </div>
+      {held === null ? (
+        <div data-zone="sit" style={{ ...placed("row"), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
+          {props.picks.map((p) => (
+            <NightPick key={p.key} pick={p} picked={false} o={o} size={l.face} send={props.send} />
+          ))}
+        </div>
+      ) : (
+        <div data-night-pane={String(held.card.uid)}>
+          <span style={placed("now")}>
+            <PaneFace faced={faceOf(held.card, held.card.uid as unknown as number, o.inner)} tier={held.card.tier} size={l.face} />
+          </span>
+          <span aria-hidden="true" className="display" style={{ ...at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list)), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+            →
+          </span>
+          <span style={placed("raise")}>
+            <RaiseIt pick={held} live o={o} size={l.face} />
+          </span>
+          <p data-words="rules" style={{ ...placed("will read"), margin: 0, fontSize: 14, lineHeight: 1.32, display: "flex", alignItems: "center" }}>
+            <span>
+              <Words text={`It will read: ${held.to.text}`} />
+            </span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
+
+/** The room between two rects that stand side by side, as tall as the first. */
+const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
 /** The card a night was spent on, on its slab: as Keld made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
 function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid }) {
@@ -218,7 +245,7 @@ export function PhoneRest(props: Props) {
           })}
           {beside}
         </div>
-        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
         {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
       </PhonePage>
     );
@@ -635,13 +662,18 @@ export function PhoneEvent(props: Props) {
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const ev = o?.event;
   if (o === null || ev === undefined) return <PhonePage {...props} region="event">{null}</PhonePage>;
+  if (ev.dig !== undefined)
+    return (
+      <PhonePage {...props} region="event">
+        <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} story={openingLine(ev)} />
+      </PhonePage>
+    );
   const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   const rest = leftOver(legal, drawn);
-  const opening = ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`;
-  const text = ev.chose === null ? opening : (ev.said ?? "");
+  const text = ev.chose === null ? openingLine(ev) : (ev.said ?? "");
   const l = phoneEventLayout(props.box.size, { host: ev.host !== null, choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");

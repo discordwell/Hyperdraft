@@ -99,15 +99,15 @@ describe("each trophy a phone draws names its page", () => {
     }
   });
 
-  it("on the shop's shelf", () => {
+  it("on the shop's trays", () => {
     const store = framed("shop");
     const o = obsOf(store);
     const sold = o.screen.view === "fence" ? o.screen.relics.filter((r) => !r.sold).map((r) => r.relic as string) : [];
     expect(sold.length).toBeGreaterThan(0);
     for (const size of PHONE_SIZES) {
-      const shelf = tagsOf(drawn(store, size), "data-control").filter((x) => x.v.startsWith("trophy-"));
-      expect(shelf.map((x) => x.v.slice("trophy-".length)), `${size.w}x${size.h}`).toEqual(sold);
-      for (const x of shelf) expect(x.tag).toContain(`data-thing="r:${x.v.slice("trophy-".length)}"`);
+      const trays = tagsOf(drawn(store, size), "data-tray").filter((x) => sold.includes(x.v));
+      expect(trays.map((x) => x.v), `${size.w}x${size.h}`).toEqual(sold);
+      for (const x of trays) expect(x.tag).toContain(`data-thing="r:${x.v}"`);
     }
   });
 

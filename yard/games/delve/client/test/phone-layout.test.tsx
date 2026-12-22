@@ -311,7 +311,7 @@ describe("the pages on a phone", () => {
 
   it("keeps the rest's page whole", () => {
     for (const s of SIZES) for (const leftover of [0, 1]) keep(phoneRestLayout(s, { choosing: true, ways: 0, tiles: 8, leftover }), `rest ${s.w}x${s.h} choosing left ${leftover}`);
-    for (const s of SIZES) for (const cards of [1, 5, 24]) keep(phoneNightLayout(s, { cards }), `night list ${s.w}x${s.h} cards ${cards}`);
+    for (const s of SIZES) for (const cards of [1, 5, 24]) for (const picked of [false, true]) keep(phoneNightLayout(s, { cards, ...(picked ? { picked: { pad: 8, label: 30 } } : {}) }), `night list ${s.w}x${s.h} cards ${cards}${picked ? ", one picked" : ""}`);
     for (const s of SIZES) for (const ways of [1, 2, 3]) for (const leftover of [0, 1]) for (const spent of [false, true]) keep(phoneRestLayout(s, { ways, spent, tiles: 8, leftover }), `the rest, ${ways} ways${spent ? ", a card's night spent" : ""}`);
   });
 
@@ -416,8 +416,9 @@ describe("an event on a phone (delve-merge)", () => {
   // The longest line a choice says at rest: a gamble's price and both its ways, and why it cannot be taken now.
   const LONG = "Pay 80 gold for a gamble: 1 in 3 you win 240 gold, 2 in 3 you win nothing. You have 30 gold.";
   it("stands every event's keeper, name, picture, words and choices inside the box, each choice a finger tall, at every size", () => {
+    // One that is dug has a page of its own (dig.tsx; test/dig-event.test.tsx).
     for (const s of SIZES)
-      for (const ev of EVENTS)
+      for (const ev of EVENTS.filter((e) => e.dig === undefined))
         for (const chose of [false, true]) {
           const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, text: ev.opening.text, leftover: 1 });
           keep(page, `${ev.id}${chose ? ", chosen" : ""}`);
