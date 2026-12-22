@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import math
-from operator import mul
 from pathlib import Path
 
 from src.engine.scp_core import ACTIONS, ALARM, CREW, GUARDS, MONSTER, OFFICE, SHOT, TARGET, THIEVES, WALL, Site
@@ -111,16 +110,24 @@ def more(s: Site) -> list[float]:
 
 
 _NET = json.loads(Path(__file__).with_name("net.json").read_text())
-_CELLS = list(zip(_NET["in"], _NET["bias"], _NET["out"]))
+_STRAIGHT: list[float] = _NET["straight"]
+_BASE: float = _NET["base"]
+_CELLS: list[tuple[list[float], float, float]] = list(zip(_NET["in"], _NET["bias"], _NET["out"]))
+
+
+def _dot(row: list[float], f: list[float], z: float) -> float:
+    for w, x in zip(row, f):
+        z += w * x
+    return z
 
 
 def guards_chance(s: Site) -> float:
     if s.over is not None:
         return 1.0 if s.over[0] == GUARDS else 0.0
     f = facts(s) + more(s)
-    z = _NET["base"] + sum(map(mul, _NET["straight"], f))
+    z = _dot(_STRAIGHT, f, _BASE)
     for row, bias, weight in _CELLS:
-        u = bias + sum(map(mul, row, f))
+        u = _dot(row, f, bias)
         if u > 0:
             z += weight * u
     return 1 / (1 + math.exp(-z)) if z > -40 else 0.0

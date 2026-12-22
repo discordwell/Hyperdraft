@@ -49,6 +49,17 @@ def place_name(place: int) -> str:
     return "the office" if place == OFFICE else f"cell {place}"
 
 
+def _part(word: str) -> Any:
+    if "/" in word:
+        return tuple(map(_part, word.split("/")))
+    return int(word) if word.lstrip("-").isdigit() else word
+
+
+def move_of(ident: str) -> tuple:
+    """The rules' move that ``Port.action`` calls ``ident``."""
+    return tuple(map(_part, ident.split(":")))
+
+
 def card_id(s: Site, c: int, side: int) -> str:
     """The id ``side`` knows card ``c`` by."""
     if not s.hidden_from(side, c):

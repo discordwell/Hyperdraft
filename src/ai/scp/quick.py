@@ -10,13 +10,16 @@ import math
 from typing import Any, Optional
 
 from src.engine.scp_core import (ALARM, BAIL, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, MOST_HEAT, OFFICE, SHOT, TARGET, THIEVES, TRAP,
-                                 WALL, Site)
+                                 WALL, Move, Site)
 
 GUARD = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
              heatrand=-0.00389, doors=1.93, stack=-0.693, office=-0.638, close=4.52, bluffclose=0.395, keep=0.00658, bare=-0.00153)
 THIEF = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
              unknown=1.94, b0=0.0255, bheat=-0.181, bnight=-0.273, bdoor=0.52, bmoved=-0.287, bpool=0.508, bias=0.452,
              balarm=-0.294, bstop=-0.213, bnear=-0.805)
+
+
+END: Move = ("end",)
 
 
 # ------------------------------------------------------------------ what the thieves make of a laid card
@@ -220,7 +223,7 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
         return ("end",)
     pooled = pool(s)
     rnd = r.random
-    best, pick = 0.05, ("end",)
+    best, pick = 0.05, END
     laid = s.laid()
     runs = {}
 
@@ -385,7 +388,7 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
                     ready = (w, q)
     if ready is not None:
         return ("heat", ready[1])
-    best, pick = 0.05, ("end",)
+    best, pick = 0.05, END
 
     def offer(v: float, m: tuple) -> None:
         nonlocal best, pick

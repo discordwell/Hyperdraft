@@ -102,6 +102,10 @@ def position(board: dict[str, Any]) -> str:
     return "\n".join(_part("Table", rest, cards) + _part("You", board["you"], cards) + _part("They", board["foe"], cards))
 
 
+def _any_unsure(part: Any) -> bool:
+    return _is_unsure(part) or any(map(_any_unsure, part.values() if isinstance(part, dict) else part if isinstance(part, list) else ()))
+
+
 def _places(board: dict[str, Any]) -> dict[str, str]:
     """Where each card lies: card id -> "your hand", "their minions"."""
     cards, where = board.get("cards", {}), {}
@@ -138,7 +142,8 @@ def _numbers(part: Any, cards: dict[str, Any], path: str = "") -> dict[str, Any]
 
 
 def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
-    """What is different between two boards of one side, in words: numbers, then cards that moved or changed."""
+    """What is different between two boards of one side, in words: numbers, then cards that moved or changed. Where chance
+    decides what ``after`` holds, a card missing there may lie where it lay: nothing is said of it."""
     said: list[str] = []
     for side, word in (("you", "you"), ("foe", "they")):
         was, now = _numbers(before.get(side), before["cards"]), _numbers(after.get(side), after["cards"])
@@ -146,7 +151,10 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
         if diffs:
             said.append(f"{word}: " + ", ".join(diffs))
     old, new = _places(before), _places(after)
+    open_ = _any_unsure({k: v for k, v in after.items() if k != "cards"})
     for id_ in {**old, **new}:
+        if open_ and id_ not in new:
+            continue
         a, b = before["cards"].get(id_), after["cards"].get(id_)
         name = value((b or a or {}).get("name", "?")) if not _is_unsure(b) else value((a or {}).get("name", "?"))
         if old.get(id_) != new.get(id_):
