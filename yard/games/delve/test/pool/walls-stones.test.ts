@@ -144,7 +144,7 @@ describe("the faces at stone", () => {
     ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
     ["staggered", "From left to right, each wall after the first gains the health of the wall before it, and 5 more. Width 1."],
     ["buttress", "Stays on its block. Each hit a wall to its right takes hits that foe back for 10. Width 1."],
-    ["gatepost", "Stays on its block. Walls to its right take a battering hit as a plain one, meet the hits that reach past walls, and gain 2 health. Width 1."],
+    ["gatepost", "Stays on its block. Walls to its right gain 2 health at each Work and meet every hit: none batters them or reaches past them. Width 1."],
     ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. Width 1."],
     ["rebuild", "Stays on its block. A wall or Cairn that breaks or is thrown down comes back to your hand next turn, a tier higher for the rest of the fight. Width 1."],
     ["niche", "The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit. Width 1."],

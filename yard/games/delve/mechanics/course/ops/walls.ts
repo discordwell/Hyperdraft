@@ -56,6 +56,9 @@ const leftOf = (b: Built, at: number): boolean => onCourse(b) && b.at + b.width 
 /** The walls standing to a thing's right at the leaf. */
 const wallsRight = (thing: Built, r: Reading): Built[] => r.c.built.filter((w) => stands(w, r.data) && thing.at >= 0 && leftOf(thing, w.at));
 
+/** What a Gatepost does for its walls besides their health (2026-12-22): words.ts joins it to the health before it. */
+export const UNBATTERED = "meet every hit: none batters them or reaches past them";
+
 export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
@@ -70,7 +73,7 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack"
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => `${op.at === "all" ? "every wall standing" : "each wall standing to its right"} gains ${s.n(op.size)} health`,
+    words: (op, s) => (op.at === "all" ? `every wall standing gains ${s.n(op.size)} health` : `walls to its right gain ${s.n(op.size)} health at each Work`),
     worth: (op, _n, thing, r) => {
       const walls = op.at === "all" ? r.c.built.filter((w) => stands(w, r.data)) : wallsRight(thing, r);
       return mendWorth(r, walls.length * sizeAt(r.t, op.size, thing.tier));
@@ -95,7 +98,7 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack"
     part: "P-mason",
     fields: { at: is.word("right") },
     fire: () => undefined,
-    words: () => "walls to its right take a battering hit as a plain one, meet the hits that reach past walls",
+    words: () => `walls to its right ${UNBATTERED}`,
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
     scales: () => [],

@@ -13,6 +13,7 @@ import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
+import { UNBATTERED } from "./ops/walls.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
@@ -234,8 +235,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }
-  // 2026-12-22: Gatepost's health is the last of the things it does for the walls to its right; Dig In doubles after it guards.
-  if (op.op === "mendWalls" && before.op === "unbatter") return `, and gain ${say.n(op.size)} health`;
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === "right") return ` and ${UNBATTERED}`;
   if (op.op === "doubleGuard" && before.op === "guard") return ", then your Guard doubles";
   // 2026-12-22: Night Eyes, a tier and more for each foe in the dark.
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier" && before.at === op.at) return `, and ${say.n(op.per)} more for each ${countWords(op.count, say)}`;
