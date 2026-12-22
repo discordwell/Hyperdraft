@@ -13,7 +13,7 @@ import { costNow } from "./mana.ts";
 import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { BURNED } from "./verbs/food.ts";
-import { grownBefore } from "./verbs/join.ts";
+import { grownBefore, sunkAway } from "./verbs/join.ts";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
@@ -67,6 +67,7 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for each (?:follower )?that joined this turn/, ({ s }) => s.ledger.turn.joined],
   [/for each follower that sank this turn/, ({ s }) => s.ledger.turn.sunk],
   [/for each follower that sank this fight/, ({ s }) => s.ledger.fight.mysunk],
+  [/Every follower that sank this fight/, ({ es, s }) => sunkAway(es, s).length],
   [/for everything that sank this fight/, ({ s }) => s.ledger.fight.allsunk],
   [/four followers have sunk in a fight/, ({ s }) => s.ledger.fight.mysunk],
   [/for each time it has joined this fight/, ({ s, card }) => s.ledger.timesjoined[String(card)] ?? 0],
@@ -82,7 +83,7 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/all the food you dropped this turn/, ({ s }) => s.ledger.turn.mydropped],
   [/for each ink this fight/, ({ s }) => s.ledger.fight.inks],
   [/for each card you have inked with this fight/, ({ s }) => s.ledger.fight.inkcards],
-  [/for each trick you hold/, ({ s }) => s.kept.length],
+  [/for each trick in your arms/, ({ s }) => s.kept.length],
   [/for each Heat source you have/, ({ s }) => sourcesOf(s, "heat")],
   [/for each of your sources/, ({ s }) => sourcesOf(s)],
   [/for each other Bristlemouth on your floor or in your spent pile/, ({ es, s }) => onFloor(s, "bristlemouth") + inSpent(es, "bristlemouth")],
@@ -203,13 +204,13 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
     rule("wears", "As your turn starts, the damage on every creature wears off, and your followers untap. The hunter's wounds stay."),
     rule("arrive", "New kin arrive as your turn starts, and every foe then shows what it will do this round."),
-    rule("starts", "What says as your turn starts happens next: tricks you hold first, then followers in the order they joined, then keepsakes."),
+    rule("starts", "What says as your turn starts happens next: the tricks in your arms first, then followers in the order they joined, then keepsakes."),
     rule("opening", `A fight opens on ${cards(t.hand.opening)}, ${listed([...new Set(t.draw.sources)].map(numberWord), "or")} of them sources.`),
     rule("draw", `You draw ${numberWord(t.draw.perTurn)} as each later turn starts. You never start a turn without a source, or without a card to play, while your deck has one.`),
     rule("look", "When you look at the top cards of your deck you take one into your hand, and the others go to the bottom unless the card says otherwise."),
     rule("orders", "Each turn you put each follower where it will strike, guard, eat, rise or wait. One you put nowhere waits."),
     rule("at-once", "Everything you play happens at once. Whatever happens is finished before the next thing it set off begins."),
-    rule("order-of-lines", "Those that wait for the same thing answer in this order: tricks you hold, followers in the order they joined, keepsakes."),
+    rule("order-of-lines", "Those that wait for the same thing answer in this order: the tricks in your arms, followers in the order they joined, keepsakes."),
     rule("line-most", "One line of a card happens at most 99 times a turn."),
     rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one."),
     rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order they joined, what says as your turn ends happens, and then followers told to rise go back to your hand."),

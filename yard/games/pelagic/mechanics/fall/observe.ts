@@ -17,7 +17,8 @@ import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
-import { costNow, manaNow, nextFree } from "./mana.ts";
+import type { NextFree } from "./mana.ts";
+import { costFree, costNow, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -73,7 +74,7 @@ type Creature = {
   readonly tier: number;
   /** Its card's words; "" for one with none, and for a young one, which has none yet. */
   readonly text: string;
-  /** Food it still needs to be grown, or null. */
+  /** The pieces of food it still has to eat to be grown, or null. */
   readonly young: number | null;
   /** What its lines count, as it stands now. */
   readonly counts: readonly CountNow[];
@@ -227,7 +228,7 @@ export type FallView = {
   readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>> };
   readonly kept: readonly KeptView[];
   /** Every trick in her hand costs nothing now, and only the next she plays will have. */
-  readonly nextFree: boolean;
+  readonly nextFree: NextFree;
   /** Cards set aside, and the turn each is played. */
   readonly aside: readonly { readonly card: number; readonly name: string; readonly turn: number }[];
   readonly fall: number;
@@ -598,7 +599,10 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,
-    ...f.guests.map((g) => `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${g.counts.length === 0 ? "" : ` (${countWords(g.counts)})`}${g.text === "" ? "" : `: ${g.text}`}`),
+    ...f.guests.map((g) => {
+      const is = [g.young === null ? "" : `young, needs ${g.young} more food`, countWords(g.counts)].filter((x) => x !== "").join("; ");
+      return `    aboard, ${g.name} ${g.id}, ${bodyWord(g.body)}${is === "" ? "" : ` (${is})`}${g.text === "" ? "" : `: ${g.text}`}`;
+    }),
   ];
 }
 
@@ -674,14 +678,13 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   return lines;
 }
 
-const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && COLOURS.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
 /** What only this moment tells of a card in her hand: its cost now, what it counts, who would make room for it. */
 function handLines(v: FallView, mine: ReadonlyMap<number, string>): string[] {
   const out = v.hand.flatMap((h): string[] => {
     const parts: string[] = [];
-    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costFree(h.cost.now) ? "nothing" : costWords(h.cost.now)} now${v.nextFree && h.kind === "trick" ? ", if it is the next trick you play" : ""}`);
+    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costFree(h.cost.now) ? "nothing" : costWords(h.cost.now)} now${v.nextFree !== null && h.kind === "trick" ? `, if it is the next trick you play${v.nextFree === "paid" ? " that costs mana" : ""}` : ""}`);
     if (h.counts.length > 0) parts.push(countWords(h.counts));
     if (h.room !== null) parts.push(h.room === "new" ? "would itself sink to make room" : `${mine.get(h.room) ?? "a follower"} ${h.room} would sink to make room`);
     return parts.length === 0 ? [] : [`  ${h.name} #${h.card}: ${parts.join("; ")}.`];

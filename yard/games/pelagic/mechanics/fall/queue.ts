@@ -26,7 +26,7 @@ import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
 import { comeIn, opens } from "./state.ts";
 import { lies, spentOf, takeLooks } from "./verbs/card.ts";
-import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
+import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
 export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
@@ -405,7 +405,12 @@ function sinkForRoom(es: EncSim, s: FallState): void {
   sink(es, s, f, cause);
 }
 
-/** A copy in the ink, once its last turn ends, is gone. */
+/** A copy in the ink, once its last turn ends, is gone, with the like of the guests it came with; and what was raised for this turn alone sinks, though who raised it is gone. */
 function stayNoLonger(es: EncSim, s: FallState): void {
-  for (const f of [...s.followers]) if (f.until !== null && f.until <= es.enc.turn) lift(es, s, f, { by: "rule", key: "until" });
+  const over = (f: Follower): boolean => f.until !== null && f.until <= es.enc.turn;
+  for (const f of s.followers.filter(over)) {
+    f.guests = f.guests.filter((g) => !over(g));
+    lift(es, s, f, { by: "rule", key: "until" });
+  }
+  sinkRaised(es, s, { by: "rule", key: "until" });
 }

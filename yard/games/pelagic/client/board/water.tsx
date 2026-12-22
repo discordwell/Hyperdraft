@@ -671,7 +671,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     live.hover(on ? f.id : null);
     if (named) props.onPoint?.(on);
   };
-  const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
+  const aboard = f.riders.filter((g) => !g.pale).map((g) => (g.view.young === null ? g.name : `a young ${g.name} that needs ${g.view.young} more food`));
   const line = [bodyLine(f.view), saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.

@@ -14,10 +14,10 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, canRise, causeOf, floorStatic, floorSum, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
-import { CAST, costNow, pay, payProblem } from "./mana.ts";
+import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
@@ -257,6 +257,11 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
+    // One that costs nothing without it leaves it for the next.
+    delete s.flags[NEXT_FREE];
+    if (costFree(costNow(es, s, uid))) s.flags[NEXT_FREE] = 1;
+  }
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
@@ -290,7 +295,6 @@ const TAKEN = "turn.taken.";
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  delete s.flags[NEXT_FREE];
   if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
@@ -328,7 +332,7 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
 /** What a trick may change by being held, beside what it does later (Night Rise): how many of hers can rise, and what each card of her hand costs. */
 const heldChanges = (es: EncSim, s: FallState): { readonly rise: number; readonly costs: ReadonlyMap<number, number> } =>
   es.log.enabled
-    ? { rise: s.followers.filter((f) => canRise(es, s, f)).length, costs: new Map(handOf(es).map((c) => [c, wholeCost(costNow(es, s, c))])) }
+    ? { rise: s.followers.filter((f) => has(es, s, f, "rise")).length, costs: new Map(handOf(es).map((c) => [c, wholeCost(costNow(es, s, c))])) }
     : { rise: 0, costs: new Map() };
 /** Whether a trick is one "for the rest of the fight". */
 const stays = (w: Words): boolean => w.armed !== null || Object.values(w.on).some((lines) => lines.some((l) => l.where === "keep"));

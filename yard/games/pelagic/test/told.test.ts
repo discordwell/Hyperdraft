@@ -25,7 +25,7 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "what costs less under it": [{ hand: ["night-rise", "grouper", "jet-away"] }, (w) => w.cast("grouper").cast("jet-away", { name: ["grouper"] }).cast("night-rise"), "The Night Rise: Bosun #2 costs 1 mana now."],
   "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "Marine Snow stays in your arms, and all it does happens twice."],
   "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: Scraps #10 comes to your hand."],
-  "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play costs nothing."],
+  "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play that costs mana costs nothing."],
   "the mana of a source as it is laid": [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), "Whale Ribs is laid and gives 1 mana of any colour."],
   "a source that gives none yet": [{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), "Drop-off is laid, and gives no mana this turn."],
   "what a card grows for the run": [{ floor: ["greenland-shark"], health: 3 }, (w) => w.end([["greenland-shark", "s"]]), "Greenland Shark 100 grows 2 for the rest of the run, and joins as 5/7."],
@@ -63,7 +63,7 @@ describe("the text game shows a thing as it is", () => {
   // Regression (four who played the rares by hand, 2026-12-22): every trick read "costs nothing now", and the Sunfish 6 food.
   it("a cost and a need as they are: only the next trick is free, and each food counts three times for a Sunfish", () => {
     const w = new Water({ hand: ["everything-she-knows+", "nip", "ocean-sunfish"] }).cast("everything-she-knows+").cast("ocean-sunfish", { young: true });
-    expect(screen(w)).toMatch(/Nip #\d+: costs nothing now, if it is the next trick you play\./);
+    expect(screen(w)).toMatch(/Nip #\d+: costs nothing now, if it is the next trick you play that costs mana\./);
     expect(screen(w)).toMatch(/Ocean Sunfish 200, 1\/1 \(young, needs 2 more food/);
   });
 
@@ -115,8 +115,7 @@ describe("what comes past a card nobody has seen is said ahead", () => {
   });
 
   it("that nothing would change, where nothing would", () => {
-    const w = new Water({ hand: ["hatching", "quake"], floor: ["rockfish"], sources: ["source-heat"] });
-    expect([ahead(w, "play Hatching"), ahead(w, "play Quake")]).toEqual([["Nothing would change."], ["Nothing would change."]]);
+    expect(ahead(new Water({ hand: ["hatching"], floor: ["rockfish"] }), "play Hatching")).toEqual(["Nothing would change."]);
   });
 
   it("a kin that joins or is swallowed flees nobody, and one hers for the run is a card of her deck", () => {

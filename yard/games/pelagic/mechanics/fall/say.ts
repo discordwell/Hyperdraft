@@ -14,7 +14,7 @@ import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, Keyword
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, idOf } from "./data.ts";
-import { borrowed, byId, canRise, foodNeeded, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
+import { borrowed, byId, foodNeeded, has, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -433,13 +433,13 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
     case "rise":
       return `${who} has Rise this turn`;
     case "allrise":
-      return `${andList(s.followers.filter((f) => canRise(es, s, f)).map((f) => followerSaid(es, s, f.id)))} can rise now`;
+      return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
     case "next":
       return `${who} keeps ${n} of what it has grown for the next fight it joins`;
     case "costs":
       return `${who} costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case "free":
-      return "the next trick you play costs nothing";
+      return "the next trick you play that costs mana costs nothing";
     case "lays":
       return `you may lay ${n === 1 ? "one more source" : `${n} more sources`} this turn`;
     case "misses":
