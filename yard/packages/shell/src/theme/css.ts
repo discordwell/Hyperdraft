@@ -180,6 +180,8 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .tip { background: var(--tip); color: var(--on-tip); }
 .paper, .ink, .plate, .tip { border-radius: var(--radius); }
 .small { font-size: var(--fs-xs); }
+/* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
+@keyframes yard-comes { from { opacity: 0; } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

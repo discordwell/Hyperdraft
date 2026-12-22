@@ -43,19 +43,19 @@ const bars = (f: Fight): number => (sim(f).enc.mech![CAGE] as unknown as CageSta
 const block = (f: Fight): number => sim(f).enc.player.block;
 
 describe("the breakout", () => {
-  // Hall Moths: the first moth runs in, pushing 12 against 9 bars, and the cage bursts. It gets out Cornered, and
-  // its Batter, 6, breaks 6 of the 9 bars; the two loose moths' Batters, 4 each, break none and reach him.
+  // Hall Moths: the first moth runs in, pushing 12 against 7 bars, and the cage bursts. It gets out Cornered, and
+  // its Batter, 6, breaks 6 of the 7 bars; the two loose moths' Batters, 4 each, break none and reach him.
   it("breaks a bar for each point of a hit of what got out, leaves the bars past it up, and lets loose things' hits through", () => {
-    const f = fight(fightId("moths"), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "put_up_bars", true], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { Moth1: 1, Moth2: 2, Moth3: 3 });
+    const f = fight(fightId("moths"), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "carry_set"], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { Moth1: 1, Moth2: 2, Moth3: 3 });
     play(f, "SurpriseA", "Moth1");
     play(f, "SurpriseB", "Moth1");
     play(f, "Hello");
     play(f, "BigBars");
-    expect(bars(f)).toBe(9);
+    expect(bars(f)).toBe(7);
     const plan = endTurnPlan(game, f.state, "press")!;
     expect({ total: plan.total, taken: plan.taken, afterBlock: plan.afterBlock }).toEqual({ total: 14, taken: 6, afterBlock: 8 });
     expect(press(f)).toEqual(["burst:1", "breaks:6"]);
-    expect(bars(f)).toBe(3);
+    expect(bars(f)).toBe(1);
     expect(f.state.run.hp).toBe(70 - 8);
     // The forecast was the fight: what it said the bars take and what reaches him.
     expect(70 - f.state.run.hp).toBe(plan.afterBlock);
@@ -86,19 +86,19 @@ describe("the breakout", () => {
 
   // Only the things' turn right after the burst: next turn the moth is loose, and its hit goes past the bars standing.
   it("breaks bars only on the things' turn right after the burst", () => {
-    const f = fight(fightId("moths"), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "put_up_bars", true], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { Moth1: 1, Moth2: 2, Moth3: 3 });
+    const f = fight(fightId("moths"), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "carry_set"], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { Moth1: 1, Moth2: 2, Moth3: 3 });
     play(f, "SurpriseA", "Moth1");
     play(f, "SurpriseB", "Moth1");
     play(f, "Hello");
     play(f, "BigBars");
     press(f);
     play(f, "Bars");
-    expect(bars(f)).toBe(9);
+    expect(bars(f)).toBe(7);
     const hp = f.state.run.hp;
     // The Cornered moth's Dive at the Light 9 and the two others' 6: all of it reaches him, and every bar stays up.
     expect(press(f)).toEqual([]);
     expect(hp - f.state.run.hp).toBe(21);
-    expect(bars(f)).toBe(9);
+    expect(bars(f)).toBe(7);
     expect(block(f)).toBe(0);
   });
 });

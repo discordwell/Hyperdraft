@@ -401,6 +401,8 @@ function equalTabs(count: number, hand: Rect): readonly HandSlot[] {
 /** A tab's words: the card's name at 12 px, its marks under it at 11 (its Loud number, what it mainly does and how much). */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
+/** What a tab's border and padding take of its width: a name measured without the border broke "DUCK" over two lines (2026-12-22). */
+export const TAB_IN = 2 * (TAB_PAD + 2);
 /** Between two tabs: the shell's `PHONE.gap` (8) less what the hand's row cannot spare, so a finger between two finds one. */
 export const TAB_GAP = 6;
 const TAB_MARKS_H = 13;
@@ -418,7 +420,7 @@ export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number 
   const longest = Math.max(0, ...words.map((x) => x.length));
   let per = longest;
   while (wrap(name, px, textW(per, px, "display") + 0.01, "display").lines > lines) per++;
-  return Math.ceil(textW(per, px, "display") + 2 * TAB_PAD);
+  return Math.ceil(textW(per, px, "display") + TAB_IN);
 }
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
