@@ -12,7 +12,7 @@ import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
+import type { EffectSource, EncounterState, EnemyState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -88,6 +88,9 @@ export type IncomingHit = { readonly amount: number; readonly attack: boolean; r
 
 /** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
 export type HitAnswer = { readonly pass: number; readonly block: boolean };
+
+/** One hit on a foe before its Block, `amount` as the statuses leave it (`Mechanic.foeHit`). */
+export type FoeHit = { readonly foe: EnemyUid; readonly amount: number; readonly attack: boolean; readonly source: EffectSource };
 
 /** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
 export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
@@ -442,6 +445,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /** After a card's text has finished and the card has left play, with the foe it went to: a foe that counts cards. */
+    readonly cardDone?: (es: EncSim, s: S, card: CardUid, target: EnemyUid | null) => void;
     /**
      * The discard pile has just become the draw pile, by a draw or a scry (never the shuffle that opens a fight), once
      * the card that was being drawn is in the hand, or the scry is answered. Defining then risk, the risk module's under
@@ -606,6 +611,16 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * a bail and a spent Hold were told before the hit that caused them).
    */
   readonly afterHit?: (es: EncSim, s: S, hit: IncomingHit) => void;
+  /** What of a hit on a foe reaches its Block and health (a shell, a hide): the hit's shown number is what this leaves. */
+  readonly foeHit?: (es: EncSim, s: S, hit: FoeHit) => number;
+  /** After a hit on a foe has landed, `lost` its health, before the fight settles: the foe is still on the board, at 0 too. */
+  readonly afterFoeHit?: (es: EncSim, s: S, hit: FoeHit & { readonly lost: number }) => void;
+  /** As a foe has fallen, off the board already, before the room is read as cleared: one it brings in holds the room open. */
+  readonly foeFell?: (es: EncSim, s: S, foe: EnemyState) => void;
+  /** A foe's own number for each hit of its attack, from its move's, before statuses. Its intent shows it, so it reads what holds if the turn ended now. */
+  readonly foeDeals?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /** The foe a card goes to when it is aimed at `target`: another foe standing in the way. Every aimed part of the card follows. */
+  readonly aimed?: (es: EncSim, s: S, card: CardUid, target: EnemyUid) => EnemyUid;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -997,13 +1012,75 @@ export function runAfterDraw(es: EncSim): void {
 
 /** As a card is drawn (`hooks.cardDrawn`): each module's, defining then risk, the risk module's under the L62 comparison. */
 export function runCardDrawn(es: EncSim, card: CardUid): void {
-  // The engine's own rule tests draw on a game built by hand with no modules (packages/core/test/zones.test.ts).
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
-  for (const m of modulesOf(es.game)) {
+  for (const m of modulesIn(es)) {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDrawn;
     if (hook !== undefined) guarded(es, m, "cardDrawn", () => hook(es, mechState(es, m), card));
   }
+}
+
+/** The modules of a game, none for one built by hand without them (the engine's own rule tests). */
+function modulesIn(es: EncSim): readonly Mechanic[] {
+  return (es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined ? [] : modulesOf(es.game);
+}
+
+/** As a card's play has finished (`hooks.cardDone`). */
+export function runCardDone(es: EncSim, card: CardUid, target: EnemyUid | null): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.cardDone;
+    if (hook !== undefined) guarded(es, m, "cardDone", () => hook(es, mechState(es, m), card, target));
+  }
+}
+
+/** What of a hit on a foe passes each module's step (`foeHit`). */
+export function runFoeHit(es: EncSim, hit: FoeHit): number {
+  let amount = hit.amount;
+  for (const m of modulesIn(es)) {
+    const step = m.foeHit;
+    if (step !== undefined && amount > 0) amount = Math.max(0, guarded(es, m, "foeHit", () => step(es, mechState(es, m), { ...hit, amount })));
+  }
+  return amount;
+}
+
+/** After a hit on a foe has landed (`afterFoeHit`). */
+export function runAfterFoeHit(es: EncSim, hit: FoeHit & { readonly lost: number }): void {
+  for (const m of modulesIn(es)) {
+    const after = m.afterFoeHit;
+    if (after !== undefined) guarded(es, m, "afterFoeHit", () => after(es, mechState(es, m), hit));
+  }
+}
+
+/** As a foe has fallen (`foeFell`). */
+export function runFoeFell(es: EncSim, foe: EnemyState): void {
+  for (const m of modulesIn(es)) {
+    if (es.enc.outcome !== null) return;
+    const fell = m.foeFell;
+    if (fell !== undefined) guarded(es, m, "foeFell", () => fell(es, mechState(es, m), foe));
+  }
+}
+
+/** Each hit's number of a foe's attack (`foeDeals`), before statuses; `amount` itself for anyone else's. */
+export function foeDeals(es: EncSim, source: EffectSource, amount: number): number {
+  if (source.src !== "enemy") return amount;
+  let n = amount;
+  for (const m of modulesIn(es)) {
+    const deals = m.foeDeals;
+    if (deals !== undefined) n = Math.max(0, guarded(es, m, "foeDeals", () => deals(es, mechState(es, m), source.enemy, n)));
+  }
+  return n;
+}
+
+/** The foe a card aimed at `target` goes to (`aimed`), always one on the board. */
+export function aimedTo(es: EncSim, card: CardUid, target: EnemyUid): EnemyUid {
+  let to = target;
+  for (const m of modulesIn(es)) {
+    const aimed = m.aimed;
+    if (aimed === undefined) continue;
+    const next = guarded(es, m, "aimed", () => aimed(es, mechState(es, m), card, to));
+    if (es.enc.enemies.some((e) => e.uid === next)) to = next;
+  }
+  return to;
 }
 
 /** As a card is played (`hooks.cardPlayed`): each module's, defining then risk, the risk module's under the L62 comparison. */
