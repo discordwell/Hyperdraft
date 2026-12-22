@@ -1,1 +1,0 @@
-export default async({hov,play,FIRE,hit,at,endturn,page,S,wait,drag})=>{ await hov([[1223,850]]); await play('Golden Oath',FIRE,'oath'); await S('afteroath'); console.log(await page.evaluate(()=>document.body.innerText.replace(/\n+/g,' / '))); await hit('Loyal','Night Smuggler','hold'); await play('Muster',[1000,510],'must'); }

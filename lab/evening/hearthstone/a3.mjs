@@ -1,1 +1,0 @@
-export default async({page,S,wait,tap})=>{ for(const x of [789,933,1223]){await page.mouse.move(x,850);await wait(900);console.log((await page.evaluate(()=>[...document.querySelectorAll('[class*=tip],[class*=close-up],[class*=zoom],[class*=look]')].map(e=>e.innerText).join(' | '))));await S('h');} }

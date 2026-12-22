@@ -1,14 +1,14 @@
 """design3_fit.py OUT.pkl FILES...   (numpy: /tmp/npenv/bin/python) each card's worth a copy, over all and against each other deck, in points of 100,
 over the least a card of the pool is worth on average; a pairing's own part is drawn towards the card's mean (ridge)."""
-import json, sys, collections, pickle, numpy as np
+import json, os, sys, collections, pickle, numpy as np
 R = []
-for p in sys.argv[2:]: L, r = json.load(open(p)); R += r
+for p in sys.argv[2:]: L, r = json.load(open(p)); R += [(*x, os.path.basename(p)[:2]) for x in r]
 C = sorted(L); cols = {}; col = lambda k: cols.setdefault(k, len(cols))
 rows = []; y = []
-for a, b, da, db, w, f, on in R:
+for a, b, da, db, w, f, on, group in R:
     if w is None: continue
     if a > b: a, b, da, db, w, f = b, a, db, da, 1 - w, 1 - f
-    z = collections.Counter(); z[col(('pair', a, b))] = 1; z[col(('first',))] = 1 if f == 0 else -1
+    z = collections.Counter(); z[col(('pair', a, b))] = 1; z[col(('group', a, b, group))] = 1; z[col(('first',))] = 1 if f == 0 else -1
     for c, d, foe, s in ((a, da, b, 1), (b, db, a, -1)):
         n = collections.Counter(d); n.subtract(L[c])
         for k, v in n.items():
@@ -20,7 +20,7 @@ n, m = len(rows), len(cols); y = np.array(y); X = np.zeros((n, m), dtype=np.floa
 for i, z in enumerate(rows):
     for k, v in z.items(): X[i, k] = v
 lam = np.zeros(m); sig2 = .23  # noise; priors: main 4 points, own part 4 points, a change 10 points
-for k, i in cols.items(): lam[i] = {'pair': 1e-3, 'first': 1e-3, 'mod': sig2 / .1 ** 2, 'card': sig2 / .04 ** 2 if len(k) == 3 else sig2 / .035 ** 2}[k[0]]
+for k, i in cols.items(): lam[i] = {'pair': 1e-3, 'first': 1e-3, 'mod': sig2 / .1 ** 2, 'group': sig2 / .15 ** 2, 'card': sig2 / .04 ** 2 if len(k) == 3 else sig2 / .035 ** 2}[k[0]]
 H = (X.T @ X).astype(float) + np.diag(lam); w = np.linalg.solve(H, X.T @ y); S = np.linalg.inv(H) * sig2; se = np.sqrt(np.diag(S))
 pickle.dump((L, C, cols, w, se, S), open(sys.argv[1], 'wb')); print(n, 'matches', m, 'columns')
 g = lambda k: 100 * w[cols[k]] if k in cols else 0.0

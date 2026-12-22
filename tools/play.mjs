@@ -23,12 +23,12 @@ const mine = async () => { for (let i = 0; i < 400; i++) { const s = await now()
 const at = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width, h: r.height, t: r.top } : null }, sel)
 const q = (s) => CSS_escape(s), CSS_escape = (s) => String(s).replace(/["\\]/g, '\\$&')
 // Where a person would touch it: the middle, or else a part that no other card covers.
-const thing = async (t) => { let was = null; for (let i = 0; i < 12; i++) { const is = await spotOf(t); if (!is || (was && Math.hypot(is.x - was.x, is.y - was.y) < 1)) return is; was = is; await wait(70) } return was } // once it stands still
+const thing = async (t) => { let was = null; for (let i = 0; i < 12; i++) { const is = await spotOf(t); if (!is || (was && Math.hypot(is.x - was.x, is.y - was.y) < 1)) return is; was = is; await wait(170) } return was } // once it stands still (a figure waits a moment in the lane before it walks home)
 const spotOf = (t) => page.evaluate((id) => {
   const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id); if (!e) return null
   const r = e.getBoundingClientRect(); if (!r.width) return null
   const spots = [[0.5, 0.5], [0.3, 0.5], [0.7, 0.5], [0.15, 0.4], [0.5, 0.15], [0.15, 0.7], [0.85, 0.5], [0.1, 0.2], [0.5, 0.85], [0.3, 0.92], [0.12, 0.92], [0.7, 0.92]].map(([a, b]) => ({ x: r.left + r.width * a, y: r.top + r.height * b }))
-  const p = spots.find((s) => document.elementFromPoint(s.x, s.y)?.closest('[data-thing]') === e) ?? spots[0]
+  const p = spots.find((s) => document.elementFromPoint(s.x, s.y)?.closest('[data-thing], [data-own-touch]') === e) ?? spots[0] // a box on it that takes its own touch (an Ability, an attack) is not the card
   return { ...p, l: r.left, w: r.width, h: r.height, t: r.top }
 }, t)
 const place = async (name) => {
@@ -82,7 +82,7 @@ for (; n < Number(count); n++) {
     if (await page.locator('.t-choice').count() && (await now()).last === s.last) { if (fresh) await shot(name + '-ways'); const b = page.locator('.t-choice-one').first(); await b.click(); await wait(150); if ((await now()).last === s.last) await b.click().catch(() => {}) }
   } else if (!m.source && to.length && !to.includes(null)) { for (const g of to) { await tap(g); await wait(420); if (fresh) await shot(name + '-aim'); if ((await now()).last === s.last) await tap(g); await wait(150) } }
   else if (await page.locator('.t-controls .t-end:not([data-quiet])').count() && /end|pass|done/.test(m.kind)) { await page.locator('.t-controls .t-end').click({ timeout: 4000 }).catch(async () => { tell('something lies over the end button'); await shot(name + '-covered'); await page.locator('.t-controls .t-end').click({ force: true }) }); way = 'end' }
-  else { const known = page.locator(`[data-move="${q(m.id)}"]`), own = await known.count() ? known : page.locator('.t-board .t-button:not(.t-undo):not(.t-end)').filter({ hasText: m.label }), asked = page.locator('.t-asked .t-choice-one'); way = await own.count() ? 'button' : 'panel'
+  else { const known = page.locator(`[data-move="${q(m.id)}"], [data-own-touch][aria-label="${q(m.label)}"]`), own = await known.count() ? known : page.locator('.t-board .t-button:not(.t-undo):not(.t-end)').filter({ hasText: m.label }), asked = page.locator('.t-asked .t-choice-one'); way = await own.count() ? 'button' : 'panel'
     const b = way === 'button' ? own.first() : asked.first(); if (fresh) await shot(name + '-panel'); if (await b.count()) { await b.click(); await wait(300); if ((await now()).last === s.last) await b.click().catch(() => {}) } }
   if (way === 'panel') tell(`only in the frame's panel: ${m.kind}`)
   for (let i = 0; i < 20 && (await now()).last === s.last; i++) await wait(100)

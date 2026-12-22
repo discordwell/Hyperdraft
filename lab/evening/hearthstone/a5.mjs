@@ -1,1 +1,0 @@
-export default async({hov,play,FIRE,page,S,wait,drag,watch})=>{ await page.locator('.t-undo').click(); await wait(1500); await S('u1'); await page.locator('.t-undo').click(); await wait(1500); await S('u2'); await play('Loyal',[864,510]); await play('Muster',FIRE); await page.locator('.t-end').click(); await wait(300); await watch(40000,700); }

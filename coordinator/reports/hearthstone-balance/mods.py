@@ -104,3 +104,9 @@ def mercy(cost=6):  # Open Heart: 1 less for each enemy minion
     put('open_heart', cost=cost, price=lambda g, me, card: len(g.sides[1 - me].board))
 MODS['mercy6'] = ('Priest', mercy)
 MODS['frost'] = ('Mage', lambda: swap('Mage', cold_moon=-1, ashborn_falconer=1))
+MODS['mercy7'] = ('Priest', lambda: mercy(7))
+def mercy2(cost=9):
+    put('open_heart', cost=cost, price=lambda g, me, card: 2 * len(g.sides[1 - me].board))
+MODS['mercy92'] = ('Priest', mercy2); MODS['mercy82'] = ('Priest', lambda: mercy2(8))
+MODS['stealhk'] = ('Priest', lambda: swap('Priest', soul_theft=-1, hearth_keeper=1))
+MODS['h1'] = ('Hunter', lambda: swap('Hunter', ambush=-1, snare=1))

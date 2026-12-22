@@ -1,1 +1,0 @@
-export default async({page,S,wait,tap,watch})=>{ await tap(753,320); await wait(300); await tap(1197,320); await wait(600); await S('marked'); await page.locator('.t-end').click(); await wait(1500); await S('after'); await watch(30000);}

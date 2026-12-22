@@ -1,0 +1,3 @@
+# 16:01 ~/lab/ygo/sure/n1 verify.py ~/lab/ygo/sure/data/t0.jsonl ~/lab/ygo/sure/data/c0.json 20000 20
+sure wins played 40 not won 0 not won, with a great monster face-down 0 | random lines 12400 overlooked 0
+# done 16:01

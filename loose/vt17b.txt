@@ -1,0 +1,4 @@
+   × with a mouse, the Active is pulled by > the picture at theirs, and attacks 7592ms
+ FAIL  src/table/games/pokemon/pull.test.tsx > with a mouse, the Active is pulled by > the picture at theirs, and attacks
+ Test Files  1 failed | 90 passed (91)
+      Tests  1 failed | 928 passed | 1 skipped (930)

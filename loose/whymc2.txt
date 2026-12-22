@@ -1,3 +1,9 @@
 seed 51:  "wrong": {}
 seed 48:  "wrong": {}
 seed 50:  "wrong": {}
+seed 52: You strike the other player in the forest (their health 17 → 16) {"from":{"x":803.9921875,"y":306.3125,"l":737.984375,"w":132.015625,"h":187.559326171875,"t":212.5328369140625},"to":[{"x":903.984375,"y":310.3125,"l":837.96875,"w":132.03125,"h":183.46875,"t":218.578125}],"last":{"x":903.984375,"y":310.3125,"l":837.96875,"w":132.03125,"h":183.46875,"t":218.578125}} t-thing mc-body mc-figure < t-place mc-spot  < t-place mc-spot mc-lane < mc-over-world < mc-world
+seed 52:  "wrong": {
+seed 52:   "could not be made on the board: hit (You strike the other player in the forest (their health 17 → 16))": 1
+seed 49: You strike their Allay Courier (Allay Courier 1 → 0; your health 8 → 7) {"from":{"x":803.9921875,"y":306.3125,"l":737.984375,"w":132.015625,"h":187.559326171875,"t":212.5328369140625},"to":[{"x":1050.1484375,"y":300.4609375,"l":1007.140625,"w":86.015625,"h":113.390625,"t":243.765625}],"last":{"x":1050.1484375,"y":300.4609375,"l":1007.140625,"w":86.015625,"h":113.390625,"t":243.765625}} t-thing mc-body < t-place mc-spot  < t-place mc-spot mc-lane < mc-over-world < mc-world
+seed 49:  "wrong": {
+seed 49:   "could not be made on the board: hit (You strike their Allay Courier (Allay Courier 1 → 0; your health 8 → 7))": 1

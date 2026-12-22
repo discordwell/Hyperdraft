@@ -1,0 +1,9 @@
+./src/ai/pokemon/think.cpython-312-x86_64-linux-gnu.so
+./src/engine/pokemon_core.cpython-312-x86_64-linux-gnu.so
+## p3: --bot regular --other hard --seconds 170 --procs 7 --pairs Miraidon:Gardevoir,Miraidon:Dragapult --start 40000
+             n  won% nopkm% dealt taken prizes theirs turns 1stAtt noAtt/t bare/t could/t TM TMused pull lost  idle   nothing a match
+all         124   31      3   791   941   3.6   4.9   15.2   4.7   0.21   0.01   0.00  0.27  0.27  1.38 0.02  0.04   0.31 Electric Generator 0.31
+Dragapult    31   42     13   796   850   3.5   4.6   14.3   4.4   0.23   0.04   0.00  0.45  0.45  1.06 0.00  0.03   0.00 
+Miraidon     62   32      0   819   920   3.8   4.8   14.9   5.0   0.22   0.01   0.00  0.00  0.00  1.45 0.02  0.06   0.61 Electric Generator 0.61
+Gardevoir    31   19      0   729  1072   3.4   5.5   16.6   4.3   0.18   0.00   0.00  0.61  0.61  1.55 0.06  0.00   0.00 
+low damage (<=60): 4.0 of 100; over by turn 8 and lost: 2.4

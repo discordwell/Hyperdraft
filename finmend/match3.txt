@@ -8,3 +8,23 @@ end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 0 K
 end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 0 KEPT
 end {"capital":34,"fight":null,"bill":null,"left":null} -> came 34 then bill 10 KEPT
 end {"capital":25,"fight":null,"bill":null,"left":null} -> came 25 then bill 0 KEPT
+end {"capital":18,"fight":null,"bill":null,"left":null} -> came 18 then bill 4 KEPT
+end {"capital":6,"fight":null,"bill":null,"left":null} -> came 6 then bill 2 KEPT
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 80,
+ "over": null,
+ "pressed": 70,
+ "previews": 74,
+ "preview_ms": {
+  "median": 80,
+  "worst": 106
+ },
+ "wrong": {
+  "could not be made on the board: borrow (Borrow 1 on Night Owl)": 4,
+  "could not be made on the board: borrow (Borrow 1 on Phoenix)": 2,
+  "could not be made on the board: borrow (Borrow 1 on Hyena)": 1,
+  "could not be made on the board: borrow (Borrow 1 on Vulture)": 1
+ }
+}
