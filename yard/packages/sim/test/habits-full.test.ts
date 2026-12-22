@@ -3,7 +3,7 @@
 // another share would fail it.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, EnemyDef, Game, GameState, HubOffer, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
+import type { CardId, EnemyDef, Game, GameState, HubOffer, Json, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
 import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { HabitBot, describeSpec, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
@@ -183,6 +183,49 @@ describe("--habits full: gifts", () => {
         }
     // The player under it leaves them all: its module prices them under nothing.
     expect(taken(debts("gifts first"), "--bot greedy").filter((a) => a.includes("take"))).toEqual([]);
+  });
+
+  it("takes what is offered again at every stop once, and after that as the player under it does", () => {
+    /** A module that offers one more dig wherever the run stands: its module says it may be left, or names it a gift with a catch. */
+    const digs = (how: "may be left" | "a catch"): Game =>
+      withModule(stubMap, {
+        id: "seam",
+        hub: {
+          menu: (): HubOffer[] => [{ payload: "dig", name: "Dig on", price: "noise", gives: "1 gold", ...(how === "a catch" ? { leave: { worth: -1 } } : {}) }],
+          apply: (sim: Sim) => {
+            sim.state.run.gold += 1;
+            return null as unknown as Json;
+          },
+          ...(how === "a catch" ? { trap: () => true } : { leave: { worth: () => -1 } }),
+        },
+      } as unknown as Partial<Mechanic> & { readonly id: string });
+    /** Leaves every dig, or takes the first of each stop. */
+    const under = (eager: boolean): Bot => {
+      let last = "";
+      return { name: "under", reset: () => (last = ""), decide: (obs) => {
+        const stop = `${obs.run.act} ${obs.run.map?.at ?? ""} ${obs.screen.view}`;
+        const dig = eager && stop !== last ? obs.legal.find((l) => l.key === "mech:seam:dig") : undefined;
+        if (dig !== undefined) last = stop;
+        return { key: (dig ?? obs.legal.find((l) => l.key !== "mech:seam:dig") ?? obs.legal[0]!).key, steps: 0, search: null };
+      } };
+    };
+    /** The digs of each of three runs. */
+    const count = (game: Game, bot: Bot): number[] => {
+      const runs: number[] = [];
+      play(game, { name: bot.name, reset: () => (bot.reset(), runs.push(0)), decide: (obs, model) => {
+        const d = bot.decide(obs, model);
+        if (d.key === "mech:seam:dig") runs[runs.length - 1]!++;
+        return d;
+      } }, 3);
+      return runs;
+    };
+    for (const how of ["may be left", "a catch"] as const) {
+      const game = digs(how);
+      const full = (eager: boolean): Bot => new HabitBot(game, under(eager), "full", { make: () => under(eager) });
+      expect([how, count(game, under(false)), count(game, full(false))]).toEqual([how, [0, 0, 0], [1, 1, 1]]);
+      // One that likes to dig goes on digging.
+      expect([how, count(game, full(true)).every((n) => n > 3)]).toEqual([how, true]);
+    }
   });
 
   it("takes a gift no module calls a trap, however hurt, where bold does not", () => {
