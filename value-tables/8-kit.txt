@@ -1,0 +1,34 @@
+end-3:boss-3             noKit        costs  58.3  won 6/12  9.3 turns | 56 34 20 80 80 80
+end-3:boss-3             only-kit-first costs  47.3  won 7/12  9.2 turns | 59 6 26 80 80 34
+end-3:boss-3             only-kit-unfed costs  26.3  won 11/12  8.6 turns | 17 8 9 59 57 10
+end-3:boss-3             only-kit-deserter-late costs  51.1  won 7/12  8.7 turns | 55 7 11 80 78 77
+end-3:boss-3             only-kit-deserter costs  47.2  won 7/12  8.8 turns | 17 18 13 80 76 80
+end-3:boss-3             only-kit-freed costs  47.3  won 7/12  9.3 turns | 18 10 20 80 80 77
+end-3:boss-3             only-kit-sparks costs  54.2  won 8/12  8.7 turns | 56 15 23 80 72 79
+end-3:boss-3             only-kit-pigs costs  39.7  won 9/12  9.0 turns | 25 7 6 79 80 43
+== now
+end-3:boss-3             full         costs  32.9  won 11/12  8.9 turns | 9 15 9 60 70 37
+== A
+end-3:boss-3             noKit        costs  58.4  won 6/12  9.5 turns | 72 21 32 80 80 66
+end-3:boss-3             full         costs  47.7  won 10/12  8.6 turns | 23 16 24 75 71 79
+end-3:boss-3             only-kit-first costs  54.1  won 7/12  8.8 turns | 48 13 24 80 80 80
+end-3:boss-3             only-kit-unfed costs  51.1  won 8/12  8.9 turns | 74 9 8 80 79 58
+end-3:boss-3             only-kit-pigs costs  48.3  won 8/12  8.8 turns | 45 11 2 80 76 77
+end-3:boss-3             only-kit-deserter costs  53.1  won 9/12  9.3 turns | 54 5 27 77 79 77
+end-3:boss-3             only-kit-freed costs  54.7  won 6/12  9.8 turns | 60 20 22 80 80 67
+== B
+end-3:boss-3             full         costs  30.3  won 12/12  8.6 turns | 14 5 26 32 70 37
+end-3:boss-3             only-kit-unfed costs  36.1  won 12/12  8.4 turns | 29 14 24 48 49 54
+end-3:boss-3             only-kit-pigs costs  33.8  won 11/12  8.6 turns | 23 3 2 56 68 53
+end-3:boss-3             only-kit-deserter costs  54.0  won 8/12  9.2 turns | 61 7 23 80 77 77
+end-3:boss-3             only-kit-freed costs  51.6  won 8/12  9.7 turns | 64 7 6 80 75 78
+end-3:boss-3             full         costs  52.8  won 6/12  10.1 turns | 30 11 37 80 80 80
+end-3:boss-3             noKit        costs  61.0  won 5/12  10.0 turns | 76 8 42 80 80 80
+end-3:boss-3             only-kit-first costs  58.3  won 6/12  9.4 turns | 59 12 40 80 80 80
+end-3:boss-3             only-kit-unfed costs  52.9  won 7/12  10.0 turns | 51 18 18 72 80 80
+end-3:boss-3             only-kit-pigs costs  32.8  won 11/12  9.6 turns | 26 2 11 53 63 43
+end-3:boss-3             full         costs  52.8  won 6/12  10.1 turns | 30 11 37 80 80 80
+end-3:boss-3             noKit        costs  61.0  won 5/12  10.0 turns | 76 8 42 80 80 80
+end-3:boss-3             only-kit-first costs  58.3  won 6/12  9.4 turns | 59 12 40 80 80 80
+end-3:boss-3             only-kit-unfed costs  52.9  won 7/12  10.0 turns | 51 18 18 72 80 80
+end-3:boss-3             only-kit-pigs costs  32.8  won 11/12  9.6 turns | 26 2 11 53 63 43

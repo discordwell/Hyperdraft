@@ -47,3 +47,10 @@
 - One card more on Act 1 decks (n=12, noisy to 8): with Broadbill Bone Worm saves 21, Grenadier 18, Coelacanth 13, the other sixteen between -19 (Ventworm) and 5. To measure again with n=36.
 - sim-runs refuses the policy table before pelagic/main a283ff782.
 - Queue: kits1, then bold2 (24 bold runs on 49b0c7db0, /tmp/bold2-read.txt), then keepsakes in Acts 2 and 3.
+
+## 11:20, the act's sum is the target (the lead agreed 11:18; it replaces 09:50's prices a fight)
+- 24 bold runs on 49b0c7db0: 1 won (value-tables/7-bold-runs-2.txt); on 789fdb226: 17. Nothing heals inside an act for the bold player (rests only under 20% health), so an act's 7 to 9 fights share about 80 health; a sum of 62 in Act 1 already ends 4 to 8 of 24.
+- Targets on live runs, Hard: Act 1 as it is; Act 2 plain 6, hard 10 to 11, Glim 16 to 18; Act 3 plain 5, hard 11, Carmine 28 in 9 to 12 turns on the usual kit. 9 to 14 of 24 bold runs won; a third of the lost runs in Act 3, Carmine the likeliest place there. Fights for nothing under 20%.
+- NO new healing. When the collection comes in, passing a card heals 4: then the hunts get those 15 to 25 health an act back.
+- Way back: value-tools/n7.txt. If it lands outside 9 to 14, interpolate between the states measured; a state to stand by is wanted by about 12:45 (first build for the owner about 13:00 UTC).
+- Kit: unfed 1/3 Gulp 1, pigs two 1/2 Gulp 1, first two 1/1 without Gulp, freed and fed deserter 1/2 (value-tables/8-kit.txt).
