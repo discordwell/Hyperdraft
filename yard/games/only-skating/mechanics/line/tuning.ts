@@ -31,6 +31,9 @@ export const LINE_TUNING: LineTuning = {
   // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28
   // more for each turn ridden; riding with two of a kind gives 5 Block once a line.
   codex: { lengthPer: 4, secondKind: 6, perRide: 28, twoOfKindBlock: 5 },
+  // The golden hand: five tricks in a line, a finger each. About twice in a usual run, more often in one drafted for
+  // tricks (players/hand.ts measures it).
+  hand: { tricks: 5, coin: 20 },
   // 2.10 (LN614, LN620): Velvet stops at 1.
   velvetFloor: 1,
   // 6.3's fourteen parts, the line's numbers.

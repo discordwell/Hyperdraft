@@ -1,14 +1,16 @@
-"""deploy.sh's steps that run on the production host, run here on a scratch folder.
+"""The steps of a deploy and a publish that run on the production host, run here on a scratch folder.
 
-Step 4's art check (scripts/roguelike/check-art.sh): every finals folder a
-release pin names must be whole on the host (as many files as git holds for
-it, none still a Git LFS pointer) before step 5 replaces anything. deploy.sh
-stops on its exit status, so a folder the seed never wrote, or wrote halfway,
-stops the deploy with the old site up.
+A publish's art check (scripts/roguelike/check-art.sh): the finals folder a
+game's client reads must be whole on the host (as many files as git holds for
+it, none still a Git LFS pointer) before the version that names it is live.
+publish.sh stops on its exit status, so a folder the seed never wrote, or wrote
+halfway, leaves the version before it live.
 """
 
 import subprocess
 from pathlib import Path
+
+from roguelike_shelf import put
 
 ROOT = Path(__file__).resolve().parents[1]
 POINTER = "version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n"
@@ -31,20 +33,20 @@ def test_a_whole_folder_passes(tmp_path):
     assert (r.returncode, r.stdout.strip()) == (0, "yard_art art-runs/x/final/B-frozen: 3 of 3 files")
 
 
-def test_a_folder_never_seeded_stops_the_deploy(tmp_path):
+def test_a_folder_never_seeded_is_refused(tmp_path):
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "3")
     assert r.returncode == 1
     assert "missing (0 of 3 files)" in r.stdout
 
 
-def test_a_folder_seeded_halfway_stops_the_deploy(tmp_path):
+def test_a_folder_seeded_halfway_is_refused(tmp_path):
     folder(tmp_path, "art-runs/x/final/B-frozen", {"a.webp": "a"})
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "3")
     assert r.returncode == 1
     assert "1 of 3 files, 0 still LFS pointers" in r.stdout
 
 
-def test_a_pointer_left_stops_the_deploy(tmp_path):
+def test_a_pointer_left_is_refused(tmp_path):
     folder(tmp_path, "art-runs/x/final/B-frozen", {"a.webp": "a", "b.webp": POINTER})
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "2")
     assert r.returncode == 1
@@ -93,16 +95,29 @@ exit 0
 """
 
 
-def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok", ps: str = "ok") -> tuple[subprocess.CompletedProcess, list[str]]:
+def compose_up(tmp_path: Path, build: str = "ok", up: str = "ok", ps: str = "ok", published: bool = True) -> tuple[subprocess.CompletedProcess, list[str]]:
     docker = tmp_path / "docker"
     docker.write_text(FAKE_DOCKER)
     docker.chmod(0o755)
     state = tmp_path / "state"
     state.write_text("old0123456789ab\n")
-    env = {**subprocess.os.environ, "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "FAKE_PS": ps, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2", "COMPOSE_PS_TIMEOUT": "2"}
-    r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], env=env, capture_output=True, text=True, timeout=60)
-    calls = (tmp_path / "state.calls").read_text().splitlines()
+    # The tree as deployed, with a game published in it, and no site answering yet.
+    (tmp_path / "scripts").symlink_to(ROOT / "scripts")
+    if published:
+        put(tmp_path / "storage" / "roguelike", "beast")
+    env = {**subprocess.os.environ, "COMPOSE_SITE": "http://127.0.0.1:9", "DOCKER": str(docker), "FAKE_STATE": str(state), "FAKE_BUILD": build, "FAKE_UP": up, "FAKE_PS": ps, "COMPOSE_BUILD_TIMEOUT": "2", "COMPOSE_UP_TIMEOUT": "2", "COMPOSE_PS_TIMEOUT": "2"}
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "deploy" / "compose-up.sh"), "-f", "docker-compose.prod.yml", "-p", "hyperdraft"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+    calls = (tmp_path / "state.calls").read_text().splitlines() if (tmp_path / "state.calls").exists() else []
     return r, calls
+
+
+# The image holds no roguelikes since 2026-12-21. A deploy of it to a host whose published folder is still empty, by
+# this deploy.sh or by an older checkout's, would bring the site up with none of the seven.
+def test_a_host_with_no_published_roguelikes_keeps_its_old_site(tmp_path):
+    r, calls = compose_up(tmp_path, published=False)
+    assert r.returncode == 1 and calls == []
+    assert "no game is published" in r.stderr
+    assert "Nothing was built or replaced" in r.stdout and "scripts/roguelike/first-switch.sh" in r.stdout
 
 
 def test_a_build_that_hangs_is_stopped_and_the_old_site_stays_up(tmp_path):

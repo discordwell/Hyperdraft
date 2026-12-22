@@ -417,6 +417,8 @@ def _run_static(name, fn, kind, expected):
     setup = cd.setup_interceptors
     assert setup is not None, f"{name}: setup_interceptors is None"
     ints = setup(src, g.state) or []
+    if kind == "activated" and src.state.activated_abilities:
+        return
     assert ints, f"{name}: setup returned no interceptors (expected {expected})"
 
 

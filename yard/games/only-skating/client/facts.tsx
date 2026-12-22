@@ -184,7 +184,7 @@ export const facts: FactsTable<Shape> = {
 // ---- the frames: how a moment is reached -------------------------------------------------------------------------------
 
 /**
- * A new run's seed. With a new player's profile it opens on the Levy's cold open, Boots on the Stair (three troopers on
+ * A new run's seed. For a player who has started a run before, it opens on the Levy's cold open, Boots on the Stair (three troopers on
  * the stair), with a first hand of a Boneless and four Ollies, so a line of three is the first turn's (`compose:fight`).
  * Its first row of the map offers a Rest, a fight, a Stash and the Shop side by side, and its Act 1 offers a hard fight
  * beside a plain one further on.
@@ -605,8 +605,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run, as a new player starts one. */
-  const run = (difficulty: "regular" | "hard" = "regular"): S => engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh);
+  /** A new run of a player who has started one before; `fresh`: a player's very first. */
+  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => engine.newRun({ seed: runSeed, difficulty, variant }, fresh ? engine.profiles.fresh : engine.profiles.started(engine.profiles.fresh, engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh)));
   /** A fight a moment enters, with the deck and debts it needs. */
   const at = (id: string, setup: Omit<Setup, "variant"> = {}): S => enter(id, { variant, ...setup });
   /** A frame held at a step's moment of action: the step taken on the frame's save, held where its first blow lands. */
@@ -629,7 +629,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, first, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
   });
 
-  // The cold open: the Levy's three troopers on the stair, as a new player's first run opens on them; its deck, its map
+  // The cold open: the Levy's three troopers on the stair, as every run after a player's first may open; its deck, its map
   // and a hand of ten (the hand's cap) drawn over it; a line of three tricks open, a landing marked on each trooper and
   // the sticker saying "Ride on" (`compose:fight`); and the landing held where it lands, at each motion level.
   moment("the cold open", () => {
@@ -646,6 +646,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const land = must(lined, (k) => readEnd(k)?.t === "land", "landing");
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
+
+  // A player's very first run: the fight that teaches (guide.ts).
+  moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
   moment("the cold open on Hard", () => {

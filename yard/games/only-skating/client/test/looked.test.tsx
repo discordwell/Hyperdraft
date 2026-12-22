@@ -36,7 +36,7 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { firstsOf } from "../../content/act1.ts";
-import { FOES, STARTER, fight } from "../../content/keys.ts";
+import { FOES, STARTER, fight, foe } from "../../content/keys.ts";
 import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
@@ -50,7 +50,7 @@ import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
-import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, owing as owingRun, tricksOf } from "./pack.tsx";
+import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
@@ -122,14 +122,19 @@ describe("a moment of the gods", () => {
   });
 
   it("is laid on the let-go's own cue in a 720 that ends the fight, before the page cuts", () => {
-    // The Carver's debt, his Bailiff standing; four spins on the bar, every foe at 1 health so the 720 ends the fight.
-    const spin = tricksOf("spin")[0]!;
-    let s = owing();
+    // The Carver's debt, his Bailiff standing beside one Captain at 1 health; four spins on the bar from tricks that score,
+    // so the 720 fells the Captain, the debt goes and its Bailiff with it, and the fight is over.
+    const spin = tricksOf("spin").find((k) => (lineData(k)?.points[0] ?? 0) > 0)!;
+    let s = fightOf(fight("a1-orders"), STARTER, { debt: (r: DebtRun): DebtRun => owingRun(r, [blessingOfGod("spin")]) });
     for (let i = 0; i < 6 && lineIn(game, s).bar.spin < 4; i++) s = layIn(s, [spin, spin, spin, spin, spin], [spin]);
     s = edit(game, s, (es) => {
-      for (const e of es.enc.enemies) e.hp = 1;
+      for (const e of es.enc.enemies) {
+        e.hp = 1;
+        e.block = 0;
+      }
     });
-    const land = engine.observe(s).turn!.ends.find((x) => x.kind === "land" && x.letsGo > 0)!;
+    const captain = read(game, s).enc.enemies.find((e) => e.enemy === foe("knight_captain"))!.uid;
+    const land = engine.observe(s).turn!.ends.find((x) => x.kind === "land" && x.letsGo > 0 && x.foe === captain)!;
     expect(land).toBeDefined();
     const l = legalAction(game, s, land.key)!;
     const r = step(game, s, l.action);

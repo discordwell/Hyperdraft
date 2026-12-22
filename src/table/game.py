@@ -1,0 +1,202 @@
+"""What one card game gives the table, and the list of games on it.
+
+A game is a module ``src/table/games/<id>.py`` with ``GAME``, a ``TableGame``. Its rules stay in ``src/engine`` and
+its port and bots in ``src/ai/<id>``; this is the seam where the table meets them.
+"""
+from __future__ import annotations
+
+import importlib
+import random
+import time
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from src.ai.core.fork import fork_for_seat
+from src.ai.core.port import Action, Decision, GamePort, Result
+from src.table import telling
+
+LEVELS = ("regular", "hard")
+
+
+@dataclass(frozen=True)
+class Deck:
+    """A deck a person may pick. ``line`` is one sentence; ``art`` the picture that stands for it."""
+
+    id: str
+    name: str
+    line: str = ""
+    art: Optional[str] = None
+    side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
+
+
+@dataclass(frozen=True)
+class Setup:
+    """All it takes to deal a match again. ``decks`` are by seat (0, 1); ``you`` is the person's seat, None to watch;
+    ``guest`` the seat of an AI from outside (``guest.py``). A bot sits wherever neither does."""
+
+    game: str
+    decks: tuple[str, str]
+    you: Optional[int]
+    level: str
+    seed: int
+    options: dict[str, Any] = field(default_factory=dict)
+    guest: Optional[int] = None
+
+
+@dataclass
+class Dealt:
+    """A dealt, started game and who sits where: ``seats`` are the engine's player ids, ``bots`` one for every seat but
+    the person's."""
+
+    game: Any
+    seats: tuple[str, str]
+    bots: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Happening:
+    """One thing that happened inside a move, with the board as it stood then: it is a step of its own."""
+
+    kind: str
+    label: str
+    board: Optional[dict[str, Any]]
+    by: Optional[str] = None  # "you", "foe", or None
+    source: Optional[str] = None
+    targets: tuple[str, ...] = ()
+
+
+class TableGame:
+    """Subclass per game. The five below are needed; the rest have a default."""
+
+    id: str
+    name: str
+    port: GamePort  # the bots' port
+    hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
+    asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
+
+    def __init_subclass__(cls) -> None:
+        if hasattr(cls, "port") and not hasattr(cls, "hand"):
+            cls.hand = cls.port
+
+    def decks(self) -> list[Deck]:
+        raise NotImplementedError
+
+    def first_match(self) -> tuple[str, str]:
+        """The (your, their) decks of a newcomer's first match: an even one."""
+        raise NotImplementedError
+
+    def deal(self, setup: Setup) -> Dealt:
+        """Deal and start the game from ``setup`` alone: the same setup, the same game."""
+        raise NotImplementedError
+
+    def board(self, game: Any, seat: str) -> dict[str, Any]:
+        """What ``seat`` sees, for drawing (the shape is in ``docs/cards/TABLE.md``). Names nothing hidden from it."""
+        raise NotImplementedError
+
+    def seat_for(self, deck: str) -> Optional[int]:
+        """The seat this deck must sit in, or None when either will do (the table then tosses a coin)."""
+        return None
+
+    def forced(self, game: Any, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        """A move the table makes for the person because there is nothing to choose (Magic: a pass that is the only
+        move). Never a choice the rules give the player."""
+        return None
+
+    def during(self, game: Any, seat: str) -> list[Happening]:
+        """What happened inside the move just applied, in order, as ``seat`` sees it: each is a step of its own after
+        the move's (a spell put on the stack and then resolved; blocks, then damage). The first may be of kind "move": it
+        gives the move's own step its label and its board (None: as the move leaves it). The last step always shows the
+        board as it stands."""
+        return []
+
+    def quiet(self, action: Action) -> bool:
+        """A bot's move that is no news (Magic: it lets something happen). Only what it brought about is a step, and
+        the person may still take back what they did before it."""
+        return False
+
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
+        """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
+        made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
+        return action.chance
+
+    def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
+        """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
+        answer carries on as if it did not, and is not sure."""
+        return self.hand.apply(game, action), True
+
+    def heard(self, game: Any, action: Action) -> str:
+        """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden
+        ("Plays a secret"); "" for what does not concern it."""
+        return action.label
+
+    def tell(self, board: dict[str, Any]) -> str:
+        """``board`` in words for an AI, which sees no picture. The cards' own texts are told beside it, once each."""
+        return telling.position(board)
+
+    def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
+        """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
+        them are in hand. From a deal of what is hidden, which holds the same cards as the true one, sorted so that
+        nothing of this deal shows. None for a game that cannot say."""
+        dealt = fork_for_seat(game, seat, self.port, random.Random(0))
+        foe_sees, seat_sees = self.board(dealt, foe), self.board(dealt, seat)
+        hand = foe_sees["you"].get("hand")
+        library = self.library(dealt, foe)
+        if hand is None or library is None:
+            return None
+        known = [c for c in seat_sees["foe"].get("hand") or [] if c in seat_sees["cards"]]
+        held = [foe_sees["cards"][c]["name"] for c in hand if c not in known]
+        return {"cards": sorted(held + library), "held": len(held)}
+
+    def library(self, game: Any, seat: str) -> Optional[list[str]]:
+        """The names of the cards left in ``seat``'s deck, or None if the game does not say."""
+        state = getattr(game, "state", None)
+        zone = getattr(state, "zones", {}).get(f"library_{seat}") if state is not None else None
+        return None if zone is None else [state.objects[c].name for c in zone.objects]
+
+    def bot(self, seat: str, deck: str, level: str, seed: int) -> Any:
+        """One of our bots for a seat of a game already dealt."""
+        made = importlib.import_module(f"src.ai.{self.id}.registry").BOTS[level](seed, deck)
+        made = made(seat) if callable(made) else made
+        for part in (made, getattr(made, "planner", None)):
+            if hasattr(part, "clock"):
+                part.clock = time.monotonic
+        return made
+
+    def play_out(self, game: Any, seat: str, seed: int) -> Optional[float]:
+        """How ``game`` ends for ``seat`` when both sides play it on from here with a quick sensible player: 1.0 won,
+        0.0 lost, 0.5 drawn, or a guess at the chance where it stops early. Uses ``game`` up, a deal of what is hidden.
+        Milliseconds, or it is no use: a line is weighed by hundreds. None for a game that has no such player."""
+        return None
+
+    def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.
+        Read from ``seat``'s side: nothing hidden from it may be used."""
+        bot, world, moves = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed)), []
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            d = self.port.decision(world)
+            if d is None or d.seat != seat or self.port.outcome(world) is not None:
+                break
+            moves.append(bot.decide(world, d, self.port))
+            if moves[-1].chance or not self.port.apply(world, moves[-1]).ok:
+                break
+        return [tuple(moves)] if moves else []
+
+    def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
+        """The things that happened inside one move, in order, for the client to show one after another."""
+        return []
+
+
+GAME_IDS = ("cats", "hearthstone", "mtg", "yugioh", "draft", "depths", "scp", "clankers", "pokemon", "finance", "minecraft", "kindling")
+
+
+def table_game(game_id: str) -> Optional[TableGame]:
+    """The game, or None when it is not on the table yet."""
+    if game_id not in GAME_IDS:
+        return None
+    try:
+        return importlib.import_module(f"src.table.games.{game_id}").GAME
+    except ModuleNotFoundError as missing:
+        if missing.name == f"src.table.games.{game_id}":
+            return None
+        raise

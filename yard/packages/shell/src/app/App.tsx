@@ -32,14 +32,18 @@ import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
 import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
+import { ahead, plainOrder, sparing } from "../art/ahead.ts";
+import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
+import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
+import { Upright } from "./Upright.tsx";
 import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Panel.tsx";
 import { wiki } from "../wiki/store.ts";
@@ -98,9 +102,16 @@ export const ASK_WORDS: Readonly<Record<Ask, string>> = {
 /**
  * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
  * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
- * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was, on the body's ground.
+ * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was, on the body's ground. A
+ * page a finger can touch shows the game round the same words (Upright.tsx).
  */
 function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
+  if (fingerCanTouch())
+    return (
+      <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} style={{ position: "absolute", inset: 0, zIndex: 1 }}>
+        <Upright words={ASK_WORDS[props.ask]} turn={props.ask !== "small"} />
+      </div>
+    );
   return (
     <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
       {ASK_WORDS[props.ask]}
@@ -133,6 +144,8 @@ function viewOf<G extends GameShape>(views: Views<G>, route: Route): View<G> {
       return views.services[route.service] ?? views.run;
     case "rest":
       return views.rest ?? views.run;
+    case "ending":
+      return views.ending ?? Ending;
     default:
       return views[route.view];
   }
@@ -223,6 +236,15 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
 
+/** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+  const { game } = store;
+  useEffect(() => {
+    if (!sparing()) ahead.next(() => game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pagesNow().ids));
+  }, [game, obs]);
+  useEffect(() => () => ahead.stop(), []);
+}
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -298,6 +320,8 @@ export function App() {
   useGlide(box, motionOn);
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
+
+  useNextPictures(store, snap.obs);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1).
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;

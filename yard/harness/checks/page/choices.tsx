@@ -225,14 +225,31 @@ function simReads(game: Game, s: GameState): Answered {
   return bad.length === 0 ? { ok: "answers", why: `the reference player answers ${reference}, the greedy policy ${greedy}` } : { ok: "no", why: `${bad.join(" and ")} is refused` };
 }
 
+/** A fight that waits on a choice, read on the page, the text game and the sim: a choice a module raises by its own word is read here from the state a test plays to. */
+export function answersOn<G extends GameShape>(client: GameClient<G>, game: Game, s: GameState, choice: ChoiceKind, from: string): ChoiceFinding {
+  const engine = client.engine;
+  const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
+  let page: Answered;
+  let pile: Answered | null = null;
+  if (enter === null) page = { ok: "blind", why: "the client's engine keeps a state of its own and names no way in from the pack's (PackBridge.enter)" };
+  else {
+    try {
+      const held = enter(s);
+      page = pageReads(client, held);
+      pile = pileReads(client, held, choice);
+    } catch (e) {
+      page = { ok: "no", why: `the client's engine could not hold the waiting fight: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  return { choice, from, page, text: textReads(game, s, choice), sim: simReads(game, s), pile };
+}
+
 /**
  * Every choice the pack's cards and relics can make the engine wait on, raised and read on the page, the text game and
  * the sim. `every`: each choice core has, too, set on a fight where nothing of the pack raises it yet, so a client that
  * would lock on the first card to raise it is read before that card is made.
  */
 export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: Game, opts: { readonly every?: boolean } = {}): ChoicesOut {
-  const engine = client.engine;
-  const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
   const unreached: { choice: ChoiceKind; why: string }[] = [];
   const findings: ChoiceFinding[] = [];
   const raisers = new Map(choicesOf(game));
@@ -254,19 +271,7 @@ export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: 
       unreached.push({ choice, why: `no fight the pack deals reached it (cards ${by.cards.join(", ") || "none"}; relics ${by.relics.join(", ") || "none"})` });
       continue;
     }
-    let page: Answered;
-    let pile: Answered | null = null;
-    if (enter === null) page = { ok: "blind", why: "the client's engine keeps a state of its own and names no way in from the pack's (PackBridge.enter)" };
-    else {
-      try {
-        const held = enter(raised.s);
-        page = pageReads(client, held);
-        pile = pileReads(client, held, choice);
-      } catch (e) {
-        page = { ok: "no", why: `the client's engine could not hold the waiting fight: ${e instanceof Error ? e.message : String(e)}` };
-      }
-    }
-    findings.push({ choice, from: raised.from, page, text: textReads(game, raised.s, choice), sim: simReads(game, raised.s), pile });
+    findings.push(answersOn(client, game, raised.s, choice, raised.from));
   }
   return { blind: null, unreached, findings };
 }

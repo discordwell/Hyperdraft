@@ -14,7 +14,8 @@ import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
-import type { Shape } from "./engine.tsx";
+import type { Shape, Tried } from "./engine.tsx";
+import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { HERO, enemyId } from "./table.tsx";
 
@@ -45,7 +46,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
     const behind = behindCount(game, o);
@@ -165,6 +166,12 @@ const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "pa
 const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
 
 /** The first turn of an encounter, entered from a new run's first day as the run layer enters it; null when it ends as it starts. */
+/** Whether a play takes health off a foe: a card with a target may only mark it. */
+function hurts(at: GameState, key: string): boolean {
+  const o = engine.observe(at) as Tried;
+  return o.screen.view === "encounter" && o.screen.enemies.some((e) => (o.tries?.[key]?.[e.uid] ?? e.hp) < e.hp);
+}
+
 function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   const state = structuredClone(pastScenes(firstState(variant)));
   startEncounter({ game: under(variant), state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: state.run.act, day: 2 } : null });
@@ -290,7 +297,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const at = atEncounter(variant, c);
     if (at === null) continue;
     push(`encounter-${c.id}`, at);
-    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null);
+    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null && hurts(at, l.key as string));
     if (blow !== undefined) for (const level of ["light", "off", "lively"]) push(`encounter-${c.id}-blow-${level}`, at, [STAGING_TAG, `${MOMENT_TAG}:${blow.key}`, `${MOTION_TAG}:${level}`]);
   }
   return out;

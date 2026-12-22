@@ -1,0 +1,80 @@
+"""How a card is written down. Each file beside this one holds a class's cards; ``decks.py`` its deck."""
+from __future__ import annotations
+
+from typing import Callable, Optional
+
+from src.engine.hearthstone_core import (CARDS, HERO, KEYWORDS, MINION, POWER, SPELL, WEAPON, Def, Game, Minion, Option,
+                                         register)
+
+__all__ = ["CARDS", "Game", "Minion", "Option", "hero", "minion", "power", "spell", "token", "trap", "weapon", "foes",
+           "foe_hero", "own_hero", "stones", "chained"]
+
+
+def _kw(words: str) -> int:
+    return sum(KEYWORDS[w] for w in words.split())
+
+
+def minion(cls: str, key: str, name: str, cost: int, atk: int, hp: int, text: str, art: str, kw: str = "",
+           **more) -> Def:
+    return register(Def(key, name, cls, MINION, cost, atk, hp, text, _kw(kw), art=art, **more))
+
+
+def token(cls: str, key: str, name: str, cost: int, atk: int, hp: int, text: str, art: str, kw: str = "",
+          **more) -> Def:
+    """A minion that only other cards make."""
+    return minion(cls, key, name, cost, atk, hp, text, art, kw, token=True, **more)
+
+
+def spell(cls: str, key: str, name: str, cost: int, text: str, art: str, play: Optional[Callable] = None,
+          target: str = "", **more) -> Def:
+    return register(Def(key, name, cls, SPELL, cost, text=text, art=art, play=play, target=target, **more))
+
+
+def weapon(cls: str, key: str, name: str, cost: int, atk: int, hp: int, text: str, art: str, kw: str = "",
+           **more) -> Def:
+    return register(Def(key, name, cls, WEAPON, cost, atk, hp, text, _kw(kw), art=art, **more))
+
+
+def trap(cls: str, key: str, name: str, text: str, art: str, event: str, when: Callable, do: Callable) -> Def:
+    """``when(g, me, seat, info)`` says whether it springs; ``do(g, me, stone, info)`` is what it does."""
+    def spring(g: Game, me: int, stone, seat: int, info: dict, asking: bool) -> bool:
+        if asking:
+            return bool(when(g, me, seat, info))
+        do(g, me, stone, info)
+        return True
+    return register(Def(key, name, cls, SPELL, 0, text=text, art=art, trap=(event, spring)))
+
+
+def power(cls: str, name: str, cost: int, text: str, art: str, play: Optional[Callable] = None, target: str = "",
+          **more) -> Def:
+    """A class's hero power: the card whose key is the class."""
+    return register(Def(cls, name, cls, POWER, cost, text=text, art=art, play=play, target=target, **more))
+
+
+def hero(cls: str, name: str, art: str, line: str) -> Def:
+    """Who plays the class, and its plan in a sentence."""
+    return register(Def(f"hero_{cls}", name, cls, HERO, text=line, art=art))
+
+
+def foes(g: Game, me: int) -> list[int]:
+    """Every enemy: the minions, then the hero."""
+    foe = g.sides[1 - me]
+    return [m.id for m in foe.board if m.hp > 0] + [foe.hero_id]
+
+
+def foe_hero(g: Game, me: int) -> int:
+    return g.sides[1 - me].hero_id
+
+
+def own_hero(g: Game, me: int) -> int:
+    return g.sides[me].hero_id
+
+
+def stones(g: Game, me: int, test: Callable = lambda card: True) -> list:
+    """The cards in ``me``'s hearth that pass ``test``."""
+    return [s.card for s in g.sides[me].hearth if test(s.card)]
+
+
+def chained(g: Game, me: int) -> bool:
+    """Another card was played this turn, the one being played left out."""
+    return g.sides[me].played > 1

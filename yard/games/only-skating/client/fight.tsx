@@ -565,7 +565,7 @@ export function Fight(props: Props) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const face = (
               <>
-                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );
@@ -625,7 +625,7 @@ export function Fight(props: Props) {
           </div>
         )}
         <div style={{ position: "absolute", right: 20, bottom: 24, display: "flex", alignItems: "center", gap: 12 }}>
-          <UndoButton word style={{ minHeight: 64, minWidth: 56, padding: 0 }} />
+          <UndoButton style={{ minHeight: 64, minWidth: 56, padding: 0 }} />
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 150, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               Done

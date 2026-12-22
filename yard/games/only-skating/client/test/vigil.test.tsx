@@ -43,7 +43,14 @@ const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
 const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver"];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
+
+/**
+ * A test that measures a picture with the art check's own colour method, which is Python on numpy and Pillow. Where this
+ * machine's Python has neither, the test is skipped and its name says what it needs.
+ */
+const MEASURES = spawnSync("python3", ["-c", "import numpy, PIL"]).status === 0;
+const measured = (name: string, test: () => void): void => (MEASURES ? it(name, test) : it.skip(`${name} [skipped: python3 here has no numpy or no Pillow]`, test));
 
 /**
  * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
@@ -208,7 +215,7 @@ describe("the cast, the places and the packet as the story and the research have
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
-  it("keeps the war sky out of the dome: its painted noon is blue, with no rose between the ribs", () => {
+  measured("keeps the war sky out of the dome: its painted noon is blue, with no rose between the ribs", () => {
     // The story: "a painted noon between the ribs, even, cold and shadowless, the only blue sky left" (5.2). The dome's
     // place alone, measured with the art check's own colour method on the top quarter of the frame, above the plinths.
     const script = [
@@ -290,7 +297,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it("lights Act 2's low sky white by flares and the far guns, with the camp's furnace fires its warm points (story 5.2)", () => {
+  measured("lights Act 2's low sky white by flares and the far guns, with the camp's furnace fires its warm points (story 5.2)", () => {
     // "a low sky lit white by flares and the far guns; the camp's furnace fires the only warm points"
     // (docs/yard/only-skating/story/synthesis.md 5.2). Measured with the art check's colour method: the top quarter's
     // tinted pixels, the top half's white light, and the bright warm points over the whole place.
@@ -812,7 +819,7 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
     check(home(under, false), under, offers.home, "the home");
   });
 
-  it("builds Act 4's two places as the story has them: the Last Park under its sheet and the pump room (story 5.2, 7.4)", () => {
+  measured("builds Act 4's two places as the story has them: the Last Park under its sheet and the pump room (story 5.2, 7.4)", () => {
     const park = named(makeWorld("last-park").root);
     for (const k of KINDS) expect(park.filter((n) => n === `sign:${k}`).length, `the ${k} god's sign in a corner`).toBe(1);
     for (const part of ["park:stairs", "park:rail", "park:bowl", "park:ramp", "dust-sheet"]) expect(park, part).toContain(part);
@@ -941,7 +948,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
   beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it.runIf(HAS_RENDERS)("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
+  measured("keeps the Last Park's concrete unmarked, so no line runs down its banks to end at a figure (story 5.2, 7.4; T6 r5 referee, finding 1)", () => {
     // The story: "white, unmarked concrete, perfectly smooth" (5.2), and Velvet beaten once "hanging in the air with her
     // head down ... and nothing holds her up" (7.4). The referee found the banks' joint lines ending at the heads of
     // Scuff, Velvet and a Bailiff, so they hung on wires. A wire here: a thin line (darker or lighter than both its sides
@@ -1001,7 +1008,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  it.runIf(HAS_RENDERS)("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
+  measured("shows each blessing's change on her at the size she stands in a fight at 1024 x 768, the cut and the eyes in the gods' light (LN577; story 3.3; T6 r5 referee, finding 2)", async () => {
     // The story asks each change "small and clear" in every picture (3.3), LN577 that the bargain read as more sinister
     // in what it does to her, and LN526 (5) that every figure reads at the smallest size. The proof stands her as a
     // composed fight does at 1024 x 768 on the two grounds she is seen against (render/sizes.ts CHANGES_AT_FIGHT) and
@@ -1058,7 +1065,7 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     }
   });
 
-  it("draws the Receiver as the collectors' kin, not a robed horned queen: a Bailiff's horns, a split coat over legs, the blade low and forward (story 7.4; T6 r5 referee, finding 3)", () => {
+  measured("draws the Receiver as the collectors' kin, not a robed horned queen: a Bailiff's horns, a split coat over legs, the blade low and forward (story 7.4; T6 r5 referee, finding 3)", () => {
     // The referee read the Receiver's outline (tall horns curving up and in, a coat flared to the floor like a robe, the
     // hooked blade held upright like a staff) as an animated film's horned dark fairy. The story's words still hold: her
     // shadow stood up, horned, in a long coat, a hooked blade in one hand (7.4).

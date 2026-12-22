@@ -2,7 +2,9 @@ import '@fontsource/league-gothic/index.css';
 import '@fontsource/courier-prime/index.css';
 import '@fontsource/source-serif-4/index.css';
 import { makeWorld } from '../world.ts';
-import { trick, gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
+import { gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
+import { drawCover } from '../cover.ts';
+import { coverOf, lightOf } from '../covers.ts';
 import { mapPage } from '../map.ts';
 import { home } from '../home.ts';
 import { offer } from '../offer.ts';
@@ -13,9 +15,10 @@ import { stage, expose, portrait, portraitWindow } from '../stage.ts';
 import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
+import { drawStrip, stripShots } from './strip.ts';
 import { runScenes } from '../scenes.ts';
 import { shop, mapSpread } from '../workshop.ts';
-type Kind = 'figure' | 'place' | 'card' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre';
+type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
 function add(id: string, kind: Kind, width = 2560, height = 1440) {
@@ -39,8 +42,8 @@ for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler
 }
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.
 for(const id of ['city.stair','front.trench','dome.pool','city.rail','park.last','park.pump']) add('bg.'+id,'place');
+// The cards' pictures are render/cards.ts's to draw; a composed fight shows these five, each under its move.
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
-for(const id of Object.keys(tricks)) add('card.'+id, 'card', 1200, 900);
 add('relic.gift', 'relic', 1024, 1024);
 // Proofs beside the lineup: Scuff with each god's change on her and all four, and the four gods' shapes in the dark.
 for(const id of ['intro_city','wagon_gate','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
@@ -61,14 +64,15 @@ for(const [w,h] of SCREEN_SIZES) {
 }
 // The Theatre on the client's own layout, through the shell's 3D stage route (render/theatre.ts): read, never kept.
 for (const t of theatreShots()) add(t.id, 'theatre', t.width, t.height);
+// A moment of the stage at chosen instants (render/strip.ts).
+for (const t of stripShots()) add(t.id, 'strip', t.width, t.height);
 const root = document.getElementById('root')!;
 const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
 const pics: Record<string, string> = {};
 function handArt() {
-  for (const key of Object.values(tricks)) {
+  for (const [id, key] of Object.entries(tricks)) {
     if (pics[key]) continue;
-    const s = stage(320, 240); trick(s,key);
-    expose(r, s); pics[key] = r.domElement.toDataURL();
+    drawCover(r, id, coverOf(id), lightOf(id), 640, 320); pics[key] = r.domElement.toDataURL();
   }
 }
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -86,6 +90,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
 async function draw(id: string, { mask }: { mask: boolean }) {
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
+  if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }
   if (shot.kind === 'theatre') { await drawTheatre(root, id); await frame(); await frame(); return; }
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
@@ -93,7 +98,6 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);
   }
-  if (shot.kind === 'card') trick(s, tricks[id.slice(5)]!);
   if (shot.kind === 'relic') gift(s);
   if (id === 'panel.lineup') lineup(s);
   else if (id === 'panel.changes') proofChanges(s);

@@ -44,16 +44,9 @@ export const TRAIN_TUNING: TrainTuning = {
   bigStack: 1,
   ashPan: 2,
   // LN286: a Pick-up at the cap pays a plain fight's scrip; the back car is gone from The Back Car to the Hangman's fall.
+  // The Pick-ups themselves are the chart's (content/map.ts): its Pick-up stops and Buck at Act 1's first switch.
   pickUpAtCap: 15,
   backCar: "short",
-  // T5 r1 finding 2: the growth the T3 simulation and the forks' job measured, a Pick-up after the first fight won in each
-  // act and Buck's after the second in Act 1, held by the pack until A1's Pick-up stop replaces it.
-  pickUps: [
-    { act: 1, after: 1 },
-    { act: 1, after: 2 },
-    { act: 2, after: 1 },
-    { act: 3, after: 1 },
-  ],
 };
 
 /** The train's tuning in this game: the content's `tuning.mech.train` over the defaults. */

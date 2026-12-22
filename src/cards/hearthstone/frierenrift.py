@@ -31,6 +31,7 @@ from src.engine.types import (
     new_id,
 )
 from src.engine.queries import get_power, get_toughness
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, target_in_play, with_subtype
 from src.cards.interceptor_helpers import (
     get_enemy_hero_id,
     get_enemy_minions,
@@ -364,30 +365,33 @@ FERN_PRECISE_DISCIPLE = _assign_affinity(
 
 
 def stark_vanguard_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    allies = get_friendly_minions(obj, state)
-    if not allies:
+    """Give the friendly minion the move names +0/+1; with no other friendly minion, gain 1 Armor."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is not None:
         return [
             Event(
-                type=EventType.ARMOR_GAIN,
-                payload={"player": obj.controller, "amount": 1},
+                type=EventType.PT_MODIFICATION,
+                payload={
+                    "object_id": target.id,
+                    "power_mod": 0,
+                    "toughness_mod": 1,
+                    "duration": "permanent",
+                },
                 source=obj.id,
             )
         ]
+    if get_friendly_minions(obj, state):
+        return []
     return [
         Event(
-            type=EventType.PT_MODIFICATION,
-            payload={
-                "object_id": allies[0],
-                "power_mod": 0,
-                "toughness_mod": 1,
-                "duration": "permanent",
-            },
+            type=EventType.ARMOR_GAIN,
+            payload={"player": obj.controller, "amount": 1},
             source=obj.id,
         )
     ]
 
 
-STARK_VANGUARD_GUARDIAN = _assign_affinity(
+STARK_VANGUARD_GUARDIAN = declare(_assign_affinity(
     make_minion(
         name="Stark, Vanguard Guardian",
         attack=2,
@@ -401,7 +405,7 @@ STARK_VANGUARD_GUARDIAN = _assign_affinity(
     ),
     verdant=1,
     attune_colors=["verdant"],
-)
+), PlaySpec(target=TargetSpec(side="friendly")))
 
 
 def kraft_battlecry(obj: GameObject, _state: GameState) -> list[Event]:
@@ -481,67 +485,18 @@ HEITER_BENEDICTION = _assign_affinity(
 )
 
 
-def _zoltraak_bolt_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Deal 3 damage to the chosen enemy minion."""
-    if not target_id or target_id not in state.objects:
-        return []
+def zoltraak_bolt_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
+    """Deal 3 damage to the highest-Attack enemy minion, or the enemy hero if there is none."""
+    best_id = _highest_attack_enemy_minion_id(obj, state)
+    if best_id is None:
+        return _deal_enemy_hero(obj, state, 3)
     return [
         Event(
             type=EventType.DAMAGE,
-            payload={"target": target_id, "amount": 3, "source": obj.id, "from_spell": True},
+            payload={"target": best_id, "amount": 3, "source": obj.id, "from_spell": True},
             source=obj.id,
         )
     ]
-
-
-def zoltraak_bolt_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:
-    """Deal 3 damage to the chosen enemy minion, or the hero if none.
-
-    PendingChoice: caster picks the minion. AI preserves the
-    highest-attack pick. Humans can chip a creature at 3 HP to clear it.
-    """
-    enemies = _enemy_minion_ids(obj, state)
-    if enemies:
-        enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-
-        if _targets:
-            explicit = _targets[0]
-            if isinstance(explicit, dict):
-                explicit = explicit.get('id')
-            if explicit in {m.id for m in enemy_objs}:
-                return _zoltraak_bolt_resolve(obj, state, explicit)
-
-        from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-        best_id = _highest_attack_enemy_minion_id(obj, state)
-        options = [
-            {
-                'id': m.id,
-                'label': getattr(m.card_def, 'name', None) or m.name,
-                'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-            }
-            for m in enemy_objs
-        ]
-
-        def _resolve_handler(choice, selected, st):
-            tid = selected[0] if selected else best_id
-            if isinstance(tid, dict):
-                tid = tid.get('id', best_id)
-            return _zoltraak_bolt_resolve(obj, st, tid)
-
-        return create_choice_and_resolve(
-            state,
-            choice_type='target',
-            player_id=obj.controller,
-            prompt='Choose an enemy minion to scorch with Zoltraak Bolt.',
-            options=options,
-            source_id=obj.id,
-            min_choices=1,
-            max_choices=1,
-            handler=_resolve_handler,
-            heuristic_pick=[best_id],
-        )
-    return _deal_enemy_hero(obj, state, 3)
 
 
 ZOLTRAAK_BOLT = _assign_affinity(
@@ -1657,27 +1612,28 @@ SEVERING_GUILLOTINE = _assign_affinity(
 
 
 def fearsome_battalion_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    for oid in get_friendly_minions(obj, state):
-        ally = state.objects.get(oid)
-        if not ally:
-            continue
-        if ally.characteristics.subtypes & {"Demon", "Soldier"}:
-            return [
-                Event(
-                    type=EventType.PT_MODIFICATION,
-                    payload={
-                        "object_id": oid,
-                        "power_mod": 1,
-                        "toughness_mod": 0,
-                        "duration": "permanent",
-                    },
-                    source=obj.id,
-                )
-            ]
+    """Give the friendly Demon or Soldier the move names +1 Attack; with none, deal 1 damage to the enemy hero."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is not None:
+        return [
+            Event(
+                type=EventType.PT_MODIFICATION,
+                payload={
+                    "object_id": target.id,
+                    "power_mod": 1,
+                    "toughness_mod": 0,
+                    "duration": "permanent",
+                },
+                source=obj.id,
+            )
+        ]
+    if any(state.objects[oid].characteristics.subtypes & {"Demon", "Soldier"}
+           for oid in get_friendly_minions(obj, state) if oid in state.objects):
+        return []
     return _deal_enemy_hero(obj, state, 1)
 
 
-FEARSOME_BATTALION = _assign_affinity(
+FEARSOME_BATTALION = declare(_assign_affinity(
     make_minion(
         name="Fearsome Battalion",
         attack=3,
@@ -1691,7 +1647,7 @@ FEARSOME_BATTALION = _assign_affinity(
     ember=1,
     verdant=1,
     attune_colors=["ember"],
-)
+), PlaySpec(target=TargetSpec(side="friendly", where=with_subtype("Demon", "Soldier"))))
 
 
 def golden_rain_effect(obj: GameObject, state: GameState, _targets=None) -> list[Event]:

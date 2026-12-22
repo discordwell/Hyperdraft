@@ -322,7 +322,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     apply: (at, n) => putMore(at.s, Object.fromEntries(KINDS.map((k) => [k, at.s.bar[k] > 0 ? 0 : n])) as BarRead),
     say: () => "put one of each kind you are missing on the bar",
     worth: (_n, p) => 2 * p.symbol("spin") + 0.5 * LANDS_FOR * p.point,
-    terms: ["bar", ...KINDS],
+    // Any of the four may be the one that is missing, and a Hands gives its Grip.
+    terms: ["bar", ...KINDS, "grip"],
   },
   double: {
     apply: (at) => putMore(at.s, { ...at.s.bar }),

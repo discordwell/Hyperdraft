@@ -1,0 +1,131 @@
+// What each kind of foe does as it strikes at Wren: a wolf springs and bites, a bear rears and falls on her, a stone
+// brings both fists down. The shell's director walks it out to her and home again; here is its body meanwhile, on the
+// same clock as her acts: 0 as it begins, 0.5 on the frame its first blow lands, 1 at its end.
+//
+// Every foe faces left. Angles are in degrees: above 0 a head goes up and back, an arm is raised, a standing thing
+// tips backward; below 0 they come down at her.
+
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { poseAt, type Motion } from "./motions.ts";
+
+export type Blow = {
+  /** The trunk about its hips; the whole of it off the floor, and rolled over; its legs, bent by so many cells or apart. */
+  readonly tilt: number; readonly up: number; readonly spin: number; readonly low: number; readonly stride: number;
+  /** The head: back from her, up, about its neck; the jaw's gape; a long neck's bend. */
+  readonly reach: number; readonly rise: number; readonly nod: number; readonly jaw: number; readonly bend: number;
+  /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
+  readonly arm: number; readonly hand: number; readonly wrist: number;
+};
+export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
+
+const fall = (u: number) => u**2.6;
+const out = (u: number) => 1-(1-u)**3;
+
+const BLOWS = {
+  /** Down on its haunches, a spring, and the teeth; then it worries what it has. */
+  bite: { keys: [[0,STILL],[.2,{low:3,tilt:-5,reach:3,nod:12}],[.37,{low:0,up:7,tilt:16,stride:42,jaw:5,reach:-2,nod:16},out],[.5,{up:2,tilt:-8,stride:12,reach:-6,nod:-16,jaw:1},fall],[.6,{up:0,low:3,stride:-14,nod:12,jaw:0}],[.7,{nod:-12}],[.8,{nod:8,reach:-3}],[1,STILL]], backs: { nod: 18, jaw: 5, reach: 1, up: 0 } },
+  /** Quick and low, with a shake of the head for every tooth. */
+  nip: { keys: [[0,STILL],[.24,{low:2,reach:3}],[.4,{low:1,up:4,stride:44,jaw:3},out],[.5,{up:0,stride:0,reach:-6,nod:-10,jaw:1},fall],[.57,{nod:20}],[.64,{nod:-16}],[.71,{nod:18}],[.78,{nod:-10,reach:-4,jaw:0}],[1,STILL]], backs: { reach: 2, jaw: 3, nod: 12 } },
+  /** The mouth comes open as wide as the head is high, and shuts on her. */
+  gulp: { keys: [[0,STILL],[.32,{tilt:14,nod:30,jaw:10,reach:4,rise:3,low:1},out],[.5,{tilt:-12,nod:-10,jaw:1,reach:-9,rise:-3,stride:26,low:2},fall],[.66,{nod:-4,jaw:0,reach:-7}],[.8,{nod:26,rise:3,reach:-2,tilt:4,stride:0}],[1,STILL]], backs: { jaw: 9, nod: 22, reach: 1 } },
+  /** The head goes down, the horns go in, and up. */
+  gore: { keys: [[0,STILL],[.26,{nod:-30,low:2,reach:4,stride:-16,tilt:-4}],[.42,{nod:-34,low:1,stride:36,reach:-3}],[.5,{nod:-18,reach:-7,stride:22,tilt:-8},fall],[.62,{nod:44,rise:5,tilt:18,low:0,stride:0},out],[.76,{nod:30,tilt:10}],[1,STILL]], backs: { nod: -34, reach: 2, tilt: -4 } },
+  /** Up on its hind legs, and all its weight comes down with both paws. */
+  maul: { keys: [[0,STILL],[.16,{low:3,tilt:-6}],[.36,{low:0,tilt:62,stride:30,nod:-34,jaw:4},out],[.5,{tilt:10,stride:48,nod:-12,low:1,jaw:3},fall],[.58,{tilt:-7,stride:8,low:4,jaw:0}],[.76,{tilt:-4,low:3,stride:0,nod:0}],[1,STILL]], backs: { tilt: 44, stride: 34, jaw: 4, low: 0 } },
+  /** In at her bag, and away with a hop. */
+  snatch: { keys: [[0,STILL],[.24,{low:4,reach:4,nod:-10}],[.4,{low:0,tilt:34,stride:20,reach:0},out],[.5,{tilt:20,stride:50,reach:-8,nod:-22},fall],[.66,{tilt:-10,up:7,stride:-34,reach:3,nod:24},out],[.8,{up:0,low:3,stride:0,tilt:0}],[1,STILL]] },
+  /** Both fists up over its head, and down. */
+  slam: { keys: [[0,STILL],[.34,{arm:168,tilt:14,rise:1},out],[.5,{arm:62,tilt:-20,low:3,rise:-1,stride:14},fall],[.7,{arm:54,tilt:-18,low:3}],[1,STILL]], backs: { arm: 150, tilt: 6, low: 0 } },
+  /** It comes over and over, and off her back the way it came. */
+  roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
+  /** What it holds goes up behind its head and comes down on her. */
+  chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** Drawn back level, and run in at her. */
+  jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
+  /** From down behind it, up into her. */
+  swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
+  /** A breath, and the horn is blown in her face. */
+  blare: { keys: [[0,STILL],[.34,{tilt:22,arm:86,wrist:-70,hand:2,nod:8},out],[.5,{tilt:-14,arm:112,hand:-3,wrist:-104,stride:20},fall],[.58,{tilt:-9,arm:106}],[.66,{tilt:-16,arm:114}],[.76,{tilt:-10,arm:106}],[1,STILL]], backs: { tilt: 8 } },
+  /** Behind its shield, and all of it into her. */
+  shove: { keys: [[0,STILL],[.3,{hand:5,tilt:12,low:2,stride:-10},out],[.5,{hand:-8,tilt:-24,stride:36,low:1},fall],[.66,{hand:-6,tilt:-20}],[1,STILL]], backs: { hand: 4, tilt: 0 } },
+  /** The neck goes back like a bow, and lets go. */
+  lash: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:1},out],[.44,{jaw:4}],[.5,{bend:-84,nod:48,jaw:2},fall],[.64,{bend:-78,nod:40,jaw:0}],[1,STILL]], backs: { bend: 24, nod: -8, jaw: 4 } },
+  /** The head goes in, the shell comes up, and down. */
+  drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
+  /** Its front legs go up, and both points come down. */
+  stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
+
+  /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
+  howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
+  roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
+  stand: { keys: [[0,STILL],[.25,{up:4,tilt:6,arm:24,bend:12},out],[.42,{up:0,low:3,tilt:-6,stride:16,arm:-6,bend:-10},fall],[.76,{low:3,tilt:-5,stride:16,bend:-8}],[1,STILL]] },
+} as const satisfies Record<string, Motion<Blow>>;
+export type BlowName = keyof typeof BLOWS;
+export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
+
+/** Each foe's blow, and what it does when it strikes at no one. A foe with no row takes its family's (cast.ts). */
+export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
+  wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
+  bear: ["maul", "roar"], thaw: ["gore", "roar"],
+  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
+  noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["chop", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
+  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
+  household: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"],
+  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
+};
+
+/** From its last blow to its end, and a call from its beginning. */
+const AFTER = 360, CALL = 680;
+
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number };
+
+/** The foes that strike, each from its attack's beat until it is home again. */
+export class Foes {
+  private readonly acts = new Map<FigureId, Striking>();
+  private last: FigureId | null = null;
+
+  clear() { this.acts.clear(); this.last = null; }
+
+  /** A foe's attack begins at `t`; its first of `hits` blows is due at `blow`. With none it calls, or takes its stand. */
+  begin(who: FigureId, blows: readonly [BlowName, BlowName], hits: number, t: number, blow: number) {
+    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, of: hits, contacts: [hits > 0 ? Math.max(blow, t+1) : t+CALL/2], landed: hits > 0 ? 0 : 1 });
+    this.last = who;
+  }
+
+  /** A blow on somebody of hers landed at `t`; the next is due `dur` after it. */
+  landed(t: number, dur: number) {
+    const a = this.last === null ? undefined : this.acts.get(this.last);
+    if (a === undefined || a.landed >= a.of) return;
+    a.contacts[a.landed++] = t;
+    if (a.landed < a.of) a.contacts.push(t+dur);
+  }
+
+  /** It is struck itself: what it was about is over. */
+  struck(who: FigureId) { this.acts.delete(who); }
+
+  /**
+   * The body of `who` at `t`, `gone` cells from its own place, or null while it stands idle. On the way there and back
+   * its legs go with the ground they cover.
+   */
+  body(who: FigureId, t: number, gone: number): Blow | null {
+    const a = this.acts.get(who);
+    if (a === undefined) return null;
+    const first = a.contacts[0]!, late = a.contacts[a.landed-1] ?? first;
+    let at: number, next = 0;
+    if (t < first || a.landed === 0) at = .5*Math.min(1, Math.max(0, (t-a.began)/(first-a.began)));
+    else if (a.landed < a.of) {
+      at = .5;
+      next = Math.min(1, Math.max(0, (t-late)/Math.max(1, a.contacts[a.landed]!-late)));
+    } else at = Math.min(1, .5+.5*(t-late)/(a.of === 0 ? CALL/2 : AFTER));
+    if (at >= 1 && gone < 1) {
+      this.acts.delete(who);
+      return null;
+    }
+    const body = poseAt(BLOW[a.blow], at, next, STILL), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : (at-.6)/.12));
+    return gone < 1 || walks === 0 ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
+  }
+
+  /** Whether any foe is still about its blow. */
+  moving(): boolean { return this.acts.size > 0; }
+}

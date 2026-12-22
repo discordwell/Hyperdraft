@@ -200,7 +200,7 @@ SKIPPED_CARDS = {
     # ── fina: triggers driven by finance turn manager events we don't simulate here.
     "Theta Decay Trader (Pre-Market drain)": "PHASE_START(pre_market) requires turn manager wiring; state-only mutation",
     "Gamma Scalper (FIN_LEVERAGE_TICK)": "Reacts to FIN_LEVERAGE_TICK emitted by Market Close; not isolated here",
-    "Synthetic Long (Market Close override)": "Alters Market Close cost via QUERY hook; needs turn manager run",
+    "Synthetic Long (Leverage 3)": "Leverage counters on ETB; the Market Close tick needs a turn manager run",
     "Convexity Rider (short sell return)": "Replacement effect on ZONE_CHANGE exile w/reason=short_sell — multi-step infra",
     "Systematic Rebalancer (Pre-Market move)": "PHASE_START state-only mutation; nothing emitted",
     "Monopoly Position (Pre-Market win)": "PHASE_START emits PLAYER_WINS only when PV>=20; ETB is tested separately",
@@ -429,12 +429,24 @@ def test_retail_flow_chaser_no_alpha_multi():
     assert not pt_mods, f"Multi-attack: no alpha; got {len(pt_mods)} PT_MODIFICATION"
 
 
+def _order_refusal(game, player_id: str):
+    """Why the turn manager refuses ``player_id`` playing an Order now."""
+    order = game.create_object(
+        name="Probe Order", owner_id=player_id, zone=ZoneType.HAND,
+        characteristics=Characteristics(types={CardType.FIN_ORDER}, mana_cost="{0}"),
+        card_def=CardDefinition(name="Probe Order", mana_cost="{0}", domain="FINA", text="",
+                                characteristics=Characteristics(types={CardType.FIN_ORDER}, mana_cost="{0}")),
+    )
+    return game.turn_manager._play_cost(player_id, order.id)[1]
+
+
 def test_spoofing_algo_alpha_strike_solo():
-    """Spoofing Algo: solo attack sets fin_orders_suppressed for opponent."""
+    """Spoofing Algo: "When this attacks alone, opponent cannot play Orders until Market Close." """
     game, p1, p2 = _make_game()
     obj = _place(game, p1.id, SPOOFING_ALGO)
+    assert _order_refusal(game, p2.id) is None
     _fire_attack(game, obj)
-    assert game.state.turn_data.get(f"fin_orders_suppressed_{p2.id}") is True
+    assert _order_refusal(game, p2.id) == "Spoofing Algo stops your Orders until Market Close"
 
 
 def test_front_running_algo_alpha_strike_solo():
@@ -606,10 +618,13 @@ def test_capital_skimmer_registers_activated_ability():
     )
 
 
-def test_direct_market_access_registers_alpha_query_static():
+def test_direct_market_access_makes_a_lone_attackers_bonus_four():
+    """Direct Market Access: "your Alpha Strike bonus is +4/+0 instead of +3/+0." """
     game, p1, _ = _make_game()
-    obj = _place(game, p1.id, DIRECT_MARKET_ACCESS)
-    assert obj.interceptor_ids
+    _place(game, p1.id, DIRECT_MARKET_ACCESS)
+    algo = _place(game, p1.id, SPOOFING_ALGO)
+    events = _fire_attack(game, algo)
+    assert [e.payload["power_mod"] for e in events if e.type == EventType.PT_MODIFICATION] == [4]
 
 
 def test_hft_feed_colocation_registers_lord_static():
@@ -1078,7 +1093,7 @@ def test_otc_behemoth_attack_alone_locks_opponents_orders():
     game, p1, p2 = _make_game()
     obj = _place(game, p1.id, OTC_BEHEMOTH)
     _fire_attack(game, obj)
-    assert game.state.turn_data.get(f"fin_order_locked_{p2.id}")
+    assert _order_refusal(game, p2.id) == "OTC Behemoth stops your Orders until Market Close"
 
 
 def test_internalized_flow_monster_etb_leverage_3():

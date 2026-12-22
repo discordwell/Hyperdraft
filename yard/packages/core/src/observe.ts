@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
@@ -23,9 +23,8 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { Json } from "./mechanic.ts";
-import type { HubAt } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import type { HandChoiceWords, Json } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -74,6 +73,8 @@ export type CardFaceView = {
   readonly rarity: Rarity;
   /** Null for Junk. */
   readonly cost: number | null;
+  /** What the face costs and is, in the game's words, where a module says it (Mechanic.cardHead): "1 Glow, 1/1 follower". */
+  readonly head?: string;
   /** After symbolIsWild statics, as the case will read them. */
   readonly symbols: readonly CardSymbol[];
   /** Its tier is above 0: it plays its upgraded face. */
@@ -192,6 +193,8 @@ export type EnemyView = {
   readonly hp: number;
   readonly maxHp: number;
   readonly block: number;
+  /** Its body in the game's words, where health does not say it ("1/5": mechanic.ts `foeBody`). Absent: health says it. */
+  readonly body?: string;
   readonly statuses: Statuses;
   /**
    * Its move (rule 47). For one `justIn`, its move in the enemy turn after the coming one, with the numbers that turn
@@ -456,11 +459,13 @@ export type EncounterView = {
    * pile in (rule 90), or null. Its answer (`scryPlace`) is any order of any of these cards; the rest are discarded.
    * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
    * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
-   * defect 3, 2026-12-06).
+   * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
+   * A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
+   * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
    */
   readonly pending:
-    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
+    | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
+    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: HandChoiceWords & { readonly ev: string } }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -557,6 +562,8 @@ export type BoardView = {
    * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
   /**
    * What lies ahead in the act, so a route through it can be planned (BRIEF 5.27, the owner's golden rule; ask delve
    * T7-map-gate-zero): the lead board's own map. Absent on a run travelled on a map, whose `run.map` shows it.
@@ -599,8 +606,14 @@ export function aheadView(game: Game, run: RunState): AheadView {
   return { day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day) };
 }
 
-/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, and `instead`, one of the choices of the stop stood on (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true };
+
+/**
+ * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
+ * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at (SettingOffer).
+ */
+export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string };
 
 export type RewardView = {
   readonly view: "reward";
@@ -610,6 +623,8 @@ export type RewardView = {
    * choice. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
   /**
    * The choice is the run's own first choice (content `FirstChoice`), not a fight's reward: a client titles it so, before
    * the first fight or after the first fight's rewards. Absent for every other choice.
@@ -648,11 +663,20 @@ export type FenceView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
+  /** This shop takes no card out (content `FenceDef.removal`): the page then lists no removal at all. Absent where it does. */
+  readonly noRemoval?: true;
   /**
    * The cards of the deck whose last copy the removal never takes (content `kept`), each named once, so the shop's page
    * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
    */
   readonly kept?: readonly string[];
+  /**
+   * The acts of the modules listed at the Fence (mechanic.ts `HubActs.atFence`; ask T3-button-screens), none leaving it.
+   * Absent where no module lists one here.
+   */
+  readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
@@ -703,6 +727,11 @@ export type Observation = {
    * end of the turn is legal.
    */
   readonly endTurnNames?: Readonly<Record<string, string>>;
+  /**
+   * What each legal play of a fight names besides its card and its foe ("on Bosun", "young"), and each act of a fight
+   * whole, in the module's words, by the action's key (mechanic.ts Plays.name, Acts.name). Absent when none does.
+   */
+  readonly playNames?: Readonly<Record<string, string>>;
   /**
    * The game's words and statuses, which the text game (protocol) names things by. `observe` always gives both; an
    * observation built by hand may leave them out, and then reads the chassis's words and the classic four.
@@ -792,7 +821,8 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
+  const head = mechCardHead(tc.game, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(head === null ? {} : { head }), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
 }
 
 /**
@@ -1145,10 +1175,11 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     // Rule 188: its kind's traits, from turn 1, with no count.
-    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
+    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })) };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
+    const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
@@ -1291,8 +1322,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       pending === null
         ? null
         : pending.choice.choice === "scryPlace"
-          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
-          : { choice: pending.choice.choice, remaining: pending.choice.remaining },
+          ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
+          : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
     intentsHidden: hidden,
     ...mechView(es),
     ...unusedView(game),
@@ -1311,6 +1342,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       unknown: plan.unknown,
     },
   };
+}
+
+/** A module's choice of cards from the hand: its word, and how the module says it. */
+function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly own?: HandChoiceWords & { readonly ev: string } } {
+  if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
+  return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
 function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
@@ -1351,10 +1388,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
       // A run on a map (run/map.ts) goes on along its paths, shown in `run.map`: its board has no leads and no days off.
-      if (onMap(game)) return { view: "board", ...hubView(game, run), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
+      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
       return {
         view: "board",
-        ...hubView(game, run),
+        ...hubView(game, state),
         ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
@@ -1396,10 +1433,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
-        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
-      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };
     }
     case "fence": {
       const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold });
@@ -1411,7 +1448,9 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
-        ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
+        ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
+        ...(keptNames(game, run).length === 0 || game.content.economy.fence.removal === "none" ? {} : { kept: keptNames(game, run) }),
+        ...hubView(game, state),
       };
     }
     case "study": {
@@ -1438,6 +1477,7 @@ export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
   const legal = legalActions(game, state);
   const names = endTurnNames(game, state, legal);
+  const played = playNames(game, state, legal);
   const wilds = relicWilds(game, run);
   const under = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : null;
   return {
@@ -1471,6 +1511,7 @@ export function observe(game: Game, state: GameState): Observation {
     screen: screenView(game, state, legal, wilds),
     legal,
     ...(names === undefined ? {} : { endTurnNames: names }),
+    ...(played === undefined ? {} : { playNames: played }),
     words: wordsOf(game),
     statuses: statusTableOf(game),
   };
@@ -1484,10 +1525,15 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
 }
 
-/** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
-function hubView(game: Game, run: RunState, at: HubAt = ON_BOARD): { readonly hub?: readonly HubView[] } {
-  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
-  return hub.length === 0 ? {} : { hub };
+/**
+ * The modules' acts between fights (mechanic.ts hubOffers) and their settings (settingOffers) on the screen the state
+ * stands on, as fields to spread: none for a game whose modules list none, so its observation is unchanged.
+ */
+function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
+  const at = hubAtOf(state) ?? ON_BOARD;
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}) }));
+  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
+  return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 
 /** The chassis's parts the game does not use, as a field to spread: none for a game that uses every one. */
@@ -1514,6 +1560,18 @@ export function cardLabel(c: { readonly name: string; readonly tierMark: TierMar
 /** A card as the screen names it, with its uid: "Jab+ #3", "Pick (bluesilver) #3". */
 export function cardOnScreen(game: Game, def: CardDef, tier: number, uid: CardUid): string {
   return `${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })} #${uid}`;
+}
+
+/** What the module says of each play and act of a fight among `legal`, by its key (Observation.playNames), or undefined when it says nothing. */
+export function playNames(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, string> | undefined {
+  if (state.screen.screen !== "encounter") return undefined;
+  const es = encSim({ game, state, log: quietLog });
+  const out: Record<string, string> = {};
+  for (const { key, action } of legal) {
+    const said = action.t === "mech" ? mechActName(es, action.id, action.payload) : action.t === "play" ? mechPlayName(es, action.card, { target: action.target, how: action.how ?? "" }) : "";
+    if (said !== "") out[key] = said;
+  }
+  return Object.keys(out).length === 0 ? undefined : out;
 }
 
 /** The name of each end of the turn among `legal`, by its key (Observation.endTurnNames), or undefined when there is none. */

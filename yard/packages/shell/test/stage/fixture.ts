@@ -42,7 +42,7 @@ export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fix
 }
 
 /** One figure of the fixture's cast. */
-export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>> };
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>> };
 
 /** The hero of the fixture: a duelist at 400, facing right. */
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
@@ -64,6 +64,7 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
         weight: c.weight ?? "medium",
         kind: c.kind ?? "fighter",
         dark: c.dark ?? false,
+        ...(c.turned === undefined ? {} : { turned: c.turned }),
         ...(c.rides === undefined ? {} : { rides: c.rides }),
         ...(c.lifts === undefined ? {} : { lifts: c.lifts }),
       }),
@@ -89,7 +90,8 @@ export type FxEvent =
   | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
-  | { readonly e: "play"; readonly who: FigureId; readonly pose: string }
+  /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
+  | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A count that a press ends. */
   | { readonly e: "count"; readonly ms: number }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
@@ -155,7 +157,10 @@ export const fixtureCues: CueTable<FxShape> = {
       case "mark":
         return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n }];
       case "play":
-        return [{ beat: "pose", who: e.who, pose: e.pose }];
+        return [
+          { beat: "pose", who: e.who, pose: e.pose, ...(e.ms === undefined ? {} : { ms: e.ms }), ...(e.after === undefined ? {} : { after: e.after }), ...(e.at === undefined ? {} : { at: e.at }) },
+          ...(e.hold === undefined ? [] : [{ beat: "hold", ms: e.hold } as const]),
+        ];
       case "move":
         return [{ beat: "card", uid: e.uid, from: e.from, to: e.to }];
     }
