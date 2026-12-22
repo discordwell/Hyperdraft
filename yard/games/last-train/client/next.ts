@@ -4,6 +4,7 @@
 // with its car; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the end
 // every other picture of the game.
 
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { game } from "../content/index.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
@@ -38,7 +39,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   const offers = OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => String(c.id)));
   const [now = "", ...later] = foesOf(act);
   return [
-    ...(run === undefined ? INTRO.screens!.map((s) => art.picture(s.picture)) : []),
+    ...(run === undefined ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     art.picture(backdropOf(act)),
     ...[ART.hero, ART.engine, ART.empty, ART.caboose, ART.foe(now)].flatMap(poses),
     ...deck.map(card),
