@@ -20,10 +20,11 @@ import { godOf } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
-import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
+import { partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
@@ -82,7 +83,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   // A fight saved before rides were counted has no count.
   s.rides = (s.rides ?? 0) + 1;
   if (s.cards.length > 0) s.ridden = (s.ridden ?? 0) + 1;
-  if (s.rides === 1) fire(es, s, "firstRide");
+  if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
   fire(es, s, "ride");
   fire(es, s, "end");
   if (es.enc.outcome !== null) return;
@@ -152,15 +153,18 @@ export function wipeOut(es: EncSim, s: LineState, now = false): void {
   fire(es, s, "wipeOut", { now });
 }
 
-/** What her parts do before the first turn of a fight: one of her Styles is out already, whichever the shuffle brought soonest; then she falls off Loose Trucks. */
+/** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */
 function fightOpens(es: EncSim, s: LineState): void {
   if (holds(es, "pro_model")) {
     const { window, unseen } = es.enc.piles;
-    const style = [...window, ...unseen].find((uid) => defOf(es.game, es.run, uid).type === "habit");
-    if (style !== undefined) {
-      toHabits(es, style);
-      partDid(es, "pro_model", 1);
-    }
+    const styles = [...window, ...unseen].filter((uid) => defOf(es.game, es.run, uid).type === "habit");
+    for (const uid of styles) toHabits(es, uid);
+    partDid(es, "pro_model", styles.length);
+  }
+  if (holds(es, "slate_tape")) {
+    const grip = partNow(es, "slate_tape");
+    s.grip += grip;
+    partDid(es, "slate_tape", grip);
   }
   if (holds(es, "loose_trucks")) wipeOut(es, s);
 }
@@ -168,7 +172,7 @@ function fightOpens(es: EncSim, s: LineState): void {
 /** Whether all her Block stays as her turn starts: under Last Rail or Scab Over (promise 13). */
 const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlock;
 
-/** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Wire Pads' and Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
+/** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
@@ -190,8 +194,12 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     const decay = decayOf(es, s);
     applyDecay(s, decay);
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
-    else if (size > 0 && holds(es, "folded_deck")) partDid(es, "folded_deck", 1);
-    const lost = size - barSize(s.bar);
+    else if (size > 0 && holds(es, "folded_deck")) {
+      const longest = KINDS.reduce((a, k) => (s.bar[k] > s.bar[a] ? k : a));
+      s.bar[longest] += 1;
+      partDid(es, "folded_deck", 1);
+    }
+    const lost = Math.max(0, size - barSize(s.bar));
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
     for (let i = 0; i < lost; i++) fire(es, s, "shed");
     if (es.enc.outcome !== null) return;
@@ -208,8 +216,6 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.shuffled = false;
   s.windUps = 0;
   s.landedOn = [];
-  // Wire Pads: Block as a fight opens; Toe Caps: Block every turn.
-  if (es.enc.turn === 1 && holds(es, "wire_pads")) partBlock(es, "wire_pads", t.parts.wirePads);
   if (es.enc.turn === 1 && holds(es, "long_ride_home")) partDid(es, "long_ride_home", barSize(s.bar));
   // The sponsor is paid as the fight opens, by whoever has it.
   if (es.enc.turn === 1 && holds(es, "sponsors_sticker") && es.run.gold >= t.parts.stickerCoin) {
@@ -217,8 +223,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     s.sponsored = true;
     partDid(es, "sponsors_sticker", t.parts.stickerCoin);
   }
-  if (es.enc.turn === 1 && holds(es, "slate_tape")) partDid(es, "slate_tape", t.parts.slateTape);
-  if (holds(es, "toe_caps")) partBlock(es, "toe_caps", t.parts.toeCaps);
+  if (holds(es, "toe_caps")) partBlock(es, "toe_caps", partNow(es, "toe_caps"));
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
@@ -282,15 +287,15 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   }
 }
 
-/** At 0 health: Bail Money pays for her while she has the coin, as often as she has it. She stays up, and what is left of the turn does not touch her. */
+/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her. */
 export function lineKeepsUp(es: EncSim, s: LineState): boolean {
-  const p = lineTuning(es.game).parts;
-  if (!holds(es, "bail_money") || es.run.gold < p.bailCoin) return false;
-  gainGold(es, -p.bailCoin);
+  const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
+  if (health <= 0) return false;
+  gainGold(es, -es.run.gold);
   s.bailed = true;
-  es.run.hp = p.bailHealth;
-  es.log.emit({ e: "hp", unit: { unit: "player" }, delta: p.bailHealth, after: es.run.hp, cause: "heal" });
-  partDid(es, "bail_money", 1);
+  es.run.hp = health;
+  es.log.emit({ e: "hp", unit: { unit: "player" }, delta: health, after: es.run.hp, cause: "heal" });
+  partDid(es, "bail_money", health);
   return true;
 }
 
@@ -306,9 +311,5 @@ export const lineShortOf = {
 /** Cargo Shorts: the whole hand stays as her turn ends. */
 export const lineKeepsHand = (es: EncSim): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : []);
 
-/** Block kept through her next turn's start: all of it (`keepsAll`), or the Unbending Plate's share, rounded up. */
-export function lineKeepsBlock(es: EncSim, s: LineState): number {
-  const { block } = es.enc.player;
-  if (keepsAll(s)) return block;
-  return holds(es, "unbending_plate") ? Math.ceil(block * lineTuning(es.game).parts.plateKeeps) : 0;
-}
+/** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
+export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);

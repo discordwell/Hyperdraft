@@ -584,9 +584,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * What a relic this module reads by its id is worth to a run, in the leaf's unit (one point of the hero's health) a
    * fight, as the run policy weighs a relic's passives (ask beast T5-relic-value: every trophy the cage reads by its id
-   * scored 0, so no run took or bought one). 0 for a relic it does not read. Absent: none.
+   * scored 0, so no run took or bought one). 0 for a relic it does not read. `deck`: the run's, where the policy reads one;
+   * a relic made for some decks is worth more to those. Absent: none.
    */
-  readonly relicWorth?: (game: Game, relic: RelicId) => number;
+  readonly relicWorth?: (game: Game, relic: RelicId, deck?: readonly DeckCard[]) => number;
   /**
    * What one play of a card does through this module's operations (its `mech` data or a `{ op: "mech" }` in its face),
    * in the leaf's unit (one point of the hero's health), as the run policy weighs a card's damage and Block (ask beast

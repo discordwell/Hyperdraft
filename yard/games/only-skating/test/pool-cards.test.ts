@@ -8,6 +8,7 @@ import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STARTER, card, part } from "../content/keys.ts";
 import { featsOn } from "../mechanics/feats.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
@@ -520,7 +521,7 @@ describe("symbols a card puts on the bar", () => {
     // Regression: Brass Kicktail gave nothing for a spin a card or a Style put there.
     const s = edit(game, at(["vertigo"]), (es) => void es.run.relics.push(part("brass_kicktail")));
     const next = ride(cast(s, "vertigo").state);
-    expect([line(next).bar.spin, read(game, next).enc.player.block]).toEqual([2, 2 * 2]);
+    expect([line(next).bar.spin, read(game, next).enc.player.block]).toEqual([2, 2 * lineTuning(game).parts.brassKicktail]);
   });
 });
 

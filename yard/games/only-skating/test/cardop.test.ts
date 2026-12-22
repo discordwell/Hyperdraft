@@ -164,8 +164,8 @@ describe("a card played into the line", () => {
     expect(() => lineCardOp.apply(es, lineState(fixture, st), "bail", 1, { card: handUid(fixture, st, "kickflip") as CardUid, target: null })).toThrow(/does not know/);
   });
 
-  it("Shrine Nose: the turn's first trick adds 4, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing awake", () => {
-    expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + 4, 5]);
+  it("Shrine Nose: the turn's first trick adds 6 for the energy it costs, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing awake", () => {
+    expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + LINE_TUNING.parts.shrineNose, 5]);
     expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2 * LINE_TUNING.parts.crackedDeck]);
   });
 
@@ -178,7 +178,7 @@ describe("a card played into the line", () => {
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 
-  it("after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws one more and Afterglow gives an energy; a wipe-out takes one, once", () => {
+  it("after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws three more and Afterglow gives an energy; a wipe-out takes one, once", () => {
     const st = plantFight(FX.ramp, STARTER, { parts: ["night_wheels"], debt: holding(["afterglow"]) });
     const s = lineState(fixture, st);
     const es = read(fixture, st);
@@ -186,7 +186,7 @@ describe("a card played into the line", () => {
     s.closing = 1;
     expect(lineDraw(es, s, 5), "the count alone draws nothing").toBe(5);
     s.rode = true;
-    expect(lineDraw(es, s, 5)).toBe(6);
+    expect(lineDraw(es, s, 5)).toBe(5 + LINE_TUNING.parts.nightWheels);
     es.enc.player.energy = 3;
     s.wipedOut = true;
     lineAfterDraw(es, s);

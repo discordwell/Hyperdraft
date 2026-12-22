@@ -349,19 +349,19 @@ describe("the parts' words", () => {
     const at = (arm: LineTuning["bargain"]) => PART_KEYS.slice(0, 14).map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
     expect(at("session")).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
-      "When you ride on, nothing comes off the bar.",
-      "Start each fight with 1 Grip.",
-      "Gain 2 Block for each grind you put on the bar.",
+      "When you ride on, nothing comes off the bar, and what you have most of gets one more.",
+      "Start each fight with 1 Grip for every three hand tricks in your deck.",
+      "Gain 4 Block for each grind you put on the bar.",
       "Every landing deals a quarter more for each blessing awake.",
       "Every trick adds 2 more to the line for each blessing awake.",
-      "Start each fight with 8 Block.",
-      "Your first trick each turn adds 4 more to the line.",
-      "Gain 2 Block for each spin you put on the bar.",
-      "Gain 3 Block at the start of each turn.",
-      "After you ride on, draw 1 more card next turn.",
-      "Gain 7 Block for each Ultimate you land.",
-      "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 10 more for each ride on this line.",
+      "If you end your turn with no Block, gain 10.",
+      "Your first trick each turn adds 6 more to the line for each energy it costs.",
+      "Gain 3 Block for each spin you put on the bar.",
+      "Each turn, gain 1 Block for every card your deck is short of 20.",
+      "After you ride on, draw 3 more cards next turn.",
+      "Gain 20 Block for each Ultimate you land.",
+      "Gain 15 Block when you land three kinds, and 40 when you land all four.",
+      "Every landing deals 20 more for each ride on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
@@ -389,8 +389,8 @@ describe("the parts' words", () => {
   it("the line words each part as a relic by its id, at the game's tuning, and no other relic", () => {
     expect(line.relicText).toBe(lineRelicText);
     const relic = (id: string) => ({ id: relicId(id), name: id, rarity: "common" as const, passives: {} as never });
-    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Gain 3 Block at the start of each turn.");
-    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 5 } }), relic(part("toe_caps")))).toBe("Gain 5 Block at the start of each turn.");
+    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 20.");
+    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 15 } }), relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 15.");
     expect(lineRelicText(bench, relic("another_relic"))).toBeNull();
   });
 });

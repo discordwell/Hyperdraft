@@ -3,8 +3,8 @@
 // (client/fit.tsx), a choice of parts always has one that suits her (`lineSuits`, core `Mechanic.relicSuits`), and all of it
 // is the part's own row (`parts.ts` `works`, `now`), beside its words and its worth.
 
-import type { Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import type { CardKey } from "../../content/keys.ts";
+import type { EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
 import type { Kind, LineTuning } from "../types.ts";
 import { KINDS } from "../types.ts";
@@ -43,15 +43,27 @@ export function fitOf(relic: string, held: Held, t: LineTuning): Fit | null {
   return { each, lit: each.filter((c) => c.lit).length, now: n > 0 ? row.did(n) : null };
 }
 
-/** The share of a deck, and the fewest cards, that make a part one for that deck. */
+/** The share of a deck, and the fewest cards, that make a part one for that deck; a part most cards work with names its own share (`PartRow.wants`). */
 const SHARE = 0.25;
 const FEWEST = 3;
-export const suitsFit = (f: Fit | null, held: Held): boolean => f !== null && (f.now !== null || f.lit >= Math.max(FEWEST, SHARE * held.size));
 
-/** The run's deck and purse, and whether a part is for them. */
-export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolean {
+/** What the run holds, as the parts read it: her deck (no card that is hers for a fight alone), her coin and her gods. */
+export function heldBy(run: RunState): Held {
   const debt = debtRunOf(run);
-  const held = heldOf(Object.values(run.deck).map((c) => ({ card: c.card, upgraded: c.tier > 0 })), { coin: run.gold, debts: debt?.owed.length ?? 0, blessings: debt?.blessings.length ?? 0 });
-  const t = lineTuning(game);
-  return (relic) => suitsFit(fitOf(relic, held, t), held);
+  const deck = Object.values(run.deck).filter((c) => c.lifetime === "run");
+  return heldOf(deck.map((c) => ({ card: c.card, upgraded: c.tier > 0 })), { coin: run.gold, debts: debt?.owed.length ?? 0, blessings: debt?.blessings.length ?? 0 });
 }
+
+/** Whether a part is for the run as it stands. */
+export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolean {
+  const held = heldBy(run);
+  const t = lineTuning(game);
+  return (relic) => {
+    const fit = fitOf(relic, held, t);
+    const key = partKey(relic);
+    return fit !== null && key !== null && (fit.now !== null || fit.lit >= Math.max(FEWEST, (PART_ROWS[key].wants ?? SHARE) * held.size));
+  };
+}
+
+/** What a part that goes by her run does as it stands (its row's `now`): the rule reads the number the offer shows. */
+export const partNow = (es: EncSim, key: PartKey): number => PART_ROWS[key].now?.(heldBy(es.run), lineTuning(es.game).parts) ?? 0;

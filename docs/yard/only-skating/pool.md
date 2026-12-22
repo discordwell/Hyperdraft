@@ -230,18 +230,20 @@ A part is an event. A run gives about nine: one after the first fight, one from 
 
 A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
+Every part is for somebody. It does nothing, or next to nothing, in most decks, and its number is big enough to win fights in the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, no Block, falling, debt, coin. A part that helps every deck alike is the one design that is wrong here. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
+
 Where a part comes from is half of what it does.
 
 - **The run list** is Wood Chipper, Dumpster Key, Locals Only, Long Ride Home, Training Wheels, Bald Grip Tape, Heavy Wheels and Worn-In Deck. The first stash draws its three from this list, so it takes the place of `FIRST_PARTS` in `content/index.ts`. They are still three at random, as the owner asked on 2026-12-19. Those she is not given can turn up later like any other part.
 - **The shop's list** is Bail Money, Sponsor's Sticker, Shopping Cart, Stencil and Hat on the Ground. One of a shop's three parts is always from it, and nothing else in the run gives them. Core's part rarity `fence` is sold only at a shop.
-- **A hard foe's own part** is always one of the three he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, the Oathless Knight the Crossed Ledger, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
+- **A hard foe's own part** is always one of the three he offers. The Provost has the Whistle, the Unbending Captain the Unbending Plate, the Huntsman the Notched Deck, and Old No the No Skating Sign. The Walking Cathedral gets a part the game has already, Organ Trucks.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
 - **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
 - **A boss** also takes a card out of her deck, one she picks.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, Crossed Ledger for a debt you owe, Best Trick Medal for a card that says "the trick before it", and Cracked Deck and the Dark God's Wheels for a blessing. Dealt to anybody, the Medal did something in 5% of the fights it was held in and the last two in none.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, Crossed Ledger for a debt you owe, and Cracked Deck and the Dark God's Wheels for a blessing.
 
 ### Landing 1: the eight a player notices most
 
@@ -249,11 +251,11 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
-| **The Strongbox** | boss | Every landing deals 1 more for each 5 coin you hold. | the Pay Wagon's own | Coin kept is damage. Coin spent is not. |  |
+| **The Strongbox** | boss | Every landing deals 1 more for each 3 coin you hold. | the Pay Wagon's own | Coin kept is damage. Coin spent is not. |  |
 | **Wood Chipper** | rare | The first card you play each fight leaves your deck for good. | the run list | Ten fights take the starter out, one card at a time, and she picks which. |  |
-| **The Provost's Whistle** | common | The first time you ride on in a fight, the foes lose their turn. | the Provost's own | One free ride. They still close in. | `flinch` |
+| **The Provost's Whistle** | common | When a line rides on a second time, the foes lose their turn. | the Provost's own | A line held for two rides gets a turn in which nobody hits back. | `flinch` |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay 75 coin and stay at 1 health. Nothing hurts you again until your next turn. | the shop's list | A reason not to spend the last 75. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -263,28 +265,28 @@ A part that only does something beside something else you have is not offered to
 | **Double Set** | boss | Your first landing each turn does not end it. | any boss | Two landings a turn, for the whole run. | `land` |
 | **Locals Only** | common | Your plain cards are tricks of this spot's kind. | the run list | An Ollie at a rail is a grind, and the multiplier takes it. |  |
 | **Long Ride Home** | rare | The bar you win a fight with starts the next one. | the run list | The last landing of a fight pays twice. A landing empties the line, so a line left over at the end of a fight almost never happened, and the part did nothing. |  |
-| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 2 fewer each turn. | any boss | The hand is a pocket. |  |
-| **Blood Tape** | boss | Out of energy, you can still play cards, for 4 health for each energy you are short. | any boss | Health is the fourth energy. |  |
-| **Bolts** | rare | When you land, your last trick stays in the line. | dealt anywhere | Every landing leaves a start for the next. | `stays` |
+| **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 1 fewer each turn. | any boss | The hand is a pocket, and it fills. |  |
+| **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
+| **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
 | **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4. | the run list | Safety with a ceiling. A deck that wins some other way does not care. |  |
 | **Dumpster Key** | uncommon | When you skip a card, throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to. |  |
-| **Sponsor's Sticker** | uncommon | Each fight takes 15 coin from you and gives 1 more energy every turn. | the shop's list | Fifteen coin a fight for a fourth energy. | the price in coin |
-| **Knee Pads** | common | When you lose health, gain that much Block. | dealt anywhere | The second hit of a turn finds the Block the first one made. |  |
+| **Sponsor's Sticker** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
+| **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
 
 ### Landing 3
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **The Cleaver** | boss | Each landing in a fight deals 10 more than the one before it. | the Cook's own | Small landings first. |  |
+| **The Cleaver** | boss | Each landing in a fight deals 15 more than the one before it. | the Cook's own | Small landings first. |  |
 | **Grip Tape Halo** | boss | Each kind on the bar counts as one more than you have. | any boss | Three spins are a 720, and two kinds are worth having. |  |
 | **Thin Soles** | boss | Draw 2 more cards every turn. Lose 25 of your most health. | any boss | A third of her health for a hand that is always full. |  |
-| **Bald Grip Tape** | uncommon | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 1 card. | the run list | Turns Grip into cards, and riding into a cost. |  |
-| **Best Trick Medal** | uncommon | “The trick before it” means the biggest trick in the line. | dealt anywhere | Backspin, Bluntslide and Fingerflip stop caring about order. |  |
-| **Pit Pass** | uncommon | When they close in, every foe takes twice the hit. | dealt anywhere | The ride's clock runs for them too. |  |
-| **Swellbow** | common | When you wipe out, gain 10 Block. | dealt anywhere | A fall is a place to hide. | `wipeOut` |
-| **No Skating Sign** | common | You are never offered the kind you hold fewest of. | Old No's own | Every page is about what you already do. |  |
-| **Heavy Wheels** | common | Your tricks have 3 more points. Draw 1 fewer card each turn. | the run list | Fewer, bigger tricks. |  |
-| **Kicker** | common | What carries on past a foe you fell is doubled. | dealt anywhere | Aim at the smallest first. |  |
+| **Bald Grip Tape** | uncommon | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 2 cards. | the run list | Turns Grip into cards, and riding into a cost. |  |
+| **Best Trick Medal** | uncommon | When you land, your biggest trick counts twice. “The trick before it” means your biggest trick. | dealt anywhere | One enormous trick is a deck. Backspin, Bluntslide and Fingerflip stop caring about order. |  |
+| **Pit Pass** | uncommon | When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. |  |
+| **Swellbow** | common | When you wipe out, gain 20 Block. | dealt anywhere | Falling on purpose is a wall. | `wipeOut` |
+| **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
+| **Heavy Wheels** | common | Your tricks have 5 more points. Draw 1 fewer card each turn. | the run list | Fewer, bigger tricks. |  |
+| **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
 
@@ -292,32 +294,40 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Every third trick in a turn happens twice. | any boss | The order of a long turn matters. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, +5 to the line. | dealt anywhere | Decay pays. | `shed` |
-| **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
-| **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |
-| **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind on the bar. | the run list, for a deck of 15 or fewer | The lap starts the mix. | `shuffle` |
-| **Two-Tone Deck** | rare | A bar of exactly two kinds adds 1.5 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
-| **Notched Deck** | rare | The last trick of a landing that fells a foe has 1 more point, for good. | the Huntsman's own | One trick grows all run long. |  |
+| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. | dealt anywhere | Decay pays. | `shed` |
+| **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
+| **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | dealt anywhere, while a debt is owed | Owe more, on purpose. |  |
+| **Worn-In Deck** | rare | The first time you shuffle your deck each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
+| **Two-Tone Deck** | rare | A bar of exactly two kinds adds 2 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
+| **Notched Deck** | rare | The last trick of a landing that fells a foe has 3 more points, for good. | the Huntsman's own | One trick grows all run long. |  |
 
 ### Landing 5
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
 | **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare. | the shop's list | Showing off is the wage. |  |
-| **Unbending Plate** | rare | At the start of your turn you lose only half your Block. | the Unbending Captain's own | A wall that lasts. |  |
+| **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
 
-### The parts from before, made bigger
+### The parts from before
 
-Measured with four parts given to every run, these four did next to nothing: Folded Deck in 13% of the fights it was held in, Trench Wheels in 30% for 3 damage each, and the other two only beside a blessing.
-
-| Part | | It said | It says |
+| Part | | Says | For |
 |---|---|---|---|
-| **Folded Deck** | uncommon | Each flip saves one more symbol from decay. | When you ride on, nothing comes off the bar. |
-| **Trench Wheels** | boss | Every landing deals 3 more for each ride on this line. | 10 more |
-| **The Dark God's Wheels** | boss | Every landing deals a tenth more for each blessing awake. | a quarter more |
-| **Cracked Deck** | rare | Every trick adds 1 more to the line for each blessing awake. | 2 more |
+| **Bell-Metal Bearings** | boss | The second trick of a kind you play in a turn puts one more symbol of that kind on the bar. | A deck of one kind, two tricks a turn: 540s and 720s. |
+| **Folded Deck** | uncommon | When you ride on, nothing comes off the bar, and what you have most of gets one more. | A deck that rides on. |
+| **Slate Tape** | common | Start each fight with 1 Grip for every three hand tricks in your deck. | Hand tricks: six of them are 2 Grip a fight. |
+| **Organ Trucks** | common | Gain 4 Block for each grind you put on the bar. | Grinds. |
+| **The Dark God's Wheels** | boss | Every landing deals a quarter more for each blessing awake. | Whoever serves many gods. |
+| **Cracked Deck** | rare | Every trick adds 2 more to the line for each blessing awake. | Whoever serves many gods and plays many small tricks. |
+| **Wire Pads** | common | If you end your turn with no Block, gain 10. | A deck with no Block in it. |
+| **Shrine Nose** | common | Your first trick each turn adds 6 more to the line for each energy it costs. | Dear tricks, played first. |
+| **Brass Kicktail** | uncommon | Gain 3 Block for each spin you put on the bar. | Spins. |
+| **Toe Caps** | common | Each turn, gain 1 Block for every card your deck is short of 20. | A small deck: 12 cards are 8 Block a turn. |
+| **Night Wheels** | uncommon | After you ride on, draw 3 more cards next turn. | A deck that rides on. |
+| **Marble Bearings** | uncommon | Gain 20 Block for each Ultimate you land. | Ultimates. |
+| **Patchwork Deck** | rare | Gain 15 Block when you land three kinds, and 40 when you land all four. | A deck of all four kinds. |
+| **Trench Wheels** | boss | Every landing deals 20 more for each ride on this line. | A line held for three or four rides. |
 
 ## Made, spent, heard
 
