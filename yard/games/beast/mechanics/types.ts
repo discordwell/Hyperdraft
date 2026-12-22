@@ -154,8 +154,8 @@ export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly s
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
 /** A rung of a one-hand room: reached by so many shut in, by shutting in the thing of this enemy id, or by one door that shuts on so much push; and what it pays. */
 export type Rung = { readonly at: number | string | { readonly push: number }; readonly pays: RungPay };
-/** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. */
-export type OneHand = { readonly bars: number; readonly inside?: number; readonly rungs: readonly Rung[] };
+/** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. `dreams`: the first of those asleep has a bad dream, and so much of its nerve is gone already. */
+export type OneHand = { readonly bars: number; readonly inside?: number; readonly dreams?: number; readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
@@ -384,7 +384,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   rest of this turn Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next
  *   move and puts up n bars).
  * - turn: this turn, this hand and the next turn (ops/turn.ts says each): `scareByTurns`, `scareFirst`, `scareByDrawn`, `barsByDrawn`,
- *   `barsNext`, `barsAfter`, `growBlock`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `box`, `hypeByLeft`, `leftBack`,
+ *   `barsNext`, `barsAfter`, `growBlock`, `keepBlock`, `blockByPlays`, `barsByPlays`, `quietTwice`, `trade`, `drawTraded`, `box`, `hypeByLeft`, `blockByLeft`, `leftBack`,
  *   `creepByQuiet`.
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
@@ -402,7 +402,7 @@ export const POOL_WORDS = {
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByRun", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge"],
   build: ["spareTurn", "spareHalf", "scaffoldMore", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "brawlOn", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "loudByGiven"],
-  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "leftBack", "creepByQuiet"],
+  turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "growBlock", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */

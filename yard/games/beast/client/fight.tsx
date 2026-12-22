@@ -41,7 +41,7 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -999,6 +999,14 @@ const LOUD_CHIP_H = 24;
  */
 const LOUD_OFF_IN = 15;
 const LOUD_OFF_FOOT = 5;
+/** What a card's sign keeps from the chip over its picture, where the picture is too narrow for the two with the sign in its middle. */
+const LOUD_OFF_SIGN = 3;
+
+/**
+ * How far left of a picture's middle a sign `sign` wide stands so that it is clear of the chip, whose left edge is `chip`
+ * from the picture's. Regression (2026-12-22): at 1280 the chip lay over the edge of Thumbnail Face's and Speaker Stack's.
+ */
+export const besideLoud = (picture: number, sign: number, chip: number): number => Math.max(0, Math.min((picture - sign) / 2 - LOUD_OFF_SIGN, (picture + sign) / 2 + LOUD_OFF_SIGN - chip));
 
 /**
  * A card (`children`, drawn from `face`) whose face carries no Loud chip beside its title, its title too long or its face
@@ -1013,6 +1021,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
   // Where the face's picture window stands once drawn: the chip sits at its foot, and a face whose words took the whole
   // window wears none, its Loud number in its words (round 1's fixer, 2026-12-12).
   const [spot, setSpot] = useState<number | null>(Math.round(props.h * LOUD_OFF_TOP));
+  const [aside, setAside] = useState(0);
   const place = (): void => {
     const el = box.current;
     const win = el?.querySelector<HTMLElement>(".card-window");
@@ -1024,6 +1033,9 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     const hgt = r.height / k;
     const next = hgt >= LOUD_CHIP_H + 2 * LOUD_OFF_FOOT ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - LOUD_OFF_FOOT) : null;
     setSpot((was) => (was === next ? was : next));
+    const sign = win.querySelector(":scope > svg")?.getBoundingClientRect().width;
+    const chip = el.querySelector("[data-narrow-loud]")?.getBoundingClientRect().left;
+    setAside(sign === undefined || chip === undefined ? 0 : Math.round(besideLoud(r.width / k, sign / k, (chip - r.left) / k)));
   };
   useLayoutEffect(place);
   // The face fits its own words, and may take more draws of its own to do it, which do not come by here: its bar and its
@@ -1037,7 +1049,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
   }, [props.face.uid, props.w, props.h, lf.cost === null]);
   if (props.face.cost !== null || lf.cost === null) return <>{props.children}</>;
   return (
-    <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
+    <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h, "--beside-loud": `${-aside}px` } as CSSProperties}>
       {props.children}
       {spot !== null && (
         <span data-narrow-loud="" style={{ position: "absolute", right: LOUD_OFF_IN, top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
@@ -2102,6 +2114,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
+  const inHand = slots.filter((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
   const peeked = peekAt < 0 || drag !== null ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   const liftAt = liftOf(aim, slots, inSlot);
@@ -2190,7 +2203,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
         // Then what its kind is, its traits (LN746: the gate's things say what A Hundred Days does to them).
-        const moves = movesLine(e.enemy as string, played);
+        const moves = movesLine(e.enemy as string, played, e.intent?.action);
         const traits = traitsLine(e.enemy as string, played);
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
         const line = [also, figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), moves, traits].filter((w) => w !== null && w !== "").join(" ");
@@ -2198,7 +2211,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.heroPlate), pointerEvents: "none" }} />
-      {lifted !== null && <div data-tip-clear="" data-ends-clear="" aria-hidden="true" style={{ ...at(l.ends), pointerEvents: "none" }} />}
+      <div {...{ [lifted === null ? TIP_SPARE : "data-tip-clear"]: "" }} data-ends-clear="" aria-hidden="true" style={{ ...at(l.ends), pointerEvents: "none" }} />
       {(m.rest !== null || landed !== null || ahead !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
@@ -2291,6 +2304,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+          {inHand.length > 0 && <div {...{ [TIP_SPARE]: "" }} aria-hidden="true" style={{ position: "absolute", left: inHand[0]!.x, top: inHand[0]!.y, width: inHand.at(-1)!.x + inHand.at(-1)!.w - inHand[0]!.x, height: inHand[0]!.h, pointerEvents: "none" }} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
             const spot = { position: "absolute", left: r.x, top: r.y - (i === liftAt ? PICK_LIFT : 0), width: r.w, height: r.h, zIndex: i + 1 } as const;

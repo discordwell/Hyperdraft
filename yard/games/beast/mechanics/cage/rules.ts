@@ -23,7 +23,7 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
@@ -404,6 +404,23 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
 }
 
 /**
+ * A card's Loud as it would land with this cage, for the noise and for the number on its face (now.ts; 2026-12-22: under
+ * Second Camera the horn said one number and the words another): `lift`, The Bullhorn's part of it; `silent`, one Indoor
+ * Voice keeps from landing. `printed`: its printed number, or the one its own count makes.
+ */
+export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly bigPrinted: boolean; readonly silent: boolean } {
+  // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
+  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
+  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment below say; it read
+  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
+  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
+  const bigPrinted = printed >= ctx.t.bigLoud;
+  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  const loud = n + lift;
+  return { loud, lift, bigPrinted, silent: loud === 1 && ctx.r.indoor === true };
+}
+
+/**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Up to Eleven, Quiet on
  * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of the big noise's size
  * as printed is Loud `bullhorn` more, and a card aimed after a big card this turn `bullhornAimed` more. Indoor Voice: a
@@ -421,20 +438,13 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
  */
 function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
-  // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
-  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment above say; it read
-  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
-  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
-  const bigPrinted = printed >= ctx.t.bigLoud;
-  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  const { loud, lift, bigPrinted, silent } = loudOf(s, ctx, card, printed);
   if (bigPrinted) s.bigPlayed += 1;
-  const loud = n + lift;
   if (loud <= 0) return 0;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
-  if (loud === 1 && ctx.r.indoor) {
+  if (silent) {
     port.emit("indoor", 0);
     return 0;
   }
