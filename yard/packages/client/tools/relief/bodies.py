@@ -389,11 +389,16 @@ def along(P, chain):
     return seg, t, [np.hypot(*(chain[i + 1] - chain[i])) for i in range(len(chain) - 1)]
 
 
+def lying(j):
+    """One whose back runs more across than up (a beast, a man on his hands)."""
+    return abs(j["chest"][0] - j["hip"][0]) > abs(j["chest"][1] - j["hip"][1])
+
+
 def weigh(part, P, j, tall, foot, skirt=False):
     """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
-    # One whose back runs more across than up (a beast, a man on his hands) is bent along it.
-    lies = abs(chest - hip)[0] > abs(chest - hip)[1]
+    # He is bent along his back, whichever way it runs.
+    lies = lying(j)
 
     def trunk():
         o = np.zeros((len(P), len(BONES)))
@@ -410,14 +415,14 @@ def weigh(part, P, j, tall, foot, skirt=False):
         w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
         return w
 
-    def leg(side):
-        """Hip, knee, ankle: his seat stays with him, his shin and shoe go together."""
+    def leg(side, seated=True):
+        """Hip, knee, ankle: his seat stays with him (`seated`), his shin and shoe go together."""
         o = np.zeros((len(P), len(BONES)))
         hip, knee, ankle = (np.array(q, float) for q in j["leg" + side])
         # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
         up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
         bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
-        top = ramp(0.09 * tall, 0.02 * tall, up)
+        top = ramp(0.09 * tall, 0.02 * tall, up) * seated
         o[:, BONE["hips"]], o[:, BONE["leg" + side]], o[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
         return o
 
@@ -425,12 +430,13 @@ def weigh(part, P, j, tall, foot, skirt=False):
         w = trunk()
         if skirt and not lies:
             # A coat's skirts, a robe or a gown go with the legs under them: each side with its own, and the cloth between
-            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks.
+            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks. It gives
+            # way slowly down from his hips, or its edge has a kink in it whenever he stands with his knees a little bent.
             at = [np.interp(P[:, 1], [q[1] for q in j[k]], [q[0] for q in j[k]]) for k in ("legA", "legB")]
             b = ramp(0, 1, (P[:, 0] - at[0]) / np.maximum(at[1] - at[0], 0.04 * tall))[:, None]
             low = max(j["legA"][0][1], j["legB"][0][1])
             t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
-            w = w * (1 - t) + t * ((1 - b) * leg("A") + b * leg("B"))
+            w = w * (1 - t) + t * ((1 - b) * leg("A", False) + b * leg("B", False))
         return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
@@ -545,6 +551,9 @@ def reaches(part, parts, m, z, over, j, tall):
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
+        if lying(j):
+            # A beast's neck has no collar: it stays well inside, or it looks out over the back when the head lifts.
+            under &= shrink(solid, round(0.09 * tall))
     return under
 
 
