@@ -6,8 +6,7 @@
 //   eat with the rest while the fall lasts, the free followers spread over the shown strikes) with ink, then each other order plan, then `none`;
 //   each names the newest in `;spend:` while the hand is over its limit;
 // - `problem`: a follower not on the floor; a new follower set to strike, eat or tend; a tend without Tend; a guard
-//   naming no strike, or one the hunt does not show; an Eat on a fall that is empty when that eater eats; an ink the
-//   ink refuses (`inkRefused` in ink/bill.ts, read, never run); a spend naming a card not in the hand, twice, or more than the extra; each in words;
+//   naming no strike, or one the hunt does not show; an Eat on a fall that is empty when that eater eats; a spend naming a card not in the hand, twice, or more than the extra; each in words;
 // - `cards`: the uids the payload spends; `read`: a typed turn (in `name`'s words, the payload's own form, or "end
 //   turn"); `forecast`: the cards the turn's end fires (each follower's `strikes`, `eats`, `turnEnd` and `shoalStrike`
 //   triggers, by its card), by running the round on the copy core gives;
@@ -19,7 +18,7 @@
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { FRY } from "../../content/keys.ts";
-import { inkGiven, inkRefused } from "../ink/bill.ts";
+import { inkGiven } from "../ink/bill.ts";
 import { fallOf, inkOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
@@ -233,10 +232,6 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (p.orders.find((o) => o.follower === f.id)?.kind !== "e") continue;
     if (food <= 0) return `The fall will be empty when ${followerName(game, f)} ${f.id} eats.`;
     food -= Math.min(t.eat + keepsakeN(es, "eatMore"), food);
-  }
-  if (p.ink && inkOf(es) !== null) {
-    const why = inkRefused(game, es);
-    if (why !== null) return why;
   }
   if (p.spend.length > 0) {
     const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));

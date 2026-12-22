@@ -4,13 +4,13 @@
 // lands as her next turn starts) and `hurts` at `card` (Black Water, Long Jet and Out of the Cloud read it).
 // The view is `InkView` in `mech.ink`: the inks, whether this round is inked, the bill owed, the next ink's bill (what
 // the ink's button shows), what the next ink does (`cut`), whether the next ink is the given one (the `first: "given"`
-// arm alone), and why an ink now is refused.
+// arm alone).
 
 import type { CountDef, EncSim, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import type { Bill, InkState, InkTuning } from "../types.ts";
 import { INK_EV } from "../types.ts";
 import type { InkCut } from "./bill.ts";
-import { billFor, cutFor, holdsOldShell, inkGiven, inkRefused, nextBill, nextCut } from "./bill.ts";
+import { billFor, cutFor, holdsOldShell, inkGiven, nextBill, nextCut } from "./bill.ts";
 import { billTakesOne, billWords, markInked } from "./fight.ts";
 import { INK_TUNING, inkTuning } from "./tuning.ts";
 
@@ -21,7 +21,6 @@ export type InkView = {
   readonly next: Bill;
   /** The next ink is the one the game gives as the fight's first turn ends. */
   readonly given: boolean;
-  readonly refused: string | null;
   /** What the next ink does to the hunt's strikes: on Maren alone or on her side, halved or stopped. */
   readonly cut: InkCut;
   /** A bill's draw is one card of the turn's several (F15 `perTurn`; ink/fight.ts `billTakesOne`). */
@@ -57,7 +56,7 @@ export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
           : t.bill === "rising"
             ? `An ink's bill comes as Maren's next turn starts: ${risingSaid(t)}.`
             : `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink this fight, that ink included.`;
-  // A bill that takes health has a floor, meets no guard, and can be refused; a bill of draws alone has none of these.
+  // A bill that takes health has a floor and meets no guard; a bill of draws alone has neither.
   const health = t.bill === "drawAndHealth" || t.bill === "rising" ? t.step > 0 : t.bill === "health";
   const first = cutFor(t, 1);
   const later = cutFor(t, 2);
@@ -70,10 +69,9 @@ export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
     { id: "bill", text: bill },
     ...(health
       ? [
-          { id: "bill-floor", text: "An ink's bill never takes Maren below 1 health." },
+          { id: "bill-floor", text: "An ink's bill never takes Maren below 1 health, so she may ink however little she has left." },
           // Pelagic gives Maren no Block (her cover is guards and Away), so the rule names the two a hit can meet.
           { id: "bill-no-hit", text: "An ink's bill is no hit, so no guard and no Away meets it." },
-          { id: "refused", text: later.stop ? "An ink is refused when Maren's health would not stay above its bill." : "An ink is refused when Maren's health, less the halved strikes the hunt shows, would not stay above its bill." },
         ]
       : []),
     { id: "inked", text: "Inked counts Maren's inks this fight, and it is gone when the fight ends." },
@@ -111,7 +109,7 @@ export function inkCounts(t: InkTuning = INK_TUNING): readonly CountDef<InkState
 }
 
 export function inkObserve(es: EncSim, s: InkState): Json {
-  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), refused: inkRefused(es.game, es), cut: nextCut(es.game, s), one: billTakesOne(es.game) };
+  const view: InkView = { inks: s.inks, inked: s.inked, owed: s.owed, next: nextBill(es.game, es.run, s), given: inkGiven(es, s), cut: nextCut(es.game, s), one: billTakesOne(es.game) };
   return view;
 }
 
@@ -129,7 +127,6 @@ function viewOf(view: Json): InkView | null {
     owed: isBill(v.owed) ? v.owed : null,
     next: v.next,
     given: v.given === true,
-    refused: typeof v.refused === "string" ? v.refused : null,
     cut: isCut(v.cut) ? v.cut : { side: false, stop: false },
     one: v.one === true,
   };
@@ -147,7 +144,6 @@ export function inkNarrate(view: Json, _words: Words): readonly string[] {
   const lines = [`Inks this fight: ${v.inks}.${v.inked ? " This round is inked." : ""}`];
   if (v.owed !== null) lines.push(`The ink's bill as your next turn starts: ${billWords(v.owed, v.one)}.`);
   if (v.given) lines.push(`As this turn ends the first ink is given. Its bill: ${billWords(v.next, v.one)}.`);
-  else if (v.refused !== null) lines.push(v.refused);
   else lines.push(`Ink: ${inkDoes(v.cut)} this round. Its bill: ${billWords(v.next, v.one)}.`);
   return lines;
 }

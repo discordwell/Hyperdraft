@@ -1,6 +1,6 @@
 // The ink's bill (T4 unit ink, 2026-12-19): promise 16 of bible/plan.ts. The nth ink of a fight costs the next turn's
-// draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health
-// less the halved shown strikes would not stay above its bill. The bill is no hit: no guard and no Away meets it. F2's
+// draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button, and she may ink at any health. The
+// bill is no hit: no guard and no Away meets it. F2's
 // other arms (the draw alone; 3 health a step) and Old Shell each bill by the same arithmetic. This file plays the ink's
 // as-built arm (`INK_AS_BUILT`), which stays a switch's arm; the standing arm's bill is test/ink-form.test.ts's (the
 // ink's designer, 2026-12-21).
@@ -10,7 +10,7 @@ import type { EncSim, Game, GameEvent, GameState, LogEntry, Mechanic } from "../
 import { indexById, loseHp, observe, payloadsOf } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import { billFor, halvedShown, inkKeepsakeFaults, inkRefused, nextBill } from "../mechanics/ink/bill.ts";
+import { billFor, inkKeepsakeFaults, nextBill } from "../mechanics/ink/bill.ts";
 import { INK_SOURCE, billWords } from "../mechanics/ink/fight.ts";
 import { ink } from "../mechanics/ink/index.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
@@ -114,11 +114,11 @@ describe("promise 16: the bill in a fight", () => {
     const full = hp(game, s);
     const cards = hand(game, s);
     // Turn 1: the first ink is given; its button shows its bill (the draw), and nothing refuses it.
-    expect(viewOf(game, s)).toMatchObject({ inks: 0, given: true, next: { draw: true, health: 0 }, refused: null });
+    expect(viewOf(game, s)).toMatchObject({ inks: 0, given: true, next: { draw: true, health: 0 } });
     s = endTurn(game, s).state;
     expect([hp(game, s), hand(game, s)]).toEqual([full - 3, cards]);
     // Turn 2: the second ink's bill is the draw and 2.
-    expect(viewOf(game, s)).toMatchObject({ inks: 1, given: false, next: { draw: true, health: 2 }, refused: null });
+    expect(viewOf(game, s)).toMatchObject({ inks: 1, given: false, next: { draw: true, health: 2 } });
     let r = endTurn(game, s, ";ink");
     s = r.state;
     expect(inkEvents(r.events).filter((e) => e.ev === INK_EV.bill).map((e) => e.n)).toEqual([2]);
@@ -139,35 +139,18 @@ describe("promise 16: the bill in a fight", () => {
     expect(hp(game, plain)).toBe(hp(game, s) - 6);
   });
 
-  it("as built, promise 16: an ink is refused when her health less the halved shown strikes would not stay above its bill, with the reason", () => {
+  it("as built, promise 16: she may ink at any health, and the bill takes what it can down to 1", () => {
+    // Regression (the join, 2026-12-21): an ink was refused where her health less the halved strike would not stay above its
+    // bill, so she died to a strike the ink would have let her live through.
     let s = deal(game, FIGHT.heavy, STARTER);
     s = endTurn(game, s).state;
     s = endTurn(game, s, ";ink").state;
-    // The third ink's bill is 4; the strike of 6 shows halved as 3. At 7, 7 - 3 = 4 does not stay above 4.
-    const at7 = withHp(game, s, 7);
-    const why = "No ink: its bill is 4 health, and after the halved strikes (3) you would have 4.";
-    expect(halvedShown(read(game, at7))).toBe(3);
-    expect(inkRefused(game, read(game, at7))).toBe(why);
-    expect(problem(game, at7, ";ink")).toBe(why);
-    expect(viewOf(game, at7).refused).toBe(why);
-    expect(() => endTurn(game, at7, ";ink")).toThrow();
-    // At 8 it stays above: the ink is taken, and the bill lands with her at 1 after the strike and the bill.
-    const at8 = withHp(game, s, 8);
-    expect(problem(game, at8, ";ink")).toBeNull();
-    const after = endTurn(game, at8, ";ink").state;
-    expect(read(game, after).enc.outcome).toBeNull();
-    expect(hp(game, after)).toBe(1);
-  });
-
-  it("as built, promise 16: a given first ink is never refused, and an ink with no strike shown is weighed against her health alone", () => {
-    const low = withHp(game, deal(game, FIGHT.heavy, STARTER), 2);
-    expect(inkRefused(game, read(game, low))).toBeNull();
-    // The idle hunter shows no strike: at 2 health the second ink's bill of 2 is refused, at 3 taken.
-    let s = deal(game, FIGHT.idle, STARTER);
-    s = endTurn(game, s).state;
-    expect(halvedShown(read(game, s))).toBe(0);
-    expect(problem(game, withHp(game, s, 2), ";ink")).toBe("No ink: its bill is 2 health, and you have 2.");
-    expect(problem(game, withHp(game, s, 3), ";ink")).toBeNull();
+    // The third ink's bill is 4, and the strike of 6 lands halved, 3. At 5 health she would die to it whole.
+    const at5 = withHp(game, s, 5);
+    expect(endTurn(game, at5).state.run.hp).toBe(0);
+    expect(problem(game, at5, ";ink")).toBeNull();
+    const after = endTurn(game, at5, ";ink").state;
+    expect([read(game, after).enc.outcome, hp(game, after)]).toEqual([null, 1]);
   });
 
   it("as built, promise 16: the bill is no hit: Away held as the next turn starts stops nothing of it, and no hit reaches her", () => {
@@ -188,15 +171,14 @@ describe("promise 16: the bill in a fight", () => {
 // ---- never below 1 ---------------------------------------------------------------------------------------------------
 
 /**
- * Promise 16's floor: a dark hunter's strike is hidden on an unlit floor, so the refusal weighs her health alone. At 4,
- * the second ink (bill 2) is taken; the hidden strike of 4 lands halved (2), and the bill of 2 lands as she has 2: it
+ * Promise 16's floor: a dark hunter's strike is hidden on an unlit floor, so no number says it. At 4 she makes
+ * her second ink (bill 2); the hidden strike of 4 lands halved (2), and the bill of 2 lands as she has 2: it
  * takes her to 1 and no lower, and the fight goes on.
  */
 function billFloors(g: Game): void {
   let s = deal(g, FIGHT.dark, STARTER);
   s = endTurn(g, s).state;
   const at4 = withHp(g, s, 4);
-  expect(halvedShown(read(g, at4))).toBe(0);
   expect(nextBill(g, read(g, at4).run, inkIn(g, at4))).toEqual({ draw: true, health: 2 });
   const r = endTurn(g, at4, ";ink");
   // Read from the run first: a fight lost leaves no fight to read.

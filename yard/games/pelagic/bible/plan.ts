@@ -38,7 +38,7 @@ export const PROMISES = [
   // The owner, 2026-12-21: the game never uses a player's ability for her, and ink is stronger (the ink's designer's
   // form, its bill as the ink's check measured it; T4's ink stays a switch, `INK_AS_BUILT`).
   "Ink: once a turn, as she ends it, by her choice alone (the game never inks for her); after the first ink of a fight the hunt's strikes in its next turn do nothing to Maren or her followers, after each later one they are halved, rounded down, on all of them; the screen shows what reaches her and who dies before End turn.",
-  "The nth ink of a fight costs 2 x (n - 1) health by `loseHp` as her next turn starts, and no draw, so the first is free; never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill.",
+  "The nth ink of a fight costs 2 x (n - 1) health by `loseHp` as her next turn starts, and no draw, so the first is free; never below 1 health, shown on its button, and she may ink at any health.",
   "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
   "The fall, every grown body and the inks are gone when the fight ends, and nothing pays for a fight's length.",
   // F15 (2026-12-21, the owner asked the game to fix the draw: "Mana screw (and mana flood) aren't fun").

@@ -23,7 +23,7 @@ import { fallBeforeBlock } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
-import { billFor, cutFor, halvedShown } from "../mechanics/ink/bill.ts";
+import { billFor, cutFor } from "../mechanics/ink/bill.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
 import { inkCounts, inkRules } from "../mechanics/ink/observe.ts";
 import { INK_AS_BUILT, INK_TUNING, inkTuning } from "../mechanics/ink/tuning.ts";
@@ -196,23 +196,20 @@ describe("the bill: 2 health for each ink before it this fight, and no draw", ()
     expect(drew).toEqual([1, 1, 1]);
   });
 
-  it("promise 16: Old Shell takes half the health, rounded down; a bill never takes her below 1; an ink is refused at a bill she cannot stay above", () => {
+  it("promise 16: Old Shell takes half the health, rounded down; a bill never takes her below 1, and she may ink at any health", () => {
     let shell = deal(game, testKey("plain"), STARTER, { hp: 60, keepsakes: [idOf("old-shell")] });
     for (const _ of [1, 2]) shell = endTurn(game, shell, ";ink").state;
     const r = endTurn(game, shell, ";ink");
     expect(inkEvents(r.events).filter((e) => e.ev === INK_EV.bill).map((e) => e.n)).toEqual([2]);
-    // Two inks made, the third's bill is 4: she is refused where her health less the halved strike shown would not stay above it.
+    // At any health she may ink: the strike of the plain hunter halved, then as much of the bill as leaves her 1.
     let s = deal(game, testKey("plain"), STARTER, { hp: 60 });
     for (const _ of [1, 2]) s = endTurn(game, s, ";ink").state;
     const at = (n: number) => edit(game, s, (es) => void (es.run.hp = n));
-    const halved = halvedShown(read(game, s), { side: true, stop: false });
-    expect(halved).toBeGreaterThan(0);
-    const why = `No ink: its bill is 4 health, and after the halved strikes (${halved}) you would have 4.`;
-    expect(payloadsOf(game).problem(read(game, at(4 + halved)), ";ink")).toBe(why);
-    expect(viewOf(game, at(4 + halved)).refused).toBe(why);
-    expect(payloadsOf(game).problem(read(game, at(5 + halved)), ";ink")).toBeNull();
-    const low = endTurn(game, at(5 + halved), ";ink");
-    expect(hp(game, low.state)).toBe(1);
+    const lost = hp(game, s) - endTurn(game, s, ";ink").state.run.hp;
+    for (const left of [lost - 1, lost, lost + 1]) {
+      expect(payloadsOf(game).problem(read(game, at(left)), ";ink")).toBeNull();
+      expect(hp(game, endTurn(game, at(left), ";ink").state)).toBe(1);
+    }
   });
 
   it("the count's claims are the moves play shows: the bill costs health as the turn ends, and takes no draw", () => {
@@ -239,7 +236,7 @@ function underForm(form: InkTuning["form"], inksBefore: number): { readonly dmg:
 describe("the ink's words say what the engine does, under every form", () => {
   it("the rule lines and the term's page say the standing ink: the first stops the strikes, free; each later one halves them for more", () => {
     const rules = inkRules(INK_TUNING);
-    expect(rules.map((r) => r.id)).toEqual(["ink", "later-inks", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
+    expect(rules.map((r) => r.id)).toEqual(["ink", "later-inks", "bill", "bill-floor", "bill-no-hit", "inked"]);
     const rule = (id: string) => rules.find((r) => r.id === id)!.text;
     expect(rule("ink")).toBe("Once a turn, as she ends it, Maren may ink: the hunt's strikes in its next turn do nothing to her or her followers.");
     expect(rule("later-inks")).toBe("After the first ink of a fight, each ink does less: the hunt's strikes in its next turn are halved, rounded down, on her and her followers.");

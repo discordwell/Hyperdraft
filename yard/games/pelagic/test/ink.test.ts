@@ -397,21 +397,21 @@ describe("the ink's members", () => {
     expect([...shown].sort()).toEqual(count!.claims.does.map((d) => `${d.move} at ${d.when}`).sort());
   });
 
-  it("observe and narrate: the inks, the round inked, the bill owed, and the next ink's bill or why it is refused", () => {
+  it("observe and narrate: the inks, the round inked, the bill owed, and the next ink's bill", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
-    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, refused: null, cut: { side: false, stop: false }, one: false });
+    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, cut: { side: false, stop: false }, one: false });
     expect(linesOf(game, s0)).toEqual(expect.arrayContaining(["Inks this fight: 0.", "As this turn ends the first ink is given. Its bill: no draw."]));
     const s1 = endTurn(game, s0).state;
-    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, refused: null, cut: { side: false, stop: false }, one: false });
+    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, cut: { side: false, stop: false }, one: false });
     expect(linesOf(game, s1)).toEqual(expect.arrayContaining(["Inks this fight: 1.", "Ink: halve what reaches you this round. Its bill: no draw, 2 health."]));
     // Between her turn's end and the next start (the leaf), the round is inked and the bill is owed.
     const leaf = leafOf(game, s1, ";ink");
     const v = inkIn(game, leaf);
     expect(v).toEqual({ inks: 2, inked: true, owed: { draw: true, health: 2 } });
-    expect(inkNarrate({ inks: 2, inked: true, owed: { draw: true, health: 2 }, next: { draw: true, health: 4 }, given: false, refused: "No ink: x.", cut: { side: false, stop: false } }, wordsOf(game))).toEqual([
+    expect(inkNarrate({ inks: 2, inked: true, owed: { draw: true, health: 2 }, next: { draw: true, health: 4 }, given: false, cut: { side: false, stop: false } }, wordsOf(game))).toEqual([
       "Inks this fight: 2. This round is inked.",
       "The ink's bill as your next turn starts: no draw, 2 health.",
-      "No ink: x.",
+      "Ink: halve what reaches you this round. Its bill: no draw, 4 health.",
     ]);
     expect(inkNarrate("not the ink's", wordsOf(game))).toEqual([]);
   });
@@ -430,7 +430,7 @@ describe("the ink's members", () => {
 
   it("the rules say each arm's bill, and the given first only where it is given", () => {
     const ids = (t: InkTuning) => inkRules(t).map((r) => r.id);
-    expect(ids(INK_AS_BUILT)).toEqual(["ink", "first", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
+    expect(ids(INK_AS_BUILT)).toEqual(["ink", "first", "bill", "bill-floor", "bill-no-hit", "inked"]);
     expect(ids({ ...INK_AS_BUILT, first: "chosen" })).not.toContain("first");
     const bill = (t: InkTuning) => inkRules(t).find((r) => r.id === "bill")!.text;
     expect(bill(INK_AS_BUILT)).toContain("loses 2 health for each ink before it");

@@ -29,7 +29,7 @@ import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, Game, MechAbo
 import { cloneState, createLog, dealHit, emitMech, encSim, enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { BlockWhy, Clause, FallPayload, FallState, FallTuning, Follower, KeepsakeRule, KinBlock, Order } from "../types.ts";
 import { FALL, FALL_EV, parsePayload } from "../types.ts";
-import { inkGiven, inkRefused } from "../ink/bill.ts";
+import { inkGiven } from "../ink/bill.ts";
 import { fallOf, inkOf } from "../state.ts";
 import { doClauses, sinkNow, triggersOf } from "./cardop.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
@@ -384,7 +384,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
 
   // Cuttlebone: when she inks (her flag and the ink takes it, or the fight's first given), Vent before the ink bills.
   const ink = inkOf(es);
-  const inks = ink !== null && (inkGiven(es, ink) || (p.ink && inkRefused(es.game, es) === null));
+  const inks = ink !== null && (inkGiven(es, ink) || p.ink);
   if (inks && keepsakeN(es, "inkedVent") > 0) doClauses(es, s, [{ do: "vent", n: keepsakeN(es, "inkedVent") }], { card: null, target: null, self: null });
   if (es.enc.outcome !== null) return;
   // F7's lasting Black Water: a turn she inks after a follower of hers struck, the hunter takes its number for each ink

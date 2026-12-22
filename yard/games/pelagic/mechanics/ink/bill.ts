@@ -1,6 +1,5 @@
-// The ink's bill (T4 unit ink, 2026-12-19; synthesis 5, promises 15 and 16). Pure: the fall's payload `problem` reads
-// `inkRefused` to refuse an ink she could not pay, and runs nothing of the ink's (L62 holds both ways). The ink's own
-// members read the same functions, so the button, the refusal and the bill that lands are one arithmetic.
+// The ink's bill (T4 unit ink, 2026-12-19; synthesis 5, promises 15 and 16). Pure: the ink's own members and the page read
+// the same functions, so the button and the bill that lands are one arithmetic.
 //
 // - `billFor`: the nth ink's bill under F2's arm. `drawAndHealth` (built): the next draw and `step` x (n - 1) health, so
 //   the first costs the draw, the second the draw and 2, the third the draw and 4. `draw`: the draw alone. `health`: no
@@ -16,18 +15,15 @@
 //   side is read by the fall's `beforeBlock` before any guard meets the strike (`sideCut`); a cut on her alone is the
 //   ink's own `beforeBlock`, after the guards (`marenCut`).
 // - `inkGiven`: the ink the game makes for her as the fight's first turn ends, under `first: "given"`.
-// - `inkRefused`: an ink whose bill takes health is refused when her health less what the shown strikes of the hunt's
-//   turn would take after the ink would not stay above that health. The shown strikes are the ones the screen shows (the
-//   fall's `shownStrikes`: a dark hunter's hidden strike is not counted, so the refusal tells nothing the screen hides);
-//   an At glow strike counts only while the floor glows. Each hit is cut on its own, as the ink cuts it. A given ink,
-//   and an ink whose bill takes no health, is never refused.
+// - No ink is refused. T4 refused one where her health less the shown strikes, halved, would not stay above the bill, so at
+//   10 health a strike of 16 killed her and the ink that would have left her 1 could not be pressed (the join,
+//   2026-12-21). Its bill never takes her below 1, so an ink is worth most to her where it was refused.
 // - The ink's keepsakes are a relic's `mech.ink` (types.ts `KeepsakeData`): Old Shell and Squirt; `inkKeepsakes` parses
 //   them, and `inkKeepsakeFaults` is the ink's `check` on each.
 
 import type { EncSim, EnemyUid, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
-import { shownStrikes } from "../fall/block.ts";
-import { fallOf, inkOf } from "../state.ts";
+import { inkOf } from "../state.ts";
 import type { Bill, InkState, InkTuning, KeepsakeRule } from "../types.ts";
 import { INK, INK_EV } from "../types.ts";
 import { inkTuning } from "./tuning.ts";
@@ -143,29 +139,4 @@ export function sideCut(es: EncSim, amount: number, foe: EnemyUid): number {
 /** Whether the game inks for her as this turn ends, with or without her flag: the first ink of a fight, as turn 1 ends. */
 export function inkGiven(es: EncSim, s: InkState): boolean {
   return inkTuning(es.game).first === "given" && s.inks === 0 && es.enc.turn === 1;
-}
-
-/** What the hunt's shown strikes take from her on a round under this cut (the next ink's when none is named), each hit cut on its own. */
-export function halvedShown(es: EncSim, cut: InkCut = { side: false, stop: false }): number {
-  if (cut.stop) return 0;
-  const glowing = fallOf(es)?.glowing ?? false;
-  let n = 0;
-  for (const x of shownStrikes(es)) if (glowing || !x.flags.includes("atGlow")) n += Math.floor(x.amount / 2) * Math.max(0, x.times);
-  return n;
-}
-
-/**
- * Why an ink now is refused (her health less what the shown strikes take after the ink would not stay above its bill's
- * health), or null. Read only.
- */
-export function inkRefused(game: Game, es: EncSim): string | null {
-  const s = inkOf(es);
-  if (s === null || inkGiven(es, s)) return null;
-  const bill = nextBill(game, es.run, s);
-  if (bill.health <= 0) return null;
-  const halved = halvedShown(es, nextCut(game, s));
-  const left = es.run.hp - halved;
-  if (left > bill.health) return null;
-  const after = halved === 0 ? `you have ${es.run.hp}` : `after the halved strikes (${halved}) you would have ${Math.max(0, left)}`;
-  return `No ink: its bill is ${bill.health} health, and ${after}.`;
 }
