@@ -5,6 +5,7 @@
 // what waits behind the last boss, and three lines told him how to play.
 
 import { describe, expect, it } from "vitest";
+import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
@@ -16,12 +17,12 @@ import { caseParts, oneHandPays, runParts } from "../wiki/parts.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 const cases = Object.values(game.content.cases);
-const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/ };
+const words: Readonly<Record<RungPay["pays"], RegExp>> = { money: /prize money/, page: /made better/, off: /out of your deck/, trophy: /troph(?:y|ies)/, copy: /second/ };
 
 describe("a room one hand long, on its page", () => {
   it("pays each of its own prizes and no cards, and no other fight says so", () => {
     const rooms = cases.filter((c) => caseDataOf(game, c.id).oneHand !== undefined);
-    expect(rooms).toHaveLength(6);
+    expect(rooms.map((c) => c.id).sort()).toEqual([...new Set(ONE_HAND.flat())].sort());
     for (const c of cases) {
       const { oneHand } = caseDataOf(game, c.id);
       const says = oneHandPays(game, c.id);

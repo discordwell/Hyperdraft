@@ -63,13 +63,13 @@ export const GLOW: Cards = {
 
   moray: follower({
     name: "Moray", animal: "moray", rarity: "common", step: 2, builds: ["rise", "gulp"],
-    cost: cost(2, "glow"), body: [3, 2],
+    cost: cost(2, "glow"), body: [3, 2], keywords: ["Rise"],
     plain: {
-      text: "When it joins, your biggest other follower strikes now.",
+      text: "Rise. When it joins, your biggest other follower strikes now.",
       rule: ["joins: strike(big_other)"],
     },
     practised: {
-      text: "When it joins and each time it strikes, your biggest other follower strikes now.",
+      text: "Rise. When it joins and each time it strikes, your biggest other follower strikes now.",
       rule: ["joins: strike(big_other)", "strikes: strike(big_other)"],
     },
     fact: "Hunts with groupers: one flushes the prey, the other takes it.",
@@ -275,17 +275,16 @@ export const GLOW: Cards = {
 
   "cleaner-shrimp": follower({
     name: "Cleaner Shrimp", animal: "cleaner shrimp", rarity: "uncommon", step: 2, builds: ["rise", "gulp"],
-    cost: cost(1, "glow"), body: [1, 1],
+    cost: cost(1, "glow"), body: [1, 1], keywords: ["Rise"],
     plain: {
-      text: "When it joins, another follower strikes once more this turn.",
+      text: "Rise. When it joins, another follower strikes once more this turn.",
       rule: ["joins: morestrike(aim or big_other,1)"],
       ask: maybe("mine"),
     },
     practised: {
-      text: "Rise. When it joins, another follower strikes once more this turn.",
-      rule: ["joins: morestrike(aim or big_other,1)"],
+      text: "Rise. When it joins, another follower strikes once more this turn, and can still guard.",
+      rule: ["joins: morestrike(aim or big_other,1); wake(aim or big_other)"],
       ask: maybe("mine"),
-      keywords: ["Rise"],
     },
     fact: "Works inside the mouths of fish that could swallow it.",
   }),

@@ -1,4 +1,4 @@
-// Deadweight: a great anchor that hauls itself up its own chain, hangs there, and lets go. Up there it can be knocked down.
+// Deadweight: a great anchor that hauls itself up its own chain, hangs there, and lets go. It shuts its eye once no more hits reach it.
 
 import type { Build, Finish, P2 } from "./kit.ts";
 import { EYES, clamp, dice, fade, ink, max, mix, sides, times } from "./kit.ts";
@@ -10,7 +10,7 @@ export const deadweight: Build = (kit) => {
   kit.wide = 1.36;
   kit.tall = 0.9;
   kit.tough = 0.7;
-  kit.rest = { health: 1, next0: 1 };
+  kit.rest = { health: 1, next0: 1, heavy: 1 };
   const iron = fade(["#0e0b1e", 0.55, 0.42, 0.02], ["#56507e", 0.62, 0.3, 0.07], 0, 1), link: Finish = ["#6f6a98", 0.66, 0.28, 0.08], rust: Finish = ["#7b3d3a", 0.3, 0.6, 0.04], grown: Finish = ["#8f9cc4", 0.35, 0.4, 0.07], weed = fade(["#2c1152", 0.1, 0.5, 0.04], ["#a457d8", 0.14, 0.36, 0.17], 0, 1);
   const hull = joint(body, 0, 0, 0), roll = dice(41);
   // Shank, crown and arms, forged thick.
@@ -56,7 +56,7 @@ export const deadweight: Build = (kit) => {
   head.ring(link, 0, 6, 3.6, 16.4, 1.4);
   head.oval(ink, 0, 6, 0, 13.6, 13.6, 4);
   times(7, (i) => { const a = 0.5 + i * 0.42; barnacle(head, 16.4 * cos(a), 6 + 16.4 * sin(a), 4, 1.1 + (i % 3) * 0.5); });
-  const eye = kit.orb(head, 0, 6, 3, 9.6, { light: ["#ffc24a", 0.2, 0.16, 0.86, EYES], slit: 0.3, shut: (now) => 0.96 * now.tell("stops") });
+  const eye = kit.orb(head, 0, 6, 3, 9.6, { light: ["#ffc24a", 0.2, 0.16, 0.86, EYES], slit: 0.3, shut: (now) => 0.96 * max(now.tell("stops"), 1 - clamp(now.tell("heavy"))) });
   const lid = joint(head, 0, 6, 5);
   lid.skin(iron, 24, 7, (u, v) => { const a = (u - 0.5) * PI, b = v * PI * 0.42; return [13.4 * sin(a), 12.6 * cos(b) * cos(a) ** 0.35, 6.4 * sin(b + 0.12) * cos(a) ** 0.5]; }, false, (_, v) => 0.9 - 0.4 * v);
   // The chain it goes up by, out of sight overhead.

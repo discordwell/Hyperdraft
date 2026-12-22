@@ -23,6 +23,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "I'd be interested in trying something where it's not just rares." (12-22)
 - An offer should make him think: "Okay I might be able to try and draft this kind of deck." (12-22)
 - "I want skip to be a meaningful choice." (12-22) A middling card has to cost the deck something. Passing pays nothing, but where a taken card can be left at home (Pelagic).
+- "Take 1 leave 2 *in order* feels unsatisfying, even if it is weaker": every choice of an offer is shown at once. (12-22)
+- Of people who come with drawbacks: "it would be nice to be able to avoid taking them if we desire". (12-22) The rules let him leave
+  any artifact offered. What a game hands out by rules of its own, it asks about too.
 - "They can't count on a given card appearing." (12-13)
 - Upgrades: "I like it to be something that affects a multiple." (12-21)
 - A core mechanic needs many cards and artifacts acting on it: "Look at how many cards involve poison interactions." (12-12)
@@ -54,8 +57,11 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Fully illustrated and animated games." (12-02) Not "primarily orange/black". (12-03)
 - Every blow is seen: "it had every attack animated". (12-13, to Codex)
 - "Too many of the enemies are the generic monster guy." (12-21)
+- "The enemies are bit too goofy! They should look more alien." (12-22) A foe's look and name belong to the setting. In a serious one the
+  jokes are the people's, never the monsters'.
 
 **The story**
+- A world we choose: "just don't use the same tired AI tropes of dreams and light". (12-22)
 - "Go very light on essential story beats." (12-02)
 - "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Short: "I kinda skip through it to get straight to the gameplay." (12-20)

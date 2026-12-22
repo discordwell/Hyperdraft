@@ -374,14 +374,14 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([playOn(card, guards[1]!)]);
   });
 
-  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both says where it goes", () => {
+  it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both leaves it picked up", () => {
     const s = twoThings();
     const card = cardIn(s, "surprise");
     const t = table(s);
     press(t.draw(), handCard(card), KEY);
     expect(t.model().aim).toBe(card);
     expect(t.acts()).toEqual([]);
-    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ why: expect.any(String) });
+    expect(dropKey(t.model().legal, card, DROP.stage)).toEqual({ up: true });
   });
 });
 

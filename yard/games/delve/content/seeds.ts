@@ -37,9 +37,11 @@ export type Partner = { readonly card: KindKey; readonly says: string };
  * won no more than passing it did (Hard, 40 runs each).
  */
 export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
+  // 2026-12-22: with Heaped Cairn or Waymark, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
+  // the first act, where 15 of 21 did that took nothing here. Over the same 16 starts these three got 15, 12 and 13 past it.
   drive: [
-    { card: "heaped", says: "Heaped Cairn counts as two, so Drive Home hits four times." },
-    { card: "waymark", says: "The Waymark lights the room, and Drive Home hits twice." },
+    { card: "foot", says: "It hits at every Work, and Drive Home hits twice with it." },
+    { card: "wedgecairn", says: "It cracks the foe, and Drive Home hits twice with it." },
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
@@ -98,6 +100,17 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "drive", says: "It counts as two, so Drive Home hits four times, a tier up." },
     { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
     { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
+  ],
+  // Stop Hitting Yourself's: a blow goes back once for being stopped, and once more a wall.
+  rampart: [
+    { card: "turf", says: "With two walls standing, each blow goes back three times." },
+    { card: "raisecourse", says: "Every wall gains health, and the Rampart Guard for its own." },
+    { card: "staggered", says: "Your second wall gains all the first one has, and 5 more." },
+  ],
+  spit: [
+    { card: "turf", says: "Behind one wall each blow goes back twice, 5 harder each time." },
+    { card: "gatepost", says: "The wall meets every hit, and what it stops goes back." },
+    { card: "peg", says: "Its Rise is yours, and all you send back is harder for it." },
   ],
 };
 

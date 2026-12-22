@@ -13,7 +13,8 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, cardDefOf, kindId } from "../../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "./fake-port.ts";
 import type { CourseCaseData, CourseState, CourseTuning, DelveTuning, Place } from "../../mechanics/types.ts";
-import { COURSE } from "../../mechanics/types.ts";
+import type { NoiseFight } from "../../mechanics/noise/index.ts";
+import { COURSE, NOISE } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `fx_${s}`;
 
@@ -225,6 +226,15 @@ export function work(s: GameState, payload: string, game: Game = fixture): { rea
 
 export function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+}
+
+/**
+ * Nobody sleeps by the seam: who did came up and fell before the first Work. So a test of a card or a foe digs as loud as it
+ * likes, and nothing steps in front of the foes it stands up.
+ */
+export function noneSleeps(enc: { readonly mech?: Readonly<Record<string, Json>> }): void {
+  const noise = enc.mech?.[NOISE] as unknown as NoiseFight | undefined;
+  if (noise !== undefined) noise.came = [{ uid: 9999, level: 1 }];
 }
 
 /** The course's public events of a step, as "ev:n", less "fired", the narration's line for each fire (T5 r3). */

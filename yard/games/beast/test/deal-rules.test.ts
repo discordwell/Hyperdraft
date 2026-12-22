@@ -3,16 +3,20 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardFace, CardUid, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { createLog, deckCards, gameForRun, newRun, relicPool, rewardCards, rulesOf, seed, startEncounter } from "../../../packages/core/src/index.ts";
-import { pieceCaseId } from "../content/fights.ts";
+import { createLog, deckCards, gameForRun, legalActions, newRun, relicPool, rewardCards, rulesOf, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { ONE_HAND, pieceCaseId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
+import { drawsNothing } from "../mechanics/cage/deals.ts";
+import { oneHandOf } from "../mechanics/cage/one-hand.ts";
+import type { CageView } from "../mechanics/cage/words.ts";
 import { cageCardText } from "../mechanics/cage/words.ts";
-import { cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
+import { act, cageEvents, cageIn, deckOf, edit, endTurn, handKinds, inHand, play, putIn, read, toHand, won } from "./helpers/cage-fixture.ts";
 
-type Deal = "enormous-trousers" | "same-again-porridge" | "back-to-front-earmuffs";
+const DEALT = ["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const;
+type Deal = (typeof DEALT)[number];
 
 /** A run under a deal, `more` in its deck, and the game it plays. */
 function runOf(deal: Deal, more: readonly KindKey[] = []): { readonly dealt: Game; readonly state: GameState } {
@@ -41,7 +45,7 @@ const playAll = (dealt: Game, s: GameState, cards: readonly (readonly [KindKey, 
 
 const words = (dealt: Game, k: KindKey, tier = 0): string => cageCardText(dealt, dealt.content.cards[kindId(k)]!, tier)!;
 
-describe.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs"] as const)("%s", (deal) => {
+describe.each(DEALT)("%s", (deal) => {
   it("plays a pack its own check passes, with words on every card", () => {
     const { dealt } = runOf(deal);
     expect(cageCheck(dealt)).toEqual([]);
@@ -51,9 +55,9 @@ describe.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuf
 
 // Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Jumble Sale+
 // under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
-it.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs"] as const)("every card %s offers is better upgraded", (deal) => {
+it.each(DEALT)("every card %s offers is better upgraded", (deal) => {
   const { dealt } = runOf(deal);
-  // A draw finds nothing while the whole deck is the hand, and a count of 0 does nothing.
+  // A draw finds nothing under two of the deals (deals.ts `drawsNothing`), and a count of 0 does nothing.
   const dead = (op: Op, draws: boolean): boolean => (!draws && (op.op === "draw" || (op.op === "mech" && op.ev.startsWith("draw")))) || (op.op === "mech" && op.n === 0);
   const same = (g: Game, draws: boolean): string[] => {
     const does = (f: CardFace): string => JSON.stringify({ ...f, effect: f.effect.filter((op) => !dead(op, draws)) });
@@ -61,7 +65,7 @@ it.each(["enormous-trousers", "same-again-porridge", "back-to-front-earmuffs"] a
   };
   // Some differ in more than what their faces do, as in a run with no deal.
   const plain = same(game, true);
-  expect(same(dealt, deal !== "enormous-trousers").filter((name) => !plain.includes(name))).toEqual([]);
+  expect(same(dealt, !drawsNothing(dealt)).filter((name) => !plain.includes(name))).toEqual([]);
 });
 
 describe("Enormous Trousers", () => {
@@ -193,9 +197,151 @@ describe("Back-to-Front Earmuffs", () => {
   });
 });
 
+describe("One More Crisp", () => {
+  const deal = "one-more-crisp";
+  /** A fight with these the next cards up, in this order; the rest of the deck is in the discard pile. "buffering" is Hard's junk. */
+  function laid(room: string, next: readonly (KindKey | "buffering")[], more: readonly KindKey[] = []): { readonly dealt: Game; readonly s: GameState } {
+    const { dealt, state } = runOf(deal, more);
+    const s = edit(fightIn(dealt, state, room), (es) => {
+      const { piles } = es.enc;
+      const all = [...piles.hand.map((h) => h.uid), ...piles.unseen];
+      const take = (k: string): CardUid => all.splice(all.findIndex((u) => es.run.deck[u]!.card === (k === "buffering" ? dealt.content.hardJunk : kindId(k as KindKey))), 1)[0]!;
+      const [first, ...rest] = next.map(take);
+      piles.hand = [];
+      piles.unseen = rest;
+      piles.discard = all;
+      toHand(es, first!);
+    }, dealt);
+    return { dealt, s };
+  }
+  const nextOf = (s: GameState, dealt: Game): unknown => (dealt.rules.mechanics.defining.observe!(read(s, dealt), cageIn(s, dealt) as never) as { readonly next?: unknown }).next;
+
+  it("one card is held, and the next comes up as it is played", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "duck", "surprise", "buffering"]);
+    expect(handKinds(s, dealt)).toEqual(["put_up_bars"]);
+    expect(nextOf(s, dealt)).toEqual({ of: 3, stops: 1 });
+    const one = playOne(dealt, s, "put_up_bars").state;
+    expect(handKinds(one, dealt)).toEqual(["duck"]);
+    expect(nextOf(one, dealt)).toEqual({ of: 2, stops: 1 });
+    expect(handKinds(playOne(dealt, one, "duck").state, dealt)).toEqual(["surprise"]);
+  });
+
+  it("a fight starts with one card, never Buffering, whatever the shuffle", () => {
+    const { dealt, state } = runOf(deal);
+    for (let n = 1; n <= 40; n++) {
+      const hand = read(fightIn(dealt, { ...state, run: { ...state.run, seed: seed(n) } }, "moths"), dealt).enc.piles.hand;
+      expect(hand).toHaveLength(1);
+      expect(state.run.deck[hand[0]!.uid]!.card).not.toBe(dealt.content.hardJunk);
+    }
+  });
+
+  it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
+    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "put_up_bars", "buffering", "duck"]);
+    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0]]);
+    expect(cageIn(up, dealt).inCage).toHaveLength(3);
+    const last = playOne(dealt, up, "put_up_bars");
+    expect(cageEvents(last.events)).toContain("burst:3");
+    expect(cageIn(last.state, dealt)).toMatchObject({ inCage: [], bars: 12 });
+    expect(nextOf(last.state, dealt)).toBeUndefined();
+    expect(legalActions(dealt, last.state).filter((l) => l.action.t === "play")).toEqual([]);
+    // The next turn starts with a card that can be played.
+    const next = endTurn(last.state, "press", dealt).state;
+    expect(handKinds(next, dealt)).toEqual(["duck"]);
+  });
+
+  it("no card comes up twice in a turn, so the last one is the last", () => {
+    const { dealt, s } = laid("guards", ["put_up_bars", "duck"]);
+    const { discard } = read(s, dealt).enc.piles;
+    const once = edit(s, (es) => void (es.enc.piles.discard = []), dealt);
+    expect(discard.length).toBeGreaterThan(0);
+    const done = playAll(dealt, once, [["put_up_bars"], ["duck"]]);
+    expect(handKinds(done, dealt)).toEqual([]);
+    expect(nextOf(done, dealt)).toEqual({ of: 0, stops: 0 });
+  });
+
+  it("a card draws nothing past the next one, and says nothing of drawing", () => {
+    const { dealt, s } = laid("moths", ["musical_chairs", "duck", "surprise"], ["musical_chairs"]);
+    expect(words(dealt, "musical_chairs")).not.toMatch(/draw/i);
+    expect(handKinds(playOne(dealt, s, "musical_chairs").state, dealt)).toEqual(["duck"]);
+  });
+
+  // 2026-12-22: both do something as a card is done, and each stood alone in the cage's hooks until they were joined.
+  it("in Two of Everything the last card he played is noted, and then the next one comes up", () => {
+    const { dealt, state } = runOf(deal);
+    let s = structuredClone(state);
+    s.run.act = 2;
+    const room = ONE_HAND.flat().find((c) => oneHandOf(dealt, c)!.rungs.some((r) => r.pays.pays === "copy"))!;
+    startEncounter({ game: dealt, state: s, log: createLog(false) }, { caseId: room, soured: false, street: { act: 2, day: 1 } });
+    const held = (): CardUid => read(s, dealt).enc.piles.hand[0]!.uid;
+    for (const n of [1, 2]) {
+      const card = held();
+      s = act(s, legalActions(dealt, s).find((l) => l.action.t === "play" && l.action.card === card)!.key, dealt).state;
+      expect(cageIn(s, dealt).oneHand!.last, `card ${n}`).toBe(card);
+      expect(held(), `after card ${n}`).not.toBe(card);
+    }
+  });
+
+  it("the card he holds can always be played: one with nobody loose to take is aimed at what is in the cage", () => {
+    const { dealt, s } = laid("padded", ["surprise", "duck"]);
+    const shut = edit(s, (es, c) => {
+      for (const e of es.enc.enemies) putIn(es, c, e.uid);
+    }, dealt);
+    expect(handKinds(playOne(dealt, shut, "surprise", 0).state, dealt)).toEqual(["duck"]);
+  });
+});
+
+describe("A Cell for Two", () => {
+  const deal = "a-cell-for-two";
+  const { dealt, state } = runOf(deal, ["plus_one"]);
+  /** A room with its first `n` things in the cage, each with this panic. */
+  const caged = (room: string, n: number, panic: number): GameState =>
+    edit(fightIn(dealt, state, room), (es, c) => {
+      for (const e of es.enc.enemies.slice(0, n)) putIn(es, c, e.uid, panic);
+    }, dealt);
+  const cage = (s: GameState): CageView => dealt.rules.mechanics.defining.observe!(read(s, dealt), cageIn(s, dealt) as never) as unknown as CageView;
+  // A Hall Moth pushes 4 on its own.
+  const own = 4;
+
+  const pairs = (s: GameState): readonly (string | undefined)[] => cage(s).things.filter((x) => x.inCage).map((x) => x.pair);
+
+  it("a pair pushes only its panic, and the one left over twice as hard", () => {
+    expect([1, 2, 3].map((n) => cage(caged("moths", n, 0)).push)).toEqual([own * 2, 0, own * 2]);
+    expect([1, 2, 3].map((n) => cage(caged("moths", n, 3)).push)).toEqual([(own + 3) * 2, 6, 6 + (own + 3) * 2]);
+    expect([1, 2, 3].map((n) => pairs(caged("moths", n, 0)))).toEqual([["leftOver"], ["paired", "paired"], ["paired", "paired", "leftOver"]]);
+  });
+
+  it("the one left over is the last to run in, wherever it stands in the room", () => {
+    const s = edit(fightIn(dealt, state, "moths"), (es, c) => {
+      for (const e of [...es.enc.enemies].reverse()) putIn(es, c, e.uid);
+    }, dealt);
+    expect(pairs(s)).toEqual(["leftOver", "paired", "paired"]);
+  });
+
+  it("a loose thing says what it would push with as the next one in", () => {
+    const pushes = (n: number): readonly (readonly [number, string | undefined])[] => cage(caged("moths", n, 0)).things.filter((x) => !x.inCage).map((x) => [x.push, x.pair]);
+    expect(pushes(0)).toEqual([[own * 2, "leftOver"], [own * 2, "leftOver"], [own * 2, "leftOver"]]);
+    expect(pushes(1)).toEqual([[0, "paired"], [0, "paired"]]);
+    expect(pushes(2)).toEqual([[own * 2, "leftOver"]]);
+  });
+
+  it("a Special Guest is two heads, so it is a pair on its own, and whoever is left over stays so", () => {
+    const loose = edit(fightIn(dealt, state, "moths"), (es) => toHand(es, deckOf(state, "plus_one")[0]!), dealt);
+    const guest = playOne(dealt, loose, "plus_one", 0).state;
+    const after = (n: number): GameState => edit(guest, (es, c) => es.enc.enemies.slice(0, n).forEach((e) => putIn(es, c, e.uid)), dealt);
+    expect([1, 2, 3].map((n) => cage(after(n)).push)).toEqual([0, own * 2, 0]);
+  });
+
+  it("a pair with no panic is shut in with no bars up, and one alone bursts", () => {
+    const shut = endTurn(caged("moths", 2, 0), "press", dealt);
+    expect(cageIn(shut.state, dealt).inCage).toEqual([]);
+    expect(read(shut.state, dealt).enc.enemies).toHaveLength(1);
+    expect(cageEvents(endTurn(caged("moths", 1, 0), "press", dealt).events)).toContain("burst:1");
+  });
+});
+
 describe("what a deal keeps out", () => {
   it("is offered nowhere, and is nothing in a plain run", () => {
-    for (const deal of ["enormous-trousers", "back-to-front-earmuffs"] as const) {
+    for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two"] as const) {
       const { dealt, state } = runOf(deal);
       const out = new Set(dealt.content.notOffered);
       expect(out.size).toBeGreaterThan(0);

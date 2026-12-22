@@ -40,11 +40,11 @@ describe("Regular beside Hard", () => {
 
   it("says a growing hit's step as the setting has it", () => {
     const says = (difficulty: "regular" | "hard"): string => {
-      const s = fightOf(game, fight("a2-boss"), STARTER, { act: 2 });
+      const s = fightOf(game, fight("a2-hunt"), STARTER, { act: 2 });
       const o = observe(game, { ...s, run: { ...s.run, difficulty } }).screen;
       return o.view === "encounter" ? o.enemies.flatMap((e) => (e.traits ?? []).map((t) => t.says)).join(" ") : "";
     };
-    const step = (share: number) => `${Math.round(4 * LEVEL[2].boss.hit * share)} more`;
+    const step = (share: number) => `${Math.round(4 * LEVEL[2].elite.hit * share)} more`;
     expect(says("regular")).toContain(step(REGULAR.hit));
     expect(says("hard")).toContain(step(1));
   });

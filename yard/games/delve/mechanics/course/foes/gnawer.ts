@@ -1,12 +1,17 @@
 // The Root Gnawer (2026-12-22): on its turn it brings down what has stood longest on the course, and with nothing there
 // it bites. A thing set last turn feeds it, so what she cares for goes up after.
+//
+// It bites past a thing only once the dark has drawn in (rule noise.draws-in): a wall laid every turn kept it from ever
+// biting, so its Rise meant nothing, and 60 turns went by at full health (An Old Tunnel under Stop Hitting Yourself,
+// seeds 1004903 to 1004938, 2026-12-22).
 
 import type { Built } from "../../types.ts";
 import { byAge } from "../age.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
-/** The move it makes while something stands there, never one of its order (content/act1/foes.ts). */
+/** The moves it makes while something stands there, never one of its order (content/act1/foes.ts): the second once the dark has drawn in. */
 const FELL = "Bring Down";
+const BOTH = "Bring Down and Bite";
 
 /** What it will bring down: the oldest but for one each that the Gnawers before it in the line will have brought down by then. */
 const its = (x: FoeCtx): Built | undefined => {
@@ -14,9 +19,11 @@ const its = (x: FoeCtx): Built | undefined => {
   const before = line.slice(0, line.findIndex((e) => e.uid === x.foe)).filter((e) => x.c.foes?.[e.uid]?.ask === x.me.ask && e.intent?.hesitate === false && !e.justIn);
   return byAge(x.c)[before.length];
 };
-/** Shows the move the course gives it now. */
+/** The move the course and the dark give it now, for the one its order chose. */
+const moveFor = (x: FoeCtx, order: string): string => (its(x) === undefined ? order : x.drawn ? BOTH : FELL);
+/** Shows it. */
 const look = (x: FoeCtx): void => {
-  if (x.move !== null) x.show(its(x) === undefined ? x.order : FELL);
+  if (x.move !== null) x.show(moveFor(x, x.order));
 };
 
 export const gnawer: Foe = {
@@ -28,12 +35,14 @@ export const gnawer: Foe = {
     "If another foe breaks what it was after, it brings down the next, and with none left it does nothing that turn.",
   ],
   seen: true,
-  shows: (x, picked) => (its(x) === undefined ? picked : FELL),
+  has: (_, __, drawn) => (drawn ? "The dark has drawn in, so it brings a thing down and bites you as well." : null),
+  shows: moveFor,
+  readies: look,
   counted: look,
   sees: look,
   acts: (x) => {
     const oldest = byAge(x.c)[0];
-    if (x.move === FELL && oldest !== undefined) x.throwDown(oldest.uid, "gnaws");
+    if ((x.move === FELL || x.move === BOTH) && oldest !== undefined) x.throwDown(oldest.uid, "gnaws");
   },
   works: ({ c, me }, thing) => {
     const before = byAge(c).findIndex((b) => b.uid === thing.uid);
