@@ -418,6 +418,8 @@ export type DelveView = {
   readonly signs?: readonly FoeSign[];
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
+  /** How many of a turn's signs have been told, the Work's and then the foes' turn's: the marks of the first `n` on its page are done with (signs.tsx `signsOf`). */
+  readonly signed?: { readonly turn: number; readonly n: number };
 };
 
 export type Local = {

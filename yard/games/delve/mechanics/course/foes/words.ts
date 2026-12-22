@@ -57,7 +57,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "shakes":
       return `${at} shakes a light out of ${foe}'s sack.`;
     case "turns":
-      return `${foe} turns ${at}.`;
+      return `${foe} turns his shield to ${at}.`;
     case "hands":
       return `${foe} hands it to ${at}.`;
     case "gives":

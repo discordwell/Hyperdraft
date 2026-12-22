@@ -15,8 +15,9 @@ import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { KIT_FLAGS } from "../content/kit.ts";
-import type { DelveObs, GlyphName, RunCounts, Shape } from "./shape.tsx";
+import type { COUNTS, DelveObs, GlyphName, PANEL_COUNTS, RunCounts, Shape } from "./shape.tsx";
 import { VALUE, actWord } from "./shape.tsx";
 import { LIGHTS_TITLE, courseOf, lightsChip, playedGame } from "./table.tsx";
 
@@ -95,57 +96,65 @@ export function depthWords(o: DelveObs): TipWords {
   return { title, line: row === 0 ? `You're at the top of this act's map. ${boss}` : `You're ${row} ${row === 1 ? "row" : "rows"} down. ${boss}` };
 }
 
-/** One line of the drawer: its glyph, its numbers (each under its field), and its words. */
-type Line = { readonly id: string; readonly glyph: GlyphName; readonly n: readonly { readonly n: number; readonly field: string; readonly of?: number }[]; readonly words: TipWords };
+/** One line of the drawer: its glyph, what it is in a word or two (`label`), its number under its field or a word (`said`), and its tooltip's words. */
+type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: string; readonly n?: { readonly n: number; readonly field: string; readonly of?: number }; readonly said?: string; readonly words: TipWords };
+
+/** What each difficulty is, in a line. */
+const DIFFICULTY_LINE = { regular: "On Hard most foes hit harder and have more health.", hard: "Most foes hit harder and have more health than on Regular." } as const;
 
 /**
- * The drawer's lines, in order: the depth (the act and the deepest row), Wren's health, the deck, the lights lit (in a
+ * The drawer's lines, in order: the difficulty, the act, the deepest row, Wren's health, the deck, the lights lit (in a
  * fight), the keepsakes, then each count the observation holds that is not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
  * act that has them), the ore dug. A null count is not drawn.
  */
 export function statLines(o: DelveObs): readonly Line[] {
   const c = runCounts(o);
-  const lines: Line[] = [{ id: "depth", glyph: "depth", n: [{ n: c.act, field: VALUE.count("act") }, { n: c.row, field: VALUE.count("row") }], words: depthWords(o) }];
-  // A4 carry (2026-12-19; ADDENDUM 10 item 6c): Wren's health, the deck, the lights lit in a fight, the keepsakes.
-  lines.push({ id: "health", glyph: "health", n: [{ n: c.health, field: VALUE.count("health"), of: c.maxHealth }], words: { title: "Health", line: `You have ${c.health} of ${c.maxHealth} health.` } });
-  lines.push({ id: "deck", glyph: "deck", n: [{ n: c.deck, field: VALUE.count("deck") }], words: { title: "Deck", line: `Your deck holds ${c.deck === 1 ? "1 card" : `${c.deck} cards`}.` } });
-  if (c.lights !== null) lines.push({ id: "lights", glyph: "lamp", n: [{ n: c.lights, field: VALUE.count("lights") }], words: { title: LIGHTS_TITLE, line: lightsChip(c.lights).tip } });
-  lines.push({ id: "keepsakes", glyph: "relic", n: [{ n: c.keepsakes, field: VALUE.count("keepsakes") }], words: keepsakesWords(o) });
-  if (c.fights !== null) lines.push({ id: "fights", glyph: "fight", n: [{ n: c.fights, field: VALUE.count("fights") }], words: { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." } });
-  if (c.harder !== null) lines.push({ id: "harder", glyph: "elite", n: [{ n: c.harder, field: VALUE.count("harder") }], words: { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." } });
-  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers") }], words: keepersWords(o) });
-  if (c.dug !== null) lines.push({ id: "dug", glyph: "ore", n: [{ n: c.dug, field: VALUE.count("dug") }], words: { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." } });
+  const depth = depthWords(o);
+  const hard = o.inner.run.difficulty;
+  const count = (id: (typeof COUNTS)[number] | (typeof PANEL_COUNTS)[number], glyph: GlyphName, label: string, n: number, words: TipWords, of?: number): Line => ({ id, glyph, label, n: { n, field: VALUE.count(id), ...(of === undefined ? {} : { of }) }, words });
+  const lines: Line[] = [
+    { id: "difficulty", glyph: "fight", label: "Difficulty", said: DIFFICULTY_NAME[hard], words: { title: DIFFICULTY_NAME[hard], line: DIFFICULTY_LINE[hard] } },
+    count("act", "depth", "Act", c.act, depth),
+    count("row", "depth", "Rows down", c.row, depth),
+    // A4 carry (2026-12-19; ADDENDUM 10 item 6c): Wren's health, the deck, the lights lit in a fight, the keepsakes.
+    count("health", "health", "Health", c.health, { title: "Health", line: `You have ${c.health} of ${c.maxHealth} health.` }, c.maxHealth),
+    count("deck", "deck", "Cards in your deck", c.deck, { title: "Deck", line: `Your deck holds ${c.deck === 1 ? "1 card" : `${c.deck} cards`}.` }),
+  ];
+  if (c.lights !== null) lines.push(count("lights", "lamp", LIGHTS_TITLE, c.lights, { title: LIGHTS_TITLE, line: lightsChip(c.lights).tip }));
+  lines.push(count("keepsakes", "relic", "Keepsakes", c.keepsakes, keepsakesWords(o)));
+  if (c.fights !== null) lines.push(count("fights", "fight", "Fights won", c.fights, { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." }));
+  if (c.harder !== null) lines.push(count("harder", "elite", "Hard fights won", c.harder, { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." }));
+  if (keepersShown(o)) lines.push(count("keepers", "kit", "Keepers beaten", c.keepers, keepersWords(o)));
+  if (c.dug !== null) lines.push(count("dug", "ore", "Ore dug", c.dug, { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." }));
   return lines;
 }
 
-/** A count's line: its glyph and its numbers, its words a tooltip, never a control. */
+/** A count's line: its glyph, what it is, and its number at the right, its words a tooltip, never a control. */
 function StatLine(props: { readonly line: Line }) {
   const { line } = props;
   const tip = useTip(line.words);
   return (
-    <div {...tip} role="img" aria-label={line.words.title} data-stat={line.id} className="display" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)", lineHeight: 1 }}>
+    <div {...tip} role="group" data-stat={line.id} style={{ display: "flex", alignItems: "center", gap: 12, lineHeight: 1 }}>
       <Glyph name={line.glyph} size={28} />
-      {line.n.map((x, i) => (
-        <span key={x.field} style={{ display: "inline-flex", alignItems: "baseline", gap: 2 }}>
-          {i > 0 && (
-            <span aria-hidden="true" style={{ marginRight: 4 }}>
-              ·
-            </span>
-          )}
-          <span data-value-of={x.field}>{x.n}</span>
-          {x.of !== undefined && <span style={{ fontSize: "var(--fs-md)" }}>{`/${x.of}`}</span>}
-        </span>
-      ))}
+      <span style={{ fontSize: "var(--fs-md)", flex: 1 }}>{line.label}</span>
+      <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
+        {line.said}
+        {line.n !== undefined && <span data-value-of={line.n.field}>{line.n.n}</span>}
+        {line.n?.of !== undefined && <span style={{ fontSize: "var(--fs-md)" }}>{`/${line.n.of}`}</span>}
+      </span>
     </div>
   );
 }
 
-/** The statistics drawer's body (Views.drawers.stats): the run's counts, glyphs and numbers, their words in tooltips. */
+/**
+ * The statistics drawer's body (Views.drawers.stats): the run's counts, each said in a word or two beside its glyph.
+ * Regression (a fresh player, 2026-12-22): it was four glyphs with numbers and no words, and never said the difficulty.
+ */
 export function Stats(props: ViewProps<Shape>): ReactNode {
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   return (
-    <div data-stats="" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 16, paddingLeft: 4 }}>
+    <div data-stats="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px", marginTop: 16, paddingLeft: 4 }}>
       <RunDeal />
       {statLines(o).map((l) => (
         <StatLine key={l.id} line={l} />
