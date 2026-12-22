@@ -1,0 +1,135 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Nature's Rhythm, Keen-Eyed Curator, Gene Pollinator, Ouroboroid, Badgermole Cub, Badgermole Cub, Formidable Speaker
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Marang River Regent, Multiversal Passage  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Willowrush Verge, Forest, Breeding Pool, Spider Manifestation, Negate
+   B: 20 life, 0 lands (0 up), [] [] hand: Nova Hellkite, Iroh's Demonstration, Spirebluff Canal, Steam Vents, Riverpyre Verge, Accumulate Wisdom, Gran-Gran
+  A MAIN      main     => Play Breeding Pool  (0.18s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.13s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Willowrush Verge, Forest, Spider Manifestation, Negate
+   B: 20 life, 0 lands (0 up), [] [] hand: Nova Hellkite, Iroh's Demonstration, Spirebluff Canal, Steam Vents, Riverpyre Verge, Accumulate Wisdom, Gran-Gran, Accumulate Wisdom
+  B MAIN      main     => Play Spirebluff Canal  (0.19s)
+  B MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Willowrush Verge, Forest, Spider Manifestation, Negate, Nature's Rhythm
+   B: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Iroh's Demonstration, Steam Vents, Riverpyre Verge, Accumulate Wisdom, Accumulate Wisdom
+  A MAIN      main     => Play Willowrush Verge  (0.12s)
+  A MAIN      main     => Cast Spider Manifestation  (0.01s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Spider Manifestation 2/2] [] hand: Forest, Negate, Nature's Rhythm
+   B: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Iroh's Demonstration, Steam Vents, Riverpyre Verge, Accumulate Wisdom, Accumulate Wisdom, Nova Hellkite
+  B MAIN      main     => Play Riverpyre Verge  (0.24s)
+  B MAIN      main     => Cast Iroh's Demonstration [modes 2] → Spider Manifestation  (0.00s)
+  B DECLARE_A attack   => Gran-Gran → P1  (0.00s)
+  B DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.16s)
+--- turn 5 (A)
+   A: 19 life, 2 lands (2 up), [] [] hand: Forest, Negate, Nature's Rhythm, Botanical Sanctum
+   B: 20 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Nova Hellkite, Steam Vents, Accumulate Wisdom, Nova Hellkite, Mountain
+  A MAIN      main     => Play Botanical Sanctum  (0.33s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.10s)
+--- turn 6 (B)
+   A: 19 life, 3 lands (3 up), [] [] hand: Forest, Negate, Nature's Rhythm
+   B: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Steam Vents, Accumulate Wisdom, Nova Hellkite, Mountain
+  B MAIN      main     => Play Mountain  (0.28s)
+  B MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  B MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Accumulate Wisdom  (0.05s)
+  B DECLARE_A attack   => Gran-Gran → P1, Tersa Lightshatter → P1  (0.00s)
+  B DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.08s)
+--- turn 7 (A)
+   A: 15 life, 3 lands (3 up), [] [] hand: Forest, Negate, Nature's Rhythm, Quantum Riddler
+   B: 20 life, 3 lands (0 up), [Gran-Gran 1/2t; Tersa Lightshatter 3/3t] [] hand: Nova Hellkite, Steam Vents, Nova Hellkite, Tersa Lightshatter
+  A MAIN      main     => Play Forest  (0.17s)
+  A MAIN      main     => Cast Nature's Rhythm (X=2)  (0.00s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Keen-Eyed Curator  (0.13s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (0 up), [Keen-Eyed Curator 3/3] [] hand: Negate, Quantum Riddler
+   B: 20 life, 3 lands (3 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] [] hand: Nova Hellkite, Steam Vents, Nova Hellkite, Tersa Lightshatter, Island
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.33s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Keen-Eyed Curator  (0.00s)
+  B MAIN      main     => Play Steam Vents  (0.00s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.04s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+--- turn 9 (A)
+   A: 11 life, 4 lands (4 up), [Keen-Eyed Curator 3/3] [] hand: Negate, Quantum Riddler
+   B: 20 life, 4 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] [] hand: Nova Hellkite, Tersa Lightshatter, Island
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.59s)
+  A MAIN      main     => Play Willowrush Verge  (1.22s)
+  A MAIN      main     => Cast Spider Manifestation  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => No attack  (0.02s)
+  A MAIN      main     => Pass  (0.11s)
+--- turn 10 (B)
+   A: 11 life, 5 lands (1 up), [Keen-Eyed Curator 3/3; Spider Manifestation 2/2] [] hand: Negate
+   B: 20 life, 4 lands (4 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] [] hand: Nova Hellkite, Tersa Lightshatter, Island
+  B MAIN      main     => Play Island  (1.08s)
+  B MAIN      main     => Cast Nova Hellkite  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Keen-Eyed Curator  (0.04s)
+  B DECLARE_A attack   => Nova Hellkite → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 11 (A)
+   A: 7 life, 5 lands (5 up), [Keen-Eyed Curator 3/3; Spider Manifestation 2/2] [] hand: Negate
+   B: 20 life, 5 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3; Nova Hellkite 4/5t] [] hand: Tersa Lightshatter, Stormchaser's Talent
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (1.87s)
+  A MAIN      main     => Pass  (0.13s)
+  A DECLARE_A attack   => No attack  (0.01s)
+  A MAIN      main     => Pass  (0.00s)
+--- turn 12 (B)
+   A: 7 life, 5 lands (0 up), [Keen-Eyed Curator 3/3; Spider Manifestation 2/2; Quantum Riddler 4/6] [] hand: Negate, Spider Manifestation, Ouroboroid
+   B: 20 life, 5 lands (5 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3; Nova Hellkite 4/5] [] hand: Tersa Lightshatter, Stormchaser's Talent
+  B MAIN      main     => Cast Nova Hellkite (from exile)  (0.98s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.23s)
+  B MAIN      main     => Play Steam Vents  (0.00s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.20s)
+  B MAIN      main     => Cast Stormchaser's Talent  (0.01s)
+  B DECLARE_A attack   => No attack  (0.02s)
+--- turn 13 (A)
+   A: 7 life, 5 lands (5 up), [Keen-Eyed Curator 3/3; Spider Manifestation 2/2; Quantum Riddler 4/6] [] hand: Negate, Spider Manifestation, Ouroboroid
+   B: 18 life, 6 lands (0 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3; Nova Hellkite 4/5; Nova Hellkite 4/5; Otter 1/1] ["Stormchaser's Talent"] hand: Tersa Lightshatter
+  A MAIN      main     => Cast Nature's Rhythm (harmonize, tapping a creature) (X=6)  (2.17s)
+  A MAIN      choice   library_search: Nature's Rhythm: search for a creature card with m => Marang River Regent  (3.30s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Nova Hellkite, Nova Hellkite  (0.44s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Keen-Eyed Curator → P2  (0.01s)
+  B DECLARE_B block    => Tersa Lightshatter blocks Keen-Eyed Curator  (0.00s)
+--- turn 14 (B)
+   A: 7 life, 5 lands (0 up), [Spider Manifestation 2/2; Quantum Riddler 4/6t; Marang River Regent 6/7] [] hand: Negate, Spider Manifestation, Ouroboroid, Quantum Riddler
+   B: 18 life, 6 lands (6 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Tersa Lightshatter, Nova Hellkite, Nova Hellkite, Quantum Riddler
+  B MAIN      main     => Cast Quantum Riddler  (1.60s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 15 (A)
+   A: 7 life, 5 lands (5 up), [Spider Manifestation 2/2; Quantum Riddler 4/6; Marang River Regent 6/7] [] hand: Negate, Spider Manifestation, Ouroboroid, Quantum Riddler, Craterhoof Behemoth
+   B: 18 life, 6 lands (1 up), [Gran-Gran 1/2; Otter 1/1; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Tersa Lightshatter, Nova Hellkite, Nova Hellkite, Monument to Endurance
+  A MAIN      main     => Cast Ouroboroid  (0.89s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Marang River Regent → P2  (0.01s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Cast Spider Manifestation  (0.14s)
+--- turn 16 (B)
+   A: 7 life, 5 lands (0 up), [Spider Manifestation 3/3t; Quantum Riddler 5/7; Marang River Regent 7/8t; Ouroboroid 2/4; Spider Manifestation 2/2] [] hand: Negate, Quantum Riddler, Craterhoof Behemoth
+   B: 11 life, 6 lands (6 up), [Gran-Gran 1/2; Otter 1/1; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Tersa Lightshatter, Nova Hellkite, Nova Hellkite, Monument to Endurance, Firebending Lesson
+  B MAIN      main     => Cast Firebending Lesson (kicker {4}) → Ouroboroid  (3.48s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 17 (A)
+   A: 7 life, 5 lands (5 up), [Spider Manifestation 3/3; Quantum Riddler 5/7; Marang River Regent 7/8; Spider Manifestation 2/2] [] hand: Negate, Quantum Riddler, Craterhoof Behemoth, Formidable Speaker
+   B: 11 life, 6 lands (1 up), [Gran-Gran 1/2; Otter 1/1; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Tersa Lightshatter, Nova Hellkite, Nova Hellkite, Monument to Endurance
+  A MAIN      main     => Cast Quantum Riddler  (0.55s)
+  A MAIN      main     => Pass  (0.08s)
+  A DECLARE_A attack   => Spider Manifestation → P2, Quantum Riddler → P2, Marang River Regent → P2, Spider Manifestation → P2  (0.01s)
+  B DECLARE_B block    => Gran-Gran blocks Spider Manifestation, Quantum Riddler blocks Quantum Riddler, Otter blocks Spider Manifestation [block:3f53195b>09d165b4,c5c60d8a>b6a  (0.00s)
+--- turn 18 (B)
+   A: 7 life, 5 lands (0 up), [Spider Manifestation 3/3t; Quantum Riddler 5/7t; Marang River Regent 7/8t; Spider Manifestation 2/2t; Quantum Riddler 4/6] [] hand: Negate, Craterhoof Behemoth, Formidable Speaker, Llanowar Elves
+   B: 4 life, 6 lands (6 up), [Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Tersa Lightshatter, Nova Hellkite, Nova Hellkite, Monument to Endurance, Combustion Technique
+  B MAIN      main     => Cast Combustion Technique → Quantum Riddler  (0.64s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Marang River Regent  (0.00s)
+  B DECLARE_A attack   => Quantum Riddler → P1, Nova Hellkite → P1  (0.00s)
+END 702 simic_ouroboroid sc32_2026_02_03_ hard hard winner B life turn 18 decisions 125
+A turn cpu median 0.63 max 2.17; one decision median 0.004 max 3.30
+B turn cpu median 0.64 max 3.48; one decision median 0.005 max 3.48

@@ -1,0 +1,85 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Gran-Gran, Island, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Gran-Gran, Island, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Swamp, Demon Wall, Llanowar Elves, Restless Cottage, Sentinel of the Nameless City, Ouroboroid
+  A MAIN      main     => Play Island  (0.13s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Quantum Riddler, Mountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Blooming Marsh, Swamp, Demon Wall, Llanowar Elves, Restless Cottage, Sentinel of the Nameless City, Ouroboroid, Badgermole Cub
+  B MAIN      main     => Play Blooming Marsh  (0.09s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Quantum Riddler, Mountain, Accumulate Wisdom
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Swamp, Demon Wall, Restless Cottage, Sentinel of the Nameless City, Ouroboroid, Badgermole Cub
+  A MAIN      main     => Play Mountain  (0.25s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.01s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.01s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.08s)
+  B DECLARE_B block    => No blocks  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [Gran-Gran 1/2t] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Accumulate Wisdom, Riverpyre Verge
+   B: 19 life, 1 lands (1 up), [Llanowar Elves 1/1] [] hand: Swamp, Demon Wall, Restless Cottage, Sentinel of the Nameless City, Ouroboroid, Badgermole Cub, Overgrown Tomb
+  B MAIN      main     => Play Swamp  (0.54s)
+  B MAIN      main     => Cast Sentinel of the Nameless City  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Iroh's Demonstration, Monument to Endurance, Accumulate Wisdom, Riverpyre Verge
+   B: 19 life, 2 lands (0 up), [Llanowar Elves 1/1t; Sentinel of the Nameless City 3/4] ['Map'] hand: Demon Wall, Restless Cottage, Ouroboroid, Badgermole Cub, Overgrown Tomb
+  A MAIN      main     => Cast Iroh's Demonstration [modes 2] → Sentinel of the Nameless City  (0.61s)
+  A MAIN      main     => Play Riverpyre Verge  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.06s)
+  A DECLARE_B respond  => Cast Firebending Lesson → Llanowar Elves  (0.15s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Gran-Gran 1/2t] [] hand: Nova Hellkite, Monument to Endurance, Tersa Lightshatter
+   B: 18 life, 2 lands (2 up), [] ['Map'] hand: Demon Wall, Restless Cottage, Ouroboroid, Badgermole Cub, Overgrown Tomb, Qarsi Revenant
+  B MAIN      main     => Play Overgrown Tomb  (0.40s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.35s)
+  B MAIN      main     => Cast Badgermole Cub  (0.00s)
+  B MAIN      target   target: Earthbend 1: choose a land you control => Overgrown Tomb  (0.51s)
+  B MAIN      main     => Cast Demon Wall  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Gran-Gran 1/2] [] hand: Nova Hellkite, Monument to Endurance, Tersa Lightshatter, Nova Hellkite
+   B: 16 life, 2 lands (0 up), [Overgrown Tomb 1/1t; Badgermole Cub 2/2; Demon Wall 3/3] ['Map'] hand: Restless Cottage, Ouroboroid, Qarsi Revenant
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.41s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Overgrown Tomb  (0.11s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.04s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 3 lands (0 up), [Gran-Gran 1/2] [] hand: Monument to Endurance, Tersa Lightshatter, Nova Hellkite
+   B: 12 life, 3 lands (3 up), [Badgermole Cub 2/2; Demon Wall 3/3] ['Map'] hand: Restless Cottage, Ouroboroid, Qarsi Revenant, Maelstrom Pulse
+  B MAIN      main     => Play Restless Cottage  (0.26s)
+  B MAIN      main     => Pass  (0.01s)
+  B DECLARE_A attack   => Badgermole Cub → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+  B MAIN      main     => Cast Qarsi Revenant  (0.12s)
+--- turn 9 (A)
+   A: 18 life, 3 lands (3 up), [Gran-Gran 1/2] [] hand: Monument to Endurance, Tersa Lightshatter, Nova Hellkite, Firebending Lesson
+   B: 12 life, 4 lands (0 up), [Badgermole Cub 2/2t; Demon Wall 3/3; Qarsi Revenant 3/3] ['Map'] hand: Ouroboroid, Maelstrom Pulse
+  A MAIN      main     => Cast Firebending Lesson → Badgermole Cub  (0.39s)
+  A MAIN      main     => Cast Monument to Endurance  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 10 (B)
+   A: 18 life, 3 lands (0 up), [Gran-Gran 1/2] ['Monument to Endurance'] hand: Tersa Lightshatter, Nova Hellkite
+   B: 12 life, 4 lands (4 up), [Demon Wall 3/3; Qarsi Revenant 3/3] ['Map'] hand: Ouroboroid, Maelstrom Pulse
+  B MAIN      main     => Cast Ouroboroid  (1.10s)
+  B DECLARE_A attack   => Demon Wall → P1, Qarsi Revenant → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 11 (A)
+   A: 10 life, 3 lands (3 up), [Gran-Gran 1/2] ['Monument to Endurance'] hand: Tersa Lightshatter, Nova Hellkite, Combustion Technique
+   B: 16 life, 4 lands (0 up), [Demon Wall 4/4t; Qarsi Revenant 4/4t; Ouroboroid 2/4] ['Map'] hand: Maelstrom Pulse, Requiting Hex
+  A MAIN      main     => Cast Combustion Technique → Qarsi Revenant  (0.21s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 10 life, 3 lands (2 up), [Gran-Gran 1/2] ['Monument to Endurance'] hand: Tersa Lightshatter, Nova Hellkite
+   B: 16 life, 4 lands (4 up), [Demon Wall 4/4; Ouroboroid 2/4] ['Map'] hand: Maelstrom Pulse, Requiting Hex
+  B MAIN      main     => Cast Maelstrom Pulse → Gran-Gran  (0.12s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Demon Wall → P1, Ouroboroid → P1  (0.00s)
+END 701 sc32_2026_02_03_ golgari_midrange hard hard winner B life turn 12 decisions 57
+A turn cpu median 0.32 max 0.61; one decision median 0.004 max 0.61
+B turn cpu median 0.40 max 1.10; one decision median 0.004 max 1.10

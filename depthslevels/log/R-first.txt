@@ -1,0 +1,8 @@
+== R-served regular,wins=80
+600 matches, undecided 0; begins and wins 52 of 600 (+-4); rounds median 6.5, p90 9.5; wait mean 0.02 slowest 1.34
+  carrier 53 of 300 (+-6); deep 46 of 300 (+-6); silent 52 of 300 (+-6); wolfpack 49 of 300 (+-6)
+  carrier-deep 46 of 100 (+-10); carrier-silent 57 of 100 (+-10); carrier-wolfpack 55 of 100 (+-10); deep-silent 38 of 100 (+-10); deep-wolfpack 45 of 100 (+-10); silent-wolfpack 52 of 100 (+-10)
+== R-r3 regular,wins=80
+600 matches, undecided 0; begins and wins 56 of 600 (+-4); rounds median 6.5, p90 10.0; wait mean 0.02 slowest 1.38
+  carrier 57 of 300 (+-6); deep 47 of 300 (+-6); silent 49 of 300 (+-6); wolfpack 47 of 300 (+-6)
+  carrier-deep 54 of 100 (+-10); carrier-silent 61 of 100 (+-10); carrier-wolfpack 56 of 100 (+-10); deep-silent 44 of 100 (+-10); deep-wolfpack 50 of 100 (+-10); silent-wolfpack 52 of 100 (+-10)

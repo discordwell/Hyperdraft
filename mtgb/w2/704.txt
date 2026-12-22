@@ -1,0 +1,107 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Aang's Iceberg, Quantum Riddler, Marang River Regent, Island, Aang's Iceberg, Hallowed Fountain
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Aang's Iceberg, Quantum Riddler, Marang River Regent, Island, Aang's Iceberg, Hallowed Fountain
+   B: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Steam Vents, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom
+  A MAIN      main     => Play Hallowed Fountain  (0.04s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.03s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Quantum Riddler, Aang's Iceberg, Quantum Riddler, Marang River Regent, Island, Aang's Iceberg
+   B: 20 life, 0 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Steam Vents, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom, Island
+  B MAIN      main     => Play Steam Vents  (0.04s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.03s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Quantum Riddler, Aang's Iceberg, Quantum Riddler, Marang River Regent, Island, Aang's Iceberg, Island
+   B: 20 life, 1 lands (0 up), [] [] hand: Accumulate Wisdom, Island, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom, Island
+  A MAIN      main     => Play Island  (0.08s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Aang's Iceberg, Quantum Riddler, Marang River Regent, Aang's Iceberg, Island, Hallowed Fountain
+   B: 20 life, 1 lands (1 up), [] [] hand: Accumulate Wisdom, Island, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom, Island, Mountain
+  B MAIN      main     => Play Mountain  (0.06s)
+  B MAIN      main     => Pass  (0.00s)
+  B MAIN      main     => Pass  (0.02s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Aang's Iceberg, Quantum Riddler, Marang River Regent, Aang's Iceberg, Island, Hallowed Fountain
+   B: 20 life, 2 lands (2 up), [] [] hand: Accumulate Wisdom, Island, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom, Island
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.16s)
+  A MAIN      main     => Play Hallowed Fountain  (0.10s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.11s)
+  B END_STEP  respond  => Cast Accumulate Wisdom  (0.10s)
+  B END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Iroh's Demonstration  (0.07s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Aang's Iceberg, Marang River Regent, Aang's Iceberg, Island, Restless Anchorage, Stock Up
+   B: 20 life, 2 lands (2 up), [] [] hand: Island, Combustion Technique, Tersa Lightshatter, Firebending Lesson, Accumulate Wisdom, Island, Iroh's Demonstration
+  B MAIN      main     => Play Island  (0.32s)
+  B MAIN      main     => Cast Tersa Lightshatter  (0.02s)
+  B MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Firebending Lesson, Accumulate Wisdom  (0.28s)
+  B DECLARE_A attack   => Tersa Lightshatter → P1  (0.00s)
+--- turn 7 (A)
+   A: 17 life, 3 lands (3 up), [] [] hand: Aang's Iceberg, Marang River Regent, Aang's Iceberg, Island, Restless Anchorage, Stock Up
+   B: 20 life, 3 lands (0 up), [Tersa Lightshatter 3/3t] [] hand: Combustion Technique, Island, Iroh's Demonstration, Nova Hellkite, Quantum Riddler, Island
+  A MAIN      main     => Play Restless Anchorage  (0.39s)
+  A MAIN      main     => Cast Aang's Iceberg  (0.00s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Tersa Lightshatter  (0.06s)
+--- turn 8 (B)
+   A: 17 life, 4 lands (0 up), [] ["Aang's Iceberg"] hand: Marang River Regent, Aang's Iceberg, Island, Stock Up, Stock Up
+   B: 20 life, 3 lands (3 up), [] [] hand: Combustion Technique, Island, Iroh's Demonstration, Nova Hellkite, Quantum Riddler, Island, Spirebluff Canal
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.93s)
+  B MAIN      main     => Play Island  (0.25s)
+  B MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+--- turn 9 (A)
+   A: 17 life, 4 lands (4 up), [] ["Aang's Iceberg"] hand: Marang River Regent, Aang's Iceberg, Island, Stock Up, Stock Up
+   B: 20 life, 4 lands (1 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Island, Spirebluff Canal
+  A MAIN      main     => Play Island  (0.43s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.01s)
+--- turn 10 (B)
+   A: 17 life, 5 lands (0 up), [Quantum Riddler 4/6] ["Aang's Iceberg"] hand: Marang River Regent, Aang's Iceberg, Stock Up, Stock Up, Three Steps Ahead, Demolition Field
+   B: 20 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Island, Spirebluff Canal
+  B MAIN      main     => Play Island  (1.39s)
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.02s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 11 (A)
+   A: 17 life, 5 lands (5 up), [Quantum Riddler 4/6] ["Aang's Iceberg"] hand: Marang River Regent, Aang's Iceberg, Stock Up, Stock Up, Three Steps Ahead, Demolition Field
+   B: 20 life, 5 lands (0 up), [Otter 1/1; Quantum Riddler 4/6] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Spirebluff Canal, Gran-Gran, Riverpyre Verge
+  A MAIN      main     => Play Demolition Field  (5.16s)
+  A MAIN      main     => Cast Marang River Regent  (0.02s)
+  A MAIN      target   target: Marang River Regent: return up to two other nonlan => Quantum Riddler  (0.18s)
+  A DECLARE_A attack   => Quantum Riddler → P2  (0.00s)
+--- turn 12 (B)
+   A: 17 life, 6 lands (0 up), [Quantum Riddler 4/6t; Marang River Regent 6/7] ["Aang's Iceberg"] hand: Aang's Iceberg, Stock Up, Stock Up, Three Steps Ahead, Hallowed Fountain
+   B: 16 life, 5 lands (5 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Spirebluff Canal, Gran-Gran, Riverpyre Verge, Quantum Riddler
+  B MAIN      main     => Cast Quantum Riddler  (4.57s)
+  B MAIN      main     => Play Riverpyre Verge  (0.19s)
+  B MAIN      main     => Cast Gran-Gran  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 13 (A)
+   A: 17 life, 6 lands (6 up), [Quantum Riddler 4/6; Marang River Regent 6/7] ["Aang's Iceberg"] hand: Aang's Iceberg, Stock Up, Stock Up, Three Steps Ahead, Hallowed Fountain
+   B: 16 life, 6 lands (0 up), [Otter 1/1; Quantum Riddler 4/6; Gran-Gran 1/2] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Spirebluff Canal, Nova Hellkite, Spirebluff Canal
+  A MAIN      main     => Cast Stock Up  (5.81s)
+  A MAIN      target   target: Stock Up: put two of these into your hand (the res => Day of Judgment, Ugin, Eye of the Storms  (6.48s)
+  A MAIN      main     => Play Meticulous Archive  (3.78s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+  A MAIN      main     => Cast Aang's Iceberg  (0.01s)
+  A MAIN      target   target: Aang's Iceberg: exile up to one other target nonla => Quantum Riddler  (0.17s)
+  A DECLARE_A attack   => Quantum Riddler → P2, Marang River Regent → P2  (0.01s)
+--- turn 14 (B)
+   A: 17 life, 7 lands (0 up), [Quantum Riddler 4/6t; Marang River Regent 6/7t] ["Aang's Iceberg", "Aang's Iceberg"] hand: Stock Up, Three Steps Ahead, Hallowed Fountain, Day of Judgment, Ugin, Eye of the Storms
+   B: 6 life, 6 lands (6 up), [Otter 1/1; Gran-Gran 1/2] ["Stormchaser's Talent"] hand: Combustion Technique, Iroh's Demonstration, Nova Hellkite, Spirebluff Canal, Nova Hellkite, Spirebluff Canal
+  B MAIN      main     => Cast Nova Hellkite  (9.85s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.00s)
+  B MAIN      main     => Cast Combustion Technique → Quantum Riddler  (0.06s)
+  B MAIN      main     => Play Spirebluff Canal  (0.18s)
+  B DECLARE_A attack   => Otter → P1, Gran-Gran → P1  (0.02s)
+  B DECLARE_A choice   discard: Gran-Gran: discard a card => Spirebluff Canal  (0.17s)
+--- turn 15 (A)
+   A: 14 life, 7 lands (7 up), [Marang River Regent 6/7] ["Aang's Iceberg", "Aang's Iceberg"] hand: Stock Up, Three Steps Ahead, Hallowed Fountain, Day of Judgment, Ugin, Eye of the Storms
+   B: 6 life, 7 lands (0 up), [Otter 1/1t; Gran-Gran 1/2t; Nova Hellkite 4/5] ["Stormchaser's Talent"] hand: Iroh's Demonstration, Nova Hellkite, Firebending Lesson, Stormchaser's Talent
+  A MAIN      main     => Cast Ugin, Eye of the Storms  (0.41s)
+  A MAIN      target   <Ugin, Eye of the Storms> target: Ugin: exile up to one permanent that's one or more => Nova Hellkite  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A DECLARE_A attack   => Marang River Regent → P2  (0.00s)
+END 704 azorius_simulacr sc32_2026_02_03_ hard hard winner A life turn 15 decisions 89
+A turn cpu median 0.40 max 9.59; one decision median 0.015 max 6.48
+B turn cpu median 1.19 max 10.08; one decision median 0.009 max 9.85

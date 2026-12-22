@@ -1,0 +1,93 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mountain, Accumulate Wisdom, Gran-Gran, Riverpyre Verge, Firebending Lesson, Stormchaser's Talent, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Mountain, Accumulate Wisdom, Gran-Gran, Riverpyre Verge, Firebending Lesson, Stormchaser's Talent, Island
+   B: 20 life, 0 lands (0 up), [] [] hand: Earthbender Ascension, Sapling Nursery, Forest, Sapling Nursery, Earthbender Ascension, Forest, Sazh's Chocobo
+  A MAIN      main     => Play Island  (0.16s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Mountain, Accumulate Wisdom, Riverpyre Verge, Firebending Lesson, Stormchaser's Talent
+   B: 20 life, 0 lands (0 up), [] [] hand: Earthbender Ascension, Sapling Nursery, Forest, Sapling Nursery, Earthbender Ascension, Forest, Sazh's Chocobo, Ba Sing Se
+  B MAIN      main     => Play Forest  (0.27s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [Gran-Gran 1/2] [] hand: Mountain, Accumulate Wisdom, Riverpyre Verge, Firebending Lesson, Stormchaser's Talent, Tersa Lightshatter
+   B: 20 life, 1 lands (0 up), [Sazh's Chocobo 0/1] [] hand: Earthbender Ascension, Sapling Nursery, Sapling Nursery, Earthbender Ascension, Forest, Ba Sing Se
+  A MAIN      main     => Play Riverpyre Verge  (0.60s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Gran-Gran → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Accumulate Wisdom  (0.08s)
+  B DECLARE_B block    => No blocks  (0.00s)
+  A MAIN      main     => Pass  (0.14s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (1 up), [Gran-Gran 1/2t; Otter 1/1] ["Stormchaser's Talent"] hand: Mountain, Firebending Lesson, Tersa Lightshatter, Combustion Technique
+   B: 19 life, 1 lands (1 up), [Sazh's Chocobo 0/1] [] hand: Earthbender Ascension, Sapling Nursery, Sapling Nursery, Earthbender Ascension, Forest, Ba Sing Se
+  B MAIN      main     => Play Ba Sing Se  (0.37s)
+  B MAIN      main     => Cast Llanowar Elves  (0.01s)
+  B DECLARE_A attack   => No attack  (0.00s)
+  A END_STEP  respond  => Cast Firebending Lesson → Sazh's Chocobo  (0.06s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [Gran-Gran 1/2; Otter 1/1] ["Stormchaser's Talent"] hand: Mountain, Tersa Lightshatter, Combustion Technique
+   B: 19 life, 2 lands (1 up), [Llanowar Elves 1/1] [] hand: Earthbender Ascension, Sapling Nursery, Sapling Nursery, Earthbender Ascension, Forest
+  A MAIN      main     => Play Riverpyre Verge  (0.67s)
+  A MAIN      main     => Cast Tersa Lightshatter  (0.00s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Mountain  (0.13s)
+  A DECLARE_A attack   => Gran-Gran → P2, Otter → P2, Tersa Lightshatter → P2  (0.01s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.06s)
+  B DECLARE_B block    => Llanowar Elves blocks Otter  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [Gran-Gran 1/2t; Tersa Lightshatter 3/3t] ["Stormchaser's Talent"] hand: Combustion Technique, Nova Hellkite
+   B: 15 life, 2 lands (2 up), [] [] hand: Earthbender Ascension, Sapling Nursery, Sapling Nursery, Earthbender Ascension, Forest, Mightform Harmonizer
+  B MAIN      main     => Play Forest  (0.31s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (0.12s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.17s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] ["Stormchaser's Talent"] hand: Combustion Technique, Nova Hellkite
+   B: 15 life, 3 lands (0 up), [Ba Sing Se 2/2t] ['Earthbender Ascension'] hand: Sapling Nursery, Sapling Nursery, Earthbender Ascension, Mightform Harmonizer
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.61s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Ba Sing Se  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Tersa Lightshatter → P2, Nova Hellkite → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Gran-Gran  (0.14s)
+  A MAIN      main     => Play Mountain  (0.06s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (1 up), [Gran-Gran 1/2t; Tersa Lightshatter 3/3t] ["Stormchaser's Talent"] hand: Combustion Technique
+   B: 7 life, 3 lands (3 up), [Ba Sing Se 2/2] ['Earthbender Ascension'] hand: Sapling Nursery, Sapling Nursery, Earthbender Ascension, Mightform Harmonizer, Promising Vein
+  B MAIN      main     => Cast Earthbender Ascension  (1.63s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (2.42s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.25s)
+  B MAIN      main     => Play Promising Vein  (0.00s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.10s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Ba Sing Se  (0.00s)
+  B DECLARE_A attack   => No attack  (0.01s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] ["Stormchaser's Talent"] hand: Combustion Technique
+   B: 7 life, 5 lands (0 up), [Ba Sing Se 5/5] ['Earthbender Ascension', 'Earthbender Ascension'] hand: Sapling Nursery, Sapling Nursery, Mightform Harmonizer
+  A MAIN      main     => Cast Combustion Technique → Ba Sing Se  (0.37s)
+  A MAIN      main     => Cast Combustion Technique → Ba Sing Se  (0.00s)
+  A DECLARE_A attack   => Gran-Gran → P2, Tersa Lightshatter → P2  (0.00s)
+  A DECLARE_A choice   discard: Gran-Gran: discard a card => Island  (0.00s)
+  A MAIN      main     => Pass  (0.14s)
+--- turn 10 (B)
+   A: 20 life, 4 lands (1 up), [Gran-Gran 1/2t; Tersa Lightshatter 3/3t] ["Stormchaser's Talent"] hand: 
+   B: 3 life, 5 lands (5 up), [] ['Earthbender Ascension', 'Earthbender Ascension'] hand: Sapling Nursery, Sapling Nursery, Mightform Harmonizer, Llanowar Elves
+  B MAIN      main     => Cast Mightform Harmonizer  (0.46s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 11 (A)
+   A: 20 life, 4 lands (4 up), [Gran-Gran 1/2; Tersa Lightshatter 3/3] ["Stormchaser's Talent"] hand: Multiversal Passage
+   B: 3 life, 5 lands (0 up), [Mightform Harmonizer 4/4; Llanowar Elves 1/1] ['Earthbender Ascension', 'Earthbender Ascension'] hand: Sapling Nursery, Sapling Nursery
+  A MAIN      main     => Play Multiversal Passage  (0.58s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Mountain  (0.59s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Pay 2 life  (0.60s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.14s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Mightform Harmonizer  (0.00s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2, Nova Hellkite → P2  (0.00s)
+  B DECLARE_B block    => Llanowar Elves blocks Tersa Lightshatter  (0.00s)
+END 703 sc32_2026_02_03_ sc32_2026_02_03_ hard hard winner A life turn 11 decisions 80
+A turn cpu median 0.68 max 0.75; one decision median 0.005 max 0.67
+B turn cpu median 0.39 max 1.63; one decision median 0.004 max 2.42

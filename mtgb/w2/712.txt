@@ -1,0 +1,77 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Insatiable Avarice, Multiversal Passage, Quantum Riddler, Watery Grave, Swamp, Swamp
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Quantum Riddler, Insatiable Avarice, Multiversal Passage, Quantum Riddler, Watery Grave, Swamp, Swamp
+   B: 20 life, 0 lands (0 up), [] [] hand: Burnout Bashtronaut, Lightning Strike, Mountain, Sunspine Lynx, Mountain, Nova Hellkite, Mountain
+  A MAIN      main     => Play Watery Grave  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.04s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Quantum Riddler, Insatiable Avarice, Multiversal Passage, Quantum Riddler, Swamp, Swamp
+   B: 20 life, 0 lands (0 up), [] [] hand: Burnout Bashtronaut, Lightning Strike, Mountain, Sunspine Lynx, Mountain, Nova Hellkite, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.08s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Quantum Riddler, Insatiable Avarice, Multiversal Passage, Quantum Riddler, Swamp, Swamp, Doomsday Excruciator
+   B: 20 life, 1 lands (0 up), [Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Sunspine Lynx, Mountain, Nova Hellkite, Mountain, Mountain
+  A MAIN      main     => Play Swamp  (0.08s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Insatiable Avarice, Multiversal Passage, Quantum Riddler, Swamp, Doomsday Excruciator, Doomsday Excruciator
+   B: 20 life, 1 lands (1 up), [Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Sunspine Lynx, Mountain, Nova Hellkite, Mountain, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.07s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1  (0.00s)
+  B MAIN      main     => Pass  (0.05s)
+--- turn 5 (A)
+   A: 19 life, 2 lands (2 up), [] [] hand: Insatiable Avarice, Multiversal Passage, Quantum Riddler, Swamp, Doomsday Excruciator, Doomsday Excruciator
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1t] [] hand: Lightning Strike, Sunspine Lynx, Nova Hellkite, Mountain, Mountain, Mountain
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.15s)
+  A MAIN      main     => Play Multiversal Passage  (0.06s)
+  A MAIN      choice   modal: Multiversal Passage: choose a basic land type => Island  (0.05s)
+  A MAIN      choice   shockland: Pay 2 life to keep Multiversal Passage untapped? => Tapped  (0.03s)
+--- turn 6 (B)
+   A: 19 life, 3 lands (0 up), [] [] hand: Insatiable Avarice, Swamp, Doomsday Excruciator, Doomsday Excruciator, Swamp, Shoot the Sheriff
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1] [] hand: Lightning Strike, Sunspine Lynx, Nova Hellkite, Mountain, Mountain, Mountain
+  B MAIN      main     => Play Mountain  (0.25s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.01s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Nova Hellkite → P1  (0.00s)
+--- turn 7 (A)
+   A: 14 life, 3 lands (3 up), [] [] hand: Insatiable Avarice, Swamp, Doomsday Excruciator, Doomsday Excruciator, Swamp, Shoot the Sheriff
+   B: 20 life, 3 lands (0 up), [Burnout Bashtronaut 1/1t] [] hand: Lightning Strike, Sunspine Lynx, Mountain, Mountain, Burst Lightning
+  A MAIN      main     => Play Gloomlake Verge  (0.22s)
+  A MAIN      main     => Cast Shoot the Sheriff → Burnout Bashtronaut  (0.00s)
+--- turn 8 (B)
+   A: 14 life, 4 lands (2 up), [] [] hand: Insatiable Avarice, Swamp, Doomsday Excruciator, Doomsday Excruciator, Swamp
+   B: 20 life, 3 lands (3 up), [] [] hand: Lightning Strike, Sunspine Lynx, Mountain, Mountain, Burst Lightning
+  B MAIN      main     => Play Mountain  (0.16s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 9 (A)
+   A: 11 life, 4 lands (4 up), [] [] hand: Insatiable Avarice, Swamp, Doomsday Excruciator, Doomsday Excruciator, Swamp, Deadly Cover-Up
+   B: 20 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Mountain, Burst Lightning, Lightning Strike
+  A MAIN      main     => Play Swamp  (0.21s)
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.01s)
+--- turn 10 (B)
+   A: 11 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Swamp, Deadly Cover-Up, Swamp
+   B: 20 life, 4 lands (4 up), [Sunspine Lynx 5/4] [] hand: Lightning Strike, Mountain, Burst Lightning, Lightning Strike
+  B MAIN      main     => Play Mountain  (1.15s)
+  B MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  B MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Quantum Riddler  (0.00s)
+  B DECLARE_A attack   => Sunspine Lynx → P1, Nova Hellkite → P1  (0.00s)
+  A DECLARE_B block    => Quantum Riddler blocks Nova Hellkite  (0.00s)
+--- turn 11 (A)
+   A: 6 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Swamp, Deadly Cover-Up, Swamp, Swamp
+   B: 20 life, 5 lands (0 up), [Sunspine Lynx 5/4t; Nova Hellkite 4/5t] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Hexing Squelcher
+  A MAIN      main     => Cast Quantum Riddler (from exile)  (0.21s)
+  A MAIN      main     => Play Swamp  (0.03s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 12 (B)
+   A: 6 life, 6 lands (1 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Insatiable Avarice, Doomsday Excruciator, Doomsday Excruciator, Deadly Cover-Up, Swamp, Swamp, Swamp
+   B: 20 life, 5 lands (5 up), [Sunspine Lynx 5/4; Nova Hellkite 4/5] [] hand: Lightning Strike, Burst Lightning, Lightning Strike, Hexing Squelcher
+  B MAIN      main     => Cast Lightning Strike → P1  (0.24s)
+  B MAIN      main     => Cast Lightning Strike → P1  (0.00s)
+END 712 sc64_2026_02_02_ mono_red_netdeck hard hard winner B life turn 12 decisions 62
+A turn cpu median 0.22 max 0.24; one decision median 0.029 max 0.22
+B turn cpu median 0.20 max 1.16; one decision median 0.002 max 1.15

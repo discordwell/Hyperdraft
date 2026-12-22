@@ -1,0 +1,95 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Shock, Soulstone Sanctuary, Tersa Lightshatter, Lightning Strike, Soulstone Sanctuary, Hired Claw, Nova Hellkite
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Mountain  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Sunspine Lynx, Mountain, Mountain, Hired Claw, Lightning Strike, Nova Hellkite
+   B: 20 life, 0 lands (0 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Requiting Hex, Watery Grave, Doomsday Excruciator, Doomsday Excruciator
+  A MAIN      main     => Play Mountain  (0.20s)
+  A MAIN      main     => Cast Hired Claw  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Hired Claw 1/2] [] hand: Sunspine Lynx, Mountain, Lightning Strike, Nova Hellkite
+   B: 20 life, 0 lands (0 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Requiting Hex, Watery Grave, Doomsday Excruciator, Doomsday Excruciator, Duress
+  B MAIN      main     => Play Watery Grave  (0.06s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.05s)
+  B MAIN      main     => Cast Requiting Hex → Hired Claw  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Sunspine Lynx, Mountain, Lightning Strike, Nova Hellkite, Mountain
+   B: 18 life, 1 lands (0 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Doomsday Excruciator, Doomsday Excruciator, Duress
+  A MAIN      main     => Play Mountain  (0.05s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.03s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (2 up), [] [] hand: Sunspine Lynx, Lightning Strike, Nova Hellkite, Mountain
+   B: 18 life, 1 lands (1 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Doomsday Excruciator, Doomsday Excruciator, Duress
+  B MAIN      main     => Play Swamp  (0.06s)
+  B MAIN      main     => Cast Duress → P1  (0.00s)
+  B MAIN      target   target: Duress: their hand is revealed. Choose a noncreatu => Lightning Strike  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Sunspine Lynx, Nova Hellkite, Mountain, Burst Lightning
+   B: 18 life, 2 lands (1 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Doomsday Excruciator, Doomsday Excruciator
+  A MAIN      main     => Play Mountain  (0.05s)
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (0 up), [] [] hand: Sunspine Lynx, Burst Lightning
+   B: 14 life, 2 lands (2 up), [] [] hand: Shoot the Sheriff, Stock Up, Watery Grave, Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff
+  B MAIN      main     => Play Watery Grave  (0.03s)
+  B MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.07s)
+  B MAIN      main     => Cast Stock Up  (0.05s)
+  B MAIN      target   target: Stock Up: put two of these into your hand (the res => Restless Reef, Quantum Riddler  (0.08s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Burst Lightning
+   B: 12 life, 3 lands (0 up), [] [] hand: Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Restless Reef, Quantum Riddler
+  A MAIN      main     => Play Mountain  (0.07s)
+  A MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 8 (B)
+   A: 20 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Burst Lightning
+   B: 10 life, 3 lands (3 up), [] [] hand: Shoot the Sheriff, Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Restless Reef, Quantum Riddler
+  B MAIN      main     => Play Restless Reef  (0.11s)
+  B MAIN      main     => Cast Shoot the Sheriff → Sunspine Lynx  (0.00s)
+--- turn 9 (A)
+   A: 20 life, 4 lands (4 up), [] [] hand: Burst Lightning
+   B: 10 life, 4 lands (1 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Quantum Riddler, Quantum Riddler
+  A MAIN      main     => Play Soulstone Sanctuary  (0.35s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 10 (B)
+   A: 20 life, 5 lands (0 up), [Nova Hellkite 4/5t] [] hand: Burst Lightning
+   B: 6 life, 4 lands (4 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Shoot the Sheriff, Quantum Riddler, Quantum Riddler
+  B MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.24s)
+  B MAIN      main     => Play Swamp  (0.23s)
+  B MAIN      main     => Cast Shoot the Sheriff → Nova Hellkite  (0.01s)
+--- turn 11 (A)
+   A: 20 life, 5 lands (5 up), [] [] hand: Burst Lightning
+   B: 6 life, 5 lands (1 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Quantum Riddler, Deadly Cover-Up
+  A MAIN      main     => Play Mountain  (0.40s)
+  A MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  A MAIN      main     => Cast Burst Lightning → P2  (0.00s)
+  A DECLARE_A attack   => Soulstone Sanctuary → P2  (0.00s)
+--- turn 12 (B)
+   A: 20 life, 5 lands (0 up), [Soulstone Sanctuary 3/3] [] hand: 
+   B: 1 life, 5 lands (5 up), [] [] hand: Doomsday Excruciator, Doomsday Excruciator, Quantum Riddler, Deadly Cover-Up
+  B MAIN      main     => Cast Quantum Riddler  (0.15s)
+--- turn 13 (A)
+   A: 20 life, 5 lands (5 up), [Soulstone Sanctuary 3/3] [] hand: Soulstone Sanctuary
+   B: 1 life, 5 lands (0 up), [Quantum Riddler 4/6] [] hand: Doomsday Excruciator, Doomsday Excruciator, Deadly Cover-Up, Harvester of Misery, Winternight Stories
+  A MAIN      main     => Play Soulstone Sanctuary  (0.09s)
+  A MAIN      main     => Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.  (0.00s)
+  A DECLARE_A attack   => No attack  (0.00s)
+--- turn 14 (B)
+   A: 20 life, 5 lands (1 up), [Soulstone Sanctuary 3/3; Soulstone Sanctuary 3/3] [] hand: 
+   B: 1 life, 5 lands (5 up), [Quantum Riddler 4/6] [] hand: Doomsday Excruciator, Doomsday Excruciator, Deadly Cover-Up, Harvester of Misery, Winternight Stories
+  B MAIN      main     => Cast Quantum Riddler (from exile)  (0.25s)
+  B MAIN      main     => Play Swamp  (0.04s)
+  B DECLARE_A attack   => No attack  (0.00s)
+--- turn 15 (A)
+   A: 20 life, 5 lands (5 up), [Soulstone Sanctuary 3/3; Soulstone Sanctuary 3/3] [] hand: Lightning Strike
+   B: 1 life, 6 lands (1 up), [Quantum Riddler 4/6; Quantum Riddler 4/6] [] hand: Doomsday Excruciator, Doomsday Excruciator, Deadly Cover-Up, Harvester of Misery, Winternight Stories, Bitter Triumph
+  A MAIN      main     => Cast Lightning Strike → P2  (0.07s)
+END 711 mono_red_netdeck sc64_2026_02_02_ hard hard winner A life turn 15 decisions 69
+A turn cpu median 0.08 max 0.41; one decision median 0.001 max 0.40
+B turn cpu median 0.11 max 0.48; one decision median 0.005 max 0.25

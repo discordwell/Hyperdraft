@@ -1,0 +1,91 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Quantum Riddler, Spirebluff Canal, Island, Spirebluff Canal, Gran-Gran, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Keep  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Stormchaser's Talent, Quantum Riddler, Spirebluff Canal, Island, Spirebluff Canal, Gran-Gran, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Mountain, Shock, Mountain, Burnout Bashtronaut
+  A MAIN      main     => Play Spirebluff Canal  (0.15s)
+  A MAIN      main     => Cast Gran-Gran  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [Gran-Gran 1/2] [] hand: Stormchaser's Talent, Quantum Riddler, Island, Spirebluff Canal, Firebending Lesson
+   B: 20 life, 0 lands (0 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Mountain, Shock, Mountain, Burnout Bashtronaut, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.19s)
+  B MAIN      main     => Cast Shock → Gran-Gran  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Stormchaser's Talent, Quantum Riddler, Island, Spirebluff Canal, Firebending Lesson, Artist's Talent
+   B: 20 life, 1 lands (0 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Mountain, Burnout Bashtronaut, Nova Hellkite
+  A MAIN      main     => Play Spirebluff Canal  (0.19s)
+  A MAIN      main     => Cast Quantum Riddler (warp {1}{U})  (0.00s)
+--- turn 4 (B)
+   A: 20 life, 2 lands (0 up), [] [] hand: Stormchaser's Talent, Island, Firebending Lesson, Artist's Talent, Riverpyre Verge
+   B: 20 life, 1 lands (1 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Mountain, Burnout Bashtronaut, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.19s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+  B MAIN      main     => Cast Burnout Bashtronaut  (0.00s)
+--- turn 5 (A)
+   A: 20 life, 2 lands (2 up), [] [] hand: Stormchaser's Talent, Island, Firebending Lesson, Artist's Talent, Riverpyre Verge
+   B: 20 life, 2 lands (0 up), [Burnout Bashtronaut 1/1; Burnout Bashtronaut 1/1] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Nova Hellkite
+  A MAIN      main     => Play Riverpyre Verge  (0.48s)
+  A MAIN      main     => Cast Firebending Lesson → Burnout Bashtronaut  (0.00s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.07s)
+--- turn 6 (B)
+   A: 20 life, 3 lands (2 up), [] [] hand: Stormchaser's Talent, Island, Artist's Talent, Accumulate Wisdom
+   B: 20 life, 2 lands (2 up), [Burnout Bashtronaut 1/1] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning, Nova Hellkite
+  B MAIN      main     => Play Mountain  (0.24s)
+  B MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1, Nova Hellkite → P1  (0.00s)
+  A END_STEP  respond  => Cast Accumulate Wisdom  (0.15s)
+  A END_STEP  target   target: Accumulate Wisdom: put one into your hand (the res => Tersa Lightshatter  (0.13s)
+--- turn 7 (A)
+   A: 15 life, 3 lands (3 up), [] [] hand: Stormchaser's Talent, Island, Artist's Talent, Tersa Lightshatter, Island
+   B: 20 life, 3 lands (0 up), [Burnout Bashtronaut 1/1t] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning
+  A MAIN      main     => Cast Tersa Lightshatter  (0.39s)
+  A MAIN      choice   discard: Tersa Lightshatter: discard up to two cards, then  => Island  (0.29s)
+  A MAIN      main     => Play Island  (0.12s)
+  A MAIN      main     => Cast Stormchaser's Talent  (0.00s)
+  A DECLARE_A attack   => Tersa Lightshatter → P2  (0.00s)
+--- turn 8 (B)
+   A: 15 life, 4 lands (0 up), [Tersa Lightshatter 3/3t; Otter 1/1] ["Stormchaser's Talent"] hand: Artist's Talent, Nova Hellkite
+   B: 17 life, 3 lands (3 up), [Burnout Bashtronaut 1/1] [] hand: Sunspine Lynx, Sunspine Lynx, Burst Lightning
+  B MAIN      main     => Cast Burst Lightning → Tersa Lightshatter  (0.20s)
+  B MAIN      main     => Cast Burst Lightning → Tersa Lightshatter  (0.00s)
+  B DECLARE_A attack   => Burnout Bashtronaut → P1  (0.00s)
+  A DECLARE_B block    => No blocks  (0.00s)
+--- turn 9 (A)
+   A: 14 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Artist's Talent, Nova Hellkite, Combustion Technique
+   B: 17 life, 3 lands (1 up), [Burnout Bashtronaut 1/1t] [] hand: Sunspine Lynx, Sunspine Lynx
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.16s)
+  A MAIN      target   target_with_callback: Deal 1 damage to target creature you don't control => Burnout Bashtronaut  (0.00s)
+  A DECLARE_A attack   => Otter → P2, Nova Hellkite → P2  (0.00s)
+--- turn 11 (A)
+   A: 14 life, 4 lands (4 up), [Otter 1/1] ["Stormchaser's Talent"] hand: Artist's Talent, Combustion Technique
+   B: 12 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Sunspine Lynx
+  A MAIN      main     => Cast Nova Hellkite (warp {2}{R})  (0.30s)
+  A DECLARE_A attack   => Otter → P2, Nova Hellkite → P2  (0.00s)
+--- turn 12 (B)
+   A: 14 life, 4 lands (1 up), [Otter 1/1t] ["Stormchaser's Talent"] hand: Artist's Talent, Combustion Technique
+   B: 7 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Sunspine Lynx, Burst Lightning
+  B MAIN      main     => Cast Burst Lightning → Otter  (0.17s)
+--- turn 13 (A)
+   A: 14 life, 4 lands (4 up), [] ["Stormchaser's Talent"] hand: Artist's Talent, Combustion Technique, Mountain
+   B: 7 life, 3 lands (2 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Sunspine Lynx
+  A MAIN      main     => Play Mountain  (0.45s)
+  A MAIN      main     => Cast Nova Hellkite (from exile)  (0.00s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+--- turn 14 (B)
+   A: 14 life, 5 lands (0 up), [Nova Hellkite 4/5t] ["Stormchaser's Talent"] hand: Artist's Talent, Combustion Technique
+   B: 3 life, 3 lands (3 up), [] [] hand: Sunspine Lynx, Sunspine Lynx, Sunspine Lynx, Mountain
+  B MAIN      main     => Play Mountain  (0.09s)
+  B MAIN      main     => Cast Sunspine Lynx  (0.00s)
+--- turn 15 (A)
+   A: 11 life, 5 lands (5 up), [Nova Hellkite 4/5] ["Stormchaser's Talent"] hand: Artist's Talent, Combustion Technique
+   B: 3 life, 4 lands (0 up), [Sunspine Lynx 5/4] [] hand: Sunspine Lynx, Sunspine Lynx
+  A MAIN      main     => Pass  (0.01s)
+  A DECLARE_A attack   => Nova Hellkite → P2  (0.00s)
+  A DECLARE_B respond  => Cast Combustion Technique → Sunspine Lynx  (0.05s)
+END 705 sc32_2026_02_03_ mono_red_netdeck hard hard winner A life turn 15 decisions 75
+A turn cpu median 0.24 max 0.55; one decision median 0.002 max 0.48
+B turn cpu median 0.19 max 0.24; one decision median 0.003 max 0.24

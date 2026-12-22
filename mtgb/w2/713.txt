@@ -1,0 +1,130 @@
+--- turn 0 (None)
+   A: 20 life, 0 lands (0 up), [] [] hand: Get Lost, Mistrise Village, Stock Up, No More Lies, Jeskai Revelation, Lightning Helix, Lightning Helix
+   B: 20 life, 0 lands (0 up), [] [] hand: 
+  A UNTAP     mulligan => Mulligan  (0.00s)
+  A UNTAP     mulligan => Keep  (0.00s)
+  A UNTAP     choice   => Marang River Regent  (0.00s)
+  B UNTAP     mulligan => Keep  (0.00s)
+--- turn 1 (A)
+   A: 20 life, 0 lands (0 up), [] [] hand: Lightning Helix, Hallowed Fountain, Steam Vents, Lightning Helix, Day of Judgment, Elegant Parlor
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Forest, Sapling Nursery, Llanowar Elves, Earthbender Ascension, Forest, Fecund Greenshell
+  A MAIN      main     => Play Elegant Parlor  (0.08s)
+  A MAIN      choice   surveil: Surveil 1: Choose cards to put into your graveyard => None  (0.00s)
+--- turn 2 (B)
+   A: 20 life, 1 lands (0 up), [] [] hand: Lightning Helix, Hallowed Fountain, Steam Vents, Lightning Helix, Day of Judgment
+   B: 20 life, 0 lands (0 up), [] [] hand: Forest, Forest, Sapling Nursery, Llanowar Elves, Earthbender Ascension, Forest, Fecund Greenshell, Forest
+  B MAIN      main     => Play Forest  (0.06s)
+  B MAIN      main     => Cast Llanowar Elves  (0.00s)
+--- turn 3 (A)
+   A: 20 life, 1 lands (1 up), [] [] hand: Lightning Helix, Hallowed Fountain, Steam Vents, Lightning Helix, Day of Judgment, No More Lies
+   B: 20 life, 1 lands (0 up), [Llanowar Elves 1/1] [] hand: Forest, Sapling Nursery, Earthbender Ascension, Forest, Fecund Greenshell, Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.24s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.08s)
+  A MAIN      main     => Cast Lightning Helix → Llanowar Elves  (0.00s)
+--- turn 4 (B)
+   A: 21 life, 2 lands (0 up), [] [] hand: Steam Vents, Lightning Helix, Day of Judgment, No More Lies
+   B: 20 life, 1 lands (1 up), [] [] hand: Forest, Sapling Nursery, Earthbender Ascension, Forest, Fecund Greenshell, Forest, Sazh's Chocobo
+  B MAIN      main     => Play Forest  (0.11s)
+  B MAIN      main     => Cast Sazh's Chocobo  (0.00s)
+--- turn 5 (A)
+   A: 21 life, 2 lands (2 up), [] [] hand: Steam Vents, Lightning Helix, Day of Judgment, No More Lies
+   B: 20 life, 2 lands (1 up), [Sazh's Chocobo 0/1] [] hand: Sapling Nursery, Earthbender Ascension, Forest, Fecund Greenshell, Forest
+  A MAIN      main     => Play Steam Vents  (0.18s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Tapped  (0.21s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.07s)
+--- turn 6 (B)
+   A: 21 life, 3 lands (2 up), [] [] hand: Lightning Helix, Day of Judgment, No More Lies, Get Lost
+   B: 20 life, 2 lands (2 up), [Sazh's Chocobo 0/1] [] hand: Sapling Nursery, Earthbender Ascension, Forest, Fecund Greenshell, Forest
+  B MAIN      main     => Play Forest  (0.41s)
+  B MAIN      main     => Cast Earthbender Ascension  (0.00s)
+  A MAIN      respond  <Earthbender Ascension> => Cast No More Lies → Earthbender Ascension  (0.03s)
+  B DECLARE_A attack   => Sazh's Chocobo → P1  (0.00s)
+--- turn 7 (A)
+   A: 20 life, 3 lands (3 up), [] [] hand: Lightning Helix, Day of Judgment, Get Lost
+   B: 20 life, 3 lands (0 up), [Sazh's Chocobo 1/2t] [] hand: Sapling Nursery, Fecund Greenshell, Forest, Promising Vein
+  A MAIN      main     => Cast Lightning Helix → Sazh's Chocobo  (0.06s)
+--- turn 8 (B)
+   A: 23 life, 3 lands (1 up), [] [] hand: Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 3 lands (3 up), [] [] hand: Sapling Nursery, Fecund Greenshell, Forest, Promising Vein, Ba Sing Se
+  B MAIN      main     => Play Forest  (0.15s)
+  B MAIN      main     => Cast Sapling Nursery  (0.00s)
+--- turn 9 (A)
+   A: 23 life, 3 lands (3 up), [] [] hand: Day of Judgment, Get Lost, Day of Judgment
+   B: 20 life, 4 lands (0 up), [] ['Sapling Nursery'] hand: Fecund Greenshell, Promising Vein, Ba Sing Se
+  A MAIN      main     => Cast Get Lost → Sapling Nursery  (0.24s)
+--- turn 10 (B)
+   A: 23 life, 3 lands (1 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 4 lands (4 up), [] ['Map', 'Map'] hand: Fecund Greenshell, Promising Vein, Ba Sing Se, Forest
+  B MAIN      main     => Play Ba Sing Se  (0.23s)
+  B MAIN      main     => Cast Fecund Greenshell  (0.00s)
+--- turn 11 (A)
+   A: 23 life, 3 lands (3 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 5 lands (0 up), [Fecund Greenshell 4/6] ['Map', 'Map'] hand: Promising Vein, Forest, Earthbender Ascension
+  A MAIN      main     => Cast Get Lost → Fecund Greenshell  (0.08s)
+--- turn 12 (B)
+   A: 23 life, 3 lands (1 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 5 lands (5 up), [] ['Map', 'Map', 'Map', 'Map'] hand: Promising Vein, Forest, Earthbender Ascension, Bristly Bill, Spine Sower
+  B MAIN      main     => Cast Earthbender Ascension  (1.24s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Ba Sing Se  (2.61s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (1.40s)
+  B MAIN      main     => Cast Bristly Bill, Spine Sower  (0.00s)
+  B MAIN      main     => Play Promising Vein  (0.00s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.35s)
+  B MAIN      main     => Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.07s)
+  B MAIN      target   target: Bristly Bill: put a +1/+1 counter on target creatu => Bristly Bill, Spine Sower  (0.04s)
+--- turn 13 (A)
+   A: 23 life, 3 lands (3 up), [] [] hand: Day of Judgment, Day of Judgment, Consult the Star Charts
+   B: 20 life, 6 lands (0 up), [Ba Sing Se 2/2t; Bristly Bill, Spine Sower 4/4] ['Map', 'Map', 'Map', 'Map', 'Earthbender Ascension'] hand: Forest
+  A MAIN      main     => Play Hallowed Fountain  (0.07s)
+  A MAIN      choice   shockland: Pay 2 life to keep this land untapped? => Pay 2 life  (0.06s)
+  A MAIN      main     => Cast Day of Judgment  (0.00s)
+--- turn 14 (B)
+   A: 21 life, 4 lands (0 up), [] [] hand: Day of Judgment, Consult the Star Charts
+   B: 20 life, 7 lands (7 up), [] ['Map', 'Map', 'Map', 'Map', 'Earthbender Ascension'] hand: Forest, Llanowar Elves
+  B MAIN      main     => Play Forest  (0.85s)
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.01s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (1.17s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest  (0.53s)
+  B MAIN      choice   explore: Forest explores: Sapling Nursery is on top of your => Leave Sapling Nursery on top  (2.70s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest  (0.24s)
+  B MAIN      choice   explore: Forest explores: Sapling Nursery is on top of your => Leave Sapling Nursery on top  (0.43s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest  (0.11s)
+  B MAIN      choice   explore: Forest explores: Sapling Nursery is on top of your => Leave Sapling Nursery on top  (0.19s)
+  B MAIN      main     => Pass  (0.08s)
+  B DECLARE_A attack   => Forest → P1  (0.00s)
+--- turn 15 (A)
+   A: 16 life, 4 lands (4 up), [] [] hand: Day of Judgment, Consult the Star Charts
+   B: 20 life, 7 lands (0 up), [Forest 5/5t] ['Map', 'Earthbender Ascension'] hand: Llanowar Elves
+  A MAIN      main     => Cast Day of Judgment  (0.19s)
+--- turn 16 (B)
+   A: 16 life, 4 lands (0 up), [] [] hand: Consult the Star Charts, Spell Snare
+   B: 20 life, 8 lands (8 up), [] ['Map', 'Earthbender Ascension'] hand: Llanowar Elves, Sapling Nursery
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.30s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (1.23s)
+  B MAIN      main     => Cast Sapling Nursery  (0.00s)
+  B MAIN      main     => Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest  (0.15s)
+  B MAIN      main     => Play Escape Tunnel  (0.20s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (2.29s)
+  B MAIN      main     => Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle  (0.00s)
+  B MAIN      choice   library_search: Search your library for a basic land card. => Forest  (0.13s)
+  B MAIN      target   target: Earthbender Ascension: a +1/+1 counter and trample => Forest  (0.15s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Forest → P1  (0.00s)
+--- turn 17 (A)
+   A: 12 life, 4 lands (4 up), [] [] hand: Consult the Star Charts, Spell Snare
+   B: 20 life, 8 lands (0 up), [Forest 4/4t; Treefolk 3/4; Treefolk 3/4] ['Earthbender Ascension', 'Sapling Nursery'] hand: Llanowar Elves
+  A MAIN      main     => Play Mountain  (0.03s)
+  A MAIN      main     => Pass  (0.00s)
+  A MAIN      main     => Pass  (0.02s)
+--- turn 18 (B)
+   A: 12 life, 5 lands (5 up), [] [] hand: Consult the Star Charts, Spell Snare
+   B: 20 life, 8 lands (8 up), [Forest 4/4; Treefolk 3/4; Treefolk 3/4] ['Earthbender Ascension', 'Sapling Nursery'] hand: Llanowar Elves
+  B MAIN      main     => Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.  (0.10s)
+  B MAIN      target   target: Earthbend 2: choose a land you control => Forest  (0.00s)
+  B MAIN      main     => Pass  (0.00s)
+  B DECLARE_A attack   => Forest → P1, Treefolk → P1, Treefolk → P1  (0.00s)
+END 713 jeskai_control_n sc32_2026_02_03_ hard hard winner B life turn 18 decisions 110
+A turn cpu median 0.08 max 0.25; one decision median 0.002 max 0.24
+B turn cpu median 0.23 max 1.83; one decision median 0.038 max 2.70

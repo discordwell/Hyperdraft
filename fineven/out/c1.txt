@@ -1,0 +1,8 @@
+188 matches, unfinished 0; who begins wins 0.52 +-0.07 of 188; turns of both p10/50/90 9/14/19; 18.0 s a match
+               Bull Run Bear Raid Old Money Vulture F Quick Mon The Deep       all
+Bull Run              -  0.40/47          -         -         -         -  0.404 (47)
+Bear Raid      0.60/47          -         -  0.26/47          -         -  0.426 (94)
+Old Money             -         -         -  0.34/47   0.30/47          -  0.319 (94)
+Vulture Fund          -  0.74/47   0.66/47          -         -         -  0.702 (94)
+Quick Money           -         -  0.70/47          -         -         -  0.702 (47)
+The Deep End          -         -         -         -         -         -  0.000 (0)

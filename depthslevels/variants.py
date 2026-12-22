@@ -45,3 +45,7 @@ def r3(): deep3(); cp4(); cp1t(); hk3(); sil3()
 
 def lay(name):
     for part in name.split("+"): globals()[part]()
+
+def ph3(): swap("silent", LISTENING_POST=3, MAGNETIC_MINE=1, RUBBER_DECOY=2, OPERATIONAL_BRIEF=1, PHANTOM=3, DIESEL_WHISPER=2)
+def nhph(): swap("silent", NIGHT_HUNTER=2, PHANTOM=3)
+def nhbr(): swap("silent", NIGHT_HUNTER=2, OPERATIONAL_BRIEF=2)
