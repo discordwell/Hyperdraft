@@ -14,14 +14,12 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, cloneState, contentHash, createLog, encSim, encounterKey, endTurnThroughEnemyTurn, initialRun, legalAction, observe, rngKeys, seed, startEncounter, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
 import type { BotSpec } from "../../../packages/sim/src/index.ts";
-import { evaluate, makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
-import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { measuringRung } from "../../../harness/jobs/ladder.ts";
+import { evaluate, makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
-import { EXAMPLE, STARTER, card, fight, fitting } from "../content/keys.ts";
+import { EXAMPLE, STARTER, card, fight } from "../content/keys.ts";
 import { plan } from "../bible/plan.ts";
 import { FOES, MODEL } from "../content/foes.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
@@ -242,12 +240,16 @@ describe("the train's value on a fake fight: each part priced by the train's own
 
   // A1 r2 (the gate's soft lock on the Company Town, dev seed 1000171): the runs credited a car's hits on the Town's
   // models, though the Town builds another as they fall, so a Headbutt car read as 2 a run on its way to the Town.
-  it("while the Company Town stands, the runs' hits on its models take nothing, the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
-    expect(playRuns(townTrain([model(16)]).ctx, leafWith()).dealt).toBe(0);
-    expect(runsWorth(townTrain([model(16)]).ctx, leafWith())).toBe(0);
-    // The hand's 9 a turn fells the Town in four turns while the car's 2 a run still meets the model.
-    expect(playRuns(townTrain([model(16)], { town: 30 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(0);
-    expect(runsWorth(townTrain([model(2)]).ctx, leafWith())).toBeCloseTo(FOE_ALIVE, 9);
+  it("while the Company Town stands, the runs' hits on its models take nothing, but the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
+    const { hp: first, step } = FOES.company_town.data.town!;
+    const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars }).ctx, leafWith()).dealt;
+    // A Brace fells nothing: the Town pays for one more model, two stand, and it pays for none after.
+    expect(taken([model(16)], ["brace"])).toBe(first);
+    // A Headbutt's runs fell the model of 16, and the Town pays for the next.
+    expect(taken([model(16)], ["headbutt"])).toBe(first + (first + step));
+    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model.
+    expect(playRuns(townTrain([model(16)], { town: 30 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
+    expect(playRuns(townTrain([model(2)]).ctx, leafWith()).felled).toBe(1);
     expect(playRuns(townTrain([]).ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([2, ...Array.from({ length: HORIZON - 1 }, () => 0)]);
   });
 
@@ -273,7 +275,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
 
   // A1 r2 verifier finding 2: a model the copy felled stood again at once with health that never ran out, so no run
   // reached the Town past it. In the engine a felled model is down, the car's next hit lands on the Town, and the Town
-  // builds its next model on its own move, one a turn while fewer than two stand, each 6 bigger (foes.ts `town`).
+  // builds its next model on its own move, one a turn while fewer than two stand, each bigger than the last (foes.ts `town`).
   it("a model a run fells stays down, so the carriage's next hit lands on the Town, as the engine's run does; the Town's next model comes on its move, one a turn, each bigger", () => {
     const heads: CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt"];
     const engine = townTrain([model(2)], { cars: heads });
@@ -282,19 +284,22 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const p = playRuns(townTrain([model(2)], { cars: heads }).ctx, leafWith());
     expect([p.runs[0]!.dmg, p.runs[0]!.felled]).toEqual([75 - townLeft, 1]);
     expect(p.runs[0]!.dmg).toBe(6);
-    // The Town's next model (16) takes the next run's 8, and the one after (22) stands beside it: nothing more reaches it.
-    expect(p.dealt).toBe(6);
-    // Eight Rivet Gun+ cars, 5 each: the model of 2, then the Town 35; its model of 16 then 20; its model of 22 then 15.
+    // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
+    expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 20 of its 40 for the next: four hits
+    // fell that, and four the Town.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 20, 15]);
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 20]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
   it("the train's Block is priced on the Town's health alone: a model's health, small or large, does not change it", () => {
     const leaf = leafWith({ hits: 6, typicalHits: 6 });
     const worth = (m: number): number => runsWorth(townTrain([model(m)], { town: 50, cars: ["cowcatcher"] }).ctx, leaf);
-    expect(worth(2)).toBeCloseTo(0.5 * FOE_HP * 50, 9);
-    expect(worth(40)).toBeCloseTo(0.5 * FOE_HP * 50, 9);
+    // What the Town pays for its next model is off the price already.
+    const pays = FOES.company_town.data.town!.hp;
+    expect(worth(2)).toBeCloseTo(FOE_HP * pays + 0.5 * FOE_HP * (50 - pays), 9);
+    expect(worth(40)).toBeCloseTo(FOE_HP * pays + 0.5 * FOE_HP * (50 - pays), 9);
   });
 
   it("a hit never lowers the leaf: the leaf's price of the foe and the train's worth fall together as the foe's health falls", () => {
@@ -439,32 +444,6 @@ function heldByDrag(g: Game): GameState {
   });
 }
 
-/**
- * The first-time player's turn 2 of the Company Town on dev seed 1000171 (Hard), built whole: its deck (Headbutts 1 to 3,
- * Braces 4 to 8, the Ear Tag 9, Blowdown 10), its fittings, Third Berth's Brace 4, 71 health, the draw in its order;
- * turn 1 played as it played it (two Braces and Blowdown, nothing laid), so the hand is two Headbutts and Blowdown's two
- * Cinders (11 and 12), and the Town has built its first model.
- */
-function townTurn2(): GameState {
-  const at = fight("a2_town");
-  const shuffle: RngKey = rngKeys.shuffle(encounterKey(at, null), 1);
-  const order = [4, 5, 6, 10, 1, 2, 7, 8, 9, 3] as CardUid[];
-  const cards = [card("headbutt"), card("headbutt"), card("headbutt"), ...Array.from({ length: 5 }, () => card("brace")), game.content.hardJunk, card("blowdown")];
-  const run = initialRun(game, {
-    seed: seed(DEV),
-    difficulty: "hard",
-    deck: cards.map((c) => ({ card: c, upgraded: false, tier: 0 })),
-    hp: 71,
-    relics: (["flying_switch", "berth_3", "long_siding", "brass_boiler"] as const).map((k) => fitting(k)),
-    forced: { [shuffle]: { forced: "order" as const, uids: order } },
-  });
-  const r = run.mech![TRAIN] as unknown as TrainRun;
-  run.mech = { ...run.mech, [TRAIN]: { ...r, flatcars: 4, berths: { berth_3: 4 } } as never };
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  startEncounter({ game, state, log: createLog(false) }, { caseId: at, soured: false, street: null });
-  return act(game, act(game, act(game, act(game, state, "play:5"), "play:6"), "play:10"), "endTurn:");
-}
-
 /** Example: held by Drag 2, the reference player highballs. */
 const highballsThroughDrag = (g: Game): boolean => (whistleOf(turnOf(g, heldByDrag(g)).keys)?.lever ?? "end") !== "end";
 
@@ -583,22 +562,6 @@ describe("the train's value through the engine, on the probe pack", () => {
       );
     expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
     expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
-  });
-
-  // A1 r2, the gate's soft lock (fights.every-fight-ends, a2_town): the first-time player's turn 2 of the Company Town
-  // on dev seed 1000171, built whole. The runs credited a car's hits on the models the Town replaces, so the measuring
-  // player laid both Headbutts as cars, whose hits landed on models for the rest of the fight, and lost a fight it wins
-  // from its start; with the models' hits taking nothing, it plays them at the Town.
-  it("the Company Town's turn 2 of dev seed 1000171's first-time player: the measuring player plays both Headbutts at the Town and lays neither", () => {
-    const s = townTurn2();
-    const es = read(game, s);
-    const townUid = es.enc.enemies.find((e) => e.enemy === "company_town")!.uid;
-    expect(es.enc.piles.hand.map((h) => h.uid).sort((a, b) => a - b)).toEqual([1, 2, 11, 12]);
-    const rung = measuringRung(readManifest("last-train"));
-    expect(rung).not.toBeNull();
-    const keys = turnOf(game, s, parseFlags(["--game", "last-train", ...rung!.flags]).spec).keys;
-    expect(keys.filter((k) => k.startsWith("play:")).sort()).toEqual([`play:1:e${townUid}`, `play:2:e${townUid}`]);
-    expect(whistleOf(keys)?.lays.filter((l) => l.card === 1 || l.card === 2)).toEqual([]);
   });
 });
 

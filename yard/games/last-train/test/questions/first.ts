@@ -14,7 +14,7 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, TOWN, actOf, c, can, car, couples, end, events, fightOf, fires, healthOf, heat, many, now, play, seen } from "../helpers/proof.ts";
+import { DROVE, TOWN, actOf, c, can, car, couples, end, events, fightOf, fires, healthOf, heat, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import {
   HP, STRIKE, after, aim, ashEvents, block, blow, bolted, burnsUp, canPlay, cinders, ended, enemyBlock, energy, flagged, foeHp, foesAre, hand, hp, lit, loose, pile, playedIn, sits, spare, strikes, twice, withRoom,
 } from "./moves.ts";
@@ -112,10 +112,10 @@ export const PROOFS: Proofs = {
         script: [
           end("{Rail1}@1,{Rail2}@2"),
           end(":wo"),
-          now(car(1, "brace"), car(2, "brace"), foeHp("Town", TOWN_HP)),
+          now(car(1, "brace"), car(2, "brace"), foeHp("Town", townAfter(2))),
           end(),
           // The turn's hand but for the Cinder, which burned, follows them.
-          after(foeHp("Town", TOWN_HP - 2 * t.burnUp), foeHp("Model1", FIRST_MODEL - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(4, 9)))),
+          after(foeHp("Town", townAfter(2) - 2 * t.burnUp), foeHp("Model1", FIRST_MODEL - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(4, 9)))),
           now(car(1, null), car(2, null)),
         ],
       },
@@ -271,7 +271,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: models([c("Powder", "powder_car"), ...spare(4), c("Oil", "kerosene"), ...spare(9, 5)]),
-        script: [end("{Powder}@1"), play("Oil"), end(), end(), now(foeHp("Town", TOWN_HP - POWDER_GOES - t.burnUp), foeHp("Model1", FIRST_MODEL - POWDER_GOES - t.burnUp))],
+        script: [end("{Powder}@1"), play("Oil"), end(), end(), now(foeHp("Town", townAfter(2) - POWDER_GOES - t.burnUp), foeHp("Model1", FIRST_MODEL - POWDER_GOES - t.burnUp))],
       },
     ],
   },
@@ -325,7 +325,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: models([c("Hand", "cowhand"), ...spare(4), c("Card", "headbutt"), ...spare(9, 5)]),
-        script: [end("{Hand}@1"), now(seen("flatcars.0.cows", 2), foeHp("Town", TOWN_HP - COWHAND_CAR)), play("Card", "Town"), now(foeHp("Town", TOWN_HP - COWHAND_CAR - HEADBUTT))],
+        script: [end("{Hand}@1"), now(seen("flatcars.0.cows", 2), foeHp("Town", townAfter(1) - COWHAND_CAR)), play("Card", "Town"), now(foeHp("Town", townAfter(1) - COWHAND_CAR - HEADBUTT))],
       },
     ],
   },
@@ -441,7 +441,7 @@ export const PROOFS: Proofs = {
           end(),
           now(canAim(1, false), canAim(2, true)),
           play("Card", "Town"),
-          now(foeHp("Town", TOWN_HP - HEADBUTT)),
+          now(foeHp("Town", townAfter(1) - HEADBUTT)),
           ...strikes("Model1"),
           now(foesAre("Town"), canAim(1, true)),
         ],
@@ -457,9 +457,9 @@ export const PROOFS: Proofs = {
         script: [
           play("Shovel"),
           end("{Jet}@1"),
-          now(foeHp("Town", TOWN_HP - 2 * JET), foeHp("Model1", FIRST_MODEL - JET)),
+          now(foeHp("Town", townAfter(1) - 2 * JET), foeHp("Model1", FIRST_MODEL - JET)),
           play("Powder"),
-          now(foeHp("Town", TOWN_HP - 2 * JET - POWDER), foeHp("Model1", FIRST_MODEL - JET - POWDER)),
+          now(foeHp("Town", townAfter(1) - 2 * JET - POWDER), foeHp("Model1", FIRST_MODEL - JET - POWDER)),
         ],
       },
     ],
@@ -566,7 +566,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: models([c("Powder", "powder_car"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Powder}@1"), now(foeHp("Town", TOWN_HP), foeHp("Model1", FIRST_MODEL)), play("Cut"), now(foeHp("Town", TOWN_HP - POWDER_GOES), foeHp("Model1", FIRST_MODEL - POWDER_GOES))],
+        script: [end("{Powder}@1"), now(foeHp("Town", townAfter(1)), foeHp("Model1", FIRST_MODEL)), play("Cut"), now(foeHp("Town", townAfter(1) - POWDER_GOES), foeHp("Model1", FIRST_MODEL - POWDER_GOES))],
       },
     ],
   },
@@ -603,8 +603,8 @@ export const PROOFS: Proofs = {
         script: [play("Big1"), ...(big === 2 ? [play("Big2")] : []), end("{Catch}@1"), now(hp(HP - Math.max(0, blow("drover", 1) - big * COW_BETTER - COW_CAR)), seen("flatcars.0.cows", big - 1))],
       })),
       {
-        setup: committee([c("Catch", "cowcatcher"), c("Big", "cowcatcher", true), ...spare(8)]),
-        script: [play("Big"), end("{Catch}@1"), now(hp(HP - (MAN_YOU - (COW_BETTER + COW_CAR - MAN_FRONT))), seen("flatcars.0.cows", 1))],
+        setup: committee([c("Catch", "cowcatcher"), c("Small", "cowcatcher"), ...spare(8)]),
+        script: [play("Small"), end("{Catch}@1"), now(hp(HP - (MAN_YOU - (COW + COW_CAR - MAN_FRONT))), seen("flatcars.0.cows", 1))],
       },
     ],
   },

@@ -7,6 +7,7 @@ import type { CardUid, GameState } from "../../../../packages/core/src/index.ts"
 import { hesitate, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { handChoice } from "../../../../packages/sim/src/turn-search.ts";
+import { CAGE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { boxed, usedUp } from "../../mechanics/cage/box.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
@@ -143,14 +144,24 @@ describe("Take Cover: 7 Block, better half of all he has again, and what is left
   });
 });
 
-describe("Lean on It: Block and bars for each card played this turn, itself too", () => {
+describe("Lean on It: Block and bars for each card played this turn, itself too; better, a quiet card counts twice", () => {
+  const got = (t: GameState): number[] => [blockOf(t), cageIn(t).bars];
   it.each(TIERS)("tier %i", (tier) => {
-    const s = fight([["lean_on_it", tier], "surprise", "surprise"]);
-    const got = (t: GameState): number[] => [blockOf(t), cageIn(t).bars];
-    expect(got(cast(s, "lean_on_it"))).toEqual([[1, 1], [2, 1]][tier]);
+    const s = fight([["lean_on_it", tier], "surprise", "surprise", "selfie"]);
+    expect(got(cast(s, "lean_on_it"))).toEqual([[1, 1], [2, 2]][tier]);
     const third = cast(cast(cast(s, "surprise", 0), "surprise", 0), "lean_on_it");
-    expect(got(third)).toEqual([[3, 3], [6, 3]][tier]);
+    expect(got(third)).toEqual([[3, 3], [4, 4]][tier]);
+    // Selfie is quiet.
+    expect(got(cast(cast(cast(s, "surprise", 0), "selfie", 0), "lean_on_it"))).toEqual([[3, 3], [5, 5]][tier]);
     expect(cageIn(endTurn(quiet(third), "press").state).fam!.turn!.plays).toBe(0);
+  });
+
+  it("the better one, made loud by another card, counts itself once, and its number in the hand says so", () => {
+    const s = cast(fight([["lean_on_it", 1], "eleven", "selfie"]), "eleven");
+    const loudly = Number(/\((\d+) and \1 now\)/.exec(faceOf(s, "lean_on_it"))?.[1]);
+    expect(got(cast(s, "lean_on_it"))).toEqual([loudly, loudly]);
+    const t = cageIn(s).fam!.turn!;
+    expect(loudly).toBe(t.plays + t.quiet + 1);
   });
 });
 
@@ -182,15 +193,60 @@ describe("Cold Spot: Creeped Out 1, and more for the quiet cards before it", () 
   });
 });
 
-describe("Wait For It: 2 Hype, and 2 for each card left in his hand as the turn ends", () => {
+describe("Wait For It: 2 Hype, 2 for each card left in his hand as the turn ends, and those come back beside the five", () => {
+  const nextOf = (s: GameState): number | undefined => (observe(fixture, s).screen as unknown as { mech: Record<string, { nextHand?: number }> }).mech[CAGE]?.nextHand;
   it.each(TIERS)("tier %i", (tier) => {
-    const s = cast(fight([["wait_for_it", tier], "duck", "duck", "surprise"]), "wait_for_it");
+    const held = fight([["wait_for_it", tier], "duck", "duck", "surprise"]);
+    const s = cast(held, "wait_for_it");
     expect(cageIn(s).hype).toBe(2);
     const each = [2, 3][tier]!;
     expect(cageIn(endTurn(quiet(s), "press").state).hype).toBe(2 + 3 * each);
     expect(cageIn(endTurn(quiet(cast(s, "duck")), "press").state).hype).toBe(2 + 2 * each);
     const after = endTurn(quiet(s), "press").state;
     expect(cageIn(endTurn(quiet(after), "press").state).hype).toBe(cageIn(after).hype);
+  });
+
+  it("the cards left lie in the box while the things move, and his next hand is the five and those: the count said it before", () => {
+    const held = fight(["wait_for_it", "duck", "duck", "surprise"]);
+    expect(nextOf(held)).toBeUndefined();
+    const s = cast(held, "wait_for_it");
+    const left = read(s).enc.piles.hand.map((h) => h.uid);
+    expect(nextOf(s)).toBe(5 + 3);
+    expect(nextOf(cast(s, "duck"))).toBe(5 + 2);
+    const r = endTurn(quiet(s), "press");
+    const hand = read(r.state).enc.piles.hand.map((h) => h.uid);
+    expect(hand).toHaveLength(8);
+    expect(hand).toEqual(expect.arrayContaining(left));
+    expect(cageEvents(r.events).filter((e) => e.startsWith("turn:boxed"))).toHaveLength(3);
+    // One turn's: the next hand is five again, and none of them is used up.
+    expect([nextOf(r.state), boxed(read(r.state)), read(r.state).enc.piles.exhausted]).toEqual([undefined, [], []]);
+    expect(read(endTurn(quiet(r.state), "press").state).enc.piles.hand).toHaveLength(5);
+  });
+
+  it("a card that stays in his hand by its own word stays, and is counted once; two copies bring them back once", () => {
+    const s = cast(cast(fight(["wait_for_it", "wait_for_it", "air_horn", "duck"]), "wait_for_it"), "wait_for_it");
+    expect(nextOf(s)).toBe(5 + 2);
+    const next = endTurn(quiet(s), "press");
+    expect(cageEvents(next.events).filter((e) => e.startsWith("turn:boxed"))).toHaveLength(1);
+    expect(read(next.state).enc.piles.hand).toHaveLength(7);
+    expect(cageIn(next.state).hype).toBe(2 + 2 + 2 * (2 + 2));
+  });
+
+  it("with the piles run out the count says what is there to draw", () => {
+    const s = edit(cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it"), (es) => {
+      const p = es.enc.piles;
+      for (const uid of p.unseen.splice(2)) p.exhausted.push(uid);
+    });
+    // Two to draw and Wait For It itself in the discard pile, with the two that come back.
+    expect(nextOf(s)).toBe(3 + 2);
+    expect(read(endTurn(quiet(s), "press").state).enc.piles.hand).toHaveLength(5);
+  });
+
+  it("the page and the text game say it", () => {
+    const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
+    const text = renderObservation(observe(fixture, s));
+    expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
+    expect(text).toContain("as your turn ends, gain 2 Hype for each card left in your hand, and next turn they come back, besides your five");
   });
 });
 

@@ -141,7 +141,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   lean_on_it: (t) => {
     const { s, uid } = one("eyes", "lean_on_it", t);
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).bars]).toEqual([num("lean_on_it", t, "blockByPlays"), num("lean_on_it", t, "barsByPlays")]);
+    expect([block(after) - block(s), cageIn(after).bars]).toEqual([(t + 1) * num("lean_on_it", t, "blockByPlays"), (t + 1) * num("lean_on_it", t, "barsByPlays")]);
   },
   hold_still: (t) => {
     const { s, uid } = one("eyes", "hold_still", t, inCage([1, 3]));
