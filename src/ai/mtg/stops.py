@@ -15,8 +15,9 @@ their seat the driver passes where a player would wave it on, and the cursor's `
     picked   the options chosen so far of a choice of several
     divide   the attacker whose damage they are dividing: {"attacker": id, "order": [blocker, ...]}
 
-They are always asked in their first main phase, when the other seat's spell or ability is on top of the stack and
-they could answer it, and for every attack, block and choice that is theirs.
+They are always asked in both their main phases, so that their turn ends when they say so and not by itself; when the
+other seat's spell or ability is on top of the stack and they could answer it; and for every attack, block and choice
+that is theirs.
 """
 from __future__ import annotations
 
@@ -70,11 +71,11 @@ def asks(game: Any, person: dict, offers: list) -> bool:
         return False
     if own and person["going"] == "attack":
         return False
-    if own and step == "main1":
+    if own and step in ("main1", "main2"):
         return True
     if not offers:
         return False
-    if person["hold"] or (own and step == "main2"):
+    if person["hold"]:
         return True
     return step in person["stops"]["you" if own else "foe"] and _worth_a_stop(game, step, own, offers)
 

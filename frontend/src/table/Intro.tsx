@@ -9,7 +9,7 @@ export function Intro({ game, onClose }: { game: GameModule; onClose: () => void
   const main = useRef<HTMLButtonElement>(null);
   const [term, setTerm] = useState<string | null>(null);
   const screen = game.intro[at];
-  const terms = game.terms ?? {};
+  const terms = game.spoken ?? game.terms ?? {};
   const last = at === game.intro.length - 1;
   useEffect(() => {
     main.current?.focus({ preventScroll: true });
