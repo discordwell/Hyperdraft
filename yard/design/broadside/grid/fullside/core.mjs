@@ -46,7 +46,7 @@ const DRILLED = {
   double: { count: (s, c) => (s.came || c.swung ? (withIt(s, c, 'breath') ? 4 : 2) : 1) }, // it keeps what the swing gave it until it fires
   breath: { count: (s, c) => 1 + 2 * c.waited, waits: (s, c, flew) => !!flew + withIt(s, c, 'double') }, // for each of its kind, and no end
   lamp: { count: (s) => 2 * (ships(s) + s.out.filter((c) => SMALL.includes(base(c))).length) }, // the lost ones as well
-  grudge: { count: (s) => s.lost + s.dark + 2 * s.sprung }, // the lights lost in this fight as well, and no end
+  grudge: { count: (s) => s.lost + s.dark + 2 * s.sprung }, // the districts lost in this fight as well, and no end
   trap: { returns: 1 }, // it comes back to the hand
   barge: { past: 1 }, // her shots pass over it
   fighters: { price: undefined, returns: 1 }, // they come home from whatever they took
@@ -101,7 +101,7 @@ export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = sh
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
 export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0, taken = [] } = {}) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, dark: 0, sprung: 0, over: null } // lost: cards knocked out in this fight; dark: lights
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, dark: 0, sprung: 0, over: null } // in this fight: cards knocked out, and districts gone dark
   s.deck = shuffle(s, deck.slice()); for (const id of taken) s.deck.push(...s.deck.splice(s.deck.indexOf(id), 1)) // what she has just been given is in her first hand
   const mirror = rnd(s) < 0.5 ? -1 : 1
   for (const [t, kind, f, l, wait, quiet] of lineup) {

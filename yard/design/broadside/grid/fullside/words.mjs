@@ -66,7 +66,7 @@ export const WORDS = {
     double: ['with a Held Breath on its side.', 'with a Held Breath on its side, until it fires.'],
     breath: ['Grows by 2 a turn, up to 7, if a Hard Over is on its side or Fighters fly.', 'Grows by 2 a turn for each Hard Over on its side, and 2 if Fighters fly.'],
     lamp: ['small ship out.', 'small ship out or lost.'],
-    grudge: ['for each card knocked out this fight, up to 5,', 'for each card knocked out and each light lost this fight,'],
+    grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and it comes back to your hand.'],
     barge: ['That gun cannot fire.', 'That gun fires past it.'],
     fighters: ['a torpedo of theirs. After a loss, the next cost 2 orders.', 'a torpedo of theirs, and come home.'],
