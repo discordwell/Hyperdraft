@@ -13,6 +13,7 @@ import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Who } from "../../src/stage/director.ts";
+import { beat } from "../../src/stage/director.ts";
 import { StageDriver } from "../../src/stage/driver.ts";
 import type { Sample } from "../../src/stage/rig.ts";
 import { sample } from "../../src/stage/rig.ts";
@@ -132,6 +133,19 @@ export function firstEncounter(opts: { readonly speed?: "normal" | "fast"; reado
   m.settle();
   m.run(400);
   return m;
+}
+
+/** Ends turns with nothing spent, each played out, until somebody is about to swing: nobody does on the first (content `Tuning.firstInWait`). */
+export function upToASwing(m: Mounted): void {
+  for (let i = 0; i < 5; i++) {
+    const enemies = m.store.getSnapshot().encounter?.enemies ?? [];
+    if (enemies.some((e) => e.justIn !== true && e.intent?.parts.some((p) => p.part === "hit") === true)) return;
+    endTurnEmpty(m);
+    m.settle();
+    // Whoever came in stands in his place, and the row has made room for him.
+    m.run(beat.walkMax + 400);
+  }
+  throw new Error("nobody swings in five turns");
 }
 
 export function endTurnEmpty(m: Mounted): void {
