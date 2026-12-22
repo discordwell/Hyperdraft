@@ -13,7 +13,6 @@ import type { Game, GameState, Observation } from "../../../../packages/core/src
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";

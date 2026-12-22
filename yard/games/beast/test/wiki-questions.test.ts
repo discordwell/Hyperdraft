@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActNo, CaseId, Check, DeckEntry, Difficulty, EnemyDef, ExampleSetup, ExampleStep, GameState, Json, MechAction, MechCheck, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { fightId, trophyId } from "../content/keys.ts";
@@ -591,6 +591,24 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(legalActions(game, s).some((l) => l.action.t === "removeCard")).toBe(false);
       expect(removalPrice(game, s.run)).toBe(15 + 5);
       expect(removalPrice(game, { ...s.run, removals: 2 })).toBe(15 + 5 + 5);
+    },
+  },
+  "skip-pays": {
+    says: "fact",
+    shows: "A fight won: the cards skipped ten health short pay 2 health and 1 prize money, one short 1 and 1, whole the money alone, and each time the page says so first. A card taken pays nothing.",
+    plays: [],
+    holds: () => {
+      for (const short of [10, 1, 0]) {
+        const s = cloneState(won(onto("fight")));
+        s.run.hp = s.run.maxHp - short;
+        const { screen } = observe(game, s);
+        const said = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.pass : undefined;
+        const paid = (to: GameState) => ({ health: to.run.hp - s.run.hp, gold: to.run.gold - s.run.gold });
+        const pays = { health: Math.min(2, short), gold: 1 };
+        expect([said, paid(take(s, (a) => a.t === "skipCard"))]).toEqual([pays, pays]);
+        expect(paid(take(s, (a) => a.t === "takeCard"))).toEqual({ health: 0, gold: 0 });
+      }
+      expect(answer("skip-pays")).toContain("pays 1 prize money, and up to 2 health");
     },
   },
   "red-ring": {

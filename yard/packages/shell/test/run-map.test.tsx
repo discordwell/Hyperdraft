@@ -8,8 +8,10 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
+import type { GameTerms } from "../../wiki/src/registry.ts";
 import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
 import { newRun } from "./fixture/engine.ts";
+import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const MAP: MapFacts = {
@@ -53,6 +55,21 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop": "c" })[0]).not.toContain("data-action-key");
     // The key to the kinds, each glyph with its word.
     for (const word of Object.values(MAP.kinds)) expect(html).toContain(`<span>${word}</span>`);
+  });
+
+  // Regression (last-train, 2026-12-22): "Find" and "Pick-up" in the key said nothing to a player who pointed at them.
+  it("says what a kind of stop in the key is, in the words of the game's term for it, and opens that term's page", () => {
+    const term = (id: string, name: string, short: string) => ({ id, name, kind: "term" as const, short, page: [], rules: [], makes: [], reads: [] });
+    const terms: GameTerms = { game: "tiny", terms: [term("shop", "Shop", "Sells cards."), term("hard-fight", "hard fight", "A tougher fight.")] };
+    const own = testStore({ game: { ...tiny, words: { ...tiny.words, terms }, wiki: { thingPage: (title) => (title === "Elite fight" ? "t:hard-fight" : title === "Boss" ? "e:boss" : null) } } }).store;
+    const html = render(own, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
+    const key = html.slice(html.indexOf('data-region="map-key"'));
+    for (const [word, page, line] of [["Shop", "t:shop", "Sells cards."], ["Elite fight", "t:hard-fight", "A tougher fight."]] as const) expect(tagsWith(key, { "data-tip": word, "data-tip-line": line, "data-thing": page }), word).toHaveLength(1);
+    // A kind with no term's words is its word alone, and so is every kind of a game without terms.
+    for (const word of ["Fight", "Boss"]) expect(tagsWith(key, { "data-tip": word }), word).toHaveLength(0);
+    const { store } = opened();
+    const bare = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
+    expect(bare.slice(bare.indexOf('data-region="map-key"'))).not.toContain("data-tip");
   });
 
   it("marks the stop the player stands on, and fades the ones it walked past", () => {
