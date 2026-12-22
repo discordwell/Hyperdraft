@@ -212,6 +212,12 @@ def test_a_land_that_becomes_any_type_becomes_one_its_deck_uses(level):
     assert bot.decide(game, asked, PORT).label in ("Swamp", "Forest")
 
 
+def test_regular_does_not_keep_removal_it_would_never_use():
+    """It gave itself credit for an instant kept for your turn, where it uses none, and died with two in hand."""
+    game, me, _ = lay({"hand": ["Requiting Hex"], "board": ["Swamp"] * 2}, {"board": ["Burnout Bashtronaut"]})
+    assert Bot(me, "regular", random.Random(1)).decide(game, PORT.decision(game), PORT).label.startswith("Cast Requiting Hex")
+
+
 def test_regular_kills_what_would_kill_it():
     """It passed its own turn with the removal in hand and the mana for it, and died of the attack it did not look at (2026-12-22)."""
     _, _, did = _plays({"life": 1, "hand": ["Requiting Hex"], "board": ["Swamp"]}, {"board": ["Hired Claw"]}, "regular")

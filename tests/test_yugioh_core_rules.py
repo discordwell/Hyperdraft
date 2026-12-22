@@ -65,6 +65,21 @@ def test_a_summon_closes_the_battle_and_a_quick_card_does_not():
     assert not s.moves("attack")
 
 
+def test_the_table_says_which_moves_end_the_battle_for_monsters_that_could_still_attack():
+    """Snatch Steal after the first of three attacks took the other two, and nothing had said so (2026-12-22)."""
+    s = Scene(mine=["Sangan", "Luster Dragon"], theirs=["Spirit Reaper/def", "Kuriboh"], hand=["Snatch Steal", "Book of Moon", "Kuriboh"])
+
+    def ends() -> list[str]:
+        return GAME.board(DuelGame(s.d), "p1")["ends_battle"]
+    assert ends() == []  # no battle is on
+    s.do("attack", "Luster Dragon", "their Kuriboh")
+    said = ends()
+    assert "play:Snatch Steal:their Spirit Reaper" in said and "summon:Kuriboh:" in said
+    assert not any(m.startswith(("play:Book of Moon", "attack", "end", "turn:Sangan")) for m in said)
+    s.do("attack", "Sangan", "their Spirit Reaper")
+    assert ends() == []  # nobody is left to attack
+
+
 @pytest.mark.parametrize("decks", [("goat", "warrior"), ("burn", "monarch"), ("dragon", "goat")])
 def test_what_a_side_sees_is_the_same_whatever_the_hidden_cards_are(decks):
     """Deal everything a side cannot see anew: its board, its moves and the words it hears must not change."""

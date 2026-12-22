@@ -153,7 +153,7 @@ def value(w: World, me: int) -> float:
             side[s] += W["bed"] + W["bedhp"] * m.hp
         else:
             v = _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
-            if spec.evening:
+            if spec.turn_ends:
                 v *= _well_placed(w, m)
             elif "masonry" in spec.keys and (g := w.seats[s].gear[0]) and w.card(g).token:
                 v += W["smith"]  # with an Iron Sword in hand

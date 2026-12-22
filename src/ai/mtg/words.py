@@ -152,7 +152,7 @@ class Words:
             return f"Choose {self.all(chosen)}"
         says = a.label if mine else re.sub(r"\byour\b", "their", a.label)
         source = self.state.objects.get(choice.source_id or "") if choice is not None else None
-        return f"{self.name(source.id)}: {says}" if source is not None and self.sees(source.id) else f"Choose {says}"
+        return f"{self.name(source.id)}: {says}" if source is not None and self.sees(source.id) else f"Choose {'to ' if says[:1].islower() else ''}{says}"
 
     def passing(self) -> str:
         if self.game.stack.is_empty():

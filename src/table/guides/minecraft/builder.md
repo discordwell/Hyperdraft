@@ -20,7 +20,7 @@ Wolf Pack hits for one more for each other mob in its lane: put it where the cro
 
 Crafting Table before you wall up: from then on one stone is a wall of six, and your Iron Sword costs 1 wood 1 iron and strikes for 5. That sword and an open lane take the Bed in two blows.
 
-Village Watchtower hits everything of theirs in its lane and in that column of your base, every evening. Build it in the column they come through, on the back square.
+Village Watchtower hits everything of theirs in its lane and in that column of your base when your turn ends. Build it in the column they come through, on the back square.
 
 ## Against
 

@@ -12,6 +12,8 @@ export interface Bet {
   /** What each house changes by if you win it, and if you do not; null where it cannot come to that. */
   won: Record<Who, Change> | null;
   lost: Record<Who, Change> | null;
+  /** Who may have something to choose then: counted as its best choice, between letting it be and what else it may want. */
+  asks: Who[];
 }
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
@@ -24,22 +26,26 @@ export function betOf(board: CatsBoard, hold: Hold | null, over: PlaceName | nul
   return isBet(of) ? of : of && over ? of[over] : null;
 }
 
-/** The bet of the cat in hand at one place: while you lead every place has one, against a blanket only the place at stake. */
+/** The bet of the cat in hand at one place: while you lead every place has one, against a blanket only the place at stake.
+ * Against a cat in sight what is open is what somebody chooses, and that may lie at any place: only the score tells it. */
 export function betAt(board: CatsBoard, hold: Hold | null, place: PlaceName): Bet | null {
   const of = hold?.source ? board.bets[hold.source] : undefined;
-  return isBet(of) ? (board.trick?.place === place ? of : null) : of?.[place] ?? null;
+  return isBet(of) ? (board.trick?.covered && board.trick.place === place ? of : null) : of?.[place] ?? null;
 }
 
 export interface Brings extends Change {
-  /** What it hangs on: that you win, that they do; null: it is certain. */
+  /** What it hangs on: that you win, that they do; null: who wins is certain. */
   if: Who | null;
+  /** Who has a choice that decides the rest, where who wins is certain. */
+  asks: Who | null;
 }
 
 /** What a bet may bring a house: yours if you win, theirs if they do. Where that cannot be, what is left to it. */
 export function brings(bet: Bet, who: Who): Brings {
   const [first, second] = who === 'you' ? [bet.won, bet.lost] : [bet.lost, bet.won];
   const end = first ?? second!;
-  return { ...end[who], if: !bet.won || !bet.lost ? null : who };
+  const open = bet.won && bet.lost;
+  return { ...end[who], if: open ? who : null, asks: open ? null : bet.asks[0] ?? null };
 }
 
 /** Good for you or bad for you: their gain is your loss. Neither, where it is mostly nothing. */

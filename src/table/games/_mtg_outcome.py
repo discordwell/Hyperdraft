@@ -69,7 +69,7 @@ def _together(of: list[tuple[str, str]]) -> str:
     """"your Elk and Bear ×2 and their Wolf"."""
     out = []
     for whose in dict.fromkeys(w for w, _ in of):
-        names = listed([name if n == 1 else f"{name} ×{n}" for name, n in Counter(name for w, name in of if w == whose).items()])
+        names = listed([name if n == 1 else f"{n} cards" if name == "a card" else f"{name} ×{n}" for name, n in Counter(name for w, name in of if w == whose).items()])
         out.append(f"{whose} {names}".strip())
     return listed(out)
 
