@@ -55,7 +55,7 @@ import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
+import { BAR_H, HAND_WORDS, SLOT, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -78,8 +78,8 @@ const AIM_RING = 72;
 /** How far over a foe's feet its landing mark's centre stands (table.tsx: half the mark). */
 const LAND_OVER_FEET = 26;
 
-/** A card's size when its whole face is shown over a fanned row (the peek). */
-const CARD = { w: 120, h: 170 } as const;
+/** A card's size when its whole face is shown over a fanned row (the peek): the hand's largest, so pointing never shows less. */
+const CARD = SLOT_MOST;
 
 /** Whether no card can be played now: what is left of the turn is how it ends. */
 export const nothingToPlay = (legal: readonly Legal<Shape>[]): boolean => !legal.some((l) => (l.key as string).startsWith("play:"));
@@ -309,7 +309,7 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
   return (
     <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={HAND_WORDS} />
     </div>
   );
 }
@@ -604,7 +604,7 @@ export function Fight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
-                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card face={faceOf(h)} w={r.w} h={r.h} {...(r.w > SLOT.w ? { textLeast: HAND_WORDS } : {})} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );

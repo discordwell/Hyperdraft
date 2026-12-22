@@ -8,7 +8,7 @@
 // | heat | Heat | fight | the boiler | "Coal in the boiler: my shovels put it in, my hammers burn it." | card, turn | card, turn | hurts at turn-start and card; costs at turn-end |
 // | drag | Drag | fight | the train | "How many cars at the back won't fire until I open her up." | turn | turn | keeps at turn-start; count |
 // | free | free flatcars | fight | the train | "Room on the train. Every Pick-up brings a flatcar." | turn, card | turn | hurts and count at turn-end |
-// | repeats | repeat fires this run | fight | the train | "How many times my cars went round again." | turn, card | turn | hurts at turn-start and card |
+// | repeats | repeats this turn | fight | the train | "How many times my cars went round again." | turn, card | turn | hurts at turn-end and card |
 // | drawn | cards drawn past the hand | fight | (none) | "The extra cards my train got me this turn." | turn, card | turn | hurts and hand at turn-start |
 // | hook | cards on the hook | foe | the train | "The cars the Hangman's hook took: each one makes his engine hit harder." | foes | turn, card | costs at foes |
 // | built | models built | foe | the train | "How many models the Town has built: each one is bigger than the last." | foes | (none) | costs at foes |
@@ -20,7 +20,8 @@
 // As built (unit `value`): core's `CountSource` is a card or the turn, so "foes" above is the turn (the foes' turn is
 // the turn's). Each `set` leaves a state the rules reach, as a card or a rule would make it: free flatcars taken away
 // are the free ones at the back, the cars behind them moving up in order (every record keyed by a flatcar with them);
-// repeat fires and cards drawn past the hand move this turn's tally with them (a repeat fire or a draw raises both);
+// cards drawn past the hand move this turn's drawn cards with them (a draw raises both), and repeats taken away leave the
+// last pass no more of them than the turn has;
 // the hook's cards are hooked from the rear car by the enemy word `hook` and dropped to the discard pile with the
 // engine's Strength, as its car's fall drops them; the hardest car's damage moves the car that dealt the most. The
 // hardest car's damage is read only while the Devil stands, the one foe that reads it (as beast's big noise is read only
@@ -73,7 +74,8 @@ function renumbered<T>(r: Record<string, T>, to: (f: number) => number | null): 
 
 /**
  * Free flatcars set to n: more are added behind the last, as a Pick-up adds them; fewer takes the free ones from the back
- * first, each car behind a flatcar taken moving up one, in order, with everything keyed by its flatcar.
+ * first, each car behind a flatcar taken moving up one, in order, with everything keyed by its flatcar (what is kept by a
+ * car's card stays with it).
  */
 export function setFree(s: TrainState, n: number): void {
   const want = whole(n);
@@ -88,15 +90,6 @@ export function setFree(s: TrainState, n: number): void {
   s.cars = renumbered(s.cars, to);
   s.holds = renumbered(s.holds, to);
   s.boarders = renumbered(s.boarders, to);
-  s.lastRun = renumbered(s.lastRun, to);
-  s.run.fired = renumbered(s.run.fired, to);
-  s.run.heatBy = renumbered(s.run.heatBy, to);
-  s.run.damage = renumbered(s.run.damage, to);
-  const list = (xs: readonly string[]) => xs.flatMap((x) => {
-    const m = to(Number(x));
-    return m === null ? [] : [at(m)];
-  });
-  s.turn.third = list(s.turn.third);
   s.flatcars -= taken.size;
 }
 
@@ -139,13 +132,13 @@ function setHardest(s: TrainState, n: number): void {
     s.lastRun = {};
     return;
   }
-  const cars = coupled(s);
-  let best: number | null = null;
-  for (const f of cars) if (best === null || (s.lastRun[at(f)] ?? 0) > (s.lastRun[at(best)] ?? 0)) best = f;
+  const cards = coupled(s).map((f) => String(s.cars[at(f)]));
+  let best: string | null = null;
+  for (const c of cards) if (best === null || (s.lastRun[c] ?? 0) > (s.lastRun[best] ?? 0)) best = c;
   if (best === null) return;
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(s.lastRun)) out[k] = Math.min(v, want);
-  out[at(best)] = want;
+  out[best] = want;
   s.lastRun = out;
 }
 
@@ -214,21 +207,23 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
   },
   {
     id: "repeats",
-    name: "repeats this pass",
+    name: "repeats this turn",
     on: "fight",
-    read: (_es, s) => s.run.repeats,
+    read: (_es, s) => s.turn.repeats,
     set: (_es, s, n) => {
-      const to = whole(n);
-      s.turn.repeats = Math.max(0, s.turn.repeats + to - s.run.repeats);
-      s.run.repeats = to;
+      s.turn.repeats = whole(n);
+      s.run.repeats = Math.min(s.run.repeats, s.turn.repeats);
     },
     says: "How many times my carriages went round again.",
     claims: {
-      // Each run starts its tally afresh, so taken away between plays it moves nothing at the next turn's start: a played
-      // Flywheel reads it (hurts, as a card is played) and nothing else did in play.
+      // Each turn starts its tally afresh, so taken away it moves nothing at the next turn's start: Flywheel reads it,
+      // played (hurts as a card is played) and on the train as the turn ends (its first activation, or a highball's).
       raisedBy: ["turn", "card"],
       loweredBy: ["turn"],
-      does: [{ move: "hurts", when: "card" }],
+      does: [
+        { move: "hurts", when: "turn-end" },
+        { move: "hurts", when: "card" },
+      ],
     },
     mechanic: "the train",
   },
