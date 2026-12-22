@@ -403,18 +403,19 @@ export const ROW_OPS: Family<RowOp> = {
   ),
 
   // S45 Pay Dirt: the ore is spent from the pack, softest metal first, and only then do its ops fire; with too little ore
-  // nothing is spent and nothing fires.
+  // nothing is spent and nothing fires, and the Work says so (2026-12-22, played: it fired, did nothing, and no line,
+  // mark or word said that the four ore dug in the fight were not in the pack yet).
   spendOre: op<"spendOre">(
     { n: is.count, then: is.ops },
     (o, x) => {
-      if (!x.port.spendOre(o.n)) return;
+      if (!x.port.spendOre(o.n)) return x.port.emit("short", x.port.ore(), about(x));
       x.port.emit("spent", o.n, about(x));
       for (const then of o.then) {
         if (x.port.over()) return;
         fireThen(then, x);
       }
     },
-    (o, s) => `if your pack holds ${o.n} ore, spend ${o.n === 1 ? "it" : "them"} to ${o.then.map((t) => thenWords(t, s)).join(" and ")}`,
+    (o, s) => `if your pack holds ${o.n} ore, spend ${o.n === 1 ? "it" : "them"} to ${o.then.map((t) => thenWords(t, s)).join(" and ")}. Ore dug this fight reaches your pack once you win`,
   ),
 
   // S45 Crust of Bread (2026-12-22): Wren mends what the foes' last turn took and nothing older, so no turn is worth

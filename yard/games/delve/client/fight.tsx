@@ -34,6 +34,7 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
@@ -1157,10 +1158,11 @@ export function Fight(props: Props) {
   // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
   // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
+  const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = after?.foes.find((x) => x.uid === uid) ?? null;
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat) };
   });
   const named = namedFirst(marksAll);
   /** A foe's plate as the page shows it now, and its Guard. */

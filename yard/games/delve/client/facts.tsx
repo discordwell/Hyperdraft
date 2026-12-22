@@ -104,7 +104,7 @@ export const facts: FactsTable<Shape> = {
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
       }
       // Each thing beside the course, by its own number (Light the Room's grows; asks T4-beside, T5-beside-marks).
-      for (const b of course.beside) t[VALUE.besideN(b.uid)] = b.n;
+      for (const b of course.beside) t[VALUE.besideN(b.uid)] = b.lights ?? b.n;
     }
     const turn = o.turn;
     if (turn === null) return t;

@@ -79,6 +79,8 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     const rich = workOnce([laid(1, pay, 0)], { foes: [{ hp: 999 }, { hp: 999 }], fight: (x) => void (x.ore = 3) });
     const poor = workOnce([laid(1, pay, 0)], { foes: [{ hp: 999 }], fight: (x) => void (x.ore = 1) });
     expect([rich.f.ore, callsOf(rich.f.calls, "hit").map((h) => h.amount), callsOf(poor.f.calls, "hit").length]).toEqual([1, [5 * M(), 5 * M()], 0]);
+    // Played 2026-12-22: laid with one ore and four dug in the fight, it fired, did nothing, and the Work did not say so.
+    expect([eventsOf(rich.f.calls, "short"), eventsOf(poor.f.calls, "short")]).toEqual([[], [1]]);
   });
 
   it("S45 mend and exhaustJunk reach the run through the port, and forgeFree marks the fight, once however often it fires", () => {
