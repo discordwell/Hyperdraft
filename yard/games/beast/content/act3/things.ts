@@ -204,8 +204,10 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // health lost to 17. The other two keep their hits. Softer ones on SCP-035 saved 2 health and no run (22 arrivals);
   // SCP-682's a quarter harder took its wins from 11 of 13 arrivals to 7.
   // SCP-079: "Out." 5, 9, then 13, off the bars first. 2026-12-22: 6 at first, and 3 bars gone with each move whatever stood.
+  // Push 20 (30 before): its hits leave few bars for its own door, and 17 of the room's 26 health went on holding doors; it
+  // costs 19 so (24 runs on Hard at 50 health or more, a cheap search).
   scp_079: {
-    name: "SCP-079", role: "elite", nerve: 228, push: 30, cls: "euclid",
+    name: "SCP-079", role: "elite", nerve: 228, push: 20, cls: "euclid",
     moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
   },
   // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
