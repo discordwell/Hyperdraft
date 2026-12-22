@@ -288,7 +288,9 @@ describe("a game's own words", () => {
   });
 
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
-    expect(shown(html("glossary.html"))).toContain("However much Starstruck a thing holds, its hits are no softer than that. Short Circuit counts how much it holds.");
+    // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
+    const counters = /However much Starstruck a thing holds, its hits are no softer than that\. (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
+    expect(counters).toContain("Short Circuit");
   });
 
   it("name one rule as Rule and many as Rules (W1 r2, looker-first-timer 7)", () => {

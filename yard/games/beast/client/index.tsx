@@ -18,7 +18,7 @@ import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
 import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { Trophies } from "../mechanics/types.ts";
-import { art, stage } from "./art.tsx";
+import { art, look, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
@@ -33,6 +33,7 @@ import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
+import { stills } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
@@ -178,7 +179,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   words: { ...words, terms },
   // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
   // fight's guide (wiki.tsx).
-  wiki: { cardFace, why },
+  wiki: { cardFace, why, foes: { stills, key: look.figureArt } },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face) => upgradesFor(face),
   tutorial,
