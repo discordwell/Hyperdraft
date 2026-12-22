@@ -28,7 +28,7 @@ import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
-import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
+import { cageOps, keyStepIn, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
@@ -46,7 +46,7 @@ import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { blowLost, cagePort } from "./port.ts";
-import { partLeft } from "./parts.ts";
+import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
@@ -880,8 +880,10 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // The Hard tuning (2026-12-22): the Doorman's doors.
     case "swung":
       return `The door swings back on ${who ?? "him"}: ${n} Fright.`;
-    case "part":
-      return `One part of ${who === null ? "its" : `${who}'s`} nerve is gone, and no card takes more of it this turn.`;
+    case "keyHung":
+      return `A key goes on ${who === null ? "his" : `${who}'s`} ring${n > 1 ? `, ${numberWord(n)} now` : ""}.`;
+    case "keyTurned":
+      return `${who ?? "He"} turns a key, and his hits land ${n} harder.`;
     case "allOne":
       return `What is shut in was part of ${who ?? "him"}: ${n} Fright.`;
     // The deals' (deals.ts): the line that names the card gone is said there; this is the line where it cannot be.
@@ -1118,7 +1120,7 @@ export const REFUSED = {
  * A mark the cage keeps on a thing (not a core status; ask T4-cage-marks): its chip's name and its hover's words, and
  * `n` where the mark stacks (A3 r1, B7: Spooked N).
  */
-export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "parts" | "stopped" | "halved" | "net" | "turn" | "behind"; readonly name: string; readonly tip: string; readonly n?: number };
+export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "keys" | "stopped" | "halved" | "net" | "turn" | "behind"; readonly name: string; readonly tip: string; readonly n?: number };
 
 /**
  * A mark of a pool family's on a thing (A3 r1: Creeped Out, Special Guest, Jittery, On Camera): one of the family's counts
@@ -1134,7 +1136,7 @@ export type FamilyMark = {
   readonly lands?: number;
 };
 
-export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "parts" | "net"> | "hidingCaged", ThingMark>> = {
+export const MARKS: Readonly<Record<Exclude<ThingMark["id"], "doors" | "keys" | "net"> | "hidingCaged", ThingMark>> = {
   spooked: { id: "spooked", name: "Spooked", tip: "Every Loud number lands on it once more for each Spooked." },
   // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
   prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
@@ -1183,13 +1185,8 @@ export function wanedSaid(v: Pick<CageView, "things" | "door" | "padded">): stri
   return inside.length === 1 ? left : `${x.name} ${left}`;
 }
 
-/** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
-export const partsMark = (parts: number, left: number): ThingMark => ({
-  id: "parts",
-  name: `${numberWord(parts).replace(/^./, (c) => c.toUpperCase())} parts`,
-  tip: `Your cards take at most one part of his nerve a turn. ${left > 0 ? `This turn they can still take ${left}.` : "This turn's part is gone."}`,
-  n: left,
-});
+/** The keys on the Doorman's ring he has not turned (ring.ts). */
+const keysMark = (step: number, ring: NonNullable<CageThing["ring"]>, unlocked: boolean): ThingMark => ({ id: "keys", name: "Ring of Keys", tip: ringTip(step, ring, unlocked), n: ring.hung - ring.turned });
 
 /** One thing as the cage shows it (T3-cage-screen): its Fright of its nerve, its panic past it, its push, and where it is. */
 export type CageThing = {
@@ -1210,8 +1207,8 @@ export type CageThing = {
   readonly marks: readonly ThingMark[];
   /** The pool families' marks on it, each with its number (A3 r1; none until a card puts one on). */
   readonly family: readonly FamilyMark[];
-  /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
-  readonly parts?: number;
+  /** The keys on its ring, and how many of them it has turned (the Doorman; ring.ts); absent with none on it. */
+  readonly ring?: { readonly hung: number; readonly turned: number };
   /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
   readonly wanes?: true;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
@@ -1370,6 +1367,7 @@ export function cageView(
   runs = 1,
   walked = 0,
   behind: ReadonlyMap<number, number> = new Map(),
+  keyStep = 0,
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const hugged = halvedBy(s, port, ctx);
@@ -1389,10 +1387,11 @@ export function cageView(
     const forgot = forgets.get(th.uid) ?? 0;
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
-    if (th.parts !== undefined && !inCage(s, th.uid)) marks.push(partsMark(th.parts, partLeft(s, th)));
     const held = s.foes?.[key(th.uid)]?.holds ?? [];
     if (held.length > 0) marks.push(netMark(held.map(port.cardName)));
     if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
+    const ring = th.uid === doorman ? s.gate?.ring : undefined;
+    if (ring !== undefined && ring.turned < ring.hung) marks.push(keysMark(keyStep, ring, s.gate?.stage === "two"));
     const pushed: { readonly by: string | null; readonly n: number }[] = [];
     const push = pushOf(s, port, ctx, th, (by, n) => void pushed.push({ by: by === "rule" ? null : by === "cage_match" ? cardDefOf(by).name : TROPHIES[by].name, n }));
     return {
@@ -1408,7 +1407,7 @@ export function cageView(
       out: s.cornered[key(th.uid)] ?? 0,
       marks,
       family: family.get(th.uid) ?? [],
-      ...(th.parts === undefined ? {} : { parts: th.parts }),
+      ...(ring === undefined ? {} : { ring }),
       ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
       ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
@@ -1493,7 +1492,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
-  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, new Map((s.gate?.behind ?? []).map((uid) => [uid, blowLost(es, uid as EnemyUid)])));
+  const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, new Map((s.gate?.behind ?? []).map((uid) => [uid, blowLost(es, uid as EnemyUid)])), keyStepIn(es.game, es.enc.caseId));
   const giving = givingNow(es, s, port);
   const better = betterNow(es, s);
   const next = nextHand(es, s);

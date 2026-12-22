@@ -38,7 +38,7 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, LandsOn, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
@@ -504,7 +504,6 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
           <LandsOn thing={x} />
-          <NerveParts parts={x.parts} />
         </span>
       </span>
       {wide && (

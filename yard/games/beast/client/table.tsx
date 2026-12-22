@@ -41,7 +41,7 @@ import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { sleeps } from "./one-hand.tsx";
 import type { RoomNow } from "./one-hand.tsx";
-import { DOORMAN_READY, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, keysOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -838,7 +838,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
@@ -1422,7 +1422,7 @@ export function statusChips(s: Statuses): StatusChip[] {
  */
 export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
   const data = enemy === undefined ? null : thingDataOf(g, enemy);
-  if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.`;
+  if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.${data!.ring === undefined ? "" : ` Each key it turns adds ${data!.ring} more than the key before.`}`;
   return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
 }
 

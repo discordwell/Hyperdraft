@@ -594,11 +594,6 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
   );
 }
 
-/** The lines across a nerve bar where each of its parts ends (`CageThing.parts`): none for a nerve that is whole. */
-export function NerveParts({ parts }: { readonly parts: number | undefined }) {
-  return <>{Array.from({ length: (parts ?? 1) - 1 }, (_, i) => <span key={i} data-nerve-part="" style={{ position: "absolute", left: `${(100 * (i + 1)) / parts!}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--plate-frame)" }} />)}</>;
-}
-
 /** The share of a nerve bar the next card fills whatever the card (`FamilyMark.lands`: Creeped Out before the turn's first card), never past its end. */
 export function landsShare(x: CageThing): number {
   const lands = x.family.reduce((n, m) => n + (m.lands ?? 0), 0);
@@ -630,7 +625,6 @@ function NerveBar({ thing: x, preview }: ThingPreview) {
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
-        <NerveParts parts={x.parts} />
       </span>
       {overW > 0 && (
         <span

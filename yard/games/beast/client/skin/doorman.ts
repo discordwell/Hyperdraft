@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Kit } from './kit.ts';
 import { Piece, coat, ink, pool, sides, white } from './kit.ts';
+import { RING } from './foe-acts.ts';
 
 const { PI, sin, cos } = Math;
 const red = coat(0xbf173b, .09, .13), wine = 0x690f32, jet = 0x17152b;
@@ -86,13 +87,35 @@ function face(kit: Kit, head: Piece) {
   });
 }
 
-function key(part: Piece, x: number, y: number, z: number, tilt: number, size = 1) {
+function key(part: Piece, x: number, y: number, z: number, tilt: number, size = 1, color = gold) {
   function set(g: THREE.BufferGeometry) {
-    part.shape(gold, g.scale(size, size, size), x, y, z, tilt);
+    part.shape(color, g.scale(size, size, size), x, y, z, tilt);
   }
   set(new THREE.TorusGeometry(2.05, .77, 6, 12));
   set(new THREE.CylinderGeometry(.85, .85, 9, 8).translate(0, -6, 0));
   for (const at of [-7.4, -10]) set(new THREE.BoxGeometry(3.1, 1.5, 1.4).translate(1, at, 0));
+}
+
+/**
+ * The keys on his ring (2026-12-22; mechanics/cage/ring.ts), each on a joint of its own where `at` puts the nth of them: it
+ * goes on as he plays a card that stays at work, and glows once he has turned it.
+ */
+function ringOfKeys(kit: Kit, ring: Piece, size: number, at: (n: number) => readonly [x: number, y: number, tilt: number]) {
+  for (const n of RING) {
+    const [x, y, tilt] = at(n);
+    const [hung, lit] = [gold, light].map((color, i) => {
+      const on = kit.joint(ring, x, y);
+      key(on, 0, 0, 0, tilt, size * (1 + .3 * i), color);
+      return on;
+    }) as [Piece, Piece];
+    kit.move(t => {
+      const turned = kit.wears(`lit_${n}`, t), on = kit.wears(`key_${n}`, t);
+      for (const [piece, k] of [[hung, on * (1 - turned)], [lit, turned]] as const) {
+        piece.visible = k > .01;
+        piece.scale.setScalar(Math.max(.01, k));
+      }
+    });
+  }
 }
 
 function uniform(kit: Kit, suit: Piece) {
@@ -130,8 +153,12 @@ function uniform(kit: Kit, suit: Piece) {
   }
   const keys = joint(suit, 11, 2, 8);
   suit.ball(brass, 10.5, 2, 5, 2.1, 2.1, 4.2);
-  keys.ring(gold, 0, -5, 0, 5.6, 1.1);
-  for (let i = -1; i <= 1; i++) key(keys, 4.2 * i, -11 + 2.3 * i * i, 1, i * .38, 1.14 - .18 * i);
+  keys.ring(gold, 0, -8, 0, 8, 1.3);
+  ringOfKeys(kit, keys, 1.9, n => {
+    // The first hangs straight down, and the rest to either side of it by turns.
+    const angle = .5 * (n % 2 ? (1 - n) / 2 : n / 2);
+    return [8 * sin(angle), -8 - 8 * cos(angle), angle];
+  });
   move((t, a, h) => {
     keys.rotation.set(-.15 - .16 * sin(t * 2), .62 * sin(t * 2.4), .16 + .15 * cos(t * 2.8) - .47 * a + h);
   });
@@ -398,10 +425,11 @@ function bubbles(kit: Kit, skin: Skin, mass: Piece) {
 function haloOfKeys(kit: Kit, mass: Piece) {
   const halo = kit.joint(mass, 0, 100, -9);
   halo.ring(gold, 0, 0, 0, 28, 1.9);
-  for (let i = -3; i <= 3; i++) {
-    const angle = .395 * i;
-    key(halo, 28 * sin(angle), 28 * cos(angle), 0, PI - angle, i % 2 ? 1.4 : 1.75);
-  }
+  ringOfKeys(kit, halo, 1.75, n => {
+    // From the side toward the Beast round over his hat, so the first he turns are clear of the signs over his head.
+    const angle = .395 * (n - 4);
+    return [28 * sin(angle), 28 * cos(angle), PI - angle];
+  });
   kit.move((t, a, h) => {
     halo.rotation.set(.12, .13, .09 * sin(t) - .48 * a + .38 * h);
   });
