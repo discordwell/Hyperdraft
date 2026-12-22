@@ -21,8 +21,8 @@
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement } from "react";
-import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { cardsForSale } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, PassPay, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import { cardsForSale, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -36,11 +36,13 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
+import { game } from "../content/index.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -475,12 +477,14 @@ export function nextWords(next: Next): string {
 /** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const when = "starts as soon as you take a card or skip";
+  // Passing the card heals first, so near full health less is left to give back (core `passPay`).
+  const skipped = next.skipHeal === undefined ? "" : ` (${next.skipHeal} if you skip)`;
   if (next.act !== null) {
     const heal = next.heal ?? 0;
-    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
+    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health${skipped}` : ""}.` };
   }
   // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
-  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
+  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health${skipped}.` : "";
   if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
   const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
   return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
@@ -627,9 +631,11 @@ export function rewardParts(m: Model) {
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i })) : [];
   const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
+  /** What the skip pays if it is pressed now, or null for nothing. */
+  const pass = (choice?.choice === "card" ? choice.pass : undefined) ?? null;
   const leave = inner.find((x) => x.a.t === "leaveRelic")?.key ?? null;
   const forge = forgeOffers(o, legal);
-  return { cards, relics, skip, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
+  return { cards, relics, skip, pass, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
 }
 
 /** Each legal action no part of the page draws, as a button with the engine's name for it. */
@@ -762,11 +768,22 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
   return "You won the fight.";
 }
 
+/** What Skip says behind its hover: what it pays now, exactly (core `passPay`; the owner, 2026-12-22, BRIEF 5.95), and at full health that it would heal too. */
+export function skipWords(pass: PassPay | null): { readonly title: string; readonly line: string } {
+  if (pass === null) return { title: "Skip", line: "Take no card. Your deck stays as it is." };
+  const heal = game.content.economy.passPays?.health ?? 0;
+  const whole = pass.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
+  return { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}. Your deck stays as it is.${whole}` };
+}
+
+/** Skip's words on its control, at a desk and on a phone: what it pays, by the run bar's signs, where it pays. */
+export const Skip = (props: { readonly pass: PassPay | null }) => (props.pass === null ? <>Skip</> : <PassPays label="Skip for" pay={props.pass} health="health" money="gold" />);
+
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, pass, leave, forge, tiles, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
-  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
+  const skipTip = useTip(skipWords(pass));
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
@@ -839,7 +856,7 @@ function Reward(props: Props) {
       )}
       {skip !== null && (
         <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
-          Skip
+          <Skip pass={pass} />
         </ActionButton>
       )}
       {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and

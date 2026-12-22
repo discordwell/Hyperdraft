@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
 import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, fenceOnlyCards, kindPools, modulesOf, removableAt, rewardCards, secondShelfPrice } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1556,6 +1556,24 @@ function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
   return face.cost === 0 && face.effect.some((op) => op.op === "draw" && typeof op.n === "number" && op.n >= 1);
 }
 
+/**
+ * What passing a card pays (core rewards.ts `passPay`; the owner, 2026-12-22, BRIEF 5.95), by the features that price
+ * health and money elsewhere: the health as a rest's, a share of the most she can have, and the money as money gained.
+ */
+export function passFeatures(pay: PassPay | undefined, maxHp: number): Features {
+  const x: Features = {};
+  if (pay === undefined) return x;
+  add(x, "rest", pay.health / Math.max(1, maxHp));
+  add(x, "gold", pay.gold);
+  return x;
+}
+
+/** One of the run's money in points of health, by the weights `passFeatures` reads; 0 where they price no health. */
+export function moneyInHealth(w: RunWeights, maxHp: number): number {
+  const health = (w["rest"] ?? 0) / Math.max(1, maxHp);
+  return health > 0 ? Math.max(0, w["gold"] ?? 0) / health : 0;
+}
+
 /** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
 export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
   return sharesOf(deck.map(([id]) => {
@@ -1569,12 +1587,13 @@ export function printedShares(game: Game, deck: readonly (readonly [string, bool
  * the skip last), for a deck of these cards (id, upgraded) on `day`: so a
  * reward someone else saw, such as a model player's (players.ts), is scored
  * as the bot would score it, in that deck where the policy reads the deck
- * (its relics unknown here, so none).
+ * (its relics unknown here, so none). `pass`: what the skip paid, and the most
+ * health the run could have; absent, nothing.
  */
-export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], p: Pick<RunPolicy, "rates" | "readsDeck">): Features[] {
+export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], p: Pick<RunPolicy, "rates" | "readsDeck">, pass?: { readonly pay: PassPay; readonly maxHp: number }): Features[] {
   const shares = printedShares(game, deck);
   const read = ratesIn(game, p, deck.map(([card, upgraded]) => ({ card, upgraded })), []);
-  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, read, shares)), {}];
+  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, read, shares)), passFeatures(pass?.pay, pass?.maxHp ?? 0)];
 }
 
 /** The value Study's upgrades add: the `left` best upgrade differences (only those that add value). */
@@ -1742,7 +1761,8 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         const choice = screen.choice;
         return obs.legal.flatMap((legal) => {
           const a = legal.action;
-          if (a.t === "skipCard" || a.t === "mech") return [{ legal, x: {} }];
+          if (a.t === "skipCard") return [{ legal, x: passFeatures(choice.pass, obs.run.maxHp) }];
+          if (a.t === "mech") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const view = choice.options.find((o) => o.card === a.card);
           return [{ legal, x: takeFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares) }];

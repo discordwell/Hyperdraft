@@ -21,6 +21,7 @@
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import { passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import type { RunState } from "../../../packages/core/src/index.ts";
@@ -71,6 +72,8 @@ const STARTER = game.content.starterDeck.length;
 const FIRST = game.content.firstChoice;
 const ECO = game.content.economy;
 const OFFER = ECO.offerSize;
+/** What skipping a card pays, after "skip it": " for up to 2 health and 4 gold" (core `passPay`), or nothing. */
+const SKIP_PAYS = ECO.passPays === undefined ? "" : ` for up to ${passSaid(ECO.passPays, wordsOf(game))}`;
 const RUBBLE = game.content.cards[game.content.hardJunk as keyof typeof game.content.cards]?.name;
 /** A plain fight's noise, and a harder one's, as the act's count adds it (rule noise.act-count). */
 const CELL = NOISE.cell / NOISE.unit;
@@ -249,7 +252,7 @@ function runParts(): OwnPart[] {
       lines: [
         `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
-        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.`,
+        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them${SKIP_PAYS}. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward, the Trader or an event comes ${acts.map(tierSaid).join("; ")}.`,
         `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
@@ -286,7 +289,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
       "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
-      `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
+      `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it${SKIP_PAYS}. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who sells cards and keepsakes for gold. Keepsakes are this game's relics.",
       // looker-first-timer F10: the statuses the first rewards name.
       "Cards put statuses on foes: Cracks, Undermined and Blinded. Each one's page says what it does.",
