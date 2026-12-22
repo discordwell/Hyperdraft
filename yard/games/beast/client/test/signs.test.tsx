@@ -21,8 +21,9 @@ import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
+import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
+import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
@@ -211,6 +212,63 @@ describe("a field's price of the next card", () => {
     expect([price(page(f)), price(page(f, 0))]).toEqual([["1"], ["1"]]);
     const last = foeFight(["scp_3125"], ["duck"], { bars: 12 });
     expect([price(page(last)), price(page(last, 0))]).toEqual([[], []]);
+  });
+
+  it("says beside the card SCP-3125 takes the 5 Block it gives, which the Grey Man's does not", () => {
+    const block = (markup: string): number => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="block"[^>]*>/g)].filter(([tag]) => / data-chip-n="5"/.exec(tag) !== null).length;
+    const f = foeFight(["scp_3125"], ["surprise", "surprise"], { bars: 12 });
+    expect([block(page(f)), block(page(f, 0))]).toEqual([1, 1]);
+    const g = playIn(foeFight(["grey"], ["duck", "surprise", "surprise"], { bars: 12 }), 0);
+    expect([price(page(g)), block(page(g))]).toEqual([["1"], 0]);
+  });
+});
+
+describe("SCP-3125's room on the page", () => {
+  const PHONE = [844, 390] as const, DESK = [1728, 934] as const;
+  /** The front gate with whoever leads it shut in `n` times over, then, past the open door, the turn ended `turns` times. */
+  function room(turns: number | null): FoeFight {
+    const deck = Array.from({ length: 10 }, () => ({ card: kindId("duck"), upgraded: false, tier: 0 }));
+    let s = encounterState(pack, { caseId: BOSSES_LATER.cases.gate, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
+    const shut = () => {
+      s = structuredClone(s);
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      const { enc } = s.screen, first = enc.enemies[0]!, cage = (enc.mech as unknown as { cage: { inCage: number[]; bars: number } }).cage;
+      first.hp = 0;
+      [cage.inCage, cage.bars] = [[first.uid], 400];
+      s.run.hp = 70;
+      s = act(s, "endTurn:press", pack).state;
+    };
+    shut();
+    shut();
+    if (turns !== null) {
+      s = act(s, "endTurn:enter", pack).state;
+      shut();
+      for (let t = 0; t < turns; t++) {
+        s = structuredClone(s);
+        if (s.screen.screen === "encounter") s.screen.enc.player.block = 200;
+        s = act(s, "endTurn:press", pack).state;
+      }
+    }
+    return { game: pack, s, hand: [], things: [] };
+  }
+
+  // Regression (2026-12-22): a phone drew END TURN alone at the open door, so the room could not be entered on one.
+  it("offers GO IN at the open door, on a phone as on the desk", () => {
+    for (const [w, h] of [DESK, PHONE]) {
+      const markup = page(room(null), null, w, h);
+      expect(markup.match(/data-control="go-in"/g), `${w} by ${h}`).toHaveLength(1);
+      expect(markup).toContain("GO IN");
+    }
+  });
+
+  // On a phone the chips under one of five spiders covered the next, so the number of one that waits stands over its head.
+  it("says over each spider that waits what it would hit for, and draws no mark for it on its plate", () => {
+    for (const [w, h] of [DESK, PHONE]) {
+      const markup = page(room(5), null, w, h);
+      const waits = [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="waits"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1]);
+      expect(waits, `${w} by ${h}`).toEqual(["30", "25"]);
+      expect(markup).not.toContain('data-mark="behind"');
+    }
   });
 });
 

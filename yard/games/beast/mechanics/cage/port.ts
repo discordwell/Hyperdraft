@@ -90,6 +90,12 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
 }
 
+/** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
+export function blowLost(es: EncSim, uid: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  return e?.intent == null || !e.intent.hesitate ? 0 : blowOf(es, e, moveOf(es, e));
+}
+
 /** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
 function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number {
   const { pattern } = enemyDef(es.game.content, e.enemy);
