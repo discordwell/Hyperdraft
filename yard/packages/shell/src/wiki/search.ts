@@ -9,7 +9,7 @@
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
-import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
+import type { AskFile, AskPage, CompiledTerms, GameTerms, LaterPage } from "../../../wiki/src/registry.ts";
 import { questionLine } from "../../../wiki/src/registry.ts";
 import { termPages } from "./pages.ts";
 import { questionAsked } from "./questions.ts";
@@ -17,9 +17,10 @@ import { questionAsked } from "./questions.ts";
 /**
  * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
  * only the meaning of (`meaningAsked`), and `asked` the game's own question that it asks (`questionAsked`): either heads
- * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text.
+ * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text. `held`: the
+ * page it names, which the file holds back until a run has come to its act: the answer is that and a press that opens it.
  */
-export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly named?: boolean };
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly named?: boolean; readonly held?: string };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -136,10 +137,13 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
+/** "The rest of my hand": what is left, no stop of a map ("What happens to the rest of my hand?" asks of no Rest). */
+const LEFT_OVER = /(?<=(?<![\p{L}\p{N}])the\s+)rest(?=\s+of(?![\p{L}\p{N}]))/giu;
+
 /** The pages ranked for a question, best first, each with its score; none that match nothing. */
 function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
-  const q = withoutWorks(question, named);
+  const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
@@ -412,7 +416,15 @@ function figureAsked(q: string, pages: readonly AskPage[]): AskPage | null {
 /** The most pages a guess links. */
 const MOST_GUESSED = 3;
 
-/** What the wiki says to a question, with no model: its best page's words and the pages they rest on. */
+/** The page still held back that a question names (registry.ts `LaterPage`): the longest name it says, "the" or not. */
+function heldAsked(q: string, held: readonly LaterPage[]): LaterPage | null {
+  return held.filter((p) => saysTitle(q, p) || (p.asks ?? []).some((n) => whole(n).test(q))).sort((a, b) => b.title.length - a.title.length)[0] ?? null;
+}
+
+/**
+ * What the wiki says to a question, with no model: its best page's words and the pages they rest on. A question that
+ * names no open page and one held back is told where that one waits, and no more: Panel.tsx has the press that opens it.
+ */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
   const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
   if (meaningAsked(q, pages, terms) === null) {
@@ -421,9 +433,11 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   }
   const near = ranked(q, pages, terms);
   const best = near[0];
-  if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
-  const page = figureAsked(q, pages) ?? (best.s >= WORTH.asked ? best.p : null);
+  const page = figureAsked(q, pages) ?? (best !== undefined && best.s >= WORTH.asked ? best.p : null);
   if (page !== null) return { ...answerOf(q, page, pages, terms), named: true };
+  const waits = heldAsked(q, file?.later ?? []);
+  if (waits !== null) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
+  if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   // Regression (2026-12-22, 199 questions in players' words, three games): of 15 answered from a page that only shares
   // words with them, 2 were answered right and the rest told something else as the answer ("how do I win" with what the
   // end of a turn does).

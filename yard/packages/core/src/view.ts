@@ -267,7 +267,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       return;
     case "arrived":
       // Rule 54: the right end of the row.
-      if (enc !== null) enc.enemies.push({ uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
+      if (enc !== null) enc.enemies.splice(ev.at ?? enc.enemies.length, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       return;
     case "defeated":
       if (enc !== null) {

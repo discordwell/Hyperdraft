@@ -32,6 +32,8 @@ export type FoeCtx = PointCtx &
     readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now, a hit as its moves land one: Block stops it. */
     readonly strike: (amount: number) => void;
+    /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
+    readonly strikeFlat: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
     readonly blowOf: (amount: number) => number;
     /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
@@ -97,8 +99,20 @@ export type Foe = {
   readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
+  /**
+   * Whether the card he plays misses it whole, and between two cards whether the next one will: the card's act on it, its
+   * hits, what its aim sets off, its noise and what it gives everything loose. In the cage as well as loose. What the card
+   * does to the cage, and Fright that is no card's own, is not missed.
+   */
+  readonly misses?: (x: FoeSelf) => boolean;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
+  /**
+   * Fright past its nerve, `past`, would be panic on it, loose or in the cage: the thing it goes to instead, by uid, null
+   * where it is gone, and undefined where it stays. `to`: the other loose things, front to back, without those that have
+   * passed it on already. It is the same Fright where it lands, and aims at nobody.
+   */
+  readonly passes?: (x: FoeCtx, past: number, to: readonly ThingView[]) => number | null | undefined;
   /** The cage's own points. Who goes along with what runs in does it at `ran`, with `x.kit.goIn`. */
   readonly at?: FoePoints;
   /** Everything a card, an echo or a noise ran in is in, before the echo lands. */
@@ -107,12 +121,14 @@ export type Foe = {
   readonly done?: (x: FoeCtx, card: CardDone) => void;
 
   // ---- as his turn ends ----
-  // Three steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its
+  // Four steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its
   // turn comes, front first, and none of a thing that is just in.
   /** A noise is made again (`x.kit.noise`, then `x.kit.runIn`). */
   readonly types?: (x: FoeCtx) => void;
   /** Who walks in by itself (`x.kit.goIn`). */
   readonly walks?: (x: FoeCtx) => void;
+  /** What it lets go of by tomorrow, once what is typed has landed and who walks in is in. */
+  readonly overnight?: (x: FoeCtx) => void;
   /** Who is taken back out (`x.kit.getOut`): `inCage`, who is in the cage as the step starts, in the order they ran in, and `nth`, its place among those of its kind that pull, from 0. */
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */

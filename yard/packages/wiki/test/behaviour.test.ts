@@ -21,10 +21,10 @@ const results = (b: Behaviour, tracks: readonly Track[]) => {
 describe("enemy sentences", () => {
   it("state fixed behaviour exactly", () => {
     // tune-attrition (2026-12-05): he swings from his first turn and grows (ruling 17).
-    expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
+    expect(text(MUGGER)).toBe("Every turn: Swing: 4 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
-      "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Shakedown.",
+      "Always opens with Shakedown 10, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 3 Grit, then Shakedown.",
     );
   });
 
@@ -39,7 +39,7 @@ describe("enemy sentences", () => {
     const mugger = noir.content.enemies[MUGGER]!;
     const actions = mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: 5 } : op)) }));
     const pattern = { ...mugger.pattern, actions: actions as unknown as PatternDef["actions"] };
-    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 3 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
+    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 4 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
     const same = { ...mugger.pattern, actions: mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect })) as unknown as PatternDef["actions"] };
     expect(describePattern(noir, same).sentences).toHaveLength(1);
   });
@@ -48,7 +48,7 @@ describe("enemy sentences", () => {
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
     expect(text(GOON)).toBe(
-      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.",
+      "On its first turn it picks at random: Punch 9 (about 50%) or Grab: 4 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.",
     );
   });
 
@@ -163,6 +163,13 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(opens!, [track(a, b, a)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a, b)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a), track(a, b, b)]).ok).toBe(false);
+    // A move a game's own rule shows, which no order holds, stands in the order's place, and the order runs on under it.
+    const own = actionId("own");
+    expect(checkClaim(cycle!, [track(a, b, own, b)]).ok).toBe(true);
+    expect(checkClaim(cycle!, [track(a, b, own, a)]).ok).toBe(false);
+    // So does one its rule chose of the order's own moves, where the track says so.
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
   });
 

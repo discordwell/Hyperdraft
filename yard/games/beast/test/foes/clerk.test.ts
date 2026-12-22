@@ -54,24 +54,31 @@ describe("the Clerk", () => {
     expect(cuts(playIn({ ...next, hand: [duck] }, 0))).toEqual([]);
   });
 
+  it("does not sort the hand the rules count from: Office Security's net takes the card he drew last, whatever its name", () => {
+    const names = ["put_up_bars", "surprise", "found_you", "encore", "bump"] as const;
+    const f = foeFight(["clerk", "security"], names);
+    expect(read(f.s, f.game).enc.piles.hand.map((h) => h.uid)).toEqual(f.hand.slice(0, 4));
+    expect(lineOf(f, 1).foe?.holds).toEqual([f.hand[4]]);
+  });
+
   it("one that hides cuts too", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "a2_department" }) }) });
     expect(lineOf(f, 0).marks.map((m) => m.id)).toContain("hiding");
     expect(cuts(playIn(playIn(f, 0), 1))).toEqual([1]);
   });
 
-  it("its number is the hit as it lands: softer Starstruck, harder Cornered", () => {
+  // Regression (the foes' critic, 2026-12-22): one Cornered by a burst cut for 5 under a sentence that says 2.
+  it("cuts for the number it says, whatever is on it: Starstruck, or Cornered by a burst", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { hard: true });
     const starred = edit(f.s, (es) => void Object.assign(es.enc.enemies[0]!.statuses, { starstruck: 1 }), f.game);
     const soft = playIn(playIn({ ...f, s: starred }, 0), 1);
-    expect([cuts(soft), hits(soft)]).toEqual([[1], [1]]);
+    expect([cuts(soft), hits(soft)]).toEqual([[2], [2]]);
     const burst = press(foeFight([{ key: "clerk", in: true }, "security"], [], { hard: true, pile: ["put_up_bars", "duck", "duck", "duck", "duck"] })).after;
     expect(lineOf(burst, 0).out).toBe(1);
     const es = read(burst.s, burst.game);
     const held = (kind: string) => es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === `beast_${kind}`)!.uid;
     const hard = playIn(playIn({ ...burst, hand: [held("put_up_bars"), held("duck")] }, 0), 1);
-    expect(cuts(hard)).toEqual(hits(hard));
-    expect(hits(hard)[0]).toBeGreaterThan(2);
+    expect([cuts(hard), hits(hard)]).toEqual([[2], [2]]);
   });
 
   it("a cut can end the run, and the fight stops there", () => {

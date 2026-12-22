@@ -25,6 +25,8 @@ import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
+import { bagStep } from "../bag.tsx";
+import { bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -203,6 +205,15 @@ describe("the fight on a phone", () => {
         }
   });
 
+  // Regression (the fresh player, 2026-12-22): DONE of a card's choice lay where END TURN stands. The pick closed the choice,
+  // and the click he meant for DONE ended his turn.
+  it("a choice's DONE stands on no part of END TURN's place", () => {
+    for (const s of SIZES) for (let n = 1; n <= MOST_THINGS; n++) {
+      const l = fightAt(s, n, PATTERNS[0]!);
+      expect(overlap(l.done, l.ends, 0), `${at(s)}, ${n} things`).toBe(false);
+    }
+  });
+
   it("stands every figure on the stage under the captions, clear of him, the cage, each other and the corner", () => {
     for (const s of SIZES)
       for (let n = 1; n <= MOST_THINGS; n++)
@@ -289,7 +300,10 @@ describe("the fight on a phone", () => {
         for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
         for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
-      keep({ size: s, parts: sheetParts(phoneCardSheet(box, true), 0) }, "a card's sheet");
+      const sheet = phoneCardSheet(box, true);
+      keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
+      // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
+      for (const cards of [22, 28, 37]) expect(wrap(bagStep({ cards, free: 25, over: Math.max(0, cards - 25) }, 1), 12, sheet.act!.w - 8).lines, `${at(s)}: the bag under TAKE, ${cards} cards`).toBe(1);
     }
   });
 
@@ -356,6 +370,8 @@ describe("the pages between fights on a phone", () => {
       // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
       for (const cards of [1, 2, 3, 4, 5]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+        // The Doorman's sentence on the run's first card, and the bag's longest figures after it (bag.tsx, 2026-12-22).
+        for (const bag of [`The Doorman, your last fight: ${bagTrait(25).says} 10 → 11 of 25 free`, "28 cards, 25 free. Doorman's hits +3 → +4"]) keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1, bag }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);

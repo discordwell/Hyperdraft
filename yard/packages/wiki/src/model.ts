@@ -5,15 +5,15 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
-import { spoilerFoe } from "./ask.ts";
+import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
-import { describeEnemy } from "./behaviour.ts";
+import { describeEnemy, movesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
-import { caseFacts, flagFacts } from "./cases.ts";
+import { caseFacts, flagFacts, heldThing } from "./cases.ts";
 import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
@@ -33,6 +33,12 @@ export type CardFacts = {
   /** In energy; null for Junk, and for every card of a game with no energy pool (X4c). */
   readonly cost: number | null;
   readonly upgradedCost: number | null;
+  /**
+   * What its module heads it with at the starting tier and one up, in place of its type and its energy (core
+   * `Mechanic.cardHead`: "1 Glow, 1/1 follower"); null for a card no module heads.
+   */
+  readonly head: string | null;
+  readonly upgradedHead: string | null;
   readonly symbols: readonly string[];
   /** Its words at the game's starting tier, and its name there as every screen says it (core `cardLabel`). */
   readonly text: string;
@@ -92,6 +98,8 @@ export type Model = {
   readonly game: Game;
   /** The last act's own foes and fights where the wiki leaves them out (left-out.ts), else null: they stand folded away. */
   readonly leftOut: LeftOut | null;
+  /** The first act the site folds away until asked (ask.ts `foldsFrom`); Infinity for none. */
+  readonly foldsFrom: number;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -158,6 +166,8 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
     typeName: typeNames(game)[def.type],
     cost: pool ? def.base.cost : null,
     upgradedCost: pool ? def.upgraded.cost : null,
+    head: mechCardHead(game, def, start),
+    upgradedHead: up === null ? null : mechCardHead(game, def, up),
     symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
     text,
     name: named(start),
@@ -181,10 +191,10 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
   return out;
 }
 
-function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
-  const behaviour = describeEnemy(game, def);
+function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: string | undefined): EnemyFacts {
+  const behaviour = describeEnemy(game, def, called);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: actionText(itc, act, "enemy"), chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -200,7 +210,7 @@ function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: Rea
     intents,
     hpRegular: def.hp,
     hpHard: [...byHp].map(([hp, ts]) => ({ hp, tiers: ts })),
-    spoiler: spoilerFoe(game, def),
+    spoiler: spoilerFoe(game, def, from),
     terms: termsIn(terms, ...intents.map((i) => i.text), ...sentences),
     art: art.enemy(def.id).art,
     look: art.enemy(def.id),
@@ -296,19 +306,12 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-/**
- * The thing a flag says you hold, as a sentence names it: "the King's horn" of "You have the King's horn."; null for a
- * flag that records no held thing. A move's words name it ("unless you have the King's horn"), so it links to the
- * flags page with its tooltip (W1 r1 p1, looker-screen 6: the King's moves named his keepers' items as plain text).
- */
-export function heldThing(meaning: string): string | null {
-  return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
-}
-
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out" }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
   const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
+  // A wiki that leaves its last act out holds nothing of it to fold.
+  const from = leftOut === null ? foldsFrom(source.game, source.foldsFrom) : (source.foldsFrom ?? Infinity);
   const own = leftOut === null || source.own.runParts === undefined ? source.own : { ...source.own, runParts: source.own.runParts.filter((p) => p.act !== leftOut.act) };
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
@@ -323,10 +326,10 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };
   });
-  const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e));
+  const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e, from, own.lines.called));
   const cases = caseFacts(game);
   const people = peopleFacts(game, wiki, art);
-  const flags = flagFacts(game);
+  const flags = flagFacts(game, own);
   const shades: Record<string, string> = {};
   for (const e of enemies) if (e.look.shade !== null) shades[`shade-${e.slug}`] = shadeFilter(`shade-${e.slug}`, e.look.shade.color, e.look.shade.k);
   // Longer names first, so "Little Black Book" wins over a shorter name inside it.
@@ -351,6 +354,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   return {
     game,
     leftOut,
+    foldsFrom: from,
     wiki,
     art,
     own,

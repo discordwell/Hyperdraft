@@ -143,7 +143,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer
     part: "P-edge",
     fields: { at: is.word("right"), n: is.whole },
     fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) if (x.edges[b]! > 0) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
+      for (const b of x.reach(op.at, x.end)) if (x.edges[b]! > 0 || x.w.picks().has(b)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
     },
     words: (op, s) => `every edge to its right fires ${tiersWord(s.n(op.n))} higher`,
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * rightAtLeaf(thing.at, thing.width, r.c.len),

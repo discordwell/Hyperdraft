@@ -85,13 +85,13 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 //
 // A4 (2026-12-18, the acts rough): every act's foes and fights are now its own (content/act1/, act2/, act3/). The
 // simulation's seventeen kinds keep their keys, names and health; the twenty fights keep their ids, places and tiers;
-// five fights changed their foes (10 and 11 come in two waves, 19 is the Mender and the Shield-bearer, 20 the King
-// behind his rank; 17 brings its second Lamp-eater in order, the A4 fixer's), and each act's noise wakes its own kinds.
+// five fights changed their foes (10 and 11 come in two waves, 19 is the Shield-bearer and the Mender, 20 the King
+// behind his rank), and each act's noise wakes its own kinds.
 // Each change is said in its file. The table holds each fight's first wave.
 const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
   ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
   ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
-  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry"], ["hall", "tender household household"], ["hall", "tender2 bearer"], ["hall", "hallminer hallminer stowe"],
+  ["hall", "household household household"], ["hall", "household tender"], ["hall", "hungry hungry"], ["hall", "household household tender"], ["hall", "bearer tender2"], ["hall", "hallminer hallminer stowe"],
 ];
 const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
 /** The simulation's seventeen kinds. */
@@ -122,6 +122,8 @@ const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, 
 const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
+/** The foes sized to the question each asks (2026-12-22), no longer the simulation's. Each one's own test holds its health. */
+const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -145,7 +147,7 @@ describe("the probe pack ports the simulation", () => {
   });
 
   it("each of the simulation's foes at its health, sized for its place's course as decided, and the meadow's as T3 round 4 sized them", () => {
-    for (const k of SIM_KEYS) {
+    for (const k of SIM_KEYS.filter((x) => !RESIZED.includes(x))) {
       const place = SIM_FIGHTS.find(([, foes]) => foes.split(" ").includes(k))?.[0];
       if (place === undefined) throw new Error(`${k} is in no fight`);
       const own = (T3_R4_SIZE as Partial<Record<SimKey, { readonly hp: number }>>)[k]?.hp ?? 1;

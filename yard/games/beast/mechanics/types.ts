@@ -91,16 +91,13 @@ export type ThingData = {
   readonly allOne?: number;
   /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
   readonly parts?: number;
-  /** It checks the bag (cage/gate.ts `checkBag`): each card in the deck past `free` makes every hit of its `hit` harder and its nerve `nerve` more. */
-  readonly bag?: Bag;
+  /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
+  readonly bag?: number;
   /** What it counts of his turn while it is loose, and answers with panic on the cage. */
   readonly tally?: Tally;
 };
 
 /** What a thing may count: the cards drawn after the turn's deal, the cards played, the loud ones among them. */
-/** What a thing makes of his deck: each card past the `free` ones is `hit` on every hit and `nerve` on its nerve. */
-export type Bag = { readonly free: number; readonly hit: number; readonly nerve: number };
-
 export const TALLY_OF = ["drawn", "played", "loud"] as const;
 export type TallyOf = (typeof TALLY_OF)[number];
 /**
@@ -654,9 +651,10 @@ export type CageState = {
   /**
    * The card being played, taken whole for the things that read one (cage/foes; 2026-12-22): who was in the cage before
    * it, and the Fright it has given each thing by its act, its hits, what its aim sets off and its noise. Not Fright that
-   * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. Kept until the card is done.
+   * is no card's own: Creeped Out's with his first card, the Chalk's, the echo's, a door's. `missed`: whom it would have
+   * reached and missed whole, by uid (cage/foes `misses`). Kept until the card is done.
    */
-  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
+  whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number }; missed?: readonly number[] };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number; readonly landed: number; readonly rough: number };
   /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
@@ -791,6 +789,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
   readonly strike: (by: number, amount: number) => void;
+  /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
+  readonly strikeFlat: (by: number, amount: number) => void;
   /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
   readonly blowOf: (by: number, amount: number) => number;
 
@@ -934,6 +934,8 @@ export const ACT_KINDS = [
   "sits",
   "types",
   "barks",
+  "rolls",
+  "misses",
   "forgets",
   "caps",
   "takes",

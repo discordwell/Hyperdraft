@@ -180,19 +180,30 @@ function spill(p: PointCtx, from: number, past: number, card: number | null, cre
 /**
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is, and it
- * stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve).
+ * stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve). A thing's own rule may
+ * send on what would be panic on it, as the same Creeped Out's (`by`: who has sent it on already).
  */
-function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true): void {
+function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true, by: readonly number[] = []): void {
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
-  const fits = p.kit.takes(th, fright, creeped === undefined);
+  const own = creeped === undefined;
+  if (own && p.kit.misses(uid)) return;
+  const fits = p.kit.takes(th, fright, own);
   const lands = withinPart(p.s, p.port, th, fits);
-  // What a part of its nerve keeps off is gone (cage/parts.ts); what its nerve cannot take is `over`.
-  const n = fright - (fits - lands);
+  // What a part of its nerve keeps off is gone (cage/parts.ts), and what its own rule does; what its nerve cannot take is `over`.
+  const n = p.kit.meets(th, fright, own) - (fits - lands);
   if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
-  if (creeped === undefined) p.kit.gave(uid, lands);
+  // A thing's own rule first, before Found Footage or Night Light has any of it.
+  const spare = p.ctx.r.found_footage ? n - took : lands - took;
+  const on = spare > 0 ? p.kit.passes(uid, spare, by) : undefined;
+  if (own) p.kit.gave(uid, on === undefined ? lands : took);
+  if (on !== undefined) {
+    heard(p, th, n, n - took - spare, creeped);
+    if (on !== null) land(p, on, spare, src, creeped, [...by, uid]);
+    return;
+  }
   const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card, creeped) : n - took;
   let past = Math.min(rest, lands - took);
   if (past > 0 && p.ctx.r.night_light) {
@@ -240,12 +251,12 @@ const none = (w: WordAct, uid: number | null): void => (uid === null ? w.port.em
 
 /** A card gives every loose thing n Creeped Out, once (Cold Spot counts its n: ops/turn.ts). */
 export function giveLoose(w: WordAct, n: number): void {
-  for (const th of w.kit.loose()) give(w, th.uid, n, srcOf(cardNow(w.port)));
+  for (const th of w.kit.reached()) give(w, th.uid, n, srcOf(cardNow(w.port)));
 }
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const src = srcOf(cardNow(w.port));
-  const loose = (): readonly ThingView[] => w.kit.loose();
+  const reached = (): readonly ThingView[] => w.kit.reached();
   switch (ev) {
     case "creep":
       if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
@@ -254,7 +265,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return giveLoose(w, w.n);
     case "creepOthers":
       if (w.aim === undefined) return;
-      for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
+      for (const th of reached()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
       return;
     case "doubleCreep": {
       if (w.aim === undefined) return;
@@ -274,13 +285,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.aim === undefined) return;
       const x = share(creepOf(w.s, w.aim.uid), w.n);
       if (x === 0) return none(w, w.aim.uid);
-      for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, x, src);
+      for (const th of reached()) if (th.uid !== w.aim.uid) give(w, th.uid, x, src);
       return;
     }
     case "tickNow": {
       const d = peek(w.s);
       let landed = 0;
-      for (const th of loose()) {
+      for (const th of reached()) {
         const st = d?.creep[key(th.uid)];
         if (d === undefined || st === undefined || total(st) === 0) continue;
         const parts = split(st, w.n);
@@ -294,11 +305,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "creepByFright":
-      for (const th of loose()) give(w, th.uid, share(w.kit.frightOf(th), w.n), src);
+      for (const th of reached()) give(w, th.uid, share(w.kit.frightOf(th), w.n), src);
       return;
     case "blockByCreep": {
       const x = share(
-        loose().reduce((a, th) => a + creepOf(w.s, th.uid), 0),
+        w.kit.loose().reduce((a, th) => a + creepOf(w.s, th.uid), 0),
         w.n,
       );
       if (x === 0) return none(w, null);
@@ -308,7 +319,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "creepLooseByNoise": {
       if (w.s.noise === 0) w.port.emit("dread:quiet", 0);
       const x = share(w.s.noise, w.n);
-      for (const th of loose()) give(w, th.uid, x, src);
+      for (const th of reached()) give(w, th.uid, x, src);
       return;
     }
     case "haunt":

@@ -94,7 +94,8 @@ function textsOf(markup: string): { readonly text: string; readonly inTerm: bool
 
 describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
-  const ids = new Set(ask.pages.map((p) => p.id));
+  // Those it holds back until a run has come to their act among them: the shell opens none before.
+  const ids = new Set([...ask.pages, ...ask.later!].map((p) => p.id));
 
   // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
   // nothing on that", and "How do I upgrade a card?" with Ravenous.
@@ -109,7 +110,16 @@ describe("the wiki's pages of delve's things", () => {
       ["t:shaken", "How do I make a foe weaker?"],
       ["t:cracks", "Is there poison?"],
       ["t:width", "What does a card cost?", "Is there mana or energy?"],
-      ["t:mend", "How do I heal?"],
+      // Regression (a fresh player, 2026-12-22): "rest" was answered with what a tier is, and "boss", "map", "shop" and
+      // "elite" with nothing; "heal" said what the word means on a card and not where Wren is healed.
+      ["u:run.healing", "How do I heal?", "heal", "healing"],
+      ["u:run.rest", "rest", "What does a Rest do?", "sleep"],
+      ["u:run.boss", "boss", "bosses"],
+      ["u:run.map", "map", "stops"],
+      ["u:run.trader", "shop", "trader", "How do I remove a card?"],
+      ["u:run.hard-fight", "elite", "hard fight"],
+      ["u:run.event", "event"],
+      ["u:run.ends", "How do I win?"],
       ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
       ["t:forge", "How do I upgrade a card?"],
       ["t:gold", "How do I get money?"],

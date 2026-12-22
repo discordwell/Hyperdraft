@@ -63,6 +63,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   // Nobody of this game gets up again.
   stoodUp: "silent",
   favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -170,6 +171,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
   counted: "course.stood",
   barred: null,
+  sign: null,
 };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */

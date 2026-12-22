@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foeKeeps, foeMisses, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -46,6 +46,8 @@ import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { cagePort } from "./port.ts";
 import { partLeft } from "./parts.ts";
+import { freeCards } from "./bag.ts";
+import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
@@ -406,14 +408,9 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `stops` where its Fright stops, said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; stops?: string };
-/** A card's Loud as its last sentence says it: its place on the face, and what the run's trophies make of a number. */
-type LoudSaid = { readonly text: string; readonly op: number; readonly lift: (n: number) => number };
+/** A card's Loud as its last sentence says it: its place on the face, whether a count makes it, and what the run's trophies make of a number. */
+type LoudSaid = { readonly text: string; readonly op: number; readonly counted: boolean; readonly lift: (n: number) => number };
 
-/** The Loud a card has now, where its own count or a thing on the board makes it more than its words say; null where neither does. */
-function loudIn(loud: LoudSaid, read: ReturnType<typeof amountsNow>): AmountNow | null {
-  const own = read({ op: loud.op, floor: null });
-  return own === null || own.louder !== undefined ? own : { ...own, n: loud.lift(own.n) };
-}
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
@@ -483,7 +480,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       const lifted = lift(k);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : lifted === 1 && said.held.has("indoor") ? "quiet" : words("loud", lifted);
-      loud = { text, op: i, lift };
+      loud = { text, op: i, counted: by !== null, lift };
       continue;
     }
     if (LOUD_BY.has(op.ev)) {
@@ -642,8 +639,8 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Not played, it stays in your hand as your turn ends.");
   if (loud !== null) {
-    const own = read === null ? null : loudIn(loud, read);
-    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.text === "quiet" ? "Loud " : ""}${own.n} now)`));
+    const own = loud.counted ? (read?.({ op: loud.op, floor: null }) ?? null) : null;
+    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.lift(own.n)} now)`));
   }
   return sentences.join(" ");
 }
@@ -656,8 +653,8 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
   const { loud } = said;
-  const own = loud === null ? null : loudIn(loud, read);
-  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [own])];
+  const own = loud?.counted === true ? read({ op: loud.op, floor: null }) : null;
+  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [{ ...own, n: loud!.lift(own.n) }])];
 }
 
 /** What a found card says under Same Again Porridge, in place of "Used up.". */
@@ -688,6 +685,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-11: "some sort of a time eater or enemy mechanic that explicitly penalizes you for card play" (rules.ts `tallied`).
   { id: "cage.tally", text: "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
+  // The owner, 2026-12-22: "adding a card that's kind of mid is a cost" (bag.ts).
+  { id: "cage.bag", text: bagRule(FREE_CARDS) },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -746,6 +745,8 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
   if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its panic", shareOf(keeps, "its panic")));
+  const free = freeCards(game);
+  if (free !== FREE_CARDS) said.set("cage.bag", free === null ? null : bagRule(free));
   if (said.size === 0) return CAGE_RULES;
   return CAGE_RULES.flatMap((r) => {
     const text = said.get(r.id);
@@ -1162,7 +1163,7 @@ export type CageThing = {
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true };
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
@@ -1345,7 +1346,7 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),

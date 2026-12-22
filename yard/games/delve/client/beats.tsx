@@ -24,10 +24,11 @@ import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from ".
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
-import { startsFire } from "../mechanics/course/forecast.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { GETS_UP } from "./foe-looks.ts";
 import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
@@ -63,6 +64,10 @@ const HOLD = {
   ring: 160,
   /** Something stirs past the light. */
   told: 300,
+  /** A foe moves, takes or lays down something on her course (2026-12-22). */
+  moves: 340,
+  /** A Mender gets a fallen foe up (2026-12-22). */
+  up: 640,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -268,6 +273,29 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
+/** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
+
+/** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
+const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick"]);
+
+/** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
+function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
+  const sign = signIn(e);
+  if (sign === null) return [];
+  const { list, i } = placeOf(cue);
+  if (MOVES.has(sign.kind)) {
+    // Everything the one foe does so is seen at once, and the replay waits on the last of it.
+    const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
+    return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
+  }
+  if (!STRIKES.has(sign.kind)) return [];
+  const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
+  const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
+  const d = standing(sign.foe, at);
+  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+}
+
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (e.by === NOISE) return e.ev === "told" ? [{ beat: "hold", ms: HOLD.told }] : [];
   if (e.by !== COURSE) return [];
@@ -316,6 +344,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const d = standing(uid, at);
       return [{ beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
     }
+    case "sign":
+      return signBeats(e, cue, at);
     case "stoned":
     case "shied": {
       const uid = subjectOf(cue, e.ev === "stoned");
@@ -358,6 +388,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
+      // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
+      if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated":
       return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];

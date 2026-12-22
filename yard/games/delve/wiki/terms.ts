@@ -21,6 +21,7 @@ import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../conte
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
+import { RUN_PAGES } from "./run.ts";
 
 const GAME = "delve";
 
@@ -430,7 +431,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
   [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
-  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
@@ -467,6 +467,7 @@ export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  pages: RUN_PAGES,
   questions: QUESTIONS,
   terms: [
     row({
@@ -507,7 +508,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
       page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
-      rules: ["course.width", "course.stands", "course.full", "course.sand"],
+      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone"],
     }),
     row({
       id: T.width,
@@ -904,6 +905,7 @@ export const terms: GameTerms = {
         "Each multiple of 3 is a mark. The rings on the seam's face count the noise toward the next one.",
         "After a Work in which the dark heard you, a tell warns you at the start of the next turn, and something comes in a turn or two later.",
         "One Work wakes one thing, however many times the dark heard you in it.",
+        "While three things it woke are here or on their way, a mark wakes nothing.",
       ],
       rules: ["noise.mark", "noise.bill", "noise.one-a-work"],
     }),

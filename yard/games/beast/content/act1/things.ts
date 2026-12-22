@@ -34,7 +34,7 @@
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts).
 
-import type { ActionDef, EnemyDef, Op, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -58,7 +58,7 @@ type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly M
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // Two quick wheels and then the big one: 8, 10, 8, 10 a turn alone.
   third_chair: { name: "The Third Chair", role: "regular", nerve: 16, push: 5, cls: "safe", moves: [move("Wheel Round", "club", 4, 2), move("Swivel and Charge", "club", 10)] },
-  // Three little kicks, then a stamp: 6 a turn.
+  // Three little kicks, then a stamp: 6 a turn. What it asks is in mechanics/cage/foes/shoes.ts (2026-12-22).
   shoes: { name: "Left Shoes", role: "regular", nerve: 9, push: 3, cls: "safe", moves: [move("Kick", "club", 2, 3), move("Stamp", "club", 6)] },
   // A tap, two taps, a knock. It hides, so the first card aimed at it shows which comes next. Alone in its room.
   tapper: { name: "The Thing in the Wall", role: "regular", nerve: 17, push: 5, cls: "euclid", hides: true, moves: [move("Tap", "reach", 3), move("Tap Tap", "reach", 3, 2), move("Knock", "reach", 8)] },
@@ -110,18 +110,11 @@ export function actOneThingDef(key: ActOneThingKey): EnemyDef {
     ...(t.still === true ? { still: true as const } : {}),
     ...(t.shy === undefined ? {} : { shy: t.shy }),
   };
-  // What each famous SCP is known for, in its own hover (mechanics/cage/words.ts `cage.still`, `cage.shy`). Regression
-  // (the first player's order, 2026-12-22): its hover told its moves and not the rule that stops or changes them.
-  const traits: TraitDef[] = [
-    ...(t.still === true ? [{ id: `${PREFIX}${key}_still`, name: "Keep looking", says: "It can't move while you look at it. Aim a card at it, and it loses its next move. A card's Loud alone is not a look." }] : []),
-    ...(t.shy === undefined ? [] : [{ id: `${PREFIX}${key}_shy`, name: "Don't look", says: `Each card you aim at it makes every hit it makes after that ${t.shy} harder. A card's Loud alone is not a look.` }]),
-  ];
   return {
     id: actOneThingId(key),
     name: t.name,
     acts: [1],
     role: t.role,
-    ...(traits.length === 0 ? {} : { traits }),
     hp: t.nerve,
     pattern: { actions: [first, ...rest], opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: [head.id, ...tail.map((a) => a.id)] }, swaps: [] },
     triggers: [],

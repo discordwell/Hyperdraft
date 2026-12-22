@@ -44,6 +44,8 @@ import type { DelveState, Local, Model, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, GUARD_LINE, HERO, KEY, VALUE, ZONE, composeTag, foeFigure, toldFigure } from "../shape.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { firstFight as startFight } from "./first-fight.tsx";
+import type { FoePut } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 
 /** A store's page, rendered at a window size. */
 function renderStore(store: Store<Shape>, w = 1440, h = 900): string {
@@ -637,6 +639,10 @@ describe("words a newcomer has been shown", () => {
     const words = noiseWords(engine.observe(firstFight()).turn!.noise!);
     expect(words).toMatch(/^These rings are your noise\. Each ore you dig adds to them/);
     expect(words).not.toMatch(/spike|ring adds/);
+    // With all it may wake at once, no next one is promised (the noise's own line says the same: `narrate`).
+    const full = noiseWords({ ...engine.observe(firstFight()).turn!.noise!, full: true });
+    expect(full).toContain("When the rings close, nothing wakes while so many it woke are here or on their way.");
+    expect(full).not.toContain("the dark wakes");
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
     expect(forge).toContain("A raised card stays raised for the rest of the run.");
     expect(forge).not.toContain("keeps its new words");
@@ -762,34 +768,69 @@ describe("a fight's opening", () => {
   });
 });
 
+/** A fight in the caves' dark with foes of Act 1, who ask nothing of the row: a Lampstone in the hand (2026-12-22, once the Lake Eels' shock came in the Work). */
+const inTheDark = (...foes: readonly FoePut[]): DelveState => ({ inner: foeFight(foes, ["lamp"]).s, row: [] });
+/**
+ * What a foe's move hits for with the row as laid, as its head draws it. 2026-12-22 (the foes' round): every night thing
+ * of the caves asks something of her row, so its move is read as the row leaves it (`counted`) and has no tag of its own.
+ */
+const headHits = (e: EnemyView, after: { readonly counted?: IntentView; readonly hit: unknown }): readonly { readonly perHit: number; readonly hits: number }[] => {
+  expect(after.hit, "a move read from the row has no number on the tag as well").toBeNull();
+  return (after.counted ?? e.intent)!.parts.flatMap((p) => (p.part === "hit" ? [{ perHit: p.perHit, hits: p.hits }] : []));
+};
+const total = (hits: ReturnType<typeof headHits>): number => hits.reduce((n, h) => n + h.perHit * h.hits, 0);
+/** Each foe that stands, with what the Work as laid leaves of it. */
+const foesAfter = (s: DelveState) => {
+  const o = engine.observe(s);
+  if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+  const { enemies, hand } = o.inner.screen;
+  return { hand, foes: enemies.map((e) => ({ e, after: o.turn!.after.foes.find((f) => f.uid === (e.uid as unknown as number))! })) };
+};
+const lampLaid = (s: DelveState): DelveState => {
+  const r = engine.step(s, KEY.lay(foesAfter(s).hand.find((h) => h.name === "Lampstone")!.uid as unknown as number, 0));
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+};
+
 describe("a light that changes the foes' next hits", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 1): in the Salt a Lampstone puts each Ravenous eel back to sleep, so its bite
   // lands at 12; before Work the intent still read 15 and the after tag only the eels' health.
   it("forecasts on the foe's tag what its move hits for once the Work is done", () => {
-    const s = frame("encounter-delve_fight_8");
+    const s = inTheDark({ key: "dam", move: "Bite" }, { key: "gnawer", move: "Gnaw" });
     const o = engine.observe(s);
-    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
-    const lamp = hand.find((h) => h.name === "Lampstone")!;
     expect(o.turn!.after.foes.every((f) => f.hit === null), "nothing laid changes no hit").toBe(true);
-    const r = engine.step(s, KEY.lay(lamp.uid as unknown as number, 0));
-    if (!r.ok) throw new Error(r.reason);
-    const after = engine.observe(r.state).turn!.after.foes;
-    expect(after.length).toBeGreaterThan(0);
-    const page = render(r.state);
-    // The Work happens as forecast: each eel's move, read at rest after it, hits for what the tag said.
-    const w = engine.step(r.state, KEY.work);
-    if (!w.ok) throw new Error(w.reason);
-    const next = engine.observe(w.state).inner.screen;
+    const laid = lampLaid(s);
+    const after = engine.observe(laid).turn!.after.foes;
+    expect(after.length).toBe(2);
+    const page = render(laid);
+    const hitOf = (i: IntentView | null) => (i?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
+    let all = 0;
     for (const f of after) {
-      const was = (o.inner.screen as { readonly enemies: readonly EnemyView[] }).enemies.find((e) => (e.uid as unknown as number) === f.uid)!;
-      const hitOf = (i: IntentView | null) => (i?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0);
+      const was = (o.inner.screen as EncounterView).enemies.find((e) => (e.uid as unknown as number) === f.uid)!;
       expect(f.hit, "the light changes the bite").not.toBeNull();
       const total = f.hit!.reduce((n, h) => n + h.n * h.times, 0);
       expect(total).toBeLessThan(hitOf(was.intent));
       expect(page).toContain(`data-value-of="${VALUE.afterHit(foeFigure(f.uid))}">${f.hit![0]!.n}<`);
-      const now = next.view === "encounter" ? next.enemies.find((e) => (e.uid as unknown as number) === f.uid) : undefined;
-      if (now !== undefined) expect(hitOf(now.intent), "what the Work leaves").toBe(total);
+      all += total;
     }
+    // The turn happens as forecast: the foes' moves take what their tags said.
+    const w = engine.step(laid, KEY.work);
+    if (!w.ok) throw new Error(w.reason);
+    const hp = (x: DelveState) => engine.observe(x).inner.run.hp;
+    expect(hp(s) - hp(w.state)).toBe(all);
+  });
+
+  it("forecasts on the foe's head what its move hits for once the Work is done", () => {
+    const s = frame("encounter-delve_fight_8");
+    const lit = lampLaid(s);
+    const bite = (x: DelveState) => foesAfter(x).foes.find(({ e }) => e.intent?.name === "Bite")!;
+    const [was, now] = [s, lit].map((x) => total(headHits(bite(x).e, bite(x).after)));
+    expect(now).toBeLessThan(was!);
+    expect(render(lit)).toContain(html(`hits you for ${now}`));
+    // The Work happens as forecast: she loses what the heads said.
+    const w = engine.step(lit, KEY.work);
+    if (!w.ok) throw new Error(w.reason);
+    expect(s.inner.run.hp - w.state.inner.run.hp).toBe(foesAfter(lit).foes.reduce((n, { e, after }) => n + total(headHits(e, after)), 0));
   });
 });
 
@@ -797,27 +838,35 @@ describe("a light that changes a move of several hits", () => {
   // T7 r4 fixer, 2026-12-09 (looker-rules 1): in the Salt a Lampstone took each of an eel's two bites from 9 to 6, and
   // its tag read "→50 ⁄ 12" with one hit glyph, "Its move then hits you for 12": the light looked to make it hit harder.
   it("forecasts each hit as the intent draws it, never the hits added into one", () => {
-    const start = engine.step(frame("encounter-delve_fight_8"), KEY.work);
-    if (!start.ok) throw new Error(start.reason);
-    const s = start.state;
-    const o = engine.observe(s);
-    const enc = o.inner.screen as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: unknown; readonly name: string }[] };
-    const lash = enc.enemies.find((e) => e.intent?.parts.some((p) => p.part === "hit" && p.hits > 1))!;
-    expect(lash, "an eel's move lands twice").toBeDefined();
-    const part = lash.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number; readonly hits: number };
-    const lamp = enc.hand.find((h) => h.name === "Lampstone")!;
-    const r = engine.step(s, KEY.lay(lamp.uid as unknown as number, 0));
-    if (!r.ok) throw new Error(r.reason);
-    const uid = lash.uid as unknown as number;
-    const f = engine.observe(r.state).turn!.after.foes.find((x) => x.uid === uid)!;
+    const s = inTheDark({ key: "dam", move: "Tear" });
+    const tear = (engine.observe(s).inner.screen as EncounterView).enemies[0]!;
+    const part = tear.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number; readonly hits: number };
+    expect(part.hits).toBeGreaterThan(1);
+    const laid = lampLaid(s);
+    const uid = tear.uid as unknown as number;
+    const f = engine.observe(laid).turn!.after.foes.find((x) => x.uid === uid)!;
     expect(f.hit).toHaveLength(1);
     expect(f.hit![0]!.times).toBe(part.hits);
     expect(f.hit![0]!.n).toBeLessThan(part.perHit);
-    const page = render(r.state);
+    const page = render(laid);
     const fig = foeFigure(uid);
     expect(page).toContain(`data-value-of="${VALUE.afterHit(fig)}">${f.hit![0]!.n}<`);
     expect(page).toContain(`data-after-times="${fig}"`);
     expect(page).not.toContain(`data-value-of="${VALUE.afterHit(fig)}">${f.hit![0]!.n * part.hits}<`);
+  });
+
+  it("forecasts each hit on the foe's head, of a move read from the row", () => {
+    // The Crawlers Skitter on their second turn, three hits each.
+    const start = engine.step(frame("encounter-delve_fight_10"), KEY.work);
+    if (!start.ok) throw new Error(start.reason);
+    const skitter = (x: DelveState) => foesAfter(x).foes.flatMap(({ e, after }) => headHits(e, after).filter((h) => h.hits > 1));
+    const was = skitter(start.state);
+    expect(was.length, "a Crawler's move lands three times").toBeGreaterThan(0);
+    const lit = lampLaid(start.state);
+    const now = skitter(lit);
+    expect(now.map((h) => h.hits)).toEqual(was.map((h) => h.hits));
+    now.forEach((h, i) => expect(h.perHit).toBeLessThan(was[i]!.perHit));
+    expect(render(lit)).toContain(html(`hits you ${now[0]!.hits} times for ${now[0]!.perHit}`));
   });
 });
 

@@ -159,7 +159,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.aim !== undefined) putOn(w, [w.aim.uid]);
       return;
     case "onCameraLoose":
-      putOn(w, w.kit.loose().map((th) => th.uid));
+      putOn(w, w.kit.reached().map((th) => th.uid));
       return;
     case "stream":
       stateOf(w.s).stream += w.n;

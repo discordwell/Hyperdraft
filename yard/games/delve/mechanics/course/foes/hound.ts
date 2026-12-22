@@ -1,0 +1,35 @@
+// The Stone Hound (2026-12-22): it stands over one block of the course and bites as the Work comes to it, laid on or
+// not, unless it has fallen or lost its move by then. The bite is its whole move, so it makes none in the foes' turn.
+
+import type { Foe, FoeCtx } from "./foe.ts";
+
+/** The blocks the fight's own Hounds stand over, in the line's order; one the noise brings takes the first of `BROUGHT` that is free. From 0. */
+const FIRST: readonly number[] = [2, 3, 4];
+const BROUGHT: readonly number[] = [1, 2, 3, 4, 5];
+
+const bitten = (x: FoeCtx): boolean => x.me.own?.["bit"] === x.es.enc.turn;
+
+export const hound: Foe = {
+  says: () => "It bites as your Work comes to its block, unless it falls first.",
+  more: [
+    "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
+    "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing by then.",
+    "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
+  ],
+  seen: true,
+  enters: (x) => {
+    const taken = new Set(Object.values(x.c.foes ?? {}).flatMap((m) => (m.ask === x.me.ask && m.at !== undefined ? [m.at] : [])));
+    const at = (x.written ? [...FIRST, ...BROUGHT] : BROUGHT).find((b) => b < x.c.len && !taken.has(b));
+    // A sixth Hound has no block of its own, and bites in the foes' turn as any foe does.
+    if (at !== undefined) x.me.at = at;
+  },
+  before: (x, at) => {
+    if (at.block !== x.me.at) return;
+    x.me.own = { bit: x.es.enc.turn, rise: x.rise };
+    x.sign("bite", { block: at.block }, x.lands());
+    x.make();
+  },
+  acts: bitten,
+  // Its head goes on saying what it bit for, though Bay raised it as it bit.
+  blow: (x, as) => (bitten(x) ? { amount: as.amount - (x.rise - Number(x.me.own!["rise"])), times: as.times } : null),
+};

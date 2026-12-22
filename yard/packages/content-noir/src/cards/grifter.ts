@@ -8,7 +8,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, ifAttacking, ifQuiet } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
@@ -61,14 +61,14 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
-    base: face(1, [apply("shaken", 1), block(perShaken(2, 2))]),
-    upgraded: face(1, [apply("shaken", 2), block(perShaken(2, 2))]),
+    base: face(1, [apply("shaken", 1), block(perShaken(4, 0))]),
+    upgraded: face(1, [apply("shaken", 2), block(perShaken(4, 0))]),
   },
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
     id: cardId("mark"), name: "Size Him Up", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
-    base: face(1, [apply("bleeding", 5)]),
-    upgraded: face(1, [apply("bleeding", 8)]),
+    base: face(1, [ifAttacking([apply("bleeding", 6)], [draw(2)])]),
+    upgraded: face(1, [apply("bleeding", 6), ifQuiet([draw(2)])]),
   },
   {
     id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],
@@ -97,8 +97,8 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],
-    base: face(0, [apply("shaken", 1, allEnemies)]),
-    upgraded: face(0, [apply("shaken", 2, allEnemies)]),
+    base: { ...face(0, [apply("shaken", 1, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
+    upgraded: { ...face(0, [apply("shaken", 2, allEnemies)]), spent: [apply("exposed", 2, allEnemies)] },
   },
   {
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],

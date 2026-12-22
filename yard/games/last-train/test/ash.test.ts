@@ -124,7 +124,7 @@ const neverBills: Mechanic<AshState> = {
 };
 
 describe("promise 10: a highball's Cinders land on top of the next draw, one held burns for 2, none after the fight", () => {
-  it("promise 10: three cars run, three Cinders on top of the next draw; one held burns away for 2 at the next start; none after the fight", () => {
+  it("promise 10: three carriages run, three Cinders on top of the next draw; one held burns away for 2 at the next start; none after the fight", () => {
     promise10(fixture);
   });
 
@@ -150,7 +150,7 @@ describe("promise 10: a highball's Cinders land on top of the next draw, one hel
     expect([...cindersIn(two.state, "hand", game), ...cindersIn(two.state, "draw", game), ...cindersIn(two.state, "discard", game)]).toHaveLength(2);
   });
 
-  it("an act's throw is billed whole, and a highball of no car throws nothing", () => {
+  it("an act's throw is billed whole, and a highball of no carriage throws nothing", () => {
     const one = whistle(fight(), "hb:0,throw:2");
     expect(cindersIn(one.state, "hand")).toHaveLength(2);
     expect(ashIn(one.state).thrown).toBe(2);
@@ -165,8 +165,8 @@ describe("promise 10: a highball's Cinders land on top of the next draw, one hel
  */
 function arrestorExample(game: Game): void {
   const owed = (payload: string): number => ashIn(leafOf(fight({ game, relics: [SPARK_ARRESTOR] }), payload, game), game).owed;
-  expect(owed("hb:1"), "a highball of one car with Spark Arrestor").toBe(0);
-  expect(owed("hb:3"), "a highball of three cars with Spark Arrestor").toBe(1);
+  expect(owed("hb:1"), "a highball of one carriage with Spark Arrestor").toBe(0);
+  expect(owed("hb:3"), "a highball of three carriages with Spark Arrestor").toBe(1);
   expect(owed("hb:1,hb:3"), "two highballs, each its own").toBe(1);
   expect(owed("hb:2,throw:1"), "an act's throw, whole").toBe(1);
   // And the next hand holds what is owed.
@@ -195,7 +195,7 @@ describe("Spark Arrestor: each highball throws 2 fewer Cinders, never below none
   });
 
   it("break: Spark Arrestor taking the owed below 0, caught by its example", () => {
-    expect(() => arrestorExample(withRisk(unfloored))).toThrow(/a highball of one car with Spark Arrestor/);
+    expect(() => arrestorExample(withRisk(unfloored))).toThrow(/a highball of one carriage with Spark Arrestor/);
   });
 });
 

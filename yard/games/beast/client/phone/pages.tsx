@@ -252,6 +252,12 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
 
 // ---- the reward -----------------------------------------------------------------------------------------------------
 
+/** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
+const HEADING_W = 156;
+const BAG_GLYPH = 24;
+/** The bag's line stands beside a heading `w` wide, to the end of its row. */
+const bagBeside = (row: Rect, w: number): Rect => ({ x: row.x + w + GAP, y: row.y, w: row.w - w - GAP, h: row.h });
+
 export type RewardNeeds = {
   readonly bar: BarNeeds;
   readonly cards: number;
@@ -266,6 +272,8 @@ export type RewardNeeds = {
   readonly ways: number;
   /** The fullest cell over the cards it gave (offer.tsx `CardsCell`). */
   readonly cell?: boolean;
+  /** What a card taken does to the bag (bag.tsx `bagWords`), beside the heading; absent for none. */
+  readonly bag?: string | null;
 };
 
 /** The fullest cell's height over its cards, and the narrowest a card is where there are more than three to choose from. */
@@ -308,9 +316,14 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     if (h >= TAP) parts.push(part("nan", "explain", { x: col.x, y, w: col.w, h }));
   }
   const c = content(size, true);
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
+  const bag = need.bag ?? null;
+  const beside = bagBeside(c, HEADING_W);
+  // His sentence on the first card takes three lines on a narrow phone, and the faces under it give up the height.
+  const head = bag === null ? 32 : Math.max(32, wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_W, h: 32 }, { px: 18 }));
+  if (bag !== null) parts.push(part("bag", "words", { ...beside, h: head }, { px: 12 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
-  const under = c.y + 32 + (cellH === 0 ? GAP : cellH + 2);
+  const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);
   const room: Rect = { x: c.x, y: under, w: c.w, h: c.y + c.h - under };
   let face = { w: 0, h: 0 };
   let cardsScroll = false;
@@ -383,7 +396,9 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: Math.max(rowH, Math.min(SHELF_TROPHY_H + 4, ways.top - GAP - y)) }, { px: 13 }));
   const c = content(size, true);
   parts.push(part("nan", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  parts.push(part("heading", "words", { x: c.x + TAP + 8, y: c.y, w: Math.min(160, c.w - TAP - 8), h: TAP }, { px: 18 }));
+  const heading = { x: c.x + TAP + 8, y: c.y, w: Math.min(160, c.w - TAP - 8), h: TAP };
+  parts.push(part("heading", "words", heading, { px: 18 }));
+  parts.push(part("bag", "words", { x: heading.x + heading.w + GAP, y: c.y, w: c.x + c.w - heading.x - heading.w - GAP, h: TAP }, { px: 12 }));
   let top = c.y + TAP + GAP;
   if (need.story) {
     const h = 2 * lineH(13) + 4;
@@ -403,6 +418,9 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   }
   return { size, parts, goods };
 }
+
+/** "Take a card out" at 16 px. */
+const TAKE_OUT_TITLE_W = 190;
 
 /** A card of the deck as a tab (the deck's drawer, the take-out, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
@@ -425,7 +443,9 @@ function tabGrid(body: Rect, n: number, layer: number, inside: string): { readon
 export function phoneTakeOutLayout(size: Size, need: { readonly cards: number; readonly ends: boolean }): Page & { readonly scrolls: boolean } {
   const sheet: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
   const parts: Part[] = [part("sheet", "area", sheet, { layer: 1 })];
-  parts.push(part("title", "words", { x: SIDE, y: sheet.y + 4, w: size.w - 2 * SIDE - TAP - GAP, h: 22 }, { in: "sheet", layer: 1, px: 16 }));
+  const title: Rect = { x: SIDE, y: sheet.y + 4, w: size.w - 2 * SIDE - TAP - GAP, h: 22 };
+  parts.push(part("title", "words", { ...title, w: TAKE_OUT_TITLE_W }, { in: "sheet", layer: 1, px: 16 }));
+  parts.push(part("bag", "words", bagBeside(title, TAKE_OUT_TITLE_W), { in: "sheet", layer: 1, px: 13 }));
   parts.push(part("kept", "words", { x: SIDE, y: sheet.y + 26, w: size.w - 2 * SIDE - TAP - GAP, h: lineH(12) + 2 }, { in: "sheet", layer: 1, px: 12 }));
   parts.push(part("close", "control", { x: size.w - SIDE - TAP, y: sheet.y + 2, w: TAP, h: TAP }, { in: "sheet", layer: 1 }));
   const foot = { x: size.w - SIDE - COL_W, y: size.h - FOOT - TAP - (need.ends ? lineH(12) + 2 : 0), w: COL_W, h: TAP };

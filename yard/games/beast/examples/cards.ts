@@ -15,10 +15,12 @@
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ownStatus } from "../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { COUNTED } from "../content/keys.ts";
+import { BAG, COUNTED } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -428,25 +430,23 @@ const LO = (n: number): DeckEntry => card(`LightsOut${n}`, "lights_out");
 
 const hundredDays: ModuleExample = {
   id: "hundred-days",
-  title: "Two chairs and a night guard in a cage 26 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
+  title: "Two chairs and a night guard in a cage 5 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
   teaches: [],
-  setup: room("chairs", [LO(1), LO(2), card("Jump", "jump_scare"), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
+  setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
     play("Bars1"),
-    // Loud 5 twice: each chair 10 of 8, so both run in with 2 panic; the guard 10 of 14.
+    // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
-    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), left("G", 4)),
-    // Jump Scare's 12 takes the guard 8 past its nerve, and its Loud 3 lands in the cage too: chairs push 8, the guard 16.
-    play("Jump", "G"),
-    expect(shown("push", 32), shown("bars", 6), shown("picks.lockOne", 3)),
+    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
+    expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
     play("Hundred"),
     expect(
       said("locked:100/Hundred"),
       { check: "enemies", are: ["C1", "C2"] },
       shown("cells", 1),
       shown("bars", 6),
-      shown("push", 16),
+      shown("push", 6),
       pile("exhausted", "Hundred"),
     ),
   ],
@@ -625,11 +625,29 @@ const tallyCounts: ModuleExample = {
   ],
 };
 
+// ---- cage.bag: the last boss counts the deck -----------------------------------------------------------------------------
+
+/** Three cards more than he lets in free. */
+const FULL_BAG: readonly DeckEntry[] = Array.from({ length: FREE_CARDS + 3 }, (_, i) => D(i + 1));
+const AFTER_YOU = ACT_THREE_THINGS.gate_one.moves[0].hit;
+
+const bagChecked: ModuleExample = {
+  id: "bag-checked",
+  title: `The last boss counts a deck of ${FREE_CARDS + 3} as it comes in: three over, so its first hit of ${AFTER_YOU} lands for ${AFTER_YOU + 3}`,
+  teaches: [],
+  setup: room("a3_gate", FULL_BAG, { B: 1 }, { act: 3 }),
+  script: [
+    expect({ check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
+    end(),
+    expect({ check: "hp", is: 70 - AFTER_YOU - 3 }, { check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
+  ],
+};
+
 // ---- cage.out: a thing that gets out without a burst ---------------------------------------------------------------------
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, makes its move with the others, and the bars are gone",
+  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
@@ -754,6 +772,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   stillWatched,
   shyFaced,
   hitsAimed,
-  tallyCounts, slipsOut,
+  tallyCounts, bagChecked, slipsOut,
   workedExample,
 ];

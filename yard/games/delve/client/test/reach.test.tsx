@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, Difficulty, RelicId } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseId, Difficulty, EnemyId, RelicId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -63,7 +63,7 @@ const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).fla
 
 describe("a foe whose hits pass walls", () => {
   it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
-    // It opens on its Snatch, its move hidden, as the walls go up.
+    // It opens on its Snatch as the walls go up.
     const laid = layAll(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
@@ -76,7 +76,7 @@ describe("a foe whose hits pass walls", () => {
     const struck = press(laid, KEY.work);
     expect(built).toHaveLength(2);
     expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
-    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them").toBe(27);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "three hits of 9 past them, one for each light in its sack").toBe(27);
     // The badge over each wall, while the thief stands there.
     const page = render(struck);
     expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");
@@ -97,10 +97,20 @@ describe("a foe whose hits pass walls", () => {
   it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {
     const of = (d: Difficulty, enemy: string) => reachingMoves(engine.observe(fight("delve_fight_306", ["wall"], d)).inner, enemy);
     const foe = (name: string) => Object.entries(game.content.enemies).find(([, e]) => e.name === name)![0];
-    expect(of("regular", foe("Foreman"))).toEqual([]);
-    expect(of("hard", foe("Foreman"))).toEqual([{ name: "Sweep", whole: true }]);
+    // 2026-12-22 (the foes' round): the Foreman's Sweep passes walls on Regular as on Hard, where it did on Hard alone.
+    for (const d of ["regular", "hard"] as const) expect(of(d, foe("Foreman")), d).toEqual([{ name: "Sweep", whole: true }]);
+    // No foe's reach is Hard's alone now, so a Sweep that lands as the wolf's Bite on Hard says which of the two is read.
+    const move = (enemy: string, name: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions.find((a) => a.name === name)! as { effect: ActionDef["effect"]; hardEffect?: ActionDef["effect"] };
+    const sweep = move(foe("Foreman"), "Sweep");
+    const was = sweep.hardEffect;
+    try {
+      sweep.hardEffect = move("delve_wolf", "Bite").effect;
+      expect([of("regular", foe("Foreman")), of("hard", foe("Foreman"))]).toEqual([[{ name: "Sweep", whole: true }], []]);
+    } finally {
+      sweep.hardEffect = was!;
+    }
     expect(of("hard", "delve_wolf")).toEqual([]);
-    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true], ["Call a Miner", true]]);
+    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true]]);
   });
 
   it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {

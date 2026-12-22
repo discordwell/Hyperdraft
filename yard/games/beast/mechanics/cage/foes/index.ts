@@ -10,9 +10,11 @@ import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf }
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
 import { bigMoth } from "./big_moth.ts";
+import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
+import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { head } from "./head.ts";
@@ -20,6 +22,7 @@ import { masked } from "./masked.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
+import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
 import { pole } from "./pole.ts";
@@ -32,6 +35,8 @@ import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  chair,
+  shoes,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -53,6 +58,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  scp_173: scp173,
+  scp_096: scp096,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -133,6 +140,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       foesDrew(p);
     },
     strike: (amount) => port.strike(uid, amount),
+    strikeFlat: (amount) => port.strikeFlat(uid, amount),
     blowOf: (amount) => port.blowOf(uid, amount),
     show: (move) => port.showMove(uid, move),
   };
@@ -207,12 +215,24 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   return sent ? [...new Set(on)] : null;
 }
 
+/** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
+export function foeMisses(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
 export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
   const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);
   return by.find((uid) => uid !== th.uid) ?? by[0] ?? null;
 }
 export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
+
+/** Where Fright that would be panic on a thing goes by its own rule (`Foe.passes`); `by`: who has passed it on already. */
+export function foesPass(p: PointCtx, uid: number, past: number, by: readonly number[]): number | null | undefined {
+  const a = asking(p.s).find((y) => y.uid === uid);
+  return a?.foe.passes?.(ctxOf(p, a), past, p.kit.loose().filter((th) => th.uid !== uid && !by.includes(th.uid)));
+}
 
 /** Everything that ran in together is in. */
 export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
@@ -236,7 +256,7 @@ export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly
 // ---- the door ----------------------------------------------------------------------------------------------------------------
 
 /** The steps before the bars are counted, in order. */
-const BEFORE_DOOR = ["types", "walks", "pulls"] as const;
+const BEFORE_DOOR = ["types", "walks", "overnight", "pulls"] as const;
 
 /** Whether any thing on the board may change the cage before a door at the turn's end is judged. */
 export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFORE_DOOR.some((k) => a.foe[k] !== undefined));

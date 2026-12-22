@@ -31,13 +31,15 @@ shared rules do not fit writes its own and says `"rules": "own"` in `game.json` 
 
 ## A game with rules of its own
 
-`playable`, `play` and `shelf-build` work for it too: they know it only by its client's `engine` (`games/broadside/client/engine.ts`). Three things
+`playable`, `play` and `shelf-build` work for it too: they know it only by its client's `engine` (`games/broadside/client/engine.ts`). Four things
 help them:
 
 - the title begins a run at `data-control="new-regular"` and `"new-hard"`;
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
-  action ahead and meets the later acts. With none, players pick at random and die in the first.
+  action ahead. With none, players pick at random and die in the first act;
+- its own player is `pilot()` in `players/run.ts`: called with nothing it gives a player for one run, from a state to its next key. It is what
+  walks the later acts.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
 `node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
@@ -48,6 +50,7 @@ help them:
 |---|---|
 | `pnpm yard play --game X --live` | serves it, and shows each save |
 | `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
+| `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
 | `pnpm client:build --game X`, then `pnpm gfx:hand --game X` | takes up the cards of every kind of hand in a browser and says which do not answer. It reads the last build |
