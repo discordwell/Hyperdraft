@@ -72,18 +72,20 @@ function Arrow(props: { readonly size: number }) {
   );
 }
 
-export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null }) {
+export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null }) {
   const store = useStore();
   const snap = useSnap();
-  const depth = snap.shell.undoDepth;
-  const session = depth > 0 ? store.currentSession() : null;
+  const { given } = props;
+  const steps = snap.shell.undoDepth;
+  const depth = given === null ? steps : steps + 1;
+  const session = given === null && steps > 0 ? store.currentSession() : null;
   const name = session?.undoName() ?? null;
   const key = session?.undoKey() ?? null;
-  const face = key === null || name === null ? null : undoFace(key, name);
+  const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
   const style: CSSProperties = {
     ...at(props.rect),

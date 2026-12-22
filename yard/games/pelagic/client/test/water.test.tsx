@@ -29,7 +29,7 @@ import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, stagesAt, stingCorners } from "../board/stings.ts";
-import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
+import { attackers, fishScale, fishSize, ghostsAt, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -623,5 +623,35 @@ describe("while END TURN plays", () => {
       if (played >= 40) break;
     }
     expect(played).toBeGreaterThan(15);
+  });
+});
+
+describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)", () => {
+  /** The board with one of hers sent before the hunter's strike. */
+  const guarded = (given: ConstructorParameters<typeof Water>[0], name: string): { readonly s: PgState; readonly b: Board; readonly u: Measure } => {
+    const s: PgState = { inner: new Water({ hunt: "a1-shark", ...given }).state, draft: NO_DRAFT, spending: false };
+    const o = engine.observe(s);
+    const f = mechOf(o)!.fall.followers.find((x) => x.name === name)!;
+    const r = engine.step(s, KEY.order(f.id, { kind: "g", guards: mechOf(o)!.fall.strikes[0]!.ref }));
+    if (!r.ok) throw new Error(r.reason);
+    return { s: r.state, ...at(modelOf(r.state)) };
+  };
+
+  it("shows who will join in it, with its numbers, in a place of its own", () => {
+    const { s, b, u } = guarded({ floor: ["fry", "krill"], hand: ["coelacanth"], fight: { mysunk: 3, allsunk: 3 }, food: 3 }, "Fry");
+    expect(b.ghosts).toMatchObject([{ name: "Coelacanth", late: true, goes: false }]);
+    const p = ghostsAt(b, new Map(), u).get(b.ghosts[0]!.id)!;
+    for (const f of b.fish) if (f.order.kind === "w") expect(Math.hypot(p.x - restOf(b, u, new Map(), null).figures.get(f.fig)!.x, p.y - restOf(b, u, new Map(), null).figures.get(f.fig)!.y), f.name).toBeGreaterThan(60);
+    const r = engine.step(s, engine.observe(s).turn!.end.key!);
+    if (!r.ok) throw new Error(r.reason);
+    expect(mechOf(engine.observe(r.state))!.fall.followers.find((f) => f.id === b.ghosts[0]!.id)?.plate).toMatchObject({ power: b.ghosts[0]!.plate.power, toughness: b.ghosts[0]!.plate.toughness });
+  });
+
+  it("draws the strike that sinks a guard, where that very death wins the fight", () => {
+    const { s, b } = guarded({ floor: ["king-crab", "fry"], hand: ["nip"], health: 2, food: 0 }, "Fry");
+    expect(b.verdict).toBe("wins");
+    expect(b.lanes[0]!.comes).toBe(true);
+    const store = storeOf(s);
+    expect(htmlOf(store.getSnapshot().model, store)).toContain("data-strike-of");
   });
 });

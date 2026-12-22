@@ -441,3 +441,22 @@ describe("a dark hunter's strikes", () => {
     }
   });
 });
+
+describe("cards in her arms for an ink that takes more", () => {
+  it("come back one a press of UNDO, the last given first, and only then the step before them", () => {
+    // Regression (the player of 2026-12-22): UNDO was grey with two cards in her arms.
+    const s: PgState = { inner: new Water({ hunt: "a1-shark", floor: ["grouper"], hand: ["nip", "krill", "moray"], food: 3 }).state, draft: NO_DRAFT, spending: false };
+    const store = storeOf(s);
+    const now = () => store.getSnapshot().model;
+    const [fish] = mechOf(now().obs)!.fall.followers;
+    store.send({ kind: "act", key: KEY.order(fish!.id, { kind: "s" }) });
+    store.settleNow();
+    const [a, b] = mechOf(now().obs)!.fall.hand.map((h) => h.card);
+    store.send({ kind: "local", msg: { t: "arms", arms: [{ card: a! }] } });
+    store.send({ kind: "local", msg: { t: "arms", arms: [{ card: a! }, { card: b! }] } });
+    const left = () => [now().local.arms.length, now().obs!.turn!.draft.orders.length];
+    const seen = [left()];
+    for (let i = 0; i < 3; i++) seen.push((store.send({ kind: "undo" }), store.settleNow(), left()));
+    expect(seen).toEqual([[2, 1], [1, 1], [0, 1], [0, 0]]);
+  });
+});

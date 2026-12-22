@@ -50,7 +50,7 @@ import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
 import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgFace, PgObs, Shape, TurnView } from "./shape.tsx";
-import { CONTROL, DROP, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, encounterOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
 
@@ -447,6 +447,22 @@ export function promptPlace(l: Pick<FightLayout, "stage" | "math">, phone: boole
  */
 export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You hold more cards than your hand's limit: pick the ones to spend first." } as const;
 
+/**
+ * END TURN with an ink half given: the cards come back to the hand and the water says what it still needed, so that the
+ * next press ends the turn knowingly. True where it did. Regression (the player of 2026-12-22): two cards in her arms went
+ * without a word.
+ */
+function inkWaits(m: Model, send: Send<Shape>): boolean {
+  const { arms } = m.local;
+  const takes = mechOf(m.obs)?.fall.ink.takes ?? 0;
+  if (arms.length === 0) return false;
+  const n = takes - arms.length;
+  const maren = live.scene?.actor(FIG.hero);
+  if (maren !== undefined) live.say(`This ink needs ${n} more card${n === 1 ? "" : "s"}`, "water", { x: maren.x, y: maren.y - 120 });
+  send({ kind: "local", msg: { t: "arms", arms: [] } });
+  return true;
+}
+
 function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly reason: string | undefined; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
   const tip = useTip({ title: "End turn", line: props.verdict !== null ? VERDICT[props.verdict].line : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
@@ -778,8 +794,14 @@ export function Fight(props: Props) {
       {/* ---- the right column */}
       <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} lit={new Set(goes?.view.aims.sources ?? [])} marked={new Set((goes?.was?.things ?? []).flatMap((x) => (x.t === "s" ? [x.id] : [])))} over={aiming?.over ?? null} name={aimName} onPick={goes === null || aim === null ? null : (uid) => press(DROP.source(uid))} then={after?.fall.manaNow ?? null} asks={onWater && goes?.view.kind === "source"} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
-      <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />
-      <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>
+      <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
+      <div
+        className="row"
+        onClickCapture={(e) => {
+          if (end !== null && inkWaits(m, send)) e.stopPropagation();
+        }}
+        style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}
+      >
         {done !== null ? (
           <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ width: "100%", height: "100%", fontSize: phone ? 16 : "var(--fs-xl)" }}>
             DONE
@@ -926,7 +948,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (key !== "e") return false;
   const end = endTurnKey(m.legal);
   if (end === null) return false;
-  send({ kind: "act", key: end });
+  if (!inkWaits(m, send)) send({ kind: "act", key: end });
   return true;
 };
 
