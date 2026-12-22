@@ -1030,7 +1030,8 @@ let held: { readonly enc: EncounterState | null; before: string } | null = null;
 
 /** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
-  if (m.role !== "risk" || !comparing) return body();
+  if (!comparing) return body();
+  if (m.role !== "risk") return ownWrite(game, run, enc, body);
   const outer = held;
   const mine = { enc, before: definingJson(game, run, enc) };
   held = mine;
@@ -1045,14 +1046,16 @@ function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: 
 }
 
 /**
- * The defining module answers something a risk hook made happen (2026-12-22: the noise brings a foe in as the turn starts,
- * and the course gives that foe its state). What it writes of its own there is no write of the risk module's.
+ * The defining module answers something a risk hook made happen: the noise brings a foe in as the turn starts and the
+ * course gives that foe its state, or a blessing gives Block and a card in play puts a grind on the bar for it. What it
+ * writes of its own there is no write of the risk module's.
  */
-function ownWrite(es: EncSim, body: () => void): void {
+function ownWrite<T>(game: Game, run: RunState, enc: EncounterState | null, body: () => T): T {
   const guard = held;
-  const clean = guard !== null && guard.enc === es.enc && definingJson(es.game, es.run, es.enc) === guard.before;
-  body();
-  if (clean) guard.before = definingJson(es.game, es.run, es.enc);
+  const clean = guard !== null && guard.enc === enc && definingJson(game, run, enc) === guard.before;
+  const out = body();
+  if (clean) guard.before = definingJson(game, run, enc);
+  return out;
 }
 
 /** `guardedAt` in a fight. */
@@ -1508,7 +1511,7 @@ function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNull
     if (rule === undefined) continue;
     const asking = (): void => ask(rule as NonNullable<FoeRules[K]>, mechState(es, m));
     if (m.role === "risk") guarded(es, m, `foes.${k}`, asking);
-    else ownWrite(es, asking);
+    else ownWrite(es.game, es.run, es.enc, asking);
   }
 }
 
