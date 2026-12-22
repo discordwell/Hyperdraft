@@ -66,6 +66,22 @@ In the two long fights on half her lights.
 
 Give It Back does not lose by them. Its plan spends cards, so every card more is fuel, and one deck of three may be like that.
 
+## For whoever goes on with this
+
+What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
+
+- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does. Both say how at their top. Compare on the same seeds, and count a dull person with PLAIN.
+- To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
+- `mouse.check.mjs` runs alone. Beside a long count it is too slow and fails for no reason.
+- The names are the lead's, in `../names/fullside.json`. Where a rule here says something else, `words.mjs` says so, with a date.
+
+What is open:
+
+- Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
+- Two Freighters is too easy for a deck of nothing but Charges.
+- In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
+- On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
+
 ## Tried and left out
 
 Ice that falls back as she goes ahead, wrecks that stay, and an order to stop. They stopped 3 to 15 in 100 of the foes' shots, and stopping won no more fights than going on.
