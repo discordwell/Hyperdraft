@@ -61,3 +61,8 @@ test('a torpedo of hers is as good as the side it leaves', () => { // 22 Decembe
     assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n)
   }
 })
+
+test('on Hard a loaded gun stops 1 of a hit, on Regular the whole of it', () => { // 22 December: a whole first voyage on Hard was won with 12 of 12 lights, because loaded guns stopped everything
+  const cost = (difficulty, card) => { const s = rules.start(1, 'quay', difficulty, 'first'), p = s.pieces.find((q) => q.kind === 'toll'); s.pieces = [Object.assign(p, { f: 0, l: -4, wait: 0 })]; s.late = []; if (card) s.guns.L[2] = { card, ready: true, holds: 1, waited: 0 }; return s.hull - rules.step(s, 'end').state.hull }
+  assert.deepEqual([cost('regular', null), cost('regular', 'shell'), cost('hard', null), cost('hard', 'shell'), cost('hard', 'breath')], [2, 0, 2, 1, 2])
+})
