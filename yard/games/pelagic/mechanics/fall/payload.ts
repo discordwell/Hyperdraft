@@ -54,10 +54,14 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
 
-/** The orders of these the round takes: each one that is legal now. One that waits needs none. */
+/**
+ * The orders of these the round takes: each one that is legal now. One that waits needs none. One that strikes or eats and
+ * then guards does the first alone where there is no such strike to guard: on a forecast's copy a dark hunter shows none.
+ */
 export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]): readonly Order[] {
   const shown = shownStrikes(es);
-  return orders.filter((o) => o.kind !== "w" && orderProblem(es, s, o, shown) === null);
+  const taken = (o: Order): readonly Order[] => (orderProblem(es, s, o, shown) === null ? [o] : o.guards !== undefined && o.kind !== "g" ? taken({ follower: o.follower, kind: o.kind }) : []);
+  return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
 /** How many cards she must give up as her turn ends: the hand over its limit. */
