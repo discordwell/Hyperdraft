@@ -766,7 +766,7 @@ export const terms: GameTerms = {
       page: [
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}.`,
         "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. Its page gives the number.",
-        "The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it.",
+        "The snap is a hit of its own: it meets her Guard even from the dark, its Rise does not add to it, and a Hard Hat takes nothing off it.",
         "A wall laid to the left of the hits stands before they land.",
         "A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
       ],
