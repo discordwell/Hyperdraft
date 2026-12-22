@@ -11,8 +11,8 @@ from dataclasses import replace
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action
-from src.ai.scp import quick, registry
-from src.ai.scp.bot import LEVELS, play_on, reader, think
+from src.ai.scp import quick, registry, value as judge
+from src.ai.scp.bot import LEVELS, choices, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.ai.scp.read import reading
 from src.cards.scp.site import CREWS, DECKS, SITES
@@ -22,7 +22,11 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
 
-MOST_IN_A_LINE = 12
+MOST_LINES, MOST_IN_A_LINE = 8, 12
+#: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
+#: (37 deals from both sides), four times Hard's tries at its own two turns won half.
+AHEAD = 4
+JUDGE = judge.taught("guest.json")
 
 
 def art(card: C.Card) -> str:
@@ -69,7 +73,7 @@ def read_by(game: Any, me: int) -> Optional[dict[int, float]]:
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
     passing = {"Site.log": None, "Game.read": None}
-    enough = 4000  # Hard with four times its 4000 tries was no better in 108 pairs of matches
+    enough = 8000
 
     def decks(self) -> list[Deck]:
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
@@ -105,9 +109,12 @@ class SCP(TableGame):
             return []
         known = read_by(game, me)
         thief = reader(s, known)
-        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic, known)
+        first = choices(s)
+        if len(first) > MOST_LINES:
+            _best, worth = think(s, me, rng, replace(LEVELS["hard"], ahead=(AHEAD, AHEAD), seconds=seconds), time.monotonic, known, JUDGE)
+            first = [move for _value, move in worth[:MOST_LINES]]
         out = []
-        for _value, move in worth[:8]:
+        for move in first:
             world, line = s.clone(), []
             redeal(world, me, rng, known)
             while len(line) < MOST_IN_A_LINE:
@@ -122,19 +129,19 @@ class SCP(TableGame):
         return out
 
     def try_line(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> float:
-        """The line, then up to three turns from now by the quick player and what the bots' net makes of it: that tells more
-        than a poor ending. On the rules themselves: the port finds words for every move, which takes longer than playing on."""
+        """The line, then the next turns by the quick player on both sides, and what the bots' net makes of where that leads.
+        On the rules themselves: the port finds words for every move, which takes longer than playing on."""
         s, me, r = game.site.clone(), SEATS.index(seat), random.Random(seed)
         known = read_by(game, me)
         thief = reader(s, known)
         redeal(s, me, r, known)
-        until = s.turn + 3
+        until = s.turn + 1 + AHEAD
         for action in line:
             turn, move = s.to_move(), move_of(action.id)
             if turn is None or turn[0] != me or move not in s.moves():
                 break
             s.do(move)
-        chance = play_on(s, r, until, thief=thief)
+        chance = play_on(s, r, until, thief=thief, net=JUDGE)
         return chance if me == GUARDS else 1 - chance
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
@@ -239,6 +246,9 @@ class SCP(TableGame):
 
     def tell(self, board: dict[str, Any]) -> str:
         return _Told(board).all()
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return changes(before, after)
 
     # ---------------------------------------------------------------- what happened inside a move
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
@@ -370,6 +380,53 @@ class _Told:
                          for m in left["monsters"] if not _unsure(m))
         return [f"Of the guards' cards in the deck, the hand and the cells, the thieves have not seen {value(left['cards'])}. "
                 f"The monsters among those: {what or 'none'}."]
+
+
+def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """What is different between two boards of one side, a line each for the purses and points, the cells, and the cards that
+    went somewhere. What a deal has guessed is left out."""
+    was, now, said = _Told(before), _Told(after), []
+    for key, who in (("you", "you"), ("foe", "they")):
+        a, b = before[key], after[key]
+        found = [f"{word} {a[k]} -> {value(b[k])}" for k, word in (("score", "points"), ("money", "money"), ("hand_size", "cards in hand"))
+                 if a[k] != b[k] and not _unsure(b[k])]
+        for zone, word in (("won", "win"), ("graveyard", "throw away"), ("table", "have on the table")) + ((("hand", "draw"),) if key == "you" else ()):
+            old, new = (Counter(told.name(c).split(" [")[0] for c in side[zone] if isinstance(c, str)) if isinstance(side[zone], list) else None
+                        for told, side in ((was, a), (now, b)))
+            if old is not None and new is not None and (more := new - old):
+                found.append(f"{word} {', '.join(more.elements())}")
+        if found:
+            said.append(f"{who}: {', '.join(found)}")
+    places = [("the office", before["office"], after["office"])]
+    if isinstance(after["cells"], list):
+        places += [(f"cell {n}", a, b) for n, (a, b) in enumerate(zip(before["cells"], after["cells"]), 1)]
+    for name, a, b in places:
+        if not _unsure(b) and (found := _in_a_cell(was, now, a, b)):
+            said.append(f"{name}: {', '.join(found)}")
+    return said
+
+
+def _in_a_cell(was: "_Told", now: "_Told", a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+    """What changed in one cell and before it."""
+    found = []
+    if _unsure(b["card"]):
+        return found
+    if a["card"] != b["card"] or a["card"] and was.cards.get(a["card"], {}).get("known") != now.cards.get(b["card"], {}).get("known"):
+        if b["card"] is None:
+            found.append(f"{was.name(a['card'])} is gone")
+        elif a["card"] is None:
+            found.append(f"{now.name(b['card'])} is laid")
+        else:
+            found.append(f"{now.name(b['card'])}" + (" lies there now" if now.guards and a["card"] != b["card"] else " lies there: the thieves have seen it"))
+    if a["heat"] != b["heat"] and b["card"] is not None and not _unsure(b["heat"]):
+        found.append(f"heat {a['heat']} -> {b['heat']}")
+    if isinstance(b["doors"], list) and all(isinstance(d, str) for d in b["doors"]):
+        shut = lambda told, d: told.cards.get(d, {}).get("shut") is True  # noqa: E731
+        if len(b["doors"]) != len(a["doors"]):
+            found.append(f"{len(b['doors'])} doors instead of {len(a['doors'])}")
+        closed = [now.name(d) for d in b["doors"] if shut(now, d) and not shut(was, d)]
+        found += [f"{name} is closed" for name in closed]
+    return found
 
 
 def _unsure(part: Any) -> bool:

@@ -197,10 +197,9 @@ class Port:
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            doors = s.cells[t[0]].doors
-            what = f"door {doors.index(t[1]) + 1} before {place_name(t[0])}" + (
-                "" if s.hidden_from(side, t[1]) else f", {s.cards[t[1]].name}")
-            return make(f"{name}: {what}", targets=(card_id(s, t[1], side),), **more)
+            d = s.cells[t[0]].doors[t[1]]
+            what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -332,10 +331,12 @@ def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, flo
     pooled = pool(s)
     chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
-    def take(want: Any) -> int:
-        for i, c in enumerate(hidden):
-            if want(cards[c]):
-                return hidden.pop(i)
+    def take(*wants: Any) -> int:
+        """A hidden card of the first sort of which there is one, else any."""
+        for want in wants:
+            for i, c in enumerate(hidden):
+                if want(cards[c]):
+                    return hidden.pop(i)
         return hidden.pop()
 
     was = {}
@@ -351,7 +352,8 @@ def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, flo
             waited = cell.laid < s.turn - 1
             cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
         else:
-            cell.card = take(lambda card: card.kind == TRAP) if rng.random() < .4 else take(lambda card: card.kind != MONSTER)
+            wants = [lambda card: card.kind == TRAP, lambda card: card.kind != MONSTER]
+            cell.card = take(*wants[rng.random() >= .4:])
     for i in hand:
         s.hand[other][i] = hidden.pop()
     s.deck[other] = hidden

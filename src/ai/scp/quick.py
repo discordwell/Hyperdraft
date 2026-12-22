@@ -157,6 +157,18 @@ def worth_office(s: Site, share: float) -> float:
     return share if hand else 0.0
 
 
+def ways_past(s: Site) -> float:
+    """How many closed doors the thieves can walk past this turn whatever door it is; one who only takes shots counts half."""
+    n = 0.0
+    for c in s.table[THIEVES]:
+        key = s.cards[c].key
+        if key == "borrowedlock" or key == "redline" and c not in s.once and len(s.hand[THIEVES]) > 2:
+            n += 1
+        elif key == "king":
+            n += .5
+    return n
+
+
 def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]], called: bool = False, dark: bool = False,
                    skip: int = -1) -> float:
     """What a break-in into ``place`` is worth, its action not counted."""
@@ -169,6 +181,7 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
     doors = s.cells[place].doors
     funds = s.money[GUARDS]
     walls = any(WALL in s.cards[c].breaks for c in s.table[THIEVES])
+    past = 0.0 if walls or "past" not in p else p["past"] * ways_past(s)
     for i, d in enumerate(doors):
         if len(doors) - 1 - i == skip:
             continue
@@ -187,7 +200,10 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
             q = min(1.0, funds / 3) * p["unknown"]
             cost += .9 * q
             if not walls:
-                ok *= 1 - .4 * q
+                got = min(1.0, past)  # of this door they can walk past, should it be closed
+                past -= got
+                cost += .7 * got * min(1.0, q)
+                ok *= 1 - .4 * q * (1 - got)
     v = inside(s, place, p, chance, worth, cards, hot, called) - cost
     return v * ok - (1 - ok) * 1.0
 
@@ -308,9 +324,9 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
                     offer(.55 * s.cells[place].heat - cost + (1.0 if s.cells[place].heat >= 2 else 0), ("play", c, place))
         elif key == "fire":
             for place in range(len(s.cells)):
-                for d in s.cells[place].doors:
+                for i, d in enumerate(s.cells[place].doors):
                     if d in s.shut and cards[d].key != "front":
-                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, d)))
+                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, i)))
         elif key == "riot":
             offer(.42 * min(4, s.money[GUARDS]) + .6 - cost, ("play", c))
         elif key == "picket":
