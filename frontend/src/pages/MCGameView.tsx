@@ -11,7 +11,6 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { getMode } from '../components/brand/modes';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import type { GameState, PlayerData } from '../types';
 
@@ -128,7 +127,6 @@ function MCEndScreen({
 }
 
 export function MCGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('minecraft'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const location = useLocation();
   const navigate = useNavigate();

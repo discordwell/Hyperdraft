@@ -20,7 +20,6 @@ import { CATS_INTRO } from '../draft/cats';
 import { CatsBoardInner, CatsCardFace } from '../games/cats';
 import { useCatsGame, type CatsAction, type CatsView } from '../hooks/useCatsGame';
 import { matchAPI } from '../services/api';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { useGameStore } from '../stores/gameStore';
 import { DRAFT } from '../routes';
 
@@ -97,7 +96,6 @@ export function CatsScreen({ view, matchId, submit, onRematch, onBack, intro }: 
 }
 
 export function CatsGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('cats'), []);
   usePageRulesSheet('cats');
   const intro = useFirstMatchIntro('cats');
   const { matchId } = useParams<{ matchId: string }>();

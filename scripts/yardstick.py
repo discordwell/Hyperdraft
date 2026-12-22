@@ -188,7 +188,8 @@ def _worker(registry: Any, bots: Sequence[bench.Factory], args: argparse.Namespa
         begun.value = begun.value or time.time()
     decks = set(args.decks.split(",")) if args.decks else None
     mine = enumerate(jobs(registry, same, decks, args.seed))
-    gc.disable()  # the copies a bot throws away are cleared between matches, not during one
+    if sys.implementation.name == "cpython":  # the copies a bot throws away are cleared between matches, not during one
+        gc.disable()
     while time.time() < begun.value + args.seconds:
         with turn.get_lock():
             n = turn.value
