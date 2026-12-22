@@ -29,7 +29,7 @@ export const roadStyle = `
 .road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:10px;padding:16px 34px;font-size:24px;text-transform:none;letter-spacing:0;min-height:0;box-shadow:0 0 34px ${warm(0.35)}}
 .road-main:hover,.road-main:focus-visible{background:${CHART.pale};outline:none}
 .road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
-.road-pick:disabled{opacity:1}
+.road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
 .road-pick .road-thing{transition:transform .18s,filter .18s}
 .road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
 .road-pick:focus-visible{outline:none}

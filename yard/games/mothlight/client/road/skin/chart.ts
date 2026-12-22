@@ -7,6 +7,12 @@ export const CHART = {
   pale: "#dcebf2", warm: "#ffc766", glow: "255, 190, 98", night: "4, 11, 24", danger: "#f19a86",
 } as const;
 
+/** Each act's own water and land: the harbour's blue, the choir's indigo, the sound's dark violet. */
+const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" | "coast" | "ink" | "faint", string>> & { readonly shallow?: readonly [string, string, string] }>> = {
+  2: { sea: "#0b1433", shallow: ["#101c44", "#162552", "#1e3066"], contour: "#3c538f", land: "#20294a", coast: "#b3c4f2", ink: "#97a9dc", faint: "#6679b0" },
+  3: { sea: "#120e2a", shallow: ["#1a1438", "#231b47", "#2f2458"], contour: "#5a4585", land: "#2b2140", coast: "#d6b9dc", ink: "#b39ac4", faint: "#7f6a9c" },
+};
+
 /** The act's own place names, set by hand clear of the title, the key and the lantern's line. */
 export const PLACES: Readonly<Record<number, readonly { readonly text: string; readonly x: number; readonly y: number; readonly turn?: number }[]>> = {
   1: [{ text: "Saltgate", x: 1330, y: 62 }, { text: "The Teeth", x: 900, y: 58, turn: -2 }, { text: "Old Slip", x: 1010, y: 862 }],
@@ -41,8 +47,9 @@ function rough(points: readonly Point[], roll: () => number, by: number, times: 
 
 const away = (p: Point, from: readonly Point[]): number => from.reduce((least, q) => Math.min(least, Math.hypot(p.x - q.x, p.y - q.y)), Infinity);
 
+type Ink = { readonly ink: string; readonly sea: string };
 export function chartArt(act: number, seed: number, w: number, h: number, keep: readonly Point[], beacon: Point): string {
-  const roll = rolls(seed * 31 + act * 977);
+  const roll = rolls(seed * 31 + act * 977), ink = { ...CHART, ...WATERS[act] };
   const land: Point[][] = [];
   // The long coasts above and below, as far out as the courses let them come.
   for (const side of [0, 1]) {
@@ -79,7 +86,7 @@ export function chartArt(act: number, seed: number, w: number, h: number, keep: 
   const shores = land.flat();
   // Depth lines: the land's own edge drawn wide, wide over wider, so each keeps its distance from the shore.
   const wide = act === 3 ? [70, 40, 18] : [128, 78, 36];
-  const bands = wide.map((s, i) => `<path d="${d}" stroke="${CHART.contour}" stroke-opacity="${0.5 + i * 0.12}" stroke-width="${s + 2}"/><path d="${d}" stroke="${CHART.shallow[i]}" stroke-width="${s}"/>`).join("");
+  const bands = wide.map((s, i) => `<path d="${d}" stroke="${ink.contour}" stroke-opacity="${0.5 + i * 0.12}" stroke-width="${s + 2}"/><path d="${d}" stroke="${ink.shallow[i]}" stroke-width="${s}"/>`).join("");
   let soundings = "";
   const sounded: Point[] = [];
   for (let i = 0; i < 150; i++) {
@@ -103,13 +110,13 @@ export function chartArt(act: number, seed: number, w: number, h: number, keep: 
   const rose = roseAt([...keep, ...land.slice(2).flat()], w, h, roll);
   const rays = Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return `M${f(rose.x)} ${f(rose.y)}L${f(rose.x + Math.cos(a) * 2400)} ${f(rose.y + Math.sin(a) * 2400)}`; }).join("");
   const grid = [...Array.from({ length: 13 }, (_, i) => `M${f((i * w) / 12)} 0V${h}`), ...Array.from({ length: 7 }, (_, i) => `M0 ${f((i * h) / 6)}H${f(w)}`)].join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(w)} ${h}" width="${f(w)}" height="${h}"><rect width="100%" height="100%" fill="${CHART.sea}"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(w)} ${h}" width="${f(w)}" height="${h}"><rect width="100%" height="100%" fill="${ink.sea}"/>
     <g fill="none" stroke-linejoin="round">${bands}</g>
-    <path d="${grid}" stroke="${CHART.faint}" stroke-opacity=".1" fill="none"/><path d="${rays}" stroke="${CHART.faint}" stroke-opacity=".13" fill="none"/>
-    <path d="${d}" fill="${CHART.land}" stroke="${CHART.coast}" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="${strokes}" stroke="${CHART.ink}" stroke-opacity=".32" fill="none"/><path d="${rocks}" stroke="${CHART.ink}" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-    <g fill="${CHART.faint}" fill-opacity=".72" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="13" text-anchor="middle">${soundings}</g>
-    ${roseOf(rose)}${frameOf(w, h)}</svg>`;
+    <path d="${grid}" stroke="${ink.faint}" stroke-opacity=".1" fill="none"/><path d="${rays}" stroke="${ink.faint}" stroke-opacity=".13" fill="none"/>
+    <path d="${d}" fill="${ink.land}" stroke="${ink.coast}" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${strokes}" stroke="${ink.ink}" stroke-opacity=".32" fill="none"/><path d="${rocks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <g fill="${ink.faint}" fill-opacity=".72" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="13" text-anchor="middle">${soundings}</g>
+    ${roseOf(rose, ink)}${frameOf(w, h, ink)}</svg>`;
 }
 
 /** The compass stands in the widest open water. */
@@ -122,18 +129,18 @@ function roseAt(keep: readonly Point[], w: number, h: number, roll: () => number
   return best;
 }
 
-function roseOf({ x, y }: Point): string {
-  const point = (a: number, long: number, thick: number) => `<g transform="rotate(${a})"><path d="M0 ${-long}L${thick} 0H0Z" fill="${CHART.ink}"/><path d="M0 ${-long}L${-thick} 0H0Z" fill="${CHART.sea}" stroke="${CHART.ink}" stroke-width=".8"/></g>`;
+function roseOf({ x, y }: Point, ink: Ink): string {
+  const point = (a: number, long: number, thick: number) => `<g transform="rotate(${a})"><path d="M0 ${-long}L${thick} 0H0Z" fill="${ink.ink}"/><path d="M0 ${-long}L${-thick} 0H0Z" fill="${ink.sea}" stroke="${ink.ink}" stroke-width=".8"/></g>`;
   const ring = Array.from({ length: 72 }, (_, i) => `<path d="M0 -50v${i % 6 === 0 ? 7 : 4}" transform="rotate(${i * 5})"/>`).join("");
-  return `<g transform="translate(${f(x)} ${f(y)})" opacity=".5"><g stroke="${CHART.ink}" fill="none"><circle r="50"/><circle r="38" stroke-opacity=".5"/>${ring}</g>
-    ${[45, 135, 225, 315].map(a => point(a, 30, 6)).join("")}${[90, 180, 270, 0].map(a => point(a, a === 0 ? 48 : 42, 7)).join("")}<path d="M0 -66l5 10h-10Z" fill="${CHART.ink}"/></g>`;
+  return `<g transform="translate(${f(x)} ${f(y)})" opacity=".5"><g stroke="${ink.ink}" fill="none"><circle r="50"/><circle r="38" stroke-opacity=".5"/>${ring}</g>
+    ${[45, 135, 225, 315].map(a => point(a, 30, 6)).join("")}${[90, 180, 270, 0].map(a => point(a, a === 0 ? 48 : 42, 7)).join("")}<path d="M0 -66l5 10h-10Z" fill="${ink.ink}"/></g>`;
 }
 
 /** The chart's frame, its scale in light and dark along every side. */
-function frameOf(w: number, h: number): string {
+function frameOf(w: number, h: number, ink: Ink): string {
   const step = 48;
   let ticks = "";
   for (let x = 14, i = 0; x < w - 14; x += step, i++) if (i % 2 === 0) ticks += `M${x} 17H${Math.min(x + step, w - 14)}M${x} ${h - 17}H${Math.min(x + step, w - 14)}`;
   for (let y = 14, i = 0; y < h - 14; y += step, i++) if (i % 2 === 0) ticks += `M17 ${y}V${Math.min(y + step, h - 14)}M${w - 17} ${y}V${Math.min(y + step, h - 14)}`;
-  return `<path d="${ticks}" stroke="${CHART.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${CHART.ink}" stroke-opacity=".6"><path d="M14 14H${f(w - 14)}V${h - 14}H14ZM20 20H${f(w - 20)}V${h - 20}H20Z"/></g>`;
+  return `<path d="${ticks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${ink.ink}" stroke-opacity=".6"><path d="M14 14H${f(w - 14)}V${h - 14}H14ZM20 20H${f(w - 20)}V${h - 20}H20Z"/></g>`;
 }

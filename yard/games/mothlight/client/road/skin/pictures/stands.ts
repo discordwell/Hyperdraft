@@ -2,7 +2,7 @@
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
-import { blob, boat, shore } from "./places.ts";
+import { blob, boat, shore, tower } from "./places.ts";
 
 export type Act = 1 | 2 | 3;
 /** The act's own moon: a thin one, a half one, and the last act's dark one. */
@@ -120,4 +120,11 @@ export function sea(act: Act): string {
   p.add(far); p.haze(0.45); p.water(far); p.glitter(470, 260, 130, p.night.moon, 0.7);
   p.add(p.rock(40, 860, 380, 180, { hot: { x: 230, y: 690, r: 240 } }), p.pip(226, 700, 120));
   return p.svg();
+}
+
+/** A lighthouse on its rock with nothing behind it, for the chart: 260 wide and 560 high, its lamp 70 from the top. */
+export function lighthouse(act: Act, lit: boolean): string {
+  const p = new Paint(nights[act - 1]!, 420, 170 + act), x = 864, y = 700;
+  p.add(tower(p, x, y, 500, lit, { rock: 190 }));
+  return p.svg([x - 130, y - 530, 260, 560]);
 }

@@ -17,9 +17,12 @@ import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
+import { lighthouse } from "./skin/pictures/stands.ts";
 import type { RoadView } from "./view.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
+/** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
+const TALL = 280, LAMP = 34 - TALL * 0.82;
 /** How long Pip takes to the next stop, and a beacon to light and sweep its chart. */
 const SAIL_MS = 420, SWEEP_MS = 2600;
 
@@ -39,6 +42,9 @@ export function spotsOf(map: MapView, wide: number): Spots {
     return [s.id, { x: (FIRST_X + (s.row * (LAST_X - FIRST_X)) / Math.max(1, map.rows - 1)) * k + (h % 41) - 20, y: HIGH / 2 + 4 + swing + (s.col - (n - 1) / 2) * gap + ((h >> 8) % 37) - 18 }];
   }));
 }
+
+const beacons = new Map<string, string>();
+const beaconOf = (act: number, lit: boolean): string => { const key = `${act}${lit}`, known = beacons.get(key) ?? svgUrl(lighthouse(act as 1 | 2 | 3, lit)); beacons.set(key, known); return known; };
 
 const START = (k: number): Point => ({ x: 84 * k, y: HIGH / 2 + 20 });
 
@@ -148,7 +154,7 @@ export function Chart(props: Props): ReactNode {
             const i = taken.indexOf(a), gone = i >= 0 && taken[i + 1] === b;
             const live = (a === map.at && map.next.includes(b)) || ahead.has(a);
             const on = way !== null && ((way.has(a) && way.has(b)) || (b === over && a === map.at));
-            return <Course key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 24 : 36, b === map.stops.at(-1)!.id ? 12 : gone ? 24 : 38)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
+            return <Course key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 24 : 36, b === map.stops.at(-1)!.id ? 30 : gone ? 24 : 38)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
           })}
         </svg>
         <Beacons act={act} k={k} lit={lit} moving={props.moving} />
@@ -165,7 +171,7 @@ export function Chart(props: Props): ReactNode {
           <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
         <Key map={map} />
-        <Light road={road} lit={props.lantern.lit} />
+        <Light road={road} lit={props.lantern.lit} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
       </div>
     </Place>
   );
@@ -186,14 +192,14 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
   const size = gone ? 34 : s.kind === "hard" ? 58 : open ? 54 : 46;
   const word = props.map.kinds[s.kind] ?? s.kind;
-  const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 210 : size + 14, ...(last ? { marginTop: -78, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.3 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
+  const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 300 : size + 14, ...(last ? { marginTop: -120, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.3 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" as const } : {}) };
   const over = { onMouseEnter: () => props.onOver(s.id), onMouseLeave: () => props.onOver(null) };
   const body = <>
     {(gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
-    {open && <span className="road-ring" style={last ? { inset: "auto auto 42px -46px", width: 72, height: 72 } : undefined} />}
+    {open && <span className="road-ring" style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
     {!last && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
-    {open && <span className="road-word display" style={{ ...(last ? { top: "auto", bottom: -20 } : {}), color: "var(--pale)" }}>{last ? props.words.title : word}</span>}
+    {open && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: "var(--pale)" }}>{last ? props.words.title : word}</span>}
   </>;
   return (
     <div {...over} style={{ display: "contents" }}>
@@ -213,18 +219,18 @@ function Beacons(props: { readonly act: number; readonly k: number; readonly lit
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {Array.from({ length: props.act - 1 }, (_, i) => (
-        <div key={i} style={{ position: "absolute", left: farBeacon(i).x - 17, top: farBeacon(i).y - 17, color: "var(--soft)" }}>
-          <span className="road-lamp" style={{ left: 17, top: 10 }} />
-          <Mark svg={MARKS["lit"]!} size={34} />
+        <div key={i} style={{ position: "absolute", left: farBeacon(i).x - 17, top: farBeacon(i).y - 17 }}>
+          <span className="road-lamp" style={{ left: 17, top: -9 }} />
+          <img src={beaconOf(i + 1, true)} alt="" style={{ position: "absolute", left: 0, top: -18, height: 74 }} />
         </div>
       ))}
       {props.lit && <>
-        <div style={{ position: "absolute", left: x, top: y - 62, width: 0, height: 0, transform: "rotate(-20deg)", animation: props.moving ? `road-sweep ${SWEEP_MS}ms cubic-bezier(.4,0,.3,1) both` : undefined }}>
+        <div style={{ position: "absolute", left: x, top: y + LAMP, width: 0, height: 0, transform: "rotate(-20deg)", animation: props.moving ? `road-sweep ${SWEEP_MS}ms cubic-bezier(.4,0,.3,1) both` : undefined }}>
           <div style={{ position: "absolute", right: 0, top: -260, width: 1900, height: 520, background: `linear-gradient(270deg, ${warm(0.75)}, ${warm(0.2)} 40%, ${warm(0.05)})`, clipPath: "polygon(100% 50%, 0 0, 0 100%)" }} />
         </div>
-        <div style={{ position: "absolute", left: x - 170, top: y - 232, width: 340, height: 340, borderRadius: "50%", background: `radial-gradient(circle, ${warm(0.95)}, ${warm(0.3)} 26%, transparent 68%)`, animation: props.moving ? "road-kindle .7s ease-out both" : undefined }} />
+        <div style={{ position: "absolute", left: x - 170, top: y + LAMP - 170, width: 340, height: 340, borderRadius: "50%", background: `radial-gradient(circle, ${warm(0.95)}, ${warm(0.3)} 26%, transparent 68%)`, animation: props.moving ? "road-kindle .7s ease-out both" : undefined }} />
       </>}
-      <div style={{ position: "absolute", left: x - 72, top: y - 118, color: props.lit ? "var(--pale)" : "var(--dim)", filter: `drop-shadow(0 0 8px ${night(0.9)})`, transition: "color .6s" }}><Mark svg={MARKS[props.lit ? "lit" : "last"]!} size={144} /></div>
+      <img src={beaconOf(props.act, props.lit)} alt="" style={{ position: "absolute", left: x - TALL * 0.232, top: y + 34 - TALL * 0.946, height: TALL, filter: `drop-shadow(0 0 10px ${night(0.9)})` }} />
     </div>
   );
 }
@@ -246,14 +252,14 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */
-function Light(props: { readonly road: RoadView; readonly lit: number }) {
+function Light(props: { readonly road: RoadView; readonly lit: number; /** There is dark water ahead. */ readonly dark: boolean }) {
   const { road, lit } = props;
   return (
     <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
       {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
-      <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>
+      {props.dark && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>
         {lit > 0 ? `Your lantern shows the next ${road.reach} rows.` : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}
-      </p>
+      </p>}
     </div>
   );
 }

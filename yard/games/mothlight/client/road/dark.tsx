@@ -41,11 +41,14 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
 function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask: () => void }) {
   const card = answer.lines.find(l => l.card !== undefined)?.card;
   const relic = answer.lines.find(l => l.relic !== undefined)?.relic;
-  const tip = useTip({ title: answer.says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
+  /** One thing to carry away is named by what it is. */
+  const found = answer.lines.length === 1 ? relic : undefined;
+  const says = found === undefined ? answer.says : `Take ${found.name}`;
+  const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
   const body = <span style={{ display: "grid", gridTemplateColumns: relic === undefined && card === undefined ? "1fr" : "1fr 92px", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
-      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{answer.says}</strong>
-      {answer.lines.map(l => <Line key={l.text} line={l} />)}
+      <strong className="display" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 600 }}>{says}</strong>
+      {found !== undefined ? <span style={{ fontSize: 19, lineHeight: 1.32 }}><RulesText text={found.text} size={16} tips={false} /></span> : answer.lines.map(l => <Line key={l.text} line={l} />)}
       {answer.not !== null && <em style={{ fontSize: 17, color: "var(--danger)" }}>{answer.not}.</em>}
     </span>
     {relic !== undefined && <RelicPicture relic={relic.relic} size={92} />}
