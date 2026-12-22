@@ -35,7 +35,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stops":
       return `${foe} stops ${at}.`;
     case "cap":
-      return `${foe} lets ${n} of ${at} in.`;
+      return `${at} takes ${n} from ${foe} and no more. The coil ends there.`;
     case "sticks":
       return `${at} sticks in ${foe}.`;
     case "throws":

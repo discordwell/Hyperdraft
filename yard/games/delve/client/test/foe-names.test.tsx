@@ -60,7 +60,6 @@ const KIND = `(?:${Object.values(game.content.enemies)
 const MENTION = new RegExp(`(?<!\\b(?:[Aa]n?) )\\b${KIND}`, "g");
 const ARRIVES = new RegExp(`(${KIND}) arrives \\(`);
 const DEFEATED = new RegExp(`(${KIND}) is defeated\\.`);
-const LEADS = new RegExp(`^(${KIND})`);
 
 const events = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? events(x.children) : [x]));
 
@@ -104,9 +103,10 @@ function stepIn(f: Fight, before: DelveObs, after: DelveObs, log: readonly Event
   for (const o of [before, after]) for (const x of o.foes ?? []) f.read(x.uid, x.name, "in the fight's names (DelveObs.foes)");
   for (const e of evs) {
     if (e.e !== "mech" || e.about?.foe === undefined || e.told === undefined) continue;
-    const lead = LEADS.exec(e.told)?.[1];
-    expect(lead, `${f.where}: "${e.told}" names its foe first`).toBeDefined();
-    f.read(e.about.foe as number, lead!, `in "${e.told}"`);
+    // The first foe it names is the one it is about; a line on her own things ("The stone on block 1 breaks.") names none.
+    const named = e.told.match(MENTION)?.[0];
+    if (named === undefined) continue;
+    f.read(e.about.foe as number, named, `in "${e.told}"`);
     seen.told++;
   }
   const arrived = evs.flatMap((e) => (e.e === "arrived" ? [e.enemy as number] : []));
@@ -191,19 +191,18 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
 
   // The step that wins a fight ends on the reward's page, which shows no foe, so a foe that comes in during it and falls
   // to the rest of the Work is on neither page: the log names it as the fight would. The King's Stair's midpoint (a Stair
-  // Watch and a Crawler, a second Crawler when the room is cleared), against raised hails and sledges: the first Work
-  // fells the Crawler, the second the Watch; the second Crawler comes in and falls in the same Work. Read from the steps'
-  // pages alone it was "Crawler", no twin standing as it came, where the fight's first Crawler was "Crawler 2".
+  // Watch and a Crawler, a second Crawler when the room is cleared), against raised hails and sledges: a first Work of
+  // one card, then one that fells both, and the second Crawler comes in and falls in it. Read from the steps' pages
+  // alone it was "Crawler", no twin standing as it came, where the fight's first Crawler was "Crawler 2".
   it("a foe that comes in and falls in the step that wins the fight is named as its fight names it", () => {
-    const deck = (["sledge", "hail", "hail", "sledge", "pick", "mattock", "chisel", "chisel"] as const).map((k) => ({ card: kindId(k) as never, upgraded: true, tier: 2 }));
-    const ROW = "8@0,5@1,2@2,7@3,3@4";
-    const opened = encounterState(game, { caseId: "delve_a2_lamp" as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 200 }, 321);
-    const first = step(game, cloneState(opened), { t: "endTurn", payload: ROW }, { events: true });
+    const deck = (["sledge", "hail", "hail", "sledge", "pick", "mattock", "chisel", "chisel"] as const).map((k) => ({ card: kindId(k) as never, upgraded: true, tier: 3 }));
+    const opened = encounterState(game, { caseId: "delve_a2_lamp" as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 200 }, 337);
+    const first = step(game, cloneState(opened), { t: "endTurn", payload: "7@1" }, { events: true });
     if (!first.ok) throw new Error("the first Work is refused");
     const s: DelveState = { inner: first.state, row: [] };
     const before = engine.observe(s);
     expect(before.foes?.map((f) => f.name), "the fight's names before the Work").toEqual(["Stair Watch", "Crawler 2"]);
-    const r = step(game, cloneState(s.inner), { t: "endTurn", payload: ROW }, { events: true });
+    const r = step(game, cloneState(s.inner), { t: "endTurn", payload: "7@0,2@1,5@2,3@3,8@4" }, { events: true });
     if (!r.ok) throw new Error("the second Work is refused");
     const after = engine.observe({ inner: r.state, row: [] });
     expect(after.inner.screen.view, "the Work wins the fight").toBe("reward");
