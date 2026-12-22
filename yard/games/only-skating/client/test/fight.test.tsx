@@ -37,7 +37,7 @@ import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { armOf } from "../../mechanics/state.ts";
@@ -472,6 +472,24 @@ describe("the line's terms", () => {
     expect(featTerm({ bar, missing: none }, 2, false)).toBe(TERM.fourByFour);
     expect(featTerm({ bar, missing: none }, 3, false)).toBe(TERM.groove);
     expect(featTerm({ bar, missing: none }, 3, true)).toBe(TERM.eightByFour);
+  });
+});
+
+describe("the line's sum on the page", () => {
+  // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.
+  it("comes to what a landing deals, with plain cards and tricks in one line", () => {
+    const spin = tricksOf("spin")[0]!;
+    const s = lay(troopers(), ["ollie", spin, "ollie", "brace", "brace"], ["ollie", spin, "ollie"], 9);
+    const m = page(s);
+    const read1 = (of: string): number => {
+      const at = m.indexOf(`data-value-of="${of}"`);
+      expect(at, of).toBeGreaterThan(-1);
+      return Number(/>\+?(\d+)</.exec(m.slice(at))![1]);
+    };
+    const times = Number(tagsWith(m, "data-line-times")[0]!.value);
+    const deals = turnOf(s)!.ends.find((e) => e.kind === "land")!.deals!;
+    expect(times).toBeGreaterThan(1);
+    expect(Math.floor(read1(VALUE.line) * times) + read1(VALUE.linePlain)).toBe(deals);
   });
 });
 

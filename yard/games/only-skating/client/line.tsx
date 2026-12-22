@@ -188,16 +188,16 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
 }
 
 /** The room the line's counts take beside its chips at most. */
-export const COUNTS_W = 510;
+export const COUNTS_W = 550;
 
 /**
  * The room the counts a line draws now take beside its chips (the row's padding, the spot, the points once dealt, the
  * four kinds, Grip, the closing-in hit, and what Dead Hang holds and the sand where they stand), at most COUNTS_W. T7 r2
  * (looker-screen 4): a row that kept the most room for every count drew a long line's chips too narrow for their numbers.
  */
-export function countsW(v: Pick<LineView, "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "lands">>, dealt: boolean): number {
+export function countsW(v: Pick<LineView, "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "lands" | "points">>, dealt: boolean): number {
   const outlines = KINDS.reduce((n, k) => n + Math.min(3, v.missing[k]), 0);
-  const items = [28 + 14 * Math.min(2, v.spot.kinds.length), ...(dealt ? [56] : [32]), ...(dealt && lineTimes({ lands: v.lands ?? [] }) !== 1 ? [TIMES_W] : []), 4 * 40 + 12 * outlines, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
+  const items = [28 + 14 * Math.min(2, v.spot.kinds.length), ...(dealt ? [56] : [32]), ...(dealt && lineTimes({ lands: v.lands ?? [] }) !== 1 ? [TIMES_W, ...((v.points?.plain ?? 0) > 0 ? [PLAIN_W] : [])] : []), 4 * 40 + 12 * outlines, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
   return Math.min(COUNTS_W, 20 + items.reduce((a, b) => a + b, 0) + 8 * items.length);
 }
 const CHIP_GAP = 4;
@@ -255,8 +255,27 @@ function MoreChip(props: { readonly cards: readonly LineChip[] }) {
 export const lineTimes = (v: Pick<LineView, "lands">): number => v.lands[0]?.landing.times ?? 1;
 /** What that multiplier is made of, beside the 1 it starts at. */
 export const partsOf = (v: Pick<LineView, "lands">): readonly TimesPart[] => v.lands[0]?.landing.parts ?? [];
-/** The room "×3.67" takes beside the line's points. */
+/**
+ * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
+ * stand after it. With no multiplier it is one number.
+ */
+export function sumOf(v: Pick<LineView, "lands" | "points">): { readonly points: number; readonly times: number; readonly plain: number } {
+  const times = lineTimes(v);
+  return times === 1 ? { points: pointsOf(v), times, plain: 0 } : { points: v.points.tricks, times, plain: v.points.plain };
+}
+/** The room "×3.67" takes beside the line's points, and "+10" after it. */
 const TIMES_W = 62;
+const PLAIN_W = 36;
+
+/** The plain cards' points, after the multiplier. */
+function Plain(props: { readonly n: number }) {
+  const tip = useTip({ title: `+${props.n}`, line: "What your plain cards add, after the multiplier." }, { focusable: false });
+  return (
+    <span {...tip} data-value-of={VALUE.linePlain} className="display" style={{ fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+      +{props.n}
+    </span>
+  );
+}
 
 /** The multiplier beside the line's points, "×3.5", and under it what it is made of, in symbols; in words behind the hover. */
 function Times(props: { readonly line: LineView }) {
@@ -399,6 +418,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
   const ends = landings(props.turn);
   const open = v.cards.length > 0;
   const points = pointsOf(v);
+  const sum = sumOf(v);
   const tip = useTip({
     title: open ? `Your line: ${points}` : "Your line",
     line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") : "Every card you play goes in here. Nothing hits until you land it.",
@@ -442,8 +462,9 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         </span>
         {props.dealt ? (
           <>
-            <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
-            {lineTimes(v) !== 1 && <Times line={v} />}
+            <Count glyph="line" n={sum.points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
+            {sum.times !== 1 && <Times line={v} />}
+            {sum.plain > 0 && <Plain n={sum.plain} />}
           </>
         ) : (
           <span style={{ minWidth: "2em" }} />
