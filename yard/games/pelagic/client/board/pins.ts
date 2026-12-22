@@ -8,6 +8,7 @@ import { along, clamp, lerp, letter, lifeBox } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
+import { jawsOf } from "./boss.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import { crowded, fishSize, lies, struckAt } from "./stand.ts";
 import type { Scene } from "./scene.ts";
@@ -15,6 +16,9 @@ import type { Scene } from "./scene.ts";
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
 type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number; /** It is a guest still on a back: its numbers are its host's. */ readonly rides?: boolean };
+
+/** Where Auntie Glim's lamp hangs, before she is first drawn. */
+const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
 
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
@@ -28,7 +32,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -51,6 +55,20 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const q = belly(c);
       const over = (m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - letter(m, 20, 13) * 0.7) / m.k;
       out.set("belly", { x: q.x, y: Math.min(q.y + q.r * 0.92, over), fade: c.fade });
+    }
+    // By her lamp: how much more health puts it out.
+    if (c !== null && b.hunter.own?.count?.what === "health to go") {
+      const q = lamp(c);
+      out.set("lamp", { x: q.x - 74, y: Math.max(22, q.y + 2), fade: c.fade });
+    }
+    // Before whom he will eat, on the way his arm takes to it: what it puts on his strikes.
+    if (c !== null && b.hunter.fate?.word === "smallest") for (const x of b.hunter.fate.meals) {
+      const a = body(x.who);
+      if (a === null) continue;
+      const to = jawsOf({ ...c, f: -1 });
+      const d = Math.hypot(to.x - a.x, to.y - a.y) || 1;
+      const off = Math.min(d * 0.6, Math.max(a.w, a.h) * 0.62 + 40);
+      out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
     }
     // Over the end of its tail, clear of the lines that leave it.
     if (c !== null && b.hunter.tail !== null) {
@@ -95,6 +113,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
     },
     (h) => tipOf(s, h),
     (h) => bellyOf(s, h),
+    (h) => s.tip ?? lampAt(h),
   );
 }
 
@@ -129,5 +148,6 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
     },
     (h) => tipOf({ tip: null }, h),
     (h) => bellyOf({ tip: null }, h),
+    lampAt,
   );
 }

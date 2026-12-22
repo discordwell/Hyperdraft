@@ -319,11 +319,24 @@ export const bites = (k: { readonly art: string }): boolean => animal(k.art) ===
 /** Its kin that fall from up there, each down a line of its own, and go back up it. */
 export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
 
+/** One whose sword is the longest thing in the water: he lies back, so that all of it is seen, and it points along the strike it makes. */
+export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
+/** How far back he lies, and how much his sword dips toward Maren. */
+const LEVELLED = { back: 64, rot: -0.27 } as const;
+/** Where the point of his sword is as he lies there, and how it is turned. */
+export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly rot: number } {
+  const lair = den(b, m);
+  const { rot } = LEVELLED;
+  const half = hunterSize(b).w * 0.49;
+  return { x: lair.x - half * Math.cos(rot), y: lair.y - half * Math.sin(rot), rot };
+}
+
 /** Where the hunter is this turn. */
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
   if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
   if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
+  if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y - 10 };
   // Only its back is seen there, dark along the foot of the water.
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }
@@ -331,7 +344,8 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
 /** Where her strikes come to the hunter: his jaws, or the back of one that lies under the foot of the water. */
 export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
   const lair = den(b, m);
-  return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - w, y: lair.y + 14 };
+  // Of one with a sword it is his head she strikes at, not the point of that.
+  return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - (levels(b.hunter) ? 74 : w), y: lair.y + 14 };
 }
 
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
@@ -352,7 +366,7 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);

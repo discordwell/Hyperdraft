@@ -135,7 +135,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
           a.group.updateMatrixWorld(true);
           x.aims.forEach((to, i) => {
             const arm = a!.arms[i];
-            if (arm === undefined) return;
+            if (arm === undefined || to.way <= 0) return;
             arm.parent!.worldToLocal(at.set((to.x - m.W / 2) * unit, (m.H / 2 - to.y) * unit, arm.getWorldPosition(new T.Vector3()).z)).sub(arm.position);
             (arm.userData["aim"] as Aim)(at.x, at.y, to.way);
             arm.updateMatrixWorld(true);
