@@ -277,8 +277,8 @@ export type PoolOp =
   // ---- walls (family `walls`, part P-mason: S17 to S21; the cards round of 2026-12-22) ----
   /** S17: the walls standing there gain `size` health now (Raise a Course, Walling Hammer: all; Gatepost: to its right). */
   | { readonly op: "mendWalls"; readonly at: "right" | "all"; readonly size: Size }
-  /** S18: Wren gains Guard equal to the health of the wall nearest the foes (Behind the Wall). */
-  | { readonly op: "guardFrom"; readonly what: "frontWall" }
+  /** S18: each wall standing loses half its health, and the front foe is hit once for `size` and all they lost (Rob the Walls). */
+  | { readonly op: "robWalls"; readonly who: "front"; readonly size: Size }
   /** S19: while this stands, a wall to its right takes a batter hit as a plain one and meets a hit that reaches past walls (Gatepost). */
   | { readonly op: "unbatter"; readonly at: "right" }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */
@@ -548,6 +548,10 @@ export type CourseState = {
   readonly litAlways: boolean;
   /** Foes that have shied, by EnemyUid: each shies once (2.11). */
   shied: number[];
+  /** 2026-12-22 (Fault Line, passon.ts): Cracks a fallen foe left with no other standing, for the first to come in, and the card that passes them on. */
+  adrift?: { readonly n: number; readonly by: number };
+  /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
+  atWork?: true;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -623,7 +627,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
+    | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */
@@ -768,7 +772,7 @@ export type Drew = { readonly is: "true" | "den"; readonly at: number };
  * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
  * she did (absent: never).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number; readonly all?: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -977,6 +981,7 @@ export const COURSE_EVENTS = {
   broke: "a drystone wall at no health went to the discard pile, freeing its block (n: 1)",
   stood: "a flat wall stood again (n: its health)",
   mended: "a standing wall mended (n: what it mended)",
+  robbed: "a card of Wren's took health off a wall standing, and it stands (n: what it took; about: the wall and its block)",
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",
@@ -1018,6 +1023,7 @@ export const COURSE_EVENTS = {
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
+  passedOn: "the Cracks of a foe that fell went on to another (n: how many; about: the card that passes them on, and the foe that has them now)",
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
   rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",
@@ -1157,8 +1163,8 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The health each dig on gives him who waits with the boss, by place: at one fight the first, the second, and so on. */
-  readonly digOnHealth: readonly (readonly number[])[];
+  /** The health a dig on gives him who waits with the boss, by place, times how many digs the act has then seen. The one that wakes him gives none. */
+  readonly digOnHealth: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   /**

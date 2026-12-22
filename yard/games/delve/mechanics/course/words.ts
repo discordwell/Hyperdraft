@@ -40,9 +40,6 @@ export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 /** How many times, as a person says it ("twice"). */
 export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
-/** The health a place's digs on give him who waits, one after another at one fight (digon.ts), as the rules say them: "20, 40, then 90". */
-export const digOnHealthWords = (t: Pick<CourseTuning, "digOnHealth">, pi: number): string => ((all) => `${all.slice(0, -1).join(", ")}, then ${all.at(-1)}`)(t.digOnHealth[pi]!);
-
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
 export type NoiseWords = { readonly ring: number; readonly ore: number };
 const ONE_NOISE: NoiseWords = { ring: 1, ore: 1 };
@@ -122,7 +119,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
       // One that climbs says its first three counts, as the Fold and Drive Home do.
       const each = op.climbs === true ? `${perCount(op, 1, per)} with one ${countWords(op.count)}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)} once, for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -244,13 +241,15 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "double" && op.who === before.who && op.status === before.status) return `, then ${opText(op, say.tier, say.t, say)}`;
     if (op.op === "copyStatus" && before.who === op.from && op.status === before.status) return `, then ${op.to === "every" ? "every other foe" : whoObject(op.to)} gains as many as it holds`;
     if (op.op === "statusByNext" && op.stacks !== "dealt" && op.status === before.status) return `. Each hit of the next card gives the foe it lands on ${say.n(op.stacks)} more`;
+    // Spalling Hammer (2026-12-22): its hit is what the foe holds, these with them.
+    if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && op.per === 1 && !op.clear) return ". Hit it for as many as it holds";
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
   // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
-  if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
+  if (op.op === "guard" && before.op === "guardPer") return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
   return null;
 }
@@ -554,6 +553,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A flat wall stands again with health ${n}.`;
     case "mended":
       return `A wall mends ${n}.`;
+    case "robbed":
+      return `A wall loses ${n}.`;
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
@@ -583,6 +584,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `The fight is over, so ${n === 1 ? "the card to the right does not fire" : `the ${n} cards to the right do not fire`}.`;
     case "snapped":
       return `A foe snaps back at you for ${n}.`;
+    case "passedOn":
+      return `The ${n} Cracks of what fell go on to another foe.`;
     // A3 r1's events (types.ts COURSE_EVENTS), in plain words; `tellAbout` names what each is about.
     case "statused":
       return `${n} more of a status goes on.`;
@@ -675,6 +678,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
@@ -704,6 +708,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} stands again with health ${n}.`;
     case "mended":
       return `${card}${at} mends ${n}.`;
+    case "robbed":
+      return `${card}${at} loses ${n}.`;
     case "toppled":
       return `${card} throws down ${n === 1 ? "a wall" : `${n} walls`}.`;
     // A3 r1's events, named.

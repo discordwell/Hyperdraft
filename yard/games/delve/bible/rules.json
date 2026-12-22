@@ -417,7 +417,7 @@
     {
       "id": "course.dig-on",
       "by": "course",
-      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times before she goes on: 1 ore of the place's metal each time on the meadow, 2 in the caves, 3 in the Old Country. One of what that fight's noise sends then waits with the act's boss, never more than one, and each dig gives it more health: 20, 40, then 90 on the meadow, 70, 130, then 250 in the caves, 100, 160, then 500 in the Old Country.",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on, at most 3 times there. Each dig gives ore of the place's metal: 1 on the meadow, 2 in the caves, 3 in the Old Country. It wakes one of what that fight's noise sends, to wait with the act's boss, or gives more health to the one who waits there. For each dig of the act so far, itself counted, that is 10 on the meadow, 35 in the caves and 50 in the Old Country.",
       "kind": "exact",
       "examples": [
         "dig-on"

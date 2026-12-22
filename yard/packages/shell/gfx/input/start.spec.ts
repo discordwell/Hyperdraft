@@ -14,6 +14,7 @@ import { writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks, StageProbe } from "../../src/page.ts";
+import { pressable } from "./finger.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -111,6 +112,7 @@ async function frames(page: Page, during: () => Promise<unknown>, o: { readonly 
 async function click(page: Page, key: string): Promise<void> {
   const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
   if (g === null || g.kind !== "click") throw new Error(`${key} is not a click`);
+  await pressable(page);
   await page.locator(g.at).first().click();
 }
 

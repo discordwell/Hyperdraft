@@ -162,6 +162,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
+  loosens: { as: "seam", glyph: "seam", title: "Shakes ore loose", rank: 9, good: true },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
@@ -283,17 +284,18 @@ export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
 
-/** The ore the foes will dig out of the seam this turn, on its face's block `last`. */
-export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : 0), 0);
+/** The ore the foes will dig out of the seam this turn, on its face's block `last`; below 0 what they will shake loose into it. */
+export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : s.kind === "loosens" ? -(s.n ?? 0) : 0), 0);
 
 /** How wide `SeamTaken` stands. */
 export const SEAM_TAKEN_W = 28;
 
-/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2". */
+/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2"; what one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign="digs" data-sign-n={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: INK.rose, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
-      −{props.n}
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: props.n > 0 ? INK.rose : INK.moss, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+      {props.n > 0 ? "−" : "+"}
+      {Math.abs(props.n)}
     </span>
   );
 
