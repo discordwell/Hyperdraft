@@ -1,14 +1,7 @@
 // Each act's level (T5 r7 fixer, 2026-12-20; finding 1 of run/results/T5/r7/p1/triage.md; LN640, LN601, LN602). The
 // acts' foes are written at the T3 simulation's numbers (act1.ts, act2.ts, act3.ts); here each act's are raised, their
-// health and every hit, and a boss's and a hard fight's foes more again, as `actPackOf` makes the act. The Bailiffs
+// health and every hit, by who stands there, as `actPackOf` makes the act. The Bailiffs
 // (gods.ts) and the Last Park's foes (park.ts) keep their own numbers.
-//
-// Set on the reference player's whole runs on Hard with LN669's starter and the line's additions built, 80 dev seeds
-// (the fixer's level probe; run/results/T5/r7/p1/fixer.md): drafting by the census's lift table it won 36 of 80 runs
-// (`hard.band` is 25 to 50%), its losses falling 9 in Act 1, 10 in Act 2 and 25 in Act 3; drafting by its run policy,
-// 17 of 80. The starter with no card taken died in Act 1 (12 of 40) or Act 2 (28), never later (LN640's test). With
-// every factor 1 the same player won 23 of 24 and the bare starter all 24: Acts 2 and 3 fell in a turn or two (LN669's
-// multipliers reach 3 to 5 times a line's points). A3 and A6 set the game's numbers; these are the probes stage's.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
 // step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
@@ -19,12 +12,23 @@ import { LINE } from "../mechanics/types.ts";
 
 export type ActLevel = { readonly hp: number; readonly hit: number };
 
-/** By act: health and hits times these; a boss's and a hard fight's foes times `boss` and `elite` again. */
-export const LEVEL: { readonly acts: Readonly<Record<1 | 2 | 3, ActLevel>>; readonly boss: ActLevel; readonly elite: ActLevel } = {
-  acts: { 1: { hp: 1.4, hit: 1.1 }, 2: { hp: 3, hit: 1.2 }, 3: { hp: 4.8, hit: 1.95 } },
-  boss: { hp: 1.2, hit: 1.5 },
-  elite: { hp: 1.2, hit: 1.3 },
+/** Who stands in a fight: anybody, a hard fight's foe, an act's last. */
+export type Rank = "plain" | "elite" | "boss";
+
+/**
+ * By act and by who it is: a foe's health and its hits times these.
+ *
+ * On Hard a strong deck should pay for an ordinary fight of Acts 2 and 3 (8 to 10 health in Act 2) and stand in it three
+ * or four turns; the hard fights and bosses ask their question by what they do ("half", "aim", "fat", "seen" in
+ * mechanics/line/habits.ts), so their hits stay near a plain fight's. Read a change with `players/rows.ts`: chosen cards
+ * win 35 to 50 runs of 100 and the player with a person's habits, who takes every hard fight, 15 to 25.
+ */
+export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
+  1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
+  2: { plain: { hp: 3, hit: 1.7 }, elite: { hp: 3.6, hit: 1.45 }, boss: { hp: 3.6, hit: 1.75 } },
+  3: { plain: { hp: 4.8, hit: 1.9 }, elite: { hp: 5.76, hit: 2.2 }, boss: { hp: 5.76, hit: 2.7 } },
 };
+const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
 /**
  * Regular's share of a foe's health and hits in every act; Hard has them whole (core `hardBaseHp`, `hardEffect`,
@@ -109,9 +113,8 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
 
 /** One act's foe at the act's level, more again for a boss or a hard fight's foe: whole on Hard, `REGULAR`'s share on Regular. */
 export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
-  const a = LEVEL.acts[act];
-  const role = def.role === "boss" ? LEVEL.boss : def.role === "elite" ? LEVEL.elite : { hp: 1, hit: 1 };
-  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: a.hp * role.hp * share.hp, hit: a.hit * role.hit * share.hit, called: a.hp * share.hp });
+  const own = LEVEL[act][rankOf(def)];
+  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, called: LEVEL[act].plain.hp * share.hp });
   const hard = at({ hp: 1, hit: 1 });
   const regular = at(REGULAR);
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
