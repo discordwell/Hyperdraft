@@ -11,18 +11,21 @@
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
-// Lines are JSON. REGULAR=1 plays on Regular. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
+// Lines are JSON. REGULAR=1 plays on Regular. DEAL=dot plays the runs of `take` the way that witness tells it. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
 
 import { appendFileSync, readFileSync } from "node:fs";
 import type { CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
-import { SCHEMA, caseDef, contentHash, createLog, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step } from "../../packages/core/src/index.ts";
-import { noir } from "../../packages/content-noir/src/index.ts";
+import { SCHEMA, caseDef, contentHash, createLog, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
+import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
 import { hpAfterFight } from "../../packages/sim/src/harness.ts";
 import { publicModel } from "../../packages/sim/src/model.ts";
 import { seedsOf } from "../../packages/sim/src/seeds.ts";
 import type { Bot } from "../../packages/sim/src/bots.ts";
 import { makeBot } from "../../packages/sim/src/task.ts";
+
+const deal = process.env["DEAL"] ?? "";
+const noir = deal === "" ? pack : withNamedTuning(pack, `deal-${deal}`);
 
 /** The build's own strongest player (harness/jobs/ladder.ts `measuringRung`). */
 const STRONGEST = "--bot p4 --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000".split(" ");

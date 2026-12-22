@@ -10,7 +10,7 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { CardDef, Content } from "./content.ts";
+import type { CardDef, Content, DealRules } from "./content.ts";
 import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { Game } from "./rules.ts";
@@ -39,6 +39,8 @@ export type NamedTuning = {
   readonly leaves?: readonly string[];
   /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
   readonly adds?: readonly CardDef[];
+  /** What that deal changes past the pack's numbers (deals.ts `DealFile.rules`). */
+  readonly rules?: DealRules;
 };
 
 /**
@@ -119,7 +121,7 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }) };
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
   if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
@@ -188,10 +190,13 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
  * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
  * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
  * held it was continued and then threw "unknown relic four_dollars" as it was shown).
+ * A run under a deal the game still has goes on under that deal.
  */
-export function continueRetired(game: Game, state: GameState): GameState | null {
+export function continueRetired(base: Game, state: GameState): GameState | null {
+  const deal = base.tunings?.list.find((t) => t.deal !== undefined && t.name === state.run.tuning);
+  const game = deal === undefined ? base : withNamedTuning(base, deal.name);
   if (state.contentHash === contentHash(game.content)) return null;
-  const was = game.retired?.find((r) => r.contentHash === state.contentHash) ?? (game.anyBuild === true ? { name: null } : undefined);
+  const was = game.retired?.find((r) => r.contentHash === state.contentHash) ?? (game.anyBuild === true ? { name: deal?.name ?? null } : undefined);
   if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
   const { tuning: _dropped, ...run } = state.run;
   const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };

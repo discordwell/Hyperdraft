@@ -1,6 +1,6 @@
 // The noir game's one tuning (2026-12-08, BRIEF 5.19, the owner: "we shouldn't have two selectors for 'sort of more
-// powerful' and 'even more powerful'"): extra loose folded into the content and dialled, so the game names no tunings,
-// and a save of either tuning it had before continues on this one. The named-tuning mechanism stays in core for the
+// powerful' and 'even more powerful'"): extra loose folded into the content and dialled, so beside it the game names
+// only its witnesses (deals, witnesses.test.ts), and a save of either tuning it had before continues on this one. The named-tuning mechanism stays in core for the
 // harness's other games (DESIGN.md 5.6): it is held here on a test game, noir's content with a test tuning beside it.
 
 import { describe, expect, it } from "vitest";
@@ -14,16 +14,15 @@ const tuned: Game = { ...noir, tunings: { base: noir.content, list: [BASE, STEP]
 const step1 = withNamedTuning(tuned, "step");
 
 describe("the noir game", () => {
-  it("names no tunings: its content as written is its one tuning, and nothing offers another", () => {
-    expect(noir.tunings).toBeUndefined();
-    expect(defaultTuning(noir)).toBeNull();
-    expect(tuningOf(noir)).toBeNull();
-    expect(variantsOf(noir)).toEqual([]);
+  it("has one tuning, its content as written: nothing on the new-run page offers another, and the rest are witnesses", () => {
+    expect([defaultTuning(noir), tuningOf(noir)]).toEqual(["as-told", "as-told"]);
+    expect(variantsOf(noir).map((v) => v.name)).toEqual(["as-told"]);
+    expect(noir.tunings!.list.slice(1).every((t) => t.deal !== undefined)).toBe(true);
     expect(knownVariant(noir, "extra-loose")).toBeNull();
     expect(knownVariant(noir, "loose")).toBeNull();
     const state = newRun(noir, { seed: seed(5), difficulty: "hard" });
     expect("tuning" in state.run).toBe(false);
-    expect(observe(noir, state).run.tuning).toBeNull();
+    expect(observe(noir, state).run.tuning).toMatchObject({ isDefault: true });
     expect(gameForRun(noir, state.run)).toBe(noir);
   });
 
@@ -104,7 +103,7 @@ describe("named tunings, on a test game (the mechanism the harness's other games
     expect(withNamedTuning(tuned, "base")).toBe(tuned);
     expect(withNamedTuning(step1, "base").content).toBe(noir.content);
     expect(() => withNamedTuning(tuned, "tight")).toThrow(/no tuning "tight": the game has base, step/);
-    expect(() => withNamedTuning(noir, "step")).toThrow(/has no named tunings/);
+    expect(() => withNamedTuning(noir, "step")).toThrow(/no tuning "step"|has no named tunings/);
   });
 
   it("refuses a tuning that would change the content's structure, name a path that is not there, or set what is already so", () => {
