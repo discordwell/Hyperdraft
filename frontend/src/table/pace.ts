@@ -22,6 +22,10 @@ const POINTS = [0, 0.08, 0.26, 0.36];
 const BEGINS = [0.08, 0.08, 0.1, 0.18];
 /** One beat; `lasts` of the beat counts against this. */
 const BEAT = [0.3, 0.14, 0.3, 0.42];
+/** One after another on the same thing. */
+const THERE = 0.82;
+/** A blow needs this much to get there, however late it is. */
+const FLIES = 0.26;
 /** What a step has left on the board is looked at before the next begins. */
 const LEFT = [0, 0.08, 0.2, 0.34];
 const AFTER_BEATS = 0.12;
@@ -39,10 +43,10 @@ export const reading = (words: number): number => Math.min(1.9, 0.55 + 0.11 * wo
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
 /** After so much of a turn the rest goes faster, what falls on you less so. */
-const LONG = 4;
+const LONG = 3;
 const tempo = (waited: number, falls: Falls): number => {
   const over = Math.max(0, waited - LONG);
-  return falls === OnYou ? Math.max(0.65, 1 - 0.05 * over) : Math.max(0.45, 1 - 0.1 * over);
+  return falls === OnYou ? Math.max(0.62, 1 - 0.055 * over) : Math.max(0.45, 1 - 0.11 * over);
 };
 
 type Side = 'you' | 'foe';
@@ -145,13 +149,18 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
 
   // The beats. What strikes at you and what comes of it have their time; the third draw does not.
   let run = 0;
-  const falls = inside.map(({ beat, board }, i) => fallsOn(inside[i - 1]?.board ?? last.board, board, named(beat), game.dies));
+  const board = (i: number) => (i < 0 ? last.board : inside[i].board);
+  const at = inside.map(({ beat }) => named(beat));
+  const falls = inside.map((_, i) => fallsOn(board(i - 1), board(i), at[i], game.dies));
   const beats = inside.map(({ beat }, i) => {
     if (turned[i]) return upTo(turned[i]!);
     run = i && inside[i - 1].beat.kind === beat.kind ? run + 1 : 0;
     const f = falls[i] === Aside && beat.lasts !== undefined && beat.lasts > 1 ? OnThem : falls[i];
-    const leads = f === OnYou && falls[i + 1] === OnYou && inside[i].board === (inside[i - 1]?.board ?? last.board); // the blow is on its way: what it does has the time
-    return BEAT[!theirs ? (f === Aside ? Aside : OnYou) : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * tempo(to.waited, f);
+    // The blow is on its way: what comes of it has the time.
+    const leads = f === OnYou && falls[i + 1] === OnYou && fallsOn(board(i - 1), board(i), [], game.dies) !== OnYou;
+    const there = i > 0 && !turned[i - 1] && at[i].some((id) => at[i - 1].includes(id)); // the eye is on it already
+    const all = BEAT[!theirs && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f);
+    return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : all;
   });
   const all = beats.reduce((sum, b) => sum + b, 0);
   if (!theirs) return { inside, own, turned, before: 0, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
