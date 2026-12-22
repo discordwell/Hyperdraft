@@ -10,7 +10,7 @@ Once a turn the front changes places with one on the bench, leaving one light be
 
 What falls leaves a ghost: one light for each size, and a haunt for good. Either side may feed on it, and whoever lost it moves first.
 
-## The plan
+## Growing
 
 Get one creature to grown by your second or third turn and one to vast by your fourth or fifth. A vast one strikes for six to twelve and lives through two or three blows: most matches are won by the side whose first vast one stands longest.
 
@@ -18,7 +18,7 @@ Feed the one that can use the light, not always the front. A light on the bench 
 
 Before you end the turn, ask what their front can do next turn with one more light, two with a crystal, and one size larger. If yours falls to that, put something small in front: one candle instead of three.
 
-## What to keep
+## What to feed
 
 Never feed a card you will want in the next two turns; feed the second copy, the creature you have no room for, the charm that needs something you do not have. Crystals are only food, and two lights at once: keep them for the turn they finish a form.
 

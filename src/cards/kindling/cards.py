@@ -215,7 +215,7 @@ vast("highsun", "Highsun", (S, S, S, ANY), ("helmbeak", "sunplume"), 12, hit("Hi
 _of("Loners", "glow")
 small("sparkwright", "Sparkwright", E, 5, hit("Zap", 0, 1), art=_r("goblin_electromancer"),
       powers=[on("charm", Do("hurt", 1, "foe"))])
-small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 1, Per(2, "kinds")), art=_r("beamsplitter_mage"))
+small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 0, Per(2, "kinds")), art=_r("beamsplitter_mage"))
 small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
 small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
       powers=[on("laid", Do("light", 1, "target", S))])
