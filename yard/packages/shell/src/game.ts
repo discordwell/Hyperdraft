@@ -1494,9 +1494,10 @@ export type GameClient<G extends GameShape> = {
   readonly bleeds?: boolean;
   /**
    * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
-   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.
+   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did. By form, where only
+   * one needs it: under a thumb the page's buttons stand in one corner, page after page.
    */
-  readonly settleMs?: number;
+  readonly settleMs?: number | Partial<Record<Form, number>>;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

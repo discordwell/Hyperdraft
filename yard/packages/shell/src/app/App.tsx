@@ -373,7 +373,7 @@ export function App() {
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
-  const settleMs = store.game.settleMs;
+  const settles = store.game.settleMs, settleMs = typeof settles === "object" ? settles[f?.form ?? "desk"] : settles;
   const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
   useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from

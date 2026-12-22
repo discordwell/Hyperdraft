@@ -44,7 +44,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: ["desk", "phone"],
   bleeds: true,
   // Sail, the chart's Back and a card's last choice each stood where End turn comes up under a second tap.
-  settleMs: 600,
+  settleMs: { phone: 600 },
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
