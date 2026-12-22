@@ -42,6 +42,3 @@ export const KINDS: Readonly<Record<string, string>> = {
 
 /** The plate's shield: Daisy's word for Block, and what it does. */
 export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { word: "Block", line: "Taken off a hit before it lands, on Daisy or on her carriages." };
-
-/** A control's words for what it costs or pays: "scrip" is the word of the people in the game, and a control says money. */
-export const plainMoney = (says: string): string => says.replace(/\bscrip\b/g, "money");
