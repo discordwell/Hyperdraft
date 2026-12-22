@@ -161,7 +161,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Kick Out** | Hands | uncommon | 1, two hand tricks | Ride: when a foe hits you, land on it. | Land: this is back in hand next turn. | Riding on is an attack too. | `land` |
 | **Chicken** | Hands | rare | 1, a hand trick, +4 | Ride: spend 2 Grip to make every foe lose its turn. | two hand tricks, and 1 Grip | They blink first, for as long as the Grip lasts. | `flinch` |
 | **Stunt Double** | none | rare | Style, 1 | When a foe hits you, the last trick in your line happens again. | costs 0 | They play your best trick for you. |  |
-| **No Comply** | flip | uncommon | 1, a flip | In the line: you can't wipe out and nothing comes off the bar. | Ride: put a flip on the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
+| **No Comply** | flip | uncommon | 1, a flip | In the line: you can't wipe out and nothing leaves the bar. | Ride: put a flip on the bar | She rides hurt and stays up. | `holdBar`, `noFall` |
 | **Bomb the Hill** | none | uncommon | 1, plain, +5 | Ride: gain 1 energy next turn for each ride on this line. | and draw 1 card for each | The longer she rides, the bigger the turn after. | `ridden` |
 
 ### Landing 5, the end of the first shelf

@@ -690,7 +690,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     bare: true,
   }),
   holdBar: isSo({
-    say: () => "nothing comes off the bar",
+    say: () => "nothing leaves the bar",
     worth: (_n, p) => 1.2 * p.symbol("spin") + p.symbol("grind"),
     terms: ["bar"],
     reads: ["ride"],
