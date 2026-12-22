@@ -114,7 +114,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 **A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe, and the hands that squeeze late: `foesDone`.
 
 **The end of a turn**
-1. Who is caught is noted. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
+1. Who is caught is noted. `ends`. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
 2. `empty` for each empty hand; `after` for every hand, person and foe. The city fires.
 3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost. (The same after step 5, for what a foe's act takes.)
 4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.

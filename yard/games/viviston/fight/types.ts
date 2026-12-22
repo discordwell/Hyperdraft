@@ -335,6 +335,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   use?(c: C, a: W, n: N, to: string): void;
   /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. */
   work?(c: C, a: Hand, n: N, id: string, g: number): number | void;
+  /** The turn is ended, and no hand has squeezed yet. */
+  ends?(c: C, a: W, n: N): void;
   /** Everything has been squeezed; nothing has bled yet. */
   after?(c: C, a: W, n: N): void;
   /** The turn ends and it holds nothing. */

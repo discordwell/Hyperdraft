@@ -112,7 +112,7 @@ export const FURTHER = {
   pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
 } as const;
 export const HOME = { title: "Who goes home?", frees: "A rack comes free.", start: "Was here from the start: no rack comes free.", bye: "Goodbye" } as const;
-export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind them" : `${n} still behind`) } as const;
+export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind this one" : `${n} still behind`) } as const;
 export const PORT = {
   title: "A port", leave: "Cast off",
   wants: (n: number, for_: DealKind): string => `wants ${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "a day's work", blood: "blood" }[for_]}`,

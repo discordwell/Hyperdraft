@@ -13,7 +13,7 @@ import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.t
 import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
-import type { Act, Ask, CardInDeck, CardOffer, Deal, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
+import type { Act, Ask, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -120,7 +120,7 @@ export function runOf(book: Book): Run {
     const w = new Work(book, structuredClone(s));
     w.act(act);
     w.settle();
-    return { ok: true, state: w.s, events: w.log, reveals: rolls(w.s) !== rolls(s) };
+    return { ok: true, state: w.s, events: w.log, did: w.did, reveals: rolls(w.s) !== rolls(s) };
   };
 
   function fightStep(s: RunState, act: FightAct): Stepped {
@@ -128,11 +128,11 @@ export function runOf(book: Book): Run {
     const r = door.step(place.fight, act);
     const events = r.events.map((event): RunEvent => ({ e: "fight", event }));
     const over = door.over(r.state);
-    if (over === null) return { ok: true, state: { ...s, place: { ...place, fight: r.state } }, events, reveals: r.reveals };
+    if (over === null) return { ok: true, state: { ...s, place: { ...place, fight: r.state } }, events, did: NOTHING, reveals: r.reveals };
     const w = new Work(book, structuredClone({ ...s, place: { ...place, fight: null } }));
     w.fightOver(over, door.result(r.state));
     w.settle();
-    return { ok: true, state: w.s, events: [...events, ...w.log], reveals: true };
+    return { ok: true, state: w.s, events: [...events, ...w.log], did: w.did, reveals: true };
   }
 
   return {
@@ -150,18 +150,21 @@ export function runOf(book: Book): Run {
     legal,
     step,
     ended: (s) => (s.place.at === "end" ? (s.place.won ? "won" : "lost") : null),
-    observe: (s) => observe(book, s, legal(s), (key) => step(s, key)),
+    observe: (s) => observe(book, s, legal(s), (key, from = s) => step(from, key)),
   };
 }
 
 /** How many rolls a state has made: more than before means something hidden came into sight. */
 const rolls = (s: RunState): number => Object.values(s.dice.rolled).reduce((a, b) => a + b, 0);
 
+const NOTHING: readonly never[] = [];
+
 /** One step at work: a state of its own to change, and what happened. */
 class Work {
   readonly book: Book;
   readonly s: RunState;
   readonly log: RunEvent[] = [];
+  readonly did: Did[] = [];
   /** The part that grew further last, for whoever answers that. */
   private grown: CardInDeck | null = null;
   constructor(book: Book, s: RunState) {
@@ -408,6 +411,7 @@ class Work {
     s.tally.bloodLost += Math.max(0, s.blood - result.blood);
     s.blood = Math.min(s.bloodMax, result.blood);
     const left = Math.min(result.containers, s.racks - grafted(s));
+    if (left < result.containers) this.log.push({ e: "behind", n: result.containers - left });
     s.tally.thrown += Math.max(0, s.containers - left);
     if (left !== s.containers) this.log.push({ e: "containers", n: left - s.containers, why: "fight" });
     s.containers = left;
@@ -525,8 +529,19 @@ class Work {
   // -------------------------------------------------------------------------
   // What verbs and people do.
 
+  /** Does them one after the other, and keeps what each came to: the pages say that before the press. */
   say(uses: readonly Use[]): void {
-    this.book.tongue.run(this.hands, uses);
+    const { s } = this;
+    const now = (): Came => ({
+      blood: s.blood, containers: s.containers, lights: s.lights, free: freeRacks(s), over: s.asks.filter((a) => a.ask === "room").length,
+      people: s.people.length + s.asks.filter((a) => a.ask === "aboard").length,
+    });
+    for (const use of uses) {
+      const was = now();
+      this.book.tongue.run(this.hands, [use]);
+      const is = now();
+      this.did.push({ use, came: { blood: is.blood - was.blood, containers: is.containers - was.containers, lights: is.lights - was.lights, free: Math.max(0, is.free), over: is.over - was.over, people: is.people - was.people } });
+    }
   }
 
   tell(line: LineOf): void {

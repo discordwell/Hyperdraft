@@ -162,10 +162,13 @@ const TALES = [...STORIES].map(([id, story]) => ({ id: `u:${id}`, words: new Set
 /** Signals whose story has all these words: said to be there, but not where, nor what comes of it. Short words have to be there as they are. */
 const inStories = (words: readonly string[]): string[] => TALES.filter((t) => words.every((w) => t.words.has(w) || (w.length > 3 && [...t.words].some((x) => x.startsWith(w))))).map((t) => t.id);
 
+/** The words of somebody's name that nothing else here is called or says: "Wilf" is one of us, "first" is not. */
+const OWN_NAMES: ReadonlyMap<string, readonly string[]> = new Map(HAY.filter((x) => x.e.kind === "person" && x.e.later).map((x) => [x.e.id, x.title.split(" ").filter((w) => !HAY.some((y) => y !== x && ` ${y.title} ${y.text} `.includes(` ${w}`)))]));
+
 /**
  * What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it;
  * and last the signals that have it in their story. What only comes later answers to its name alone, with "The" or "A"
- * before it or without. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
+ * before it or without, and somebody to his own name alone: a choice says "Wilf" and no more. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
  * waits for a press (the lead, 2026-12-22).
  */
 export function lookUp(typed: string): Entry[] {
@@ -174,14 +177,14 @@ export function lookUp(typed: string): Entry[] {
   const all = words.join(" "), bare = (name: string): string => name.replace(/^(?:the|an?) /, "");
   const rank = (x: (typeof HAY)[number]): number => {
     if (x.title === all || x.name === all) return 0;
-    if (x.e.later) return bare(x.title) === all ? 1 : 9;
+    if (x.e.later) return bare(x.title) === all || OWN_NAMES.get(x.e.id)?.includes(all) ? 1 : 9;
     if (x.title.startsWith(all) || x.name?.startsWith(all) || x.said.some((f) => f.test(all))) return 1;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;
   };
   const byName = (x: (typeof HAY)[number]): boolean => x.name !== null && x.name !== x.title && x.name.startsWith(all);
-  const found = HAY.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
+  const found = HAY.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : OWN_NAMES.has(x.e.id) ? { ...x.e, short: FOLLOWS_SAY.aboard } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
   const told = inStories(words).filter((id) => !found.some((e) => e.id === id)).flatMap((id) => { const e = entryAt.get(id); return e === undefined ? [] : [{ ...e, title: FOLLOWS_SAY.found(e.title), short: FOLLOWS_SAY.says(typed.trim()) }]; });
   return [...found, ...told];
 }

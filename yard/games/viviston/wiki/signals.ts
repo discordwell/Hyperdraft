@@ -12,7 +12,7 @@ const LAST = ACT_NAMES[numbers.acts - 1] ?? "";
 
 /** `ifFirst`: only if nobody has gone home before in this run. */
 export type Follow = { readonly signal: string; readonly ifFirst: boolean };
-export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the price and the gain leave out. */ readonly more: readonly string[]; /** What the game says after the press. */ readonly said: string | null; readonly follows: readonly Follow[] };
+export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the words of the price leave out. */ readonly dear: readonly string[]; /** What those of the gain leave out. */ readonly more: readonly string[]; /** What the game says after the press. */ readonly said: string | null; readonly follows: readonly Follow[] };
 
 const has = (uses: readonly Use[], v: string): boolean => uses.some((u) => u.v === v);
 /** Whether it can stand before her in the last act, where nothing can follow any more. */
@@ -21,7 +21,7 @@ const inLast = (id: string): boolean => signals[id]?.after !== undefined || (sig
 function moreOf(u: Use): string[] {
   const n = Number(u["n"] ?? 0);
   switch (u.v) {
-    case "bloodMax": return n > 0 ? [SAY.fuller] : [];
+    case "bloodMax": return n > 0 ? [SAY.fuller(n)] : [];
     case "racks": return n < 0 ? [SAY.fewer] : [];
     case "know": return u["what"] === "weak" ? [] : [SAY.awaits];
     case "person": return [SAY.anybody(peopleOf(book).length)];
@@ -40,8 +40,9 @@ export function outcomesOf(id: string): readonly Outcome[] {
     const without = tale.without[c.id];
     return {
       id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), said: tale.later[c.id] ?? null, follows,
+      dear: c.price.flatMap(moreOf),
       more: [
-        ...uses.flatMap(moreOf), ...(without === undefined ? [] : [SAY.without(without)]),
+        ...c.gain.flatMap(moreOf), ...(without === undefined ? [] : [SAY.without(without)]),
         ...(follows.length === 0 || !inLast(id) ? [] : [c.gain.every((u) => u.v === "promise") ? SAY.shut(LAST) : SAY.nothing(LAST)]),
       ],
     };
@@ -58,7 +59,7 @@ export function toldAt(id: string): string {
   const tale = taleOf(id), from = fromOf(id);
   return [
     tale.says, ...(from === null ? [] : [SAY.from(signalName(from.signal), from.orHome)]),
-    ...outcomesOf(id).flatMap((o) => [o.label, o.price, o.gain, ...o.more, o.said ?? "", ...o.follows.flatMap((f) => [SAY.when(f.ifFirst), signalName(f.signal), toldAt(f.signal)])]),
+    ...outcomesOf(id).flatMap((o) => [o.label, o.price, ...o.dear, o.gain, ...o.more, o.said ?? "", ...o.follows.flatMap((f) => [SAY.when(f.ifFirst), signalName(f.signal), toldAt(f.signal)])]),
   ].filter((x) => x !== "").join(" ");
 }
 

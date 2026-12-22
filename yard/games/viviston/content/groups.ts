@@ -49,16 +49,16 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   ringPressed: soft(2, "pressBoat", "tagalong"),
   // A hand has to stay on the lid, and hands that stay are what the other cuts.
   ringLidAndScissors: fight(2, "kettle", "cutter"),
-  // More of them every turn, and every one of them fires twice.
-  ringAllAtOnce: fight(2, "loft", "bosun"),
-  // Hands for the holes in her, or hands for the one that can't be thrown at.
-  ringDoorPolicy: fight(2, "tick", "bouncer"),
+  // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
+  ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
+  // Hands for the holes in her, or hands for the two that can't be thrown at.
+  ringDoorPolicy: fight(2, "bouncer", "tick", "bouncer"),
   // Wounds must be held shut, and the hand that holds is cut.
   ringOpenWounds: fight(2, "tick", "cutter", "picket"),
   // A hand on each hull, and scissors.
   ringThreeEnds: fight(2, "boom", "cutter", "boom"),
-  // One wants to be grabbed and takes the hand that would do it; the other can only be grabbed.
-  ringHandsOnly: fight(2, "pressBoat", "bouncer"),
+  // Two want to be grabbed and take the hands that would do it; the third can only be grabbed.
+  ringHandsOnly: fight(2, "pressBoat", "bouncer", "pressBoat"),
   // One gets worse if it's left and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
   // The one that isn't shooting, the one that drinks, and the one that has to be held.
@@ -73,28 +73,28 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
   roadsWhoseTrouble: soft(3, "monitor", "duellist"),
-  // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once.
-  roadsVisitingHours: soft(3, "hospital", "monitor"),
-  // Whatever is broken first goes on. Break the one that only waits, or pay for the noise twice over.
-  roadsStandingBy: soft(3, "relief", "monitor"),
-  // Throwing: shut, nothing we throw hurts it, and what we'd throw is being taken.
-  roadsMindTheDoor: soft(3, "oyster", "lighter"),
-  // Throwing again: hands can't get past the one, and what we throw past it the other sends back.
-  roadsRoadworks: fight(3, "blockship", "ram", "bouncer"),
+  // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once; and one of the two it mends fires meanwhile.
+  roadsVisitingHours: soft(3, "hospital", "monitor", "picket"),
+  // Whatever is broken first goes on. Break the one that only waits, or choose which trouble to have twice.
+  roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
+  // Throwing: shut, nothing we throw hurts them, both open in the same turn, and what we'd throw is being taken.
+  roadsMindTheDoor: soft(3, "oyster", "lighter", "oyster"),
+  // Throwing again: hands can't get past the one, what we throw past it another sends back, and behind them the city goes dark.
+  roadsRoadworks: fight(3, "blockship", "ram", "bouncer", "monitor"),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
   roadsRemovals: fight(3, "ram", "lighter", "monitor"),
   // Finishing one before the other: whichever breaks first is done again.
   roadsHandover: fight(3, "relief", "ram", "lighter"),
-  // Holding on to things: what we've held longest is taken, and a door wants a hand that stays.
-  roadsPatience: fight(3, "hospital", "oyster", "bailiff"),
-  // One great hand: the one ship wants it every turn, and the other cuts it.
-  roadsSeconds: fight(3, "duellist", "cutter"),
+  // Holding on to things: what we've held longest is taken, a door wants a hand that stays, and hands that stay are cut.
+  roadsPatience: fight(3, "hospital", "oyster", "bailiff", "cutter"),
+  // One great hand: two ships want it every turn, and the third cuts it.
+  roadsSeconds: fight(3, "duellist", "cutter", "duellist"),
   // Doing it all in the first two turns: three hands have to haul before anybody can be reached.
   roadsQueue: fight(3, "blockship", "duellist", "monitor"),
   // Waiting for the right moment: there is one that opens every second turn, and one that takes its place.
   roadsNightShift: fight(3, "relief", "oyster", "duellist"),
-  // Leaving wounds for later: one drinks them, and the other mends it besides.
-  roadsSecondOpinion: fight(3, "hospital", "tick", "lighter"),
+  // Leaving wounds for later: two drink them, and another mends them besides.
+  roadsSecondOpinion: fight(3, "hospital", "tick", "lighter", "tick"),
 
   lightsOutAtNine: hard(3, "lightsOutAtNine"),
   wipeYourFeet: hard(3, "wipeYourFeet"),

@@ -32,8 +32,13 @@ const slipped = (c: C, a: Hand): boolean => String(a.memo["luis"] ?? "").startsW
 // Ulla holds a hand to its word: it is marked for as long as it holds.
 const kept = (a: Hand): boolean => a.memo["ulla"] === 1;
 
-/** The rib Agnieszka's patient is at: the largest wound, if a hand is on it; of equals, one that is held. */
+/**
+ * The rib Agnieszka's patient is at: the largest wound, if a hand is on it; of equals, one that is held. Asked as the turn
+ * is ended and kept until it is over: a hand strong enough to shut the wound has been on it all the same (the lead, 2026-12-22).
+ */
 const nursed = (c: C): number | null => {
+  const [turn, at] = String(c.noted("agnieszka", "at") ?? "").split(":");
+  if (turn === String(c.s.turn)) return at === "" ? null : Number(at);
   const most = Math.max(...c.s.wounds.map((w) => w.n));
   const rib = c.s.wounds.findIndex((w, r) => w.n === most && c.holders(`w${r}`).length > 0);
   return most > 0 && rib >= 0 ? rib : null;
@@ -179,7 +184,10 @@ export const PEOPLE = {
     tier: "plain", looks: "eye",
     fight: rule({
       n: { x: 2 }, text: "A hand on the largest wound: no other bleeds.",
-      on: { bleeds: (c, _a, _n, b, rib) => { const at = nursed(c); return at === null || at === rib ? b : 0; } },
+      on: {
+        ends: (c) => c.note("agnieszka", "at", `${c.s.turn}:${nursed(c) ?? ""}`),
+        bleeds: (c, _a, _n, b, rib) => { const at = nursed(c); return at === null || at === rib ? b : 0; },
+      },
       asks: { text: "None on it: each bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
     }),
   },

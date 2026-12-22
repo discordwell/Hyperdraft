@@ -2,7 +2,7 @@
 
 import { RULES } from "../fight/engine.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
-import type { Begin, Known } from "../rules/types.ts";
+import type { Begin, Came, Known } from "../rules/types.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 const further = (way: "own" | "metal" | null): string => (way === null ? "" : way === "own" ? ", grown further our way" : ", grown further the metal's way");
@@ -23,22 +23,45 @@ const KNOW_WORDS: Readonly<Record<Known, string>> = {
   weak: BEGIN_WORDS.weak,
 };
 
+const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
+/** What goes overboard for it, once she is asked. */
+const goes = (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard, and we say what`;
+/** How it comes out, when that is known; null while it hangs on a later press, or nobody asked. */
+const now = (came: Came | "then" | undefined): Came | null => (came === undefined || came === "then" ? null : came);
+
 export const RUN_WORDS: RunWords = {
-  containers: (n) => `Take on ${many(n, "container")}`,
+  containers: (n, came) => {
+    const got = now(came)?.containers ?? n;
+    if (came === "then") return `Take on ${many(n, "container")}, as far as racks are free by then`;
+    return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No rack is free: no container" : `Take on ${many(got, "container")} (${is(got, "rack", "racks")} free)`;
+  },
   pay: (n) => `Give ${many(n, "container")}`,
-  heal: (n) => `Get ${n} blood back`,
+  heal: (n, came) => {
+    const got = now(came)?.blood ?? n;
+    if (came === "then") return `Get ${n} blood back, as far as she needs it by then`;
+    return got === n ? `Get ${n} blood back` : got === 0 ? "Her blood is full: none" : `Get ${got} blood back (then it is full)`;
+  },
   hurt: (n) => `Lose ${n} blood`,
-  bloodMax: (n) => (n > 0 ? `${n} more blood at most` : `${-n} less blood at most`),
-  racks: (n) => (n > 0 ? `${many(n, "rack")} more` : `${many(-n, "rack")} fewer`),
-  days: (n) => many(n, "day"),
-  lights: (n) => (n > 0 ? `${many(n, "quarter")} of the city ${n === 1 ? "is" : "are"} lit again` : `${many(-n, "quarter")} of the city ${n === -1 ? "goes" : "go"} dark`),
-  card: (name, way) => `${name}${further(way)} joins us`,
+  // "10 more blood at most" was read as "up to 10". The wording is the lead's, 2026-12-22.
+  bloodMax: (n) => `She can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood`,
+  racks: (n, came) => `${many(Math.abs(n), "rack")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
+  days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no quarter is lit` : ""}`,
+  lights: (n, came) => {
+    const got = now(came)?.lights ?? n;
+    if (n < 0) return `${many(-n, "quarter")} of the city ${n === -1 ? "goes" : "go"} dark`;
+    return got === 0 ? "Every quarter is lit: none" : `${many(got, "quarter")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : " (then all are)"}`;
+  },
+  card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no rack is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves us`,
   further: () => "One part grows further",
   twin: () => "It has a twin, as it was before",
   home: () => "Somebody goes home",
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
-  person: () => "Somebody comes aboard",
+  person: (came) => {
+    const it = now(came);
+    if (it === null || it.people > 0) return "Somebody comes aboard";
+    return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no rack is free: nothing";
+  },
   gain: (name) => `${name} comes aboard`,
   fight: (rank) => (rank === "hard" ? "Win a hard fight first" : "Win a fight first"),
   next: (how) => BEGIN_WORDS[how],

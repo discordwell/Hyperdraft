@@ -414,8 +414,24 @@ export type RunEvent =
   | { readonly e: "act"; readonly act: number }
   | { readonly e: "end"; readonly won: boolean };
 
+/** What one use of a verb came to: the changes it made, and not those it asked for. */
+export type Came = {
+  readonly blood: number;
+  readonly containers: number;
+  readonly lights: number;
+  /** Racks still empty after it. */
+  readonly free: number;
+  /** How many things go overboard for it: she is asked which. */
+  readonly over: number;
+  /** Somebody comes aboard. */
+  readonly people: number;
+};
+export type Did = { readonly use: Use; readonly came: Came };
+
 export type Stepped = {
   readonly ok: true;
+  /** Every use this press said, in order, and what each came to. What waits for a later press is not among them. */
+  readonly did: readonly Did[];
   readonly state: RunState;
   readonly events: readonly RunEvent[];
   /** It showed something that was hidden: undo stops here. */

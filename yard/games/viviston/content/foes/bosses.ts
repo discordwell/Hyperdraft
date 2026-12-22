@@ -36,24 +36,26 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 78, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Porter is on its way.", n: { first: 8, big: 18, small: 8, half: 2, porters: 2 },
-  text: "Out of reach until its cable is hauled in. Once it's half gone it backs off, and there's another cable. Caught or not, a Porter comes every second turn, up to {porters:word}.",
+  act: 2, hull: 86, pull: 19, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", calls: "A Porter is on its way.", n: { first: 10, big: 20, small: 9, cables: 2, porters: 2, graze: 1 },
+  text: "Out of reach until its cable is hauled in. Each time a third of its hull is gone it backs off, and there's another cable. Caught or not, it scrapes us for {graze} a turn, and a Porter comes every second turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
-    if (turn === 1) return [shot(n.first)];
-    if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small)];
-    return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
+    if (turn === 1) return [shot(n.first), graze(n.graze)];
+    if (turn % 2 === 0) return [{ t: "call", of: "porter", most: n.porters, always: true }, shot(n.small), graze(n.graze)];
+    return [...(turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
   },
+  does: GRAZES,
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && c.s.foes.some((x) => x.kind === "cable") ? false : undefined),
     hurt: (c, f, n) => {
-      if (f.hull <= 0 || f.memo["cut"] === 1 || f.hull * n.half > f.max) return;
-      c.memo(f, "cut", 1);
+      const cut = Number(f.memo["cut"] ?? 0);
+      if (f.hull <= 0 || cut >= n.cables || f.hull * (n.cables + 1) > f.max * (n.cables - cut)) return;
+      c.memo(f, "cut", cut + 1);
       c.loose(f);
       c.enter("cable");
     },
-    owes: (_c, f) => (f.memo["cut"] === 1 ? [] : ["cable"]),
+    owes: (_c, f, n) => Array.from({ length: n.cables - Number(f.memo["cut"] ?? 0) }, () => "cable"),
   },
 });
 /** Each hand on it hauls in one length: its hull is how many are left. */
@@ -65,7 +67,7 @@ export const cable = foe({
 });
 /** Somebody to ask us to stand back. */
 export const porter = foe({
-  act: 0, hull: 12, pull: 4, wreck: 5, parts: ["dogLead", "coldHands"], n: { hit: 4 },
+  act: 0, hull: 13, pull: 6, wreck: 5, parts: ["dogLead", "coldHands"], n: { hit: 6 },
   text: "Would like us to stand back.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
@@ -78,8 +80,8 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 230, pull: 99, wreck: 20, parts: [], calls: "Another window is opened.", n: { half: 2, lit: 1, both: 2, most: 5, graze: 2 },
-  text: "The lit window fires, and the light moves along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes us for {graze} a turn.",
+  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "Another window is opened.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
+  text: "The {lit:word} lit windows fire, and the lights move along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
   on: {
@@ -107,7 +109,7 @@ export const everythingInItsPlace = foe({
 });
 /** One of ninety. */
 export const station = foe({
-  act: 0, hull: 24, pull: 9, wreck: 6, parts: [], n: { hit: 11 }, meek: true,
+  act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 13 }, meek: true,
   text: "Fires when it's lit.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

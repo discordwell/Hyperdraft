@@ -1,7 +1,7 @@
 // The verbs of the run: what a signal, a person, a thing or a card may do to her blood, her racks, her days and her
 // parts. A fight gives them the same hands, so a card may say them too.
 
-import type { Begin, Family, Known, Shown, Way } from "./types.ts";
+import type { Begin, Came, Family, Known, Shown, Way } from "./types.ts";
 import { type Look, verb } from "./verbs.ts";
 
 /** What a run verb acts with. */
@@ -39,23 +39,23 @@ export type Hands = {
   promise(id: string): void;
 };
 
-/** How each verb is said. */
+/** How each verb is said: as it is written, or, with `came`, as it will come out on this press. `then`: that hangs on a later one. */
 export type RunWords = {
-  containers(n: number): string;
+  containers(n: number, came?: Came | "then"): string;
   pay(n: number): string;
-  heal(n: number): string;
+  heal(n: number, came?: Came | "then"): string;
   hurt(n: number): string;
   bloodMax(n: number): string;
-  racks(n: number): string;
-  days(n: number): string;
-  lights(n: number): string;
-  card(name: string, way: Way | null): string;
+  racks(n: number, came?: Came | "then"): string;
+  days(n: number, came?: Came | "then"): string;
+  lights(n: number, came?: Came | "then"): string;
+  card(name: string, way: Way | null, came?: Came | "then"): string;
   lose(name: string): string;
   further(): string;
   twin(): string;
   home(): string;
   parts(family: Exclude<Family, "start"> | null, rarity: Shown | null): string;
-  person(): string;
+  person(came?: Came | "then"): string;
   gain(name: string): string;
   fight(rank: "fight" | "hard"): string;
   next(how: Begin): string;
@@ -96,17 +96,17 @@ type By = { readonly by: number };
 type None = Record<never, never>;
 
 export const runVerbs = (say: RunWords) => ({
-  containers: verb<N, Hands>({ run: (c, p) => c.containers(p.n), idle: (at) => at.racks <= at.containers + at.deck.filter((c) => c.from !== "start").length, words: (p) => say.containers(p.n), worth: (p) => p.n * CONTAINER }),
+  containers: verb<N, Hands>({ run: (c, p) => c.containers(p.n), idle: (at) => at.racks <= at.containers + at.deck.filter((c) => c.from !== "start").length, words: (p, _t, came) => say.containers(p.n, came), worth: (p) => p.n * CONTAINER }),
   pay: verb<N, Hands>({ run: (c, p) => c.containers(-p.n), can: (at, p) => at.containers >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * CONTAINER }),
-  heal: verb<N, Hands>({ run: (c, p) => c.blood(p.n), idle: whole, words: (p) => say.heal(p.n), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
+  heal: verb<N, Hands>({ run: (c, p) => c.blood(p.n), idle: whole, words: (p, _t, came) => say.heal(p.n, came), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
   hurt: verb<N, Hands>({ run: (c, p) => c.blood(-p.n), can: (at, p) => at.blood > p.n, words: (p) => say.hurt(p.n), worth: (p, at) => -p.n * dear(at) }),
   bloodMax: verb<N, Hands>({ run: (c, p) => c.bloodMax(p.n), can: (at, p) => at.bloodMax + p.n >= 20, words: (p) => say.bloodMax(p.n), worth: (p) => p.n * 2 }),
-  racks: verb<N, Hands>({ run: (c, p) => c.racks(p.n), can: (at, p) => at.racks + p.n >= at.deck.filter((c) => c.from !== "start").length, words: (p) => say.racks(p.n), worth: (p) => p.n * RACK }),
-  days: verb<N, Hands>({ run: (c, p) => c.days(p.n), can: (at, p) => Math.max(0, p.n - at.lights) * at.dark < at.blood, words: (p) => say.days(p.n), worth: (p) => -p.n * DAY }),
-  lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => at.lights + p.n >= 0, idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p) => say.lights(p.n), worth: (p) => p.n * DAY }),
+  racks: verb<N, Hands>({ run: (c, p) => c.racks(p.n), can: (at, p) => at.racks + p.n >= at.deck.filter((c) => c.from !== "start").length, words: (p, _t, came) => say.racks(p.n, came), worth: (p) => p.n * RACK }),
+  days: verb<N, Hands>({ run: (c, p) => c.days(p.n), can: (at, p) => Math.max(0, p.n - at.lights) * at.dark < at.blood, words: (p, _t, came) => say.days(p.n, came), worth: (p) => -p.n * DAY }),
+  lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => at.lights + p.n >= 0, idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p, _t, came) => say.lights(p.n, came), worth: (p) => p.n * DAY }),
   card: verb<{ readonly id: string; readonly way?: Way }, Hands>({
     run: (c, p) => c.card(p.id, p.way ? 1 : 0, p.way ?? null),
-    words: (p, t) => say.card(t.name(p.id), p.way ?? null),
+    words: (p, t, came) => say.card(t.name(p.id), p.way ?? null, came),
     worth: (p, at, t) => t.cardWorth(p.id, p.way ?? null) * (4 - at.act) / 3,
   }),
   lose: verb<{ readonly id: string; readonly uid?: string }, Hands>({ run: (c, p) => c.lose(p.id, p.uid), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, null) * (4 - at.act) / 3 }),
@@ -114,7 +114,7 @@ export const runVerbs = (say: RunWords) => ({
   twin: verb<None, Hands>({ run: (c) => c.twin(), words: () => say.twin(), worth: () => 10 }),
   home: verb<None, Hands>({ run: (c) => c.home(), can: (at) => at.deck.length > 1, words: () => say.home(), worth: () => HOME }),
   parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity), words: (p) => say.parts(p.family, p.rarity), worth: (p) => PARTS[p.rarity ?? "common"] }),
-  person: verb<None, Hands>({ run: (c) => c.person(), words: () => say.person(), worth: (_p, at) => (PERSON * (4 - at.act)) / 3 }),
+  person: verb<None, Hands>({ run: (c) => c.person(), words: (_p, _t, came) => say.person(came), worth: (_p, at) => (PERSON * (4 - at.act)) / 3 }),
   gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
   // Worth what such a fight pays, less what it costs her.
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),

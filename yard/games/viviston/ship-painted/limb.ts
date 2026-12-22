@@ -50,7 +50,7 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  e+=COLD*pow(1.-edge,2.2)*(.10+.40*smoothstep(-.4,.8,n.y))*.75;
  e=steel(e,ring.z*(1.-flesh(c.rgb))*.9);
  float ld=pow(max(0.,sin(uv.x*.55-now*2.3+seed*6.)),10.);e+=c.rgb*vec3(1.,.5,.45)*ld*.35;
- float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*mix(1.,/* softly: pixel by pixel, creases would speckle */flesh(textureLod(skin,q,3.).rgb),ring.z));e+=lit1*(k*mix(.5,.7,gone(t))+COLD*pow(1.-edge,mix(1.,1.8,max(gone(t),ring.z)))*.5);
+ float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(mix(.25,.03,gone(t))+mix(1.25,1.,gone(t))*pow(clamp(gr,0.,1.),.55)),tired*.8*mix(1.,/* softly: pixel by pixel, creases would speckle */flesh(textureLod(skin,q,3.).rgb),ring.z));e+=lit1*(k*mix(.5,.7,gone(t))+COLD*pow(1.-edge,mix(1.,2.6,max(gone(t),ring.z)))*mix(.5,.3,max(gone(t),ring.z)));
  float base=1.-smoothstep(0.,root*2.2,along);e=mix(e,vec3(.32,.265,.30)*(.45+1.5*pow(max(gr,0.),.7)),base*.6*(1.-tired)*(1.-gone(t)));e*=1.-.38*base;float a=rim*smoothstep(.12,.95,along/root+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.9);
  if(ring.z>0.){/* black plate, riveted, closed round the arm where it leaves her */float w=(along-ring.x)/(ring.y-ring.x),on=smoothstep(-.03,.03,w)*smoothstep(1.03,.97,w),lip=smoothstep(.20,.08,w)+smoothstep(.80,.92,w);
   float th=asin(g)*1.7,near=fract(th+.5)-.5;vec2 b=vec2(near*.95,(w-.5)*.80);float bolt=smoothstep(.13,.10,length(b));vec3 pn=vec3((w-.5)*.35+(smoothstep(.20,.12,w)*-.7+smoothstep(.80,.88,w)*.7)*step(.0,1.)+(bolt>0.?b.y*3.4:0.),g*.92+(bolt>0.?b.x*3.4:0.),0.);

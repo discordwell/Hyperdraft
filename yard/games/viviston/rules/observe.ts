@@ -5,7 +5,7 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
-import type { Act, Ask, Begin, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
+import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
@@ -107,11 +107,11 @@ export type Page =
   | (Extract<Ask, { ask: "room" }> & { readonly container: boolean; readonly cards: readonly string[] })
   /** `cards`: the parts that can be picked, uids. With `uid` set, the page shows its two ways: `way:own`, `way:metal`. */
   | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number }
-  /** `frees`: a rack comes free, since it joined her after the start. */
-  | { readonly ask: "home"; readonly back: boolean; readonly cards: readonly { readonly uid: string; readonly frees: boolean }[] }
+  /** `frees`: a rack comes free, since it joined her after the start. `gives`: what was promised for it, as it will come out if this one goes; "" when nothing was. */
+  | { readonly ask: "home"; readonly back: boolean; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[] }
   | { readonly at: "chart" }
   | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown }
-  | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean } & Can)[]; readonly home: Can }
+  | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean; /** For blood: how much of it she would get now, exactly. */ readonly gets: number } & Can)[]; readonly home: Can }
   | {
       readonly at: "quiet";
       /** Days the next thing takes, and what they would leave: before the healing, for `heal`. */
@@ -168,7 +168,10 @@ export const WAYS: readonly Way[] = ["own", "metal"];
 
 const can = (no: No | null | false): Can => ({ open: !no, why: no || null });
 
-export function observe(book: Book, s: RunState, legal: readonly Act[], press: (key: string) => Stepped | Refused): Observation {
+/** What a press would do, now or `from` another state. */
+type Press = (key: string, from?: RunState) => Stepped | Refused;
+
+export function observe(book: Book, s: RunState, legal: readonly Act[], press: Press): Observation {
   const parts = grafted(s);
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
@@ -225,9 +228,34 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
   });
 }
 
+const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0 };
+/**
+ * Uses in words, as they will come out on this press and not as they are written: "Take on 1 container (one rack is free)".
+ * What waits until a fight is won or it is said who goes home says that it hangs on that, unless it is the same whoever goes.
+ */
+function comes(book: Book, press: Press, r: Stepped | Refused, uses: readonly Use[]): string {
+  const { words } = book.tongue;
+  if (!r.ok) return words(uses);
+  const now = uses.map((u) => r.did.find((d) => d.use === u)?.came);
+  if (!now.includes(undefined)) return words(uses, now);
+  if (r.state.asks[0]?.ask === "home") {
+    const { deck } = r.state;
+    const ends = [deck.find((c) => c.from === "start"), deck.find((c) => c.from !== "start")].flatMap((c) => (c ? [gives(book, press, r.state, c.uid, uses.length)] : []));
+    if (ends.every((x) => x !== null && x === ends[0])) return ends[0] ?? "";
+  }
+  return words(uses, now.map((c) => c ?? "then"));
+}
+/** What was promised for somebody going home, in words, if it is this one. */
+function gives(book: Book, press: Press, s: RunState, uid: string, n: number): string | null {
+  const r = press(`home:${uid}`, s);
+  if (!r.ok) return null;
+  const did = n > 0 ? r.did.slice(-n) : [];
+  return book.tongue.words(did.map((d) => d.use), did.map((d) => d.came));
+}
+
 const roomFor = (s: RunState): Room => ({ ...can(null), overboard: freeRacks(s) <= 0 });
 
-function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refused): Page {
+function pageOf(book: Book, s: RunState, press: Press): Page {
   const { tongue, numbers } = book;
   const rules = rulesOf(book, s);
   const missing = s.bloodMax - s.blood;
@@ -247,7 +275,10 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
       case "further":
         return { ask: "further", uid: ask.uid, cards: furtherable(book, s).map((c) => c.uid), back: ask.back, days: ask.pays.days + daysMore(book, s, s.deck.find((c) => c.uid === ask.uid)), price: priceOf(s, rules, ask.pays.deal) };
       case "home":
-        return { ask: "home", back: ask.back, cards: s.deck.map((c) => ({ uid: c.uid, frees: c.from !== "start" })) };
+        return {
+          ask: "home", back: ask.back,
+          cards: s.deck.map((c) => ({ uid: c.uid, frees: c.from !== "start", gives: (ask.then.length > 0 ? gives(book, press, s, c.uid, ask.then.length) : null) ?? "" })),
+        };
     }
   }
   const { place } = s;
@@ -259,7 +290,7 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
     case "port":
       return {
         at: "port",
-        deals: place.deals.map((d, i) => ({ key: `deal:${i}`, who: d.who, price: asked(rules, d), goods: d.goods, done: d.done, ...can(dealNo(book, s, rules, d)) })),
+        deals: place.deals.map((d, i) => ({ key: `deal:${i}`, who: d.who, price: asked(rules, d), goods: d.goods, done: d.done, gets: d.goods.kind === "blood" ? Math.min(d.goods.n, missing) : 0, ...can(dealNo(book, s, rules, d)) })),
         home: can((!place.home && "done") || (s.deck.length <= 1 && "price")),
       };
     case "quiet": {
@@ -286,14 +317,20 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
         behind: done.ok ? done.events.reduce((n, e) => n + (e.e === "behind" ? e.n : 0), 0) : 0,
         things: place.things.map((t, i) => {
           const does = t.salvage === null ? [] : (book.salvage[t.salvage]?.does ?? []);
-          return { ...t, key: `${t.lifted ? "down" : "lift"}:${i}`, does, words: tongue.words(does), ...can(thingNo(book, s, place.things, t)) };
+          // As if it were lifted with what is lifted already: that is what taking it would add.
+          const taken = press("done", { ...s, place: { ...place, things: place.things.map((x, j) => (j === i ? { ...x, lifted: true } : x)) } });
+          return { ...t, key: `${t.lifted ? "down" : "lift"}:${i}`, does, words: comes(book, press, taken, does), ...can(thingNo(book, s, place.things, t)) };
         }),
       };
     }
     case "signal":
       return {
         at: "signal", id: place.id,
-        choices: (book.signals[place.id]?.choices ?? []).map((c) => ({ id: c.id, price: tongue.words(c.price), gain: tongue.words(c.gain), pays: c.price, gives: c.gain, after: afterPress(press(`choose:${c.id}`)), ...can(choiceNo(book, s, c)) })),
+        choices: (book.signals[place.id]?.choices ?? []).map((c) => {
+          const r = press(`choose:${c.id}`);
+          const no = choiceNo(book, s, c);
+          return { id: c.id, price: comes(book, press, r, c.price), gain: no === "nothing" ? tongue.words(c.gain, c.gain.map(() => CAME_TO_NOTHING)) : comes(book, press, r, c.gain), pays: c.price, gives: c.gain, after: afterPress(r), ...can(no) };
+        }),
       };
     case "seam":
       return { at: "seam", mends: Math.round(missing * numbers.mend[s.difficulty]) };

@@ -3,7 +3,7 @@
 // else. What a part does is the fight's: here it has its words, its grip and its places.
 
 import { fill } from "./fill.ts";
-import type { Arm, Card, CardInDeck, Face, Family, Person, Rarity, Rules, Use, Way, Worded } from "./types.ts";
+import type { Arm, Came, Card, CardInDeck, Face, Family, Person, Rarity, Rules, Use, Way, Worded } from "./types.ts";
 
 /** What a verb may look at when it is weighed, or asked whether it can be done. */
 export type Look = {
@@ -35,8 +35,8 @@ export type Verb<P, C = never> = {
   can?(at: Look, p: P, t: Tongue<C>): boolean;
   /** Whether it would come to nothing now, for a gain: a choice that gains nothing cannot be made. Absent: never. */
   idle?(at: Look, p: P, t: Tongue<C>): boolean;
-  /** Without a full stop: "Take on 2 containers". */
-  words(p: P, t: Tongue<C>): string;
+  /** Without a full stop: "Take on 2 containers". With `came`, what it will come to now; `then`: that hangs on a later press. */
+  words(p: P, t: Tongue<C>, came?: Came | "then"): string;
   /** In points of blood: done once, or standing for a whole run. A price is worth less than nothing. */
   worth(p: P, at: Look, t: Tongue<C>): number;
 };
@@ -85,7 +85,8 @@ export type Tongue<C> = {
   can(uses: readonly Use[], at: Look): boolean;
   /** Whether none of these would come to anything. */
   idle(uses: readonly Use[], at: Look): boolean;
-  words(uses: readonly Use[]): string;
+  /** `came`, one for each use: they are said as they will come out, and not as they are written. */
+  words(uses: readonly Use[], came?: readonly (Came | "then" | undefined)[]): string;
   worth(uses: readonly Use[], at: Look): number;
   /** The base numbers as these people and arms bend them. */
   rules(base: Rules, people: readonly string[], arms: readonly string[]): Rules;
@@ -131,7 +132,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     },
     can: (uses, at) => uses.every((u) => verbOf(u).can?.(at, u, t) ?? true),
     idle: (uses, at) => uses.length > 0 && uses.every((u) => verbOf(u).idle?.(at, u, t) ?? false),
-    words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
+    words: (uses, came) => uses.map((u, i) => `${verbOf(u).words(u, t, came?.[i])}.`).join(" "),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     rules(base, people, arms) {
       const rules = { ...base };

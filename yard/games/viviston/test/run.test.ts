@@ -364,6 +364,123 @@ describe("the stops", () => {
   });
 });
 
+// Player two, 2026-12-22, "An Arm for Hire": the choice said "Take on 2 containers", no rack was free, and none came.
+describe("what an offer says before the press is what comes of it", () => {
+  /** Racks with `free` of them empty, and `missing` blood short of all she can hold; of the lights, `dark` are out. */
+  const stand = (s: RunState, free: number, missing: number, dark: number): RunState => ({ ...s, containers: s.racks - grafted(s) - free, blood: s.bloodMax - missing, lights: book.numbers.start.lights - dark });
+  const STANDS = [[0, 0, 0], [1, 5, 1], [2, 30, 8], [6, 60, 12]] as const;
+  const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
+  /** What the words promise, read as a player reads them. */
+  const promised = (text: string) => ({
+    containers: sum(text, /[Tt]ake on (\d+) container/g) - sum(text, /Give (\d+) container/g),
+    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /She can hold (\d+) more blood/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no quarter/g),
+    lights: sum(text, /(\d+) quarters? of the city (?:is|are) lit/g) - sum(text, /(\d+) quarters? of the city goe?s? dark/g) - sum(text, /(\d+) days?/g),
+    over: sum(text, /(\d+) things go overboard/g) + [...text.matchAll(/one thing goes overboard/g)].length,
+  });
+  function came(from: RunState, key: string) {
+    const { state, events } = must(from, key);
+    const behind = events.some((e) => e.e === "behind");
+    return { state, behind, got: { containers: state.containers - from.containers, blood: state.blood - from.blood, lights: state.lights - from.lights, over: state.asks.filter((a) => a.ask === "room").length } };
+  }
+  /** Where less comes than is on offer, the words say why. */
+  const SHORT = /No rack is free|racks? (?:is|are) free/;
+
+  test("every choice of every signal, and who goes home for it", () => {
+    const at = find(isAt("signal"));
+    let pressed = 0;
+    for (const [free, missing, dark] of STANDS) {
+      for (const signal of Object.keys(book.signals)) {
+        const s: RunState = { ...stand(at, free, missing, dark), place: { at: "signal", id: signal } };
+        const page = pageOf(s);
+        if (!("at" in page) || page.at !== "signal") return expect.fail("no signal");
+        for (const c of page.choices.filter((x) => x.open)) {
+          const what = `${signal}, ${c.id}, ${free} free, ${missing} missing: ${c.price} ${c.gain}`;
+          const { state, got, behind } = came(s, `choose:${c.id}`);
+          pressed++;
+          const [ask] = state.asks;
+          if (state.place.at === "fight") {
+            expect(c.gain, what).toMatch(/as far as racks are free by then/);
+            continue;
+          }
+          if (ask?.ask !== "home") {
+            expect(promised(`${c.price} ${c.gain}`), what).toEqual(got);
+            if (behind) expect(c.gain, what).toMatch(SHORT);
+            continue;
+          }
+          const home = pageOf(state);
+          if (!("ask" in home) || home.ask !== "home") return expect.fail("nobody goes");
+          for (const x of home.cards) {
+            const then = came(state, `home:${x.uid}`);
+            expect(promised(x.gives), `${what} -> ${x.gives}`).toEqual({ ...then.got, over: 0 });
+            if (!/as far as/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
+          }
+        }
+      }
+    }
+    expect(pressed).toBeGreaterThan(200);
+  });
+
+  test("everything that lies in a graveyard, by itself and beside what is lifted already", () => {
+    const at = find(isAt("graveyard"));
+    const things = Object.keys(book.salvage).map((salvage) => ({ card: null, salvage, hands: 0, lifted: false }));
+    for (const [free, missing, dark] of STANDS) {
+      const bare = stand(at, free, missing, dark);
+      const page = (lifted: readonly number[]) => {
+        const s: RunState = { ...bare, place: { at: "graveyard", things: things.map((t, i) => ({ ...t, lifted: lifted.includes(i) })) } };
+        const p = pageOf(s);
+        return "at" in p && p.at === "graveyard" ? { s, p } : expect.fail("no graveyard");
+      };
+      for (const [i, t] of things.entries()) {
+        for (const [j] of things.entries()) {
+          const { s, p } = page([...new Set([i, j])]);
+          const said = [...new Set([i, j])].map((k) => p.things[k]?.words ?? "").join(" ");
+          const { got, behind } = came(s, "done");
+          expect(promised(said), `${t.salvage}, ${things[j]?.salvage}: ${said}`).toEqual(got);
+          if (behind) expect(said).toMatch(SHORT);
+        }
+        expect(page([]).p.things[i]?.words).toBe(page([i]).p.things[i]?.words);
+      }
+    }
+  });
+
+  test("a port's blood, quiet water, the wrecks in her hands and the way to the next act", () => {
+    for (const [free, missing, dark] of STANDS) {
+      const port = stand(find((s, p) => isAt("port")(s, p) && s.place.at === "port" && s.place.deals.some((d) => d.goods.kind === "blood")), free, missing, dark);
+      const deals = pageOf(port);
+      if (!("at" in deals) || deals.at !== "port") return expect.fail("no port");
+      // A part grown further is paid once its way is chosen.
+      for (const d of deals.deals.filter((x) => x.open && x.goods.kind !== "surgery")) expect(came(port, d.key).got).toMatchObject({ blood: d.gets, containers: -d.price, over: 0 });
+
+      const quiet = stand(find(isAt("quiet")), free, missing, dark);
+      const water = pageOf(quiet);
+      if (!("at" in water) || water.at !== "quiet") return expect.fail("no quiet water");
+      expect(water.heal.open).toBe(missing > 0);
+      if (water.heal.open) expect(came(quiet, "heal").state.blood).toBe(water.heal.to);
+
+      const won = stand(find(asks("wrecks")), free, missing, dark);
+      const wrecks = pageOf(won);
+      if (!("ask" in wrecks) || wrecks.ask !== "wrecks") return expect.fail("no wrecks");
+      expect(came(won, "eat:0").got.blood).toBe(wrecks.eat);
+      expect(wrecks.strip.open).toBe(free > 0);
+      if (wrecks.strip.open) expect(came(won, "strip:0").got.containers).toBe(wrecks.strip.n);
+
+      const seam = stand(find(isAt("seam")), free, missing, 0);
+      const mends = pageOf(seam);
+      if (!("at" in mends) || mends.at !== "seam") return expect.fail("no seam");
+      expect(came(seam, "on").got.blood).toBe(mends.mends);
+    }
+  });
+
+  test("when everybody has been met, nobody is promised", () => {
+    const s = stand(find(isAt("signal")), 1, 0, 0);
+    const met: RunState = { ...s, shown: { ...s.shown, people: Object.keys(book.people) }, place: { at: "signal", id: "knocking" } };
+    const page = pageOf({ ...met, containers: met.containers });
+    if (!("at" in page) || page.at !== "signal") return expect.fail("no signal");
+    expect(page.choices.find((c) => c.id === "open")?.gain).toBe("Nobody is left to come aboard: take on 2 containers for it.");
+    expect(came(met, "choose:open").got.containers).toBe(1);
+  });
+});
+
 describe("the content", () => {
   // The parts and foes are gathered by `import *`, whose order a bundler changes: the run deals from these tables' order, so
   // the same seed was another run in the browser than here (found 2026-12-22).

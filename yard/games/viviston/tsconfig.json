@@ -18,6 +18,7 @@
     "test/pace.test.ts",
     "test/stage.test.ts",
     "test/foretell.test.ts",
-    "test/record.test.ts"
+    "test/record.test.ts",
+    "test/hulls.test.ts"
   ]
 }

@@ -49,7 +49,9 @@ export const healOf = (book: Book, s: RunState): number => Math.round(book.numbe
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
   const at = lookOf(book, s);
   if (!book.tongue.can([...c.price, ...c.gain], at)) return "price";
-  return book.tongue.idle(c.gain, at) ? "nothing" : null;
+  // What waits for a fight or for somebody going home may find a rack that is not free yet.
+  const waits = c.price.some((u) => u.v === "home" || u.v === "fight" || u.v === "further");
+  return !waits && book.tongue.idle(c.gain, at) ? "nothing" : null;
 }
 
 /** What a deal costs now. */

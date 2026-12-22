@@ -5,7 +5,7 @@ import { tongue } from "../content/index.ts";
 import type { RunState } from "../rules/types.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
-import { copy, lay, start, step } from "../fight/engine.ts";
+import { copy, forecast, lay, start, step } from "../fight/engine.ts";
 import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
@@ -243,8 +243,19 @@ describe("agnieszka", () => {
   });
   it("is content with either of two that are as large", () => {
     const two: Board = { hand: ["seam"], foes: [POST], wounds: { 1: 30, 3: 30 }, people: ["agnieszka"] };
-    // The seam closes 6 of the one it holds; then only the other is the largest, and nobody is on that.
-    expect(night(press(board(two), "grab:a0:w3")).blood).toBe(70 - 32 - 26);
+    // The seam closes 6 of the one it holds. That it is no longer the largest then does not matter.
+    expect(night(press(board(two), "grab:a0:w3")).blood).toBe(70 - 24);
+  });
+  // 2026-12-22, player two: the strong hand shut the 5, nobody was on the largest any more, and the 3 bled 5.
+  it("keeps the others from bleeding also when the hand shuts the wound, and the board says so", () => {
+    const s = press(board({ hand: ["longNose:6"], foes: [POST], wounds: { 1: 5, 3: 3 }, people: ["agnieszka"] }), "grab:a0:w1");
+    const { state, events } = forecast(K, s);
+    expect([state.blood, state.wounds[1]?.n, state.wounds[3]?.n]).toEqual([70, 0, 3]);
+    expect(events.some((e) => (e as { t: string }).t === "bleed")).toBe(false);
+    const next = end(s);
+    expect(next.blood).toBe(70);
+    // The next turn it is asked anew: the 3 is the largest, and nobody is on it.
+    expect(night(press(next, ...(next.arms.some((a) => a.on !== null) ? ["drop:a0"] : []))).blood).toBe(70 - 5);
   });
 });
 

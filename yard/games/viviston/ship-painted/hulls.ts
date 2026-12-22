@@ -15,6 +15,8 @@ const smooth = (a: number, b: number, x: number): number => { const t = clamp((x
 const pictureOf = (kind: string): string => [`foe/${kind}`, `gear/${kind}`].find((n) => pictures.includes(n)) ?? "foe/picket";
 /** The long ship is too large to drift, and its windows are part of it. */
 const FAST: ReadonlySet<string> = new Set(["everythingInItsPlace", "station"]);
+/** The page draws the ship pointed at last; the long one stays behind its windows all the same. */
+export const inOrder = (hulls: readonly Hull[]): readonly Hull[] => { const long = hulls.findIndex((h) => h.kind === "everythingInItsPlace" && !h.wreck); return long > 0 ? [hulls[long] as Hull, ...hulls.slice(0, long), ...hulls.slice(long + 1)] : hulls; };
 /** Places on a picture, in shares of it. Where a ship's hawser is made fast; where it comes onto the winch, and where it leaves it for her. */
 const TIE: Readonly<Record<string, readonly [number, number]>> = { properDistance: [0.13, 0.78] }, WINCH = { on: [0.42, 0.16], off: [0.498, 0.90] } as const;
 
@@ -185,7 +187,7 @@ const wipe = (gl: GL, canvas: HTMLCanvasElement): void => { gl.bindFramebuffer(g
 export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
   const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas);
   return {
-    draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; wipe(gl, canvas); yard.frame(hulls, now, calm); },
+    draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; wipe(gl, canvas); yard.frame(inOrder(hulls), now, calm); },
     fires(id, at) { yard.fires(id, at); },
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },

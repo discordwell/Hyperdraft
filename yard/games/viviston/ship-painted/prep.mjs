@@ -141,7 +141,9 @@ function forearm() {
   for (let y = 0; y < 256; y++) for (let x = 0; x < 1024; x++) { const t = smooth(-0.12, 0.12, (x - 512) / 136 + (noise(x / 30, y / 22) - 0.5) * 0.9), a = (y * 580 + Math.min(579, x)) * 4, b = ((255 - y) * 580 + Math.min(579, 1023 - x)) * 4; for (let k = 0; k < 4; k++) out.d[(y * 1024 + x) * 4 + k] = one.d[a + k] * (1 - t) + one.d[b + k] * t; }
   return out;
 }
-const armOf = (n) => { const file = found('hand', n); return file !== null ? even(load(file, 2048, 512), 1024, 256) : n === 'arm-pale' ? forearm() : null; };
+/** The pale arm is painted drier and greyer than her hands: a little of their pink. */
+const PINK = [1.05, 0.95, 0.965], warm = (p) => { for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = p.d[i] * PINK[i & 3]; return p; };
+const armOf = (n) => { const file = found('hand', n); if (file === null) return n === 'arm-pale' ? forearm() : null; const p = even(load(file, 2048, 512), 1024, 256); return n === 'arm-pale' ? warm(p) : p; };
 for (const n of ['arm-pale', 'arm-metal']) { if (!wanted(n)) continue; const p = armOf(n); if (p !== null) finish('hand', n, p, { runs: true, say: found('hand', n) === null ? { stand: true } : { painted: true } }); }
 /** A piece of a painting laid on another: its root (rx, ry in its own shares) at (x, y), so many pictures large, turned, and perhaps mirrored. */
 function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under = false } = {}) {
@@ -157,7 +159,7 @@ const copy = (p) => ({ ...p, d: p.d.slice() });
 const S = 768, P = painter({ smooth, clamp, S }), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return copy(kept.get(k)); };
 const painting = (name) => once(name, () => load(found('hand', name), S, S)), arm = (n) => once(n, () => armOf(n));
 /** The wrist and the palm (x, y, half its width each), where the picture alone doesn't tell. */
-const SEAT = { coil: [0.47, 0.95, 0.12, 0.47, 0.40, 0.115], hook: [0.487, 0.72, 0.117, 0.475, 0.42, 0.122] };
+const SEAT = { coil: [0.47, 0.95, 0.12, 0.47, 0.40, 0.115], hook: [0.483, 0.66, 0.098, 0.475, 0.49, 0.137] };
 const seatOf = (n) => { const p = painting(`${n}-open`); return (SEAT[n] ?? (() => { const { palm } = relief(copy(p)); return [...wristOf(p, palm), ...palm]; })()).map((x) => +x.toFixed(4)); };
 const make = found('hand', 'plain-open') !== null && found('hand', 'plain-shut') !== null && found('hand', 'claw-open') !== null && found('hand', 'clamp-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), grip: painting('plain-shut'), claw: painting('claw-open'), clamp: painting('clamp-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), lit, grade, S, ball }) : null;
 for (const n of HANDS) for (const how of ['open', 'shut']) {

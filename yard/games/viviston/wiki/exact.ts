@@ -301,7 +301,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   secondBreakfast: {
     as: "Off a ship, what this hand's own share took, and never more than the hull that was left. A thing gets smaller by its grip and breaks at 0. She never has more blood than her most. Nothing comes from a wound.",
-    own: "A thing gets smaller by their grip as well.",
+    own: "The hands that are on it as it breaks, whatever breaks it and whoever gets the wreck. A thing that breaks feeds her no more than before.",
     metal: "The blood she had no room for.",
   },
   giveAHand: {
@@ -395,7 +395,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   szabo: "At each wreck you then choose between two things: graft it, or eat and strip it.",
   petty: "When the fight is won, whether a hand is on the wound or not.",
   luis: "It counts each time it slips. The hand stays in its place, rested, and one fewer is drawn.",
-  agnieszka: "It is asked after the hands have made the wounds smaller. If several are equally large, a hand on any of them is enough. The largest still bleeds what the hands leave of it.",
+  agnieszka: "It is asked as you end the turn, before any hand squeezes. If that hand shuts the wound, no other bleeds all the same. If several are equally large, a hand on any of them is enough. The largest still bleeds what the hands leave of it.",
   abernathys: "As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
   ngaire: "It is the hand's act of a later turn. Two containers still count as two. Two wrecks pay as the larger one.",
   lucian: "They must be in her hands, not only stand in front of a rib. A Paperweight does not count.",
@@ -425,14 +425,14 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
 /** What the line of a named ship leaves open, a line each. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   boom: ["It gets back what it lost in that turn, as the turn ends. If its other half breaks in that turn or is gone already, it gets nothing back."],
-  everythingInItsPlace: ["A window with a hand on it is skipped: the light goes to the next one that has none, and from the last round to the first. If every window has a hand on it, none is lit.", "A window that is lit already fires with a hand on it too, unless it is caught."],
+  everythingInItsPlace: ["A window with a hand on it is skipped: its light goes to the next one that has none, and from the last round to the first. If every window has a hand on it, none is lit.", "A window that is lit already fires with a hand on it too, unless it is caught."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will fire, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the shots are smaller again."],
   ifEveryoneDidThat: ["For a throw or a hit it fires once more. For a hand laid on a ship, every hand that holds loses more grip. For a hand laid on anything else, it takes a container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
   handsToYourself: ["The hands squeeze first, and then they have let go. One wound after another comes at the rib that has none, or the smallest."],
   knowYourStation: ["It can be held and caught all the same, and then it does not fire."],
   thankYouForWaiting: ["Taking hold, taking over, throwing and hitting count, whatever they are done to. Letting go does not."],
-  leastSaid: ["What is over does nothing at all. Each hand is asked by itself. For catching it, all of them count."],
-  lightsOutAtNine: ["Turns are counted as they end. Of two that have held as long, it is the one further left. The hand lets go, but keeps its place and the grip it has. It is no use until it wakes."],
+  leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip counts."],
+  lightsOutAtNine: ["Turns are counted as they end. Of hands that have held as long, the one further left goes first. It lets go, but keeps its place and the grip it has. It is no use until it wakes."],
   wipeYourFeet: ["Containers go back as large as they are, also those that drift. Everything else drifts, and hands can take it again."],
   weDontDoThatHere: ["Taking over from another hand is taking hold. Hands that are on it already stay, and it can be caught on every turn. On the turn without squeezing they tire as always."],
 };

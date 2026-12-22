@@ -1787,6 +1787,7 @@ export class Fight implements C {
     const { s } = this;
     this.ending = true;
     this.locked = this.caughtNow();
+    this.all("ends");
     // Whoever is loose now stands nowhere, though the squeeze may make it easy to hold.
     for (const f of s.foes) if (!this.standing(f)) f.rib = null;
     // 1. Everything held is squeezed.

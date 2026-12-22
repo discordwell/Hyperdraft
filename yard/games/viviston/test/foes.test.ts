@@ -10,7 +10,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /scrapes us/i, shot: /fires/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
-  tidy: /tidies up/i, shrug: /shrugs off/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
+  tidy: /tidies up/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -55,4 +55,11 @@ describe("a caught ship does nothing that its own line does not say aloud", () =
     expect(hull(at(true))).toBeLessThan(KINDS["bouncer"]!.hull);
     expect(hull(at(false))).toBe(KINDS["bouncer"]!.hull);
   });
+});
+
+// Late in a fight every hand she had was too big for it, and nothing could end it (2026-12-22).
+it("Least Said is hurt by a hand of any size, for no more than it lets through", () => {
+  const { least } = KINDS["leastSaid"]!.n as { least: number };
+  const s = board({ hand: ["palm:40"], foes: ["leastSaid"], on: { a0: "f1" }, turn: 12 });
+  expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
 });
