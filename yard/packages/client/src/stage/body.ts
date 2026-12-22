@@ -7,8 +7,13 @@
 import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
 import { fileAt } from "../shared/assets/carried.ts";
+import type { Head, Joint, Mesh, Pose, Strike, Turn } from "./body-file.ts";
+import { JOINTS, unpack } from "./body-file.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
+
+export { JOINTS, unpack };
+export type { Joint, Strike };
 
 const made: ReadonlySet<string> = new Set(MADE);
 const FIGHTERS: ReadonlySet<string> = new Set(MADE.filter((f) => f.startsWith("char.")).map((f) => f.split(".")[1]!));
@@ -21,39 +26,7 @@ export const isMade = (file: string): boolean => made.has(file);
 /** A painting people stand in: a fighter's rest, or the one painting of someone who stands by (`person.<id>`). */
 const isRest = (file: string): boolean => file.endsWith(".idle") || file.startsWith("person.");
 
-/** The joints, in the order bodies.py writes them; each turns with the one it hangs on. */
-export const JOINTS = ["root", "hips", "chest", "head", "upA", "loA", "handA", "upB", "loB", "handB", "coatA", "coatB", "legA", "shinA", "legB", "shinB"] as const;
-export type Joint = (typeof JOINTS)[number];
 const HANGS: Readonly<Record<Joint, Joint | null>> = { root: null, hips: "root", chest: "hips", head: "chest", upA: "chest", loA: "upA", handA: "loA", upB: "chest", loB: "upB", handB: "loB", coatA: "chest", coatB: "chest", legA: "hips", shinA: "legA", legB: "hips", shinB: "legB" };
-
-/** What a joint does: radians about x (nod), y (turn: positive turns the front to the screen's right) and z (positive leans left); the hips also go across and up, in the painting's pixels. */
-type Turn = { readonly x?: number; readonly y?: number; readonly z?: number; readonly across?: number; readonly up?: number };
-type Pose = Partial<Record<Joint, Turn>>;
-
-/** A blow of a person's own, where the common one does not do (cast/<id>.json `strike`): how he is wound up, and how far past the painted blow he comes before he settles in it. */
-export type Strike = { readonly wound?: Pose; readonly past?: Pose };
-
-/** What a body's file says of it, beside its mesh (bodies.py `build`). */
-type Head = {
-  readonly w: number;
-  readonly h: number;
-  readonly tall: number;
-  readonly n: number;
-  readonly t: number;
-  readonly joints: readonly (readonly [number, number, number])[];
-  readonly tips: readonly (readonly [number, number])[];
-  readonly holds: "A" | "B" | "";
-  readonly arms: string;
-  readonly ankles: readonly (readonly [number, number] | null)[];
-  readonly soles: readonly (readonly [number, number, number])[];
-  readonly sheet: readonly [number, number];
-  /** Each part's box in the painting, and its front (full size) and back (a quarter) on the sheet. */
-  readonly tiles: readonly (readonly [number, number, number, number, number, number])[];
-  /** His shadow on the sheet: where, how large, the painting's pixels in one of its own, and how far past the painting it goes. */
-  readonly shade: readonly [number, number, number, number, number, number];
-  readonly strike?: Strike;
-  readonly clasp?: boolean;
-};
 
 export type Body = {
   readonly geometry: THREE.BufferGeometry;
@@ -124,9 +97,9 @@ export function bodyState(file: string): "ready" | "coming" | "none" {
 export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
-    const get = () => fetchBody(file, feet).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
+    const get = () => tried(() => fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
     if (!made.has(file)) p = Promise.resolve(null);
-    else if (file.endsWith(".idle")) {
+    else if (isRest(file)) {
       p = ahead.hold(get());
       rests = Promise.all([rests, p]);
     } else {
@@ -142,65 +115,35 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   return p;
 }
 
+/** A body whose file the server does not have. */
+class Gone extends Error {}
+
+/** Asks again, twice, for what a bad line lost: until his body comes he is an outline in the dark. */
+async function tried<T>(go: () => Promise<T>): Promise<T> {
+  for (const ms of [1500, 6000]) {
+    try {
+      return await go();
+    } catch (e) {
+      if (e instanceof Gone) throw e;
+      await new Promise((r) => setTimeout(r, ms));
+    }
+  }
+  return go();
+}
+
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
-  const [bin, sheet] = await Promise.all([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), loadRelief(file)]);
-  const { head, mesh } = await unpack(bin);
+  // Whether the server has him at all is the mesh's to say, so it is heard first whichever fails first.
+  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), loadRelief(file)]);
+  if (bin.status === "rejected") throw bin.reason;
+  if (sheet.status === "rejected") throw sheet.reason;
+  return bodyWith(await unpack(bin.value), sheet.value, feet);
+}
+
+function bodyWith({ head, mesh }: { readonly head: Head; readonly mesh: Mesh }, sheet: THREE.Texture, feet: Feet): Body {
   sheet.flipY = false;
   sheet.colorSpace = THREE.NoColorSpace;
   sheet.anisotropy = 4;
   return bodyFrom(head, mesh, sheet, feet);
-}
-
-/** A mesh as bodies.py packs it: corners in the painting's pixels, whose part and which side they are, what hides them, and their joints. */
-export type Mesh = {
-  /** Across, down and toward the viewer. */
-  readonly at: Float32Array;
-  readonly part: Uint8Array;
-  readonly back: Uint8Array;
-  readonly hidden: Float32Array;
-  readonly bone: Float32Array;
-  readonly weight: Float32Array;
-  readonly index: Uint16Array;
-};
-
-/** Reads bodies.py `pack`: each number is a step from the one before (low bytes, then high bytes), all of it pressed. */
-export async function unpack(bin: ArrayBuffer): Promise<{ readonly head: Head; readonly mesh: Mesh }> {
-  const size = new DataView(bin).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, size))) as Head;
-  const raw = new Uint8Array(await new Response(new Blob([bin.slice(4 + size)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
-  const { n, t } = head;
-  let o = 0;
-  const step = (v: number): number => (v & 1 ? -(v + 1) / 2 : v / 2);
-  const run = (count: number, bytes: 1 | 2, put: (i: number, v: number) => void): void => {
-    let v = 0;
-    for (let i = 0; i < count; i++) {
-      v += step(raw[o + i]! + (bytes === 2 ? raw[o + count + i]! * 256 : 0));
-      put(i, v);
-    }
-    o += count * bytes;
-  };
-  const mesh: Mesh = { at: new Float32Array(n * 3), part: new Uint8Array(n), back: new Uint8Array(n), hidden: new Float32Array(n), bone: new Float32Array(n * 3), weight: new Float32Array(n * 3), index: new Uint16Array(t * 3) };
-  for (let k = 0; k < 3; k++) run(n, 2, (i, v) => void (mesh.at[i * 3 + k] = v / 4));
-  run(n, 1, (i, v) => {
-    mesh.part[i] = v >> 1;
-    mesh.back[i] = v & 1;
-  });
-  run(n, 1, (i, v) => void (mesh.hidden[i] = v / 15));
-  for (let k = 0; k < 3; k++) run(n, 1, (i, v) => void (mesh.bone[i * 3 + k] = v));
-  for (let k = 0; k < 3; k++) run(n, 1, (i, v) => void (mesh.weight[i * 3 + k] = v));
-  // They are packed as rounded fiftieths, three that may come to 49 or 51: a corner two hundredths short of whole is drawn
-  // that much nearer his feet than the one beside it, and a coat's hem comes out in teeth.
-  for (let i = 0; i < n * 3; i += 3) {
-    const all = mesh.weight[i]! + mesh.weight[i + 1]! + mesh.weight[i + 2]!;
-    for (let k = i; k < i + 3; k++) mesh.weight[k] = mesh.weight[k]! / all;
-  }
-  let high = 0;
-  for (let i = 0; i < t * 3; i++) {
-    const v = high - (raw[o + i]! + raw[o + t * 3 + i]! * 256);
-    mesh.index[i] = v;
-    if (v === high) high++;
-  }
-  return { head, mesh };
 }
 
 /** Rows of the shadow's shape, so it can bend at the waist with him. */

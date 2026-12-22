@@ -15,6 +15,7 @@ import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Body as Solid } from "./body.ts";
 import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
+import { outlineOf } from "./outline.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
@@ -346,6 +347,10 @@ export type Shown = {
   /** Seconds on the idles' clock and on the stage's, for a body's joints. */
   readonly now: number;
   readonly time: number;
+  /** His body has not come yet: he stands as his own outline in the dark (outline.ts). */
+  readonly dark?: boolean;
+  /** Nothing moves by itself: the light does not come up on him, it is there. */
+  readonly still?: boolean;
   /** A turn of a body beside what he does himself (the sheets show him from the sides by it), radians. */
   readonly turn?: number;
   /** How far the wind lifts a body's coat, radians. */
@@ -354,6 +359,42 @@ export type Shown = {
 
 /** A colour of the skin's, as the lights mix it. */
 export const inkOf = (hex: string): THREE.Color => new THREE.Color(hex);
+
+/** How lit a body is as it comes, in his outline's place, and how long the light takes to come up on him (seconds). */
+const UNLIT = 0.12;
+const LIGHTS_UP = 0.45;
+
+const darks = new Map<string, THREE.BufferGeometry>();
+/** Somebody's outline as a flat shape, in his painting's pixels from his feet. */
+function darkShape(file: string, ax: number, ay: number): THREE.BufferGeometry {
+  let g = darks.get(file);
+  if (g === undefined) {
+    const lines = outlineOf(file);
+    const area = (l: (typeof lines)[number]): number => l.reduce((s, [x, y], i) => s + x * l[(i + 1) % l.length]![1] - l[(i + 1) % l.length]![0] * y, 0);
+    // A gap's line runs the other way round from his own.
+    const way = Math.sign(area(lines[0] ?? []));
+    const flat = (l: (typeof lines)[number]) => l.map(([x, y]) => new THREE.Vector2(x - ax, ay - y));
+    const gaps = lines.filter((l) => Math.sign(area(l)) !== way).map((l) => new THREE.Path(flat(l)));
+    g = new THREE.ShapeGeometry(lines.filter((l) => Math.sign(area(l)) === way).map((l, i) => {
+      const s = new THREE.Shape(flat(l));
+      if (i === 0) s.holes = gaps;
+      return s;
+    }));
+    darks.set(file, g);
+  }
+  return g;
+}
+
+/** What an outline is drawn in: the dark a body comes out of. */
+function darkMaterial(u: Uniforms): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    side: THREE.DoubleSide,
+    uniforms: { ...u, uAlpha: { value: 1 } },
+    vertexShader: `${BEND}varying float vUp; varying vec2 vAt; void main() { vec3 p = bent(position); vUp = position.y; vAt = (modelMatrix * vec4(p, 1.0)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uAlpha;\n${SEEN}\nvoid main() { if (!seen()) discard; gl_FragColor = vec4(0.012, 0.011, 0.03, uAlpha); }`,
+  });
+}
 
 const REST: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
 
@@ -382,6 +423,12 @@ export class Standing {
   private readonly flesh = bodyMaterial(this.u);
   private readonly cast = shadowMaterial(this.u);
   private readonly thrown = thrownMaterial(this.u);
+  private readonly dark = darkMaterial(this.u);
+  /** When the light began to come up on him, on the stage's clock: once his body has come where his outline stood. */
+  private since: number | null = null;
+  private wasDark = false;
+  /** How far the light has come up on him, 0 to 1. */
+  lit = 1;
   private readonly figure = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BufferGeometry(), this.paint);
   private readonly shadow = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BufferGeometry(), this.cast);
   /** The dark right under him, under each of a body's soles, and the lamp's pool round him while he holds it. */
@@ -414,6 +461,9 @@ export class Standing {
       this.thrown.uniforms["map"]!.value = body.sheet;
       this.shadow.geometry = body.shadow;
       this.shadow.material = this.thrown;
+    } else if (o.dark === true) {
+      this.figure.geometry = darkShape(s.file, s.ax, s.ay);
+      this.figure.material = this.dark;
     } else {
       const shape = shapeOf(s.art, relief, s.ax, s.ay);
       const painting = paintingOf(s.art);
@@ -422,6 +472,11 @@ export class Standing {
       this.shadow.geometry = shape;
       this.shadow.material = this.cast;
     }
+    if (this.wasDark && o.dark !== true) this.since = o.time;
+    this.wasDark = o.dark === true;
+    const k = this.since === null || o.still === true ? 1 : Math.min(1, Math.max(0, (o.time - this.since) / LIGHTS_UP));
+    this.lit = o.dark === true ? 0 : k * k * (3 - 2 * k);
+    const value = UNLIT + (o.value - UNLIT) * this.lit;
     const tall = s.art.bottom - s.art.top;
     const b = s.body ?? REST;
     this.u.uBody.value.set(b.rise, b.nod, b.waist, b.hem);
@@ -439,16 +494,18 @@ export class Standing {
     this.u.uCorners.value = Math.min(CORNERS, o.clip?.length ?? 0);
     for (const [i, p] of (o.clip ?? []).slice(0, CORNERS).entries()) this.u.uClip.value[i]!.set((p.x - cx) * unit, (cy - p.y) * unit);
     // One seen through an opening stands on no floor of the room.
-    this.shadow.visible = this.under.visible = o.clip === null;
+    this.under.visible = o.clip === null;
+    this.shadow.visible = o.clip === null && o.dark !== true;
     for (const m of [this.paint, this.flesh]) {
-      m.color.setScalar(o.value ** 2.2);
+      m.color.setScalar(value ** 2.2);
       m.opacity = o.alpha;
     }
-    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain);
+    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain) * this.lit;
+    this.dark.uniforms["uAlpha"]!.value = o.alpha;
     const x = (s.x - cx) * unit;
     const z = standsAt(rank);
     // The lean is a skew about the feet, as the 2D stage draws it; the turn is a real one, about his own height.
-    const yaw = body !== null ? 0 : Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
+    const yaw = body !== null || o.dark === true ? 0 : Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
     const c = Math.cos(yaw);
     const n = Math.sin(yaw);
     const kx = s.sx * unit;
@@ -501,7 +558,7 @@ export class Standing {
   /** Lets go of what is his alone; the paintings and their reliefs stay for the next to stand in them. */
   destroy(): void {
     this.root.removeFromParent();
-    for (const m of [this.paint, this.flesh, this.cast, this.thrown]) m.dispose();
+    for (const m of [this.paint, this.flesh, this.cast, this.thrown, this.dark]) m.dispose();
     this.under.material.dispose();
     this.pool.material.dispose();
   }
