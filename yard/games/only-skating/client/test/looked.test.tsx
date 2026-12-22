@@ -42,6 +42,7 @@ import { FOES, STARTER, fight, foe } from "../../content/keys.ts";
 import { MAP } from "../../content/map.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
+import { heldOf } from "../../mechanics/line/fit.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
@@ -144,7 +145,7 @@ describe("a moment of the gods", () => {
     if (!r.ok) throw new Error("refused");
     const shown = playerEvents(r.events, observe(game, s), observe(game, r.state)) as unknown as Log<GameEvent>;
     const fold = (v: ReturnType<typeof playerView>, e: GameEvent) => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
-    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [] });
+    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, gods: godsOfRun(game, o.run.act, null), seized: [], held: heldOf([]) });
     const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(observe(game, r.state)), before: skate(observe(game, s)), timing: { level: "light", reach: () => 0 } }, "normal").cues;
     let said = null as ReturnType<typeof saidAt>;
     const seen: (string | null)[] = [];

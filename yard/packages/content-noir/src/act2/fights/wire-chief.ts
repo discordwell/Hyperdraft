@@ -11,6 +11,8 @@ import type { Fight } from "../fight.ts";
 const WIRE_CHIEF = caseId("the_wire_chief");
 const VOSS = enemyId("cyril_voss");
 
+/** The calls you hear while you have his headset on, one of which you may take. */
+const OVERHEARD = 3;
 /** How many stand in the vault at once, himself among them. */
 const HOLDS = 5;
 
@@ -41,7 +43,7 @@ export const wireChief: Fight = {
         step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
-    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+    optional: null, rival: null, onClose: [eliteTake, { op: "reward", grant: { grant: "nextLead", from: OVERHEARD } }], followUps: [],
   },
   enemies: people,
   leads: [

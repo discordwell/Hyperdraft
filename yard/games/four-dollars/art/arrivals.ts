@@ -39,6 +39,8 @@ type Seen = {
   readonly face: readonly [number, number, number] | null;
   /** How large the head is in the raw picture, in any one measure, and how sure the model is of the face (0 to 1). */
   readonly big: readonly [number, number] | null;
+  /** The first and the last column with any of him in it; null for a room. */
+  readonly across: readonly [number, number] | null;
 };
 
 /** What it says of a finished figure: where the light falls from, and his face on the canvas (x, y, the radius of its disc; shares of its width, height and height). */
@@ -75,6 +77,7 @@ const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, numbe
     [[5, 259], [329, 259], [329, 419], [307, 437], [282, 442], [215, 464], [117, 500], [111, 500], [105, 498], [72, 500], [60, 506], [56, 516], [56, 524], [5, 524]],
     [[13, 541], [47, 541], [59, 561], [69, 588], [69, 609], [13, 612]],
   ],
+  "char.julian_voorhees.seated": [[[80, 1129], [225, 1129], [225, 1192], [80, 1192]]],
   "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
 };
 
@@ -91,12 +94,17 @@ const SIZES: Readonly<Record<string, number>> = {
   "char.ma_mulcahy.attack": 1.2,
   "char.victor.attack": 1.1,
 };
+/**
+ * Whoever sits with his weight behind his feet stands on the middle of himself and his chair, not of his feet, or he
+ * would sit beside his own plate and under the next one's: where that is across the picture of him, from its left side.
+ */
+const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45 };
 /** From where on a face is surely found, and a difference in size that is one: the model's own reading wavers by a twentieth. */
 const SURE = 0.65;
 const SAME = 0.06;
 
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
-const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle" };
+const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
 
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
@@ -214,7 +222,8 @@ try {
       ? { left: Math.round(0.55 * tall), right: Math.round(0.5 * tall), above: Math.round(1.1 * tall), below: 4 }
       : { left: c.anchor, right: c.canvas[0] - c.anchor, above: c.baseline, below: c.canvas[1] - c.baseline };
   };
-  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale });
+  const feet = Object.fromEntries(todo.flatMap((k) => { const [at, across] = [SITS[k], seen.get(k)!.across]; return at === undefined || across === null ? [] : [[k.replaceAll(".", "/"), across[0] + at * (across[1] - across[0])]]; }));
+  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale, feet });
   for (const w of rep.warnings) console.log(`  !! ${w}`);
 
   // A face for everyone who stands: from his idle, or his one painting, unless his portrait itself has come.

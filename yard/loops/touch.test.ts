@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dragOf, ordersIn } from "./look.ts";
+import { dragOf, ordersIn, wentAndCame } from "./look.ts";
 import { type Met, holds, linesOf, say } from "./touch-lines.ts";
 
 const met = (kind: Met["kind"], on: string, more: Partial<Met> = {}): Met => ({ kind, on, card: true, gesture: "a press", what: `what ${on} did`, orders: [`press ${on}`], state: `state ${on}`, ...more });
@@ -30,5 +30,10 @@ describe("the orders look takes", () => {
   it("splits a drag at its last to", () => {
     expect(dragOf("Back to Back to the Beast")).toEqual({ card: "Back to Back", place: "the Beast" });
     expect(dragOf("Duck")).toBeNull();
+  });
+
+  it("says which words an order brought and which went, two alike counted as two", () => {
+    expect(wentAndCame(["22 / 22", "22 / 22", "UNDO"], ["22 / 22", "16 / 22", "UNDO"])).toBe("now: 16 / 22\ngone: 22 / 22");
+    expect(wentAndCame(["UNDO"], ["UNDO"])).toBe("no words on the page changed");
   });
 });
