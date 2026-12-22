@@ -1,11 +1,12 @@
-// The road: what an act's map is made of, and what things cost. An act is thirteen rows and then its boss, all of it in
-// sight from the first step. Fights are read from the pack by act and tier, so one added there is on the road without a
+// The road: what an act's map is made of, and what things cost. An act is fourteen rows and then its boss, all of it in
+// sight from the first step. The tracks between the stops are tracks.ts's; the harness's own page (width, spacing and
+// counts here) stands only where a test asks for one without a run. Fights are read from the pack by act and tier, so one added there is on the road without a
 // word here.
 
 import type { ActNo, CaseDef, CaseId, Economy, EnemyDef, MapRules, StopKind } from "../../../packages/core/src/index.ts";
 
 /** Stops before the boss. */
-const ROWS = 13;
+const ROWS = 14;
 /** The first row a fight of the act's heavier half may stand on: the first three find a deck of ten weak cards. */
 const HEAVY_FROM = 3;
 

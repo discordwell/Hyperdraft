@@ -1,0 +1,80 @@
+// What the inks and faces of skin.tsx are cut into: buttons, tips, drawers, the bar, and the card. The shell draws a card's
+// parts and fits its words; here its frame is taken away and a plate put under it, a white sheet with one lame of its
+// kind's colour laid over the top, ribbed once, twice or three times by its rarity, on one hard shadow.
+
+import { DRAWN } from "./glyphs.tsx";
+import { FACES_CSS, INK } from "./skin.tsx";
+
+const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
+const sheet = (body: string): string => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280" preserveAspectRatio="none">${body}</svg>`);
+
+const CARD_SHAPE = "M9 0H191L200 9V269C167 283 133 283 100 272C67 283 33 283 0 269V9Z";
+/** The lame's lower edge, or a rib `y` under it. */
+const edge = (y: number): string => `M0 ${y}C33 ${y + 11} 67 ${y + 11} 100 ${y}C133 ${y + 11} 167 ${y + 11} 200 ${y}`;
+
+const KINDS = {
+  attack: { lame: INK.horn, on: INK.iron, glyph: "hit" },
+  skill: { lame: INK.lobster, on: INK.flake, glyph: "guard" },
+  habit: { lame: INK.verdigris, on: INK.flake, glyph: "habit" },
+  junk: { lame: INK.umber, on: INK.flake, glyph: "junk" },
+} as const;
+export type CardKind = keyof typeof KINDS;
+const RIBS = { starter: 0, common: 1, uncommon: 2, rare: 3, special: 1 } as const;
+
+function plate(kind: CardKind, rarity: keyof typeof RIBS): string {
+  const k = KINDS[kind];
+  const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
+  const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(54.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
+  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V49C167 60 133 60 100 49C67 60 33 60 0 49V9Z" fill="${k.lame}"/><g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`);
+}
+
+const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; }`)).join("\n");
+
+const CARD = `
+.card { isolation: isolate; }
+.card > svg:first-child { display: none; }
+.card::before, .card::after { content: ""; position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
+.card::before { z-index: -2; transform: translate(3.2%, 2.8%); background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.cast}"/>`)}; }
+.card::after { z-index: -1; }
+${plates}
+.card[data-selected="true"] { outline: none; }
+.card[data-selected="true"]::before { background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.sky}"/>`)}; }
+.card .card-bar { min-height: 17.5%; padding: 0 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
+.card[data-card-kind="attack"] .card-bar { color: ${INK.iron}; }
+.card .card-bar .display { font-weight: 600; letter-spacing: 0; }
+.card .card-cost { background: none; border: none; color: inherit; font-size: 32px !important; font-weight: 700; line-height: .8; box-shadow: none; }
+.card .card-cost[style*="width: 22px"] { font-size: 25px !important; }
+.card .card-cost[data-playable="false"] { background: none; border: none; color: inherit; opacity: .5; }
+.card .card-cost[data-new] { box-shadow: none; text-decoration: underline; text-decoration-thickness: 3px; }
+.card .card-window { background: none; border: none; color: ${INK.lobster}; }
+.card[data-card-kind="attack"] .card-window { color: ${INK.hornDark}; }
+.card[data-card-kind="habit"] .card-window { color: ${INK.verdigris}; }
+.card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
+.card .card-window > svg, .card .card-window > [data-glyph] { filter: drop-shadow(9px 6px 0 ${INK.cast}); }
+.card .card-kind { display: none; }
+.card .card-text { padding: 0 5px 11px !important; line-height: 1.12; }
+.card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
+.kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
+`;
+
+const PAGE = `
+:root:root { --radius: 2px; --radius-card: 0px; --track-display: 0em; --stroke-hair: 1.5px; }
+h1, h2, h3, .display { text-transform: none; font-weight: 600; letter-spacing: 0; }
+button { text-transform: none; font-weight: 600; letter-spacing: 0; box-shadow: 3px 3px 0 var(--shadow); }
+button:has([data-card]), button[data-stop] { box-shadow: none; }
+button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 var(--shadow); }
+button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
+.tip { box-shadow: 4px 4px 0 var(--shadow); }
+`;
+
+/** The whole of it, for a page's own `<style>` or the document's. */
+export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}`;
+
+/** Puts it in the document once, after the skin's sheet. */
+export function installLook(doc: Document | undefined = globalThis.document): void {
+  if (doc === undefined || doc.getElementById("moult-look") !== null) return;
+  const el = doc.createElement("style");
+  el.id = "moult-look";
+  el.textContent = LOOK;
+  (doc.body ?? doc.head).appendChild(el);
+}

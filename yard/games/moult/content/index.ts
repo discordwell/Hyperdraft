@@ -5,6 +5,7 @@ import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packa
 import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
+import { withTracks } from "./tracks.ts";
 import { firstCards } from "./cards/first.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { favors, jarCards, jars } from "./potions.ts";
@@ -21,6 +22,8 @@ const FIGHTS = [...fights1];
 
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
+/** The two easy fights, one on each of the act's first two rows. */
+const OPENERS = { 1: [caseId("a1_watchman"), caseId("a1_trapjaw")] } as const;
 const LEADS = [lead("midpoint", "a1_sextons"), lead("elite", "a1_antlion"), lead("pool", "a1_heap"), lead("street", "a1_trapjaw")];
 
 // ---- numbers: prices, pay and the map in content/road.ts --------------------------------------------------------------------------------------------------------
@@ -42,7 +45,7 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 const content: Content = {
   name: "moult", economy, tuning,
   cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_watchman")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_watchman")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")], others: { bosses: ["a1_wallfish", "a1_hornet"].map((c) => ({ variants: [], fallback: caseId(c) })) } }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),
   map: road(FIGHTS, FOES),
@@ -52,4 +55,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withThings({ ...withBeasts(moultRule), check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS) }, { start: WEDGE, jars }) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withThings({ ...withBeasts(moultRule), check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS) }, { start: WEDGE, jars }), OPENERS) } }, statuses, words };

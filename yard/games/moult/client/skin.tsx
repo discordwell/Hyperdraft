@@ -1,59 +1,92 @@
-// The template's one skin (packages/shell/src/game.ts `Skin`): a plain look for a game that has none yet, flat inks on
-// a dark ground. Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts); the
-// stand-in drawings take theirs from these tokens too (art.tsx). A game's T7 replaces it with its style's.
+// The page's inks and type: a plate printed by day. Chalk for the ground, lead white for paper, one blue-black for every
+// word, and the colours a shell has: lobster blue, verdigris, horn. Each thing throws one hard shadow, down and to the
+// right. The type is Grenze for names and numbers, a cut face with the breaks of folded plate in it, and Alegreya Sans for
+// words (both under the Open Font License, whose texts lie beside the files). Neither is set in capitals.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import grenze from "./fonts/grenze-600.woff2";
+import grenzeBold from "./fonts/grenze-700.woff2";
+import sans from "./fonts/alegreya-sans-500.woff2";
+import sansBold from "./fonts/alegreya-sans-700.woff2";
+import figures from "./fonts/alegreya-sans-figures.woff2";
 
-const INK = {
-  night: "#16181d",
-  slate: "#2a2f38",
-  stone: "#4a5260",
-  mist: "#a7afbb",
-  paper: "#efe9dc",
-  ink: "#16181d",
-  amber: "#f0b545",
-  red: "#c4463a",
-  sea: "#5fb39b",
-  violet: "#8d7ad1",
-  steel: "#6f93c4",
-  gold: "#d8a42b",
-  dusk: "#3d4a5c",
-  depth: "#363c47",
+export const INK = {
+  /** The ground of every page. */
+  chalk: "#e8ebe6",
+  /** Paper: cards, plates, buttons. */
+  flake: "#fbfcf9",
+  /** Words. */
+  iron: "#17222b",
+  /** What a thing's shadow falls as, and an empty trough. */
+  cast: "#b4c0c2",
+  hollow: "#d2dad8",
+  /** Exact lines. */
+  line: "#7f93a0",
+  /** What she is, what she may do, and Shell. */
+  lobster: "#1f4672",
+  sky: "#2f78a8",
+  /** What stays, what heals. */
+  verdigris: "#2c7566",
+  /** A blow, as a wasp says it: horn yellow with black on it. */
+  horn: "#e2b64a",
+  hornDark: "#8a6414",
+  /** Beasts bleed green. */
+  chafer: "#75912a",
+  umber: "#5a4a36",
 } as const;
 
-/** The letters of the words, on a page and on a card. */
-const BODY = 'Georgia, "Times New Roman", serif';
+/** The least a face is sized up by, so that its small letters stand as tall as another face's at the same size. */
+const FACES = [
+  { family: "Grenze", url: grenze, weight: "400 600", sizeAdjust: "118%" },
+  { family: "Grenze", url: grenzeBold, weight: "700 900", sizeAdjust: "118%" },
+  { family: "Alegreya Sans", url: sans, weight: "400 500", sizeAdjust: "111%" },
+  { family: "Alegreya Sans", url: sansBold, weight: "600 900", sizeAdjust: "111%" },
+  // A card's numbers stand out of its words: its own family, the figures heavier and a little larger.
+  { family: "Moult Rules", url: sans, weight: "400 500", sizeAdjust: "111%" },
+  { family: "Moult Rules", url: sansBold, weight: "600 900", sizeAdjust: "111%" },
+  { family: "Moult Rules", url: figures, weight: "400 500", sizeAdjust: "122%", unicodeRange: "U+30-39" },
+  { family: "Moult Rules", url: figures, weight: "600 900", sizeAdjust: "122%", unicodeRange: "U+30-39" },
+] as const;
+
+/** The faces as a stylesheet: a page drawn before the script has come has its type too (look.ts). */
+export const FACES_CSS = FACES.map((f) => `@font-face{font-family:"${f.family}";src:url("${f.url}") format("woff2");font-weight:${f.weight};size-adjust:${f.sizeAdjust};font-display:block${"unicodeRange" in f ? `;unicode-range:${f.unicodeRange}` : ""}}`).join("\n");
+
+const DISPLAY = '"Grenze", "Iowan Old Style", Georgia, serif';
+const BODY = '"Alegreya Sans", "Gill Sans", "Segoe UI", sans-serif';
 
 export const plain: Skin = {
   id: "plain",
-  title: "Plain",
+  title: "Plate",
   tokens: {
-    ink: INK.night,
-    paper: INK.paper,
-    onPaper: INK.ink,
-    ground: INK.slate,
-    line: INK.mist,
-    shadow: INK.night,
-    focus: INK.amber,
-    hot: { fill: INK.red, text: INK.paper },
-    button: { fill: INK.night, text: INK.paper, frame: INK.mist },
-    tip: { fill: INK.paper, text: INK.ink },
-    chip: { fill: INK.night, text: INK.paper, frame: INK.mist },
-    plate: { fill: INK.night, text: INK.paper, frame: INK.stone, trough: INK.slate, back: INK.night, health: { hero: INK.sea, enemy: INK.red, boss: INK.violet } },
-    card: { fill: INK.paper, text: INK.ink, frame: INK.night, back: { fill: INK.dusk, text: INK.paper }, rarity: { starter: INK.night, common: INK.night, uncommon: INK.steel, rare: INK.gold, special: INK.night } },
-    stage: { keyline: INK.night, flash: INK.paper, pool: INK.amber, dark: INK.night, rim: INK.mist, shade: INK.night },
+    // The shell's names are for a dark page: `ink` is what lies behind, `paper` what is written on it.
+    ink: INK.flake,
+    paper: INK.iron,
+    onPaper: INK.flake,
+    ground: INK.chalk,
+    line: INK.line,
+    shadow: INK.cast,
+    focus: INK.sky,
+    hot: { fill: INK.horn, text: INK.iron },
+    button: { fill: INK.flake, text: INK.iron, frame: INK.iron },
+    tip: { fill: INK.iron, text: INK.flake },
+    chip: { fill: INK.flake, text: INK.iron, frame: INK.line },
+    plate: { fill: INK.flake, text: INK.iron, frame: INK.line, trough: INK.hollow, back: INK.flake, health: { hero: INK.sky, enemy: INK.chafer, boss: INK.umber } },
+    card: { fill: INK.flake, text: INK.iron, frame: INK.iron, back: { fill: INK.lobster, text: INK.flake }, rarity: { starter: INK.line, common: INK.iron, uncommon: INK.verdigris, rare: INK.hornDark, special: INK.line } },
+    stage: { keyline: null, flash: INK.flake, pool: INK.cast, dark: INK.iron, rim: INK.line, shade: INK.cast },
   },
+  card: { rarity: () => null, rarityRoom: () => 0, frame: "game", upgrade: { w: 168, h: 235 } },
   fonts: {
-    // `card`: a card's rules are in the body's letters in a button too, or a reward prints them otherwise than the deck's list.
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: 'Menlo, Consolas, monospace' },
-    load: (fonts) => loadFaces(fonts, []),
+    faces: { display: DISPLAY, body: BODY, card: `"Moult Rules", ${BODY}`, mono: BODY },
+    load: (fonts) => loadFaces(fonts, ['600 20px "Grenze"', '700 20px "Grenze"', '500 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '500 16px "Moult Rules"']),
   },
-  // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug.
-  game: { wall: INK.stone, floor: INK.slate, sky: INK.mist, block: INK.stone, deep: INK.depth, hollow: INK.night, lit: INK.dusk },
+  game: {
+    cast: INK.cast, hollow: INK.hollow, lobster: INK.lobster, sky: INK.sky, verdigris: INK.verdigris, horn: INK.horn, "horn-dark": INK.hornDark, chafer: INK.chafer, umber: INK.umber, flake: INK.flake, iron: INK.iron,
+    wall: INK.hollow, floor: INK.chalk, block: INK.hollow, deep: INK.cast, lit: INK.flake,
+  },
 };
 
 /** The drawing inks of the stand-ins (art.tsx), from the skin. */
-export const DRAW = { ground: INK.slate, wall: INK.stone, line: INK.mist, paper: INK.paper, ink: INK.night, hero: INK.sea, enemy: INK.red, boss: INK.violet, light: INK.amber } as const;
+export const DRAW = { ground: INK.chalk, wall: INK.flake, line: INK.line, paper: INK.flake, ink: INK.iron, hero: INK.lobster, enemy: INK.umber, boss: INK.iron, light: INK.horn, cast: INK.cast } as const;
 
 export const skins: SkinSet = { skins: [plain], pick: () => plain };

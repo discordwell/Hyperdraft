@@ -1,49 +1,74 @@
-// The template's glyphs (packages/shell/src/game.ts `GlyphSet`): each an SVG body in a 24-unit box in the current
-// colour, with its name for a tooltip and label mode. Intents, statuses, the bar's items and a card's picture window
-// draw from it. A status is drawn by the glyph of its id. A word or a count of the game's own rule (content/index.ts) is
-// drawn by the glyph of its name, where there is one.
+// The game's glyphs (packages/shell/src/game.ts `GlyphSet`): each an SVG body in a 24-unit box in the current colour, with
+// its name for a tooltip. All are cut in one hand: solid plates with a gap between them where one laps over the next, points
+// where a real one has points. A status is drawn by the glyph of its id, a stop of the map by its kind, and a word of the
+// game's own rule by its name, where there is one.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
-const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
-const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cut = (...d: string[]): string => `<path d="${d.join("")}" fill="currentColor" fill-rule="evenodd"/>`;
+/** The same shape on the other side of the middle. */
+const both = (d: string): string => `<path d="${d}" fill="currentColor"/><path d="${d}" fill="currentColor" transform="matrix(-1 0 0 1 24 0)"/>`;
+const line = (d: string, w = 2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="miter" stroke-linecap="butt"/>`;
 
-const DRAWN: GlyphSet = {
-  health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5v9M14.5 9.5h-3.5a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5"), title: "Gold" },
-  deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
-  energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Energy" },
-  draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
-  discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
-  hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
-  guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
-  grit: { svg: fill("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"), title: "Grit" },
-  exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9v3l2 2"), title: "Exposed" },
-  shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
-  bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
-  arrive: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Arrives" },
-  flee: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Flees" },
-  junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
-  elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
-  rest: { svg: line("M3 18h18M5 18v-5h14v5M7 13v-2h4v2M15 8h4l-4 4h4"), title: "Rest" },
-  upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
-  dig: { svg: line("M12 3v13M7 11l5 5 5-5M5 21h14"), title: "Dig on" },
-  map: { svg: line("M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"), title: "Map" },
-  last: { svg: line("M5 21V4M5 4h12l-3 4 3 4H5"), title: "Last fight" },
-  unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },
-  prize: { svg: line("M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0"), title: "Prize" },
-  event: { svg: line("M12 3v18M12 5h7l2 2.5-2 2.5h-7M12 11H5l-2 2.5L5 16h7"), title: "Event" },
-  relic: { svg: line("M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1Z"), title: "Relic" },
-  left: { svg: line("M4 18c4-1 7-5 9-10M13 8l-4 1M13 8l1 4M17 4v16"), title: "Left behind" },
-  waits: { svg: line("M8 7a2.5 2.5 0 1 0 .01 0M5 20v-5a3 3 0 0 1 6 0v5M16 7a2.5 2.5 0 1 0 .01 0M13 20v-5a3 3 0 0 1 6 0v5"), title: "Waiting" },
-  cold: { svg: line("M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2"), title: "Cold" },
-  warm: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Warm" },
-  act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
+const SHELL = "M12 1.8C16.4 1.8 19.9 4 20.8 7.6L21 8.8C15 7.2 9 7.2 3 8.8L3.2 7.6C4.1 4 7.6 1.8 12 1.8ZM2.9 10.5C9 8.8 15 8.8 21.1 10.5L20.5 14.6C15 13 9 13 3.5 14.6ZM4 16.3C9 14.7 15 14.7 20 16.3C18.6 19.5 15.6 21.6 12 22.6C8.4 21.6 5.4 19.5 4 16.3Z";
+const JAW = "M11 22C5 20.2 1.8 15.8 2.4 10.2C2.8 6.2 5.6 3 10.2 1.4C7.8 4.8 7.4 7.8 8.5 10.3L11.2 9.2L10.1 12.8L11.5 14.9Z";
+const ANTLER = "M9.4 14.2C5.6 13.2 3.2 10.4 3 6.8C2.9 4.7 3.6 2.8 5 1.2C5.1 3.6 5.8 5.2 7.2 6.2L9.5 4.2L9.3 7.8C9.5 9.5 10.2 10.8 11.3 11.8Z";
+const PILE = "M3.5 14.2H20.5V17H3.5ZM3.5 18.6H20.5V21.6H3.5Z";
+
+export const DRAWN: GlyphSet = {
+  // What she has and spends.
+  health: { svg: cut("M12 21.8L3.4 12.5C1.2 9.9 1.7 5.9 4.6 4.1C7.2 2.5 10.3 3.4 12 6.3C13.7 3.4 16.8 2.5 19.4 4.1C22.3 5.9 22.8 9.9 20.6 12.5Z"), title: "Health" },
+  energy: { svg: cut("M12 1.2L21.4 6.6V17.4L12 22.8L2.6 17.4V6.6ZM12 3.4L4.5 7.7V16.3L12 20.6L19.5 16.3V7.7Z", "M12 5.4L17.8 8.7V15.3L12 18.6L6.2 15.3V8.7Z"), title: "Energy" },
+  gold: { svg: cut("M12 1.8A10.2 10.2 0 1 0 12.01 1.8ZM12 4A8 8 0 1 1 11.99 4Z", "M12 5.6A6.4 6.4 0 1 0 12.01 5.6ZM12 8.2L15.2 12L12 15.8L8.8 12Z"), title: "Gold" },
+  guard: { svg: cut(SHELL), title: "Shell" },
+  grit: { svg: cut("M1.4 8.4H4.8V17.6H1.4Z", "M6.2 7C8 3.9 11.4 2.4 15 2.8C19.6 3.2 22.8 6 22.8 9.8L20.6 11.6L18.6 10.2L16.6 12L14.6 10.8L12 12.8L22 13.6C21.8 17.4 18.8 20.4 14.6 21C11 21.4 8 20.2 6.2 18Z"), title: "Might" },
+  moult: { svg: `${both("M8.9 3.6C4.7 4.8 2 8.2 1.6 12.4C1.4 16.6 3.7 20.2 8.4 22.4L7 12.6Z")}${cut("M12 1.2L15.2 8.2L14.1 19.2L12 22.6L9.9 19.2L8.8 8.2Z")}`, title: "Moult" },
+  cast: { svg: `${line("M9.6 3.2C5.6 4.4 3.1 7.7 2.7 12C2.5 15.9 4.4 19 8.6 21.1L7 12.2Z", 1.9)}${line("M14.4 3.2C18.4 4.4 20.9 7.7 21.3 12C21.5 15.9 19.6 19 15.4 21.1L17 12.2Z", 1.9)}`, title: "Cast" },
+  stand: { svg: `${line("M12 3C16 3.2 19 5.4 19.6 9C20.2 13 18 16.6 14.6 18.6H9.4C6 16.6 3.8 13 4.4 9C5 5.4 8 3.2 12 3ZM12 3V13", 1.9)}${cut("M2.6 20H21.4V22.4H2.6Z")}`, title: "Standing cast" },
+  limb: { svg: cut("M2.6 10L4.8 5.8L13 1.8L14.6 4.9L6.6 11ZM14.7 1.8L17.9 3L20.2 13.8L17.4 14.7L14.2 6.2ZM17.7 16.2L20.5 15.3L22 22.6L18.8 20Z"), title: "Limb" },
+  soft: { svg: line("M12 2.8C16.4 3 19.2 6 19.4 10C19.6 14.8 16.8 18.9 12 21.4C7.2 18.9 4.4 14.8 4.6 10C4.8 6 7.6 3 12 2.8ZM8 9.4C9.6 8 11 10.6 12.6 9.2C13.8 8.2 14.8 8.6 16 9.4M8.6 14C10 12.8 11.2 15 12.6 13.8C13.6 13 14.4 13.2 15.4 14", 1.9), title: "Soft" },
+  // Marks.
+  exposed: { svg: cut("M2.6 3.8L12.4 1.6L9.8 7.8L12.8 11L8.2 15.6L10.8 22.4C5.6 19.8 2.6 15.6 2.6 10Z", "M14.8 1.6L21.4 3.8V10C21.4 15.4 18.4 19.8 13.4 22.4L10.8 16L15.6 11L12.6 7.6Z"), title: "Cracked" },
+  shaken: { svg: cut("M2 4.2L11 2.6C15.6 2.2 18.2 4.4 18.2 8.6L18 11C20.9 12.1 22.2 14.8 21.3 18.3L19.3 22.6L17.8 18L15.7 22C13.3 19.9 12.2 16.9 13 14.2C13.4 12.8 14.2 11.7 14.9 11L15 8.9C15 6.8 13.8 5.9 11.5 6.1L2.6 7.6Z"), title: "Numb" },
+  bleeding: { svg: cut("M2.4 1.8L10.8 3.8H13.2L21.6 1.8V5.2L13.4 7H10.6L2.4 5.2Z", "M12 8.8C15.3 13.4 17.4 15.2 17.4 17.8A5.4 5 0 0 1 6.6 17.8C6.6 15.2 8.7 13.4 12 8.8Z"), title: "Leaking" },
+  // What is done, by her and by them.
+  hit: { svg: both(JAW), title: "Hit" },
+  act: { svg: cut("M12 9.4L14.6 12L12 14.6L9.4 12ZM5 9.4L7.6 12L5 14.6L2.4 12ZM19 9.4L21.6 12L19 14.6L16.4 12Z"), title: "Acts" },
+  smell: { svg: cut("M10.6 22.6L9.4 14.8L11.8 14.2L13.2 22.6ZM8.6 13.4L2 10.4L3.2 7.8L10 11.6ZM9.6 11L5.4 4.4L7.8 2.8L11.6 10.2ZM12 10L11.6 1.6L14.4 1.4L14.2 10ZM14.8 10.8L17.8 3L20.4 4.2L16 11.8Z"), title: "Smells her" },
+  slip: { svg: cut("M2 6.4H13V9H2ZM5 11H16V13.6H5ZM2 15.6H11V18.2H2ZM15.4 4.6L22.4 12L15.4 19.4L17.6 12Z"), title: "Misses" },
+  grip: { svg: cut("M11.8 22.4L13.8 18.6C18.4 18.4 21.6 15 21.6 10.6C21.6 6.4 18.6 3.2 14.4 2.6C12.6 2.4 10.8 2.8 9.6 3.6C13.2 4.6 15.4 7 15.4 10.2C15.4 11.6 14.8 12.8 13.8 13.4C11.4 12.8 9.6 10.8 9.2 8L6.8 7C5.2 10.4 6 14.2 9 16.8L5.6 21Z"), title: "Holding on" },
+  arrive: { svg: cut("M2 9.8H11V5.4L18 12L11 18.6V14.2H2ZM19.4 2.6H22V21.4H19.4Z"), title: "Arrives" },
+  flee: { svg: cut("M22 9.8H13V5.4L6 12L13 18.6V14.2H22ZM2 2.6H4.6V21.4H2Z"), title: "Flees" },
+  upgrade: { svg: cut("M12 1.6L21.4 10V14.8L12 6.6L2.6 14.8V10ZM12 9.4L21.4 17.8V22.6L12 14.4L2.6 22.6V17.8Z"), title: "Upgrade" },
+  // Cards.
+  deck: { svg: cut("M8 2H20.6V18.2H18.6V4H8ZM3.4 5.8H16.6V22H3.4Z"), title: "Deck" },
+  draw: { svg: cut(PILE, "M12 1.4L18 7.8H14.2V12.6H9.8V7.8H6Z"), title: "Draw pile" },
+  discard: { svg: cut(PILE, "M12 12.6L18 6.2H14.2V1.4H9.8V6.2H6Z"), title: "Discard pile" },
+  goes: { svg: cut("M3.4 2H12L10.4 7L13.6 11L9.8 16L11.6 22H3.4ZM14.2 2H20.6V6.4L15 7.8ZM16.2 9.6L20.6 8.6V14L15.4 12.6ZM13.4 16.6L20.6 16V22H14.6Z"), title: "Gone once played" },
+  junk: { svg: cut("M7.4 3.4L12.4 5.2L13 10L8.4 12L3.8 9.4L4 5.4ZM15.4 9.8L20.4 12L20.8 17.2L16.4 19L13 15.8ZM5.6 14.2L10.4 14.6L12 18.6L8.4 21.6L4 19.4Z"), title: "Grit" },
+  habit: { svg: cut("M12 2.2A9.8 9.8 0 1 0 12.01 2.2ZM12 5A7 7 0 1 1 11.99 5Z", "M12 7.6A4.4 4.4 0 1 0 12.01 7.6Z"), title: "Stays in play" },
+  relic: { svg: cut("M3 5H21V19H3ZM6 8V16H18V8Z", "M10.6 1.8H13.4V13.4L12 15.4L10.6 13.4Z"), title: "Relic" },
+  // The stops of the map.
+  fight: { svg: both(JAW), title: "Fight" },
+  hard: { svg: `${both(ANTLER)}${cut("M7.8 15.9C10.4 14 13.6 14 16.2 15.9L17.6 19.6L12 22.8L6.4 19.6Z")}`, title: "Hard fight" },
+  event: { svg: cut("M4 6.8C8 5.8 8.2 1.6 12 1.6C15.8 1.6 16 5.8 20 6.8L19.4 8.4H4.6ZM8.4 9.8H15.6C15.6 12.4 14.2 13.9 12 13.9C9.8 13.9 8.4 12.4 8.4 9.8ZM12 15.2C17.2 15.2 20 17.6 20.8 22.4H3.2C4 17.6 6.8 15.2 12 15.2Z"), title: "Event" },
+  shop: { svg: cut("M10.8 1.6H13.2V4.6L21.6 5.8V8L13.2 6.8V19.4H17.4V22.2H6.6V19.4H10.8V6.5L2.4 5.4V3.2L10.8 4.3Z", "M4.8 7L8.8 13.6C8.2 16.4 1.4 16.4 0.8 13.6ZM4.8 9.8L2.8 13.2H6.8Z", "M19.2 9L23.2 15.6C22.6 18.4 15.8 18.4 15.2 15.6ZM19.2 11.8L17.2 15.2H21.2Z"), title: "Shop" },
+  rest: { svg: cut("M3 1.6H21V10H18.2V4.4H5.8V10H3Z", "M7.6 6H16.4V10H7.6ZM1.4 11.4H22.6V15H1.4ZM7.6 16.4H16.4V22.4H7.6ZM3 16.4H5.8V22.4H3ZM18.2 16.4H21V22.4H18.2Z"), title: "Rest" },
+  chest: { svg: cut("M2.6 5.4C2.6 3.4 4 2.4 5.8 2.4H18.2C20 2.4 21.4 3.4 21.4 5.4V10H2.6ZM2.6 11.6H9.2V16H14.8V11.6H21.4V21.4H2.6ZM10.8 11.6H13.2V14.4H10.8Z"), title: "Chest" },
+  last: { svg: cut("M12 1.4C14 1.4 15.2 2.6 15.4 4.4H8.6C8.8 2.6 10 1.4 12 1.4ZM8 5.8H16L17.4 9.4H6.6ZM6.4 10.8H11.3V22.6C8 21 6 17.4 6.4 10.8ZM12.7 10.8H17.6C18 17.4 16 21 12.7 22.6ZM5.8 9.6L1.6 6.6L2.6 5.2L6.6 7.8ZM18.2 9.6L22.4 6.6L21.4 5.2L17.4 7.8ZM5 12.2L1 12.6V14.4L5 14ZM19 12.2L23 12.6V14.4L19 14ZM5.6 16.2L2 19.6L3.2 21L6.4 18ZM18.4 16.2L22 19.6L20.8 21L17.6 18Z"), title: "Boss" },
+  unknown: { svg: cut("M6.6 8.6C6.6 4.6 9 2 12.4 2C15.8 2 18 4.2 18 7.4C18 11 14 11.6 13.6 15.4H10.4C10.4 10.6 14.4 10.6 14.4 7.6C14.4 6 13.6 5 12.2 5C10.6 5 9.8 6.2 9.8 8.6ZM12 17.6L14.4 20L12 22.4L9.6 20Z"), title: "Unknown" },
+  map: { svg: cut("M2 5L8 2.4V19L2 21.6ZM9.4 2.4L14.6 5V21.6L9.4 19ZM16 5L22 2.4V19L16 21.6Z"), title: "Map" },
+  dig: { svg: cut("M9.8 2H14.2V12.4H19L12 19.6L5 12.4H9.8ZM3 20.4H21V22.6H3Z"), title: "On" },
+  left: { svg: cut("M3 18C8 17 11.4 14.6 13.4 11L10.6 10L18.4 4.4L19.6 13.8L16.4 12.4C14 17 9.6 20 3.8 21Z"), title: "Left behind" },
+  waits: { svg: cut("M12 2.2A9.8 9.8 0 1 0 12.01 2.2ZM12 5A7 7 0 1 1 11.99 5Z", "M10.8 7H13.2V11.6L16.6 13.8L15.4 15.8L10.8 13Z"), title: "Waiting" },
 };
+/** Names the shell and the core ask for, each drawn by one of the above. */
+const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard" };
+const ALL: GlyphSet = { ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
 
 /** The glyphs, each status's under the name the game gives it. */
-export const glyphs: GlyphSet = { ...DRAWN, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (DRAWN[d.id] === undefined ? [] : [[d.id, { ...DRAWN[d.id]!, title: d.name }]]))) };
+export const glyphs: GlyphSet = { ...ALL, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (ALL[d.id] === undefined ? [] : [[d.id, { ...ALL[d.id]!, title: d.name }]]))) };
 
 /** The glyph of a word of a module's: its own, else its module's, else the plain mark. */
 export const wordGlyph = (word: string, module: string): string => (word in glyphs ? word : module in glyphs ? module : "act");
