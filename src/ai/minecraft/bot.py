@@ -353,7 +353,7 @@ def falls(w: World, seat: int, nodes: int) -> bool:
     """Whether the other side wins in its next turn with what lies open, once ``seat`` ends its turn here."""
     c = w.copy()
     C.apply(c, ("end",))
-    return c.over is None and winning(seen(c, 1 - seat), nodes) is not None
+    return c.over is None and winning(seen(c, seat), nodes) is not None
 
 
 def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:

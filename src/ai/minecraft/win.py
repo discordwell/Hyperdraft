@@ -55,7 +55,7 @@ def winning(w: World, nodes: int) -> Optional[tuple]:
             if k not in met:
                 met.add(k)
                 n += 1
-                heappush(waiting, (far(after, me) + 0.15 * len(line), n, after, (*line, act)))
+                heappush(waiting, (far(after, me) + T[0] * len(line), n, after, (*line, act)))
     return None
 
 
@@ -64,13 +64,13 @@ def _able(w: World) -> list[tuple]:
     out: list[tuple] = []
     met: set[tuple[str, str]] = set()
     for act in C.legal(w):
-        name, at = act[0], act[2] if len(act) > 2 else None
+        name = act[0]
         if name == "end" or name == "play" and act[1][0] == "?":
             continue
-        if at is not None and at[:2] == "sq":
+        if name in ("play", "craft") and act[2] and act[2][:2] == "sq":
             if name == "craft":
                 continue
-            column = (act[1], str(int(at[2:]) % 3))
+            column = (act[1], str(int(act[2][2:]) % 3))
             if column in met:
                 continue
             met.add(column)
@@ -87,40 +87,83 @@ def _key(w: World) -> tuple:
             foe.hp, foe.oil, foe.deaths, s.hp, s.oil, s.deaths, w.ask, w.fog, w.shift, w.rush)
 
 
+T = [0.15, 0.1, 0.4, 0.6]  # TUNE
+
+
 def far(w: World, me: int) -> float:
-    """How much is still lacking to a win: health (and the Bed's) or oil, less what can yet strike and gets through."""
-    foe = w.seats[1 - me]
-    plate = C.armor(w, 1 - me)
-    reach, block = [0.0] * 3, [0.0] * 3
-    inside, total, oily, rest, wakes = 0.0, 0.0, 0.0, 0, True
+    """How much is still lacking to a win if everything that can yet strike does so where it counts most: health (and the
+    Bed that stands before it) or oil."""
+    foe, plate = w.seats[1 - me], C.armor(w, 1 - me)
+    blows: list[list[tuple[int, bool]]] = [[], [], []]  # by lane: how hard, and whether a guard is in its way
+    guards: list[list[C.Piece]] = [[], [], []]
+    inside, idle, spots = 0, 0, 0
+    bed: Optional[C.Piece] = None
+    dreads = False
+    mine: list[C.Piece] = []
     for p in w.pieces.values():
         keys = p.card.keys
-        if not p.card.mob:
-            if p.owner != me and p.sq is not None:
-                block[p.sq % 3] += p.hp
-                if "bed" in keys:
-                    rest = 4 + p.hp
-        elif p.owner == me:
-            if p.lane is None and "dreads" in keys:
-                wakes = False
-            if p.tired or p.fresh or p.moved and "strides" not in keys and "stalks" not in keys:
-                continue
-            n = C.power(w, p)
-            total += n
-            if "oil" in keys:
-                oily += n
-            if p.lane is None:
-                inside += max(0, n - plate)
+        if p.owner == me:
+            if p.card.mob:
+                if p.lane is None and "dreads" in keys:
+                    dreads = True
+                if not (p.tired or p.fresh or p.moved and "strides" not in keys and "stalks" not in keys):
+                    mine.append(p)
+        elif p.card.mob:
+            if not p.tired and p.lane is not None:
+                for lane in range(3):
+                    if lane == p.lane or "sentinel" in keys:
+                        guards[lane].append(p)
+        elif "bed" in keys:
+            bed = p
+    oily = 0
+    for p in mine:
+        n = C.power(w, p)
+        idle += n
+        if "oil" in p.card.keys:
+            oily += n
+        if p.lane is None:
+            if bed is not None and not dreads and bed.sq in C.BESIDE[p.sq or 0] and spots < bed.hp:
+                spots += n
             else:
-                reach[p.lane] += n
-        elif not p.tired and p.lane is not None:
-            for lane in range(3):
-                if lane == p.lane or "sentinel" in keys:
-                    block[lane] += p.hp
-    through = inside + sum([max(0.0, reach[n] - block[n]) for n in range(3)])
-    if not w.seats[me].acted:
-        fist = C.fist(w, me)
-        total += fist
-        through += max([max(0.0, reach[n] + fist - block[n]) - max(0.0, reach[n] - block[n]) for n in range(3)])
-    lack = foe.hp + (rest if wakes else 0) - through - 0.4 * (total - through)
-    return min(lack, 1.5 * (C.OIL - foe.oil) - oily) if oily or foe.oil else lack
+                inside += max(0, n - plate)
+        else:
+            keys = p.card.keys
+            free = "stalks" in keys and not C.lane_lit(w, p.lane)
+            held = not free and any([C.can_guard(g, keys) for g in guards[p.lane]])
+            blows[p.lane].append((n, held))
+    fist = 0 if w.seats[me].acted else C.fist(w, me)
+    need = bed is not None and not dreads and spots < bed.hp
+    lack = 99.0
+    for at in range(3) if fist else (0,):
+        through, bar = float(inside), 0.0
+        for lane in range(3):
+            mine_ = blows[lane] + ([(fist, len(guards[lane]) > 0)] if fist and lane == at else [])
+            wall = sum([g.hp for g in guards[lane]])
+            column = 0 if foe.out == lane and not (need and lane == 1) else sum([p.hp for p in C.column(w, 1 - me, lane)])
+            left = []
+            for n, held in sorted(mine_):
+                if held and wall > 0:
+                    wall -= n
+                    if wall < 0:
+                        left.append(-wall)
+                else:
+                    left.append(n)
+            for n in sorted(left):
+                if column > 0:
+                    column -= n
+                    if column < 0:
+                        through += max(0, -column - plate)
+                else:
+                    through += max(0, n - plate)
+            if need and lane == 1:
+                bar = max(0.0, float(max(0, wall) + column))
+        lack = min(lack, foe.hp - through + bar)
+    if oily or foe.oil:
+        lack = min(lack, T[3] * 2 * (C.OIL - foe.oil) - oily)
+    s = w.seats[me]
+    hopes = 0
+    for c in s.hand:
+        spec = w.card(c)
+        if spec.mob and c[0] != "?" and ("quick" in spec.keys or w.rush == w.turn and spec.kind == C.MONSTER) and C.affords(s, spec.cost):
+            hopes += spec.atk
+    return lack - T[1] * (idle + fist) - T[2] * hopes
