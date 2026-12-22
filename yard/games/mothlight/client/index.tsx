@@ -66,7 +66,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
-    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+    const at = `[data-action-key="${l.key}"]`;
+    if (a.t === "removeCard") return { kind: "click", at, via: ['[data-control="burn"]'] };
+    // An answer that burns a card is asked for first, then the card.
+    const [, answer] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
+    return answer === undefined ? { kind: "click", at } : { kind: "click", at, via: [`[data-control="ask-${answer}"]`] };
   },
   frames,
   facts,
