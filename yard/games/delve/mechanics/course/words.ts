@@ -830,9 +830,9 @@ export type CourseView = {
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
-   * one sentence; absent for a foe that asks none.
+   * one sentence; absent for a foe that asks none. `counts`: its move's number is counted from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };

@@ -25,7 +25,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "breaks":
       return "card" in on ? `${at} is spent on the stone and does not fire.` : `The stone on ${at} breaks.`;
     case "lamp":
-      return `${foe} lights ${at}.`;
+      return `${foe}'s lamp moves to ${at}.`;
     case "spear":
       return `${foe}'s spear answers ${at}${for_}.`;
     case "bite":
