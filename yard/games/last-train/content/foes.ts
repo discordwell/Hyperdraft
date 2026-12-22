@@ -9,8 +9,8 @@
 //
 // - Two of a kind start a move apart (`startOf`), so their turns differ. The Coyotes move together.
 // - The Company Town's move is one word to the train, whose words say both ways: with fewer than two of its models
-//   standing it builds the next, else it shells Daisy and the back carriage. A model's health goes by how many were
-//   built before it, never by the turn. The train brings a model in at its health and gives it no Strength.
+//   standing it builds the next out of its own health, else it shells Daisy and the back carriage. A model's health goes
+//   by how many were built before it, never by the turn. The train brings a model in at its health and gives it no Strength.
 // - A model is `inWay`: a carriage's single hits land on it before the Town. A card, and a hit on every foe, reach past.
 // - The Hangman Express hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card).
 //
@@ -133,15 +133,17 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     name: "Slag Ladle", act: 2, role: "regular", hp: 60, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(7)]), move("Splash", "flame", [hit(14)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(9)])],
   },
+  // It pays for each model out of its own health (mechanics/train/foes.ts `townBuilds`), so its health is the length of its
+  // fight. grown: 220, and models of 23 and 6 more each, that cost it nothing and hit for 6, 6.
   company_town: {
-    name: "The Company Town", act: 2, role: "boss", hp: 220, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 23, step: 6, shell: 8 } },
+    name: "The Company Town", act: 2, role: "boss", hp: 300, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 23, step: 10, shell: 8 } },
     cycle: [move("Production Line", null, [word("town", 8)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model.
   town_model: {
     name: "Model T-Bone", act: 2, role: "regular", hp: 23, data: { at: "ahead", role: "model", inWay: true },
-    cycle: [move("Stamp", "club", [hit(6)]), move("Crush the Back Carriage", "club", [onCar(6, "car:rear")])],
+    cycle: [move("Stamp", "club", [hit(8)]), move("Crush the Back Carriage", "club", [onCar(8, "car:rear")])],
   },
 
   // ---- Act 3, Over the Moon
