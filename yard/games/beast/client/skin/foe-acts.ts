@@ -62,10 +62,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
   // ---- Act 2
-  // The Clerk leaps over to him, the stamp over his head, and brings it down on the card he played.
+  // The Clerk goes up with his stamp over his head, in the cage or out of it, and brings it down as it lands on each card left.
   cuts: {
-    ms: 820, aim: "him",
-    at: (t, to) => ({ across: short(to, 0.7, -2) * trip(t, 30, L, L + 90, 820), up: leap(t, 30, L, 0.5) + leap(t, L + 100, 780, 0.22), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
+    ms: 760, aim: "none",
+    at: (t) => ({ up: leap(t, 30, L, 0.42) + leap(t, L + 100, 700, 0.12), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
   },
   // The Typewriter clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
   types: {
@@ -136,12 +136,16 @@ const ofItsBody = (): FoePose => ({});
 export const STANCES = {
   // A Cured Patient lies down in the cage, its head to him, and breathes.
   lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.12 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
+  // Asleep in a room one hand long (../one-hand.tsx): it has sunk down over what it lies on, and breathes slowly.
+  sleeps: (t: number): FoePose => ({ tip: 0.34 * ease(t, 0, 600), wide: 1 + 0.06 * ease(t, 0, 600), tall: 1 - 0.26 * ease(t, 0, 600) + 0.045 * sin(t / 900) * ease(t, 600, 1200) }),
   // A Big Moth puts its whole weight against the bars from outside, and shoves.
   leans: (t: number): FoePose => ({ tip: 0.42 * ease(t, 0, 300) + 0.05 * sin(t / 90) * ease(t, 200, 400), across: -0.3 * ease(t, 0, 300), attack: 0.55 * ease(t, 0, 300) + 0.15 * sin(t / 90) * ease(t, 200, 400) }),
   // Drain Hands turn round and hold on to whoever is behind them.
   holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
   // The Little Bear squeezes the one it hugs, and sways with it.
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
+  // The Clerk snaps his stapler, up on his toes over the desk, while there is a card left in the hand to cut for.
+  snaps: (t: number): FoePose => ({ attack: (0.3 + 0.3 * Math.max(0, sin(t / 110)) ** 3) * ease(t, 0, 260), tall: 1 + 0.05 * ease(t, 0, 260), tip: 0.09 * ease(t, 0, 260) + 0.02 * sin(t / 220), up: 0.02 * Math.max(0, sin(t / 110)) ** 3 }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.

@@ -37,6 +37,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
+import { sleeps } from "./one-hand.tsx";
 import { DOORMAN_READY, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -716,6 +717,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
+      if (sleeps(turn?.cage ?? cageOf(o), uid)) return "sleeps";
       if (x.leans === true) return "leans";
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
@@ -737,6 +739,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // He cuts for what is in the hand now.
+        case "clerk":
+          return turn?.signs.some((s) => s.kind === "cuts" && s.foe === uid) === true ? "snaps" : null;
         // One more card, and the bars up are too few for it.
         case "rats":
           return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;

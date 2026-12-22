@@ -231,12 +231,12 @@ const CSS = `
 .ph-way i[data-end] { color: #ff9aa4; box-shadow: 0 0 0 2px #ff9aa4; }
 .ph-last-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: ${TAP}; }
 
-/* The pages between fights */
-[data-form="phone"] .shore-page[data-full] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
-[data-form="phone"] .shore-page[data-full] .shore-head p { margin: 0; }
+/* The pages between fights. A page full of cards has its head in the strip over it, and so has a reward on the lowest windows. */
+[data-form="phone"] .shore-page[data-strip] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+[data-form="phone"] .shore-page[data-strip] .shore-head p { margin: 0; }
 /* What it is asks for the strip's middle: what is carried is a page away. */
-[data-form="phone"] .shore:has(> [data-full] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
-[data-form="phone"] .shore-page[data-full] .shore-main { padding-top: 6px; }
+[data-form="phone"] .shore:has(> [data-strip] > .shore-head) :is(.ph-relics, .ph-middle) { visibility: hidden; }
+[data-form="phone"] .shore-page[data-strip] .shore-main { padding-top: 6px; }
 [data-resting] :is(.shore, .road-moving) * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }

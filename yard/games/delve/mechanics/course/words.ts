@@ -40,9 +40,6 @@ export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
 /** How many times, as a person says it ("twice"). */
 export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
-/** The health a place's digs on give him who waits, one after another at one fight (digon.ts), as the rules say them: "20, 40, then 90". */
-export const digOnHealthWords = (t: Pick<CourseTuning, "digOnHealth">, pi: number): string => ((all) => `${all.slice(0, -1).join(", ")}, then ${all.at(-1)}`)(t.digOnHealth[pi]!);
-
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
 export type NoiseWords = { readonly ring: number; readonly ore: number };
 const ONE_NOISE: NoiseWords = { ring: 1, ore: 1 };
@@ -230,7 +227,6 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "tierPer") return before.at === "next" ? `, and ${n} more` : `. The next card gains ${n} more`;
     if (before.op === "twice") return before.at === "next" ? ` and gains ${tiers(n)}` : `, and the next one gains ${tiers(n)}`;
     if (before.op === "spread") return `, and it gains ${tiers(n)}`;
-    if (before.op === "timesPer") return `. Edge or not, it gains ${tiers(n)}`;
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }
@@ -252,7 +248,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
-  if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
+  if (op.op === "guard" && before.op === "guardPer") return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
   return null;
 }
@@ -556,6 +552,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A flat wall stands again with health ${n}.`;
     case "mended":
       return `A wall mends ${n}.`;
+    case "robbed":
+      return `A wall loses ${n}.`;
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
@@ -709,6 +707,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} stands again with health ${n}.`;
     case "mended":
       return `${card}${at} mends ${n}.`;
+    case "robbed":
+      return `${card}${at} loses ${n}.`;
     case "toppled":
       return `${card} throws down ${n === 1 ? "a wall" : `${n} walls`}.`;
     // A3 r1's events, named.

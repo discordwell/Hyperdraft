@@ -271,7 +271,7 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
  * key's stream (rng.ts drawFrom), so an owned relic changes the draw only
  * where it would have been drawn (rule 129).
  */
-function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
+export function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
   const out: RelicId[] = [];
   for (let i = 0; i < count; i++) {
     const relic = drawFrom(run.seed, key, start + i, pool, (r) => r);
@@ -426,6 +426,7 @@ export function closeCase(es: EncSim): void {
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
+    if (grant.grant === "relicOf") bonus.push({ choice: "relicOf", relics: grant.relics });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
@@ -516,6 +517,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
+  if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ["common", "uncommon", "rare"]);
   // One of a stash's comes from its own list; a fight's own is always there.
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };

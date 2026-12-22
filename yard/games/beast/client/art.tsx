@@ -1557,6 +1557,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_fire_door: "fire_door",
   beast_crates: "crates",
   beast_prizes: "cupboard",
+  // 2026-12-22: Lost Property is where the cup came from.
+  beast_lost: "cupboard",
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",

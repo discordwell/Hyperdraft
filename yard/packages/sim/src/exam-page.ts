@@ -239,7 +239,7 @@ function inShort(parts: readonly Part[]): string {
   return `**In short, for ${called(parts[0]!.wins[0]!.player)}.** Does it win as often? ${say([["PASSED", wins("passed")], ["FAILED", wins("failed")], ["Not settled", wins("open")], ["Too few runs of a person to say", wins("too few")]])}. Does it win with a deck like theirs? ${say([["Yes", deck("finds")], ["It NEVER holds one", deck("none")], ["It holds one and NEVER wins with it", deck("never")], ["Not clearly oftener than chance", deck("chance")], ["Too little to say", deck("few", "scarce", "seldom", "bare", "thin")]])}.`;
 }
 
-const besideWords = ({ its, plain, apart: a }: Beside): string => `${its.won} of ${its.runs} against ${plain.won} of ${plain.runs} from the same ${plural(a.starts, "start")}, ${a.differ} of which went otherwise`;
+const besideWords = ({ its, plain, apart: a }: Beside): string => `${its.won} of ${its.runs} against ${plain.won} of ${plain.runs} from the same ${plural(a.starts, "start")}, ${a.differ} of which went otherwise${a.says === "few" ? "" : `: ${points(a.more)} points, ${points(a.low)} to ${points(a.high)}`}`;
 
 /** Game by game, whether something laid on the first player helps it. */
 function besideLine(what: string, parts: readonly Part[], of: (p: Part) => Beside | null): string | null {
@@ -249,7 +249,7 @@ function besideLine(what: string, parts: readonly Part[], of: (p: Part) => Besid
   });
   if (its.length === 0) return null;
   const say = (how: string, says: Apart["says"]): string[] => {
-    const ts = its.filter((t) => t.apart.says === says);
+    const ts = its.filter((t) => t.apart.says === says).sort((a, b) => Math.abs(b.apart.more) - Math.abs(a.apart.more));
     return ts.length === 0 ? [] : [`${how} ${ts.map((t) => `${t.name} (${besideWords(t)}; ${t.by})`).join("; ")}.`];
   };
   return `**${what}** ${[...say("HELPS in", "more"), ...say("HURTS in", "less"), ...say("makes no clear difference in", "alike"), ...say("cannot be judged, since too few starts went otherwise with it, in", "few")].join(" It ")}`;
