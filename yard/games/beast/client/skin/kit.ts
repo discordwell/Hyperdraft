@@ -168,6 +168,8 @@ export type Kit = {
   goes(way: Goes): void;
   /** How far into standing so its rule has it be, 0 to 1, and back to 0 as it leaves off (foe-acts.ts `STANCES`): for a limb of its own that the stance moves. */
   stands(so: Stance, time: number): number;
+  /** The same for what it has on it, which a blow does not take off it (the Doorman's keys). */
+  wears(so: Stance, time: number): number;
   /** How it feels at the moment drawn. */
   readonly mood: Mood;
   /** How far the body turns toward the Beast, in radians (0.4 if never set). */

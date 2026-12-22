@@ -125,6 +125,18 @@ function looseCamera(s: CageState, st: ShowState, uids: readonly number[]): numb
   return uids.filter((u) => !s.inCage.includes(u)).reduce((n, u) => n + (st.cam[key(u)] ?? 0), 0);
 }
 
+/** What Superfan and Running Commentary add to the Loud of a card that gave the Hype he has now past what he had before it. */
+function liftsOf(st: ShowState, s: CageState, ctx: RuleCtx): Pick<ShowState, "liftFan" | "liftPrice"> {
+  const gave = Math.max(0, s.hype - st.before);
+  return { liftFan: st.fan * gave, liftPrice: ctx.r.commentary && gave > 0 ? COMMENTARY.loud : 0 };
+}
+
+/** The cage as a card's Loud is about to land on it, for the Loud it would have (now.ts): nothing is changed. */
+export function beforeItsLoud(s: CageState, ctx: RuleCtx): CageState {
+  const st = peek(s);
+  return st === undefined ? s : { ...s, fam: { ...s.fam, show: { ...st, ...liftsOf(st, s, ctx) } } };
+}
+
 /** A card's own bookkeeping, set back: nothing paid, nothing frightened, his Hype now as the next card's start. */
 function nextCard(st: ShowState, s: CageState): void {
   st.paid = [];
@@ -406,9 +418,7 @@ const at: Points = {
   beforeLoud: ({ s, port, ctx }) => {
     const st = peek(s);
     if (st === undefined) return;
-    const gave = Math.max(0, s.hype - st.before);
-    st.liftFan = st.fan * gave;
-    st.liftPrice = ctx.r.commentary && gave > 0 ? COMMENTARY.loud : 0;
+    Object.assign(st, liftsOf(st, s, ctx));
     if (st.liftPrice > 0) st.hitBefore = st.hit;
     if (st.liftFan > 0) port.emit("show:fan", st.liftFan);
     if (st.liftPrice > 0) port.emit("show:price", st.liftPrice);

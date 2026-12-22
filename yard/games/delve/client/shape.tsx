@@ -121,6 +121,8 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
+  /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`). */
+  readonly heals?: number;
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
   /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
@@ -228,15 +230,16 @@ export type Outcome = {
    * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
-   * head; absent for every other foe and in the dark.
+   * head; absent for every other foe and in the dark. `flees`: it is not felled but flees as the boss falls (core
+   * `bossFallEnds`), so it is gone (`down`) with the health it has.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly flees?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
    * Work's hits on it come to (A4 carry, 2026-12-19; ADDENDUM 10 item 4: BRIEF 5.50's preview is the fight).
    */
-  readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number }[];
+  readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number; readonly flees?: true }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /** 2026-12-22: what the foes' own rules do to something of hers, in the Work and in the foes' turn after it, in order (course/forecast.ts `signs`; signs.tsx draws them). */
@@ -518,12 +521,13 @@ export type Refused = { readonly uid: number; readonly why: string | null; reado
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
+/** A place of the forge's row: the card its tile raises, at the tier it stood at. */
+export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
- * The card the forge raised on this page: its uid, the tier it went to, how many raises the forge offered before it, and
- * the place its tile stood in among the forge's tiles (`at`), so the raised card's tile keeps that place (G2 r2,
- * looker-first-timer F10: it jumped from fifth place to first). Absent `at`: first.
+ * The card the forge raised on this page: its uid, the tier it went to, and the places of the forge's row before it, which
+ * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with.
  */
-export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
+export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number };
 /** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /**

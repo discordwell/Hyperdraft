@@ -373,7 +373,7 @@ function aimForOf(src: string, calls: ReadonlySet<string>): AimFor {
   if (!/\baim\b|\bpicked\b/.test(src)) return null;
   if (/\b(?:sink|marrow)\(aim|\bdown\(/.test(src)) return "sinks";
   if (calls.has("regain") || calls.has("raiseup")) return "spent";
-  if (/\b(?:hit|sting|dazzle|numb|fight_grown|turnkin|swallow)\(aim|\bfight\(\w+,aim/.test(src)) return "hurts";
+  if (/\b(?:hit|sting|dazzle|numb|turnkin|swallow)\(aim|\b(?:fight|answer)\(\w+,aim/.test(src)) return "hurts";
   return "helps";
 }
 

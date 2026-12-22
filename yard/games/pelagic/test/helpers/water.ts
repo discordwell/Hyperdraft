@@ -5,7 +5,7 @@
 import type { Action, EncSim, EnemyUid, Game, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { flat } from "./fight.ts";
+import { flat, packWith } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
 import { fallOf, fallRunOf } from "../../mechanics/state.ts";
@@ -16,6 +16,8 @@ import { HUNT, HUNTER, eat, grow, strike, withHunt } from "./hunt.ts";
 
 /** Health enough that no card fells the hunter. */
 const HEALTH = 200;
+/** What a row plays on where it names no pack. */
+const PACK = packWith();
 const MANA = 20;
 const DECK = ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"];
 
@@ -87,7 +89,7 @@ export class Water {
   readonly game: Game;
   private readonly health: number;
 
-  constructor(given: Given, pack: Game = game) {
+  constructor(given: Given, pack: Game = PACK) {
     const hunt = given.hunt ?? "lone";
     const g = isOwn(hunt) ? packOf(pack, hunt) : pack;
     this.game = g;
@@ -145,7 +147,7 @@ export class Water {
     s.followers = floor.map((f, i): Follower => {
       const face = f.card === null ? null : faceAt(cardOf(this.game, idOf(f.key))!, f.tier);
       const [power, toughness] = face?.body === undefined ? TOKEN[f.key]! : [face.body.power, face.body.toughness];
-      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, rise: false };
+      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null };
     });
     s.nextId = 200;
     s.joins = 50;
@@ -231,6 +233,11 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `act:f${this.follower(k).id}${at}${named === "" ? "" : `:${named}`}` });
     return this;
   }
+  /** One of hers with Rise goes back to her hand. */
+  rise(k: string): this {
+    this.take({ t: "mech", id: FALL, payload: `rise:f${this.follower(k).id}` });
+    return this;
+  }
   /** Inks with cards of the hand; one of no colour is said with the colour picked: "nip:h". */
   ink(...cards: readonly string[]): this {
     const parts = cards.map((c) => {
@@ -252,7 +259,7 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", "r", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
+  /** Ends the turn: each follower by its key and what it does, "s", "e", or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
   end(orders: readonly (readonly [string, string])[] = []): this {
     const used = new Set<number>();
     const text = orders
@@ -342,7 +349,7 @@ export type After = Partial<Pick<Water, "floor" | "kin" | "hand" | "spent" | "de
 export type Row = readonly [given: Given, does: (w: Water) => unknown, after: After];
 
 /** Plays a row, and gives what came of it beside what it says. */
-export function played([given, does, after]: Row, pack: Game = game): { readonly is: object; readonly said: object } {
+export function played([given, does, after]: Row, pack: Game = PACK): { readonly is: object; readonly said: object } {
   const w = new Water(given, pack);
   does(w);
   const { also, ...said } = after;

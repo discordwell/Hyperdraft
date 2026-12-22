@@ -4,6 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { DEALS_OFFERED } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -49,7 +50,7 @@ describe("the new-run page", () => {
   });
 
   it("lays the contracts out for one who has won on Hard, and START is the way on with none", () => {
-    const deals = client.engine.deals!.list.map((d) => `deal-${d.id}`);
+    const deals = client.engine.deals!.list.slice(0, DEALS_OFFERED).map((d) => `deal-${d.id}`);
     const desk = page("hard", DESK, true);
     expect(controls(desk)).toEqual(["start", "back", ...deals]);
     expect(desk).toContain('data-tip-line="Begin the run on Hard, with no sponsor."');

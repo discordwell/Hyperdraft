@@ -386,11 +386,11 @@ function choiceOf(r: Reader, tier: CaseTier): Choice | null {
   return most === 0 ? null : { pool: POOL.boss, count: Math.min(most, offerSize) };
 }
 const howMany = (tier: CaseTier, count: number): "given" | "choose" => (tier === "elite" && count === 1 ? "given" : "choose");
-/** That choice at a kind of fight, in the acts none of whose fights has a relic of its own. */
-function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, at: readonly ActNo[]): Offer[] {
+/** That choice at a kind of fight that stands in `every` of the acts, in those of them (`at`) none of whose fights has a relic of its own. */
+function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, at: readonly ActNo[], every: number): Offer[] {
   const c = choiceOf(r, tier);
   const on = at.filter((act) => !someOwn(r, cases.get(act) ?? []));
-  return c === null || on.length === 0 ? [] : [{ how: howMany(tier, c.count), draws: [relicDraw(c.pool, c.count)], ...(on.length === acts(r.game).length ? {} : { acts: on }) }];
+  return c === null || on.length === 0 ? [] : [{ how: howMany(tier, c.count), draws: [relicDraw(c.pool, c.count)], ...(on.length === every ? {} : { acts: on }) }];
 }
 /** And at one fight, in an act where some fight has its own. */
 function choiceFrom(r: Reader, id: CaseId): Offer[] {
@@ -615,9 +615,11 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   switch (does.does) {
     case "fight": {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
-      const relics = does.tier === "elite" ? choiceAt(r, "elite", at, acts(game)) : [];
+      // What it gives "in every act" is in those it stands in.
+      const stands = acts(game).filter((act) => at.has(act));
+      const relics = does.tier === "elite" ? choiceAt(r, "elite", at, stands, stands.length) : [];
       const once = alike(r, at);
-      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, g.id, does.pays?.card ?? does.tier, acts(game), acts(game).length, paysCards(r, at));
+      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, g.id, does.pays?.card ?? does.tier, stands, stands.length, paysCards(r, at));
       return { ...base, ...fightGives(r, does.tier, at, does.pays), offers: [...relics, ...page, ...once] };
     }
     case "rest":
@@ -673,8 +675,8 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
   const { game } = r;
   const before = acts(game).filter((a) => a !== lastAct(game));
   const cases = beforeLast(game, bosses);
-  const relics = choiceAt(r, "boss", cases, before);
   const every = acts(game).length;
+  const relics = choiceAt(r, "boss", cases, before, every);
   const pays = before.length === 0 ? null : fightGives(r, "boss", cases);
   return {
     ...pays,

@@ -36,11 +36,13 @@ export type MadeCard = {
   readonly ask?: Ask;
   readonly actAsk?: Ask;
 };
-/** The game with every card and keepsake there is, those of later steps too, and a test's own: cards by key, keepsakes by their rule. */
+/** For a row that needs a follower sunk: a trick of the tests' own, so that no card of the pool is changed under it. The hunter takes the follower's power. */
+const LET_GO: MadeCard = { cost: { generic: 1, pips: { heat: 1 } }, rule: ["cast: w=pw(aim); sink(aim); hit(hunter,w)"], ask: { of: "mine", least: 1, most: 1 } };
+/** The game with every card and keepsake there is, those of later steps too, `let-go`, and a test's own: cards by key, keepsakes by their rule. */
 export function packWith(made: Readonly<Record<string, MadeCard>> = {}, keepsakes: Readonly<Record<string, string>> = {}): Game {
   const defs = [
     ...Object.entries(NAMED_CARDS).map(([key, c]) => cardDefOf(key, c)),
-    ...Object.entries(made).map(([key, { body, cost, ...c }]) => {
+    ...Object.entries({ "let-go": LET_GO, ...made }).map(([key, { body, cost, ...c }]) => {
       const face: Face = { text: "", rule: [], keywords: [], cost: cost ?? { generic: 0, pips: {} }, ...(body === undefined ? {} : { body: { power: body[0], toughness: body[1] } }), ...c };
       return cardDefOf(key, { name: key, rarity: "common", data: { kind: body === undefined ? "trick" : "follower", colours: Object.keys(face.cost.pips) as Colour[], faces: [face, face], builds: [] } });
     }),

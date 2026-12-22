@@ -3,11 +3,12 @@
 // of the fight's own stood untouched while each wolf the noise woke was felled as it came, and turn 101 was like turn 8:
 // the Rise of foes standing alone (LN291) waits for the last of the fight's own to fall. And A Mender at the Wall on Hard,
 // seed 1004308: the Wedge Bag's Cracks took 4 a turn off a Miner of 300 and a Mender of 500, and Wren stood unhurt behind
-// her walls for 60 turns, laying a Brace.
+// her walls for 60 turns, laying a Brace. And An Old Tunnel on Hard, seeds 1004903 to 1004938: a Root Gnawer brings down
+// a wall a turn and bit only on an empty course, so its Rise meant nothing while she laid one, and 60 turns went by.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, endTurnPlan, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { renderObservation } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -83,6 +84,18 @@ function chipped(): GameState {
   return s;
 }
 
+/** An Old Tunnel once its rock has split and the Root Gnawer has come up, whole; a deck of walls. */
+function gnawed(): GameState {
+  const deck = (["pick", "pick", ...Array.from({ length: 10 }, () => "wall")] as KindKey[]).map((k) => ({ card: kindId(k), upgraded: false, tier: 1 }));
+  const s = cloneState(encounterState(game, { caseId: caseId("delve_fight_2"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+  const enc = fightOf(s), picks = uidsOf(s, "pick") as never[];
+  enc.enemies[0]!.hp = 1;
+  enc.piles.unseen = [...enc.piles.unseen, ...enc.piles.hand.map((h) => h.uid)].filter((u) => !picks.includes(u as never));
+  enc.piles.hand = picks.map((uid) => ({ uid, paired: false }));
+  // The first card sticks in the rock, the second fells it.
+  return work(s, picks.map((uid, i) => `${uid}@${i}`).join(","));
+}
+
 /** The next turn's state after a Work laying `row`. */
 function work(s: GameState, row: string): GameState {
   const r = step(game, s, legalAction(game, s, `endTurn:${row}`)!.action, { events: false });
@@ -123,6 +136,23 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
     expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "");
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
+  });
+
+  it("a Root Gnawer brings a wall down and bites as well: Wren, who lays a wall every turn, falls within 25 turns", () => {
+    let s = gnawed();
+    const lays = () => `${fightOf(s).piles.hand.find((h) => uidsOf(s, "wall").includes(h.uid))!.uid}@0`;
+    const shown: string[] = [];
+    for (let t = 1; t <= 25 && s.screen.screen === "encounter"; t++) {
+      expect(fightOf(s).enemies.map((e) => [e.enemy, e.hp]), "nobody touches it").toEqual([["delve_gnawer", 16]]);
+      const drawn = riseOf(s)[0]! > 0, says = "The dark has drawn in, so it brings a thing down and bites you as well.";
+      expect(renderObservation(observe(game, s)).includes(says)).toBe(drawn);
+      const move = endTurnPlan(game, s, lays())!.actors.find((a) => a.uid !== null)?.intent;
+      if (move != null) shown.push(move.name);
+      expect(drawn || s.run.hp === 70, "it does not bite before").toBe(true);
+      s = work(s, lays());
+    }
+    expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
+    expect([...new Set(shown)]).toEqual(["Bring Down", "Bring Down and Bite"]);
   });
 
   it("a foe another called in does not count while the fight's own stand: felling each Watch the Foreman calls is no way to wait", () => {
