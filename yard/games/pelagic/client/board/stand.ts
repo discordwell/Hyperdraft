@@ -30,13 +30,16 @@ export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver"
 /** Its two of its last legs, turned up over it like hooks: what they hold lies on its back. */
 export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : 68) });
 
-type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { /** How much it has grown. */ readonly growth: number };
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
 /**
  * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will. It is one row at
  * the top of the water then, of what is so now (kin and their numbers stood under the whole of it, the Hooded Seal's page, 2026-12-22).
  */
 export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean =>
   m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.own.word === "barrels");
+
+/** Whether kin that rest stand in the lower water on a desk: the hunter's own rule is written over them, under its life. */
+export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null && b.hunter.own !== null;
 
 /**
  * How far down the water what is written under a hunter's life comes on a desk, a rule of its own among it: its kin, and
@@ -57,8 +60,8 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
 export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
-  const kin: readonly Homed[] = [...b.kin.map((k): Homed => ({ ...k, growth: k.view.growth })), ...more];
-  const under = !m.phone && b.hunter !== null && b.hunter.own !== null;
+  const kin: readonly Homed[] = [...b.kin, ...more];
+  const under = !m.phone && lowKin(b);
   const at = new Map<number, Pt>();
   const { y, W } = m;
   for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
@@ -71,7 +74,7 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
-  const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.growth) + 34));
+  const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.view.growth) + 34));
   // So do those that hang asleep yet, whose numbers are at their tails.
   const pitch = n < 2 ? 0 : Math.min(Math.max(strikes.some((k) => k.tapped) ? 108 : 92, tall), 216 / (n - 1));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
@@ -101,7 +104,7 @@ export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readon
 /** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
 export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
   const over = b.fish.filter((f) => f.goes === "over");
-  const at = homes(b, m, over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art, then: null, growth: 0 })));
+  const at = homes(b, m, over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art, then: null, view: { growth: 0 } })));
   return new Map(over.map((f, i) => [f.id, at.get(-1 - i)!]));
 }
 

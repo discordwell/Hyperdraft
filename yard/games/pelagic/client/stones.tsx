@@ -58,8 +58,8 @@ const PearlFace = (props: { readonly colour: Colour; readonly size: number }) =>
 );
 
 /**
- * The choice stands with its foot on `rect`: the mana's cup, or on a phone the open water between the food and the hunter,
- * where it covers neither her health nor her fish.
+ * The choice stands with its foot on `rect`: the mana's cup, or the open water between the food and the hunter, where it
+ * covers neither her health nor her fish: on a phone, and where the hunter's kin stand over the cup.
  */
 export function StonesChoice(props: { readonly n: number; readonly rect: Rect; readonly phone: boolean; readonly onDone: (key: ActionKey) => void }) {
   const { n, rect, phone } = props;
