@@ -183,8 +183,8 @@ type Placed = { readonly uid: number; readonly x: number; readonly contact: numb
 /**
  * Where each foe stands for Scuff's drawn height `u`: the perched one on its perch, the floor's in board order side by
  * side across the foes' part beside it, each in a room as wide as its drawing and the part's spare shared between them.
- * Where they do not fit (a crowd past the least size), the floor's stand across the whole part closer than their rooms,
- * the first at its start and the last at its end.
+ * Where they do not fit (a crowd past the least size), the floor's stand closer than their rooms, the first at the part's
+ * start and the last at its end, still beside the perched one and never before it.
  */
 function standAt(
   u: number,
@@ -228,14 +228,27 @@ function standAt(
     }
   }
   if (!fits) {
-    const total = widths.reduce((a, b) => a + b, 0);
-    const over = part.to - part.from - total;
-    const step = floor.length <= 1 ? 0 : over / (floor.length - 1);
-    let x = part.from + (floor.length <= 1 ? over / 2 : 0);
-    floor.forEach((f, i) => {
-      out.push({ uid: f.uid, x: x + u * scale.get(f.uid)! * span.get(f.uid)!.left, contact: floorY, drawn: u * scale.get(f.uid)! });
-      x += widths[i]! + step;
-    });
+    // The perched one keeps its own part of the width: each side of it takes its share of the crowd, so nobody stands
+    // before it with their intent over its own (the Last Park with two debts owed, Velvet and four Bailiffs).
+    const sides = segments.filter((s) => s.hi - s.lo >= PHONE.tap);
+    const across = sides.length === 0 ? [{ lo: part.from, hi: part.to }] : sides;
+    const all = across.reduce((a, s) => a + s.hi - s.lo, 0);
+    let from = 0;
+    let reached = 0;
+    for (const s of across) {
+      reached += s.hi - s.lo;
+      const to = Math.round((floor.length * reached) / all);
+      const group = floor.slice(from, to);
+      const need = widths.slice(from, to);
+      const over = s.hi - s.lo - need.reduce((a, b) => a + b, 0);
+      const step = group.length <= 1 ? 0 : over / (group.length - 1);
+      let x = s.lo + (group.length <= 1 ? over / 2 : 0);
+      group.forEach((f, i) => {
+        out.push({ uid: f.uid, x: x + u * scale.get(f.uid)! * span.get(f.uid)!.left, contact: floorY, drawn: u * scale.get(f.uid)! });
+        x += need[i]! + step;
+      });
+      from = to;
+    }
     return out;
   }
   groups.forEach((idx, gi) => {

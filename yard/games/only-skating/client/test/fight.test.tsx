@@ -351,7 +351,7 @@ describe("the fight's gestures", () => {
           const via = g.kind === "click" ? (g.via ?? []) : [];
           for (const sel of via) expect(drawn(m, sel), `${l.key}: ${sel} at ${size.join("x")}`).toBe(true);
           if (via.length > 0) {
-            const up = page(state, size, (store) => store.send({ kind: "local", msg: { t: "aim", card: l.action.card as number } }));
+            const up = page(state, size, (store) => store.send({ kind: "local", msg: { t: "aim", card: (l.action as { readonly card?: number }).card as number } }));
             for (const at of g.kind === "click" ? [g.at] : []) expect(drawn(up, at), `${l.key}: ${at} at ${size.join("x")}`).toBe(true);
             continue;
           }
