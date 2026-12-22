@@ -57,6 +57,8 @@ export const voice = {
   groan(sec, k = 1) { if (!on) return; const t = A.currentTime, o = gain(0, out), g = gain(0.6), s = A.createOscillator(); o.connect(gain(0.9, hall)); s.type = 'sawtooth'; s.frequency.setValueAtTime(4, t); s.frequency.linearRampToValueAtTime(10, t + sec * 0.55); s.frequency.linearRampToValueAtTime(4, t + sec); s.connect(g); for (const [f, q, v] of [[61, 22, 1.4], [92, 34, 1], [138, 40, 0.8], [207, 46, 0.5]]) g.connect(filt('bandpass', f, q, gain(v, o))); o.gain.setValueAtTime(0, t); o.gain.linearRampToValueAtTime(0.15 * k, t + sec * 0.45); o.gain.linearRampToValueAtTime(0, t + sec); s.start(t); s.stop(t + sec + 0.05); pipe(38, 0, sec * 0.8, 0.05 * k, { w: 'principal', attack: sec * 0.3, bright: 260, release: 0.6, air: 0 }) },
   /** something lands on her and does no harm */
   knock(p) { if (on) boom(0, 0.16, 84, p * 0.4) },
-  /** a district goes out: a blow, and one low pipe that sinks by half a tone and stops */
-  out(p) { if (!on) return; boom(0, 0.30, 52, p * 0.4); pipe(50, 0.12, 0.35, 0.05, { w: 'principal', p: p * 0.4, bright: 900, release: 0.12, air: 0 }); pipe(49, 0.52, 0.7, 0.045, { w: 'principal', p: p * 0.4, bright: 600, release: 0.5, air: 0 }) },
+  /** n districts go out, one every `step` seconds: a blow, and one low pipe that sinks by half a tone with each of them and stops */
+  out(p, n = 1, first = 0.1, step = 0.21) { if (!on) return; boom(0, Math.min(0.5, 0.24 + 0.05 * n), 58 - 3 * n, p * 0.4); for (let j = 0; j <= n; j++) { if (j) boom(first + step * (j - 1), 0.12, 78 - 5 * j, p * 0.4); pipe(50 - j, first + step * j, j < n ? step : 0.8, 0.05, { w: 'principal', p: p * 0.4, bright: 900 - 60 * j, release: j < n ? 0.12 : 0.5, air: 0 }) } },
+  /** a gun or a Tug has held it: struck iron, and three pipes that stand up from it */
+  held(p) { if (!on) return; boom(0, 0.22, 104, p * 0.4); for (const [i, m] of [62, 69, 74].entries()) pipe(m, 0.05 + 0.06 * i, 0.5 - 0.06 * i, 0.040, { w: 'principal', p: p * 0.4, bright: 2600, release: 0.7, wet: 1.0, air: 0 }) },
 }

@@ -24,7 +24,7 @@ function trains(n) {
 /** On a phone there is only one train */
 export function weather({ phone = false } = {}) {
   const steam = phone || without('breath') ? null : new Steam(230), run = without('train') ? null : trains(phone ? 1 : 2), noise = rngOf(77), torn = Air.uTorn.value, was = new T.Vector2(), V = new T.Vector3()
-  const over = phone || without('weather') ? null : bank(8, { x: [-156, 152], z: 60, y: [23, 46], wide: 'side(vL.x)', stays: '0.10*exp(-pow((vL.x + 20.0)/60.0, 2.0))', under: '0.8*uAlive', uniforms: { uAlive: U.uAlive }, more: 'uniform float uAlive; float side(float x){ float t = clamp((x - 65.0)/93.0, 0.0, 1.0); return 57.0*pow(max(0.0, 1.0 - pow(t, 2.3)), 0.435); }' })
+  const over = phone || without('weather') ? null : bank(8, { x: [-156, 152], z: 60, y: [23, 46], wide: 'side(vL.x)', stays: '0.10*exp(-pow((vL.x + 20.0)/60.0, 2.0))', under: '0.8*uAlive', lives: 'mix(0.10, 1.0, uAlive)', uniforms: { uAlive: U.uAlive }, more: 'uniform float uAlive; float side(float x){ float t = clamp((x - 65.0)/93.0, 0.0, 1.0); return 57.0*pow(max(0.0, 1.0 - pow(t, 2.3)), 0.435); }' })
   let t = 400, last = null, due = [], roll = 0; Air.uSun = U.uSun; for (const o of [over, steam]) if (o) o.material.uniforms.uSun = U.uSun
   Air.uDrift.value.z = over ? 1 : 0; Air.uWind.value.set(...WIND)
   const at = (p, x, y, z) => { p.sway.localToWorld(V.set(x * M, y * M, z * M)); return [V.x, V.y, V.z] }, EVERY = 1.9, THICK = [0.8, 1, 0.65]

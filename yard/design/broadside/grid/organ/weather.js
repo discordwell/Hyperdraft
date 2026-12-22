@@ -11,9 +11,9 @@ export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 
 // ---------------------------------------------------------------- clouds that lie between her pipes: a few sheets of air one over the other, torn by the same noise that makes the shadows
 /** lies: where, on the ship it lies on: how far aft and ahead and to a side, how low and how high, and in the words of the card how wide she is, where some of it always stays, and what shines on its belly */
-const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0))', under: 'house(vL.xz)', more: '' }
+const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0))', under: 'house(vL.xz)', lives: 'living(vL.xz)', more: '' }
 export function bank(sheets, lies = {}) {
-  const { x: [a, b], z, y, wide, stays, under, more } = { ...HERE, ...lies }, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, 0, -z, b, 0, -z, b, 0, z, a, 0, z], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.setAttribute('k', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: sheets }, (_, i) => (i + 0.5) / sheets)), 1)); g.instanceCount = sheets
+  const { x: [a, b], z, y, wide, stays, under, lives, more } = { ...HERE, ...lies }, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, 0, -z, b, 0, -z, b, 0, z, a, 0, z], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.setAttribute('k', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: sheets }, (_, i) => (i + 0.5) / sheets)), 1)); g.instanceCount = sheets
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...U, ...lies.uniforms }, defines: { SHEETS: sheets.toFixed(1) }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide,
     vertexShader: `attribute float k; varying float vK; varying vec3 vL, vW; void main(){ vK = k; vL = vec3(position.x, mix(${y[0].toFixed(1)}, ${y[1].toFixed(1)}, k), position.z); vec4 w = modelMatrix*vec4(vL, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */`varying float vK; varying vec3 vL, vW; ${GLSL} ${more}
@@ -22,7 +22,7 @@ export function bank(sheets, lies = {}) {
         float stays = ${stays}, n = thick(at, dx, dy) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn); if(d < 0.004) discard;
         ${ONCE('d >= 0.004')} { // most of it is clear air, and there the rest is not worked out
           d *= smoothstep(1.0, 20.0, ${wide} - abs(vL.z))*smoothstep(0.0, 26.0, min(vL.x - ${a.toFixed(1)}, ${b.toFixed(1)} - vL.x)); float lee = thick(at + normalize(uSun.xz)*13.0, dx, dy) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
-          vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; // the evening on its back, her streets under its belly
+          vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*${under}; c *= mix(0.24, 1.0, min(1.0, ${lives}))*(1.0 - 0.45*uFew); // the evening on its back, her streets under its belly
           gl_FragColor = vec4(finish(c), (1.0 - pow(1.0 - 0.80*d, 3.0/SHEETS))*(1.0 - uClose)); } }` }))
   m.renderOrder = 1.5; m.frustumCulled = false; return m
 }

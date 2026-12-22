@@ -75,10 +75,10 @@ const real = (e) => lerp(e.was, e.to, still ? 1 : smooth(0, 1, (clock - e.t0) / 
 const lost = (e) => { if (!e.off && e.hit === undefined) e.off = clock }
 /** by: whose they are */
 export const cut = (by) => { for (const e of all.values()) if (e.by === by) lost(e) }
-/** It strikes. on: she lies there. Gives the seconds until it does, how long to wait after that, and how far through its blow each place is met: at(x, z) */
+/** It strikes. on: she lies there. Gives the seconds until it does, how long to wait after that, and where it meets her, when that is one place (a shell meets her cell after cell: `over`) */
 export function strike(id, { on, at, she = null } = {}) { const e = all.get(id); if (!e) return null; e.hit = clock; e.on = on; e.she = she
   if (on && she) { const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y), lies = e.pts.filter(([x, z]) => { const a = x - she.position.x, b = z - she.position.z; return Math.abs(a * c - b * n) < 176 && Math.abs(a * n + b * c) < 76 }); if (lies.length) at = [0, 1].map((i) => lies.reduce((q, p) => q + p[i], 0) / lies.length) } // the middle of what of it she lies on
-  if (at) e.at = at; if (e.kind === 'chain') sound('chain'); return { lead: LEAD, rest: REST[e.kind] } }
+  if (at) e.at = at; if (e.kind === 'chain') sound('chain'); return { lead: LEAD, rest: REST[e.kind], met: on && e.kind !== 'shell' ? e.at : null } }
 export const has = (id) => all.has(id) && all.get(id).hit === undefined
 export const clear = () => all.clear()
 /** somebody wanted to see the end: what has struck is over */

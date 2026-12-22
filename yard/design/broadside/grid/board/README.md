@@ -42,6 +42,8 @@ Everything in `../players/README.md`, and of that:
 way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `cells` from end to end. `id` has to stay the same from turn to turn: Her Shadow takes who sends it and the turn it lands in. When it is there, the rules say
 `{ t: 'shot', id, cells, at, falls: that id }`, whether she lies there or not, and the hits after it as ever: with a hit on her it closes on her, without one on empty ice. If its sender is gone first, it sinks back. What the page paints and writes on the cells is the toy's own.
 
+**What it does to her** (`../pieces/hurt.js`). Everything comes from the hit itself: `dmg` says how many lights burst, `cell` where that begins, `card` with no `dmg` that a gun or a Tug holds it, `card` with `dmg` that it holds a part, `lost` that it was the last it could take. A blow that was told begins in the middle of what it met.
+
 **When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
 shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
 
