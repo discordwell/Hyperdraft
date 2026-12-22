@@ -43,7 +43,9 @@ export async function playAll(o: PlayAll): Promise<void> {
   if (o.starts.length === 0) return;
   const queue = o.starts.map((_, id) => id);
   const workers = new Set<Worker>();
+  let over = false;
   const stopAll = (): void => {
+    over = true;
     for (const w of workers) {
       w.ended = true;
       if (w.run !== null) clearTimeout(w.run.timer);
@@ -113,7 +115,7 @@ export async function playAll(o: PlayAll): Promise<void> {
           workers.delete(w);
           if (!w.ended && w.run === null) return reject(new CannotPlay(`its process ended before it could play (${signal ?? `code ${code}`}): ${w.tail.trim()}`));
           bad(w, `its process ended (${signal ?? `code ${code}`})${w.tail === "" ? "" : `: ${w.tail.trim()}`}`);
-          if (left === 0) return;
+          if (over || left === 0) return;
           if (queue.length === 0) slots!.setWant(workers.size);
           else if (slots!.excess > count(workers, (x) => x.ended)) slots!.give(1);
           else start();

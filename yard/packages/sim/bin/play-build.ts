@@ -29,6 +29,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
@@ -108,12 +109,12 @@ function packOf(yard: string, game: string): Ask["pack"] {
 
 // ---- where runs start ---------------------------------------------------------------------------------------------
 
-type Header = { readonly game: string; readonly runId: string; readonly start?: string; readonly setup: { readonly seed: number; readonly difficulty: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string } };
+type Header = { readonly game: string; readonly runId: string; readonly start?: string; readonly setup: { readonly seed: number; readonly difficulty: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string; readonly deck?: unknown; readonly relics?: unknown }; readonly variant?: unknown };
 
 /** The start of every run log of the game in `dir`, each run once, and how many files were left out and why. */
 function startsIn(dir: string, names: readonly string[], minActions: number): { readonly starts: Omit<Start, "salt">[]; readonly left: string[] } {
   const runs = new Map<string, { readonly head: Header; readonly actions: number }>();
-  const left = { other: 0, short: 0, unread: 0 };
+  const left = { other: 0, short: 0, arm: 0, unread: 0 };
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort()) {
     const lines = readFileSync(join(dir, f), "utf8").split("\n");
     let head: Header & { readonly t?: string };
@@ -124,6 +125,7 @@ function startsIn(dir: string, names: readonly string[], minActions: number): { 
     }
     if (head.t !== "head" || typeof head.setup?.seed !== "number") left.unread++;
     else if (!names.includes(head.game)) left.other++;
+    else if ((head.setup.deck ?? head.setup.relics ?? head.variant) !== undefined) left.arm++;
     else {
       const actions = lines.filter((l) => l.startsWith('{"t":"act"')).length;
       if (actions < minActions) left.short++;
@@ -135,18 +137,19 @@ function startsIn(dir: string, names: readonly string[], minActions: number): { 
     difficulty: setup.difficulty,
     log: { id: runId, ...(start === undefined ? {} : { hash: start }), ...(setup.profile === undefined ? {} : { profile: setup.profile }), ...(setup.tuning === undefined ? {} : { tuning: setup.tuning }), ...(setup.coldOpen === undefined ? {} : { coldOpen: setup.coldOpen }) },
   }));
-  const say = [[left.other, "of another game"], [left.short, `under ${minActions} actions`], [left.unread, "not a run log"]] as const;
+  const say = [[left.other, "of another game"], [left.short, `under ${minActions} actions`], [left.arm, "a tool's, on a deck, relics or content of its own"], [left.unread, "not a run log"]] as const;
   return { starts, left: say.flatMap(([n, why]) => (n === 0 ? [] : [`${n} ${why}`])) };
 }
 
-function startsOf(a: Args, game: string, pack: Ask["pack"]): Start[] {
+async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]): Promise<Start[]> {
   const dir = text(a, "starts");
   let base: Omit<Start, "salt">[];
   if (dir !== undefined) {
     const clash = ["seeds", "from", "runs", "regular"].find((k) => a[k] !== undefined);
     if (clash !== undefined) throw new Say(`--starts takes each run's seed and difficulty from its log: --${clash} has no place beside it`);
-    // A log names the game by its manifest's id, or as the first game's always has, by its pack's export.
-    const { starts, left } = startsIn(resolve(dir), [game, pack.export], count(a, "min-actions", 0, 0));
+    // A log names its game by the content's own name, which need not be the manifest's id.
+    const content = ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, { readonly content?: { readonly name?: string } }>)[pack.export]?.content;
+    const { starts, left } = startsIn(resolve(dir), [game, content?.name ?? game], count(a, "min-actions", 0, 0));
     if (left.length > 0) console.error(`${dir}: ${starts.length} starts; left out: ${left.join(", ")}`);
     if (starts.length === 0) throw new Say(`${dir} holds no run log of ${game}`);
     base = starts;
@@ -230,7 +233,7 @@ async function play(a: Args): Promise<void> {
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
   const name = nameOf(a, player);
-  const starts = startsOf(a, game, pack);
+  const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
   holdFile(out);
@@ -286,7 +289,7 @@ async function play(a: Args): Promise<void> {
 /** The players a check plays on each build. */
 const CHECKED: readonly string[] = ["strongest", "expert", "habits"];
 /** How long a check's run may go on. */
-const SHORT_MS = 20_000;
+const SHORT_MS = 10_000;
 
 async function check(a: Args): Promise<void> {
   const games = a["game"] === undefined ? hostedGames() : [text(a, "game")!];
@@ -310,7 +313,7 @@ async function check(a: Args): Promise<void> {
         const lines: string[] = [];
         const lacking = (why: string): void => {
           lacks++;
-          lines.push(`LACKS IT: ${why.split("\n").slice(0, 2).join(" ").trim()}`);
+          lines.push(`LACKS IT: ${why.split("\n")[0]!.trim()}`);
         };
         try {
           await playAll({
