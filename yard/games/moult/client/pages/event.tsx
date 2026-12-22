@@ -8,7 +8,7 @@ export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
   return (
-    <Page {...props} region="event" className="m-event">
+    <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
       <EventPage at={at} phone={onPhone(props.box)} heading={(name, says) => <Heading line={says}>{name}</Heading>} />
     </Page>
   );

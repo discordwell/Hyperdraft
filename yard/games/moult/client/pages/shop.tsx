@@ -55,7 +55,7 @@ export function Shop(props: Props) {
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
-        <Page {...props} region="fence" className="m-shop">
+        <Page {...props} region="fence" picture="page/shop-1" className="m-shop">
           <Heading>Shop</Heading>
           <Deal
             zone="shop"

@@ -5,6 +5,7 @@
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { TRAIT_MARKS } from "./stage/marks.ts";
 
 const cut = (...d: string[]): string => `<path d="${d.join("")}" fill="currentColor" fill-rule="evenodd"/>`;
 /** The same shape on the other side of the middle. */
@@ -63,9 +64,28 @@ export const DRAWN: GlyphSet = {
   left: { svg: cut("M3 18C8 17 11.4 14.6 13.4 11L10.6 10L18.4 4.4L19.6 13.8L16.4 12.4C14 17 9.6 20 3.8 21Z"), title: "Left behind" },
   waits: { svg: cut("M12 2.2A9.8 9.8 0 1 0 12.01 2.2ZM12 5A7 7 0 1 1 11.99 5Z", "M10.8 7H13.2V11.6L16.6 13.8L15.4 15.8L10.8 13Z"), title: "Waiting" },
 };
+/**
+ * The beasts' quiet moves (mechanics/beasts.ts `SAYS`), by the word each comes under in an intent. A blow still to come is
+ * the hit's own jaws in outline, so it reads as less than a hit.
+ */
+const MOVES: GlyphSet = {
+  winds: { svg: `${line("M10 21C5 19 2.6 15.2 3.2 10.4C3.6 7 5.6 4.6 8.6 3.4C7.4 6 7.4 8.4 8.6 10.8", 1.8)}${line("M14 21C19 19 21.4 15.2 20.8 10.4C20.4 7 18.4 4.6 15.4 3.4C16.6 6 16.6 8.4 15.4 10.8", 1.8)}${cut("M12 12.4L13.8 14.8L12 17.2L10.2 14.8Z")}`, title: "Winds up" },
+  lies: { svg: TRAIT_MARKS["topples"]!.svg, title: "On its back" },
+  spent: { svg: cut("M11.2 2.4V7L9 9L11.2 11.4L9 13.8L11.2 16.2V21.6C6 20.6 2.6 16.8 2.6 12S6 3.4 11.2 2.4ZM12.8 2.4C18 3.4 21.4 7.2 21.4 12S18 20.6 12.8 21.6V16.6L15 14.2L12.8 11.8L15 9.4L12.8 7Z"), title: "Has bitten" },
+  body: { svg: cut("M9 7.4C13 7.4 15.6 10.4 15.6 14.6S13 22 9 22S2.4 18.8 2.4 14.6S5 7.4 9 7.4ZM4.4 13.2V15.4H13.6V13.2ZM17.2 1.6H19.6V4.8H22.8V7.2H19.6V10.4H17.2V7.2H14V4.8H17.2Z"), title: "Another body" },
+  buries: TRAIT_MARKS["buries"]!,
+  watches: { svg: `${cut("M6.6 2.2A4.6 4.6 0 1 1 6.59 2.2ZM17.4 2.2A4.6 4.6 0 1 1 17.39 2.2ZM6.6 5.2A1.6 1.6 0 1 0 6.61 5.2ZM17.4 5.2A1.6 1.6 0 1 0 17.41 5.2Z")}${line("M6.6 11V15.4L10 21.8M17.4 11V15.4L14 21.8", 2.4)}`, title: "Watches" },
+  back: { svg: `${line("M4 9.4C4.6 5.6 7.8 3 12 3S19.4 5.6 20 9.4", 1.8)}${cut("M2.9 11.8C9 10.2 15 10.2 21.1 11.8L20.5 15.4C15 13.8 9 13.8 3.5 15.4ZM4 17.2C9 15.6 15 15.6 20 17.2C18.6 20 15.6 21.8 12 22.8C8.4 21.8 5.4 20 4 17.2Z")}`, title: "The back half" },
+  front: { svg: `${cut("M12 1.4C16.6 1.4 20.2 3.8 21.1 7.6L21.4 10.4C15 8.6 9 8.6 2.6 10.4L2.9 7.6C3.8 3.8 7.4 1.4 12 1.4Z")}${line("M3.4 13.6C4 18 7.4 20.8 12 21.8C16.6 20.8 20 18 20.6 13.6", 1.8)}`, title: "The front half" },
+  strips: { svg: cut("M9.4 4C13 4 15.8 5.8 16.5 8.8C11.6 7.6 7.2 7.6 2.3 8.8C3 5.8 5.8 4 9.4 4ZM2.2 10.6C7.2 9.4 11.6 9.4 16.6 10.6L16 14C11.6 12.8 7.2 12.8 2.8 14ZM3.2 15.8C7.4 14.6 11.4 14.6 15.6 15.8C14.4 18.4 12.4 19.8 9.4 20.6C6.4 19.8 4.4 18.4 3.2 15.8ZM18 8.4L23 12.4L18 16.4Z"), title: "Takes your Shell" },
+  trips: { svg: `${cut("M5.4 6.2L15.6 2.4L20.6 16L10.4 19.8ZM8 7.6L12.2 17L18 14.8L14 4.8Z")}${line("M2 21.4H22", 2.2)}`, title: "One card fewer" },
+  shut: { svg: TRAIT_MARKS["lid"]!.svg, title: "Behind its lid" },
+  out: { svg: cut("M22.4 1.6L20 11L16.9 7.9L7.2 17.6L8 21L5.6 22.4L4.2 19.8L1.6 18.4L3 16L6.4 16.8L16.1 7.1L13 4Z"), title: "Dart drawn" },
+  busy: { svg: cut("M3 13H21C21 18.4 17.4 22 12 22S3 18.4 3 13ZM6.4 2.4L12.4 5L13 10.8L8.2 11.4L4.6 7.6ZM15.4 5.6L19.6 7L19 11.2L14.8 11Z"), title: "Eating" },
+};
 /** Names the shell and the core ask for, each drawn by one of the above. */
-const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard" };
-const ALL: GlyphSet = { ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
+const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb" };
+const ALL: GlyphSet = { ...TRAIT_MARKS, ...MOVES, ...Object.fromEntries(Object.entries(ALSO).map(([k, of]) => [k, DRAWN[of]!])), ...DRAWN };
 
 /** The glyphs, each status's under the name the game gives it. */
 export const glyphs: GlyphSet = { ...ALL, ...Object.fromEntries((game.statuses ?? []).flatMap((d) => (ALL[d.id] === undefined ? [] : [[d.id, { ...ALL[d.id]!, title: d.name }]]))) };

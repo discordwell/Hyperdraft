@@ -8,8 +8,10 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { Model, Shape } from "../engine.tsx";
+import { PICTURES } from "../stage/pictures.ts";
 import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
+import { PLATES } from "./pictures.ts";
 
 export type Props = ViewProps<Shape>;
 type Box = Props["box"];
@@ -29,12 +31,28 @@ export const roomOf = (box: Box): { readonly w: number; readonly h: number; read
   return { w: box.size.w, h: box.size.h - top, top };
 };
 
-/** A page under the bar. `picture`: what it stands on, painted for the whole window. */
+/** She stands there, on her own hard shadow. */
+export function Her() {
+  const her = PICTURES["hero/idle"]?.url;
+  if (her === undefined) return null;
+  return (
+    <div className="m-her" aria-hidden="true">
+      <img className="m-shade" src={her} alt="" draggable={false} />
+      <img src={her} alt="" draggable={false} />
+    </div>
+  );
+}
+
+/** Words for a control that shows a picture alone: they are on the page to be read out, and not to be seen. */
+export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
+
+/** A page under the bar. `picture`: the page's own ground, painted for the whole window; until it is there, the act's. */
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | undefined; readonly className?: string; readonly children: ReactNode }) {
   const room = roomOf(props.box);
+  const picture = props.picture === undefined ? undefined : (PLATES[props.picture] ?? PICTURES["ground/hanger-wood"]?.url);
   return (
     <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      {props.picture !== undefined && <img className="m-ground" src={props.picture} alt="" draggable={false} />}
+      {picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}
       <Bar box={props.box} model={props.model} send={props.send} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.children}

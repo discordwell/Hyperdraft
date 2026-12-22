@@ -18,6 +18,14 @@ const PAGE = `
 .m-way:focus-visible { outline: 3px solid ${INK.iron}; outline-offset: 2px; }
 [data-form="phone"] .m-way { min-height: 44px; }
 
+.m-said { position: absolute; left: 50%; top: 50%; font-size: 4px; line-height: 1; color: transparent; white-space: nowrap; pointer-events: none; }
+.m-opens, .m-opens:hover, .m-opens:active:not(:disabled) { display: inline-flex; align-items: center; gap: 7px; height: 100%; min-height: 0; padding: 0 9px; background: none; border: none; box-shadow: none; translate: none; font-family: var(--font-display); font-weight: 600; font-size: 20px; color: ${INK.iron}; }
+.m-opens:hover, [data-region="run-bar"] > button:hover { background: ${INK.horn}; }
+[data-region="run-bar"] > button { box-shadow: none; }
+[data-region="run-bar"] > span > [data-value-of] { font-size: 20px; }
+[data-form="phone"] .m-opens { min-height: 44px; }
+[data-form="phone"] .m-opens span { display: none; }
+
 .m-kept { display: inline-flex; align-items: center; gap: 4px; }
 .m-thing { display: inline-grid; place-items: center; width: 32px; height: 32px; }
 .m-thing[data-empty] { width: 24px; height: 26px; margin: 0 4px; border: 1.5px dashed ${INK.line}; border-radius: 4px 4px 9px 9px; }
@@ -52,6 +60,19 @@ const FRONT = `
 [data-form="phone"].m-front nav { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
 [data-form="phone"].m-front .m-side { top: calc(400 * var(--u)); }
 [data-form="phone"].m-front[data-small] .m-side { top: calc(250 * var(--u)); }
+`;
+
+const OPENING = `
+.m-opening .m-her { right: auto; left: calc(60 * var(--u)); bottom: calc(18 * var(--u)); height: calc(800 * var(--u)); }
+.m-opening .m-her .m-shade { opacity: .34; }
+.m-plate { position: absolute; background: ${INK.flake}; color: ${INK.iron}; box-shadow: calc(12 * var(--u)) calc(12 * var(--u)) 0 rgb(23 34 43 / .34); outline: 1.5px solid ${INK.line}; outline-offset: calc(-12 * var(--u)); }
+.m-opening .m-plate { right: calc(96 * var(--u)); top: 50%; translate: 0 -50%; width: calc(720 * var(--u)); padding: calc(56 * var(--u)) calc(64 * var(--u)) calc(44 * var(--u)); display: flex; flex-direction: column; gap: calc(26 * var(--u)); }
+.m-opening p { font-size: max(15px, calc(32 * var(--u))); line-height: 1.32; text-wrap: pretty; }
+.m-opening nav { display: flex; justify-content: flex-end; align-items: center; gap: calc(24 * var(--u)); }
+.m-opening nav button, .m-opening nav button:hover { display: block; background: none; border: none; box-shadow: none; padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); color: ${INK.lobster}; font-family: var(--font-display); font-weight: 600; font-size: max(22px, calc(44 * var(--u))); line-height: 1; text-transform: lowercase; }
+.m-opening nav button::first-letter { text-transform: uppercase; }
+.m-opening nav button:hover { background: ${INK.horn}; color: ${INK.iron}; }
+.m-opening nav button:focus-visible { outline: 3px solid ${INK.iron}; }
 `;
 
 const MAP = `
@@ -213,4 +234,4 @@ const DECK = `
 .m-end-deck .m-deck { overflow-y: auto; flex: 1; min-height: 0; align-content: flex-start; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${OFFERS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${MAP}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${OFFERS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${OPENING}\n${MAP}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; } }`;

@@ -32,6 +32,13 @@ export function reach(side: ReadonlyMap<string, readonly string[]>, from: readon
   return seen;
 }
 
+/** How many stops on from the first of these each stop is, at the least. */
+export function farFrom(side: ReadonlyMap<string, readonly string[]>, from: readonly string[]): ReadonlyMap<string, number> {
+  const far = new Map(from.map((id) => [id, 0]));
+  for (const [id, n] of far) for (const x of side.get(id) ?? []) if (!far.has(x)) far.set(x, n + 1);
+  return far;
+}
+
 /** The stops on some road that goes through all of these. */
 export function through(ways: Ways, marks: readonly string[], ahead: ReadonlySet<string>): Set<string> {
   let left = new Set(ahead);

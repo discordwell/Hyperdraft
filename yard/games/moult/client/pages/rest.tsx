@@ -19,7 +19,7 @@ export function Rest(props: Props) {
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
-    <Page {...props} region="rest" className="m-rest">
+    <Page {...props} region="rest" picture="page/rest-1" className="m-rest">
       <Heading>Rest</Heading>
       <div className="m-doings">
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
@@ -63,7 +63,7 @@ export function Study(props: Props) {
   const phone = onPhone(box);
   const room = roomOf(box);
   return (
-    <Page {...props} region="study" className="m-offer">
+    <Page {...props} region="study" picture="page/rest-1" className="m-offer">
       <div className="m-top"><Heading line="Each one as it would be. What is new on it is underlined.">{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading></div>
       <Deal
         zone="study"

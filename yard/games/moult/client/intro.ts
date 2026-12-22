@@ -1,11 +1,14 @@
-// The run's introduction (packages/shell/src/game.ts `Intro`; L109): the pack's (core `Content.intro`, written in
-// content/index.ts), so the shell draws over a new run's first page what the text game prints before its first screen
-// (asks delve A1-text-intro, beast T5-text-intro). A game's story stage writes its intro in its pack, never here.
+// The run's introduction (packages/shell/src/game.ts `Intro`): the pack's words (content/index.ts `intro`), on a page of
+// our own (pages/opening.tsx). A pack that has only words has them on the wood she is about to walk into.
 
 import type { Intro } from "../../../packages/shell/src/game.ts";
+import { introScreens } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { drawOpening } from "./pages/opening.tsx";
 
 const intro = game.content.intro;
-if (intro === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
+if (intro === undefined) throw new Error("the pack has no intro (content/index.ts `intro`)");
 
-export const INTRO: Intro = intro;
+const [first, ...more] = introScreens(intro).map((s) => ({ ...s, picture: s.picture ?? "ground/hanger-wood" }));
+
+export const INTRO: Intro = { who: intro.who, doing: intro.doing, screens: [first!, ...more], draw: drawOpening(more.length === 0) };

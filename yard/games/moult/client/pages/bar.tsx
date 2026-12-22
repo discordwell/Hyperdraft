@@ -4,7 +4,9 @@
 import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Shape } from "../engine.tsx";
@@ -31,12 +33,24 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send">) {
       right={
         <>
           <Jars jars={run.favors ?? []} />
-          <BarItem glyph="deck" n={run.deck.length} valueOf="deck" label={`Deck ${run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
-          {run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
+          <Opens glyph="deck" word="Deck" n={run.deck.length} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "Every card you own." }} />
+          {run.map !== undefined && <Opens glyph="map" word="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the ways between them." }} />}
         </>
       }
       variant={run.tuning?.name ?? null}
     />
+  );
+}
+
+/** A press on the bar that opens a page over this one, with its name on it. */
+export function Opens(props: { readonly glyph: string; readonly word: string; readonly n?: number; readonly control: string; readonly tip: TipWords; readonly onClick: () => void }) {
+  const tip = useTip(props.tip);
+  return (
+    <button type="button" {...tip} className="m-opens" data-control={props.control} aria-label={props.n === undefined ? props.word : `${props.word}, ${props.n}`} onClick={props.onClick}>
+      <Glyph name={props.glyph} size={18} />
+      <span>{props.word}</span>
+      {props.n !== undefined && <b data-value-of={props.control}>{props.n}</b>}
+    </button>
   );
 }
 

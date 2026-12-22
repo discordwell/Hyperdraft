@@ -16,9 +16,9 @@ import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { Props } from "./page.tsx";
-import { Page, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Page, Said, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
-import { countsFrom, reach, through, waysOf } from "./routes.ts";
+import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
 type Point = { readonly x: number; readonly y: number };
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
@@ -81,6 +81,8 @@ export function Chart({ map, act, open, room, note }: ChartProps) {
   const [marks, setMarks] = useState<readonly string[]>(marked.get(sign) ?? []);
   const from = map.next.length > 0 ? map.next : map.at === null ? map.stops.filter((s) => s.row === 0).map((s) => s.id) : (ways.on.get(map.at) ?? []);
   const ahead = reach(ways.on, from);
+  const far = useMemo(() => farFrom(ways.on, from), [ways, from.join()]);
+  const wordOf = (id: string): string => stopWord(map, id);
   const kept = marks.filter((x) => ahead.has(x));
   const planned = kept.length === 0 ? ahead : through(ways, kept, ahead);
   const pointed = over !== null && planned.has(over) ? over : null;
@@ -117,7 +119,7 @@ export function Chart({ map, act, open, room, note }: ChartProps) {
       </svg>
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
-        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} onGo={go} />
+        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), open[s.id] !== undefined, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
       ))}
       {note !== undefined && map.at !== null && <b className="m-note" role="status" style={{ left: spots.get(map.at)!.x, top: spots.get(map.at)!.y }}>{note}</b>}
       <aside className="m-ahead">
@@ -150,6 +152,22 @@ function Count(props: { readonly kind: string; readonly word: string; readonly s
   );
 }
 
+const stopWord = (map: MapView, id: string): string => {
+  const s = map.stops.find((x) => x.id === id);
+  return s === undefined ? "" : s.kind === LAST_STOP ? (s.name ?? "the boss") : (map.kinds[s.kind] ?? s.kind);
+};
+
+/** Where a stop stands for somebody who cannot see the map: what it is, how far off, and what it leads to. */
+function standing(s: MapStopView, map: MapView, far: number | undefined, open: boolean, on: readonly string[]): string {
+  const word = stopWord(map, s.id);
+  if (s.id === map.at) return `${word}, where you are`;
+  if (s.been === "taken") return `${word}, behind you`;
+  if (far === undefined) return `${word}, off your road`;
+  const to = [...new Set(on)].join(" or ");
+  return `${word}, ${open ? "open to you" : far === 0 ? "next" : far === 1 ? "one stop on" : `${NUMBER[far] ?? far} stops on`}${to === "" ? "" : `, leads to ${to}`}`;
+}
+const NUMBER = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"];
+
 const said = (s: string): string => (s === "" ? "" : `${s[0]!.toUpperCase()}${s.slice(1)}.`);
 
 /** What pointing at a stop says. */
@@ -163,9 +181,9 @@ function wordsOf(s: MapStopView, word: string): { readonly title: string; readon
   return { title: word, line: said(s.says) };
 }
 
-type StopProps = { readonly stop: MapStopView; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly onGo: (id: string) => void };
+type StopProps = { readonly stop: MapStopView; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly says: string; readonly onGo: (id: string) => void };
 
-function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, onGo }: StopProps) {
+function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, says, onGo }: StopProps) {
   const store = useStore();
   const { title, line } = wordsOf(s, word);
   const tip = useTip({ title, line });
@@ -177,10 +195,11 @@ function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, onG
   const place: CSSProperties = { left: at.x, top: at.y };
   const body = <i><Glyph name={s.kind} size={26} /></i>;
   if (!open && !plan)
-    return <span {...tip} {...attrs} className="m-stop" role="img" aria-label={s.been === "taken" ? `${word}, behind you` : word} style={place}>{body}</span>;
+    return <span {...tip} {...attrs} className="m-stop" role="img" aria-label={says} style={place}>{body}</span>;
   return (
-    <button type="button" {...tip} {...attrs} className="m-stop" style={place} aria-label={open ? `${word}. ${line}` : `${word}, ${mark ? "marked" : "further on"}`} {...(open ? { "data-action-key": actionKey, "data-action-name": store.nameOf(actionKey), "data-control": `stop-${s.id}` } : { "aria-pressed": mark, tabIndex: -1 })} onClick={() => onGo(s.id)}>
+    <button type="button" {...tip} {...attrs} className="m-stop" style={place} aria-label={says} {...(open ? { "data-action-key": actionKey, "data-action-name": store.nameOf(actionKey), "data-control": `stop-${s.id}` } : { "aria-pressed": mark, tabIndex: -1 })} onClick={() => onGo(s.id)}>
       {body}
+      <Said>{says}</Said>
     </button>
   );
 }

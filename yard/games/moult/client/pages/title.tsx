@@ -13,22 +13,14 @@ import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBa
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import { PICTURES } from "../stage/pictures.ts";
 import type { Props } from "./page.tsx";
-import { sized } from "./page.tsx";
-
-const HER = PICTURES["hero/idle"]?.url;
+import { Her, sized } from "./page.tsx";
 
 function Front(props: { readonly box: Props["box"]; readonly region: string; readonly small?: boolean; readonly children: ReactNode }) {
   const { title } = useStore().game.words;
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} data-small={props.small === true ? "" : undefined} style={sized(props.box)}>
-      {HER !== undefined && (
-        <div className="m-her" aria-hidden="true">
-          <img className="m-shade" src={HER} alt="" draggable={false} />
-          <img src={HER} alt="" draggable={false} />
-        </div>
-      )}
+      <Her />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" aria-hidden="true">{title}</span>
