@@ -596,7 +596,7 @@ export const terms: GameTerms = {
         "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Fright past a thing's nerve is panic.",
-        // W1 r1, looker-rules F6: two things' own moves take Fright off too (The Quiet Thing's, SCP-3125's).
+        // W1 r1, looker-rules F6: two things' own moves take Fright off too (SCP-914's, SCP-3125's).
         "Fright falls when the cage is calmed or bursts, when a card lets a thing out, and when a thing's own move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],

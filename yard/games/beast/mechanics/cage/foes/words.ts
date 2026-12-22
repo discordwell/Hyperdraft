@@ -10,6 +10,8 @@ export const SIGN = "sign";
 const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
+  eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

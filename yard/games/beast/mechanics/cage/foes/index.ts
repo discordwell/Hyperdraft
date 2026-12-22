@@ -11,11 +11,13 @@ import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { head } from "./head.ts";
+import { quiet } from "./quiet.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   head,
+  quiet,
   specimen,
   crawler,
   fence_walker: fenceWalker,
