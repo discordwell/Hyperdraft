@@ -410,7 +410,7 @@ export function App() {
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
-        {((s.screen === "game" && kind === "ending") || s.screen === "newRun") && <PageRules />}
+        {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
       </div>
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer. */}
       {s.screen === "game" && (

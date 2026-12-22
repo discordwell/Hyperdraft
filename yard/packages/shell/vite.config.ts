@@ -9,7 +9,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
-import { shellModule } from "./bin/build.ts";
+import { hasPlan, shellModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
 import { withWaitingPage } from "./node/waiting.ts";
@@ -124,6 +124,8 @@ export default defineConfig({
     "import.meta.env.VITE_YARD_HOOK": JSON.stringify(manifest.hook ?? null),
     // The new-run page offers the game's named tunings only while its manifest says it is in tuning (`inTuning`).
     "import.meta.env.VITE_YARD_IN_TUNING": JSON.stringify(manifest.inTuning === true),
+    // The page a run is planned from stands beside this one (bin/build.ts `writePlan`): the title and the wiki lead to it.
+    "import.meta.env.VITE_YARD_PLANNED": JSON.stringify(hasPlan(manifest)),
   },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
