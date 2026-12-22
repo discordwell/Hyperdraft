@@ -1,11 +1,14 @@
 // The exam in words: a short page, and the numbers behind it. Pure: bin/exam.ts reads the rows and writes the files.
 
 import type { Job, Plan, Sat } from "./exam-plan.ts";
-import { TOLD, armOf } from "./exam-plan.ts";
+import { KIND, TOLD, armOf } from "./exam-plan.ts";
 import type { Apart, CardMet, Found, Wins, Why, WonDeck } from "./exam.ts";
 import { PLAYED, apart, deckOf, foundOf, likeness, passedOver, sumOf, tells, whyOf, winsOf, wonFrom } from "./exam.ts";
 import type { KitRow } from "./kit-row.ts";
 import { groupBy } from "./reading.ts";
+
+/** A kind of deck, what it won on the seeds the kinds were tried on, and whether it is the one a player was held to. */
+export type KindTried = { readonly name: string; readonly won: number; readonly runs: number; readonly best: boolean };
 
 export type Exam = {
   readonly sat: readonly Sat[];
@@ -21,6 +24,8 @@ export type Exam = {
   readonly plan: Plan;
   /** By job, "<rows>|<starts>". */
   readonly rows: ReadonlyMap<string, readonly KitRow[]>;
+  /** By build ("<game>.<build>.<difficulty>"), the game's kinds of deck. */
+  readonly tried: Readonly<Record<string, readonly KindTried[]>>;
   /** By a job's rows, why its build cannot play it. */
   readonly cannot: Readonly<Record<string, string>>;
   /** By a job's rows, how many of its runs were given up as too long or failed. */
@@ -37,15 +42,14 @@ const cap = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 const rollOf = (r: KitRow): string => `${r.start ?? ""}|${r.salt}`;
 const sizeOf = (rows: readonly KitRow[]): number => rows.reduce((s, r) => s + r.deck.length, 0) / rows.length;
 
-function toldBeside(builds: readonly Build[], first: string): Beside | null {
-  const its = builds.filter((b) => b.arm(TOLD).length > 0 && b.arm(first).length > 0);
-  const [a, b] = [its.flatMap((x) => x.arm(TOLD)), its.flatMap((x) => x.arm(first))];
+function besideOf(builds: readonly Build[], first: string, arm: string, by: (builds: readonly Build[], its: readonly KitRow[], plain: readonly KitRow[]) => string): Beside | null {
+  const had = builds.filter((b) => b.arm(arm).length > 0 && b.arm(first).length > 0);
+  const [a, b] = [had.flatMap((x) => x.arm(arm)), had.flatMap((x) => x.arm(first))];
   const [inA, inB] = [new Set(a.map(rollOf)), new Set(b.map(rollOf))];
-  const [told, plain] = [a.filter((r) => inB.has(rollOf(r))), b.filter((r) => inA.has(rollOf(r)))];
-  if (told.length === 0 || first === TOLD) return null;
-  const table = its.flatMap((x) => x.arm("drawn"));
-  const [ft, fp] = [foundOf([], told), foundOf([], plain)];
-  return { told: ft, plain: fp, apart: apart(ft, fp, "won"), cards: { told: sizeOf(told), plain: sizeOf(plain) }, table: { won: table.filter((r) => r.result === "won").length, runs: table.length } };
+  const [its, plain] = [a.filter((r) => inB.has(rollOf(r))), b.filter((r) => inA.has(rollOf(r)))];
+  if (its.length === 0 || first === arm) return null;
+  const [fi, fp] = [foundOf([], its), foundOf([], plain)];
+  return { its: fi, plain: fp, apart: apart(fi, fp, "won"), by: by(had, its, plain) };
 }
 
 /** What a player found on the builds a person won on, beside a player that draws its cards and one set on the decks. */
@@ -64,13 +68,14 @@ type Part = {
   readonly random: Found;
   readonly set: Found;
   readonly why: Why | null;
-  /** The player told what cards are worth beside the first player, from the same starts and rolls. */
+  /** The player told what cards are worth, and the one held to a kind of deck, beside the first player from the same starts and rolls. */
   readonly told: Beside | null;
+  readonly kind: Beside | null;
   readonly builds: readonly Build[];
 };
 
-/** Two arms of the same starts and rolls. `cards`: how many cards their decks ended with; `table`: the runs the told one's table was made from. */
-type Beside = { readonly told: Found; readonly plain: Found; readonly apart: Apart; readonly cards: { readonly told: number; readonly plain: number }; readonly table: { readonly won: number; readonly runs: number } };
+/** A player beside the first one, from the same starts and rolls. `by`: what it went by, in a few words. */
+type Beside = { readonly its: Found; readonly plain: Found; readonly apart: Apart; readonly by: string };
 
 type Build = {
   readonly name: string;
@@ -114,14 +119,22 @@ function partsOf(x: Exam): Part[] {
     });
     const both = new Set(pairs.map(rollOf));
     const why = whyOf(foundOf([], pairs), foundOf([], builds.flatMap((b) => b.arm("set")).filter((r) => both.has(rollOf(r)))), { won: runs.filter((r) => r.won).length, runs: runs.length });
-    const told = toldBeside(builds, armOf(x.players[0]!));
+    const first = armOf(x.players[0]!);
+    const told = besideOf(builds, first, TOLD, (had, its, plain) => {
+      const table = had.flatMap((b) => b.arm("drawn"));
+      return `decks of ${Math.round(sizeOf(its))} cards against ${Math.round(sizeOf(plain))}; its table from ${table.filter((r) => r.result === "won").length} won runs of ${table.length}`;
+    });
+    const kind = besideOf(builds, first, KIND, (had) => had.flatMap((b) => {
+      const all = x.tried[b.name] ?? [];
+      return all.filter((k) => k.best).map((k) => `${k.name}, the best of ${all.length} kinds with ${k.won} of ${k.runs} on other seeds`);
+    }).join("; "));
     const title = x.titles[game] ?? game;
     const id = title.toLowerCase().replace(/[^a-z]+/g, "").includes(game.replace(/[^a-z]+/g, "")) ? "" : ` (${game})`;
-    return { called: (card) => x.names[card] ?? card, name: `${title}${id}, ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, told, builds };
+    return { called: (card) => x.names[card] ?? card, name: `${title}${id}, ${cap(difficulty)}${others ? `, ${acts === 1 ? "one act" : `${acts} acts`}` : ""}`, runs, short: shorts.get(k)?.length ?? 0, wins, searches, random, set, why, told, kind, builds };
   });
 }
 
-const called = (player: string): string => (player === "strongest" ? "the strongest player" : player === TOLD ? "told" : `"${player}"`);
+const called = (player: string): string => (player === "strongest" ? "the strongest player" : player === TOLD ? "told" : player === KIND ? "held to its best kind of deck" : `"${player}"`);
 const sure = (p: number): string => (p > 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : pc(p));
 
 const VERDICT = { passed: "PASSED", failed: "FAILED", open: "not settled", "too few": "too few runs of a person to say", "not played": "not played yet" } as const;
@@ -192,13 +205,16 @@ function inShort(parts: readonly Part[]): string {
   return `**In short, for ${called(parts[0]!.wins[0]!.player)}.** Does it win as often? ${say([["PASSED", wins("passed")], ["FAILED", wins("failed")], ["Not settled", wins("open")], ["Too few runs of a person to say", wins("too few")]])}. Does it win with a deck like theirs? ${say([["Yes", deck("finds")], ["NEVER", deck("never")], ["Not clearly oftener than chance", deck("chance")], ["Still being played", deck("few", "bare")]])}.`;
 }
 
-/** Game by game, whether being told what cards are worth helps the first player. */
-function toldLine(parts: readonly Part[]): string | null {
-  const its = parts.flatMap((p) => (p.told === null || p.told.told.runs < LOOKED ? [] : [{ name: p.name, ...p.told }]));
+/** Game by game, whether something laid on the first player helps it. */
+function besideLine(what: string, parts: readonly Part[], of: (p: Part) => Beside | null): string | null {
+  const its = parts.flatMap((p) => {
+    const b = of(p);
+    return b === null || b.its.runs < LOOKED ? [] : [{ name: p.name, ...b }];
+  });
   if (its.length === 0) return null;
   const clear = (t: Beside): boolean => t.apart.p < 0.05;
-  const say = (what: string, ts: typeof its): string[] => (ts.length === 0 ? [] : [`${what} ${ts.map((t) => `${t.name} (${t.told.won} of ${t.told.runs} against ${t.plain.won} of ${t.plain.runs} from the same starts; decks of ${Math.round(t.cards.told)} cards against ${Math.round(t.cards.plain)}; its table from ${t.table.won} won runs of ${t.table.runs})`).join("; ")}.`]);
-  return `**Being told what cards are worth** ${[...say("HURTS in", its.filter((t) => clear(t) && t.apart.more < 0)), ...say("HELPS in", its.filter((t) => clear(t) && t.apart.more > 0)), ...say("makes no clear difference yet in", its.filter((t) => !clear(t)))].join(" It ")}`;
+  const say = (how: string, ts: typeof its): string[] => (ts.length === 0 ? [] : [`${how} ${ts.map((t) => `${t.name} (${t.its.won} of ${t.its.runs} against ${t.plain.won} of ${t.plain.runs} from the same starts; ${t.by})`).join("; ")}.`]);
+  return `**${what}** ${[...say("HURTS in", its.filter((t) => clear(t) && t.apart.more < 0)), ...say("HELPS in", its.filter((t) => clear(t) && t.apart.more > 0)), ...say("makes no clear difference yet in", its.filter((t) => !clear(t)))].join(" It ")}`;
 }
 
 /** The page has room for this many lines. */
@@ -208,7 +224,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   const parts = partsOf(x);
   const played = (p: Part): number => Math.max(...p.wins.map((w) => w.wins.player.runs), 0);
   const [has, not] = [parts.filter((p) => played(p) > 0), parts.filter((p) => played(p) === 0)];
-  const together = x.players.map((player) => ({ player, w: winsOf(x.sat, parts.flatMap((p) => p.builds.flatMap((b) => b.arm(armOf(player), "own")))) })).filter(({ w }) => w.verdict !== "not played");
+  const together = x.players.slice(0, 1).map((player) => ({ player, w: winsOf(x.sat, parts.flatMap((p) => p.builds.flatMap((b) => b.arm(armOf(player), "own")))) })).filter(({ w }) => w.verdict !== "not played");
   const lines = [
     `# The exam of the strongest test player, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     "",
@@ -220,8 +236,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   const looked = (p: Part): boolean => p.builds.some((b) => b.decks.length > 0);
   // Nothing was won there and too little played: one line for all such games.
   const small = has.filter((p) => !looked(p) && p.wins[0]!.wins.verdict === "too few");
-  const told = toldLine(has);
-  if (told !== null) lines.push(`- ${told}`);
+  for (const line of [besideLine("Being told what cards are worth", has, (p) => p.told), besideLine("Being held to the game's best kind of deck", has, (p) => p.kind)]) if (line !== null) lines.push(`- ${line}`);
   for (const p of has.filter((p) => !small.includes(p))) {
     lines.push(`- ${winsLine(p)}`);
     if (looked(p)) lines.push(`  - ${deckLine(p)}`);
@@ -240,6 +255,10 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
 function moreOf(x: Exam, parts: readonly Part[]): string {
   const name = (id: string): string => x.names[id] ?? id;
   const out: string[] = ["# The exam, the numbers behind the page", ""];
+  for (const player of x.players) {
+    const w = winsOf(x.sat, parts.flatMap((p) => p.builds.flatMap((b) => b.arm(armOf(player), "own"))));
+    if (w.verdict !== "not played") out.push(`All games together, ${called(player)}: ${w.player.won} of ${w.player.runs} from ${w.player.starts} starts (each counted once ${rate(w.player)}); the person won ${w.person.won} of those ${w.person.runs} (${rate(w.person)}).`, "");
+  }
   for (const p of parts) {
     out.push(`## ${p.name}`, "", `${p.runs.length} runs of a person, ${p.short} left out as hardly played.`, "", "| build | person | player | won | rate |", "|---|---|---|---|---|");
     for (const b of p.builds)
@@ -250,6 +269,8 @@ function moreOf(x: Exam, parts: readonly Part[]): string {
     for (const b of p.builds.filter((b) => b.decks.length > 0)) {
       out.push("", `### ${b.name}: the decks the person won with`, "");
       b.decks.forEach((d, i) => out.push(`${i + 1}. ${[...d.cards].map(([id, c]) => `${name(id)}${c.copies > 1 ? ` x${c.copies}` : ""} ${pc(c.weight)}`).join(", ")}`));
+      const kinds = x.tried[b.name] ?? [];
+      if (kinds.some((k) => k.runs > 0)) out.push("", `The game's kinds of deck, each tried on seeds of its own: ${kinds.map((k) => `${k.name} ${k.won} of ${k.runs}${k.best ? " (the one it was held to)" : ""}`).join(", ")}.`);
       const arms = [...x.players.map(armOf), "random", "set", "drawn"];
       out.push("", "| cards by | runs | won | given up | like it | won with one | could have been | took of the nearest deck | blind | most |", "|---|---|---|---|---|---|---|---|---|---|");
       for (const arm of arms) {

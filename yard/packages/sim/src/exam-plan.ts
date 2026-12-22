@@ -28,6 +28,8 @@ export type Job = {
   readonly difficulty: string;
   /** File of what cards are worth, laid on the player. */
   readonly cards?: string;
+  /** `cards` is not made yet: it is to be the one of these files whose runs won the most, on the starts of `tried`. */
+  readonly best?: { readonly of: readonly string[]; readonly tried: string };
   readonly draft?: string;
 };
 
@@ -37,6 +39,8 @@ export type Plan = {
   readonly starts: Readonly<Record<string, readonly BareStart[]>>;
   /** By file name. */
   readonly cards: Readonly<Record<string, KnownCards>>;
+  /** What the kind of deck is called whose list a file is. */
+  readonly kinds: Readonly<Record<string, string>>;
 };
 
 /** A run a person played, with the start it began from in full. */
@@ -59,7 +63,27 @@ export const startId = (s: { readonly game: string; readonly commit: string; rea
 
 /** The players the exam knows by a word of its own; any other is asked of play-build.ts as it stands. */
 export const TOLD = "told";
+/** The strongest, held to the one of the game's own kinds of deck (core `Game.deckKinds`) that wins the most. */
+export const KIND = "kind";
+const MADE = [TOLD, KIND];
+
+/**
+ * How many runs each kind of deck is tried in, and from where in the test pool: on seeds that no other run of the exam
+ * has. The best of several is partly the luckiest of them, so what it won there is not what it is judged by.
+ */
+export const TRY = { runs: 20, from: 6000 } as const;
+
+/** A kind of deck of a game, of the cards that a build has. */
+export type Kind = { readonly id: string; readonly name: string; readonly cards: readonly string[] };
 export const armOf = (player: string): string => (player === "strongest" ? "plain" : player.replace(/^strongest /, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""));
+
+/** What a player held to a kind of deck is told: its cards before any other, the other kinds' never. */
+function kindList(kind: Kind, kinds: readonly Kind[], content: string): KnownCards {
+  const others = kinds.flatMap((k) => k.cards).filter((id) => !kind.cards.includes(id));
+  return { v: 1, game: content, none: 0, worth: Object.fromEntries([...kind.cards.map((id) => [id, 1] as const), ...others.map((id) => [id, -1] as const)]) };
+}
+
+const fileOf = (list: KnownCards): string => `c-${short(JSON.stringify(list))}.json`;
 
 /** What a player set on a deck is told: the person's cards by weight, their rivals never, and the rest as it likes. */
 function listOf(deck: WonDeck, its: readonly string[], content: string): KnownCards {
@@ -67,11 +91,18 @@ function listOf(deck: WonDeck, its: readonly string[], content: string): KnownCa
   return { v: 1, game: content, none: 0, worth: Object.fromEntries(worth) };
 }
 
-export type Asked = { readonly players: readonly string[]; /** Runs of each player on a build, about. */ readonly deckRuns: number };
+export type Asked = {
+  readonly players: readonly string[];
+  /** Runs of each player on a build, about. */
+  readonly deckRuns: number;
+  /** By build, "<game>|<commit>": the game's kinds of deck. */
+  readonly kinds?: Readonly<Record<string, readonly Kind[]>>;
+};
 
-export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan {
+export function planOf(sat: readonly Sat[], { players, deckRuns, kinds: allKinds = {} }: Asked): Plan {
   const starts: Record<string, readonly BareStart[]> = {};
   const cards: Record<string, KnownCards> = {};
+  const named: Record<string, string> = {};
   const jobs: Job[] = [];
   const bare = (s: Pick<Sat, "game" | "commit" | "seed" | "difficulty" | "tuning"> & { readonly opening?: string }): BareStart => ({
     t: "head",
@@ -99,13 +130,23 @@ export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan 
       const both = (arm: string, more: Partial<Job> = {}): Job[] => ["own", ...(fill.length > 0 ? ["fill"] : [])].map((on) => job(arm, on, more));
       const table = `t-${short(build)}.json`;
       const drawn = job("drawn", "own", { what: "drawn", cards: table, draft });
-      const tabled = players.includes(TOLD) && (i === 0 || runs.length >= TABLE);
-      const asked = players.filter((p) => p !== TOLD || tabled).map((p) => ({ p, more: p === TOLD ? { cards: table } : { player: p } }));
-      const plain = asked.filter(({ p }) => p !== TOLD);
+      const often = i === 0 || runs.length >= TABLE;
+      const tabled = players.includes(TOLD) && often;
+      const kinds = players.includes(KIND) && often ? (allKinds[`${game}|${commit}`] ?? []) : [];
+      const tries = kinds.map((k) => {
+        const list = kindList(k, kinds, content);
+        cards[fileOf(list)] = list;
+        named[fileOf(list)] = k.name;
+        return job("kinds", "try", { cards: fileOf(list), salts: 1 });
+      });
+      if (tries.length > 0) starts[`${build}.try`] = seedsOf("dev", TRY.runs, TRY.from).map((seed) => bare({ game, commit, seed, difficulty, tuning }));
+      const best: Partial<Job> = { cards: `k-${short(build)}.json`, best: { of: tries.map((t) => t.cards!), tried: `${build}.kinds` } };
+      const asked = players.filter((p) => (p !== TOLD || tabled) && (p !== KIND || tries.length > 0)).map((p) => ({ p, more: p === TOLD ? { cards: table } : p === KIND ? best : { player: p } }));
+      const plain = asked.filter(({ p }) => !MADE.includes(p));
       const its = rivals(runs, decks);
       const sets = decks.map((deck, i) => {
         const list = listOf(deck, its, content);
-        const file = `c-${short(JSON.stringify(list))}.json`;
+        const file = fileOf(list);
         // Dealt round the starts: no list says which start it came from, and all together the starts are the other arms'.
         starts[`${build}.set${i}`] = all.filter((_, j) => j % decks.length === i);
         cards[file] = list;
@@ -117,9 +158,10 @@ export function planOf(sat: readonly Sat[], { players, deckRuns }: Asked): Plan 
       first.push(...once(plain.map(({ p, more }) => job(armOf(p), "own", more))));
       then.push(...once([...sets, ...random]), ...plain.map(({ p, more }) => job(armOf(p), "own", more)));
       if (tabled) then.push(drawn, job(TOLD, "own", { cards: table }));
+      if (tries.length > 0) then.push(...tries, job(KIND, "own", best));
       then.push(...sets, ...random, ...(fill.length === 0 ? [] : asked.map(({ p, more }) => job(armOf(p), "fill", more))));
     }
     jobs.push(...first, ...then);
   }
-  return { jobs, starts, cards };
+  return { jobs, starts, cards, kinds: named };
 }

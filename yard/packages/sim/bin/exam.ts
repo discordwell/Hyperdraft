@@ -1,7 +1,7 @@
 // The exam of the strongest test player: wherever a person has played, does it win at least as often, and does it find
 // the decks the person won with. Where it does not, the page says whether its choosing or its playing is at fault.
 //
-//   node packages/sim/bin/exam.ts --runs DIR --out DIR [--game ID]... [--player P]... [--deck-runs N] [--minutes M] [--workers W]
+//   node packages/sim/bin/exam.ts --runs DIR --out DIR [--game ID]... [--player P]... [--kinds FILE] [--deck-runs N] [--minutes M] [--workers W]
 //   node packages/sim/bin/exam.ts --play DIR [--only TEXT]... [--minutes M] [--workers W]
 //
 //   --runs DIR      recorded runs of a person (*.jsonl, in it or in folders in it), outside any checkout. Each is replayed
@@ -11,7 +11,9 @@
 //   --game ID       only this game; repeatable
 //   --player P      a player to examine: any of play-build.ts (--player="--bot t2" for one that begins with a flag), or
 //                   told: the strongest, told what each card is worth on that build by a table that some 400 quick runs
-//                   make. Repeatable (default: strongest and told)
+//                   make; or kind: the strongest, held to the one of the game's kinds of deck (Game.deckKinds) that wins
+//                   most on seeds of its own. Repeatable (default: all three)
+//   --kinds FILE    kinds of deck for games that name none: {"<game>": [{"id", "name", "cards": [card ids]}]}
 //   --deck-runs N   runs of each player on each build, about: each start is played as often as that takes (default 40)
 //   --minutes M     for all of it. When the time is up it says what it has, and how much of the exam that is. Run again,
 //                   it goes on from its rows. 0 plays nothing (default: until it is done)
@@ -35,9 +37,10 @@ import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { page } from "../src/exam-page.ts";
-import type { Job, Plan, Sat } from "../src/exam-plan.ts";
-import { TOLD, planOf, startId } from "../src/exam-plan.ts";
-import { PLAYED } from "../src/exam.ts";
+import type { KindTried } from "../src/exam-page.ts";
+import type { Job, Kind, Plan, Sat } from "../src/exam-plan.ts";
+import { KIND, TOLD, TRY, planOf, startId } from "../src/exam-plan.ts";
+import { PLAYED, bestKind } from "../src/exam.ts";
 import { FIND, worthsOf } from "../src/find-cards.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
@@ -63,15 +66,31 @@ function put(file: string, text: string): void {
 /** Folders of run logs: the one named and those in it. */
 const foldersIn = (dir: string): string[] => [dir, ...readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? [join(dir, d.name)] : []))];
 
-/** The build in full, and its name for its own content. */
-async function buildOf(game: string, asked: string): Promise<{ readonly commit: string; readonly content: string }> {
+type Pack = { readonly content: { readonly name: string; readonly cards: Readonly<Record<string, unknown>> }; readonly deckKinds?: readonly Kind[] };
+
+async function packAt(yard: string, pack: { readonly module: string; readonly export: string }): Promise<Pack> {
+  return ((await import(pathToFileURL(join(yard, "..", pack.module)).href)) as Record<string, Pack>)[pack.export]!;
+}
+
+/** The build in full, its name for its own content, and its cards. */
+async function buildOf(game: string, asked: string): Promise<{ readonly commit: string; readonly content: string; readonly cards: ReadonlySet<string> }> {
   const kept = keptBuild({ repo: topOf(YARD), commit: asked, yard: YARD });
   if ("why" in kept) throw new Say(kept.why);
   const file = [kept.yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
   if (file === undefined) throw new Say(`the build ${asked} has no game '${game}'`);
   const { pack } = readJson<{ readonly pack: { readonly module: string; readonly export: string } }>(file);
-  const its = ((await import(pathToFileURL(join(kept.yard, "..", pack.module)).href)) as Record<string, { readonly content: { readonly name: string } }>)[pack.export]!;
-  return { commit: kept.commit, content: its.content.name };
+  const { content } = await packAt(kept.yard, pack);
+  return { commit: kept.commit, content: content.name, cards: new Set(Object.keys(content.cards)) };
+}
+
+/** A kind of deck that fewer of its cards than this are left of on a build is not one there. */
+const LEFT = 3;
+
+/** The game's kinds of deck as it names them today, or as a file names them, of the cards that a build has. */
+async function kindsOf(game: string, cards: ReadonlySet<string>, said: Readonly<Record<string, readonly Kind[]>>): Promise<Kind[]> {
+  const file = join(YARD, "games", game, "game.json");
+  const today = existsSync(file) ? (await packAt(YARD, readJson<{ readonly pack: { readonly module: string; readonly export: string } }>(file).pack)).deckKinds : undefined;
+  return (said[game] ?? today ?? []).map((k) => ({ id: k.id, name: k.name, cards: k.cards.filter((id) => cards.has(id)) })).filter((k) => k.cards.length >= LEFT);
 }
 
 type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly none: number; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
@@ -214,6 +233,18 @@ const wanted = (bare: string, j: Job): number => (j.what === "drawn" ? FIND.runs
 /** Whether a job has runs to play yet, or its table to make. */
 const isOpen = (bare: string, j: Job): boolean => rowsOf(bare, j).length < wanted(bare, j) || (j.what === "drawn" && !existsSync(join(bare, "cards", j.cards!)));
 
+/** The kinds of deck a job is to have the best of, by their files, with the runs each was tried in. */
+const triedOf = (bare: string, j: Job): { readonly name: string; readonly rows: KitRow[] }[] => {
+  const rows = rowsIn(join(bare, "rows", `${j.best!.tried}.jsonl`));
+  return j.best!.of.map((name) => ({ name, rows: rows.filter((r) => r.player.includes(` --cards ${name}`)) }));
+};
+
+/** Once every kind has been tried in most of its runs, the best one's list becomes the job's. */
+function choose(bare: string, j: Job): void {
+  const best = bestKind(triedOf(bare, j), TRY.runs / 2);
+  if (best !== null) put(join(bare, "cards", j.cards!), readFileSync(join(bare, "cards", best.name), "utf8"));
+}
+
 /** Plays what is still to be played, one job after another, until the time is up. */
 async function playAll(bare: string, asked: readonly Job[], workers: number, until: number): Promise<void> {
   const jobs = asked.filter((j) => isOpen(bare, j));
@@ -235,8 +266,9 @@ async function playEach(bare: string, jobs: readonly Job[], slots: Lease, until:
     if (Date.now() >= until) return;
     if (slots.excess > 0 && slots.held > 1) slots.give(1);
     if (j.rows in not || !isOpen(bare, j)) continue;
+    if (j.best !== undefined && !existsSync(join(bare, "cards", j.cards!))) choose(bare, j);
     if (j.what === "runs" && j.cards !== undefined && !existsSync(join(bare, "cards", j.cards))) {
-      console.error(`${j.rows}: left out, its table is not made yet`);
+      console.error(`${j.rows}: left out, ${j.best === undefined ? "its table is not made yet" : "the kinds of deck have not been tried yet"}`);
       continue;
     }
     console.error(`${new Date().toISOString().slice(11, 16)} ${j.rows}, ${j.starts.split(".").at(-1)}: ${rowsOf(bare, j).length} of ${wanted(bare, j)} runs are there`);
@@ -267,6 +299,7 @@ async function main(): Promise<void> {
       out: { type: "string" },
       game: { type: "string", multiple: true, default: [] },
       player: { type: "string", multiple: true, default: [] },
+      kinds: { type: "string" },
       "deck-runs": { type: "string", default: "40" },
       minutes: { type: "string" },
       workers: { type: "string", default: String(capacity()) },
@@ -301,14 +334,22 @@ async function main(): Promise<void> {
   if (!existsSync(runs)) throw new Say(`there is no folder ${runs}`);
   const read = await readRuns(runs, out, v.game, workers);
   if (read.sat.length === 0) throw new Say(`no run there has ${PLAYED} actions or more`);
-  const players = v.player.length === 0 ? ["strongest", TOLD] : v.player;
-  const plan = planOf(read.sat, { players, deckRuns: number("deck-runs", v["deck-runs"], 1) });
+  const players = v.player.length === 0 ? ["strongest", TOLD, KIND] : v.player;
+  const said = v.kinds === undefined ? {} : readJson<Record<string, readonly Kind[]>>(resolve(v.kinds));
+  const kinds: Record<string, Kind[]> = {};
+  for (const s of read.sat) kinds[`${s.game}|${s.commit}`] ??= await kindsOf(s.game, (await buildOf(s.game, s.commit)).cards, said);
+  const plan = planOf(read.sat, { players, deckRuns: number("deck-runs", v["deck-runs"], 1), kinds });
   const bare = join(out, "bare");
   layOut(bare, plan);
   await playAll(bare, mine(plan.jobs), workers, until);
   const cannot = join(bare, "cannot.json");
   const done = doneOf(bare, plan.jobs);
-  const { short, more } = page({ ...read, players, plan, rows: new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, rowsOf(bare, j)])), cannot: existsSync(cannot) ? readJson(cannot) : {}, lost: Object.fromEntries([...new Set(plan.jobs.map((j) => j.rows))].flatMap((r) => (lostOf(bare, r) === 0 ? [] : [[r, lostOf(bare, r)]]))), done });
+  const textOf = (file: string): string => (existsSync(join(bare, "cards", file)) ? readFileSync(join(bare, "cards", file), "utf8") : "");
+  const tried: Record<string, KindTried[]> = {};
+  for (const j of plan.jobs)
+    if (j.best !== undefined)
+      tried[j.rows.slice(0, -KIND.length - 1)] = triedOf(bare, j).map(({ name, rows }) => ({ name: plan.kinds[name]!, won: rows.filter((r) => r.result === "won").length, runs: rows.length, best: textOf(name) === textOf(j.cards!) }));
+  const { short, more } = page({ ...read, players, plan, tried, rows: new Map(plan.jobs.map((j) => [`${j.rows}|${j.starts}`, rowsOf(bare, j)])), cannot: existsSync(cannot) ? readJson(cannot) : {}, lost: Object.fromEntries([...new Set(plan.jobs.map((j) => j.rows))].flatMap((r) => (lostOf(bare, r) === 0 ? [] : [[r, lostOf(bare, r)]]))), done });
   put(join(out, "EXAM.md"), short);
   put(join(out, "more.md"), more);
   console.log(`${short}\n${told(done)}. The page is ${join(out, "EXAM.md")}, the numbers behind it ${join(out, "more.md")}`);

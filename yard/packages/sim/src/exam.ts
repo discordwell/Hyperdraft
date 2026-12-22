@@ -309,6 +309,19 @@ export function rivals(runs: readonly Pick<PersonRun, "cards">[], decks: readonl
   return [...met].filter(([id, m]) => m.offered >= 3 && m.took === 0 && !decks.some((d) => d.cards.has(id))).map(([id]) => id).sort();
 }
 
+// ---- the kinds of deck ------------------------------------------------------------------------------------------------
+
+/** A kind of deck and the runs it was tried in. */
+export type Tried = { readonly name: string; readonly rows: readonly KitRow[] };
+
+/** The kind that won the largest share of its runs; of two alike the one that got further. Null before each has been tried `least` times. */
+export function bestKind<K extends Tried>(kinds: readonly K[], least: number): K | null {
+  if (kinds.length === 0 || kinds.some((k) => k.rows.length < least)) return null;
+  const mean = (k: K, of: (r: KitRow) => number): number => k.rows.reduce((s, r) => s + of(r), 0) / k.rows.length;
+  const won = (r: KitRow): number => Number(r.result === "won");
+  return [...kinds].sort((a, b) => mean(b, won) - mean(a, won) || mean(b, (r) => 100 * r.act + r.day) - mean(a, (r) => 100 * r.act + r.day))[0]!;
+}
+
 // ---- where it fails, why ------------------------------------------------------------------------------------------------
 
 export type Why = {

@@ -7,6 +7,8 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
+import type { KitRow } from "../src/kit-row.ts";
+import { readRows } from "../src/kit-row.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-exam-");
@@ -50,7 +52,7 @@ describe("the exam", () => {
     const all = exam(...asked(), "--only", ".bot-greedy");
     expect(all.code).toBe(0);
     const page = readFileSync(join(dir, "out/EXAM.md"), "utf8");
-    const line = /The person won (\d) of (\d)\. "--bot greedy" (\d+) of (\d+)/.exec(page)!;
+    const line = /The person won (\d) of (\d); "--bot greedy" (\d+) of (\d+)/.exec(page)!;
     expect(Number(line[3]) / Number(line[4])).toBeCloseTo(Number(line[1]) / Number(line[2]));
     const rows = join(dir, "out/bare/rows");
     const texts = (): string[] => readdirSync(rows).sort().map((f) => readFileSync(join(rows, f), "utf8"));
@@ -58,6 +60,26 @@ describe("the exam", () => {
     expect(before.length).toBeGreaterThan(0);
     exam(...asked(), "--only", ".bot-greedy");
     expect(texts()).toEqual(before);
+  }, 240_000);
+
+  it("holds a player to the kind of deck that won the most where the kinds were tried, on seeds the exam has nowhere else", () => {
+    const kinds = join(dir, "kinds.json");
+    writeFileSync(kinds, JSON.stringify({ "stub-map": [{ id: "a", name: "The Blows", cards: ["scaffold_strike", "scaffold_heavy", "scaffold_look"] }, { id: "b", name: "The Walls", cards: ["scaffold_guard", "scaffold_brace", "scaffold_look", "a_card_of_later"] }] }));
+    const r = exam("--runs", join(dir, "person"), "--out", join(dir, "kinds"), "--player", "strongest", "--player", "kind", "--kinds", kinds, "--deck-runs", "6", "--only", ".kind", "--only", ".plain|");
+    expect(r.code, r.err).toBe(0);
+    const rows = (arm: string): KitRow[] => readdirSync(join(dir, "kinds/bare/rows")).filter((f) => f.endsWith(`.${arm}.jsonl`)).flatMap((f) => readRows(readFileSync(join(dir, "kinds/bare/rows", f), "utf8")));
+    const [tried, held] = [rows("kinds"), rows("kind")];
+    const seeds = new Set(rows("plain").map((x) => x.seed));
+    expect(tried).toHaveLength(40);
+    expect(tried.some((x) => seeds.has(x.seed))).toBe(false);
+    expect(new Set(held.map((x) => x.seed))).toEqual(seeds);
+    const won = (file: string): number => tried.filter((x) => x.player.includes(file) && x.result === "won").length;
+    const lists = readdirSync(join(dir, "kinds/bare/cards"));
+    const text = (f: string): string => readFileSync(join(dir, "kinds/bare/cards", f), "utf8");
+    const best = lists.find((f) => f.startsWith("c-") && text(f) === text(lists.find((k) => k.startsWith("k-"))!))!;
+    expect(won(best)).toBe(Math.max(...lists.filter((f) => f.startsWith("c-")).map(won)));
+    expect(text(best)).not.toContain("a_card_of_later");
+    expect(readFileSync(join(dir, "kinds/more.md"), "utf8")).toMatch(/kinds of deck, each tried on seeds of its own: The Blows \d+ of 20.*, The Walls \d+ of 20/);
   }, 240_000);
 
   it("is played from the bare folder alone, which holds no run of a person", () => {
