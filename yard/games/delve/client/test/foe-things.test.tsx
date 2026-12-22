@@ -273,6 +273,7 @@ describe("what a foe holds or does on the stage", () => {
     expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
     const unset = { uid: 7, ask: "bearer" } as unknown as CourseView["foes"][number];
     expect([shieldAt(unset, []), shieldAt(unset, [{ foe: 7, kind: "turns", on: { block: 3, to: 5 } }])], "he sets it as he first moves").toEqual([null, { from: 3, to: 5 }]);
+    expect(shieldAt(bearer, [{ foe: 7, kind: "lowers", on: { block: 3, to: 5 } }]), "he lowers it as he moves again").toBeNull();
     expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
   });
 

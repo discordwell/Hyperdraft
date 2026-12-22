@@ -24,7 +24,6 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import { TIER_NAMES } from "../mechanics/types.ts";
 import { metalName } from "./bar.tsx";
 import { WaysOn } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
@@ -34,7 +33,7 @@ import { ALIKE_H } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { RestYard } from "./skin/theatre.tsx";
 import { neverRaised } from "../mechanics/course/words.ts";
-import { faceFor, faceOf, playedGame } from "./table.tsx";
+import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeShort, forgeTop, pageObs, raisedCard, runForge, runParts, smallLayout } from "./views.tsx";
@@ -68,9 +67,7 @@ export function nightsAt(o: DelveObs | null): Nights | null {
     });
   const raised = (n: NightCard): RaisedCard => {
     const offer = hub.find((h) => (h.key as string) === (n.key as string));
-    // The forge names a raise by the metal it reaches (course/forge.ts `forgeMenu`: "Forge Pick to bluesilver").
-    const tier = (TIER_NAMES as readonly string[]).indexOf(/ to ([a-z-]+)$/.exec(offer?.name ?? "")?.[1] ?? "");
-    return { ...n, to: { tier: tier < 0 ? n.card.tier + 1 : tier, text: offer?.gives ?? "" } };
+    return { ...n, to: { tier: raisedTier(n.card, o.inner), text: offer?.gives ?? "" } };
   };
   return { sleep: sleep.key, heals: o.inner.screen.restHeals, cards: { sit: cards("sit").map(raised), burn: cards("burn") } };
 }
@@ -121,6 +118,9 @@ export const pickNight = (uid: number): Msg => ({ t: "night", open: "sit", pick:
 /** The card picked from Keld's list, or null while none is. */
 export const pickedOf = (picks: readonly RaisedCard[], uid: number | null): RaisedCard | null => picks.find((p) => (p.card.uid as unknown as number) === uid) ?? null;
 export const SHUT_NIGHT: Msg = { t: "night", open: null };
+
+/** What Back does on a phone, where a picked card stands in the list's place: back to the list, then shut. No night is spent. */
+export const phoneBack = (picked: boolean): Msg => (picked ? openNight("sit") : SHUT_NIGHT);
 
 // ---- its parts, the desk's and the phone's ----------------------------------------------------------------------------
 
