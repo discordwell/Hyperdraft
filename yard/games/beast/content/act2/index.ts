@@ -123,6 +123,10 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue.
   { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "security"] },
+  // One hand long (content/lift.ts): three asleep before the goods lift's doors.
+  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
+  // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
+  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["specimen", "typewriter", "copy"] },
   // The thing at the head of the table, and the clerk who takes the minutes. 2026-12-22: its first move called him in, and 33
   // of the players' 76 Hard runs shut it in before that, and 36 paid nothing for the room. He is there from the start now,
   // so on turn one he cuts for the aimed cards the Head leaves in the hand: on the same boards the room costs 4 health more.
@@ -138,10 +142,6 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
-  // One hand long (content/lift.ts): three asleep before the goods lift's doors.
-  { key: "a2_lift", scene: "a2-lift", kind: "odd", oneHand: "lift", things: ["lab_rat", "white", "security"] },
-  // One hand long (content/copy-room.ts): three asleep by the photocopier, one of them a copy of him.
-  { key: "a2_copies", scene: "a2-copies", kind: "odd", oneHand: "copies", things: ["specimen", "typewriter", "copy"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
