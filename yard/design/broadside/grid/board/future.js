@@ -32,9 +32,10 @@ export function future(rules, state, ends = 2) {
 export function sides(rules, state) {
   const out = {}, seen = rules.see(state)
   for (const k of rules.legal(state)) if (k.to?.side && !k.card && k.kind === 'fire') {
-    const s = rules.step(state, k.key).state, r = rules.step(s, 'end'), t = read(r.events, seen, rules.see(r.state), [])
+    // a side fires at END, or at once when the toy says so: then its shots are among the events of the order itself
+    const first = rules.step(state, k.key), r = rules.over(first.state) ? { state: first.state, events: [] } : rules.step(first.state, 'end'), t = read([...first.events, ...r.events], seen, rules.see(r.state), [])
     const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null, hit = new Set(shot?.hits.map((h) => h.to))
-    if (shot) shot.sunk = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').length
+    if (shot) { shot.gone = t.gone.filter((e) => hit.has(e.id) && e.why !== 'spent').map((e) => e.id); shot.sunk = shot.gone.length }
     out[k.to.side] = { key: k.key, shot }
   }
   return out
