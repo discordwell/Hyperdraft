@@ -180,8 +180,14 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "enemy on the board";
     case "beaten":
       return "man you've beaten here";
+    case "litWindows":
+      return "lit window";
     case "aboutToAttack":
       return "enemy about to attack";
+    case "comingIn":
+      return "enemy coming in next turn";
+    case "turn":
+      return `turn of this ${encounterWord(wordsOf(tc.game))}`;
     case "energy":
       return "energy you have";
     case "playedThisTurn":
@@ -226,8 +232,14 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of enemies on the board";
     case "beaten":
       return "the number of men you've beaten here";
+    case "litWindows":
+      return "the number of lit windows";
     case "aboutToAttack":
       return "the number of enemies about to attack";
+    case "comingIn":
+      return "the number of enemies coming in next turn";
+    case "turn":
+      return `the number of turns this ${encounterWord(wordsOf(tc.game))} has taken`;
     case "energy":
       return "your energy";
     case "playedThisTurn":
@@ -261,6 +273,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your window holds ${n} ${more} cards`;
     case "drunk":
       return `if your Drunk is ${n} ${less}`;
+    case "comingIn":
+      return `if ${n} ${more} enemies are coming in next turn`;
+    case "turn":
+      return `if it is turn ${n} ${atLeast ? "or later" : "or sooner"}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":
@@ -278,6 +294,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} enemies are on the board`;
     case "beaten":
       return `if you've beaten ${n} ${more} men here`;
+    case "litWindows":
+      return `if ${n} ${more} windows are lit`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":

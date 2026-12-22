@@ -74,7 +74,7 @@ export type Body = {
   /** His thrown shadow as a flat shape. */
   readonly shadow: THREE.BufferGeometry;
   readonly strike: Strike | null;
-  /** Both his hands hold one thing (cast/<id>.json `clasp`): coming home they are on it at once, or it would leave one of them. */
+  /** Both his hands hold one thing (cast/<id>.json `clasp`): `holds` moves it and the other hand stays on it. Coming home they are on it at once. */
   readonly clasp: boolean;
 };
 
@@ -290,6 +290,54 @@ function walking(s: { readonly at: number; readonly of: number }, dir: 1 | -1): 
   };
 }
 
+type Point = { readonly x: number; readonly y: number };
+
+/**
+ * How far a painted limb's two halves turn so that it reaches from `from` to `to`, or as near as it is long. Its middle bends
+ * the way it is painted, or `dir`'s way where it is painted straight.
+ */
+function folded(limb: { readonly hip: Point; readonly knee: Point; readonly ankle: Point; readonly thigh: number; readonly shin: number }, from: Point, to: Point, dir: 1 | -1, tall: number): { readonly upper: number; readonly lower: number } {
+  const { hip, knee, ankle, thigh, shin } = limb;
+  const far = Math.min(thigh + shin - 0.01, Math.max(Math.abs(thigh - shin) + 0.01, Math.hypot(to.x - from.x, to.y - from.y)));
+  const way = Math.atan2(to.y - from.y, to.x - from.x);
+  const angle = (reach: number): number => Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + reach * reach - shin * shin) / (2 * thigh * reach))));
+  // Which side of the line from end to end its middle is painted on, and how far off it.
+  const long = Math.hypot(ankle.x - hip.x, ankle.y - hip.y);
+  const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
+  const painted = angle(long);
+  const bent = Math.abs(off) > 0.02 * tall * long ? Math.sign(off) : dir;
+  // One painted straight but a little the wrong way starts from where it is painted, and goes over as it bends.
+  const wrong = off * bent < 0 ? 2 * painted * Math.exp(-Math.max(0, angle(far) - painted) / Math.max(0.03, painted)) : 0;
+  const at = way + bent * (angle(far) - wrong);
+  const kx = from.x + thigh * Math.cos(at);
+  const ky = from.y + thigh * Math.sin(at);
+  return {
+    upper: round(at - Math.atan2(knee.y - hip.y, knee.x - hip.x)),
+    lower: round(Math.atan2(from.y + far * Math.sin(way) - ky, from.x + far * Math.cos(way) - kx) - Math.atan2(ankle.y - knee.y, ankle.x - knee.x)),
+  };
+}
+
+/** What a hand does when the other one moves a thing they both hold (`clasp`): it stays where it is painted on it. */
+function gripping(body: Body, turns: Pose, dir: 1 | -1): Pose {
+  if (!body.clasp || body.holds === "" || body.arms.length < 2) return {};
+  const one = body.holds;
+  const other = one === "A" ? "B" : "A";
+  const at = (j: Joint): THREE.Vector3 => body.joints[JOINTS.indexOf(j)]!;
+  const [hip, knee, ankle] = [at(`up${other}`), at(`lo${other}`), at(`hand${other}`)];
+  let to: Point = ankle;
+  let turned = 0;
+  for (const j of [`hand${one}`, `lo${one}`, `up${one}`] as const) {
+    const z = turns[j]?.z ?? 0;
+    const by = at(j);
+    const [x, y] = [to.x - by.x, to.y - by.y];
+    to = { x: by.x + x * Math.cos(z) - y * Math.sin(z), y: by.y + x * Math.sin(z) + y * Math.cos(z) };
+    turned += z;
+  }
+  const limb = { hip, knee, ankle, thigh: Math.hypot(knee.x - hip.x, knee.y - hip.y), shin: Math.hypot(ankle.x - knee.x, ankle.y - knee.y) };
+  const { upper, lower } = folded(limb, hip, to, dir, body.tall);
+  return { [`up${other}`]: { ...turns[`up${one}`], z: upper }, [`lo${other}`]: { ...turns[`lo${one}`], z: round(lower - upper) }, [`hand${other}`]: { ...turns[`hand${one}`], z: round(turned - lower) } };
+}
+
 /**
  * His legs' turns, and his hips no higher than his legs reach: each foot stays where it is painted, or steps as he walks,
  * whatever his hips do over it, and the knee takes up the rest (it bends the way it is painted, forward where it is
@@ -326,17 +374,7 @@ function planted(body: Body, hips: Turn, stride: Move["stride"], dir: 1 | -1): P
   if (legs.length === 0) return out;
   out.hips = { ...hips, up: (hips.up ?? 0) - over };
   for (const { side, hip, knee, ankle, hx, hy: high, ax, ay, thigh, shin } of legs) {
-    const hy = high - over;
-    const far = Math.min(thigh + shin - 0.01, Math.max(Math.abs(thigh - shin) + 0.01, Math.hypot(ax - hx, ay - hy)));
-    const to = Math.atan2(ay - hy, ax - hx);
-    // Which side of the line from hip to ankle his knee is painted on.
-    const off = (ankle.x - hip.x) * (knee.y - hip.y) - (ankle.y - hip.y) * (knee.x - hip.x);
-    const bent = Math.abs(off) > 0.02 * body.tall * Math.hypot(ankle.x - hip.x, ankle.y - hip.y) ? Math.sign(off) : dir;
-    const at = to + bent * Math.acos(Math.max(-1, Math.min(1, (thigh * thigh + far * far - shin * shin) / (2 * thigh * far))));
-    const kx = hx + thigh * Math.cos(at);
-    const ky = hy + thigh * Math.sin(at);
-    const upper = round(at - Math.atan2(knee.y - hip.y, knee.x - hip.x));
-    const lower = round(Math.atan2(hy + far * Math.sin(to) - ky, hx + far * Math.cos(to) - kx) - Math.atan2(ankle.y - knee.y, ankle.x - knee.x));
+    const { upper, lower } = folded({ hip, knee, ankle, thigh, shin }, { x: hx, y: high - over }, { x: ax, y: ay }, dir, body.tall);
     out[`leg${side}`] = { z: upper - lean };
     out[`shin${side}`] = { z: lower - upper };
   }
@@ -364,6 +402,8 @@ export function carriedOver(from: Body, to: Body, into: "blow" | "home"): Pose {
   const his = (j: Joint): Joint => (cross && /[AB]$/.test(j) ? ((j.slice(0, -1) + (j.endsWith("A") ? "B" : "A")) as Joint) : j);
   const world: Partial<Record<Joint, number>> = {};
   const out: Partial<Record<Joint, Turn>> = {};
+  // One who lies along the ground and is painted turned right round has nothing to carry over: he would rear up on the way.
+  if (Math.abs(round((from.points.hips ?? 0) - (to.points.hips ?? 0))) > Math.PI / 2) return out;
   for (const j of JOINTS) {
     const now = to.points[j];
     if (now === undefined) continue;
@@ -452,6 +492,7 @@ export function turnsOf(body: Body, m: Move): Pose {
     if (before !== null) out = sum(out, before, 0.35 * (1 - ease((s + 0.012) / (kind === "defeat" ? 0.28 : 0.09))));
   }
   for (const arm of ["A", "B"] as const) if (!body.arms.includes(arm)) for (const j of ["up", "lo", "hand"] as const) out[`${j}${arm}`] = {};
+  Object.assign(out, gripping(body, out, dir));
   // Never past the views the paint holds.
   const y = (j: Joint): number => out[j]?.y ?? 0;
   const whole = y("root") + y("hips") + y("chest");

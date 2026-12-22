@@ -38,6 +38,8 @@ export type Tile = {
   readonly name: string | null;
   readonly ways: readonly Way[];
   readonly tab: readonly TabPart[];
+  /** Whose life the step is (core StepLife): who gets up once it is lost, whether it is, and what can still be dealt before it is, for the next to go; null on a plain step. */
+  readonly life: { readonly rises: EnemyId; readonly lost: boolean; readonly left: number | null } | null;
   /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
   /** The staged spend fills it (its last pips are ghosts). */
@@ -183,7 +185,8 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: numbe
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
-  if (state === "done") lines.push("Done.");
+  if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
+  else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
@@ -194,13 +197,14 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: numbe
   // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
+  if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
   const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
-  const now = state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
+  const now = s.life?.lost === true ? "Lost." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
 
@@ -208,7 +212,7 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
-  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled })) }));
+  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
@@ -226,7 +230,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         // A Defeat alone is its burst and face, no name (mock 4); a two-way step keeps its name over the split (ui-v2-additions 2).
         name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
         ways: w,
-        tab: tabOf(s.onFillParts),
+        // Who goes home is in the picture itself: a life's own tab is how near they are to going.
+        tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
+        life: s.life === undefined ? null : { rises: s.life.rises, lost: filled && (p?.lost === true || (p === undefined && s.life.lost)), left: filled ? null : s.life.left },
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
@@ -255,6 +261,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             ways: w,
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
+            life: null,
             piece: null,
             startedBy: [],
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
