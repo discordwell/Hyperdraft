@@ -7,9 +7,12 @@
 .mc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-sky { image-rendering: pixelated; opacity: 0; transition: opacity .9s; }
 .mc-world { opacity: 0; transition: opacity .5s; }
-.mc[data-ready] .mc-world { opacity: 1; }
+.mc[data-standing] .mc-world { opacity: 1; }
+.mc-painted { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s .5s; }
+.mc[data-time=night] .mc-painted { filter: brightness(.36) saturate(.8) hue-rotate(-12deg); }
+.mc[data-ready] .mc-painted { opacity: 0; }
 .mc-over-world { position: absolute; inset: 0; opacity: 0; transition: opacity .3s .3s; }
-.mc[data-ready] .mc-over-world { opacity: 1; }
+.mc[data-standing] .mc-over-world { opacity: 1; }
 
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
@@ -100,7 +103,11 @@
 .mc .mc-craft:not([data-can=use]) .mc-picture { filter: brightness(.6) saturate(.6); }
 .mc .mc-craft[data-held] .mc-picture { opacity: .25; }
 .mc-hand { width: 100%; align-self: center; --t-card-w: min(124px, calc((var(--foot) - 6px) / 1.4)); }
-.mc-slide { min-width: 0; }
+.mc-slide { min-width: 0; container-type: inline-size; }
+/* a card's name keeps to the part of it that the next card leaves free */
+@property --covered { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.mc-hand { --covered: max(0px, calc(var(--t-card-w) - (100cqw - var(--t-card-w)) / max(1, var(--cards) - 1))); }
+.mc-hand .t-hand-card:not(:last-child) .mc-card-name { right: max(4cqw, var(--covered)); }
 .mc-right { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 172px; }
 .mc .t-controls { display: flex; flex-direction: column; gap: 10px; }
 .mc .t-controls .t-button { position: relative; min-height: 40px; border-radius: 0; background: #d8cfc0; color: #3a2d4c; font: 400 20px/1.1 Blockhand, monospace; box-shadow: inset 0 3px 0 #f3ecdc, inset 0 -5px 0 #a79d8e, 0 0 0 3px var(--ink); }
@@ -161,6 +168,7 @@
 .mc[data-phone] .mc-life[data-who=foe] { right: 6px; }
 .mc[data-phone] .mc-heart, .mc[data-phone] .mc-heart .mc-sign { width: 48px; height: 48px; }
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
+.mc[data-phone] .mc-life[data-who=foe] .t-then { top: 27px; bottom: auto; } /* over their heart is the edge of the window */
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
 .mc[data-phone] .mc-clock { margin-top: 5px; padding: 2px 6px 3px; font-size: 15px; background: rgb(35 26 51 / .5); }
@@ -190,7 +198,7 @@
 .mc[data-phone] .mc-slide { position: relative; grid-area: 2 / 1; clip-path: inset(-500px 0 -20px); }
 .mc[data-phone] .mc-hand { --t-card-w: 90px; width: max(100%, calc(var(--cards) * 74px + 16px)); transform: translateX(var(--slide, 0)); transition: transform .28s cubic-bezier(.2, .8, .25, 1); }
 .mc-slide[data-sliding] .mc-hand { transition: none; }
-.mc[data-phone] .mc-hand .mc-card-name { right: 20cqw; } /* the next card lies over the rest */
+.mc[data-phone] .mc-hand { --covered: 16px; }
 .mc-slide[data-sliding] .t-hand-card[data-raised] { z-index: auto !important; transform: translate(var(--x), 0); }
 .mc[data-phone] .mc-slide::before, .mc[data-phone] .mc-slide::after { content: ''; position: absolute; z-index: 20; inset: 0 auto 0 0; width: 22px; background: linear-gradient(90deg, #1d1838, transparent); opacity: 0; transition: opacity .2s; pointer-events: none; }
 .mc[data-phone] .mc-slide::after { inset: 0 0 0 auto; scale: -1 1; }
@@ -207,12 +215,24 @@
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
 .mc[data-phone] .mc-asked { top: 40px; width: max-content; max-width: 94%; font-size: 18px; }
 
+@media (max-width: 1360px), (max-height: 800px) { /* a small window: the same foot, smaller */
+  .mc:not([data-phone]) .mc-foot { gap: 16px; padding: 0 16px 2px; }
+  .mc:not([data-phone]) .mc-foot .mc-purse { grid-template-columns: repeat(3, 60px); gap: 14px 12px; }
+  .mc:not([data-phone]) .mc-foot .mc-stuff { height: min(52px, calc((var(--foot) - 38px) / 2)); padding: 0 6px 0 4px; font-size: 24px; }
+  .mc:not([data-phone]) .mc-foot .mc-stuff .mc-bit { width: 28px; height: 28px; }
+  .mc:not([data-phone]) .mc-crafts { gap: 12px; }
+  .mc:not([data-phone]) .mc-craft { width: 60px; height: min(116px, calc(var(--foot) - 24px)); padding: 22px 4px 4px; }
+  .mc:not([data-phone]) .mc-right { width: 144px; }
+  .mc:not([data-phone]) .t-controls .t-button { min-height: 30px; font-size: 17px; }
+  .mc:not([data-phone]) .t-controls .t-button small { display: none; }
+  .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { font-size: 20px; }
+}
 @media (max-height: 925px) { /* a low window has a low foot */
   .mc:not([data-phone]) .mc-foot { padding-bottom: 2px; }
   .mc:not([data-phone]) .mc-right { gap: 3px; }
   .mc:not([data-phone]) .t-controls { gap: 7px; }
-  .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 48px; }
-  .mc:not([data-phone]) .t-pile { font-size: 17px; }
+  .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 42px; }
+  .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .mc canvas, .mc-over-world { transition: none; } .mc * { animation: none !important; } }

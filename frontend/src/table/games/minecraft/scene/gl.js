@@ -219,7 +219,13 @@ export function makePainter(canvas) {
     if (kept && (kept.land.w !== w || kept.land.h !== h)) { for (const l of [kept.land, kept.still, kept.all, kept.fine]) l.close(); kept = null; }
     kept ??= { land: layer(w, h), still: layer(w, h), all: layer(w, h), fine: layer(w, h, 4), done: 0, part: null, stirred: false, sun: '' };
     const { keep: [landKey, stillKey], ...more } = o;
-    if (kept.land.key !== landKey) { layLand(land, cam, more, landKey); if (!kept.land.key) return false; }
+    if (kept.land.key !== landKey) {
+      layLand(land, cam, more, landKey);
+      if (!kept.land.key) { // nothing to stand on yet but the page's own painting of it
+        if (kept.still.key !== stillKey) { paint([still, stirs], cam, { ...more, shaded: true }); kept.still.key = stillKey; }
+        return false;
+      }
+    }
     const whole = kept.land.key === landKey, moves = !!(stirs.items.length || stirs.glows.length);
     const over = { ...more, shaded: true, over: true };
     const anew = kept.still.key !== stillKey;
