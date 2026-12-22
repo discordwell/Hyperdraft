@@ -276,7 +276,8 @@ class Bot:
             order = sorted(lands.values(), key=lambda a: -self._land_rank(world, eye, state.objects[a.source]))
             moves = [(a, ("land", state.objects[a.source].name)) for a in order[:max(2, self.tier.aims)]]
             hand = [state.objects[o] for o in _hand(world, seat)]
-            if not any("Landfall" in (o.card_def.text or "") for o in hand if o.card_def and CardType.LAND not in o.characteristics.types):
+            if not any(word in (o.card_def.text or "") for word in ("Landfall", "discard up to two cards, then draw")
+                       for o in hand if o.card_def and CardType.LAND not in o.characteristics.types):
                 return moves
         ranked = []
         for key, group in groups.items():
@@ -296,7 +297,7 @@ class Bot:
             return obj.zone == ZoneType.HAND and world.stack.is_empty()
         if when == "fight":
             return a.kind == "act"
-        if when == "late" and self.tier.far and obj.zone == ZoneType.HAND and not (self.pressed and a.targets):
+        if when == "late" and self.tier.far and obj.zone == ZoneType.HAND and not self.pressed:
             state = world.state
             lands = [o for o in state.zones["battlefield"].objects if state.objects[o].controller == self.seat
                      and CardType.LAND in state.objects[o].characteristics.types]

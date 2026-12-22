@@ -168,3 +168,12 @@ def test_removal_that_gives_them_something_still_goes_to_their_attacker():
         PORT.apply(game, attack[0] if d.kind == "attack" and attack else PORT.legal(game, d)[0])
     aimed = bot._aimed(game, [a for a in PORT.legal(game, d) if a.kind == "cast"])
     assert aimed[0].targets == (harmonizer.id,)
+
+
+def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
+    """It passed with eight lands up and a card in hand that draws, because every line it saw was lost alike."""
+    _, _, did = _plays({"life": 4, "board": ["Island"] * 6, "hand": ["Consult the Star Charts"]}, {"board": ["Fecund Greenshell"] * 3})
+    assert any("Consult the Star Charts" in move for move in did)
+    engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
+    _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
+    assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
