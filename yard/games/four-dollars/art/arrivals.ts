@@ -110,6 +110,8 @@ const SOMEBODY = /^(?:char|person)\./;
 
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
 const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
+/** Painted looking away from whom he fights, though asked for looking at him: turned round. */
+const TURNED: ReadonlySet<string> = new Set(["char.hale_1889.idle", "char.hale_1889.attack1", "char.hale_1889.defeat"]);
 
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
@@ -143,7 +145,7 @@ const raw = new Map<string, { readonly file: string; readonly sha: string; reado
 for (const f of readdirSync(from).sort()) {
   const m = /^((?:char|person|bust|bg|card|relic)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
-  if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key });
+  if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key || TURNED.has(key) });
 }
 const unknown = [...raw.keys()].filter((k) => !asks.has(k));
 const again = new Set(after("--again"));
