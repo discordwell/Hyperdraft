@@ -75,10 +75,11 @@ it("lights this act's beacon behind a reward only once its keeper is beaten", ()
 });
 
 it("the chart says what the dark costs past Act 1, and promises no light to a lantern that never stays lit", () => {
-  const at = (act: number, lit: number, dark = false, never = false) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never } });
+  const at = (act: number, lit: number, dark = false, never = false, shared = 0) => lightSaid({ act, lit, dark, all: false, road: { reach: 3, never, shared } });
   expect([at(1, 0), at(1, 1), at(1, 0, false, true)]).toEqual([null, null, null]);
   expect(at(1, 0, true)).toBe("Your lantern is out. Win with 1 energy left and it shows what waits in the dark water.");
   expect(at(2, 0)).toBe("Your lantern is out, so foes start with Flame. Win with 1 energy left and it is lit.");
   expect(at(2, 0, true, true)).toBe("Your lantern never stays lit, so foes start with Flame.");
   expect(at(3, 2, true)).toBe("Your lantern shows the next 3 rows.");
+  expect([at(1, 2, false, false, 2), at(1, 2, true, false, 2)]).toEqual(["Foes start with 2 Flame.", "Foes start with 2 Flame. Your lantern shows the next 3 rows."]);
 });

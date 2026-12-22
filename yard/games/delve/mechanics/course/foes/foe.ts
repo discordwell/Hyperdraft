@@ -34,7 +34,7 @@ export type FoeCtx = {
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
   /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
-  readonly strike: (amount: number, flags?: readonly string[]) => void;
+  readonly strike: (amount: number, flags?: readonly string[], /** A wall of hers, by its uid, that does not meet it. */ mined?: number) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
   /** Its Rise now. */

@@ -271,7 +271,7 @@ export type Healer = "rest" | "acts" | { readonly bonus: string } | "other";
 /** A heal the page says over the page it came to (`Local.rest`): how much, and what healed him. */
 export type Healed = { readonly heal: number; readonly by: Healer };
 
-/** A card a Clerk cut him for as it was played, and for how much, all of them together. */
+/** A card left in his hand that a Clerk has cut him for, and for how much, all of them together. */
 export type WasCut = { readonly card: number; readonly n: number };
 
 /**
@@ -287,7 +287,7 @@ export type Local = {
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
-  /** The cards out this turn that a Clerk cut him for, by uid, each with what he cut (2026-12-22); absent: none. */
+  /** The cards left in his hand that a Clerk has cut him for as the turn ends, by uid, each with what he cut (2026-12-22); absent: none. */
   readonly cuts?: readonly WasCut[];
   /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
   readonly seam?: Seam | null;
@@ -372,7 +372,7 @@ export type Model = {
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
   readonly told?: CageTold | null;
-  /** The cards out this turn that he was cut for (`Local.cuts`). */
+  /** The cards left in his hand that he was cut for (`Local.cuts`). */
   readonly cuts?: readonly WasCut[];
   readonly shell: ShellState;
   /** G2, from `Local` as it holds them (absent: none): the seam over the page, the deck's raised toggle, the device's history and the video open. */

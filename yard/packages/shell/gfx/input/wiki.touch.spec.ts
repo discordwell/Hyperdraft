@@ -109,6 +109,35 @@ for (const size of SIZES) {
       expect(await moment(page)).toEqual(before);
     });
 
+    // Regression (2026-12-22): asked on a phone, the box kept the keyboard, which stands over most of the sheet, and an
+    // answer stood over the page pressed under it, which was out of sight.
+    test("a question asked lets go of the keyboard, its answer in sight, and a page pressed under it is in sight too", async ({ page }) => {
+      await opened(page);
+      await page.locator('[data-control="rules"]').filter({ visible: true }).first().tap();
+      const box = page.locator("[data-region=wiki] [data-wiki-question]");
+      test.skip(!(await box.waitFor({ timeout: 15_000 }).then(() => true, () => false)), "no wiki file stands beside the page");
+      const word = await page.locator('[data-region=wiki] [data-wiki-page=index] [data-wiki-link^="t:"] .kw').first().textContent();
+      await box.tap();
+      await box.fill(`how do I get ${word}`);
+      await page.tap("[data-region=wiki] [data-wiki-ask] button[type=submit]");
+      const inSight = (sel: string) =>
+        page.evaluate((sel) => {
+          const b = document.querySelector("[data-region=wiki] [data-wiki-body]")!.getBoundingClientRect();
+          const r = document.querySelector(sel)!.getBoundingClientRect();
+          return { top: Math.round(r.top - b.top), some: Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 40 };
+        }, sel);
+      await expect(page.locator("[data-region=wiki] [data-wiki-answer]")).toHaveCount(1);
+      expect(await inSight("[data-region=wiki] [data-wiki-answer]")).toEqual({ top: 0, some: true });
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+      const link = page.locator("[data-region=wiki] [data-wiki-answer] [data-wiki-link]").first();
+      const to = (await link.getAttribute("data-wiki-link"))!;
+      await link.tap();
+      await expect(page.locator(`[data-region=wiki] [data-wiki-page="${to}"]`)).toHaveCount(1);
+      expect(await inSight("[data-region=wiki] [data-wiki-page]")).toEqual({ top: 0, some: true });
+      // The ask box stands in the panel's own head, beside the way back and the close mark.
+      expect(await page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-head] [data-wiki-question]") !== null)).toBe(true);
+    });
+
     test("a hand card is dragged by its term onto a slot, as by any part of it", async ({ page, browserName }) => {
       const t = await heldFight(page);
       const slot = await page.evaluate(() => {
