@@ -81,5 +81,11 @@
 ## 13:16, the lead's order now
 - Fresh seeds only from now on (a block of seeds is used once for tuning): dev 0 to 23 tuned on; 24 to 47 seen by fresh5/fresh6; 24 to 71 first48 (the first link's hunts); 72 to 119 ease1 (n12); 120 to 143 bones12, rise12 (bold player that always takes cards whose first build is Bones or Rise).
 - n11 (8ad7d57d5) is dropped: 3 of 24 on fresh seeds. The first link goes out on 3ed2065d0's hunts, called too hard on Hard.
+- (n12 was never played; n13 took its place at 13:26, runs ease2, bones13, rise13: Act 1 with its boss and Act 3 eased by 10 to 13% of the health and 1 to 2 a strike, no Through in the plain hunts of Act 3)
 - n12.txt on n10: Act 1 eased by a tenth of the health and 1 on the heavies (the lead: a bold player falls there under 1 in 10, its boss may take a run), Act 3 before Carmine a little. The second link has the pass that heals 4 (15 to 25 an act): leave room for it in Acts 2 and 3, not in Act 1.
 - Then: why forced Bones and Rise decks fall (value-tools/why.ts; TREE=/tmp/first-tree/yard/ plays logs of an older build), then mend a handful of those builds' cards, commons first.
+
+## 13:40
+- first48 (3ed2065d0's hunts, 48 fresh seeds): 13 won, 27% (value-tables/14). n13 on the old base: 9 of the first 22 fresh seeds (15). d3d614280 = pelagic/screen 3fb2b9cb6 (collection, a pass heals 4, 41 cards) + n13: sent for the second link.
+- value-tools/part.sh <name> <first seed place>: a set under way read in the order of its seeds (a place k is seed 1000003 + 7k), so that short lost runs do not weigh more.
+- Runs on d3d614280: ease3 (places 120 to 167), bones14 and rise14 (168 to 191).

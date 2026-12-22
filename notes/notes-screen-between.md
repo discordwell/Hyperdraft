@@ -21,3 +21,7 @@ line.mjs (the weight), first.mjs (a new player's first fight), frames.mjs (pages
   packages/shell/test/first-script.test.ts.
 - The guide: source, follower (one with no `data-shade`), strike, guard, ink, eat (once food lies there).
 - Tests of my pages are green; red on the worker at 61ccc8090: after, deck-look, fight, water (lanes 1 to 3).
+
+## After e2ed9df43
+- f0f51798c (merged by the lead in 3e13d62f6): the guide is source, a follower she can pay for, strike, guard, ink at Maren, eat once food lies there. Seen at 1728x934 and 844x390.
+- The Ghost Net has its net (stops.tsx `GhostNet`), asked by the lead at 13:41.

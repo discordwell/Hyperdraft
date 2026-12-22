@@ -1,0 +1,35 @@
+24 runs in, the first 24 seeds (from 1000843) whole; of all in 8 won
+24 runs, 8 won (33%); a won run ends on 37 health
+lost to: act 2 boss_2 4, act 3 boss_3 3, act 2 a2_giant 2, act 2 a2_red 2, act 2 a2_first_cold 1, act 3 a3_first_shells 1, act 1 a1_biggest 1, act 2 a2_first_lamp 1, act 3 a3_unfed 1
+  act 1: 24 came, 1 fell
+  act 2: 23 came, 10 fell
+  act 3: 13 came, 5 fell
+at the end: 6.9 keepsakes, deck 21.4, practised 8.6; of those who won 10.0, 23.0, 10.1
+act 1 normal           n 111  costs   4.7  half under   4  most  50  nothing  33%   6.1 turns, most 12
+act 1 elite            n  41  costs   7.6  half under   7  most  25  nothing  19%   7.1 turns, most 9
+act 1 boss             n  23  costs  11.7  half under   8  most  37  nothing  21%   8.7 turns, most 17
+act 2 normal           n  94  costs   9.3  half under   6  most  42  nothing  21%   6.2 turns, most 9
+act 2 elite            n  40  costs  17.8  half under  16  most  50  nothing   5%   7.2 turns, most 10
+act 2 boss             n  17  costs  23.9  half under  21  most  61  nothing   5%   8.2 turns, most 12
+act 3 normal           n  62  costs   5.1  half under   3  most  40  nothing  48%   5.8 turns, most 10
+act 3 elite            n  24  costs  11.1  half under   9  most  40  nothing  25%   6.7 turns, most 8
+act 3 boss             n  11  costs  38.7  half under  27  most  81  nothing   0%   9.9 turns, most 12
+
+a1_biggest             n  15  costs  10.2  half under   9  most  24  nothing   6%   7.3 turns, most 9
+a1_first_fangs         n  35  costs   3.9  half under   3  most  50  nothing  42%   6.1 turns, most 12
+a1_first_stragglers    n  34  costs   3.6  half under   3  most  18  nothing  41%   6.0 turns, most 8
+a1_first_threads       n  42  costs   6.3  half under   6  most  20  nothing  19%   6.2 turns, most 8
+a1_long                n  12  costs   7.3  half under   7  most  16  nothing   8%   7.0 turns, most 8
+a1_shark               n  14  costs   5.0  half under   4  most  25  nothing  42%   7.1 turns, most 9
+a2_fangtooth           n  13  costs  20.1  half under  17  most  37  nothing   0%   6.6 turns, most 9
+a2_first_cold          n  28  costs   9.6  half under   9  most  31  nothing  17%   6.0 turns, most 8
+a2_first_lamp          n  34  costs  10.4  half under   7  most  42  nothing  17%   6.2 turns, most 8
+a2_first_teeth         n  32  costs   7.8  half under   6  most  29  nothing  28%   6.4 turns, most 9
+a2_giant               n  13  costs  15.8  half under  16  most  37  nothing   0%   7.8 turns, most 10
+a2_red                 n  14  costs  17.4  half under  15  most  50  nothing  14%   7.1 turns, most 9
+a3_first_frozen        n  18  costs   5.5  half under   5  most  15  nothing  33%   5.7 turns, most 8
+a3_first_shells        n  24  costs   4.2  half under   0  most  40  nothing  58%   6.2 turns, most 10
+a3_first_slime         n  20  costs   5.7  half under   3  most  32  nothing  50%   5.6 turns, most 7
+a3_spider              n   9  costs   9.9  half under   5  most  30  nothing  33%   6.4 turns, most 7
+a3_unfed               n  15  costs  11.8  half under  10  most  40  nothing  20%   6.9 turns, most 8
+boss_1                 n  23  costs  11.7  half under   8  most  37  nothing  21%   8.7 turns, most 17

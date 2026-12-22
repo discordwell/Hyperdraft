@@ -1,0 +1,4 @@
+# guests: notes (UTC)
+13:34 started. Worktree ~/wt/guests at 3fb2b9cb6 (pelagic/screen f0f51798c is one ahead: merge first).
+13:35 read: contract, rules, toy, engine (observe/join/play), client fight/play/board/stand/pins/water/scene. Facts: 7 guest cards (Tongue Louse, Pearlfish, Remora, Pilotfish, Angler's Mate, Fire Urchin, Cloak Anemone); none asks. Mantis Shrimp practised carries THREE. `aims.followers` may hold a guest's id (aimsOf mine() lists guests too). Boarding emits join with the guest's id and no ghost (board.ts "is not told here"). berth() already has room for riders.
+Plan: (1) STEPS_IN commit alone. (2) play.ts: aboard drops, full host. (3) board.ts Fish.guests/aboard/boards; riders.ts+saddle.ts in board/, drawn right after host in stage; pins for pressing? (4) plate second line, tip per guest. (5) scene: comes aboard, leaves, sinks for host, hands over. (6) sting look. (7) tests + browser run.
