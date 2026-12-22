@@ -1,10 +1,10 @@
-# Mothlight: the build of 22 December 2026, 22:42 (ff972ae25), read by 22:53
+# Mothlight: the build of 22 December 2026, 23:07 (f7b80589d), read by 23:22
 
-- **Hard is as winnable as on the two builds before:** the test player that looks one turn ahead won 8 of 30 runs, so 14 to 44 in 100. It won 8 from the same thirty starts on the build of 22:14, and 6 on the one of 21:24.
-- **The dark lantern takes a card of the first hand from Act 2 on now, and that costs nothing we can see:** ordinary fights take 1, 6 and 9 health in the three acts, as before.
-- **The North Star still helps more than anything else:** on this build and the one before, 13 of the 26 runs that held it as Act 3 began won, and 3 of the 21 that did not.
-- **Slipstream (12 twice, 3 energy) is a fair card now:** 3 of the 9 runs that ended with it won. On the build of 21:24 it was 2 of 15.
-- **Urchin Spines is still found in lost decks:** 1 of the 9 runs with it won, 5 of 28 over three builds. The test player may play it badly, so read that as a hint.
-- **Act 3 ends most runs,** 15 of the 22 lost ones, spread over many rooms. In Act 2 All the Stops ended 3 of 17. Act 1 ends nobody.
-- **Glass Shallows (Act 3) is the dearest of the new rooms:** 15 health in two or three turns.
+- **Hard is as winnable as on the two builds before:** the test player that looks one turn ahead won 9 of 30 runs, so 17 to 48 in 100. It won 8 from the same thirty starts on each of the two builds before.
+- **The Coral Crown (1 more energy, and 3 Flame for every foe on turn 1) is taken now, and it does not pay yet.** It was taken 16 of the 21 times it was offered, never before. Those 16 runs won 3; the same starts won 2 on each build before.
+- **It costs in Act 2 and pays in Act 3.** An ordinary fight of Act 2 took 10 health with it (6 without), and all six runs that ended in one held it. In Act 3 it took 5 with it and 10 without.
+- **The warm bed is bought and spoils nothing:** 30 of the 73 times it was offered, in 21 of the 30 runs, mostly in Act 2. Runs end with 51 gold (68 before) and come to their fights with no more health than before.
+- **The North Star matters less again:** 5 of the 13 runs that held it as Act 3 began won, and 4 of the 8 without.
+- **Deadweight (The Drop) is harder now:** 16 health and 2 of 8 ended, where it was 6 to 9 and 1 of 8.
+- **Cold Mooring cost 44 health in the two runs that met it** (14 before). Two is few, but look at it. Noon Hole ended 4 of 9, more than any other room.
 - How: 30 runs on Hard by one test player that sees only what a player sees. Regular and the player with a person's habits were not played on this build.

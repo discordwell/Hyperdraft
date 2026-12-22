@@ -14,7 +14,8 @@ Work on a branch from `origin/yard-trunk`. `main` is old.
 
 1. **Number it.** Put his message whole, nothing cut, at the very end of `docs/yard/BRIEF.md`, under the next `5.` number and the day, with what you
    read it as in a few lines under it. Tell him the number.
-2. **Worlds.** Three to six, a line each, as a person would say them. Send them and go on; do not wait. If he already named the world, skip this.
+2. **Worlds.** Three to six, a line each, as a person would say them, and none of the worn ones (HOW.md, under the steps: never dreams or
+   light, nor what a fresh agent says first). Send them and go on; do not wait. If he already named the world, skip this.
 3. **Toys,** three or four at once, one designer each: `yard/tools/lead/toy.md` is their brief, with his words about the fight and the one heart that is
    theirs. They wear grey until he has picked a world. Each lives in `yard/design/X/<heart>/`. Send each link when a stranger can play it for five minutes (from a rented
    machine: a line `TOY: <path of its index.html>: <what it is>` in your status page), with at most seven plain lines: what is

@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out and
-// Over the Fence (content/act3 `Piece.hitFirst`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out, The Old
+// Watchtower and Over the Fence (content/act3 `Piece.hitFirst`, `Piece.waits`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -113,6 +113,18 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
       s = endTurn(s);
     }
     expect(came).toEqual(hits);
+  });
+});
+
+// 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
+// Thing in the Old Wing says its blow a turn ahead, so the turn is for the wall that has to stand by tomorrow.
+describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
+  it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
+    const first = enter("a3_watchtower", difficulty);
+    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
+      [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
+      [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
+    ]);
   });
 });
 

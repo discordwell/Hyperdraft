@@ -3,10 +3,13 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
+import { foesOf } from "../src/cases.ts";
 import { slugOf } from "../src/glossary.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
+import { foesSaid } from "../src/plan/words.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
+import { esc } from "../src/site/html.ts";
 
 const result = buildWiki(wikiGame, { seeds: 20 });
 const model = buildModel(loadSource(), loadRules(), loadSource().examples, loadNoExample());
@@ -216,6 +219,17 @@ describe("tabs and spoilers (defects 12 and 16)", () => {
     expect(page).toContain("<h2>Act 1</h2>");
     expect(page).toContain(`<summary><span class="stamp">Spoiler</span> Act ${last}:`);
     expect(page).not.toContain('<summary><span class="stamp">Spoiler</span> Act 1:');
+  });
+
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): the tile of a fight said its name and its kind alone.
+  it("names the foes of each fight with their health on its tile", () => {
+    const page = html("cases/index.html");
+    for (const c of model.cases) {
+      const tile = new RegExp(`<a href="[^"]*${c.slug}\\.html" class="tile-case">[\\s\\S]*?</a>`).exec(page)![0];
+      const foes = foesOf(noir, c.def);
+      if (foes.length === 0) expect(tile, c.slug).not.toContain("tc-foes");
+      else expect(tile, c.slug).toContain(`<span class="tc-foes">${foesSaid(c.def.name, foes, { health: "HP", named: (f) => esc(f.name), say: esc })}</span>`);
+    }
   });
 
   it("says rule for one rule", () => {

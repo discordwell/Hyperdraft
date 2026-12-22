@@ -72,14 +72,30 @@ export function didOf(r: KitRow): string {
 /** Given up for the time it took (kit-runner.ts, or the reading's own clock), or killed from outside, as a full machine does: not stopped by a fault. */
 export const gaveUp = (f: Failed): boolean => /^(no end |its process ended \(SIG(KILL|TERM)\))/.test(f.why);
 
+/** What a reading asks of a player beside its name; what stands before the first of these was laid on it by the runner. */
+const ASKED: readonly string[] = ["--prefer", "--omit", "--max-steps", "--draft", "--habits", "--route"];
+
+/**
+ * The kit a run counts as: the one that played it, with the flags the strongest player had taken up by then (strongest.ts),
+ * which make it another player and are no part of the kit's own mark. Its quick form takes none.
+ */
+export function kitIn({ arm, row }: Played): string {
+  const words = arm.quick ? [] : row.player.split(" ").slice(1);
+  const asked = words.findIndex((w) => ASKED.includes(w));
+  return [row.kit, ...(asked === -1 ? words : words.slice(0, asked))].join(" ");
+}
+
+/** The kits of a set of runs, by what `kitIn` says of each: their own marks, without the flags. */
+export const kitsIn = (kits: string): string => [...new Set(kits.split("+").map((k) => k.split(" ")[0]!))].sort().join("+");
+
 /** The runs by the player that played them. A run that failed does not say by which kit: it is with those of its player's that did, or by itself. */
 export function bySeed(played: readonly Played[], failed: readonly Failed[]): BySeed[] {
   const player = (x: Played | Failed): string => `${x.arm.who} ${x.arm.quick}`;
   const fell = groupBy(failed.filter((f) => !gaveUp(f)), player);
-  const sets = [...groupBy(played, (p) => `${player(p)} ${p.row.kit}`).values()].map((ps): BySeed => {
+  const sets = [...groupBy(played, (p) => `${player(p)} ${kitIn(p)}`).values()].map((ps): BySeed => {
     const its = ps.filter((p) => ended(p.row)).map(({ row: r }): [number, SeedRun] => [r.seed, [r.seed, won(r) ? 1 : 0, fightsWon(r), r.act, r.day, didOf(r)]]);
     const broke = [...ps.filter((p) => !ended(p.row)).map((p) => p.row.seed), ...(fell.get(player(ps[0]!)) ?? []).map((f) => f.seed)];
-    return { who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: ps[0]!.row.kit, runs: [...new Map(its).values()].sort((a, b) => a[0] - b[0]), ...(broke.length === 0 ? {} : { broke }) };
+    return { who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: kitIn(ps[0]!), runs: [...new Map(its).values()].sort((a, b) => a[0] - b[0]), ...(broke.length === 0 ? {} : { broke }) };
   });
   const alone = [...fell].filter(([who]) => !played.some((p) => player(p) === who));
   return [...sets, ...alone.map(([, fs]): BySeed => ({ who: fs[0]!.arm.who, quick: fs[0]!.arm.quick, kit: "", runs: [], broke: fs.map((f) => f.seed) }))];
@@ -106,10 +122,16 @@ function pairFacts(who: Who | null, ps: readonly Pair[]): Pairs {
   };
 }
 
+/** Pairs of a player's runs that are enough by themselves. */
+const ENOUGH = 20;
+
 /** Two builds' runs, those of the same seed by the same player side by side. `quick`, `was`: the form of the players whose wins this page and that build's own tell of; either may have a few runs in the other form too. Null: no run has another to stand beside. */
 export function sinceOf(now: readonly BySeed[], then: readonly BySeed[], quick: boolean, was: boolean): Since | null {
   const same = (a: BySeed, b: BySeed): boolean => a.who === b.who && a.quick === b.quick && a.kit === b.kit;
-  const all = now.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
+  const pairsOf = (sets: readonly BySeed[]): Pair[] => sets.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
+  // The runs whose wins the page tells of, that it says one number of a player and not two; the few in the other form help out where those are few.
+  const told = [...groupBy(pairsOf(now.filter((a) => a.quick === quick)), (p) => p.who).values()];
+  const all = told.length > 0 && told.every((ps) => ps.length >= ENOUGH) ? told.flat() : pairsOf(now);
   const whos = [...groupBy(all, (p) => p.who)].map(([who, ps]) => pairFacts(who, ps));
   const main = now.filter((a) => a.quick === quick);
   const unlike = main.flatMap((a) => {
@@ -222,11 +244,11 @@ function placesOf(all: readonly Fight[]): { readonly foes: readonly Fight[]; rea
 /** What the runs that ended met, by the player that played them. */
 export function metOf(played: readonly Played[]): Met[] {
   const its = played.filter((p) => ended(p.row));
-  return [...groupBy(its, (p) => `${p.arm.who} ${p.arm.quick} ${p.row.kit}`).values()].map((ps): Met => {
+  return [...groupBy(its, (p) => `${p.arm.who} ${p.arm.quick} ${kitIn(p)}`).values()].map((ps): Met => {
     const rows = ps.map((p) => p.row);
     const { foes, at } = placesOf(rows.flatMap((r) => r.fights));
     return {
-      ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: rows[0]!.kit, foes },
+      ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: kitIn(ps[0]!), foes },
       runs: rows.map((r) => [r.seed, r.fights.at(-1)?.won === false ? 1 : 0, ...r.fights.flatMap((f) => [at(f), f.hpIn - f.hpOut, f.turns])]),
       parts: counted(rows.flatMap((r) => [...new Set(r.relics)])),
       chose: rows.reduce((s, r) => s + chosen(r).length, 0),
@@ -355,15 +377,16 @@ export type Signs = {
   readonly parts: readonly { readonly id: string; readonly now: Count; readonly then: Count }[];
 };
 
-/** A tenth of what it chose, and one card a run: in all the games there were, a player lost none, but for one it lost six of fourteen on. */
-const LOST = { share: 0.1, cards: 1 } as const;
+/** A quarter of what it chose, and one card a run, by a player that wins less than half its runs. One in trouble lost six of fourteen; where a game lets it trade cards away another gave up two of sixteen, and one that kept its deck small on purpose ten of nineteen, and won 17 runs of 20. */
+const LOST = { share: 0.25, cards: 1 } as const;
 const HELD = { now: 0.8, then: 0.2, runs: 10 } as const;
 
 /** Null: no sign. */
 export function signsOf(now: Met, then: Met | null): Signs | null {
   const gone = Object.values(now.gone).reduce((s, n) => s + n, 0);
   const runs = now.runs.length;
-  const lost = gone >= LOST.share * now.chose && gone >= LOST.cards * runs;
+  const wins = now.runs.filter(([, fell]) => fell === 0).length;
+  const lost = 2 * wins < runs && gone >= LOST.share * now.chose && gone >= LOST.cards * runs;
   const parts =
     then === null || Math.min(runs, then.runs.length) < HELD.runs
       ? []
