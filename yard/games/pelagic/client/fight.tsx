@@ -552,6 +552,14 @@ function SourceToken(props: { readonly card: number; readonly colours: readonly 
   );
 }
 
+/** What the next ink does and costs, in the toggle's words: "halves the hunt's strikes and costs your next draw". */
+export function nextInkSaid(ink: InkView): string {
+  const does = !ink.cut.side ? "halves what reaches you" : ink.cut.stop ? "stops the hunt's strikes" : "halves the hunt's strikes";
+  const b = ink.next;
+  const cost = !b.draw && b.health <= 0 ? "costs nothing" : b.draw ? `costs your next draw${b.health > 0 ? ` and ${b.health} health` : ""}` : `costs ${b.health} health`;
+  return `${does} and ${cost}`;
+}
+
 /** The ink's toggle: a control when the module takes the change, else its state alone with why in its tooltip. */
 function Toggle(props: { readonly control: string; readonly glyph: GlyphName; readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly title: string; readonly line: string; readonly n: number | null; readonly field: string; readonly thing: string }) {
   const tip = useTip({ title: props.title, line: props.actionKey === null && props.why !== null ? `${props.line} ${props.why}` : props.line }, { page: props.thing });
@@ -613,7 +621,8 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   // What stops the rest is named as it is: the guards, the ink's cloud (it halves what reaches her), or both. It said
   // "your guards" on an inked turn with no guard (looker-first-timer 5, 2026-12-20).
   const guards = t.draft.orders.some((x) => x.kind === "g");
-  const stop = t.ink.on ? (guards ? "your guards and the ink's cloud stop the rest" : "the ink's cloud halves it") : "your guards stop the rest";
+  const cloud = ink?.cut.stop === true ? "the ink's cloud stops it" : "the ink's cloud halves it";
+  const stop = t.ink.on ? (guards ? "your guards and the ink's cloud stop the rest" : cloud) : "your guards stop the rest";
   // The hunt's strikes as one sum: all of it reaches her, or a part (T7 r2's first-timer 14: "6 of the hunt's strikes
   // reaches you").
   const reach = o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
@@ -1333,7 +1342,7 @@ export function Fight(props: Props) {
       <Sources fall={fall} rect={l.sources} size={phone ? 18 : 28} />
       {t !== null && !spending && (
         <>
-          <Toggle control={CONTROL.ink} glyph="ink" on={t.ink.on} actionKey={legalKey(t.ink.key)} why={t.ink.why} rect={l.ink} title="Ink" line={`${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink's bill is ${ink.next.draw ? "a card and " : ""}${ink.next.health} health.`}`} n={ink?.inks ?? null} field={VALUE.inks} thing={THING.term(TERM.ink)} />
+          <Toggle control={CONTROL.ink} glyph="ink" on={t.ink.on} actionKey={legalKey(t.ink.key)} why={t.ink.why} rect={l.ink} title="Ink" line={`${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink ${nextInkSaid(ink)}.`}`} n={ink?.inks ?? null} field={VALUE.inks} thing={THING.term(TERM.ink)} />
         </>
       )}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />

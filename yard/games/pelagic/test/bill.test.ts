@@ -1,7 +1,9 @@
 // The ink's bill (T4 unit ink, 2026-12-19): promise 16 of bible/plan.ts. The nth ink of a fight costs the next turn's
 // draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health
 // less the halved shown strikes would not stay above its bill. The bill is no hit: no guard and no Away meets it. F2's
-// other arms (the draw alone; 3 health a step) and Old Shell each bill by the same arithmetic.
+// other arms (the draw alone; 3 health a step) and Old Shell each bill by the same arithmetic. This file plays the ink's
+// as-built arm (`INK_AS_BUILT`), which stays a switch's arm; the standing arm's bill is test/ink-form.test.ts's (the
+// ink's designer, 2026-12-21).
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameEvent, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
@@ -12,7 +14,7 @@ import { billFor, halvedShown, inkKeepsakeFaults, inkRefused, nextBill } from ".
 import { INK_SOURCE, billWords } from "../mechanics/ink/fight.ts";
 import { ink } from "../mechanics/ink/index.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
-import { INK_TUNING } from "../mechanics/ink/tuning.ts";
+import { INK_AS_BUILT } from "../mechanics/ink/tuning.ts";
 import { inkOf } from "../mechanics/state.ts";
 import type { FallFoe, InkState, InkTuning } from "../mechanics/types.ts";
 import { INK, INK_EV } from "../mechanics/types.ts";
@@ -31,14 +33,17 @@ const MINE = {
 } as const;
 const FIGHT = { heavy: testKey("bill-heavy"), dark: testKey("bill-dark"), idle: testKey("bill-idle") } as const;
 
-const game: Game = {
-  ...fixture,
-  content: {
-    ...fixture.content,
-    enemies: { ...fixture.content.enemies, ...indexById([FOES.heavy, ...Object.values(MINE)]) },
-    cases: { ...fixture.content.cases, ...indexById([hunt("bill-heavy", FOES.heavy), hunt("bill-dark", MINE.darkHeavy), hunt("bill-idle", MINE.idle)]) },
+const game: Game = tuned(
+  {
+    ...fixture,
+    content: {
+      ...fixture.content,
+      enemies: { ...fixture.content.enemies, ...indexById([FOES.heavy, ...Object.values(MINE)]) },
+      cases: { ...fixture.content.cases, ...indexById([hunt("bill-heavy", FOES.heavy), hunt("bill-dark", MINE.darkHeavy), hunt("bill-idle", MINE.idle)]) },
+    },
   },
-};
+  INK_AS_BUILT,
+);
 
 /** `g` with the ink's tuning moved by path (`tuning.mech.ink.<key>`), as F2's arms move it. */
 function tuned(g: Game, t: Partial<InkTuning>): Game {
@@ -68,20 +73,20 @@ const events = (r: ReturnType<typeof endTurn>): GameEvent[] => flat(r.events as 
 // ---- the bill's arithmetic -------------------------------------------------------------------------------------------
 
 describe("the bill's arithmetic", () => {
-  it("promise 16: the nth ink costs the next draw and 2 x (n - 1) health; F2's arms and Old Shell bill by the same arithmetic", () => {
+  it("as built, promise 16: the nth ink costs the next draw and 2 x (n - 1) health; F2's arms and Old Shell bill by the same arithmetic", () => {
     const at = (t: InkTuning, shell: boolean) => [1, 2, 3, 4].map((n) => billFor(t, n, shell));
-    expect(at(INK_TUNING, false)).toEqual([
+    expect(at(INK_AS_BUILT, false)).toEqual([
       { draw: true, health: 0 },
       { draw: true, health: 2 },
       { draw: true, health: 4 },
       { draw: true, health: 6 },
     ]);
     // Old Shell takes half the health, rounded down; it never takes the draw.
-    expect(at(INK_TUNING, true).map((b) => b.health)).toEqual([0, 1, 2, 3]);
-    expect(at({ ...INK_TUNING, bill: "draw" }, false)).toEqual(Array.from({ length: 4 }, () => ({ draw: true, health: 0 })));
+    expect(at(INK_AS_BUILT, true).map((b) => b.health)).toEqual([0, 1, 2, 3]);
+    expect(at({ ...INK_AS_BUILT, bill: "draw" }, false)).toEqual(Array.from({ length: 4 }, () => ({ draw: true, health: 0 })));
     // The health arm: no draw, and a step of health for each ink this fight, that ink included.
-    expect(at({ ...INK_TUNING, bill: "health", step: 3 }, false)).toEqual([3, 6, 9, 12].map((health) => ({ draw: false, health })));
-    expect(at({ ...INK_TUNING, bill: "health", step: 3 }, true).map((b) => b.health)).toEqual([1, 3, 4, 6]);
+    expect(at({ ...INK_AS_BUILT, bill: "health", step: 3 }, false)).toEqual([3, 6, 9, 12].map((health) => ({ draw: false, health })));
+    expect(at({ ...INK_AS_BUILT, bill: "health", step: 3 }, true).map((b) => b.health)).toEqual([1, 3, 4, 6]);
   });
 
   it("a bill in words, as the button and the log say it", () => {
@@ -103,7 +108,7 @@ describe("the bill's arithmetic", () => {
 // ---- promise 16 in a fight -------------------------------------------------------------------------------------------
 
 describe("promise 16: the bill in a fight", () => {
-  it("promise 16: three inks in a row: no draw each next turn, then 2 and 4 health by loseHp, each bill on the button first", () => {
+  it("as built, promise 16: three inks in a row: no draw each next turn, then 2 and 4 health by loseHp, each bill on the button first", () => {
     // A hunter that strikes 6 every turn, at 80 health: each inked round's strike is halved to 3.
     let s = deal(game, FIGHT.heavy, STARTER);
     const full = hp(game, s);
@@ -134,7 +139,7 @@ describe("promise 16: the bill in a fight", () => {
     expect(hp(game, plain)).toBe(hp(game, s) - 6);
   });
 
-  it("promise 16: an ink is refused when her health less the halved shown strikes would not stay above its bill, with the reason", () => {
+  it("as built, promise 16: an ink is refused when her health less the halved shown strikes would not stay above its bill, with the reason", () => {
     let s = deal(game, FIGHT.heavy, STARTER);
     s = endTurn(game, s).state;
     s = endTurn(game, s, ";ink").state;
@@ -154,7 +159,7 @@ describe("promise 16: the bill in a fight", () => {
     expect(hp(game, after)).toBe(1);
   });
 
-  it("promise 16: a given first ink is never refused, and an ink with no strike shown is weighed against her health alone", () => {
+  it("as built, promise 16: a given first ink is never refused, and an ink with no strike shown is weighed against her health alone", () => {
     const low = withHp(game, deal(game, FIGHT.heavy, STARTER), 2);
     expect(inkRefused(game, read(game, low))).toBeNull();
     // The idle hunter shows no strike: at 2 health the second ink's bill of 2 is refused, at 3 taken.
@@ -165,7 +170,7 @@ describe("promise 16: the bill in a fight", () => {
     expect(problem(game, withHp(game, s, 3), ";ink")).toBeNull();
   });
 
-  it("promise 16: the bill is no hit: Away held as the next turn starts stops nothing of it, and no hit reaches her", () => {
+  it("as built, promise 16: the bill is no hit: Away held as the next turn starts stops nothing of it, and no hit reaches her", () => {
     let s = deal(game, FIGHT.idle, STARTER);
     s = endTurn(game, s).state;
     // Away planted before the second ink; the idle hunter never strikes, so it is still held as turn 3 starts.
@@ -201,7 +206,7 @@ function billFloors(g: Game): void {
 }
 
 describe("promise 16: a bill never takes her below 1 health", () => {
-  it("promise 16: a bill larger than her health less 1 takes her to 1", () => {
+  it("as built, promise 16: a bill larger than her health less 1 takes her to 1", () => {
     billFloors(game);
   });
 

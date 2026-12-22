@@ -22,27 +22,25 @@ describe("the hand", () => {
   it("promise 3: the hand is kept between turns; above the limit the extra are spent at the turn's end, Maren's picks and then the newest", () => {
     let s = deal(game, HUNT.alone, STARTER);
     const t = fallTuning(game);
-    // Turn 1 holds the opening and its draw; nothing is played, and the hand is kept with one more each turn. The
-    // first ink is given as turn 1 ends, and its bill is turn 2's draw (synthesis 5, LN2069), so turn 2 holds turn 1's.
+    // Turn 1 holds the opening and its draw; nothing is played, and the hand is kept with one more each turn (no ink
+    // is made for her, so turn 2 draws: the owner, 2026-12-21).
     const opening = hand(s);
     expect(opening).toHaveLength(openingSize(game) + 1);
     s = endTurn(game, s).state;
-    expect(hand(s)).toEqual(opening);
-    s = endTurn(game, s).state;
     expect(hand(s).slice(0, opening.length)).toEqual(opening);
     expect(hand(s)).toHaveLength(t.hand.limit);
-    // Turn 3's end holds the limit, so nothing is spent; turn 4 holds one over it.
+    // Turn 2's end holds the limit, so nothing is spent; turn 3 holds one over it.
     s = endTurn(game, s).state;
     expect(hand(s)).toHaveLength(t.hand.limit + 1);
     // With no pick, the newest (the rightmost) goes to the spent pile.
-    const turn4 = hand(s);
+    const turn3 = hand(s);
     const plain = endTurn(game, s).state;
-    expect(read(game, plain).enc.piles.discard).toContain(turn4[turn4.length - 1]);
-    expect(hand(plain).slice(0, t.hand.limit)).toEqual(turn4.slice(0, t.hand.limit));
+    expect(read(game, plain).enc.piles.discard).toContain(turn3[turn3.length - 1]);
+    expect(hand(plain).slice(0, t.hand.limit)).toEqual(turn3.slice(0, t.hand.limit));
     // With her pick, the card she names goes, and the newest stays.
-    const picked = endTurn(game, s, { orders: [], ink: false, spend: [turn4[0]!] }).state;
-    expect(read(game, picked).enc.piles.discard).toContain(turn4[0]);
-    expect(hand(picked)).toContain(turn4[turn4.length - 1]);
+    const picked = endTurn(game, s, { orders: [], ink: false, spend: [turn3[0]!] }).state;
+    expect(read(game, picked).enc.piles.discard).toContain(turn3[0]);
+    expect(hand(picked)).toContain(turn3[turn3.length - 1]);
   });
 
   it("promise 3: from Act 3 the limit is seven", () => {
@@ -50,12 +48,13 @@ describe("the hand", () => {
     const run = read(game, deal(game, HUNT.alone, STARTER, { act: 3 })).run;
     expect(handLimit(game, run)).toBe(t.hand.late);
     let s = deal(game, HUNT.alone, STARTER, { act: 3 });
-    // Turn 2 draws nothing (the given first ink's bill), and turn 3 draws to eight.
-    s = endTurn(game, s).state;
-    expect(hand(s)).toHaveLength(t.hand.late);
+    // Turn 2 draws to eight, one over seven.
     s = endTurn(game, s).state;
     expect(hand(s)).toHaveLength(t.hand.late + 1);
-    // Turn 3's eight are one over seven: one is spent, and turn 4 draws to eight again.
+    // Turn 2's eight are one over seven: one is spent, and turn 3 draws to eight again.
+    s = endTurn(game, s).state;
+    expect(hand(s)).toHaveLength(t.hand.late + 1);
+    // And again.
     s = endTurn(game, s).state;
     expect(hand(s)).toHaveLength(t.hand.late + 1);
   });

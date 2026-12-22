@@ -17,6 +17,7 @@ import { BASIC } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { InkTuning, PelagicTuning } from "../mechanics/types.ts";
+import { INK_AS_BUILT } from "../mechanics/ink/tuning.ts";
 import { FALL, INK } from "../mechanics/types.ts";
 import { edit, endTurn, fallIn, fightOf, flat, inHand, play, read } from "./helpers/fight.ts";
 
@@ -216,14 +217,19 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [INK]: { ...t.mech[INK], ...change } as unknown as Json } } as PelagicTuning } };
 }
 
+// Section 9's page traces the ink T4 built (its first ink given, its bills taking turns 2's and 3's draws), so the
+// example plays on that arm, which stays a switch (`INK_AS_BUILT`); the standing ink is test/ink-form.test.ts's (the
+// ink's designer, 2026-12-21).
+const asBuilt = withInk(game, INK_AS_BUILT);
+
 describe("section 9's example fight: the Blue Shark", () => {
   it("plays turn by turn as the page traces it, and is won on turn 9 at 38 health", () => {
-    expect(sharkFight(game)).toEqual([]);
+    expect(sharkFight(asBuilt)).toEqual([]);
   });
 
   it("break: a first ink that is not given caught by the example's first turn", () => {
     // The planted pack makes her choose the first ink: turn 1's strike lands whole, 5 and not 2.
-    const faults = sharkFight(withInk(game, { first: "chosen" }));
+    const faults = sharkFight(withInk(asBuilt, { first: "chosen" }));
     expect(faults.find((f) => f.startsWith("turn 1:"))).toContain('"struck":5');
   });
 });

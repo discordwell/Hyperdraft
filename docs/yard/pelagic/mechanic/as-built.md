@@ -56,13 +56,16 @@ Each row names the synthesis section, what is built, the unit that built it and 
 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
-| The given first ink | Given only as turn 1 ends while no ink is made. | settled | ink | `mechanics/ink/bill.ts` (`inkGiven`) |
+| No ink is given (the owner, 2026-12-21) | The game never inks for her: every ink is her choice, from turn 1, and turn 2 draws. The given first ink stays the `first: "given"` arm, T4's ink whole being `INK_AS_BUILT` (F2's "as-built" arm). | differs | the ink's designer | `mechanics/ink/tuning.ts`, `mechanics/ink/bill.ts` (`inkGiven`) |
+| What an ink does (the owner, 2026-12-21) | The hunt's strikes in its next turn do nothing to Maren or her followers. The fall's `beforeBlock` cuts each foe strike before any guard meets it (the ink's pure `sideCut`), so a guard takes nothing, Through carries nothing, Away is kept, and a guard still deals its power back to a kin. The other forms are the `form` switch: `me` (T4's, what reaches her halved), `all` (halved, on her and her followers), `firstStops` (the first ink stops, later ones halve on her side). | differs | the ink's designer | `mechanics/ink/bill.ts` (`cutFor`, `sideCut`), `mechanics/fall/block.ts`, `mechanics/ink/fight.ts` |
+| The bill | The nth ink of a fight costs 3 x (n - 1) health by `loseHp` as her next turn starts, and no draw, so the first is free; refused when her health would not stay above it. The `bill` switch keeps T4's `drawAndHealth`, `draw`, `health`, and adds `alternate` (the draw on every other ink) and `rising` (the standing one); `first: "free"` makes the first ink bill nothing. | differs | the ink's designer | `mechanics/ink/bill.ts` (`billFor`), `mechanics/ink/tuning.ts` |
+| The ink's measures | Every form and bill measured on the same fights by the shipped expert and in whole Hard runs: `hd-scratch/pelagic-design/ink.md`; the probe is `players/ink-probe.ts`. | settled | the ink's designer | `players/ink-probe.ts` |
 | A winning turn | A turn end that wins the fight inks nothing and bills nothing. | settled | ink | `mechanics/ink/fight.ts` |
 | F2's "3 health a step" arm | No draw, and 3 x n health for the nth ink (3, 6, 9). | settled | ink | `mechanics/ink/bill.ts` (`billFor`) |
 | The bill is no hit (5) | Its rule says "no guard and no Away". The synthesis also names Block, which Pelagic gives Maren nowhere. | differs | ink | `mechanics/ink/observe.ts` (rule `bill-no-hit`) |
 | Squirt (8.3) | Each kin takes 1 for each ink this fight, for each Squirt held, by `dealHit` with the keepsake as the hit's source. | settled | ink | `mechanics/ink/fight.ts` |
 | Inked and the other marks (8.4) | Inked, Dazzled, Grabbed and Away take core's `takesMore` at a factor of 1, so none changes a hit. The ink's check refuses an Inked that would (`ink.status`). | settled | pack, ink | `content/statuses.ts`, `mechanics/ink/fight.ts` |
-| The ink's worth | A missed draw is priced at the leaf's own price of a card drawn, and the next bill's rise at its full step. A won fight is worth 0 to the ink. A keepsake of the ink is priced over 2 inks a fight. | settled | ink | `mechanics/ink/value.ts` |
+| The ink's worth | A missed draw is priced at the leaf's own price of a card drawn, and the next bill's rise over the first's at its full price (health, and a card for a draw). Under `firstStops` a spent stop is charged half the hunter's printed strike, so the searching player keeps it for a strike worth it. A won fight is worth 0 to the ink. A keepsake of the ink is priced over 2 inks a fight. | settled | ink, the ink's designer | `mechanics/ink/value.ts` |
 
 ## The engine and the contract (6)
 

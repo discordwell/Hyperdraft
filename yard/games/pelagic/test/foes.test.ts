@@ -321,10 +321,10 @@ describe("the hunt's intents as her turn starts", () => {
 });
 
 describe("the hunt's eats under keepsakes", () => {
-  it("Blot: on an inked turn the hunt does not eat (the first ink is given as turn 1 ends)", () => {
+  it("Blot: on an inked turn the hunt does not eat (she inks as turn 1 ends), and on a turn she does not ink it eats", () => {
     const s0 = fightOf(game, testKey("eats"), PLAIN_DECK, { hp: 60, keepsakes: ["blot"] });
-    const s1 = endTurn(game, s0, "").state;
-    expect(fallIn(game, s1).fall).toBe(6);
+    expect(fallIn(game, endTurn(game, s0, ";ink").state).fall).toBe(6);
+    expect(fallIn(game, endTurn(game, s0, "").state).fall).toBeLessThan(6);
   });
 
   it("Hollow Stone gives her followers Gulp and the hunt nothing: an Eat takes what it shows", () => {

@@ -201,17 +201,16 @@ describe("a follower's orders", () => {
 });
 
 describe("the ink", () => {
-  it("toggle as the module allows, each refusal in its words; the fight's first ink is the game's, on, with no toggle", () => {
+  it("toggle as the module allows, each refusal in its words; the fight's first ink is hers to toggle, never the game's", () => {
     let toggled = 0;
-    let given = 0;
+    let firstOffered = 0;
     for (const s of turns.slice(0, 200)) {
       const o = engine.observe(s);
       const t = o.turn!;
       const ink = mechOf(o)!.ink;
-      if (ink.given) {
-        expect(t.ink).toEqual({ on: true, key: null, why: null });
-        given++;
-      }
+      // The game never inks for her (the owner, 2026-12-21): no ink is given, and the fight's first is a toggle.
+      expect(ink.given).toBe(false);
+      if (ink.inks === 0 && t.ink.key !== null) firstOffered++;
       if (t.ink.key !== null) {
         const after = go(s, t.ink.key).state;
         expect(after.draft!.ink).toBe(!t.draft.ink);
@@ -220,7 +219,7 @@ describe("the ink", () => {
       }
     }
     expect(toggled).toBeGreaterThan(50);
-    expect(given).toBeGreaterThan(0);
+    expect(firstOffered).toBeGreaterThan(0);
   });
 });
 

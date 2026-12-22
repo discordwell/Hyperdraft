@@ -300,12 +300,13 @@ describe("the measures, on planted records", () => {
 // ---- on the fixture's game -------------------------------------------------------------------------------------------------
 
 describe("on the fixture's game", () => {
-  it("plays a fight to its end with the reference player, recording the first ink given and where its damage was dealt", () => {
+  it("plays a fight to its end with the reference player, recording that no ink is given and where its damage was dealt", () => {
     const seat = { game: fixture, bot: makeBot(fixture, { bot: "t2" }), name: "reference" };
     const start = fightStart(fixture, { fight: HUNT.pack, deck: STARTER, hp: 80, maxHp: 80, seed: 3 });
     const { record } = playFight(seat, start, { tag: "run", seed: 3 });
     expect(record.won || record.capped || record.hpEnd === 0).toBe(true);
-    expect(record.given).toBe(1);
+    // The game never inks for her (the owner, 2026-12-21): every ink of the record is one she chose.
+    expect(record.given).toBe(0);
     expect(record.dealt.total).toBe(record.dealt.turnEnd + record.dealt.hunt + Object.values(record.dealt.cards).reduce((a, b) => a + b, 0));
     expect(record.turns).toBeGreaterThan(0);
   });

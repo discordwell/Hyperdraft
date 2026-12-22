@@ -482,13 +482,13 @@ describe("each new keepsake at work", () => {
     expect([kills([]), kills(["crab-claw"])]).toEqual([[8, 0], [8, 2]]);
   });
 
-  it("Cuttlebone: the turn she inks vents 1 (the fight's first ink, given as turn 1 ends)", () => {
-    const inks = (held: readonly string[]): number[] => {
-      const s = roundAlone(holding(held, HUNT.alone, ["nip"], [], 6), "");
+  it("Cuttlebone: the turn she inks vents 1, and a turn she does not ink vents nothing", () => {
+    const inks = (held: readonly string[], payload: string): number[] => {
+      const s = roundAlone(holding(held, HUNT.alone, ["nip"], [], 6), payload);
       return [fallIn(kept, s).fall, hunterHp(kept, s)];
     };
     const hp = hunterHp(kept, deal(kept, HUNT.alone, ["nip"]));
-    expect([inks([]), inks(["cuttlebone"])]).toEqual([[6, hp], [5, hp - fallTuning(kept).vent]]);
+    expect([inks([], ";ink"), inks(["cuttlebone"], ";ink"), inks(["cuttlebone"], "")]).toEqual([[6, hp], [5, hp - fallTuning(kept).vent], [6, hp]]);
   });
 
   it("Sunken Log: an eater takes up to 1 more", () => {

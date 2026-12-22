@@ -5,9 +5,12 @@
 //   turnStart:   the bill owed lands: its health by `loseHp`, never below 1; its draw stays owed until the draw takes
 //                it; "inked this round" clears;
 //   turnEnd:     reads the payload's `;ink` (`parsePayload`); as the fight's first turn ends inks with or without it
-//                (`first` "given", `inkGiven`); counts the ink, sets the bill from the count, sets Inked to the count,
-//                and Squirt hits each kin for each ink this fight. A turn end that won the fight bills nothing;
-//   beforeBlock: a foe's strike at Maren on an inked round passes halved, rounded down; emits `halved`;
+//                (`first` "given", `inkGiven`); counts the ink, sets the bill from the count (none for a bill that
+//                takes nothing), sets Inked to the count, and Squirt hits each kin for each ink this fight. A turn end
+//                that won the fight bills nothing;
+//   beforeBlock: a foe's strike at Maren on a round inked on her alone (`form` "me") passes halved, rounded down;
+//                emits `halved`. A round inked on her side is cut before the guards, in the fall's `beforeBlock`, by
+//                the ink's pure `sideCut` (bill.ts);
 //   draw:        one fewer while a bill with the draw is owed, and the bill is paid.
 
 import type { EncSim, EffectSource, Game, HitAnswer, IncomingHit, Json, MechFault, RelicId, TurnEnd } from "../../../../packages/core/src/index.ts";
@@ -16,14 +19,16 @@ import { STATUS } from "../../content/keys.ts";
 import { foeOf } from "../fall/data.ts";
 import type { Bill, InkState, InkTuning } from "../types.ts";
 import { INK, INK_EV, parsePayload } from "../types.ts";
-import { billFor, holdsOldShell, inkGiven, inkKeepsakeFaults, inkKeepsakeOf, squirtEach } from "./bill.ts";
+import type { InkCut } from "./bill.ts";
+import { billEmpty, billFor, cutFor, holdsOldShell, inkGiven, inkKeepsakeFaults, inkKeepsakeOf, squirtEach } from "./bill.ts";
 import { inkTuning } from "./tuning.ts";
 
 /** The ink's own source: a loss it causes is named by its `cause` ("the ink's bill"). */
 export const INK_SOURCE: EffectSource = { src: "module", id: INK };
 
-/** A bill in words: "no draw, 2 health", "no draw", "3 health". */
+/** A bill in words: "no draw, 2 health", "no draw", "3 health", "nothing". */
 export function billWords(b: Bill): string {
+  if (billEmpty(b)) return "nothing";
   const parts = [...(b.draw ? ["no draw"] : []), ...(b.health > 0 || !b.draw ? [`${b.health} health`] : [])];
   return parts.join(", ");
 }
@@ -51,10 +56,17 @@ export function inkTurnStart(es: EncSim, s: InkState): void {
   s.owed = owed.draw ? { draw: true, health: 0 } : null;
 }
 
+/** What an ink does this round, in words: "strikes that reach her this round are halved", "the hunt's strikes do nothing this round". */
+export function cutWords(cut: InkCut, hero: string): string {
+  if (!cut.side) return `strikes that reach ${hero} this round are halved`;
+  return cut.stop ? "the hunt's strikes do nothing this round" : "the hunt's strikes are halved this round";
+}
+
 /** An ink's line: "The first ink of the fight is given: ..." or "Maren inks (2 this fight): ...". */
 export function inkLine(game: Game, given: boolean, inks: number): string {
   const hero = wordsOf(game).hero;
-  return given ? `The first ink of the fight is given: strikes that reach ${hero} this round are halved.` : `${hero} inks (${inks} this fight): strikes that reach her this round are halved.`;
+  const does = cutWords(cutFor(inkTuning(game), inks), given ? hero : "her");
+  return given ? `The first ink of the fight is given: ${does}.` : `${hero} inks (${inks} this fight): ${does}.`;
 }
 
 /** The relic of a Squirt held, the first, as the source of its hits; null without one. */
@@ -75,11 +87,11 @@ export function inkTurnEnd(es: EncSim, s: InkState, end: TurnEnd): void {
   const t = inkTuning(es.game);
   s.inks += 1;
   s.inked = true;
-  s.owed = billFor(t, s.inks, holdsOldShell(es.game, es.run));
+  const owed = billFor(t, s.inks, holdsOldShell(es.game, es.run));
+  s.owed = billEmpty(owed) ? null : owed;
   markInked(es, s.inks);
-  const owed = s.owed;
   const inks = s.inks;
-  emitMech(es, INK, given ? INK_EV.given : INK_EV.ink, given ? 1 : inks, () => `${inkLine(es.game, given, inks)} Next turn's bill: ${billWords(owed)}.`);
+  emitMech(es, INK, given ? INK_EV.given : INK_EV.ink, given ? 1 : inks, () => `${inkLine(es.game, given, inks)}${billEmpty(owed) ? " It bills nothing." : ` Next turn's bill: ${billWords(owed)}.`}`);
   // Squirt (8.3): when she inks, each kin takes n for each ink this fight. A kin it kills sinks at the fall's next call.
   const each = squirtEach(es.game, es.run) * inks;
   const relic = squirtRelic(es.game, es.run.relics);
@@ -91,7 +103,8 @@ export function inkTurnEnd(es: EncSim, s: InkState, end: TurnEnd): void {
 }
 
 export function inkBeforeBlock(es: EncSim, s: InkState, hit: IncomingHit): HitAnswer {
-  if (!s.inked || hit.source.src !== "enemy" || hit.amount <= 0) return { pass: hit.amount, block: true };
+  // A cut on her side met the strike before the guards (the fall's `beforeBlock`, by `sideCut`): nothing more here.
+  if (!s.inked || hit.source.src !== "enemy" || hit.amount <= 0 || cutFor(inkTuning(es.game), s.inks).side) return { pass: hit.amount, block: true };
   const pass = Math.floor(hit.amount / 2);
   emitMech(es, INK, INK_EV.halved, hit.amount - pass, () => `The ink halves the strike: ${hit.amount} to ${pass}.`, { foe: hit.source.enemy });
   return { pass, block: true };
@@ -105,8 +118,9 @@ export function inkDraw(_es: EncSim, s: InkState, chassis: number): number {
 
 // ---- check ---------------------------------------------------------------------------------------------------------------
 
-const BILLS: readonly InkTuning["bill"][] = ["drawAndHealth", "draw", "health"];
-const FIRSTS: readonly InkTuning["first"][] = ["given", "chosen"];
+const BILLS: readonly InkTuning["bill"][] = ["drawAndHealth", "draw", "health", "alternate", "rising"];
+const FIRSTS: readonly InkTuning["first"][] = ["given", "chosen", "free"];
+const FORMS: readonly InkTuning["form"][] = ["me", "all", "stop", "firstStops"];
 
 /** The content's `tuning.mech.ink`, where it states one: each key the ink's, each value one it plays. */
 function tuningFaults(game: Game): MechFault[] {
@@ -115,7 +129,7 @@ function tuningFaults(game: Game): MechFault[] {
   if (own === undefined) return [];
   const at = `tuning.mech.${INK}`;
   const fault = (path: string, message: string): MechFault => ({ code: "ink.tuning", path, message });
-  if (own === null || typeof own !== "object" || Array.isArray(own)) return [fault(at, "the ink's tuning is { bill, step, first }")];
+  if (own === null || typeof own !== "object" || Array.isArray(own)) return [fault(at, "the ink's tuning is { bill, step, first, form }")];
   const out: MechFault[] = [];
   for (const [k, v] of Object.entries(own as Readonly<Record<string, Json>>)) {
     if (k === "bill") {
@@ -124,7 +138,9 @@ function tuningFaults(game: Game): MechFault[] {
       if (!(typeof v === "number" && Number.isInteger(v) && v >= 0)) out.push(fault(`${at}.step`, "the bill's step is a whole number of health"));
     } else if (k === "first") {
       if (!FIRSTS.includes(v as InkTuning["first"])) out.push(fault(`${at}.first`, `the first ink is ${FIRSTS.join(" or ")}`));
-    } else out.push(fault(`${at}.${k}`, `${k} is no number of the ink's: bill, step and first are`));
+    } else if (k === "form") {
+      if (!FORMS.includes(v as InkTuning["form"])) out.push(fault(`${at}.form`, `the ink's form is one of ${FORMS.join(", ")}`));
+    } else out.push(fault(`${at}.${k}`, `${k} is no number of the ink's: bill, step, first and form are`));
   }
   return out;
 }

@@ -1,5 +1,7 @@
-// The ink (T4 unit ink, 2026-12-19): promises 15 and 17 of bible/plan.ts, and the ink's members as the engine, the
-// screen and the search reach them. Promise 16 (the bill) is test/bill.test.ts's.
+// The ink (T4 unit ink, 2026-12-19): promises 15 and 17 of bible/plan.ts as T4 built them, and the ink's members as the
+// engine, the screen and the search reach them. Promise 16 (the bill) is test/bill.test.ts's. This file plays the ink's
+// as-built arm (`INK_AS_BUILT`: the first ink given, what reaches Maren halved, the draw and 2 x (n - 1) health), which
+// stays a switch's arm; the standing arm is test/ink-form.test.ts's (the ink's designer, 2026-12-21).
 //   15: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn
 //       is halved, rounded down, and the screen shows the halved numbers first.
 //   17: the ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a
@@ -23,7 +25,7 @@ import { INK_SOURCE, inkBeforeBlock, inkCheck, inkDraw, inkTurnEnd } from "../me
 import { ink } from "../mechanics/ink/index.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
 import { inkCounts, inkNarrate, inkRules, inkTell } from "../mechanics/ink/observe.ts";
-import { INK_TUNING } from "../mechanics/ink/tuning.ts";
+import { INK_AS_BUILT } from "../mechanics/ink/tuning.ts";
 import { DRAW_WORTH, FOE_HP, INKS_A_FIGHT, inkRelicWorth, inkValue, inkWonValue, kinAFight } from "../mechanics/ink/value.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { FallFoe, InkState, InkTuning } from "../mechanics/types.ts";
@@ -43,14 +45,17 @@ const MINE = {
 } as const;
 const FIGHT = { odd: testKey("ink-odd"), idle: testKey("ink-idle"), through: testKey("ink-through") } as const;
 
-const game: Game = {
-  ...fixture,
-  content: {
-    ...fixture.content,
-    enemies: { ...fixture.content.enemies, ...indexById([FOES.through, ...Object.values(MINE)]) },
-    cases: { ...fixture.content.cases, ...indexById([hunt("ink-odd", MINE.odd), hunt("ink-idle", MINE.idle), hunt("ink-through", FOES.through)]) },
+const game: Game = tuned(
+  {
+    ...fixture,
+    content: {
+      ...fixture.content,
+      enemies: { ...fixture.content.enemies, ...indexById([FOES.through, ...Object.values(MINE)]) },
+      cases: { ...fixture.content.cases, ...indexById([hunt("ink-odd", MINE.odd), hunt("ink-idle", MINE.idle), hunt("ink-through", FOES.through)]) },
+    },
   },
-};
+  INK_AS_BUILT,
+);
 
 const OLD_SHELL = relicId(idOf("old-shell"));
 const SQUIRT = relicId(idOf("squirt"));
@@ -80,8 +85,8 @@ const leafOf = (g: Game, s: GameState, payload: string): GameState => edit(g, s,
 
 // ---- promise 15 ------------------------------------------------------------------------------------------------------
 
-describe("promise 15: the ink halves the hunt's turn, the first of each fight given", () => {
-  it("promise 15: turn 1 is inked with no flag; the strike of 5 is halved to 2, and turn 2 is not inked unless she inks", () => {
+describe("as built, promise 15: the ink halves the hunt's turn, the first of each fight given", () => {
+  it("as built, promise 15: turn 1 is inked with no flag; the strike of 5 is halved to 2, and turn 2 is not inked unless she inks", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
     const full = hp(game, s0);
     const r1 = endTurn(game, s0);
@@ -108,7 +113,7 @@ describe("promise 15: the ink halves the hunt's turn, the first of each fight gi
     expect(inkIn(game, r2i.state).inked).toBe(false);
   });
 
-  it("promise 15: the screen shows the halved numbers first: End turn's plan with the flag and without", () => {
+  it("as built, promise 15: the screen shows the halved numbers first: End turn's plan with the flag and without", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
     // Turn 1: inked either way (given), so the plan shows 2 with and without the flag.
     expect(endTurnPlan(game, s0, "")?.afterBlock).toBe(2);
@@ -118,10 +123,10 @@ describe("promise 15: the ink halves the hunt's turn, the first of each fight gi
     expect(endTurnPlan(game, s1, "")?.afterBlock).toBe(5);
     expect(endTurnPlan(game, s1, ";ink")?.afterBlock).toBe(2);
     // The plan is what happens.
-    expect(hp(game, s1) - hp(game, endTurn(game, s1, ";ink").state)).toBe(2 + billFor(INK_TUNING, 2, false).health);
+    expect(hp(game, s1) - hp(game, endTurn(game, s1, ";ink").state)).toBe(2 + billFor(INK_AS_BUILT, 2, false).health);
   });
 
-  it("promise 15: the ink halves what reaches her after the guards: Through's 2 past a 2/2 guard reaches her as 1", () => {
+  it("as built, promise 15: the ink halves what reaches her after the guards: Through's 2 past a 2/2 guard reaches her as 1", () => {
     const s0 = edit(game, deal(game, FIGHT.through, STARTER), (es) => {
       const f = fallOf(es)!;
       const g = join(es, f, idOf("rockfish"), null, 0);
@@ -132,7 +137,7 @@ describe("promise 15: the ink halves the hunt's turn, the first of each fight gi
     expect(inkEvents(r).filter((e) => e.ev === INK_EV.halved).map((e) => e.n)).toEqual([1]);
   });
 
-  it("promise 15: only a foe's strike is halved, and a strike of 1 rounds down to nothing", () => {
+  it("as built, promise 15: only a foe's strike is halved, and a strike of 1 rounds down to nothing", () => {
     const es = read(game, deal(game, FIGHT.odd, STARTER));
     const s: InkState = { inks: 1, inked: true, owed: null };
     const hit = (amount: number, source: IncomingHit["source"]): IncomingHit => ({ amount, attack: true, flags: [], source }) as unknown as IncomingHit;
@@ -143,7 +148,7 @@ describe("promise 15: the ink halves the hunt's turn, the first of each fight gi
     expect(inkBeforeBlock(es, { ...s, inked: false }, hit(7, { src: "enemy", enemy: foeUid }))).toEqual({ pass: 7, block: true });
   });
 
-  it("promise 15: a turn end that won the fight inks nothing and owes nothing", () => {
+  it("as built, promise 15: a turn end that won the fight inks nothing and owes nothing", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
     edit(game, s0, (es) => {
       const s = inkOf(es)!;
@@ -355,7 +360,7 @@ describe("the ink's members", () => {
   });
 
   it("the count: inks this fight, raised by the turn, its bill set from it", () => {
-    const [count] = inkCounts();
+    const [count] = inkCounts(INK_AS_BUILT);
     expect(count).toMatchObject({ id: "inks", on: "fight", claims: { raisedBy: ["turn"], loweredBy: [] } });
     expect(count!.mechanic).toBeUndefined();
     const s = endTurn(game, deal(game, FIGHT.idle, STARTER)).state;
@@ -364,7 +369,7 @@ describe("the ink's members", () => {
       expect(count!.read(es, st)).toBe(1);
       st.owed = { draw: true, health: 0 };
       count!.set!(es, st, 3);
-      expect(st).toMatchObject({ inks: 3, owed: billFor(INK_TUNING, 3, false) });
+      expect(st).toMatchObject({ inks: 3, owed: billFor(INK_AS_BUILT, 3, false) });
       expect(inkedOn(es)).toBe(3);
       count!.set!(es, st, 0);
       expect(st).toMatchObject({ inks: 0, owed: null });
@@ -375,7 +380,7 @@ describe("the ink's members", () => {
   // Regression (the integrator, T4 round 1; the fall-value unit's reading): the count claimed `costs` at the turn's
   // start and `hurts` at a card, where play shows its bill set as the turn ends and its draw taken as the next starts.
   it("the count's claims are the moves play shows taking it away, read as the harness reads them", () => {
-    const [count] = inkCounts();
+    const [count] = inkCounts(INK_AS_BUILT);
     const ref = countRefs(game).find((c) => c.key === `${INK}.inks`)!;
     const movesAway = (s: GameState, payload: string): string[] => {
       const action = { t: "endTurn", payload } as const;
@@ -394,17 +399,17 @@ describe("the ink's members", () => {
 
   it("observe and narrate: the inks, the round inked, the bill owed, and the next ink's bill or why it is refused", () => {
     const s0 = deal(game, FIGHT.odd, STARTER);
-    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, refused: null });
+    expect(viewOf(game, s0)).toEqual({ inks: 0, inked: false, owed: null, next: { draw: true, health: 0 }, given: true, refused: null, cut: { side: false, stop: false } });
     expect(linesOf(game, s0)).toEqual(expect.arrayContaining(["Inks this fight: 0.", "As this turn ends the first ink is given. Its bill: no draw."]));
     const s1 = endTurn(game, s0).state;
-    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, refused: null });
-    expect(linesOf(game, s1)).toEqual(expect.arrayContaining(["Inks this fight: 1.", "Ink: halve the hunt's strikes this round. Its bill: no draw, 2 health."]));
+    expect(viewOf(game, s1)).toEqual({ inks: 1, inked: false, owed: null, next: { draw: true, health: 2 }, given: false, refused: null, cut: { side: false, stop: false } });
+    expect(linesOf(game, s1)).toEqual(expect.arrayContaining(["Inks this fight: 1.", "Ink: halve what reaches you this round. Its bill: no draw, 2 health."]));
     // Between her turn's end and the next start (the leaf), the round is inked and the bill is owed.
     const leaf = leafOf(game, s1, ";ink");
     const v = inkIn(game, leaf);
     expect(v).toEqual({ inks: 2, inked: true, owed: { draw: true, health: 2 } });
-    expect(inkNarrate({ inks: 2, inked: true, owed: { draw: true, health: 2 }, next: { draw: true, health: 4 }, given: false, refused: "No ink: x." }, wordsOf(game))).toEqual([
-      "Inks this fight: 2. This round is inked: strikes that reach you are halved.",
+    expect(inkNarrate({ inks: 2, inked: true, owed: { draw: true, health: 2 }, next: { draw: true, health: 4 }, given: false, refused: "No ink: x.", cut: { side: false, stop: false } }, wordsOf(game))).toEqual([
+      "Inks this fight: 2. This round is inked.",
       "The ink's bill as your next turn starts: no draw, 2 health.",
       "No ink: x.",
     ]);
@@ -414,8 +419,8 @@ describe("the ink's members", () => {
   it("tell: each of the ink's events in the game's words, and nothing for another's", () => {
     const words = wordsOf(game);
     const ev = (e: string, n: number): MechEvent => ({ by: INK, ev: e, n });
-    expect(inkTell(ev(INK_EV.ink, 2), words)).toBe(`${words.hero} inks (2 this fight): strikes that reach her this round are halved.`);
-    expect(inkTell(ev(INK_EV.given, 1), words)).toContain("first ink of the fight is given");
+    expect(inkTell(ev(INK_EV.ink, 2), words)).toBe(`${words.hero} inks (2 this fight).`);
+    expect(inkTell(ev(INK_EV.given, 1), words)).toBe(`The first ink of the fight is given to ${words.hero}.`);
     expect(inkTell(ev(INK_EV.bill, 2), words)).toBe("The ink's bill: 2 health.");
     expect(inkTell(ev(INK_EV.bill, 0), words)).toBe("The ink's bill comes due.");
     expect(inkTell(ev(INK_EV.halved, 3), words)).toBe("The ink takes 3 off the strike.");
@@ -425,13 +430,13 @@ describe("the ink's members", () => {
 
   it("the rules say each arm's bill, and the given first only where it is given", () => {
     const ids = (t: InkTuning) => inkRules(t).map((r) => r.id);
-    expect(ids(INK_TUNING)).toEqual(["ink", "first", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
-    expect(ids({ ...INK_TUNING, first: "chosen" })).not.toContain("first");
+    expect(ids(INK_AS_BUILT)).toEqual(["ink", "first", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
+    expect(ids({ ...INK_AS_BUILT, first: "chosen" })).not.toContain("first");
     const bill = (t: InkTuning) => inkRules(t).find((r) => r.id === "bill")!.text;
-    expect(bill(INK_TUNING)).toContain("loses 2 health for each ink before it");
-    expect(bill({ ...INK_TUNING, bill: "draw" })).toBe("An ink's bill comes as Maren's next turn starts: she draws no card.");
-    expect(bill({ ...INK_TUNING, bill: "health", step: 3 })).toContain("loses 3 health for each ink this fight");
-    expect(ink.rulesAt?.(tuned(game, { bill: "draw" })).find((r) => r.id === "bill")?.text).toBe(bill({ ...INK_TUNING, bill: "draw" }));
+    expect(bill(INK_AS_BUILT)).toContain("loses 2 health for each ink before it");
+    expect(bill({ ...INK_AS_BUILT, bill: "draw" })).toBe("An ink's bill comes as Maren's next turn starts: she draws no card.");
+    expect(bill({ ...INK_AS_BUILT, bill: "health", step: 3 })).toContain("loses 3 health for each ink this fight");
+    expect(ink.rulesAt?.(tuned(game, { bill: "draw" })).find((r) => r.id === "bill")?.text).toBe(bill({ ...INK_AS_BUILT, bill: "draw" }));
   });
 });
 
@@ -505,7 +510,7 @@ describe("the ink's worth", () => {
 
   it("relicWorth: Old Shell the health it saves and Squirt its hits on the kin, over the inks of a fight; nothing for another relic", () => {
     let shell = 0;
-    for (let n = 1; n <= INKS_A_FIGHT; n++) shell += billFor(INK_TUNING, n, false).health - billFor(INK_TUNING, n, true).health;
+    for (let n = 1; n <= INKS_A_FIGHT; n++) shell += billFor(INK_AS_BUILT, n, false).health - billFor(INK_AS_BUILT, n, true).health;
     expect(inkRelicWorth(game, OLD_SHELL)).toBe(shell);
     expect(shell).toBeGreaterThan(0);
     const kin = kinAFight(game);

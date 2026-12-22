@@ -517,11 +517,22 @@ export type UnknownAmounts = { readonly littleHealth: number; readonly someHealt
 
 /** The ink's numbers (5) and F2 `ink-bill`'s switches. */
 export type InkTuning = {
-  /** `drawAndHealth` (built): the draw, and `step` x (n - 1) health; `draw`: the draw alone; `health`: `step` a step, no draw. */
-  readonly bill: "drawAndHealth" | "draw" | "health";
+  /**
+   * `drawAndHealth` (built): the draw, and `step` x (n - 1) health; `draw`: the draw alone; `health`: `step` a step, no
+   * draw; `alternate`: the draw on the first ink of a fight, the third, the fifth, and nothing on the others; `rising`:
+   * `step` x (n - 1) health and no draw, so the first ink of a fight costs nothing.
+   */
+  readonly bill: "drawAndHealth" | "draw" | "health" | "alternate" | "rising";
   readonly step: number;
-  /** The first ink of each fight `given` (built), or `chosen`. */
-  readonly first: "given" | "chosen";
+  /** The first ink of each fight `given` (built), `chosen`, or `free`: chosen, and it bills nothing. */
+  readonly first: "given" | "chosen" | "free";
+  /**
+   * What an ink does to the hunt's turn after it (the owner, 2026-12-21: "halving incoming damage to all of your units
+   * or stopping it entirely"): `me`, what reaches Maren is halved (built); `all`, the hunt's strikes are halved, on her
+   * and on her followers; `stop`, the hunt's strikes deal nothing; `firstStops`, the first ink of a fight stops them and
+   * every later one halves them, as `all`.
+   */
+  readonly form: "me" | "all" | "stop" | "firstStops";
 };
 
 /** The content's tuning with the modules' own, which the pack states in full. */

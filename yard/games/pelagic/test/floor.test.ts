@@ -255,11 +255,11 @@ describe("the floor", () => {
     // Light Up (+1/+0) and Out of the Cloud (+1/+0 for each ink this fight): the class, not one member.
     expect(pumps.map((p) => p.id).sort()).toEqual([idOf("light-up"), idOf("out-of-the-cloud")].sort());
     for (const p of pumps) {
-      // A practised Rockfish joins ready and may strike the turn it joins. Turn 1 ends inked (the given first ink), so
-      // on turn 2 Out of the Cloud reads one ink.
+      // A practised Rockfish joins ready and may strike the turn it joins. Turn 1 ends inked (she inks), so on turn 2
+      // Out of the Cloud reads one ink.
       const deck = [p.id, idOf("rockfish"), idOf(BASIC.glow), idOf("nip"), idOf("nip"), idOf("nip"), idOf("nip")];
       let s = fightOf(pack, idOf("a1-shark"), deck, { seed: 5, practised: [1] });
-      s = endTurn(pack, s).state;
+      s = endTurn(pack, s, ";ink").state;
       s = mana(pack, s, 10, "glow");
       s = play(pack, s, inHand(pack, s, p.id)[0]!).state;
       s = play(pack, s, inHand(pack, s, idOf("rockfish"))[0]!).state;
