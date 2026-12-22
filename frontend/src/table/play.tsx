@@ -407,6 +407,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape' && (s.hold || s.looking || s.ways)) {
         e.preventDefault();
+        clearTimeout(timer);
+        pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
       } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && s.table.undo.can) {
