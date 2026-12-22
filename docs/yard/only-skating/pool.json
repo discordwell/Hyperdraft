@@ -5170,7 +5170,7 @@
   "name": "Hat on the Ground",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Fights pay no coin. The landing that wins one pays 1 coin for every 4 it had to spare.",
+  "text": "Fights pay no coin. The landing that wins one pays 1 coin for every 2 it had to spare.",
   "job": "Showing off is the wage.",
   "enables": [
    "coin"

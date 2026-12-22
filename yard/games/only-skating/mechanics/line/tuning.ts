@@ -74,7 +74,7 @@ export const LINE_TUNING: LineTuning = {
     looseEnergy: 1,
     twoTone: 1,
     notch: 1,
-    hatPer: 4,
+    hatPer: 2,
     plateKeeps: 0.5,
     allNighter: 2,
   },
