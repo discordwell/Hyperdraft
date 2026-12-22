@@ -624,8 +624,15 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   * `hit`: the damage of a word that deals one hit, as the fight stands and before any status counts (last-train: 2 for
+   * each loaded carriage); null for a word that deals none. The intent shows it as a hit, and `text` is given what it
+   * lands for now (`lands`).
    */
-  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  readonly enemyOp?: {
+    readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
+    readonly text: (ev: string, n: number, lands?: number) => string;
+    readonly hit?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number | null;
+  };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
   /**
@@ -1735,10 +1742,16 @@ export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly 
   guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string {
+/** The damage of an enemy's `mech` operation that deals one hit now (`enemyOp.hit`), before any status counts; null for one that deals none. */
+export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): number | null {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  return take.hit === undefined ? null : guarded(es, m, "enemyOp.hit", () => take.hit!(es, mechState(es, m), op.ev, n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). `lands`: what a word that deals a hit lands for now. */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, lands?: number): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
-  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+  return enemyOpOf(game, op.id).op.text(op.ev, op.n, lands);
 }
 
 /** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */

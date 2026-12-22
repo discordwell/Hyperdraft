@@ -102,14 +102,15 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
 /** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
 export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
   const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
-  expect(burnsOf(before, d.events).gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
+  if (at("this").every((g) => g.sure)) expect(burnsOf(before, d.events).gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
   if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
   const r = step(game, d.state, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
   // The Boiler can fell Daisy before the fires count.
   if (r.state.screen.screen === "over" && !r.events.some((b) => b.block === "enemyTurn")) return 0;
   const { gone, hp } = burnsOf(d.state, r.events);
-  if (!a.daisy.unseen) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
+  // A card off the draw pile may set one alight, or put one out.
+  if (!a.daisy.unseen && a.fromPile.length === 0) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
   if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
   for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
     const n = hp.get(Number(uid)) ?? 0;

@@ -50,7 +50,7 @@
 // 1 to 1.5 with eight.
 
 import type { CardUid, EncSim, Json, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { computeHit, copyJson, defOf, faceOf, hitFactors, mechDraw, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, copyJson, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, AshState, CardData, Count, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
 import { boltedHolds } from "./bolted.ts";
@@ -177,6 +177,11 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       return x.hp > 0 ? [{ ...f, hp: x.hp, flagged: x.flagged > 0 }] : [];
     }));
   const none = (): void => {};
+  /** A card leaves the hand and the discard pile, for wherever it goes. */
+  const off = (uid: number): void => {
+    at.hand = at.hand.filter((c) => c.uid !== uid);
+    at.discard = at.discard.filter((c) => c !== uid);
+  };
   return {
     foes: views,
     names: real.names,
@@ -188,7 +193,8 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     maxHealth: real.maxHealth,
     money: real.money,
     turn: () => real.turn() + at.turns,
-    card: real.card,
+    // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
+    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
     cost: real.cost,
     topCard: () => null,
     discarded: () => at.discard,
@@ -237,18 +243,16 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       at.ran.hpLost += n;
     },
     gainMoney: none,
-    couple: (uid) => {
-      at.discard = at.discard.filter((c) => c !== uid);
-    },
+    couple: off,
     toHand: (uid) => {
-      at.discard = at.discard.filter((c) => c !== uid);
+      off(uid);
+      if (uid < 0) at.hand = [...at.hand, { uid, key: CINDER_KEY, cinder: true }];
     },
     toDiscard: (uid) => {
+      off(uid);
       at.discard = [...at.discard, uid];
     },
-    burn: (uid) => {
-      at.hand = at.hand.filter((c) => c.uid !== uid);
-    },
+    burn: off,
     strength: none,
     rattle: none,
     flag: (uid, n) => {
@@ -530,7 +534,13 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
   const factors = hitFactors(es.game.content.tuning);
   const table = statusTableOf(es.game);
   const landed = (n: number): number => computeHit(n, e.statuses as unknown as StatusStacks, es.enc.player.statuses as unknown as StatusStacks, true, factors, table);
-  const of = (effect: readonly Op[]): number => effect.reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" ? n + landed(op.amount) * (typeof op.times === "number" ? op.times : 1) : n), 0);
+  const hit = (op: Op): number => {
+    if (op.op === "attack" && typeof op.amount === "number") return landed(op.amount) * (typeof op.times === "number" ? op.times : 1);
+    // A word to the train that hits her for so much of each carriage or foe.
+    const n = op.op === "mech" && typeof op.n === "number" ? (mechEnemyOpHit(es, op, op.n, e.uid) ?? 0) : 0;
+    return n > 0 ? landed(n) : 0;
+  };
+  const of = (effect: readonly Op[]): number => effect.reduce((n, op) => n + hit(op), 0);
   const actions = def.pattern.actions;
   const does = (a: (typeof actions)[number]): readonly Op[] => (es.run.difficulty === "hard" ? (a.hardEffect ?? a.effect) : a.effect);
   const typical = actions.reduce((n, a) => n + of(does(a)), 0) / actions.length;

@@ -196,6 +196,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
  *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
  * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.
+ *   Both show as hits in the intent, at what they come to now, so a move that says one says how it is done (`Move.how`).
  *   `rob`: takes n of your money if any hit of its this turn has reached you.
  * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
  *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and

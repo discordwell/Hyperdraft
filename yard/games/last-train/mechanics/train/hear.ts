@@ -37,13 +37,16 @@ export function happens(ctx: TrainCtx, what: Hears, about: About, chain: Chain):
   hear(ctx, what, about, tallied(ctx, what), chain);
 }
 
+/** Whether nothing is heard any more: the fight is over. The fall that wins it is still heard, for what it pays (rows.ts `outlives`). */
+const silent = (ctx: TrainCtx, what: Hears): boolean => ctx.port.over() && !(what === "felled" && ctx.port.health() > 0);
+
 /** Every listener of a thing answers it, the `nth` time it happened. */
 export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: Chain): void {
   const { s, port } = ctx;
   if (!port.uses(what)) return;
   // By its card, as it stood when the thing happened: what one car does as it hears can move or take off the next.
   for (const uid of coupledFlatcars(ctx).map((f) => s.cars[at(f)]!)) {
-    if (port.over()) return;
+    if (silent(ctx, what)) return;
     const f = flatcarOf(ctx, uid);
     if (f === null || (sitsOut(ctx, f, chain.how) && !(what === "boarded" && about.card === uid))) continue;
     const side = sideOf(ctx, uid);
@@ -74,7 +77,7 @@ export function listens(ctx: TrainCtx, what: Hears): boolean {
 export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: string, what: Hears, about: About, nth: Nth, chain: Chain): number {
   let dealt = 0;
   side.forEach((a, i) => {
-    if (a.do !== "on" || ctx.port.over() || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
+    if (a.do !== "on" || silent(ctx, what) || !answers(ctx, a, `${by}/${i}`, here, what, about, nth, chain)) return;
     dealt += doActs(ctx, a.then, here, answering(chain, `${by}/${i}`), about);
   });
   return dealt;
@@ -83,7 +86,7 @@ export function answer(ctx: TrainCtx, side: readonly Act[], here: ActAt, by: str
 /** A listener a card played has left answers, and has an answer less. */
 function answerLasting(ctx: TrainCtx, l: Lasting, rule: Listen, what: Hears, about: About, nth: Nth, chain: Chain): void {
   const here: ActAt = { face: "played", card: l.by, target: null };
-  if (ctx.port.over() || !answers(ctx, rule, l.key, here, what, about, nth, chain)) return;
+  if (silent(ctx, what) || !answers(ctx, rule, l.key, here, what, about, nth, chain)) return;
   if (l.left !== undefined) l.left -= 1;
   doActs(ctx, rule.then, here, answering(chain, l.key), about);
 }

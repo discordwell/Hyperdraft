@@ -32,7 +32,7 @@ import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked, standsAgain } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, settleFoes, smoked, standsAgain } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -182,7 +182,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   },
   enemyOp: {
     apply: (es, s, ev, n, by) => enemyOpApply(ctxOf(es, s), ev, n, by),
-    text: (ev, n) => enemyOpText(ev, n),
+    text: enemyOpText,
+    hit: (es, s, ev, n, by) => enemyOpHit(ctxOf(es, s), ev, n, by),
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;

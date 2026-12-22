@@ -22,11 +22,17 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
   settleFoes(ctx);
 }
 
-/** Its words in an intent, a clause. */
-export function enemyOpText(ev: string, n: number): string {
+/** The damage of a word that deals Daisy one hit, as things stand; null for one that deals none. */
+export function enemyOpHit(ctx: TrainCtx, ev: string, n: number, by: number): number | null {
+  const said = foeWordOf(ev);
+  return said === null ? null : (foeWordRow(said.word).hit?.(ctx, { n, by, car: said.car }) ?? null);
+}
+
+/** Its words in an intent, a clause. `lands`: what a word that deals a hit lands for now. */
+export function enemyOpText(ev: string, n: number, lands?: number): string {
   const said = foeWordOf(ev);
   if (said === null) throw new Error(`the train has no words for the enemy word "${ev}"`);
-  return foeWordRow(said.word).says(n, said.car);
+  return foeWordRow(said.word).says(n, said.car, lands);
 }
 
 /** Whether this foe's intent is hidden now (the smoke). */

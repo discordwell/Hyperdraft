@@ -6,7 +6,7 @@
 // - Where a hit lands: a Play side's on the card's target while it stands; a car's and a fitting's where the train aims
 //   (`aim.ts`), read again at each hit, so a second hit goes on to the next foe once the first fells one.
 // - Cows aboard add 1 each to every damage and Block number a Couple side prints, each time it is dealt or gained.
-// - Every act stops once the fight is over.
+// - Every act stops once the fight is over, but one that outlives a fight just won (rows.ts `outlives`).
 
 import type { Act, ActOf, Cond, Count, Hold, Listen, Tally, TrainCtx } from "../types.ts";
 import type { About } from "./hear.ts";
@@ -54,8 +54,8 @@ export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Ch
 /** Some acts of the side under way, in order. */
 export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
   for (const act of acts) {
-    if (ctx.port.over()) return;
-    actRow(act.do).does(ctx, act as never, d);
+    const row = actRow(act.do);
+    if (!ctx.port.over() || (row.outlives === true && ctx.port.health() > 0)) row.does(ctx, act as never, d);
   }
 }
 

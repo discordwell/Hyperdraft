@@ -46,7 +46,8 @@
 //   that can't be destroyed `saves` nobody. If what a carriage does as it goes wins the fight, the rest of the hit is
 //   nothing, and a foe that falls to an answer lands no second hit.
 // - **A fight that ends in the middle** (the last foe falls, or Daisy does) stops everything: the act under way deals no
-//   further hit, and no later act, listener, carriage or fire does anything. `won` is heard after.
+//   further hit, and no later act, listener, carriage or fire does anything. Money alone is still paid, by the act that won
+//   it and by whatever hears that last foe fall. `won` is heard after.
 // - **An empty train.** A name reaches nobody (`rear`, `front`, `all`): the act does nothing, a `destroy`'s `then` is not
 //   done, cows go to the cab, a hit aimed at a carriage lands on Daisy. A pass with nobody on it still is one.
 // - **A foe that falls between two hits** of one act: the next hit lands where the train aims. `heard` is nobody by then.
@@ -285,12 +286,14 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  * Cards:
  * - `burn`: burn a Cinder in your hand, or every one, and do `each` for each; with none, `else`. `discard`: the whole hand,
  *   or one Cinder of it, and `then` if anything went. `throw`: n Cinders on your next draw, or into your hand. `drawTo`:
- *   draw until you hold n. `shuffle`: the discard pile into the draw pile.
+ *   draw until you hold n. `shuffle`: the discard pile into the draw pile; an empty one is no shuffle, and nobody hears it.
  * - `couple`: n cards (or all) from the top of the draw pile, the top of the discard pile, those of carriages destroyed
  *   this fight (newest first, those still in the discard pile) or your hand couple on your empty carriages from the front,
- *   free, as many as there is room for; one a card is laid on this turn is not empty. Each activates as it couples, `times`
+ *   free, as many as there is room for; one a card is laid on this turn is not empty. Which cards is settled as it begins,
+ *   but off the draw pile it is the top one each time. Each activates as it couples, `times`
  *   times, but as your turn starts none does: its pass is about to come to them. No lay: `laid` counts none of them. Any
- *   card couples, a Cinder as a carriage that does nothing.
+ *   card couples, a Cinder as a carriage that does nothing. A card laid before a `couple`, `discard` or `drawTo` is played
+ *   stays laid: they read what laying it changed.
  * - `return`: this card, or the one heard, from the discard pile back to your hand (as your turn ends: to the next one's),
  *   or onto its own place on the train next turn. One the Hangman's hook took stays there.
  * - `next`: promised for your next turn, there as it starts; `noPass`: the train makes no pass then.
