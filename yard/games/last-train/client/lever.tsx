@@ -318,14 +318,15 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
   </text>
 );
 
-/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws. */
-function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number }) {
+/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws, `apart` between the two. */
+function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number; readonly apart?: number }) {
   const { x, y, size, cinders } = props;
+  const apart = props.apart ?? 5;
   const g = size * 1.12;
   const digits = (n: number): number => String(n).length * size * 0.5;
-  const w = g + 2 + digits(props.energy) + (cinders === 0 ? 0 : 5 + g + 1 + digits(cinders));
+  const w = g + 2 + digits(props.energy) + (cinders === 0 ? 0 : apart + g + 1 + digits(cinders));
   const at = x - w / 2;
-  const next = at + g + 2 + digits(props.energy) + 5;
+  const next = at + g + 2 + digits(props.energy) + apart;
   return (
     <g className="price" data-energy={props.energy} data-cinders={cinders}>
       <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
@@ -418,7 +419,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-41} y={phone ? -169 : -170 - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={phone ? -149 : -150.5 - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={cinders > 0 ? -34.5 : -41} y={-129 - 1.5 * up} size={cinders > 0 ? 13 : price} energy={f.energy} cinders={cinders} />
+          <Price x={cinders > 0 ? -35.5 : -41} y={-129 - 1.5 * up} size={cinders > 0 ? 12.5 : price} apart={3} energy={f.energy} cinders={cinders} />
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
