@@ -11,7 +11,7 @@ import { QUIET } from "../ui/Again.tsx";
 import { StreakLine } from "../ui/Past.tsx";
 import { PHONE } from "../theme/css.ts";
 
-/** The room the words and the way back take at the page's foot , and where a figure's feet stand over it. */
+/** The room the words and the way back take at the page's foot, and where a figure's feet stand over it. */
 export const UPRIGHT_WORDS = 150;
 const FEET = UPRIGHT_WORDS + 60;
 
@@ -57,7 +57,7 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
   const { game } = useStore();
   const home = (import.meta.env["VITE_YARD_HOME"] as string | undefined) || null;
   return (
-    <div data-region="cover" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)", color: "var(--paper)" }}>
+    <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)", color: "var(--paper)" }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
         <Cover />
       </div>
