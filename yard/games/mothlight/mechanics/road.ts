@@ -143,7 +143,7 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
   if (foes.bleeding !== undefined) say(false, "foe", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`);
   if (foes.flame !== undefined) say(true, "foe", boss !== null ? `${boss} starts with ${foes.flame} Flame` : `${when}, ${who} starts with ${foes.flame} Flame`);
-  if (you.flame !== undefined) say(false, "lantern", `${when}, you start with ${you.flame} Flame`);
+  if (you.flame !== undefined) say(false, "lantern", `${when}, you start with ${you.flame} more Flame`);
   if (you.energy !== undefined) say(false, "wings", `${when}, you start with ${you.energy} more energy`);
   if (you.draw !== undefined) say(you.draw < 0, "wings", `${when}, you draw ${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`);
   return told;

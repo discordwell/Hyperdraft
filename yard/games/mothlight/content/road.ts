@@ -137,7 +137,7 @@ export const choices: readonly Choice[] = [
     answer("listen", "Listen to the end", out, heal(28)),
   ] },
   { id: "oil", act: 2, name: "The Oil Boat", lines: ["A boat full of lamp oil, and nobody rowing.", "The prices are chalked on the side."], answers: [
-    answer("buy", "Buy oil", gold(-50), brighter(3)),
+    answer("buy", "Buy oil", gold(-40), brighter(3)),
     answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 25 }),
     answer("oars", "Take the oars", lose(4), sail),
   ] },
@@ -168,7 +168,7 @@ export const choices: readonly Choice[] = [
     answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 6 } })),
   ] },
   { id: "keeper", act: 3, name: "The Last Keeper", lines: ["He has kept one small light for forty years.", "\"Take it,\" he says, \"or let me sleep.\""], answers: [
-    answer("take", "Take his light", soot(2), brighter(3)),
+    answer("take", "Take his light", soot(1), omen(3, { you: { flame: 4 } })),
     answer("give", "Give him yours", out, relic),
     answer("sleep", "Let him sleep", heal(16)),
   ] },
