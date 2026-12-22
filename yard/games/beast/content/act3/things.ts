@@ -249,9 +249,10 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // opening, and nerve 210 (250 before). The second time they came they were 14 each with his count and three cards over,
   // 42 in all, which no Block held, and 8 of 31 lost fights ended there. After the opening he goes round between letting
   // one in and the one hit that swings back on him where it is blocked. His count still makes each of them harder.
+  // Ring for Service swings back on him too, as every move of his first form does: no more fights won and none fewer (33).
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
-    opener: [move("Ring for Service", "reach", 5), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
+    opener: [move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
     moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
