@@ -489,7 +489,7 @@ DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Naptime Tyrants", "Pile them up in the sunbeam, where nothing can go wrong.", "reginald",
           "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha duchess cinnamon knives delilah"),
     _deck("Snack Rush", "Eat more than anybody should.", "mayhem3",
-          "snuggles cinnamon dinners kevin mayhem pomf eduardo earl whiskers brigadier carnage delilah toby eclipse"),
+          "snuggles cinnamon dinners kevin mayhem pomf eduardo earl whiskers tabitha carnage delilah toby landlord"),
     _deck("Shadow Cats", "You see every cat they hold. They see a blanket.", "gary",
           "unobserved delilah twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo kevin"),
     _deck("Greg's Diary", "Lose well, then win big.", "greg",
