@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, legalActions, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
+import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -208,22 +209,17 @@ export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /**
- * A run an earlier build saved, on this build's content, or null where this one lacks a card or a trophy it holds, cannot
- * show it, or cannot take a step its player has there. Its deal is kept: core's `continueRetired` takes a run with no
- * tuning named, so it is asked under the run's own. Regression (the harness's reader, 2026-12-22): every new build
- * refused the run its player was in the middle of.
+ * A run an earlier build saved, on this build's content under its own deal, or null where this build cannot play it on
+ * (core's `continueRetired`). Core fills in what the cage did not keep yet; what a family of its card words did not, one
+ * level down, is filled in here. Regression (the harness's reader, 2026-12-22): every new build refused the run its player
+ * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's.
  */
 export function goesOn(state: GameState): GameState | null {
-  const { tuning, ...run } = state.run;
-  if (tuning !== undefined && knownVariant(game, tuning) === null) return null;
-  const g = gameForRun(game, state.run);
-  const moved = continueRetired(g, { ...state, run });
-  if (moved === null) return null;
-  try {
-    return legalActions(g, moved).every((l) => step(g, moved, l.action).ok) ? moved : null;
-  } catch {
-    return null;
-  }
+  const s = state.screen;
+  const cage = s.screen === "encounter" ? (s.enc.mech?.[CAGE] as unknown as CageState | undefined) : undefined;
+  if (s.screen !== "encounter" || cage?.fam === undefined) return continueRetired(game, state);
+  const filled = { ...cage, fam: famsFilled(cage.fam) } as unknown as NonNullable<typeof s.enc.mech>[string];
+  return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
 }
 
 export const engine: Engine<Shape> = {
