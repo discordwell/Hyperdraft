@@ -21,8 +21,8 @@
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement } from "react";
-import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, PassPay, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { cardsForSale, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import { cardsForSale } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -36,13 +36,11 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
-import { game } from "../content/index.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -483,14 +481,12 @@ export function nextWords(next: Next): string {
 /** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
   const when = "starts as soon as you take a card or skip";
-  // Passing the card heals first, so near full health less is left to give back (core `passPay`).
-  const skipped = next.skipHeal === undefined ? "" : ` (${next.skipHeal} if you skip)`;
   if (next.act !== null) {
     const heal = next.heal ?? 0;
-    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health${skipped}` : ""}.` };
+    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
   }
   // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
-  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health${skipped}.` : "";
+  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
   if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
   const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
   return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
@@ -643,11 +639,9 @@ export function rewardParts(m: Model) {
       : [];
   const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
-  /** What the skip pays if it is pressed now, or null for nothing. */
-  const pass = (choice?.choice === "card" ? choice.pass : undefined) ?? null;
   const leave = inner.find((x) => x.a.t === "leaveRelic")?.key ?? null;
   const forge = forgeOffers(o, legal);
-  return { cards, relics, skip, pass, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
+  return { cards, relics, skip, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
 }
 
 /** Each legal action no part of the page draws, as a button with the engine's name for it. */
@@ -780,22 +774,11 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
   return "You won the fight.";
 }
 
-/** What Skip says behind its hover: what it pays now, exactly (core `passPay`; the owner, 2026-12-22, BRIEF 5.95), and at full health that it would heal too. */
-export function skipWords(pass: PassPay | null): { readonly title: string; readonly line: string } {
-  if (pass === null) return { title: "Skip", line: "Take no card. Your deck stays as it is." };
-  const heal = game.content.economy.passPays?.health ?? 0;
-  const whole = pass.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
-  return { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}. Your deck stays as it is.${whole}` };
-}
-
-/** Skip's words on its control, at a desk and on a phone: what it pays, by the run bar's signs, where it pays. */
-export const Skip = (props: { readonly pass: PassPay | null }) => (props.pass === null ? <>Skip</> : <PassPays label="Skip for" pay={props.pass} health="health" money="gold" />);
-
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, pass, leave, forge, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
-  const skipTip = useTip(skipWords(pass));
+  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
@@ -870,7 +853,7 @@ function Reward(props: Props) {
       )}
       {skip !== null && (
         <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
-          <Skip pass={pass} />
+          Skip
         </ActionButton>
       )}
       {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and
@@ -1096,14 +1079,7 @@ function Ending(props: Props) {
   );
 }
 
-/** The drawer's title row and the room kept under the cards' box, in px. */
-const DRAWER_HEAD = 72;
-
-/**
- * The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). The cards scroll
- * in a box of their own that ends above the window's foot, so a card scrolled out of view is seen to be in a list that
- * goes on, not cut by the window (T7 integrator, 2026-12-09: screen.clipping on the drawer at every size).
- */
+/** The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). */
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
@@ -1111,14 +1087,14 @@ function Deck(props: Props) {
 }
 
 /**
- * A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. On
- * a phone they scroll in the drawer's own box, whose strip says more is below (the shell's ScrollMore). Regression
- * (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck opened in a fight): in a box of their own inside
- * the drawer's, the drawer's box never overflowed while a card's words crossed its foot, and ScrollMore's room at the
- * foot flipped every render (React's error 185): the page went blank.
+ * A drawer's cards, two to a row; a line when it holds none. They scroll in the drawer's own box, whose strip says more
+ * is below (the shell's ScrollMore). Regression (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck
+ * opened in a fight): in a box of their own inside the drawer's, the drawer's box never overflowed while a card's words
+ * crossed its foot, and ScrollMore's room at the foot flipped every render (React's error 185): the page went blank.
+ * On a desk that box of their own cut a card across its middle over an empty band, with nothing to say the list went
+ * on (the owner's fresh player at 1728 by 934, 2026-12-22).
  */
 function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
-  const phone = useForm() === "phone";
   if (props.cards.length === 0 && props.none !== undefined)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1126,7 +1102,7 @@ function CardList(props: { readonly cards: readonly CardView[]; readonly o: Obse
       </p>
     );
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", paddingBottom: 4 }}>
       {props.cards.map((c) => (
         <DeckCard key={c.uid} card={c} o={props.o} />
       ))}

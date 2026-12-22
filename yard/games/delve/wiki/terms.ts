@@ -105,8 +105,12 @@ function countTerms(c: Count): TermId[] {
     case "oreDug":
     case "oreBeyond":
       return [T.ore];
+    case "oreLeft":
+      return [T.seam];
     case "marks":
       return [T.mark];
+    case "dark":
+      return [T.dark];
     case "cracksFront":
       return [T.cracks];
     case "statuses":
@@ -130,7 +134,7 @@ type OpSays = { readonly [K in OpName]: (op: Extract<CourseOp, { readonly op: K 
 
 /** What each op of the course makes and reads (mechanics/types.ts says what each does). Every op has a row. */
 const OP_SAYS: OpSays = {
-  hit: (o) => ({ reads: whoReads(o.who) }),
+  hit: (o) => ({ reads: [...whoReads(o.who), ...(o.perStatus === undefined ? [] : [statusTerm(o.perStatus.status)])] }),
   hitStanding: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
   hitPer: (o) => ({ reads: [...countTerms(o.count), ...whoReads(o.who)] }),
   guard: () => ({ makes: [T.guard] }),
@@ -190,8 +194,10 @@ const OP_SAYS: OpSays = {
   reveal: () => ({ reads: [T.dark] }),
   lampWalls: () => ({ makes: [T.light], reads: [T.wall] }),
   faceAt: () => ({ reads: [T.face] }),
+  guardIfDigs: () => ({ makes: [T.guard], reads: [T.dig] }),
   digAll: () => ({ makes: [T.ore, T.noise], reads: [T.seam] }),
   seamAdd: () => ({ reads: [T.seam] }),
+  digMore: () => ({ makes: [T.ore], reads: [T.dig] }),
   oreExtra: () => ({ makes: [T.ore] }),
   oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
@@ -265,7 +271,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   feltboots: { reads: [T.mark] },
   crock: NONE,
   vest: { makes: [T.guard] },
-  hardhat: { reads: [T.dark, T.guard] },
+  hardhat: { reads: [T.dark, T.guard, T.ravenous] },
   saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
@@ -399,9 +405,6 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
-/** What skipping the cards a fight offers pays in gold (core `passPay`). */
-const PASS_GOLD = game.content.economy.passPays?.gold ?? 0;
-
 /**
  * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
  * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
@@ -438,6 +441,19 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
   [`t:${T.block}`]: ["slot", "slots"],
   [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+  // A foe by the short of its name, as a player asks of it.
+  "e:delve_wolf": ["wolf", "wolves"],
+  "e:delve_bear": ["bear"],
+  "e:delve_tor": ["the tor"],
+  "e:delve_dam": ["the mother"],
+  "e:delve_gnawer": ["gnawer"],
+  "e:delve_eel": ["eel"],
+  "e:delve_shell": ["shell beast"],
+  "e:delve_serpent": ["serpent", "snake"],
+  "e:delve_hod": ["hod carrier"],
+  "e:delve_climber": ["climber"],
+  "e:delve_household": ["the miner"],
+  "e:delve_hornblower": ["horn blower", "hornblower"],
 };
 
 export const terms: GameTerms = {
@@ -653,7 +669,7 @@ export const terms: GameTerms = {
       short: "A light lights every foe while it stands. Lights lit is how many stand this fight, on the course or beside it.",
       page: [
         "A card that says it is a light lights every foe while it stands, on its block or beside the course.",
-        "Lights lit counts every light standing in this fight, beside the course too.",
+        "Lights lit counts every light standing in this fight, beside the course too. A card that counts as more than one says so.",
         "A foe no light falls on is in the dark, and what the dark does depends on the place.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "course.count"],
@@ -668,6 +684,7 @@ export const terms: GameTerms = {
         "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
+        "While you carry a Hard Hat, hits from the meadow's dark meet your Guard, and no night thing in the caves is Ravenous.",
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "light.order"],
@@ -824,6 +841,7 @@ export const terms: GameTerms = {
       page: [
         "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
         "The forge spends it to raise your cards.",
+        "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
       ],
@@ -936,7 +954,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", ...(PASS_GOLD > 0 ? [`Skipping the cards a fight offers pays ${PASS_GOLD} more.`] : []), MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     row({
@@ -957,7 +975,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Ravenous"],
       short: "In the caves every unlit night thing is Ravenous: each point adds 1 to every hit it makes.",
-      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it."],
+      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it, and while you carry a Hard Hat none has it."],
       rules: ["light.salt"],
     }),
     row({
