@@ -11,7 +11,7 @@ export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 
 // ---------------------------------------------------------------- clouds that lie between her pipes: a few sheets of air one over the other, torn by the same noise that makes the shadows
 /** lies: where, on the ship it lies on: how far aft and ahead and to a side, how low and how high, and in the words of the card how wide she is, where some of it always stays, and what shines on its belly */
-const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0))', under: 'house(vL.xz)', lives: 'districts(vL.xz, vec2(1.0))', more: '' }
+const HERE = { x: [-168, 156], z: 58, y: [15, 46], wide: 'wide(vL.x)', stays: '0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0))', under: 'house(vL.xz)', lives: 'living(vL.xz)', more: '' }
 export function bank(sheets, lies = {}) {
   const { x: [a, b], z, y, wide, stays, under, lives, more } = { ...HERE, ...lies }, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([a, 0, -z, b, 0, -z, b, 0, z, a, 0, z], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.setAttribute('k', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: sheets }, (_, i) => (i + 0.5) / sheets)), 1)); g.instanceCount = sheets
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...U, ...lies.uniforms }, defines: { SHEETS: sheets.toFixed(1) }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide,

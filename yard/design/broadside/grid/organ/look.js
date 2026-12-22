@@ -18,6 +18,7 @@ export const U = {
   uFew: { value: 0 }, // how near she is to her last light
   uHouse: { value: new T.Vector2(1, 1) }, // the house lights of each side: x starboard, y port
   uLit: { value: new Float32Array(12).fill(1) }, // her twelve districts: six to starboard from the stern, then six to port
+  uLives: { value: new Float32Array(12).fill(1) }, // and which of them live
   uShots: { value: 0 }, uShot: { value: new Float32Array(SHOTS).fill(-1) }, uGun: { value: Array.from({ length: SHOTS }, () => new T.Vector2()) }, uLine: { value: Array.from({ length: SHOTS }, () => new T.Vector4()) }, // how many places are in use; of each shot the seconds since it, below 0 for none; where on her; the line of cells it took, in the world
   uCast: { value: 1 }, // does the ice take her shadow of the sun
   uEye: { value: new T.Vector4(0, 0, 0, 434) }, // the middle of the picture, which way is right in it, and how much of the board it shows
@@ -35,15 +36,18 @@ U.uSoft.value = (() => {
     Uint32Array.from({ length: N * N }, (_, i) => i).sort((a, b) => v[a] - v[b]).forEach((i, k) => { D[i * 4 + ch] = Math.round(k / (N * N - 1) * 255) }) })
   const t = new T.DataTexture(D, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t
 })()
+const between = (says, of, port = '', starboard = '') => `float ${says}{ float f = clamp((q.x + 156.0)/51.0 - 0.5, 0.0, 5.0), i = floor(f), u = smoothstep(0.0, 1.0, f - i); int a = int(i), b = int(min(i + 1.0, 5.0)); return mix(mix(${of}[6 + a], ${of}[6 + b], u)${port}, mix(${of}[a], ${of}[b], u)${starboard}, smoothstep(-34.0, 34.0, q.y)); }`
 const COMMON = /* glsl */`
   uniform sampler2D uSoft; uniform vec4 uDrift; uniform vec2 uTorn;
-  uniform vec3 uRoom[2], uRim[2]; uniform float uT, uPx, uFew, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uFine, uLit[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
+  uniform vec3 uRoom[2], uRim[2]; uniform float uT, uPx, uFew, uCast, uOn, uRun, uHush, uNight, uGlow, uCrook, uClose, uFine, uLit[12], uLives[12], uShot[${SHOTS}]; uniform int uShots; uniform vec2 uHouse, uBeam, uGun[${SHOTS}]; uniform vec3 uSun; uniform mat4 uShip, uInv; uniform vec4 uEye, uMorn, uAir, uLine[${SHOTS}]; ${WIDE}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
   float softs(vec2 p){ return soft(p)*0.5 + soft(p*2.1 + 17.0)*0.28 + soft(p*4.3 + 41.0)*0.15 + soft(p*8.9 + 73.0)*0.07; }
   float lit(vec2 q){ return uLit[(q.y > 0.0 ? 0 : 6) + int(clamp(floor((q.x + 156.0)/51.0), 0.0, 5.0))]; }
   /** the same without an edge between two of them. side: what a side has of it, starboard and port */
-  float districts(vec2 q, vec2 side){ float f = clamp((q.x + 156.0)/51.0 - 0.5, 0.0, 5.0), i = floor(f), u = smoothstep(0.0, 1.0, f - i); int a = int(i), b = int(min(i + 1.0, 5.0)); return mix(mix(uLit[6 + a], uLit[6 + b], u)*side.y, mix(uLit[a], uLit[b], u)*side.x, smoothstep(-34.0, 34.0, q.y)); }
+  ${between('districts(vec2 q, vec2 side)', 'uLit', '*side.y', '*side.x')}
+  /** how much of her lives there. It is not the same as light: before a side her lamps go down, and she is none the less for it */
+  ${between('living(vec2 q)', 'uLives')}
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
   float cloud(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/1500.0).r*0.66 + texture2D(uSoft, p/420.0 + 0.37).g*0.34; } // how thick the air is there, 0 to 1
   float shade(vec3 w){ return uDrift.z <= 0.0 || uNight > 0.0 || uClose >= 1.0 ? 1.0 : 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, cloud(w.xz + uSun.xz/uSun.y*(34.0 - w.y))); } // the shadows of clouds, some kilometers wide, over the ice and over her
@@ -112,7 +116,7 @@ export const bodyMat = (kind) => lit({
       #ifndef USE_INSTANCING
         if(uCrook != 0.0 && p.x > 144.0 && abs(p.z) < 4.6 && p.y > 26.0){ float a = uCrook*smoothstep(26.0, 44.0, p.y), c = cos(a), s = sin(a); mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); float k = 1.0 + 0.6*smoothstep(26.0, 50.0, p.y); l.xyz = turn*((p - vec3(148.0, 26.0, 0.0))*vec3(k, 1.6, k)) + vec3(148.0, 26.0, 0.0); n = turn*n; }
       #endif
-      vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vUV = u; vMat = mat; vOcc = occ; vLive = 1.0 - (1.0 - uNight)*(1.0 - mix(0.26, 1.0, clamp(districts(vAt, vec2(1.0)), 0.0, 1.0))*(1.0 - 0.74*uFew)); vec4 worldPosition = modelMatrix*l; vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
+      vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vUV = u; vMat = mat; vOcc = occ; vLive = 1.0 - (1.0 - uNight)*(1.0 - mix(0.26, 1.0, min(living(vAt), 1.0))*(1.0 - 0.74*uFew)); vec4 worldPosition = modelMatrix*l; vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
   fragmentShader: /* glsl */`varying vec2 vAir; varying vec3 vL, vN, vP; varying vec2 vUV, vAt; varying vec4 vI; varying float vOcc, vLive; flat varying float vMat; ${LIT_F}${COMMON}
