@@ -188,7 +188,7 @@ function Hush(props: { readonly who: string; readonly inside: boolean; readonly 
   );
 }
 
-/** Who a card aimed at a thing lands on instead, of the signs of its play: the big one that is in the way (mechanics/cage/foes/runner.ts). */
+/** Who a card aimed at a thing lands on instead, of the signs of its play: the one that steps in front (mechanics/cage/foes/runner.ts `stepsIn`). */
 export const landsOn = (pv: PlayPreview | null): { readonly from: number; readonly to: number } | null => {
   const s = pv?.does.find((x) => x.kind === "stepsIn");
   return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
