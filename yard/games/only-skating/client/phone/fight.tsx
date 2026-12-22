@@ -335,7 +335,7 @@ export function PhoneFight(props: Props) {
             const face = (
               <>
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
+                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
