@@ -10,7 +10,7 @@
 import type { Content, EnemyDef } from "../../../packages/core/src/index.ts";
 import type { HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import { actionChips } from "../../../packages/wiki/src/intents.ts";
-import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
+import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 /** What each sign of a foe's move is called, and what it means in a line. */
@@ -86,3 +86,17 @@ export const moveSigns = (content: Content, foe: EnemyDef): readonly { readonly 
     of: a.name,
     signs: actionChips(content, a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
   }));
+
+/** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "clings" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+  inWay: { glyph: "in-the-way", title: "In the way" },
+  smoke: { glyph: "unread", title: "In the smoke" },
+  air: { glyph: "air", title: "In the air" },
+  pricks: { glyph: "pricks", title: "Pricks" },
+  clings: { glyph: "clings", title: "Clings on" },
+  mad: { glyph: "mad", title: "Goes mad" },
+  herd: { glyph: "cows", title: "Don't hurt them" },
+  calls: { glyph: "arrive", title: "Calls for help" },
+  then: { glyph: "then", title: "Fights on" },
+  keeps: { glyph: "hook", title: "Keeps carriages" },
+};

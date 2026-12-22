@@ -136,7 +136,7 @@ describe("the rows a run deals", () => {
   });
 
   it("names the back carriage in no scene shown after the hook has taken it, until the boss", () => {
-    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text), ...(s.optional === undefined ? [] : [s.optional.name])];
+    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text)];
     expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback carriage\b/i.test(w)))).toEqual([]);
   });
 

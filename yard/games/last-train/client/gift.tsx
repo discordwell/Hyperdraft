@@ -96,7 +96,7 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
         </Plain>
       )}
       {/* Words, not a control: it stands where CONTINUE stood. */}
-      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85 }}>Take one of these cards.</span>
+      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>Take one of these cards.</span>
     </div>
   );
 }

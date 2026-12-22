@@ -58,11 +58,13 @@ export function foesCar(ctx: TrainCtx, car: FoeCar, foe: number | null): number 
 const readAmong = (ctx: TrainCtx): readonly number[] => ctx.s.turn.lineup ?? Object.values(metCars(ctx));
 const flatcarOn = (on: Readonly<Record<string, number>>, card: number | undefined): number | null => Object.keys(on).map(Number).find((f) => on[at(f)] === card) ?? null;
 
+/** The card of the `decoy` on the train a foe meets, or none. */
+const decoyOn = (ctx: TrainCtx): number | undefined => (!ctx.port.uses("decoy") ? undefined : Object.values(metCars(ctx)).find((c) => sideOf(ctx, c)?.some((a) => a.do === "while" && a.what === "decoy")));
+/** Its flatcar, or null: every name but `mine` means it. */
+export const decoyAt = (ctx: TrainCtx): number | null => flatcarOn(metCars(ctx), decoyOn(ctx));
+
 /** The card a name means: a `decoy` on the train for as long as there is one. */
-function cardMeant(ctx: TrainCtx, car: Exclude<FoeCar, "mine">): number | undefined {
-  const decoy = !ctx.port.uses("decoy") ? undefined : Object.values(metCars(ctx)).find((c) => sideOf(ctx, c)?.some((a) => a.do === "while" && a.what === "decoy"));
-  return decoy ?? cardNamed(ctx, car, readAmong(ctx));
-}
+const cardMeant = (ctx: TrainCtx, car: Exclude<FoeCar, "mine">): number | undefined => decoyOn(ctx) ?? cardNamed(ctx, car, readAmong(ctx));
 
 /** The card a name means among those on the train, front to back. */
 function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly number[]): number | undefined {

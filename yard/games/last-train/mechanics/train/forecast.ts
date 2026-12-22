@@ -9,14 +9,15 @@
 //   turn and the next turn's opening pass, to the player's next choice. The payload says the lever's notch.
 // - Its `fire` looks one turn end further, for the carriages that burn up: the next turn ended with nothing done in it,
 //   as far as the foes' acts.
+// - `movesAfter`: the move each foe makes after the one it shows, as it stands once the turn is only ended.
 // - `layAhead`, `liftAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, taken back, after the
 //   sight moves, or after a card is played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
-import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
@@ -597,6 +598,23 @@ function mayHeal(game: Game, state: GameState, played: boolean): boolean {
  * It reads `state` and writes nothing.
  */
 export const turnAhead = (game: Game, state: GameState, payload: string): TurnAhead | null => aheadOf(game, state, payload, NOTHING_FIRST);
+
+/**
+ * Each foe's move after the one it shows, by its uid, its numbers as they stand once this turn is only ended: what the
+ * word `seeTwo` lets the player see. A foe gone by then, or one whose move nobody can read then, has none.
+ */
+export function movesAfter(game: Game, state: GameState): Readonly<Record<string, IntentView>> {
+  if (state.screen.screen !== "encounter") return {};
+  const here = new Set(state.screen.enc.enemies.map((e) => e.uid));
+  const copy = cloneState(state);
+  redrawPiles(copy, SCREEN_SEED);
+  copy.run.hp += UNHURT;
+  copy.run.maxHp += UNHURT;
+  endTurn(encSim({ game, state: copy, log: createLog(false) }), "");
+  const then = observe(game, copy).screen;
+  if (then.view !== "encounter") return {};
+  return Object.fromEntries(then.enemies.flatMap((e) => (e.intent === null || !here.has(e.uid) ? [] : [[String(e.uid), e.intent]])));
+}
 
 function aheadOf(game: Game, state: GameState, payload: string, before: Before): TurnAhead | null {
   if (state.screen.screen !== "encounter") return null;

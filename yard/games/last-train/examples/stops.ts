@@ -210,7 +210,7 @@ const WRECK_LOOSE: ModuleExample = {
   title: "A Wreck's loose fitting is named before you take it, and costs nothing",
   teaches: [],
   setup: GATE,
-  script: [...GATE_WON, { act: { do: "stop", kind: "find" } }, { expect: [{ check: "offered", are: ["Take what's loose", "Go under for a better one", "Keep rolling"] }] }, { act: { do: "hub", id: "train", payload: "road:loose" } }, { expect: [{ check: "hp", is: 80 }] }],
+  script: [...GATE_WON, { act: { do: "stop", kind: "find" } }, { expect: [{ check: "offered", are: ["Take the fitting", "Go under for a better one", "Keep rolling"] }] }, { act: { do: "hub", id: "train", payload: "road:loose" } }, { expect: [{ check: "hp", is: 80 }] }],
 };
 const WRECK_UNDER: ModuleExample = {
   id: "wreck-under",

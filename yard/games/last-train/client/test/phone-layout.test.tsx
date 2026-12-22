@@ -133,6 +133,19 @@ describe("the fight on a phone", () => {
     expect(faults).toEqual([]);
   });
 
+  // Regression (Burning Ties at 750 by 340, 2026-12-22): on a plate of 96 px a foe's two marks stood one over the other,
+  // and the lower one under the gauge.
+  it("gives one or two foes ahead on the rail plates that hold two marks side by side", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const rail = l.foes.filter((f) => f.place.at === "ahead" && f.plate.y === l.hero.plate.y);
+        if (rail.length > 0 && rail.length < 3) for (const f of rail) if (f.plate.w < 2 * TAP + 12) faults.push(`${size.w}x${size.h} ${name}: ${f.plate.w}`);
+      }
+    expect(faults).toEqual([]);
+  });
+
   // Regression: on the Slag Run at 844 by 390 the sight on the first ladle stood on what the second meant to do, whose
   // intent has its place at that plate's end; only the foe's own intent was looked at.
   it("stands the sight on every foe clear of what each foe means to do", () => {
@@ -142,7 +155,7 @@ describe("the fight on a phone", () => {
         for (const chips of [1, 2]) {
           const l = phoneTrainLayout(box(size), input, aspectOf);
           const meant = l.foes.map((f) => (f.intent.w === undefined ? chipsAt(f.intent, chips, TAP) : chipsAt(f.intent, 1, f.intent.w)));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) if (sightOver(f.plate, meant, null)) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
         }
     expect(faults).toEqual([]);
   });
@@ -385,6 +398,10 @@ describe("the hand on a phone", () => {
       const sheet = phoneCardSheet(l.phone.sheet);
       expect(least(sheet.close)).toBeGreaterThanOrEqual(TAP);
       expect(inside(sheet.box, size)).toBe(true);
+      // UNDO stands in it, for the sheet covers the bar's (PhoneSheet).
+      expect(least(sheet.undo)).toBeGreaterThanOrEqual(TAP);
+      expect(sheet.undo.x).toBeGreaterThanOrEqual(sheet.words.x + sheet.words.w);
+      expect(sheet.undo.x + sheet.undo.w).toBeLessThanOrEqual(sheet.page.x);
       for (const face of faceTexts()) {
         const px = sheetHolds(sheet.words, face.title, face.text);
         if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);

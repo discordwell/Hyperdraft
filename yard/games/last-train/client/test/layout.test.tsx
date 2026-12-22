@@ -183,7 +183,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
 const HERO_SEEN = 32;
 
 describe("the train's layout", () => {
-  it("holds every invariant at every size of the grid, 3 to 10 carriages and 0 to 3 foes of each place", () => {
+  it("holds every invariant at every size of the grid, 3 to 11 carriages and 0 to 3 foes of each place", () => {
     const seen: string[] = [];
     let n = 0;
     for (const c of cases([
@@ -195,7 +195,7 @@ describe("the train's layout", () => {
       const f = faults(trainLayout(c.box, c.input, c.aspect), c.box);
       if (f.length > 0 && seen.length < 12) seen.push(`${c.name}: ${f.slice(0, 3).join("; ")}`);
     }
-    expect(n).toBe(boxes.length * 3 * 8 * 2 * 4 * 4 * 4 * 2);
+    expect(n).toBe(boxes.length * 3 * (FLATCARS_MOST - 2) * 2 * 4 * 4 * 4 * 2);
     expect(seen).toEqual([]);
   });
 
