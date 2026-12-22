@@ -44,6 +44,9 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
   - Events and story: `part` has `what: "overboard"`, and a line `{ what: "overboard", id }`; nobody "goes home" by it, and nothing that waits for somebody going home hears it. `tally.replaced` counts them, `tally.overboard` still the containers.
   - `roomOf` is gone: `freeRacks(s)`, `joinedParts(s)`, `grafted(s)` in `rules/reckon.ts`.
 - 09:29 Lanes are shorter: `LONG` and `PROMISES` in `rules/chart.ts` (the short way 4 to 6 days, all stops 15 to 18). Graveyards know the act: `buried(book, act)` in `rules/stock.ts`. `content/bridge.ts`, `content/awaited.ts` and `parts/missing.ts` are gone: `book.door` is `fight/door.ts`.
+- 09:42 **Containers light lights** (the lead's rule): as she comes to the last stop of the run, each container still aboard lights one light again (`numbers.relights`, never over the 40 she set out with). The containers stay aboard and can be thrown. The siege and the city's guns follow from the lights she then has.
+  - The chart: `after.relit` on every stop, 0 everywhere but at the last one. `after.lights` and `after.harder` have it in them, so "6 lights, and 4 for what we carry" is `after.lights - after.relit` and `after.relit`.
+  - The event: `{ e: "relit", n }`, right after the days of that journey. The ending has `arrived` as before: the containers aboard when the last fight is won.
 - To the pages: `client/say.ts` holds `wilfAboard` false for ever once somebody has gone home; he can come back (`people` has `wilf`), and then it is true again and `wilfHome` is not.
 
 ## The fight (`fight/`)
@@ -85,3 +88,8 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 - **Fatoumata** (person): one more hand each turn, but what she takes is often the only wreck of the fight: 9 wrecks paid in 19 fights, 25 with nobody.
 - **The Night Watch** (arm, first boss): its hand squeezes twice a turn since 09:14. Look at Great Arm in it with Mother on it.
 - **Ifeoma** (person): she never woke in 19 fights begun at 60 blood. Measure her in a run, where blood is short.
+
+## Tests that import the page
+
+A test that imports anything under `client/` or `ship/` cannot be checked by this folder's `tsconfig.json` (no DOM, no React): put its name in
+`exclude` there and in `include` of `client/tsconfig.json`, beside `stage`, `foretell` and `ship`.

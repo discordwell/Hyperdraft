@@ -3,7 +3,7 @@
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, rulesOf } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import type { Act, Ask, Begin, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
@@ -68,8 +68,8 @@ export type SeenStop = Stop & {
   readonly open: boolean;
   /** Not open: the stop on the way that she would have to make first. */
   readonly halts: string | null;
-  /** What would be left on arriving, and how much harder every shot would hit by then. */
-  readonly after: { readonly lights: number; readonly blood: number; readonly harder: number };
+  /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on again for the containers aboard, at the last stop of the run; 0 everywhere else. */
+  readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number };
   readonly foes: readonly SeenFoe[];
   readonly pays: Pay | null;
   readonly told: Told | null;
@@ -185,6 +185,12 @@ const after = (book: Book, s: RunState, days: number): { lights: number; blood: 
   return { lights, blood: s.blood - cost.blood, harder: harderAt(lights) };
 };
 
+const arriving = (book: Book, s: RunState, stop: Stop, days: number): SeenStop["after"] => {
+  const then = after(book, s, days);
+  const relit = relitAt(book, s, stop, then.lights);
+  return { ...then, lights: then.lights + relit, harder: harderAt(then.lights + relit), relit };
+};
+
 const afterPress = (r: Stepped | Refused): After | null => {
   if (!r.ok) return null;
   const { blood, bloodMax, containers, racks, lights, day } = r.state;
@@ -211,7 +217,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       ...x,
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open: j !== undefined && j.halts === null, halts: j?.halts ?? null,
-      after: after(book, s, j?.days ?? 0),
+      after: arriving(book, s, x, j?.days ?? 0),
       foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, person: rank === "hard" || (book.groups[x.group ?? ""]?.foes ?? []).some((f) => book.foes[f]?.frees !== undefined), arm: rank === "boss" },
       told: toldOf(s, rules, x),

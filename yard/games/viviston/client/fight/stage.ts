@@ -132,7 +132,7 @@ export class Stage {
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
-    } else if (this.playing === null && s.see !== was.see) this.view = clone(s.see);
+    } else if (s.see !== was.see && (this.playing === null || s.clock() === null)) this.settle(s);
     if (this.grab !== null && this.legalFor(this.grab.id).length === 0) this.grab = null;
     // What is pressed before the next frame is already where it belongs.
     this.home = this.layout(this.view);
@@ -390,12 +390,18 @@ export class Stage {
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
     this.draw(v);
   };
+  /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
+  private settle(s: Shown): void {
+    if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
+    if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say");
+    this.playing = null; this.view = clone(s.see);
+  }
   private playOn(): void {
     const p = this.playing, s = this.shown as Shown;
     if (p === null) return;
     const t = s.clock();
     // The page says when it is over; until it has begun its clock says nothing either.
-    if (t === null && p.begun) { p.rest(this, this.view as Fight); this.playing = null; this.view = clone(s.see); this.fx = this.fx.filter((e) => e.k !== "say"); return; }
+    if (t === null && p.begun) return this.settle(s);
     if (t !== null) p.to(t, this, this.view as Fight);
   }
   /** Says once that a ship is held fast. No event of the rules says it: it is what the hands on it add up to. */
@@ -631,7 +637,7 @@ export class Stage {
       const was = this.roots.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       this.roots.set(a.id, near);
       const high = up && p.y < rib.y - 40 * this.k, on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
-      return { id: a.id, ...look, root: { x: near, y: low + (high ? -46 : 26) * this.k }, palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: Math.max(0, Math.min(1, (3 - a.grip) / 3)), limp: a.limp ? 1 : 0, lit: this.hot === a.id || dragged ? 1 : 0 };
+      return { id: a.id, ...look, root: { x: near, y: low + (high ? -46 : 62) * this.k }, palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: Math.max(0, Math.min(1, (3 - a.grip) / 3)), limp: a.limp ? 1 : 0, lit: this.hot === a.id || dragged ? 1 : 0 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.id === a.id) - Number(this.grab?.id === b.id));
     this.arms.draw(list.map(reach), this.now, calm);

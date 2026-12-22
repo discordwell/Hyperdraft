@@ -152,7 +152,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-growth { position: absolute; right: 60px; bottom: 96px; width: 210px; height: 210px; background: no-repeat center / contain; }
 .hf-hands { display: inline-flex; align-items: center; gap: 1px; } .hf-hands b { font-family: var(--font-display); line-height: 1; }
 .hf-way { position: absolute; right: 6%; top: 5%; color: var(--game-teal); } .hf-way[data-way="metal"] { color: #54687a; } .hf-card[data-family="taken"] .hf-way { color: #b9e0d6; }
-.hf-words { position: absolute; left: 8.5%; right: 7.5%; bottom: 4%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
+.hf-words { position: absolute; left: 10.5%; right: 8%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
 .hf-words > b { font-family: var(--font-display); font-weight: 700; font-size: 1.3em; line-height: 1.04; }
 .hf-words em { font-weight: 700; color: var(--game-teal); } .hf-card[data-family="taken"] .hf-words em { color: #a9e3d3; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 16px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }

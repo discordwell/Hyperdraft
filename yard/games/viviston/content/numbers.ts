@@ -8,6 +8,7 @@ export const NUMBERS: Numbers = {
   rules: { shown: 0, eat: 1, strip: 1, heal: 1, price: 0, grown: 3, lift: 0, feasts: 0, bothWays: 0, foeHits: 1 },
   foeHits: { hard: 1, regular: 0.75 },
   mend: { hard: 0.5, regular: 0.5 },
+  relights: 1,
   dark: 3,
   stops: { fight: 4, hard: 2, port: 1, quiet: 2, lifeboat: 1, graveyard: 1, signal: 2 },
   more: 1,

@@ -6,12 +6,13 @@ import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2 },
-  text: "Fires {hit} every other turn.",
+  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2, graze: 1 },
+  text: "Fires {hit} every other turn. Scrapes {graze} blood off us a turn, held or not.",
   plan: (f, turn, roll, n) => {
     const wait = turn === 1 ? n.every - (f.slot % n.every) : (turn + f.slot) % n.every;
-    return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }];
+    return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }, graze(n.graze)];
   },
+  does: GRAZES,
 });
 
 /** What can't be held? */
@@ -52,7 +53,7 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 8, graze: 2 },
+  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 8, graze: 1 },
   text: "Out of reach behind the biggest ship until that one is caught. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -64,7 +65,7 @@ export const tagalong = foe({
 
 /** What isn't worth killing? */
 export const bumboat = foe({
-  act: 1, hull: 16, pull: 3, wreck: 4, parts: CARRIES.bumboat, n: {}, meek: true,
+  act: 1, hull: 16, pull: 3, wreck: 4, parts: CARRIES.bumboat, n: {}, meek: true, bars: 0.15,
   text: "Keeps whatever we throw at anybody else, until it's caught.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
@@ -109,7 +110,7 @@ export const limpet = foe({
 
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
-  act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 12, more: 6, tires: 2 }, light: true,
+  act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 10, more: 5, tires: 2 }, light: true,
   text: "Goes off when thrown, or after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {

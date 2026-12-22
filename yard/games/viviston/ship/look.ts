@@ -78,18 +78,31 @@ vec3 whole(vec3 p){
 `;
 
 const VERT = /* glsl */ `
-in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q;
+in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q; in float made;
 ${MOVE}
-out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine;
+out vec3 vPos, vW, vN, vQ; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine, vRaw;
 void main(){
   vAnimZ = anim.z;
   vec3 p = position, n = normalize(normal);
   int part = int(anim.w*255.+.5); float own = anim.y, u = anim.x;
   vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0), push = texelFetch(states, ivec2(part,2), 0);
-  float away0 = 0.;
+  float away0 = 0., raw = 0.;
   if (part > 0) {
-    // what is not there lies flat on her, like a lid over the place it grows from
-    float gone = (1.-st.x)*own; vec4 lid = texelFetch(states, ivec2(part,3), 0); vec3 d = p-root.xyz, l = d - lid.xyz*dot(d,lid.xyz); p = mix(p, root.xyz + l/max(1., length(l)/lid.w), gone); n = normalize(mix(n, lid.xyz, gone*.97)); away0 = gone;
+    vec4 lid = texelFetch(states, ivec2(part,3), 0), age = texelFetch(states, ivec2(part,5), 0); vec3 d = p-root.xyz;
+    if (made > .5 && age.z > .5) { // metal comes in out of the dark, turning, and seats
+      float k = 1.-age.y, a = k*2.3; vec3 ax = normalize(cross(lid.xyz, vec3(.3,.2,1.)) + 1e-4), from = normalize(lid.xyz*.55 + vec3(.35,.75,.55*sign(lid.z+.01)));
+      d *= smoothstep(0.,.14,age.y); d = d*cos(a) + cross(ax,d)*sin(a) + ax*dot(ax,d)*(1.-cos(a)); n = n*cos(a) + cross(ax,n)*sin(a) + ax*dot(ax,n)*(1.-cos(a)); p = root.xyz + d + from*k*(.4+.6*k)*6.;
+    } else if (st.x < 1. || age.x < 2.2) {
+      // what is not there yet lies flat on her, like a lid over the place it grows from: it starts as her old skin, swells out of it a little too far,
+      // the near end first, and settles; till it has healed it is raw
+      float far = clamp(length(d)/max(root.w,.1), 0., 1.), g = st.x;
+      #ifdef SHEET
+      g = clamp((g-.36)/.64, 0., 1.);
+      #endif
+      float u1 = clamp(g*1.7 - far*.7, 0., 1.), e = u1 >= 1. ? 1. : 1. - exp(-6.5*u1)*cos(8.*u1), k = mix(1., e, own); vec3 l = d - lid.xyz*dot(d,lid.xyz);
+      p = mix(root.xyz + l/max(1., length(l)/lid.w), p, k); n = normalize(mix(lid.xyz, n, clamp(k,.03,1.))); away0 = own*(1.-smoothstep(.1,.6,e));
+      raw = own*smoothstep(.04,.3,u1)*(1.-smoothstep(.95,2.05, age.x - far*.12));
+    }
     p = mix(p, root.xyz, st.z*.22*own);
     vec4 tip = texelFetch(states, ivec2(part,4), 0);
     if (tip.w > 0.) { float f = smoothstep(.62,1.,u)*tip.w*own; vec3 c = tip.xyz + vec3(0.,-.10,0.); vec3 e = p - c; p = mix(p, c + e*vec3(.62,.40,.62) + vec3(0.,.05,0.)*f, f*.8); }   // the fingers close
@@ -109,14 +122,14 @@ void main(){
   p += n*u*breathe*.16*sin(time*1.7 + p.x*3.1 + p.y*2.3);
   #endif
   p = whole(p);
-  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
+  vPos = position; vW = p; vN = n; vQ = q; vMat = mix(mat, vec4(.1,0.,0.,0.), away0); vBake = mix(bake, vec4(.85,.1,.5,0.), away0); vGone = away0; vRaw = raw; vMine = spot < .5 ? 1. : float(part) == spot ? own : 0.; vState = vec4(u, st.y, st.z, st.w)*vec4(1.,own,own,own);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
 }`;
 
 const FLESH = /* glsl */ `
 ${COMMON}
 uniform sampler3D pores, cords, cloud; uniform mediump sampler2DArray painted;
-in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone, vMine; out vec4 outColor;
+in vec3 vPos, vW, vN, vQ; in vec4 vMat, vBake, vState; in float vAnimZ, vGone, vMine, vRaw; out vec4 outColor;
 ${GASH}
 vec2 dh;
 float g(sampler3D t, vec3 c, float amp){ vec4 s=texture(t,c); vec3 e=(s.rgb*2.-1.)*8.*amp; dh += vec2(dot(e,dFdx(c)), dot(e,dFdy(c))); return s.a; }
@@ -175,6 +188,7 @@ void main(){
   }
   vec3 base = cSkin*skin + cWet*wet + cBone*bone + cTen*ten + cMet*metal;
   base *= mix(vec3(1.), vec3(.55,.40,.46), vState.z);                       // a wound greys and darkens
+  float young = vRaw*(1.-metal)*sat(1.15-bone*.5+(fine-.5)*.8); base = mix(base, mix(C(.80,.38,.40), C(.62,.20,.26), smoothstep(.40,.65,mid*.6+fine*.4))*(.8+.4*fi), young*.82); wet = max(wet, young*.9); skin *= 1.-young*.7; thin = max(thin, young*.7);   // new flesh
   float gore = 0., rim = 0.;
   #ifndef SHEET
   for (int i=0;i<5;i++){
@@ -229,6 +243,7 @@ void main(){
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
   col += C(1.,.62,.62)*(rim*rim*.045+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));
+  col += C(1.,.45,.42)*young*(.05+.25*pow(1.-nv,2.));
   float li = vState.y; col += li*(C(.70,1.,.92)*(.10+.65*pow(1.-nv,2.2)) + base*.35);
   col += vState.w*C(1.,.97,.90)*(.35+.9*pow(1.-nv,2.));
   #ifdef SHEET

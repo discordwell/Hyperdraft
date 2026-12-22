@@ -80,7 +80,7 @@ export const FOE_SAYS = {
   aims: "Each rib is as likely as any other. The line shows which one before you act.",
   either: (ways: readonly string[]): string => ways.join(", or "),
   standing: (slots: readonly number[]): string => `Standing ${list(slots.map(nth), "or")} from the left`, low: "Once half of its hull is gone",
-  light: "Once it is caught it can be thrown in the same turn.", meek: "The fight is won even if it is still there.",
+  still: (what: string): string => `Being caught does not stop this: ${what.charAt(0).toLowerCase()}${what.slice(1)}.`, light: "Once it is caught it can be thrown in the same turn.", meek: "The fight is won even if it is still there.",
   acts: {
     shot: (n: number, secret: boolean): string => `Shot for ${n}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Shell for ${n}, which comes down when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
     load: (n: number, turns: number): string => (turns <= 1 ? "Loads" : `Loads for ${s(turns, "turn")}`) + (n > 0 ? ` for a shot of ${n}` : ""), call: (who: string, most: number): string => `Calls a ${who}, if fewer than ${count(most)} are there`,
@@ -223,6 +223,7 @@ export const QUESTIONS = {
   shot: [{ id: "too-small", q: "What stands at the rib is smaller than the shot. What then?", a: "It breaks, and the rest of the shot goes on into the rib.", also: ["overkill block pierce spill"] }],
   throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown foe survives"] }, { id: "others-on-it", q: "Two hands hold a thing and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
   bleed: [{ id: "both-out", q: "The last ship breaks and her blood runs out as the same turn ends. Has she won?", a: "No. She is lost.", also: ["draw tie die win"] }],
+  scrape: [{ id: "caught-scrapes", q: "Does a caught ship still scrape?", a: "Yes. Nothing stops it but breaking the ship.", also: ["graze blood held or not"] }],
   pays: [{ id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] }],
   aboard: [{ id: "ask-twice", q: "I refuse somebody in a lifeboat. Can I meet them later?", a: "No. Nobody asks twice.", also: ["see again person"] }],
 } as const satisfies Readonly<Record<string, readonly { readonly id: string; readonly q: string; readonly a: string; readonly also: readonly string[] }[]>>;

@@ -278,6 +278,11 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(s.wounds[1]?.n).toBe(0);
     expect(end(s).wounds[1]?.n).toBe(5);
   },
+  "caught-scrapes": () => {
+    const s = board({ hand: ["palm"], foes: [{ kind: "kettle", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
+    expect([after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([s.blood - 3, true]);
+    expect(end(board({ hand: [], blood: 3, foes: [{ kind: "kettle", acts: [{ t: "graze", n: 3, always: true }] }] })).over).toBe("lost");
+  },
   "held-wound": () => {
     const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 9 }, on: { a0: "w1" } }), left = 9 - (s.arms[0]?.grip ?? 0);
     expect([end(s).wounds[1]?.n, 70 - end(s).blood]).toEqual([left, left]);

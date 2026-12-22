@@ -85,7 +85,7 @@ the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `
 | a name of your own | `does: { name: { text, run: (c, f, n, act) => ... } }` |
 
 `in` on any act: it waits, `in` falls by one each turn, and at 0 it is done; while a foe has one that waits, `plan` is not asked. `if: foeId`: only while that foe is there and not caught. `always: true`: done though this foe is caught. `light: true` on the record: once caught it can be thrown the same turn. `look` comes after every act of hers and as a turn begins, once
-the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. A foe that brings others when it is hurt or broken says so in `owes` (their kinds), or the test players leave it whole; one that keeps another out of reach has `bars: true`, or they never see to it. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
+the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. A foe that brings others when it is hurt or broken says so in `owes` (their kinds), or the test players leave it whole; one that keeps another out of reach has `bars: 1` (less when only some things cannot reach it), or they never see to it. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
 `putsOff`, `forbids`, `room`, `weight` (thrown), `tire` (a hand on it), and the moments `enter`, `look`, `turn`, `grab`, `letGo`, `threw`, `hurt`, `after`, `broke`, `anyBroke`, `night`. A counter: `c.memo(f, "k", v)`,
 `f.memo["k"]`. `meek: true`: the fight is won without breaking it.
 
@@ -116,7 +116,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 **The end of a turn**
 1. Who is caught is noted. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
 2. `empty` for each empty hand; `after` for every hand, person and foe. The city fires.
-3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost.
+3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost. (The same after step 5, for what a foe's act takes.)
 4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.
 5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught, or is not any more, acts. Hands that `worksAt` "late" squeeze. `foesDone`.
 6. Every hand that holds tires by 1, unless a hand holds it (`tire`, `tireOther`); at 0 `slip`, then it opens.

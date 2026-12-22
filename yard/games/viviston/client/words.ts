@@ -73,6 +73,8 @@ export const CHART = {
   first: (name: string): string => `The way there passes ${name}. She stops there first.`,
   arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
   left: (n: number): string => `${lights(n)} left`,
+  // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
+  relit: (n: number): string => `and ${n} for what we carry`,
   bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
   harder: (n: number): string => `and every shot hits ${n} harder`,
@@ -143,7 +145,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then they do what th
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   containers: (n: number): string => (n > 0 ? `${boxes(n)} taken on` : `${boxes(-n)} gone`),
-  days: (n: number): string => `${days(n)} went by`,
+  days: (n: number): string => `${days(n)} went by`, relit: (n: number): string => `${lights(n)} came on again for what we carry`,
   joined: (name: string): string => `${name} joined`, home: (name: string): string => `${name} went home`, overboard: (name: string): string => `${name} went overboard`, furthered: (name: string): string => `${name} grew further`,
   aboard: (name: string): string => `${name} came aboard`, refused: (name: string): string => `${name} stayed behind`, arm: (name: string): string => `Another arm: ${name}`,
   fight: (name: string): string => `A fight: ${name}`, won: (name: string): string => `Beaten: ${name}`,

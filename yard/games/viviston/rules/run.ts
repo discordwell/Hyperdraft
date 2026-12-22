@@ -10,7 +10,7 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { isShown, layGraveyard, layPort, layWrecks, show, shownAt, somebody, strangers } from "./stock.ts";
 import type { Act, Ask, CardInDeck, CardOffer, Deal, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Use, Way, Wreck } from "./types.ts";
@@ -338,7 +338,13 @@ class Work {
     const j = journeys(s.chart, s.at, s.been).get(id) as { days: number; way: readonly string[] };
     this.log.push({ e: "sailed", way: j.way, days: j.days });
     this.days(j.days, "lanes");
-    const { kind, group } = stopOf(s.chart, id);
+    const stop = stopOf(s.chart, id);
+    const { kind, group } = stop;
+    const relit = relitAt(book, s, stop, s.lights);
+    if (relit > 0) {
+      s.lights += relit;
+      this.log.push({ e: "relit", n: relit });
+    }
     s.at = id;
     s.been.push(id);
     s.tally.stops[kind]++;

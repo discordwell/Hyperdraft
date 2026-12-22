@@ -12,7 +12,6 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { Does, Grip, Hide, PartCard, PartTile } from "./card.tsx";
@@ -135,14 +134,12 @@ export function Undo() {
 // ---------------------------------------------------------------------------
 // Things to choose.
 
-/** A thing to choose says all of itself on its face, so it opens no tooltip that says its name again. */
-export const NO_TIP = {} as TipProps;
-
 type Over = { readonly maybe?: Maybe | undefined; readonly will?: Will | undefined; readonly lit?: string | undefined };
 
 /**
- * One thing to choose: pointing at it shows it on her and shows what it leaves on the bar, a press takes it, a right click
- * on a part shows both ways it can grow. A finger points with its first tap and takes with its second.
+ * One thing to choose, which says all of itself on its face and so has no tooltip: pointing at it shows it on her and
+ * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
+ * with its first tap and takes with its second.
  */
 export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** The reason is said by the page already. */ readonly quiet?: boolean }) {
   const { maybe, will, lit, can, card, send } = props;
@@ -161,7 +158,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       onClickCapture={(e: MouseEvent) => { if (touch && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
-      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={NO_TIP}>{props.children}</ActionButton>
+      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={null}>{props.children}</ActionButton>
       {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
     </span>
   );

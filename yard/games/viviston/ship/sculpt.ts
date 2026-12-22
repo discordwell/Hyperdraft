@@ -66,6 +66,8 @@ export function curve(p: readonly V3[], r: readonly number[], per: number): { p:
 
 /** Vertices with the same things baked in as the field's own skin. */
 export class Soup {
+  /** 1 where it is a made thing, whole and hard, that moves as one */
+  made: number[] = [];
   pos: number[] = []; nor: number[] = []; q: number[] = []; mat: number[] = []; bake: number[] = []; anim: number[] = []; idx: number[] = [];
   get n() { return this.pos.length / 3; }
 }
@@ -207,6 +209,7 @@ export class Sculpt {
     const T = this.threads, base = T.n, m = STUFF[o.is ?? 'metal'], metal = (o.is ?? 'metal') === 'metal' ? 1 : 0, e = this.seat;
     pos.forEach((p, i) => {
       const n = nor[i]!, h = e ? smooth(-0.05, 0.75, dot(sub(p, e.o), e.n) / e.z) : 1;
+      T.made[base + i] = this.part === 0 ? 0 : 1;
       T.pos.push(...p); T.nor.push(...n); T.q.push(...q[i]!); T.mat.push(m[0], m[1], m[2], metal); T.bake.push(lerp(0.5, 1, h), 0, 0.55, o.glow ?? 0);
       T.anim.push(o.u0 ?? 0, this.part === 0 ? 0 : 1, o.ink ?? 0, this.part);
     });

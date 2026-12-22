@@ -1800,20 +1800,12 @@ export class Fight implements C {
     if (s.over !== null) return;
     // 3. Wounds bleed.
     this.bleed();
-    if (s.blood <= 0) {
-      this.dies();
-      if (s.blood <= 0) {
-        s.blood = 0;
-        s.over = "lost";
-        this.ev.push({ t: "lost" });
-        return;
-      }
-    }
+    if (this.lost()) return;
     // 4. Is it won?
     if (this.isWon()) return this.won();
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
-    if (s.over !== null) return;
+    if (s.over !== null || this.lost()) return;
     this.workAll("late");
     this.all("foesDone");
     if (s.over !== null) return;
@@ -1852,7 +1844,17 @@ export class Fight implements C {
     this.locked = null;
     this.ending = false;
   }
-  /** Her blood has run out: whoever can help does, one after another, until it has not. */
+  /** Her blood has run out, and nobody could help. */
+  private lost(): boolean {
+    const { s } = this;
+    if (s.blood <= 0) this.dies();
+    if (s.blood > 0) return false;
+    s.blood = 0;
+    s.over = "lost";
+    this.ev.push({ t: "lost" });
+    return true;
+  }
+  /** Whoever can help does, one after another, until it has not run out. */
   private dies(): void {
     for (const a of this.s.arms.slice()) if (this.inPlay(a)) for (const d of this.defs(a)) if (this.s.blood <= 0) this.call(d, "dying", a, null);
     for (const m of this.crew) if (this.s.blood <= 0) this.call(m.d, "dying", null, m.id);

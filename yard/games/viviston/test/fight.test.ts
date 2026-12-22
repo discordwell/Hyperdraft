@@ -260,6 +260,11 @@ describe("found in play", () => {
     for (let i = 0; i < 3; i++) turns.push((s = end(s)).foes[0]?.turns);
     expect(turns).toEqual([0, 1, 2]);
   });
+  // 2026-12-22: only what the wounds bled was asked about, and she played on at 0.
+  it("blood that a foe's act takes counts at once", () => {
+    const s = board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
+    expect([night(s).over, night({ ...s, blood: 4 }).over]).toEqual(["lost", null]);
+  });
   // 2026-12-22: Hug took all 3 off a lob of 3, and a shell of 0 was in the air.
   it("a lob that is weakened to nothing does not fly", () => {
     const s = board({ hand: ["palm"], foes: [{ hull: 20, pull: 9, acts: [{ t: "lob", rib: 2, n: 0 }] }] });

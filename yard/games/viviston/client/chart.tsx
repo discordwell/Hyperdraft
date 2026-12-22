@@ -14,7 +14,7 @@ import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
 import { FoeShape, Mark, STOP_MARK } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
-import { Go, NO_TIP, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
+import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
@@ -121,7 +121,7 @@ function Stop({ stop, at, phone, lit, live, onLook, touch }: { readonly stop: Se
   if (!stop.open) return <button type="button" className="hf-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
   return (
     <span className="hf-stop-at" style={style} {...look} data-solid="" onClickCapture={(e) => { if (touch && !lit) { e.stopPropagation(); e.preventDefault(); onLook(stop.id); } }}>
-      <ActionButton actionKey={`go:${stop.id}`} className="hf-stop" control={`go-${stop.id}`} tip={NO_TIP} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
+      <ActionButton actionKey={`go:${stop.id}`} className="hf-stop" control={`go-${stop.id}`} tip={null} attrs={{ ...attrs, "data-open": "true" }}>{drawn}</ActionButton>
     </span>
   );
 }
@@ -229,7 +229,7 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
     <aside className="hf-strip hf-paper" data-solid="" data-left={left} data-fight={stop.group !== null}>
       <section className="hf-there">
         <h2>{STOPS[stop.kind].name}</h2>
-        <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights))}</span>{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
+        <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
         {halt !== undefined ? <p className="hf-bad">{CHART.first(halt.group === null ? STOPS[halt.kind].name.toLowerCase() : `${STOPS[halt.kind].name.toLowerCase()} (${nameOf(halt.foes[0]?.id ?? "")})`)}</p> : stop.group === null && <p>{STOPS[stop.kind].line}</p>}
         {begins.length > 0 && stop.group !== null && <p>{begins.map((b) => <em key={b}>{b}. </em>)}</p>}

@@ -517,8 +517,8 @@ export type FoeOf<N> = {
   readonly frees?: string;
   /** The fight is won though it is not broken. */
   readonly meek?: boolean;
-  /** While it is there, another foe is out of reach. For the players: it comes first. */
-  readonly bars?: true;
+  /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
+  readonly bars?: number;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */

@@ -126,6 +126,7 @@ function told(e: PageEvent): string | null {
     case "blood": return SAID.blood(e.n);
     case "containers": return SAID.containers(e.n);
     case "days": return SAID.days(e.n);
+    case "relit": return SAID.relit(e.n);
     case "part": return SAID[e.what](cardName(e));
     case "person": return SAID[e.what](nameOf(e.id));
     case "arm": return SAID.arm(nameOf(e.kind));

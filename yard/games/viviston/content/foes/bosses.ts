@@ -33,7 +33,7 @@ export const clerk = foe({
 
 /** How many hands do you put on the rope, with holes in you? */
 export const properDistance = foe({
-  act: 2, hull: 96, pull: 18, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", n: { first: 9, big: 18, small: 8, half: 2, porters: 2 },
+  act: 2, hull: 72, pull: 16, wreck: 18, parts: CARRIES.properDistance, frees: "obuya", n: { first: 8, big: 14, small: 6, half: 2, porters: 2 },
   text: "Out of reach until its cable is hauled in. At half its hull it backs off, and there's another cable.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -55,14 +55,14 @@ export const properDistance = foe({
 });
 /** Each hand on it hauls in one length: its hull is how many are left. */
 export const cable = foe({
-  act: 0, hull: 10, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true, bars: true,
+  act: 0, hull: 8, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true, bars: 1,
   text: "Every hand on it when the turn ends hauls in {haul} length.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: { caught: () => false, squeezed: (_c, _f, n) => n.haul, hurts: (_c, _f, _n, x, by) => (by === "hands" ? x : 0) },
 });
 /** Somebody to ask us to stand back. */
 export const porter = foe({
-  act: 0, hull: 12, pull: 4, wreck: 5, parts: ["dogLead", "coldHands"], n: { hit: 5 },
+  act: 0, hull: 12, pull: 4, wreck: 5, parts: ["dogLead", "coldHands"], n: { hit: 4 },
   text: "Would like us to stand back.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
@@ -75,7 +75,7 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 230, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5, graze: 3 },
+  act: 3, hull: 210, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5, graze: 2 },
   text: "Fires from the lit window. Then the light goes to the next one along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
@@ -104,7 +104,7 @@ export const everythingInItsPlace = foe({
 });
 /** One of ninety. */
 export const station = foe({
-  act: 0, hull: 24, pull: 9, wreck: 6, parts: [], n: { hit: 20 }, meek: true,
+  act: 0, hull: 24, pull: 9, wreck: 6, parts: [], n: { hit: 15 }, meek: true,
   text: "Fires when it's lit.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

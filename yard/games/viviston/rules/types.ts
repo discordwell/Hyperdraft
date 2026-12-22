@@ -398,6 +398,8 @@ export type RunEvent =
   /** `why`: `overboard` made room for a part; `fight`: thrown or lost there. */
   | { readonly e: "containers"; readonly n: number; readonly why: "strip" | "paid" | "overboard" | "gained" | "fight" }
   | { readonly e: "racks"; readonly n: number }
+  /** At the last stop: so many lights came on again for the containers aboard. */
+  | { readonly e: "relit"; readonly n: number }
   | { readonly e: "part"; readonly what: "joined" | "home" | "overboard" | "furthered"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null }
   | { readonly e: "person"; readonly what: "aboard" | "refused"; readonly id: string }
   | { readonly e: "arm"; readonly kind: string }

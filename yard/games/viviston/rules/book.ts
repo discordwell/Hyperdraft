@@ -16,6 +16,8 @@ export type Numbers = {
   readonly foeHits: Readonly<Record<Difficulty, number>>;
   /** The share of the missing blood that comes back between acts. */
   readonly mend: Readonly<Record<Difficulty, number>>;
+  /** Lights that each container still aboard lights again as she comes to the last stop. It stays aboard. */
+  readonly relights: number;
   /** What a day costs in blood once no quarter is lit. */
   readonly dark: number;
   /** How many stops of each kind an act has; `more`: that many more are one of the kinds in `extra`, each kind once. */

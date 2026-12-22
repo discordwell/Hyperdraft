@@ -99,6 +99,27 @@ describe("days", () => {
     expect(met.has("3boss")).toBe(true);
   });
 
+  test("at the very last stop each container aboard lights a light again, stays aboard, and the chart says so before the press", () => {
+    const boss = (s: RunState): string => s.chart.stops.find((x) => x.kind === "boss")?.id as string;
+    // Every other stop is made, so one press goes there.
+    const near = (act: number, lights: number, containers: number): RunState => {
+      const s = find((x) => x.act === act && x.place.at === "chart" && x.asks.length === 0);
+      return { ...s, been: s.chart.stops.filter((x) => x.kind !== "boss").map((x) => x.id), lights, containers };
+    };
+    for (const [lights, containers] of [[30, 4], [1, 5], [40, 9]] as const) {
+      const s = near(book.numbers.acts, lights, containers);
+      const seen = quick.observe(s).chart.stops.find((x) => x.id === boss(s));
+      const dark = Math.max(0, lights - (seen?.days ?? 0));
+      const all = Math.min(book.numbers.start.lights, dark + containers);
+      const there = press(s, `go:${boss(s)}`);
+      expect(there).toMatchObject({ lights: all, containers });
+      expect(seen?.after).toMatchObject({ lights: all, relit: all - dark, harder: harderAt(all) });
+    }
+    const early = near(1, 20, 5);
+    expect(quick.observe(early).chart.stops.every((x) => x.after.relit === 0)).toBe(true);
+    expect(press(early, `go:${boss(early)}`).lights).toBeLessThan(20);
+  });
+
   test("the siege tightens at 30, 20, 10 and 0 lights, and the chart says so before the press", () => {
     expect([40, 31, 30, 21, 20, 11, 10, 1, 0].map(harderAt)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4]);
     const s = { ...begin(5), lights: 31 };

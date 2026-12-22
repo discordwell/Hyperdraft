@@ -6,7 +6,7 @@
 // would, on a new deal of what is hidden. PLAIN is a beginner with a dozen random ideas.
 
 import type { Known } from "./engine.ts";
-import { can, copy, Fight, guess, heldBy, RULES, step } from "./engine.ts";
+import { can, copy, Fight, guess, heldBy, holds, RULES, step } from "./engine.ts";
 import type { Arm, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -21,8 +21,8 @@ export const WORTH = {
   tend: 1.05,
   /** A foe: that it is there, each point of its hull, and each point of its largest shot while nothing keeps it from firing. */
   foe: 4.6, hull: 0.92, shot: 0.5,
-  /** Grip that is on a foe goes on squeezing. */
-  grip: 0.2,
+  /** Grip that is on a foe goes on squeezing, one less each turn: this share of all the hull that comes to. */
+  grip: 0.5,
   /** What is in the air over her, for each point of it. */
   shell: 0.43,
   /** What is in her hands but may not be when it ends, as a share. */
@@ -30,9 +30,15 @@ export const WORTH = {
   /** A hand that a foe has fast, or that is out. */
   stuck: 6.7,
   /** A place that is free when the next turn begins: a new hand, with its act and all its grip. */
-  free: 5.1,
+  free: 3.5,
+  /** The same for an empty hand that has stayed, by its grip: one that is drawn has 3 as a rule. */
+  stayed: 1,
+  /** Each grip a hand of hers has gained for the fight, wherever it lies. */
+  gained: 1,
   /** What a foe is known to fire next turn, for each point. */
   soon: 0.38,
+  /** What it fires this turn at a rib that nobody knows, for each point: no forecast shows it. */
+  blind: 2,
   /** Each length, up to `lengths`, of what has to be hauled in or shifted before a foe can be reached. */
   haul: 6, lengths: 10,
   /** So much more do hull and lengths weigh for each turn since the city began to go dark, as a share. */
@@ -61,22 +67,31 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   if (won) return v + w.won;
   for (const a of s.arms) if (a.stuck !== null || a.out > 0) v -= w.stuck;
   v += w.free * Math.max(0, s.places.length - f.taken());
+  for (const a of s.arms) if (a.on === null && a.stuck === null && a.out <= 0) v += (w.stayed * w.free * (f.power(a) + 1)) / 4;
+  for (const pile of [s.arms, s.deck, s.gone]) for (const c of pile) v += c.plus * w.gained;
   for (let r = 0; r < s.wounds.length; r++) if (f.front(r) !== undefined) v += w.cover;
   const late = 1 + w.hurry * Math.max(0, s.turn + 1 - RULES.dark);
   const [hull, haul] = [w.hull * late, w.haul * late];
   /** A foe that is still to come. */
-  const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul : w.foe + kind.hull * hull; };
+  const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
   for (const x of s.foes) {
     const kind = f.kind(x);
     for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);
-    if (kind.bars) v -= Math.min(w.lengths, x.hull) * haul;
+    if (kind.bars && !f.caught(x)) v -= Math.min(w.lengths, x.hull) * haul * kind.bars;
     if (kind.meek) continue;
-    const g = f.gripOn(x.id);
+    let g = 0;
+    let more = 0;
+    for (const a of s.arms) if (holds(a, x.id)) {
+      const p = f.power(a, x.id);
+      g += p;
+      more += (p * (p + 1)) / 2;
+    }
     const pull = f.pullOf(x);
     const fast = f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
     v -= w.foe + x.hull * hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
-    v += Math.min(g * w.grip * late * 3, x.hull * hull * 0.6);
+    if (fast < 1) for (const act of x.acts) if (act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0) v -= act.n * w.blind;
+    v += Math.min(more * w.grip, x.hull * 0.6) * hull;
   }
   return v;
 }

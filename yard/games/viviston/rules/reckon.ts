@@ -2,7 +2,7 @@
 // rules and the page read the same sums here, so what a page says is what happens.
 
 import type { Book } from "./book.ts";
-import type { CardInDeck, Choice, Deal, Known, Rules, RunState, StopKind, Thing } from "./types.ts";
+import type { CardInDeck, Choice, Deal, Known, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -36,6 +36,10 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
   const lights = Math.min(s.lights, n);
   return { lights, blood: Math.min(s.blood - 1, (n - lights) * book.numbers.dark) };
 }
+
+/** The lights that come on again as she reaches a stop with so many left: at the very last one, for the containers aboard. */
+export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
+  stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
 
 /** What eating a wreck gives now, before her blood is full. */
 export const eatOf = (book: Book, s: RunState): number => Math.round((book.numbers.eat[s.act - 1] ?? 0) * rulesOf(book, s).eat);

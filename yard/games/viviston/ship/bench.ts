@@ -28,20 +28,22 @@ export function run(n: number, crates = Math.max(0, Math.min(9, 16 - n)), arms =
     ...['nerve', 'lung', 'eye'].slice(0, Math.ceil(n / 5)).map((k, i): Part => ({ id: `person:${i}`, kind: k, size: 0.8 })),
   ];
 }
-const ship: Ship = createShip($('ship'), { still, bare: q.has('bare'), quality: q.get('q') === 'low' ? 'low' : 'high' });
+const ship: Ship = createShip($('ship'), { still, bare: q.has('bare') || q.has('deck'), quality: q.get('q') === 'low' ? 'low' : 'high' });
 /** Six things at a time in the bays, or people in their places: ?things=0 .., ?folk=tam,lunt */
 const things = (page: number): Part[] => Object.keys(THINGS).slice(page * 8, page * 8 + 8).map((what, i): Part => ({ id: `t${i}`, kind: 'gland', what, at: 0.17 + (0.66 * (2 * i + (THINGS[what]!.up ? 0 : i % 2) + 0.5)) / 16, ...(q.has('way') ? { way: q.get('way') as 'own' | 'metal', level: 1 } : {}) }));
 const folk = (list: string): Part[] => (list === 'all' ? Object.keys(FOLK).slice(0, 28) : list.split(',')).map((what, i): Part => ({ id: `person:${what}`, kind: 'nerve', what, size: 0.8, ...(what in ARM ? { id: `arm:${i}`, at: 0.2 + 0.1 * i, around: 1.45, size: 1.3 } : {}) }));
 const ARM: Record<string, 1> = { davit: 1, shyOne: 1, nightWatch: 1, backDoor: 1, redArm: 1, crane: 1 };
-let parts: Part[] = q.has('things') ? things(Number(q.get('things'))) : q.has('folk') ? folk(q.get('folk')!) : q.has('what') ? [{ id: 'one', kind: 'gland', what: q.get('what')!, at: Number(q.get('at') ?? 0.42), ...(q.has('way') ? { way: q.get('way') as 'own' | 'metal', level: 1 } : {}) }] : q.has('kind') ? [{ id: 'one', kind: q.get('kind')!, at: Number(q.get('at') ?? 0.42), around: Number(q.get('around') ?? 1), size: Number(q.get('size') ?? 1), level: Number(q.get('level') ?? 0) }] : q.has('run') ? run(Number(q.get('run'))) : journey(Number(q.get('n') ?? 0));
+/** Her as the game has her with these cards joined, the first of them nearest the bow: ?deck=nip,frontDoor-metal */
+const deck = (list: string): Part[] => { const joined = list.split(',').filter(Boolean).map((c, i) => { const [id, way] = c.split('-'); return { uid: `j${i}`, id: id!, level: way ? 1 : 0, way: way ?? null, from: 'found' }; }); return partsOf({ ...STARTER_BODY, containers: Math.min(STARTER_BODY.containers, 16 - joined.length), deck: [...STARTER_BODY.deck, ...joined] as typeof STARTER_BODY.deck }); };
+let parts: Part[] = q.has('deck') ? deck(q.get('deck')!) : q.has('things') ? things(Number(q.get('things'))) : q.has('folk') ? folk(q.get('folk')!) : q.has('what') ? [{ id: 'one', kind: 'gland', what: q.get('what')!, at: Number(q.get('at') ?? 0.42), ...(q.has('way') ? { way: q.get('way') as 'own' | 'metal', level: 1 } : {}) }] : q.has('kind') ? [{ id: 'one', kind: q.get('kind')!, at: Number(q.get('at') ?? 0.42), around: Number(q.get('around') ?? 1), size: Number(q.get('size') ?? 1), level: Number(q.get('level') ?? 0) }] : q.has('run') ? run(Number(q.get('run'))) : journey(Number(q.get('n') ?? 0));
 const v: View = { from: (q.get('from') ?? 'side') as NonNullable<View['from']>, zoom: Number(q.get('zoom') ?? 1), turn: Number(q.get('turn') ?? 0), x: Number(q.get('x') ?? 0), y: Number(q.get('y') ?? 0) };
 if (q.has('part')) v.part = q.get('part')!;
 ship.view(v);
 if (q.has('wound')) q.get('wound')!.split(',').forEach((w, i) => ship.wound(i, Number(w)));
 if (q.has('fold')) ship.arms(false);
 if (q.has('hold')) ship.reach(q.get('hold')!.split(',').map((h) => h.split(':').map(Number)).map(([arm, x, y]) => ({ arm: arm!, x: x!, y: y! })));
-const done = ship.set(parts);
-Object.assign(window, { ship, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: done.then(() => true) });
+const done = ship.set(parts).then(() => { if (q.has('age')) for (const a of q.get('age')!.split(',')) { const [id, k] = a.split('@'); ship.age(id!, Number(k)); } });
+Object.assign(window, { ship, deck, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: done.then(() => true) });
 
 const far = $<HTMLInputElement>('far'); far.value = String(parts.length); $('n').textContent = far.value;
 far.oninput = () => { $('n').textContent = far.value; };

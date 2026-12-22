@@ -6,7 +6,7 @@ import { graze, GRAZES } from "./common.ts";
 
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 10, wreck: 8, parts: CARRIES.boom, n: { hit: 9, graze: 1 },
+  act: 2, hull: 40, pull: 10, wreck: 8, parts: CARRIES.boom, n: { hit: 8, graze: 1 },
   text: "Gets back what it loses, unless its other half loses some in the same turn. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -20,7 +20,7 @@ export const boom = foe({
 
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
-  act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 2 },
+  act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 1 },
   text: "Has no gun. While nobody has caught it, everybody else shoots {times:times}. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [graze(n.graze)],
   does: GRAZES,
@@ -37,7 +37,7 @@ export const bosun = foe({
 
 /** Which hand can you spare? */
 export const cutter = foe({
-  act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, graze: 2 },
+  act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, graze: 1 },
   text: "Cuts the hand with most grip: it lets go, and is no use next turn. Scrapes {graze} blood off us a turn, held or not.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [{ t: "snip" }, graze(n.graze)],
   does: { ...GRAZES, snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
