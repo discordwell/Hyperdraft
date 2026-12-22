@@ -39,7 +39,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
   const target = acts ? play.el(`thing:${beat!.targets?.[0]}`)?.getBoundingClientRect() : undefined, own = acts ? play.el(`thing:${id}`)?.getBoundingClientRect() : undefined;
   const go = target && own ? target.left + target.width / 2 - own.left - own.width / 2 : 0;
   const goY = target && own ? target.bottom - own.bottom : 0;
-  const near = Math.max(0, Math.abs(go) - (target?.width ?? 0) * 0.42) * Math.sign(go);
+  const near = Math.max((phone ? 9 : 26) * s, Math.abs(go) - (target?.width ?? 0) * 0.42) * (Math.sign(go) || way);
 
   // What the part in your hand costs here, where it is not the same everywhere.
   const held = hold?.source ? board.cards[hold.source] : undefined;
@@ -50,7 +50,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
     <Thing
       id={id} ghost={ghost} label={robot.called} className="clk-robot" data-side={who} data-hangs={hangs ? '' : undefined} data-tired={tired ? '' : undefined}
       data-sent={robot.sent ? '' : undefined} data-style={style} data-hit={struckNow ? '' : undefined} data-gone={gone ? '' : undefined}
-      style={{ left: px(spot.x) - box.w / 2, top: px(spot.y - lift) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--go': `${near.toFixed(0)}px`, '--go-y': `${goY.toFixed(0)}px`, '--way': way } as CSSProperties}
+      style={{ left: px(spot.x) - box.w / 2, top: px(spot.y - lift) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--go': `${near.toFixed(0)}px`, '--go-y': `${goY.toFixed(0)}px`, '--t': (board.attack?.lanes.length ?? 0) > 5 ? '.36s' : '.64s', '--u': `${(phone ? 0.5 : 1) * s}px`, '--way': way } as CSSProperties}
     >
       {hangs && !ghost && <span className="clk-chains"><Chains spots={[-0.2, 0.2].map((d) => ({ x: box.w * (0.5 + d), top: px(hall.girder) - (px(spot.y - lift) - box.h), bottom: box.h * 0.22 }))} /></span>}
       <span className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
@@ -96,13 +96,14 @@ export function YardAt({ id, board, at, hall, taken }: { id: string; board: Clan
 
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
 export function Core({ who, board, hall, next, open, at }: { who: Who; board: Clankers; hall: Hall; next: unknown; open: boolean; at: { x: number; y: number } }) {
+  const { table } = usePlay();
   const side = board[who], card = board.cards[side.core], cut = cutOf(card);
   const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
   const w = cut ? Math.min(wide, (h * cut.w) / cut.h) : wide, high = cut ? (w * cut.h) / cut.w : h;
   const mid = across(hall, who, phone ? 146 : 742 * hall.k), foot = phone ? hall.wall + 12 : 348;
   const box = phone ? 100 : 236, deep = phone ? 17 : 52;
   return (
-    <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} label={`${card.name}, workshop ${side.workshop}`}
+    <Thing id={side.core} className="clk-core" data-shop={shopOf(card.name)} data-side={who} data-hit={table.beat?.targets?.includes(side.core) ? '' : undefined} label={`${card.name}, workshop ${side.workshop}`}
       style={{ left: (mid - box / 2) * s, top: (foot - high) * s, width: box * s, height: (high + deep) * s, '--row': 300 } as CSSProperties}>
       <span className="clk-box" style={{ height: (deep + (phone ? 4 : 10)) * s }} />
       <Cutout card={card} className="clk-ai" style={{ width: w * s, height: high * s, left: ((box - w) / 2) * s, top: 0 }} />
