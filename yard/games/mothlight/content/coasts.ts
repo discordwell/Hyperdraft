@@ -71,30 +71,26 @@ function coast(act: ActNo, name: string, cast: [string, string, string, string, 
     foe("boss", cast[4], 219,
       ["Black tide", attack(16), curse("bleeding")], ["Penumbra", attack(7, 3), shadow],
       ["Waxing dark", grow(2), shell(15), attack(6)], ["Totality", attack(28)]);
-  // The extra gold is visible before committing to the tougher detours.
-  const salvage = (key: string) => key === "reef" ? 25 : key === "jetty" ? 12 : 0;
   function fight(key: string, title: string, tier: CaseDef["tier"], ...slots: typeof crab[]) {
     const id = caseId(prefix + key);
     fights.push({ id, name: title, act, tier, street: false, place: { plate: `bg/district/${prefix}coast`, mirror: false, ways: [] },
       opening: null, people: [], enemies: slots, waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
-      onClose: salvage(key) ? [{ op: "reward", grant: { grant: "gold", amount: salvage(key) } }] : [], followUps: [] });
+      onClose: [], followUps: [] });
     return id;
   }
-  function route(kind: LeadDef["kind"], key: string, title: string, ...slots: typeof crab[]) {
-    const id = leadId(prefix + key);
-    const target = fight(key, title, kind === "elite" ? "elite" : "normal", ...slots);
-    const foes = slots.map(slot => enemies.find(enemy => enemy.id === slot.enemy)!.name).join(" + ");
-    const text = salvage(key) ? `${foes} · +${salvage(key)} gold` : foes;
-    leads.push({ id, act, kind, title, text, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] });
-    return id;
-  }
-  return { act, name, coldOpens: [fight("shore", name, "normal", crab)],
-    boss: { variants: [], fallback: fight("beacon", signal, "boss", boss) },
-    midpoint: route("midpoint", "pier", "Broken Pier", crab, jelly),
-    elites: [route("elite", "deep", "Deep Channel", ray)],
-    pool: [route("pool", "mast", "Crow's Nest", gull), route("pool", "pool", "Tide Pools", jelly, jelly),
-      route("pool", "jetty", "Old Jetty", gull, jelly), route("pool", "reef", "White Reef", gull, crab)],
-    street: [route("street", "shoal", "The Shoal", crab)] };
+  const first = fight("shore", name, "normal", crab);
+  fight("pier", "Broken Pier", "normal", crab, jelly);
+  fight("deep", "Deep Channel", "elite", ray);
+  fight("mast", "Crow's Nest", "normal", gull);
+  fight("pool", "Tide Pools", "normal", jelly, jelly);
+  fight("jetty", "Old Jetty", "normal", gull, jelly);
+  fight("reef", "White Reef", "normal", gull, crab);
+  fight("shoal", "The Shoal", "normal", crab);
+  // The road (content/road.ts) deals the fights. Core still asks each act for a lead board, which nothing reads.
+  const lead = leadId(prefix + "lead");
+  leads.push({ id: lead, act, kind: "street", title: name, text: "", lifespan: 1, cold: { cold: "vanish" }, target: { kind: "case", case: first }, reads: [] });
+  return { act, name, coldOpens: [first], boss: { variants: [], fallback: fight("beacon", signal, "boss", boss) },
+    midpoint: lead, elites: [lead], pool: [], street: [lead] };
 }
 
 export const acts = [

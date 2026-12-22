@@ -175,6 +175,7 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
     return result;
   };
   const fight = play(run, "takeRelic:moth_flint");
+  startEncounter({ game: g, state: fight, log: createLog(false) }, { caseId: g.content.acts[0].coldOpens[0]!, soured: false, street: null });
   const choose = play(fight, "play:3");
   push("fight-choice", choose);
   push("fight-exhausted", play(play(choose, "chooseCard:7"), "doneChoosing"));

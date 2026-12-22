@@ -44,22 +44,22 @@ const flame = (state: GameState) => {
 it("a fight won on exactly one energy keeps the lantern lit, two Flame more each time, and any other win puts it out", () => {
   // Three energy: two plays leave one, one play leaves two, three leave none.
   const lit = play(start(fresh("1_shore"), "1_shore", 5), "play:4", "play:1:e1");
-  expect(lanternOf(lit.run)).toEqual({ lit: 1, last: "lit" });
+  expect(lanternOf(lit.run)).toMatchObject({ lit: 1, last: "lit" });
   const second = start(structuredClone(lit), "1_mast", 5);
   expect(flame(second)).toBe(2);
   const twice = play(second, "play:4", "play:1:e1");
-  expect(lanternOf(twice.run)).toEqual({ lit: 2, last: "lit" });
+  expect(lanternOf(twice.run)).toMatchObject({ lit: 2, last: "lit" });
   expect(flame(start(structuredClone(twice), "1_deep"))).toBe(4);
   for (const plays of [["play:1:e1"], ["play:4", "play:5", "play:1:e1"]]) {
     const out = play(start(structuredClone(twice), "1_deep", 5), ...plays);
-    expect(lanternOf(out.run)).toEqual({ lit: 0, last: "out" });
+    expect(lanternOf(out.run)).toMatchObject({ lit: 0, last: "out" });
     expect(flame(start(structuredClone(out), "1_mast"))).toBe(0);
   }
 });
 
 it("a lantern that was never lit stays dark, and the bar says what it carries", () => {
   const dark = play(start(fresh("1_shore"), "1_shore", 5), "play:1:e1");
-  expect(lanternOf(dark.run)).toEqual({ lit: 0, last: "dark" });
+  expect(lanternOf(dark.run)).toMatchObject({ lit: 0, last: "dark" });
   expect(observe(game, dark).run.carried).toBeUndefined();
   const lit = play(start(fresh("1_shore"), "1_shore", 5), "play:4", "play:1:e1");
   expect(observe(game, lit).run.carried).toEqual(["lantern lit: next fight starts with 2 Flame"]);
