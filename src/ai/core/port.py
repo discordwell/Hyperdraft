@@ -102,6 +102,11 @@ class Outcome:
 
 
 class GamePort(Protocol):
+    """A game that is plain data makes its bots hundreds of times faster with two things more: ``copied()`` on the
+    game's class, a whole copy of itself (its ``_core_world_seat`` too), which the core then uses in place of a
+    pickle; and ``key(game)`` on the port, a hashable that is equal for equal positions, in place of ``facts``.
+    """
+
     def decision(self, game: Game) -> Optional[Decision]:
         """Whose decision is pending and its kind; None when the game is over."""
 
@@ -124,8 +129,7 @@ class GamePort(Protocol):
         """Re-deal in place everything hidden from ``seat``, from ``rng`` alone.
 
         The result depends only on what ``seat`` may see and on ``rng``. Games on
-        the shared engine call ``fork.redeal_pools``; the others deal their hidden
-        cards with ``determinize.sample_world``.
+        the shared engine call ``fork.redeal_pools``.
         """
 
     def facts(self, game: Game) -> dict[str, Any]:

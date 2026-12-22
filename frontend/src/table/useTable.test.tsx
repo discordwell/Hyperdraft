@@ -10,7 +10,7 @@ const step = (n: number, by: Who | null, more: Partial<Step> = {}): Step => ({
 const move: Move = { id: 'm', label: 'm', kind: 'play', source: 'a', targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] };
 const page = (steps: Step[], turn: Who | null, more: Partial<Page> = {}): Page => ({
   id: 'x', game: 'g', level: 'hard', decks: { you: { id: 'a', name: 'A' }, foe: { id: 'b', name: 'B' } }, last: steps[steps.length - 1]?.n ?? 0,
-  steps, turn, ask: turn === 'you' ? 'main' : null, moves: turn === 'you' ? [move] : [], undo: { can: false, why: null }, over: null, ...more,
+  steps, turn, ask: turn === 'you' ? 'main' : null, moves: turn === 'you' ? [move] : [], undo: { can: false, why: null }, over: null, watch: false, moving: turn, guest: null, ...more,
 });
 
 /** Answers the requests in turn; one with no answer yet waits, as the server does. */

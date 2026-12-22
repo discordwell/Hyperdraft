@@ -71,9 +71,8 @@ Probes run for the revision (full paths in the return):
 | `seeds.py` | `seed_for(run_seed, matchup, index)` by `zlib.crc32`; `bot_rng(seed)`; nothing calls the global `random` |
 | `budget.py` | `Budget(search_nodes, beam, worlds, replay_lines, wall_ceiling_s)`; the Regular and Hard presets (§1.4) |
 | `planner.py` | `plan_turn` and `choose` (§1.4) |
-| `determinize.py` | `sample_world(view, known_lists, rng)`: deals the unseen cards from each seat's known decklist minus the cards seen |
 | `evaluate.py` | `LinearEval(features, weights)`; weights load from JSON |
-| `bench.py` and `scripts/ladder.py` | the ladder harness (§1.10) |
+| `bench.py` and `scripts/yardstick.py` | measured matches (§1.10) |
 | `llm.py` | built only in unit H-1 (§1.9) |
 
 `src/ai/<game>/` (one package per game; the old `src/ai/<game>_adapter.py` files are deleted when the game's bot swaps):
@@ -188,37 +187,17 @@ Hints are drafted offline by Haiku (§1.9) or, without an API key, by the buildi
 - **Live, later, only through unit H-1 (wave 9).** The client is the one in `cheap-model.md §4.2`: Anthropic SDK, `max_retries=0`, deadline 2 s, `thinking: disabled`, effort `low`, `max_tokens` 64, the fixed schema `{"choice": int}` with the range checked in code, no `temperature`, and no reasoning field. It is called only for an allow-listed decision kind, only when the planner leaves 2 to 8 candidates within a set margin or a card has no hint, and only from the seat's own view. The fallback on any failure is the bot's own choice. Caps: 20 calls per game and a dollar cap per process from the `usage` fields. Cache key: sha256 of game, decision kind, rules version, prompt version, model id and a canonical situation. Every call is logged with its tokens and latency. The first candidate is an MTG modal choice on a card with no hint (`mtg.md §4`). It runs in shadow first. It is then judged at the decision, not by whole-game win share: a gated decision is rare, and a 2-point change in game share needs about 2,400 games to see at 95% (bot critic's `ladder_math.out`). At each gated decision met in self-play, the position is forked and re-dealt, and the model's choice, the bot's choice and a random choice among the gated candidates are each played out to the end with Hard on both seats, 16 playouts per choice from the same worlds. The call is kept only if the model's choice beats both others with the 95% interval of the paired per-decision difference above zero, and a 200-pair ladder run with the call on shows no loss (lower bound of the change above −3 points). If no call site survives, H-1 deletes the client and reports the numbers.
 - **Deleted**, once their callers move: `src/ai/llm/` (the `claude -p`, Ollama and OpenAI providers, the name-only disk cache, the regex JSON parsing with schema defaults), `src/ai/layers/`, the MTG LLM-brain loop in `session.py`, `CatsLLMAdapter` and `ClankersLLMAdapter`.
 
-### 1.10 How a bot is called pretty good: the ladder
+### 1.10 How a bot is measured
 
-**The harness** (`src/ai/core/bench.py`, CLI `scripts/ladder.py`, built on SCP in unit CORE-2, one registry entry per game after that):
+`scripts/yardstick.py <game> [bot] [other bot]` plays seeded matches on several cores for about a minute and prints them (its docstring has the forms). Each deal is played twice with the seats swapped; a match ends at the registry's cap at the latest; every share comes with its margin.
 
-- Each seed is played twice with the seats swapped and identical shuffles (the game RNG lives on the state, unit ENG-RNG and each game's RNG unit). The reported number is the paired win share, with a bootstrap 95% interval over seed pairs.
-- Games end on a per-game turn cap (1.5 times the longest game the notes measured) and a decision cap. No wall clock decides a measured game.
-- Outcomes are counted as win, loss, draw at cap and error. Any error fails the run.
-- Seeds come from `seed_for`, so adding a deck does not reseed the others.
-- Output: the paired share per rung pair, per-deck shares, cast counts per card (the fire census), and ms per decision at p50 and p95 on the reference machine, read through §4.2's calibration (CORE-4; until then `bench` reads wall time, which no time criterion may use). It also writes the `{set_summary, matchup, card_scores}` shape that `scripts/new_set/balance_loop.py` reads.
-- First tests: the same seeds run in two processes with different `PYTHONHASHSEED` give identical id-free event digests (ids come from `uuid4` at `src/engine/types.py:17-18` and no seed reaches them, so every replay check renumbers ids by first appearance; measured on Hearthstone, §"What this plan rests on"); a planted inversion (easy labelled hard) fails the gate.
-- The ten bespoke loops (`custom_set_tournament.play_one_game`, `variant_tournament`'s runners, `meta_`, `finance_`, `clankers_`, `cats_`, `scp_`, `mc_deck_` and the Depths adapter) move onto it and are deleted, each in its game's swap unit.
+There is no bar to pass (the owner, 2026-12-21: a gate advises and never blocks). A better bot is seated when it beats the one that sits there. How it does against a player who moves at random says nothing about how it does against a person, and nothing is tuned for it.
 
-**The rungs**, per game: random-legal, the legacy bot (today's hard tier, frozen under the name `legacy` until the swap), new Regular, new Hard.
+What to aim for: Hard is the strongest player we can make in the time it has. Regular is a fair one, and the difference can be felt: Hard beats it 70 to 80 times in 100.
 
-**The bar for replacing the legacy bot**, all of these:
+**Against a person's line of play.** Each game's puzzle file `tests/ai/<game>/puzzles.yaml` holds positions with the expected action.
 
-1. Over at least 200 seed pairs (400 games) spread over the served deck pairings, new Hard wins at least 60% of games against legacy, and the 95% interval's lower bound is at least 55%.
-2. New Hard is not significantly worse with any served deck. Each pair plays one pairing (X against Y) twice with the seats and bots swapped, so Hard pilots both decks; a deck's score is Hard's paired share over the pairs whose pairing includes it. The check fails a deck only when that share is below 50% by a one-sided test at 5% after Holm correction over the served decks. A flagged deck is listed with its games and gets a puzzle or a plan before the bar is retried. (The earlier "no deck's point estimate below 50%, as either seat" could not be passed: at 400 games MTG's 46 decks get about 4 games per deck and seat, and a 60% bot passes all 92 checks with probability 1.3 × 10⁻⁸; Hearthstone's 15 decks, 0.0004. It also mixed deck strength into bot strength. Bot critic's `ladder_math.out`.)
-3. New Hard wins at least 95% against random-legal, and at least 55% against new Regular with the lower bound above 50%.
-4. It passes every position in its game's puzzle file built from the play note's "stupid or unfair" list, and at least 90% of the positions built from the reader's note §2 lines (units PUZ-*, written before the bot by a different agent).
-5. Zero errors, and Hard within the time budget of §1.4.
-
-Why 200 pairs: with caps and the RNG fixed, games are binomial. At 400 games the worst-case 95% half-width is 1.96 × 0.5 / √400 = 4.9 points, half the 10-point margin between 50% and 60%. Criterion 1 passes a bot whose true share is 62% about 80% of the time, 65% about 98%, and 60% about half the time (bot critic's arithmetic); a builder whose run lands between 58% and 60% may extend it once, to 400 pairs, declared before the extension starts. Pairing should narrow it further (a guess until measured); the self-play floor run in each game's Hard-bot unit measures by how much. If a game's floor run shows an interval wider than the binomial one, that game's seed count rises until the half-width is at most 5 points. The ±18-point swings the notes report were 16 unpaired games per pair under wall-clock caps and a shared RNG (`ai-core.md §4`); Forge reports about ±12 points at 64 paired games (`rule-bots.md §1`).
-
-**A margin under 0.05 is read on a pooled run** (coordinator, 2026-12-15). 200 pairs resolve criterion 1's 10-point margin, not a margin under 0.05: at a share near 0.95 a 200-pair run's 95% interval is about ±0.02, as wide as the margin it tests. A criterion whose margin is under 0.05 is read on a pooled run of at least 1,000 pairs over run seeds fixed before the run and never used for tuning (the unit names its tuning seeds; a seed it tuned on never counts). Today that is criterion 3a in every game (at least 0.95 against random-legal) and Cats' reading of it (within 0.02 of the hidden-card search on the same seeds, §5). No number of the bar changes, only the run it is read on. Where the held-out pairs fall short of 1,000, the missing pairs are played on the suite box before the criterion is read.
-
-**A seat the legacy bot already wins is read on its discordant deals** (coordinator, 2026-12-15). Criterion 1 as posed cannot be met on such a seat: on run seed 1's deals, legacy Hard's Insurgency wins 0.860 of its games against legacy Hard's Foundation, so a new Insurgency's pair share against legacy tops out at 0.570, whatever it plays (SCP-7). The number 0.60 stays; its reading changes, for a seat where the legacy bot's own share is above 0.70. Each deal is played with the new bot and with the legacy bot in that seat, against the same opponent, and only the deals where exactly one of the two wins the seat count (the discordant deals). The new bot must win at least 0.60 of them, over at least 100 discordant deals from seeds it was never tuned on (more run seeds are played until there are 100), and its share of the seat over all those deals must not be below legacy's: the 95% interval of the paired difference must not lie wholly below 0. SCP-8 reads it for the Insurgency; every other seat and game keeps criterion 1 as written.
-
-**Against a person's line of play.** Each game's puzzle file `tests/ai/<game>/puzzles.yaml` holds positions with the expected action, taken from the reader's note §2 ("how it is played well") and the play note's bot blunders. Examples: Cats counters with the cheapest winning card and never pounces a high Scrappy card; Clankers keeps the one blocker back when the opponent's clock is faster; MTG holds No More Lies on the opponent's turn; Pokémon takes the free KO; Minecraft does not hit the avatar while a Bed stands; Finance blocks a 1-toughness 11-power attacker with a 1/4.
-
-**Balance comes after.** Decks are retuned to be pinnacles of their archetypes only with the new Hard on both seats (the owner's standing words: balance against the strongest player; decks must be pinnacles).
+**Balance comes after.** Decks are retuned to be pinnacles of their archetypes only with Hard on both seats (the owner's standing words: balance against the strongest player; decks must be pinnacles).
 
 ---
 

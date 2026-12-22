@@ -25,9 +25,6 @@ pickled by value, as cloudpickle pickles it. A reference names the table's
 process by a token, so a blob loaded in another process, or in a child forked
 after the dump, fails instead of binding other code.
 
-A game whose class has a ``copied()`` method (plain data, whose cards never change) is copied by that instead, in all
-of the functions below.
-
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
 only fork of a true game the planner may call. Its copy is a world, marked by an
@@ -261,27 +258,25 @@ def _dumps(game: Game) -> bytes:
     return buf.getvalue()
 
 
-def _copier(game: Game) -> Callable[[], Game]:
-    """What makes one copy after another of ``game`` as it is now."""
-    own = getattr(game, "copied", None)
-    if own is not None:
-        return own().copied
+def _caster(game: Game) -> Callable[[], Game]:
+    """What makes copies of ``game`` as it is now. A game that is plain data copies itself: its class has ``copied()``,
+    which gives a whole copy that shares nothing that moves, in microseconds. Any other is pickled once here."""
+    if hasattr(type(game), "copied"):
+        return game.copied().copied
     blob = _dumps(game)
     return lambda: pickle.loads(blob)
 
 
 def fork(game: Game) -> Game:
-    own = getattr(game, "copied", None)
-    return own() if own is not None else pickle.loads(_dumps(game))
+    return game.copied() if hasattr(type(game), "copied") else pickle.loads(_dumps(game))
 
 
 def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:
-    """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it. The game is
-    pickled once for all of them."""
-    copier = None
+    """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it."""
+    cast = None
     for rng in rngs:
-        copier = copier or _copier(game)
-        copy = copier()
+        cast = cast or _caster(game)
+        copy = cast()
         port.redeal(copy, seat, rng)
         object.__setattr__(copy, _WORLD_MARK, seat)
         yield copy
@@ -293,8 +288,9 @@ def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> 
 
 
 class Mold:
-    """A position inside one world, pickled once, from which any number of copies are cast: half the cost of as
-    many forks. The copies are of the position as it was when the mold was made, and carry the world's mark.
+    """A position inside one world from which any number of copies are cast: pickled once, half the cost of as many
+    forks. The copies are of the position as it was when the mold was made, and carry the world's mark (a plain-data
+    game's ``copied()`` copies its ``_core_world_seat`` too).
 
     Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor a mold made: a true game still holds the
     true hidden future.
@@ -305,7 +301,7 @@ class Mold:
     def __init__(self, world: Game):
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
-        self.cast: Callable[[], Game] = _copier(world)
+        self.cast = _caster(world)
 
 
 def fork_world(world: Game) -> Game:
