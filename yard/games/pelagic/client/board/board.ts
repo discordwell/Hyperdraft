@@ -156,6 +156,9 @@ const samePlate = (a: PlateNumbers, b: PlateNumbers): boolean => a.power === b.p
 const other = (then: PlateNumbers | null | undefined, now: PlateNumbers): PlateNumbers | null => (then === null || then === undefined || samePlate(then, now) ? null : then);
 
 const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.who && t.who.f === id;
+/** What its Sting takes from this foe in a run of the turn's end, or null where it does not come to that. */
+export const stingTaken = (told: readonly Told[], foe: number): number | null => told.find((t) => t.ev === FALL_EV.stung && t.who !== undefined && "e" in t.who && t.who.e === foe)?.n ?? null;
+
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
 export function guestGoes(told: readonly Told[], id: number): Rider["goes"] {
   const first = told.find((t) => isOf(t, id) && (t.ev === FALL_EV.sink || t.ev === FALL_EV.join));
@@ -204,7 +207,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   };
   /** What a foe's Sting takes from it: as the hunt's turn starts, by the engine's run of it, or, where it does not come to that, what stands on it. */
   const stingOf = (uid: number, now: number, sinks: boolean): Stings | null => {
-    const taken = out?.told.find((t) => t.ev === FALL_EV.stung && t.who !== undefined && "e" in t.who && t.who.e === uid)?.n ?? null;
+    const taken = stingTaken(out?.told ?? [], uid);
     const n = taken ?? (key?.fall.kin.find((k) => k.uid === uid)?.stung ?? (key?.fall.hunter?.uid === uid ? key.fall.hunter.stung : now));
     return n > 0 ? { n, sinks: sinks && taken !== null } : null;
   };

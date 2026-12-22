@@ -101,7 +101,7 @@ function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void = () =>
   return { s, b: now };
 }
 
-const figures = (b: Board): string[] => ["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.map((f) => f.fig), ...b.kin.map((k) => k.fig)].sort();
+const figures = (b: Board): string[] => ["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.flatMap((f) => [f.fig, ...f.riders.map((g) => g.fig)]), ...b.kin.map((k) => k.fig)].sort();
 
 describe("a step told in the water", () => {
   it("ends on the true board, at its own pace and hurried, whoever came or went by the way", () => {
