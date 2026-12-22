@@ -33,7 +33,7 @@ export function makeRoad(table, toy, words) {
   const text = (id) => (plainOf[id] ? fresh(card(plainOf[id]).text, card(id).text).map(([w, n]) => (n ? `<ins>${esc(w)}</ins>` : esc(w))).join(' ') : esc(card(id).text))
   const face = (id, more = '') => { const w = card(id); return `<div class="card${w.text.length > 66 ? ' long' : ''}${plainOf[id] ? ' drilled' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}</header><p>${text(id)}</p><footer>${esc(w.goes ?? '')}${more}</footer></div>` }
   const partFace = (id, more = 'On her deck') => { const w = part(id); return `<div class="card part" data-pic="${esc(w.pic ?? id)}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${more}</footer></div>` }
-  const nameOf = (q) => ({ fight: `the fight, ${T.trades[q.trade].replaceAll(' ', '\u00a0')}`, hard: `the hard fight, ${q.id && fight(q.id).name}`, hail: 'whoever hails her', wreck: 'the wreck', quiet: 'quiet water', works: 'the Works' })[q.kind]
+  const nameOf = (q) => (q.kind === 'fight' ? `the fight, ${T.trades[q.trade].replaceAll(' ', '\u00a0')}` : q.kind === 'hard' ? `the hard fight, ${fight(q.id).name}` : { hail: 'whoever hails her', wreck: 'the wreck', quiet: 'quiet water', works: 'the Works' }[q.kind])
 
   /** What a stop gives, and how: chosen, given, answered, found, spent or bought. Nothing about what goes well with what. First who is there, then one column for each thing. */
   function gives(q, near) {
@@ -53,7 +53,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ the chart
   let W = null // the water, while it has the stage
   /** The part of the page the chart has: left, top, right, bottom. */
-  const room = () => (phone ? [6, 44, innerWidth - 6, innerHeight - 44] : [10, 98, innerWidth - 10, innerHeight - 336])
+  const room = () => (phone ? [4, 40, innerWidth - 4, innerHeight - 124] : [10, 98, innerWidth - 10, innerHeight - 336])
   /** The water has the stage. True when it has just come there. */
   function floats() { if (W && !W.gone) return false; table.scene.lend((stage) => (W = water(stage, { rows: R.HARBOR.rows, calm, phone }))); W.fit(room()); return true }
   /** Where a stop stands on the page, in pixels. */
@@ -93,7 +93,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ what she is, along the top
   function head(v) {
     const t = v.then, lamps = Array.from({ length: Math.max(s.of, t.of) }, (_, i) => `<i class="${i < Math.min(s.districts, t.districts) ? 'on' : i < s.districts ? 'goes' : i < t.districts ? 'comes' : ''}"></i>`).join(''), more = (a, b) => (a === b ? '' : `<em class="${b > a ? 'up' : 'down'}">${b}</em>`), letters = t.deck.filter((c) => c === 'petition').length
-    return `<header class="rd-top"><button data-do="menu">Menu</button><div class="lamps" title="Her districts"><span>${lamps}</span><b>${s.districts}${more(s.districts, t.districts)}</b><small>of ${s.of} districts</small></div><div class="coin"><u></u><b>${s.goodwill}${more(s.goodwill, t.goodwill)}</b><small>goodwill</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${t.deck.length}</b> cards${letters ? `<small>${many(letters, 'petition')}</small>` : ''}</button><div class="bolts">${[...t.parts, ...t.ways].map((id) => `<span data-part="${esc(id)}">${esc(part(id).name)}</span>`).join('') || '<small>no parts yet</small>'}</div>${t.promises.length ? `<div class="vows" title="Promised">${t.promises.map((p) => esc(PROMISES[p].name)).join(', ')}</div>` : ''}<div class="people"><b>${thousands(s.people)}</b> <small>people picked up</small></div></header>`
+    return `<header class="rd-top"><button data-do="menu">Menu</button><div class="lamps" title="Her districts"><span>${lamps}</span><b>${s.districts}${more(s.districts, t.districts)}</b><small>of ${s.of} districts</small></div><div class="coin"><u></u><b>${s.goodwill}${more(s.goodwill, t.goodwill)}</b><small>goodwill</small></div><button data-road="view:deck" class="${view === 'deck' ? 'on' : ''}"><b>${t.deck.length}</b> cards${letters ? `<small>${many(letters, 'petition')}</small>` : ''}</button><div class="bolts">${[...t.parts, ...t.ways].map((id) => `<span data-part="${esc(id)}">${esc(part(id).name)}</span>`).join('') || '<small>no parts yet</small>'}</div>${t.promises.length ? `<div class="vows" title="Promised">${t.promises.map((p) => esc(PROMISES[p].name)).join(', ')}</div>` : ''}${phone ? `<nav>${[['stop', 'This stop'], ['chart', 'The chart']].map(([k, t]) => `<button data-road="side:${k}" class="${side === k ? 'on' : ''}">${t}</button>`).join('')}</nav>` : `<div class="people"><b>${thousands(s.people)}</b> <small>people picked up</small></div>`}</header>`
   }
 
   // ------------------------------------------------ what lies at this stop
@@ -165,8 +165,8 @@ export function makeRoad(table, toy, words) {
   function draw() {
     if (!on || s.place === 'fight') return hide()
     const comes = floats(), v = R.see(s), odd = s.at === 0 ? '<p class="odd">The wheel answers one stop late. Order two stops now. After that you order one at each stop: not the next one, the one after it.</p>' : v.course.back ? `<p class="odd">You take the order back. Forty million people had leaned the other way, and one of them writes: ${many(TAKEN_BACK.petitions, 'petition')}.</p>` : ''
-    const [left, middle] = PAGES[v.stop.kind](v), g = go(v)
-    sheet.className = `road at-${v.stop.kind} see-${side}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${phone ? `<nav><button data-road="side:stop" class="${side === 'stop' ? 'on' : ''}">This stop</button><button data-road="side:chart" class="${side === 'chart' ? 'on' : ''}">The chart</button></nav>` : ''}${view === 'deck' ? deck(v) : ''}`
+    const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The chart' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
+    sheet.className = `road at-${v.stop.kind} see-${side}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${view === 'deck' ? deck(v) : ''}`
     sheet.hidden = false; root.classList.add('on-road'); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!W.still) comesIn() }
   }
   /** What the stop under the pointer is and gives. */
@@ -177,9 +177,10 @@ export function makeRoad(table, toy, words) {
   }
 
   // ------------------------------------------------ going on
-  function enter() { over = null; view = null; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = 'stop'; draw() } }
+  function enter() { over = null; view = null; const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
   /** She goes along her lane to the next stop. Any press shows the end. */
   function sails(then) {
+    if (phone && side !== 'chart') { side = 'chart'; draw() }
     const was = s; s = then; keep()
     if (was.at === then.at) return enter() // at the chain she is there already
     goes(() => W.sails([then.at, laneOf(then.at)], SAILS / 1000, 0), SAILS, 'sailing')
@@ -210,6 +211,7 @@ export function makeRoad(table, toy, words) {
 
   root.addEventListener('click', (e) => {
     if (sailing) { e.stopPropagation(); e.preventDefault(); return }
+    const at = phone && e.target.closest('[data-stop]')?.dataset.stop; if (at) { over = at; tip() } // a tap says what it is, and orders it where it can be ordered
     const b = e.target.closest('[data-road]'); if (!b || b.disabled) return
     const key = b.dataset.road
     if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
@@ -217,7 +219,7 @@ export function makeRoad(table, toy, words) {
   })
   addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); W.fit(room()); draw() } })
   sheet.addEventListener('pointerdown', () => { if (sailing) { const { done } = sailing; setTimeout(done) } }, true)
-  sheet.addEventListener('pointerover', (e) => { const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
+  sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
     e.stopImmediatePropagation()
