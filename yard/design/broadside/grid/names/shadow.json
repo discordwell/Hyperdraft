@@ -38,7 +38,7 @@
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
     "asTug": "Goes out as a Tug: takes the hits for its bay.",
     "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug beside that bay stops it.",
-    "brink": "Few lights are left. Once a fight she can put them out, and what lies in her shadow stays there.",
+    "brink": "Few lights are left. Once a fight she can put them out: no foe fires, and the wheel answers at once.",
     "dark": "Her lights are out. No foe fires, none gets further than two spaces, and the wheel answers at once.",
     "leave": "Nobody big is left. After this turn the small ones break off."
   },
