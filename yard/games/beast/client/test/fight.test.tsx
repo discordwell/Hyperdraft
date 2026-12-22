@@ -256,8 +256,8 @@ describe("the fight's layout", () => {
   // in the middle of the turn, onto the first moth's empty home, its Fright and push under the body; and on a full floor
   // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18). And (the owner, of
   // his first fight, 2026-12-22) a body lay at the height of the cage's top behind a thing, its intent over his face,
-  // and seemed to float.
-  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage, every thing, its line and its intent, at every size", () => {
+  // and seemed to float. In a full row his legs may lie behind the last thing, never his face and chest.
+  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage and every line and intent, his face clear of every thing, at every size", () => {
     let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 4);
     expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
     const before = render(s);
@@ -279,7 +279,10 @@ describe("the fight's layout", () => {
           // Its lowest edge on the floor at the fighters' feet, a body behind another a little further up.
           expect(l.ground - (b.y + b.h), `${at}: ${figure} on the front of the floor`).toBeLessThanOrEqual(0.31 * hero);
           const chips = [...l.stands.values()].map((x) => ({ x: x.intent.x - INTENT_REACH, y: x.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
-          for (const r of [l.cage, l.plate, l.hero.box, ...l.things.map((t) => t.box), ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
+          for (const r of [l.cage, l.plate, l.hero.box, ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
+          // He lies with his head at the row's end (art.tsx `fallen`), so that half of him is the half that shows.
+          const face = { ...b, x: b.x + b.w / 2, w: b.w / 2 };
+          for (const t of l.things) expect(overlap(face, t.box, 1), `${at}: ${figure}'s face behind ${t.figure}`).toBe(false);
         }
     }
   });
