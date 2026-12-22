@@ -26,6 +26,7 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
+import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 
@@ -112,7 +113,7 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
-  words: { ...words, terms },
+  words: { ...words, terms, hard: hardLine(game) },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
   wiki: { cardFace, why },
   upgradesOf: (face, m) => upgradesOf(face, m),

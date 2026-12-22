@@ -77,6 +77,12 @@ export function why(m: Model): WhyState | null {
 const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', work: `[data-control="${CONTROL.work}"]`, dig: "[data-seam-row]" };
 
 /**
+ * What the guide's words keep off: every figure's plate and marks, and the course. The first one lay over Wren's own
+ * marks (the owner's fresh player, 2026-12-22).
+ */
+const GUIDE_CLEAR = "[data-plate-of], [data-marks-of], [data-block]";
+
+/**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press
  * Work, dig the seam. Each step shows at the hint's own moment (`hintNow`: the run's first fight, the step's moment, not
  * done on this device) and is done by the player's own act (`hintsAfter` over the step they took), never by a Next. A
@@ -88,6 +94,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = (["lay", "work", "dig"] 
   id,
   says: (s: TutorialSeen<Shape>) => sayFor(s.input, hintNow(s.model, s.again)?.words ?? ""),
   at: GUIDE_AT[id],
+  clear: GUIDE_CLEAR,
   when: (s: TutorialSeen<Shape>) => hintNow(s.model, s.again)?.id === id,
   done: (s: TutorialSeen<Shape>) => (!s.again && (s.model.hintsDone ?? []).includes(id)) || (s.step !== null && hintsAfter(s.step, []).includes(id)),
 }));

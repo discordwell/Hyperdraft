@@ -10,6 +10,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
@@ -31,6 +32,14 @@ function page(screen: "title" | "newRun", w: number, h: number): string {
 }
 
 describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
+  // The owner's fresh player, 2026-12-22: nothing said what Hard changes. The pack's own numbers say it.
+  it("says what Hard does: the healing it takes and the card it adds, by the pack's own numbers", () => {
+    const heal = game.content.economy.healAfterCase;
+    const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
+    expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
+    expect(said).toContain("Rubble");
+  });
+
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
     for (const [w, h] of SIZES) {
       const newRun = page("newRun", w, h);

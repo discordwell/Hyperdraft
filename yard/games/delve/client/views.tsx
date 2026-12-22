@@ -1065,14 +1065,7 @@ function Ending(props: Props) {
   );
 }
 
-/** The drawer's title row and the room kept under the cards' box, in px. */
-const DRAWER_HEAD = 72;
-
-/**
- * The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). The cards scroll
- * in a box of their own that ends above the window's foot, so a card scrolled out of view is seen to be in a list that
- * goes on, not cut by the window (T7 integrator, 2026-12-09: screen.clipping on the drawer at every size).
- */
+/** The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). */
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
@@ -1080,14 +1073,14 @@ function Deck(props: Props) {
 }
 
 /**
- * A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. On
- * a phone they scroll in the drawer's own box, whose strip says more is below (the shell's ScrollMore). Regression
- * (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck opened in a fight): in a box of their own inside
- * the drawer's, the drawer's box never overflowed while a card's words crossed its foot, and ScrollMore's room at the
- * foot flipped every render (React's error 185): the page went blank.
+ * A drawer's cards, two to a row; a line when it holds none. They scroll in the drawer's own box, whose strip says more
+ * is below (the shell's ScrollMore). Regression (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck
+ * opened in a fight): in a box of their own inside the drawer's, the drawer's box never overflowed while a card's words
+ * crossed its foot, and ScrollMore's room at the foot flipped every render (React's error 185): the page went blank.
+ * On a desk that box of their own cut a card across its middle over an empty band, with nothing to say the list went
+ * on (the owner's fresh player at 1728 by 934, 2026-12-22).
  */
 function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
-  const phone = useForm() === "phone";
   if (props.cards.length === 0 && props.none !== undefined)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
@@ -1095,7 +1088,7 @@ function CardList(props: { readonly cards: readonly CardView[]; readonly o: Obse
       </p>
     );
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", ...(phone ? {} : { maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden" }), paddingBottom: 4 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", paddingBottom: 4 }}>
       {props.cards.map((c) => (
         <DeckCard key={c.uid} card={c} o={props.o} />
       ))}
