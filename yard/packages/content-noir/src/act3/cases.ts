@@ -73,12 +73,10 @@ export const lamplightersRound: CaseDef = {
   place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
   opening: null,
   people: [],
-  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
-  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
-  // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
-  // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
+  // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more
+  // like there was one guy who was calling two dudes").
+  waves: [tenantOut, wave([slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(

@@ -152,12 +152,10 @@ export const deadCart: CaseDef = {
   place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "League pays a dollar a body. Finders keepers." },
   people: [],
-  enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman"), leagueFirst],
-  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
-  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
-  // time (rule 177): the first three turns stay in lint 8's band (they fell to 6.7 of 10). The whole-run tune
-  // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([cast(USHER, "the undertaker"), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
+  enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman")],
+  // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more
+  // like there was one guy who was calling two dudes").
+  waves: [tenantOut, wave([cast(USHER, "the undertaker"), leagueFirst], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Pier Nine", pattern: null },
   beats: inOrder(
     step("which_body", "Find her husband", [symbols(4, "lens", "book")], { at: 0.28, pose: "look" }),
