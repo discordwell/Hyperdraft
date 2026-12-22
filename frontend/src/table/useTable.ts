@@ -18,6 +18,8 @@ export const beatMs = (pace: number, beats: number) => pace * (beats > 6 ? 0.22 
 /** A card held up: long enough to be read when it is new to this match, else to be known again. */
 const READ = 1.9;
 const KNOWN = 0.8;
+/** What comes of the card that was held up just now (it enters, its ability goes off) needs no second look at it. */
+const GOES_ON = { after: 0.15, takes: 0.4 };
 const WAIT_S = 20;
 const RETRY_MS = 1500;
 /** No answer came, or only word from a server that is going down or coming up. */
@@ -180,7 +182,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const count = inside.length;
     const { own } = holds;
     const known = own && (next.board.cards[own.id] ?? current?.board.cards[own.id])?.name;
-    const card = own?.fresh ? READ : known ? KNOWN : acts ? 0.15 : 0.55;
+    const goesOn = others(next) && others(current) && !own && next.source !== null && next.source === current?.source;
+    const card = own?.fresh ? READ : known ? KNOWN : acts ? 0.15 : goesOn ? GOES_ON.takes : 0.55;
     const beat = (i: number) => (holds.beats[i] ? pace * (holds.beats[i]!.fresh ? READ : KNOWN) : beatMs(pace, count) * (inside[i].beat.lasts ?? 1));
     const bare = next.source === null && next.placement === null && next.targets.length === 0;
     let ms: number;
@@ -188,7 +191,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     if (announced < next.n) {
       if (!others(next)) ms = 0;
       else if (bare && !count) ms = pace * 0.5;
-      else ms = pace * (others(current) ? 0.45 : 0.2);
+      else ms = pace * (goesOn ? GOES_ON.after : others(current) ? 0.45 : 0.2);
       if (!count && (bare || !others(next))) then = () => show(next.n);
     } else if (begun < count) {
       // What the other side did just now (a block) is seen before our own step (the damage) begins.

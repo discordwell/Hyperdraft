@@ -4,7 +4,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { styleOf, type Blow, type Style } from './beat';
+import { ARRIVES, GOES_ON, HITS, styleOf, type Blow, type Style } from './beat';
 import { sizeOf, type Hall, type Spot } from './layout';
 import type { Clankers, Robot } from './types';
 
@@ -113,13 +113,13 @@ function shot(a: At, b: At, style: Style, u: number): Paint {
 }
 
 /** What is left of a hit: a smaller blade that flies on into the workshop. */
-function onward(a: At, b: At, n: number, u: number, delay: number, seed: number): Paint {
+function onward(a: At, b: At, n: number, u: number, seed: number): Paint {
   const hit = burst(b, 95 * u, seed);
   return (g, t0) => {
-    const t = t0 - delay;
+    const t = t0 - GOES_ON;
     if (t < 0) return true;
-    const k = Math.min(1, t / 0.24);
-    if (k >= 1) return hit(g, t - 0.24);
+    const flight = ARRIVES - GOES_ON, k = Math.min(1, t / flight);
+    if (k >= 1) return hit(g, t - flight);
     const x = mix(a.x, b.x, k * k), y = mix(a.y, b.y, k * k) - Math.sin(k * Math.PI) * 40 * u, r = (13 + Math.min(14, n)) * u;
     g.save();
     g.translate(x, y);
@@ -230,6 +230,9 @@ function glow(at: At, r: number): Paint {
   };
 }
 
+/** How large a blow looks: a poke is small, a cannon fills the hall. */
+const weight = (force: number) => Math.min(1.7, 0.62 + force * 0.055);
+
 export interface CoreSpot { you: At; foe: At }
 
 export function Smash({ board, hall, places, cores }: { board: Clankers; hall: Hall; places: Map<string, Spot>; cores: CoreSpot }) {
@@ -265,6 +268,13 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
   };
   useEffect(() => () => cancelAnimationFrame(loop.current), []);
 
+  /** A great blow is felt in the whole hall. */
+  const shake = (force: number) => {
+    if (still()) return;
+    const far = Math.min(16, 3 + force * 0.6) * hall.s * (hall.phone ? 0.6 : 1), at = (x: number, y: number) => ({ transform: `translate(${(x * far).toFixed(1)}px, ${(y * far).toFixed(1)}px) scale(1.02)` });
+    canvas.current?.parentElement?.querySelector('.clk-floor')?.animate?.([{ transform: 'none' }, at(-1, 0.4), at(0.8, -0.5), at(-0.5, 0.3), at(0.2, 0), { transform: 'none' }], { duration: 300, delay: HITS * 1000 });
+  };
+
   useEffect(() => {
     if (!beat) return;
     const b = beat as Beat & Blow, was = before.current, u = hall.phone ? 0.46 : 1;
@@ -284,12 +294,15 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
     const size = (spot: string | undefined) => (was.places.get(spot ?? '')?.h ?? (hall.phone ? 90 : 200)) * 0.62;
     if (b.kind === 'clash' && from && at) {
       const style = styleOf(was.board, b.source!), hit = { x: mix(from.x, at.x, 0.72), y: at.y };
-      begin(style === 'gun' || style === 'lob' ? shot(from, at, style, u) : null, burst(style === 'gun' || style === 'lob' ? at : hit, size(b.targets?.[0]), seed, 0.15), ...gone,
-        b.through && b.side ? onward(at, cores[b.side], b.through, u, 0.26, seed + 1) : null);
+      const force = Math.max(b.hit ?? 0, b.back ?? 0);
+      if (force >= 10) shake(force);
+      begin(style === 'gun' || style === 'lob' ? shot(from, at, style, u) : null, burst(style === 'gun' || style === 'lob' ? at : hit, size(b.targets?.[0]) * weight(force), seed, HITS), ...gone,
+        b.through && b.side ? onward(at, cores[b.side], b.through, u, seed + 1) : null);
     } else if (b.kind === 'blow' && at) {
       const style = b.source ? styleOf(was.board, b.source) : 'ram';
-      begin(from && (style === 'gun' || style === 'lob') ? shot(from, at, style, u) : null, burst(at, (90 + 5 * Math.min(14, b.through ?? 0)) * u, seed, from ? 0.16 : 0));
-    } else if (b.kind === 'shot' && at) begin(from ? shot(from, at, 'gun', u) : null, burst(at, size(b.targets?.[0]) * 0.8, seed, from ? 0.14 : 0), ...gone);
+      if ((b.through ?? 0) >= 8) shake(b.through!);
+      begin(from && (style === 'gun' || style === 'lob') ? shot(from, at, style, u) : null, burst(at, (90 + 5 * Math.min(14, b.through ?? 0)) * u, seed, from ? HITS : 0));
+    } else if (b.kind === 'shot' && at) begin(from ? shot(from, at, 'gun', u) : null, burst(at, size(b.targets?.[0]) * 0.9 * weight(b.hit ?? 0), seed, from ? HITS : 0), ...gone);
     else if (/^(off|break)$/.test(b.kind) && at) begin(burst(at, size(b.targets?.[0]) * 0.7, seed), ...gone);
     else if (b.kind === 'repair' && at) begin(glow(at, size(b.targets?.[0])));
     // A beat is played once, on the board as it was when it began.

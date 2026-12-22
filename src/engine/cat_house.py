@@ -588,6 +588,45 @@ def redeal(h: House, side: int, rng: random.Random) -> None:
     rng.shuffle(h.library[side])
 
 
+def unknown(h: House, side: int) -> list[int]:
+    """The other side's cats that ``side`` has not seen: in its hand, in its deck, and the one under the blanket."""
+    them, t = 1 - side, h.trick
+    out = [c for c in h.hand[them] if not h.seen[side] >> c & 1] + h.library[them]
+    if h.phase == ANSWER and h.leader == them and unseen(h, t.lead) and not h.seen[side] >> t.lead & 1:
+        out.append(t.lead)
+    return sorted(out)
+
+
+def covers(h: House, side: int) -> list[tuple[int, int]]:
+    """Every cat that may lie under the blanket ``side`` is to answer, with each place it may be led for."""
+    lead = h.trick.lead
+    secret = h.cats[lead].power.hides_place
+    return [(c, place) for c in unknown(h, side) if unseen(h, c) and h.cats[c].power.hides_place == secret
+            for place in ((0, 1, 2) if secret else (h.trick.place,))]
+
+
+def deals(h: House, side: int) -> list[House]:
+    """What ``side`` cannot see, laid out in every way its next move could tell apart: each cat that may lie under the
+    blanket at each place it may be led for, and every cat that may come next out of either deck. Where no cat brings
+    another one along, two orders of the decks are enough to show that they are not known."""
+    them, t = 1 - side, h.trick
+    covered = h.phase == ANSWER and h.leader == them and unseen(h, t.lead) and not h.seen[side] >> t.lead & 1
+    hidden, mine = unknown(h, side), sorted(h.library[side])
+    known = [c for c in h.hand[them] if h.seen[side] >> c & 1]
+    held = len(h.hand[them]) - len(known)
+    out = []
+    for lead, place in covers(h, side) if covered else [(t.lead, t.place)]:
+        pool = [c for c in hidden if c != lead]
+        friends = any(h.cats[c].power.brings is not None for c in (*h.hand[side], t.answer, lead) if c is not None)
+        for k in range(max(2, len(pool), len(mine)) if friends else 2):
+            w = h.copy()
+            w.trick.lead, w.trick.place = lead, place
+            order, own = (cats[k % len(cats):] + cats[:k % len(cats)] if cats else [] for cats in (pool, mine))
+            w.hand[them], w.library[them], w.library[side] = known + order[:held], order[held:], own
+            out.append(w)
+    return out
+
+
 def cats_at(h: House, side: int) -> Iterator[tuple[int, int]]:
     """Every cat that lies in the side's house, with its place."""
     for place in (0, 1, 2):
