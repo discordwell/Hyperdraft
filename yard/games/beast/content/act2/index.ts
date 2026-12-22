@@ -87,7 +87,7 @@ export type Piece = {
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
-  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
   readonly inTurn?: true;
