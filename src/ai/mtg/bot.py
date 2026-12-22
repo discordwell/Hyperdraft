@@ -29,6 +29,7 @@ from src.ai.core.port import Action, Decision, GamePort
 from src.ai.mtg import combat, opening
 from src.ai.mtg import port as P
 from src.ai.mtg import worth as W
+from src.engine.mana import ManaCost
 from src.engine.planeswalker import get_loyalty
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.turn import Phase, Step
@@ -49,9 +50,10 @@ class Tier:
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
-    "regular": Tier(nodes=14, width=1, depth=4, aims=1, picks=6, attack=600, blur=1.5, seconds=1.5),
+    "regular": Tier(nodes=24, width=1, depth=5, aims=2, picks=8, attack=1500, blur=1.0, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
+PER_MANA = 1.2          # what a mana put to use this turn is worth
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
 
 
@@ -220,7 +222,7 @@ class Bot:
             hidden = [i for i in _ids(choice) if i in world.state.objects and world.state.objects[i].zone == ZoneType.LIBRARY]
             if hidden:
                 eye = eye.finds(hidden) if choice.choice_type == "library_search" else eye.looks_at(hidden)
-            options = self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
+            options = self._pays(world, choice) or self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
             if len(options) == 1 or self._spent_up():
                 P.PORT.apply(world, options[0])
                 continue
@@ -415,6 +417,8 @@ class Bot:
             return when == "answer"
         if moment == "end":
             return when != "fight"
+        if moment == "blocked" and CardType.LAND in obj.characteristics.types:
+            return False        # a land that becomes a creature now is in nobody's way
         return when not in ("answer", "late")
 
     # -- choices -------------------------------------------------------------
@@ -422,7 +426,7 @@ class Bot:
     def _choose(self, game: Any, decision: Decision, port: GamePort) -> Action:
         choice = game.state.pending_choice
         eye = W.Eye.of(game, self.seat)
-        options = self._selections(game, choice, eye, self.tier.picks)
+        options = self._pays(self._world(game), choice) or self._selections(game, choice, eye, self.tier.picks)
         if len(options) > 1:
             world = self._world(game)
             mold, best = Mold(world), None
@@ -437,6 +441,29 @@ class Bot:
             if best is not None:
                 options = [best[1]]
         return next((a for a in port.legal(game, decision) if a.id == options[0].id), options[0])
+
+    def _pays(self, world: Any, choice: Any) -> list[Action]:
+        """Life for a land that comes in untapped: worth it when its mana is used this turn. Nothing for another choice."""
+        land, life = world.state.objects.get(choice.source_id), world.state.players[self.seat].life
+        if choice.choice_type != "shockland" or land is None or CardType.LAND not in land.characteristics.types:
+            return []
+        now = self._usable(world)
+        land.state.tapped = True
+        gain = now - self._usable(world)
+        land.state.tapped = False
+        return [Action(P.chosen([PER_MANA * gain > W.life_value(life) - W.life_value(life - 2)]), "", "choose")]
+
+    def _usable(self, world: Any) -> int:
+        """The most mana the hand can put to use now."""
+        state, system = world.state, world.mana_system
+        sums = {0}
+        for oid in _hand(world, self.seat):
+            obj = state.objects[oid]
+            cost = ManaCost.parse(obj.characteristics.mana_cost or "")
+            if CardType.LAND not in obj.characteristics.types and system.can_cast(self.seat, cost, for_card=obj):
+                sums |= {n + cost.mana_value for n in sums}
+        have = len(system.get_untapped_mana_sources(self.seat))
+        return max(n for n in sums if n <= have)
 
     def _selections(self, game: Any, choice: Any, eye: W.Eye, most: int) -> list[Action]:
         """The selections worth trying, the likeliest first."""
@@ -482,6 +509,9 @@ class Bot:
         if obj.zone == ZoneType.BATTLEFIELD:
             worth = _thing(game, obj)
             return worth if obj.controller != seat else -worth if kind in ("sacrifice", "discard") else 0.3 * worth
+        if obj.zone == ZoneType.GRAVEYARD and any(
+                o in state.objects and state.objects[o].owner != seat for o in choice.options if isinstance(o, str)):
+            return worth if obj.owner != seat else -worth       # either graveyard: it is to be exiled
         if obj.zone == ZoneType.HAND and obj.owner == seat and kind not in ("hand_to_battlefield", "cast"):
             return -worth
         return worth

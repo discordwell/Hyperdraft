@@ -106,6 +106,19 @@ def test_restless_lands_become_creatures_and_attack():
     assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map Token"]
 
 
+def test_the_tokens_every_set_makes_do_what_such_a_token_does():
+    """Sentinel's Map and Cottage's Food came as blank artifacts."""
+    match = table({"board": ["Forest"] * 4, "hand": ["Sentinel of the Nameless City"], "library": ["Swamp"] * 9}, {})
+    do(match, "Cast Sentinel")
+    do(match, "Map Token")
+    assert names(match, "you", "hand") == ["Swamp"] and not names(match, "you", "others")
+
+    match = table({"board": ["Overgrown Tomb"] * 6 + ["Restless Cottage"]}, {})
+    for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Food Token"):
+        do(match, start)
+    assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
+
+
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
     match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary", "Hired Claw"]}, {})
     for start in ("Soulstone Sanctuary", "Attack them with Soulstone Sanctuary", "Declare the attack"):

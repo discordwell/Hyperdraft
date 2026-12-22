@@ -50,8 +50,8 @@ KEYWORD_VALUE = {"flying": 1.5, "reach": 0.5, "first_strike": 1.0, "deathtouch":
 class Note:
     """What a card does beyond its numbers. ``hand``: held, by a player who could cast it. ``stays``: on the battlefield,
     the whole worth of a noncreature permanent, or what a creature is worth on top of its body. ``when``: ``answer`` (a
-    counterspell: held for their spell), ``late`` (an instant that loses nothing by waiting for their end step),
-    ``kill`` (an instant that removes something), ``fight`` (a pump, for after blocks), or ``""``."""
+    counterspell: held for their spell), ``late`` (loses nothing by waiting for their end step), ``kill`` (an instant
+    that removes something), ``fight`` (a pump or a shield it can activate, for after blocks), or ``""``."""
     hand: Optional[float] = None
     stays: Optional[float] = None
     when: str = ""
@@ -68,13 +68,13 @@ NOTES: dict[str, Note] = {
     "Icetill Explorer": Note(stays=2.0), "Keen-Eyed Curator": Note(stays=0.5), "Marang River Regent": Note(hand=7.0, stays=0.0),
     "Mightform Harmonizer": Note(stays=1.5), "Ouroboroid": Note(stays=5.0), "Qarsi Revenant": Note(stays=0.5),
     "Quantum Riddler": Note(hand=6.5, stays=1.0), "Sentinel of the Nameless City": Note(stays=1.5),
-    "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(hand=6.0, stays=2.0),
+    "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(6.0, 2.0, "late"),
     # what stands by
     "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Earthbender Ascension": Note(4.0, 2.5),
-    "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5),
+    "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5, "fight"),
     "Seam Rip": Note(2.8, 0.4), "Soul-Guide Lantern": Note(1.2, 1.5), "Stormchaser's Talent": Note(2.4, 1.6),
     "Unholy Annex": Note(3.6, 6.0), "Ugin, Eye of the Storms": Note(8.0, 5.0), "Vivien Reid": Note(5.5, 2.0),
-    "Map Token": Note(stays=0.8), "Treasure Token": Note(stays=1.3), "Food Token": Note(stays=0.8), "Clue Token": Note(stays=1.2),
+    "Map": Note(stays=0.8), "Treasure": Note(stays=1.3), "Food": Note(stays=0.8), "Clue": Note(stays=1.2),
     # removal
     "Bitter Triumph": Note(4.0, when="kill"), "Boomerang Basics": Note(1.6), "Burst Lightning": Note(2.4, when="kill"),
     "Combustion Technique": Note(2.8, when="kill"), "Day of Judgment": Note(6.0), "Deadly Cover-Up": Note(6.2),
@@ -102,7 +102,7 @@ MANA_BODIES = re.compile(r"\{T\}[^:]*: Add ")
 
 
 def note(name: str) -> Note:
-    return NOTES.get(name, NOTHING)
+    return NOTES.get(name.removesuffix(" Token"), NOTHING)
 
 
 def life_value(life: int) -> float:

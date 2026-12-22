@@ -6292,6 +6292,45 @@ def _map_rules(token: GameObject, state: GameState) -> list[Interceptor]:
     return []
 
 
+FOOD_TEXT = "{2}, {T}, Sacrifice this token: You gain 3 life."
+CLUE_TEXT = "{2}, Sacrifice this token: Draw a card."
+
+
+def _food_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    make_activated_ability(
+        token, "{2}, {T}, Sacrifice this token",
+        lambda food, st, targets: [Event(type=EventType.LIFE_CHANGE, payload={'player': food.controller, 'amount': 3},
+                                         source=food.id, controller=food.controller)],
+        description=FOOD_TEXT)
+    return []
+
+
+def _clue_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    make_activated_ability(
+        token, "{2}, Sacrifice this token",
+        lambda clue, st, targets: [Event(type=EventType.DRAW, payload={'player': clue.controller, 'amount': 1},
+                                         source=clue.id, controller=clue.controller)],
+        description=CLUE_TEXT)
+    return []
+
+
+_PREDEFINED_TOKENS = {'Treasure': (_treasure_rules, TREASURE_TEXT), 'Map': (_map_rules, MAP_TEXT),
+                      'Food': (_food_rules, FOOD_TEXT), 'Clue': (_clue_rules, CLUE_TEXT)}
+
+
+def give_token_its_rules(token: GameObject, state: GameState) -> None:
+    """A Treasure, Map, Food or Clue has the rules text the game gives every one of its kind (CR 111.10), whichever card
+    made it: the pipeline calls this for a created token that came with none of its own."""
+    from src.engine import CardDefinition, Characteristics
+    kind = next((k for k in _PREDEFINED_TOKENS if token.characteristics.subtypes == {k}), None)
+    if kind is None or token.characteristics.types != {CardType.ARTIFACT}:
+        return
+    rules, text = _PREDEFINED_TOKENS[kind]
+    token.card_def = CardDefinition(name=token.name, mana_cost="", text=text,
+                                    characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={kind}))
+    rules(token, state)
+
+
 def map_token(controller: str, source_id: Optional[str]) -> Event:
     """Create a Map token for ``controller``: an artifact with "{1}, {T},
     Sacrifice this token: Target creature you control explores. Activate only

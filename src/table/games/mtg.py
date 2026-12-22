@@ -41,6 +41,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
+from src.ai.core.uncollected import uncollected
 from src.ai.mtg import port as P
 from src.ai.mtg import quick
 from src.ai.mtg import registry
@@ -181,6 +182,10 @@ class MagicTable(TableGame):
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The bot's line first, as a person makes it; then other ways to begin the turn, everybody attacking, and
         nothing at all."""
+        with uncollected():
+            return self._lines(game, seat, deck, seconds, seed)
+
+    def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
         until, made = time.monotonic() + seconds / 2, []
         while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
@@ -215,7 +220,8 @@ class MagicTable(TableGame):
         return tuple(said)
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
-        return quick.play_out(game, seat, seed)
+        with uncollected():
+            return quick.play_out(game, seat, seed)
 
     def during(self, game: Any, seat: str) -> list[Happening]:
         return (getattr(game, _TOLD, None) or {}).pop(seat, [])

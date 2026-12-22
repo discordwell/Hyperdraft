@@ -14,7 +14,7 @@ from src.ai.mtg.bot import Bot, _thing
 from src.engine.types import CardType, ZoneType
 
 TURNS = 8           # both sides' turns together, before it says how things stand
-SWING = 9.0         # ``worth`` that makes a win e times as likely as a loss
+SWING = 22.0        # ``worth`` that makes a win e times as likely as a loss, fitted on 80 of its own matches
 WORK = 40           # the attack search's budget
 _PASS = Action("pass", "Pass", "pass")
 
