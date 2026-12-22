@@ -123,11 +123,14 @@ describe("the client's words", () => {
   it("marks every term the chassis capitalises on a card: a capital inside a sentence, or a sentence of one word", () => {
     // A person of the cast is a name, not a term (the hard setting's junk card says "Nan never takes it out").
     const people = new Set(story.cast.map((c) => c.name.replace(/^the /i, "")));
+    // So is another card's ("Use up your hand but Put Up Bars, Duck and Hello, Everybody!", 2026-12-22).
+    const cards = Object.values(game.content.cards).map((c) => c.name);
+    const inCardName = (text: string, at: number): boolean => cards.some((n) => text.indexOf(n) >= 0 && text.indexOf(n) <= at && at < text.indexOf(n) + n.length);
     const unmarked: string[] = [];
     for (const c of [...CARD_TEXTS, ...DEALT_TEXTS]) {
       const marked = keywordsIn(c.text, words.keywords);
       for (const m of c.text.matchAll(/(?<=[a-z0-9,] )[A-Z][a-z]+|(?<=^|\. )[A-Z][a-z]+(?=\.)/g)) {
-        if (people.has(m[0])) continue;
+        if (people.has(m[0]) || inCardName(c.text, m.index)) continue;
         if (!marked.some((h) => h.start <= m.index && m.index < h.end)) unmarked.push(`${c.card}: ${m[0]}`);
       }
     }
