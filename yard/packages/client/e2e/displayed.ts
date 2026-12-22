@@ -73,8 +73,9 @@ export async function shown(page: Page): Promise<Shown> {
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
     } else if (screen !== "title" && screen !== "newRun") {
-      out["keys"] = all("[data-action-key]:not([disabled])")
-        .map((e) => e.dataset["actionKey"]!)
+      // A card at the desk is picked up first; its key is on the press that upgrades it.
+      out["keys"] = all("[data-action-key]:not([disabled]), [data-pick-up]")
+        .map((e) => e.dataset["actionKey"] ?? e.dataset["pickUp"]!)
         .sort();
     }
     if (screen === "board") {
