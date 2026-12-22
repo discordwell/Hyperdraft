@@ -1,0 +1,25 @@
+# T1 r1 p0, unit-6-growth: notes
+
+- Lane: the words lane of pelagic. Paths: `docs/yard/pelagic/research/growth.md`, `docs/yard/pelagic/research/belongs/growth.json`.
+- Late notes read at start: LN2001 to LN2035 (LN2019 to LN2021 another trunk's, LN2022).
+- Reading first: beast growth.md, last-train growth.md, spire-economy.md, reference-spikes.md s3, BRIEF.md 5.29.
+- Read beast growth.md (D5, R1-R20), last-train growth.md (Star Realms R11-R12, Hero Realms R13), spire-economy, spikes s3, BRIEF 5.29. Late notes unchanged (LN2001-LN2035).
+- Scratch: pages/ (fetched), bin/ (mw.py, page.py). Fetched so far:
+  - the Hearthstone Wiki, Dungeon Run, rev by API: 10-card class starter; after each round 3 bundles of 3 (one taken); 12 buckets x 9 classes counted; treasures after 3, 7; passives after 1, 5.
+  - PCGamesN guide (2018-04-25 on page): Kosak "slightly more likely" repeat bucket, C'Thun guaranteed first batch; starter "a little under powered"; "less about the bosses, more about the deck".
+  - Blizzard Hearthside Chat (Daxxarri 2017-11-23): "themed sets of three cards appropriate to your class".
+  - the League of Legends Wiki (its new LoR namespace) PoC 2.0, Jinx/PoC starter (9 cards x2 = 18), Reinforcement (3 options: 2 copies of another champion + 2x2 archetype cards), Encounters (cut nodes cost health).
+  - devtrackers: Dan Felder (lead features designer) on roguelike power variance.
+- More read (scratch pages/):
+  - Eternal Wiki (Fandom): Forge (rev 52086): 25 picks of 1 from 3, locked to two factions by the sixth pick, then 15 power added (Sigils, Seats); 7 wins or 2 losses. Gauntlet: constructed deck vs AI. Power (rev 53599): at least a third power; Sigils any number. Fire Sigil: players start with all Sigils. Draft: 45 minimum. No maker's reason found for Forge's auto power.
+  - Shandalar: the 1997 manual (scanned PDF): minimum deck 25/30/35/40 by difficulty, short decks padded with random basic lands for the duel; duplicates 1/2/3/4 by deck size 1-19/20-39/40-59/60+; starting deck leans to the chosen colour, "somewhat random"; towns sell cards of the surrounding terrain's colour. GameFAQs FAQ by Dana Huyler v1.2 (1997-05-07, Wayback copy 2025-01-21): basic lands priced 20 gold at par, never anted. PC Gamer (Jody Macgregor, 2022-02-11): start at 10 life.
+  - Forge Adventure docs (docs/Adventure at e11424d916, 2026-12-10): Deck-Building-Tips (lands added by the deck builder's control; arts bought), Gameplay-Guide (Pile/Chaos/Standard/Constructed starts), Configure-Planes (minDeckSize 40, filled with Wastes), Create-Rewards (deckCard; colors filter with colorID), Towns (shops lean by biome). enemies.json at 9344815ef2: 465 enemies, 389 with a deckCard reward, 0 reward entries naming colorID. Starter "Adventure - Low Green": 22 spells + 18 Forest.
+  - MTG Wiki: Limited (rev 560377), Booster Draft, Sealed Deck, Deck. Rosewater, Twenty Things That Were Going To Kill Magic (2013-08-05): 40 min, then 60 for Constructed, 40 kept for Limited; four-copy reason.
+  - Dominion rulebook (Rio Grande, first-edition text, 16 pages): Copper bought "for free", Kingdom 10 piles, starts "a small sad collection".
+  - Stone Blade, Ascension how to play: 8 Apprentice 2 Militia; Mystic 3 runes gives 2; Heavy Infantry 2 runes gives 2 power; center row of 6; banish. A Bugged Life interview with Justin Gary (2011-11-10): Dominion's fixed piles made play "a kind of boring simulation"; booster draft randomness.
+- Also read: StS Wiki (Fandom) Card Rewards rev 23171, Prismatic Shard rev 24575, Colorless Cards rev 24603; Monster Train Wiki Rarity rev 9807 (primary and allied clan per ring); Inscryption Wiki Card Choice rev 8098 (must take one; Cost Choice, Tribe Choice); Hearthstone Wiki Mana rev 879583; Wikipedia LoR rev 1385582222; Star Realms Learn to Play (trade row of 5, Explorer pile); Hero Realms rulebook PDF (Market of 5, 16 Fire Gems, 7 Gold + Shortsword, Dagger, Ruby).
+- Not reached: Wildfrost wiki (bot check, no Wayback copy); Dicey Dungeons offers (wiki module table only); makers' reasons for StS class pools, Monster Train clan offers, Eternal Forge auto power, free basics in Limited.
+- Next: write growth.md and belongs/growth.json, run tags.py and belongs lint, then the report.
+- Written: docs/yard/pelagic/research/growth.md (tags.py exit 0, 162 blocks, 185 citations, none listed) and docs/yard/pelagic/research/belongs/growth.json (16 rows; growth-16 Dicey Dungeons name row added, as shape B gives the unit; lint exit 0 alone and with kin.json, 47 rows). Table Cite cells now name other games' readers by repository path. Gate fails only on the missing research.md (the join's).
+- late-notes.md re-read at the end: 35 rows, LN2001 to LN2035, none new.
+- Report: run/results/T1/r1/p0/unit-6-growth.md. Done.

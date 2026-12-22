@@ -9216,6 +9216,342 @@
     "proposed": []
   },
   {
+    "id": "LN2001",
+    "date": "2026-12-19",
+    "quote": "New game: Pelagic.",
+    "rule": "The game's title is Pelagic.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its title",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "The game's title is Pelagic."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2002",
+    "date": "2026-12-19",
+    "quote": "It's a game about fighting through teh deep sea",
+    "rule": "Pelagic is about fighting through the deep sea.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its theme and its world",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T2's referee, T6's referee and T3's referee read their stage's result against it, row by row",
+      "told": "Pelagic is about fighting through the deep sea."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2003",
+    "date": "2026-12-19",
+    "quote": "but it plays like MTG",
+    "rule": "Pelagic's fights play like Magic: The Gathering, in rules a Magic player knows on sight, and nothing that is Magic's own is taken.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own kind: the game this one is named after",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Pelagic's fights play like Magic: The Gathering, in rules a Magic player knows on sight, and nothing that is Magic's own is taken."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2004",
+    "date": "2026-12-19",
+    "quote": "You get a starter deck",
+    "rule": "A run of Pelagic starts from a starter deck.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own run's opening",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "A run of Pelagic starts from a starter deck."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2005",
+    "date": "2026-12-19",
+    "quote": "and can pull in basic mana",
+    "rule": "The player can pull basic mana into the deck.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers and A1's verifier read their stage's result against it, row by row",
+      "told": "The player can pull basic mana into the deck."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2006",
+    "date": "2026-12-19",
+    "quote": "there is an autobalance mana button",
+    "rule": "Pelagic has a button that balances the deck's mana for the player.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own mechanic and its own control",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers, A1's verifier and G2's lookers read their stage's result against it, row by row",
+      "told": "Pelagic has a button that balances the deck's mana for the player."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2007",
+    "date": "2026-12-19",
+    "quote": "this will needs some research as magic is one of the best understood and written about games on earth",
+    "rule": "What the mana button answers is researched from the published writing on Magic's mana before it is built.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own mechanic's research",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier and T3's referee read their stage's result against it, row by row",
+      "told": "What the mana button answers is researched from the published writing on Magic's mana before it is built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2008",
+    "date": "2026-12-19",
+    "quote": "Card rewards are biased towards the mana colors you have already.",
+    "rule": "Pelagic's card rewards lean toward the mana colours the deck already holds.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own reward rule",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Pelagic's card rewards lean toward the mana colours the deck already holds."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2009",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "Every game plays whole in a phone's browser, with no native app: every control and every fact is reached by touch, and none only by resting a pointer.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G2's lookers, G4's lookers, W1's lookers and F6's players read their stage's result against it, row by row",
+      "told": "Every game plays whole in a phone's browser, with no native app: every control and every fact is reached by touch, and none only by resting a pointer."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2010",
+    "date": "2026-12-19",
+    "quote": "I would like the wiki integrated with the game. I should be able to ask it to explain how a particular mechanic works and get a clean answer",
+    "rule": "A game's wiki opens inside the game, and each mechanic has a page there that explains it cleanly.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, W1's lookers, G4's lookers and F5's lookers read their stage's result against it, row by row",
+      "told": "A game's wiki opens inside the game, and each mechanic has a page there that explains it cleanly."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2011",
+    "date": "2026-12-19",
+    "quote": "this means that mechanics should be keyworded and if I hover over them it pulls up a popout and if I click on the keyword it opens up the wiki page for that mechanic",
+    "rule": "Every mechanic is a keyword in the game's words: the keyword opens a popout that explains it, and choosing the keyword opens that mechanic's wiki page.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers, A1's verifier, A3's fixer, W1's lookers, G4's lookers and F5's lookers read their stage's result against it, row by row",
+      "told": "Every mechanic is a keyword in the game's words: the keyword opens a popout that explains it, and choosing the keyword opens that mechanic's wiki page."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2012",
+    "date": "2026-12-19",
+    "quote": "Maybe even like a lil tutorial that uses haiku calls when it's hosted on my website.",
+    "rule": "The wiki inside a game may hold a small tutorial that a cheap model answers when the game is hosted on his site.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2013",
+    "date": "2026-12-19",
+    "quote": "Crack needs more common cards that add some crack, because of how many cards there are devoted to adding crack where crack exists but so few that create crack",
+    "rule": "A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that reads it can expect to find one that makes it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.makers-for-every-reader-census",
+      "told": "A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that reads it can expect to find one that makes it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2014",
+    "date": "2026-12-19",
+    "quote": "it's also good to have like 1-3 cards or some artifacts that are intentionally synergistic with the main strategy lines, because otherwise it's too incentivized to go mono-strat.",
+    "rule": "A pool holds a few cards or relics that are made to join its main strategy lines to one another, so that a deck is not pushed to one line alone.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A3's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "A pool holds a few cards or relics that are made to join its main strategy lines to one another, so that a deck is not pushed to one line alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2015",
+    "date": "2026-12-19",
+    "quote": "events kinda suck, there should be a random pool, each with like 2-3 options. guaranteed getting a card really loses its luster in the end.",
+    "rule": "A run's events are drawn at random from a pool, each offers two or three options, and no event simply hands the player a card.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "A run's events are drawn at random from a pool, each offers two or three options, and no event simply hands the player a card."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2016",
+    "date": "2026-12-19",
+    "quote": "we shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or two per run.",
+    "rule": "A set of which a run holds only one or two is shown as the things held, never as a count out of the set.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers, G2's lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "A set of which a run holds only one or two is shown as the things held, never as a count out of the set."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2017",
+    "date": "2026-12-19",
+    "quote": "Artifact that makes everything cracked doesn't fire on new entrants.",
+    "rule": "An effect that says it marks everything also marks what arrives after it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.always-on-reaches-arrivals-census",
+      "told": "An effect that says it marks everything also marks what arrives after it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2018",
+    "date": "2026-12-19",
+    "quote": "these aren't really voxel they look too similar to the other Astra slop",
+    "rule": "A game's look is its own: it is compared with the looks of the other games before it is taken, and it does not come out like them.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.a-look-of-its-own-census",
+      "told": "A game's look is its own: it is compared with the looks of the other games before it is taken, and it does not come out like them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2101",
+    "date": "2026-12-21",
+    "quote": "damn... what's the test player doing that I'm not doing?",
+    "rule": "After his losses in Pelagic's Act 1 he asks what the test player does that he does not.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2102",
+    "date": "2026-12-21",
+    "quote": "am I just greeding too hard again?",
+    "rule": "He asks whether he loses Pelagic's Act 1 by greed: taking power over safety.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN2103",
+    "date": "2026-12-21",
+    "quote": "or am I making bad decisions",
+    "rule": "He asks whether he loses Pelagic's Act 1 by bad decisions.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:pelagic",
+    "alone": "a question about his own runs of this game's hosted build",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN6001",
     "date": "2026-12-21",
     "quote": "we don't need a \"like and subscribe\" constantly in the Beast UI; it's fine a thing with an arrow that's pointing to the \"new run\" button",

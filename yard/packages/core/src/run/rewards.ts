@@ -10,8 +10,8 @@ import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunSt
 import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
-import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
+import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
+import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -26,7 +26,7 @@ import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./lead
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOfferWeight } from "../mechanic.ts";
 import { dealOnClose } from "./kit.ts";
 
 type RewardRarity = keyof ByRarity<number>;
@@ -66,6 +66,12 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
     sim.log.emit({ e: "relic", relic });
   });
   run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
+  // A relic that adds max HP adds it as it is given, and heals the same, so the HP missing stays as it was.
+  const more = relicDef(sim.game.content, relic).maxHp ?? 0;
+  if (more > 0) {
+    run.maxHp += more;
+    healRun(sim, more);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -157,10 +163,10 @@ export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: Encount
   return hi === lo ? lo : lo + rollIndex(run, rngKeys.gold(enc), hi - lo + 1);
 }
 
-/** Relics of these rarities the player does not own, in content order. */
+/** Relics of these rarities the player does not own, of the run's act where a relic names its acts (RelicDef.acts), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   return Object.values(game.content.relics)
-    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id))
+    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && (r.acts === undefined || r.acts.includes(run.act)))
     .map((r) => r.id);
 }
 
@@ -178,6 +184,8 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], start: number): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
+  // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
+  const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
   slots.forEach((slot, i) => {
     const n = start + ROLLS_PER_CARD * i;
@@ -189,7 +197,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
     const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
+    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => weigh(c.id)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     out.push({ card: card.id, tier: offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, n + 2, 10000)) });
@@ -199,7 +207,8 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
 
 /**
  * Rules 123-125: different cards, each as its slot draws it (economy.ts offerSlots; V32: every card reward, the boss's
- * rares included, offers economyValue's number), with rare pity, maybe upgraded by act. Updates run.rarePity.
+ * rares included, offers economyValue's number), with rare pity, maybe upgraded by act; the card of a slot's rarity drawn
+ * by the defining module's weight where it states one (Mechanic.offerWeight). Updates run.rarePity.
  */
 export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier): CardOffer[] {
   return rollOffer(game, run, key, offerSlots(game, run, tier, joins), 0);
@@ -508,8 +517,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (head === undefined) return [];
   const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
   if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
-  const opening = (head.choice === "card" || head.choice === "prizeRelic") && head.opening === true;
-  for (const h of hubOffers(game, state.run, { screen: "reward", opening })) out.push(h.action);
+  for (const h of hubOffers(game, state.run, hubAtOf(state) ?? undefined)) out.push(h.action);
   return out;
 }
 

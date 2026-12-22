@@ -136,11 +136,27 @@ const label = (a) => `${A.stage}.r${A.round}.p${A.part}:${a.role}:${a.name}`
 const prompt = (a) => `Read ${A.worker}/worker.md before anything else.\nThen read and do the brief at ${A.briefs}/${a.brief}.md${a.as ? `, as ${a.as}` : ''}.`
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/(^|-)(try|attempt|retry)(\d+)$/, '$1$2-$3') || 'x'
 
+// At most `A.atOnce` of this run's agents work at a time, when the launch line names a number (YARD_AT_ONCE, on a
+// machine whose model pool other work shares). Without one the runtime's own bound stands. The prefix's probes are
+// outside the count: each is one word.
+const AT_ONCE = A.atOnce > 0 ? A.atOnce : Infinity
+let busy = 0
+const waiting = []
+async function slot(run) {
+  while (busy >= AT_ONCE) await new Promise((go) => waiting.push(go))
+  busy++
+  try { return await run() } finally {
+    busy--
+    const go = waiting.shift()
+    if (go) go()
+  }
+}
+
 async function call(a, title) {
   const opts = { schema: RESULT, phase: title }
   if (a.model) opts.model = a.model
   if (a.effort) opts.effort = a.effort
-  const value = await step(label(a), prompt(a), opts)
+  const value = await slot(() => step(label(a), prompt(a), opts))
   GOT.push({ agent: a, value })
   return value
 }

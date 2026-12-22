@@ -32,11 +32,14 @@ export async function provePlays(yard: string, id: string, seed = 1, cap = 5000)
   const timer = setTimeout(() => child.kill(), 120_000);
   try {
     for await (const line of lines) {
-      const out = JSON.parse(line) as { error?: string; observation?: { screen?: { view?: string; result?: string } }; actions?: { n: number; key: string }[] };
+      const out = JSON.parse(line) as { error?: string; intro?: unknown; observation?: { screen?: { view?: string; result?: string } }; actions?: { n: number; key: string }[] };
       if (out.error !== undefined) {
         complaint = out.error;
         break;
       }
+      // A new run's first line is the pack's introduction (2026-12-13), with no screen and nothing to choose: the run
+      // starts on the line after it. Read as a screen with no action, it ended every new game's proof (2026-12-19).
+      if (out.intro !== undefined && out.observation === undefined) continue;
       const screen = out.observation?.screen;
       if (screen?.view === "over") {
         over = screen.result ?? "over";

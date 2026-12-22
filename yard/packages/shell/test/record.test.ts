@@ -136,6 +136,8 @@ describe("the shell's record of any game", () => {
   });
 
   it("replays an action the engine takes though its legal list left it out, and refuses one the engine does not take", () => {
+    // Regression (Pelagic, 2026-12-21): the owner's run stopped replaying at a look's answer, both cards let go: the look
+    // sends any order of its cards, the list holds a few, and the reader asked the list.
     const s = Session.newRun(tiny, { seed: 5, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
     play(s, 5, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
     const log = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
@@ -145,6 +147,8 @@ describe("the shell's record of any game", () => {
     const ok = replayShellRun(sampled, log, null);
     if (!ok.ok) throw new Error(refusalText(ok.refusal));
     expect(tinyEngine.observe(ok.run.final)).toEqual(s.obs());
+    // The key taken is among the options its row shows, listed or not.
+    expect(ok.run.steps.every((x) => x.options.some((o) => o.key === x.entry.key))).toBe(true);
     const wrong = replayShellRun(sampled, { ...log, actions: [{ ...log.actions[0]!, key: "play:999" }, ...log.actions.slice(1)] }, null);
     expect(wrong.ok ? null : wrong.refusal).toMatchObject({ at: 1, reason: expect.stringMatching(/^play:999 was refused/) });
   });

@@ -1,0 +1,54 @@
+{
+  "harness": "479fb0113220",
+  "plan": {
+    "agentHours": 250,
+    "modelRuns": null,
+    "stages": {}
+  },
+  "restartJob": false,
+  "proved": [],
+  "game": "pelagic",
+  "theme": "It's a game about fighting through teh deep sea but it plays like MTG.",
+  "stops": [
+    1,
+    2,
+    3
+  ],
+  "created": "2026-12-19T01:29:03.023Z",
+  "disk": {
+    "total": 15119547148,
+    "floor": 5368709120,
+    "items": [
+      {
+        "what": "the pictures, 458 of them, held twice (the tree and the art store)",
+        "bytes": 8120000000,
+        "how": "Four Dollars' art run: 4.06 GB for 458 finished pictures"
+      },
+      {
+        "what": "the art run in 1 lane that holds it",
+        "bytes": 4060000000,
+        "how": "the same run, checked out"
+      },
+      {
+        "what": "the kept builds, 3 of them",
+        "bytes": 273000000,
+        "how": "DESIGN 2.4's largest build"
+      },
+      {
+        "what": "its four lanes' checkouts at most, sparse, each made when its first stage needs it",
+        "bytes": 1248855400,
+        "how": "measured: tracked bytes under yard, docs/yard"
+      },
+      {
+        "what": "its four lanes' modules at most",
+        "bytes": 1367691748,
+        "how": "measured: yard/node_modules, counted whole"
+      },
+      {
+        "what": "sim output, the last two rounds of every job",
+        "bytes": 50000000,
+        "how": "estimate: 50 MB"
+      }
+    ]
+  }
+}

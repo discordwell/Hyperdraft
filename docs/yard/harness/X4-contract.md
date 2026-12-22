@@ -31,6 +31,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
   tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
   scales?: (game, card) => readonly string[];   // HJ: what a card it fires grows with ("fires before it this Work", "turns"), or none
+  measures?: { stress?: "named"; baseWindow?: "late"; strikesFrom?: number };   // where the harness's measures read this game otherwise (below)
   cleared?: { most: number; say: (es, s, heard) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
@@ -558,3 +559,26 @@ Each is absent on the modules built before it, so their play and their readings 
   one foe in both fights by its origin (rule 129, not its uid), a foe only one of the two fights holds read by what it
   does (`yard/harness/test/counts-reading.test.ts`). The stand-ins of `content.count-twice` still compare the one step,
   and are tried only for the moves the one step shows.
+
+## What the measures read of a board game (`measures`)
+
+On the defining module: where a game's fights are not the reference game's kind, the game says so, and each measure
+named reads it otherwise. Every key is optional; a game that states none, or no `measures`, reads exactly as before (the
+same numbers, rolls and result). Each key has its test.
+
+- **`stress: "named"`** (ask T3-stress-hunter), for a game whose lesser foes must die in a fight: what falls feeds its
+  count, as a hunt's kin feed the fall. The measures' stress (discover `shaped`: the routes measure, the later horizon)
+  raises the health of the foes the module's `fellToWin` names as each case's fight opens, and every other foe keeps
+  its own, so the kin still fall inside the windows the routes measure reads. A game whose `fellToWin` names no foe
+  is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes-hunt.test.ts`.
+- **`baseWindow: "late"`** (ask T3-routes-board-growth), for a game whose creatures stay on the board: a new one cannot
+  strike the turn it joins and one card is drawn a turn, so the board fills up as a fight runs, and every deck, the
+  starter's too, cleared `routes.line` against the base's early turns. The routes measure then reads the base over the
+  late window, as every deck: growth is a deck's late damage a turn against the base's late damage a turn. The line's
+  number is the same; it was set on controls of the first games' kind. The result says so (`baseWindow: "late"`) and
+  its page words it. `yard/packages/discover/test/routes-seed.test.ts`, "a game whose creatures stay on the board".
+- **`strikesFrom`** (ask T3-wait-first-strike), for a game whose creatures cannot strike the turn they join: the first
+  turn of a fight a creature of the player's could strike, a whole number from 1 (2 where one joins on turn 1).
+  `fights.safe-wait`'s waiter plays as the plain player before it and holds back its `wait.turns` turns from it, so
+  its window holds attacks to hold back; absent, it holds back from turn 1. The reading says so (`from`) and the
+  check's evidence names the turn. `yard/packages/sim/test/wait-window.test.ts`.

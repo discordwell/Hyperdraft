@@ -3,12 +3,13 @@
 
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
+import { PLAY_PLAN_ENV, derivePlan } from "../packages/shell/gfx/input/plan.ts";
 import type { LoopPlan } from "./client.ts";
 import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
 import { testDir } from "../packages/tmp/src/test.ts";
@@ -91,9 +92,9 @@ describe("pnpm gfx", () => {
 
   // The YARD kit (DESIGN 1.1): a client drawn in the phone form is played by a finger on a phone after its facts; a
   // desk-only client's steps are the ones above, and a loop that draws some frames alone plays nothing.
-  it("plays a phone-form game on a phone after its facts, in Chromium and WebKit, and a desk game as before", () => {
-    const phone = "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit gfx/input/phone-";
-    expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-2)).toEqual(["node loops/facts.ts --game probe", phone]);
+  it("plays a phone-form game on a phone after its facts and its play plan, in Chromium and WebKit, and a desk game as before", () => {
+    const phone = "YARD_GAME=probe YARD_PLAY_PLAN=loops/.cache/probe/play-plan.json pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit gfx/input/phone-";
+    expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-3)).toEqual(["node loops/facts.ts --game probe", "node loops/play-plan.ts --game probe --out loops/.cache/probe/play-plan.json  (stops its lane when it fails)", phone]);
     expect(commands(gfxPlan(shellG, [], () => false, () => [], false))).toEqual(commands(gfxPlan(shellG, [], () => false, () => [])));
     expect(commands(gfxPlan(shellG, ["--tag", "page:fight"], () => false, () => [], true))).not.toContain(phone);
   });
@@ -284,8 +285,59 @@ describe("pnpm gfx:input", () => {
     expect(commands(gfxInputPlan(shellG, ["-g", "drag"], () => true))).toEqual([
       "node packages/shell/bin/build.ts --game probe  (stops its lane when it fails)",
       "node loops/resize.ts --game probe  (stops its lane when it fails)",
-      "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=input -g drag  (stops its lane when it fails)",
+      "node loops/play-plan.ts --game probe --out loops/.cache/probe/play-plan.json  (stops its lane when it fails)",
+      "YARD_GAME=probe YARD_PLAY_PLAN=loops/.cache/probe/play-plan.json pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=input -g drag  (stops its lane when it fails)",
     ]);
+  });
+});
+
+// Pelagic's T7, 2026-12-20, ask T7-plan-timeout: the run specs each derived the play plan inside their own test, about
+// 10 minutes on that game, so the phone run's step aside (a 300 s test) timed out at the title, and a phone run derived
+// it four times. The loop derives it once, a gate before the specs that play it, and names its file to them.
+describe("the play plan the run specs play", () => {
+  const was = process.env[PLAY_PLAN_ENV];
+  afterEach(() => {
+    if (was === undefined) delete process.env[PLAY_PLAN_ENV];
+    else process.env[PLAY_PLAN_ENV] = was;
+  });
+
+  it("is derived once, by a gate just before the specs, into the file their environment names", () => {
+    const phone = gfxPlan(shellG, [], () => false, () => [], true).lanes.at(-1)!;
+    const input = gfxInputPlan(shellG, [], () => true).first;
+    for (const steps of [phone, input]) {
+      const at = steps.findIndex((s) => s.label === "play plan");
+      expect(at, steps.map((s) => s.label).join(", ")).toBe(steps.length - 2);
+      expect(steps[at]!.gate).toBe(true);
+      expect(steps[at + 1]!.env?.[PLAY_PLAN_ENV]).toBe(steps[at]!.args.at(-1));
+    }
+    // What plays no plan derives none: a desk game's gfx, a loop that draws some frames alone, the first game's client.
+    const all = (p: LoopPlan) => [...p.first, ...p.lanes.flat()].map((s) => s.label);
+    expect(all(gfxPlan(shellG, [], () => false, () => []))).not.toContain("play plan");
+    expect(all(gfxPlan(shellG, ["--tag", "x"], () => false, () => [], true))).not.toContain("play plan");
+    expect(all(gfxInputPlan(firstG, [], () => true))).not.toContain("play plan");
+  });
+
+  it("is read from that file without deriving it again, printed the same; and derived when the file is not the game's", () => {
+    const dir = testDir("yard-plan-");
+    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const file = join(dir, "play-plan.json");
+      const plan = { game: "no-such-game", player: "a stub", rule: "the loop's rule", tried: [{ seed: 3, firstFight: "won", result: "lost", actions: 40 }], runs: [{ seed: 3, firstFight: "won", result: "lost", actions: 40, keys: ["k"] }] };
+      writeFileSync(file, JSON.stringify(plan));
+      // As the loop names it, a path from yard/. No game has that id, so deriving its plan fails: a plan back is the file's.
+      process.env[PLAY_PLAN_ENV] = relative(YARD, file);
+      expect(derivePlan("no-such-game")).toEqual(plan);
+      expect(logs.mock.calls.map((c) => c[0])).toEqual(["play: the loop's rule", "play: tried 3 (first fight won, lost in 40)", "play: listed seed 3 (40 actions)"]);
+      writeFileSync(file, JSON.stringify({ ...plan, game: "another-game" }));
+      expect(() => derivePlan("no-such-game")).toThrow(/^the play plan of no-such-game failed/);
+      writeFileSync(file, "{ half a plan");
+      expect(() => derivePlan("no-such-game")).toThrow(/^the play plan of no-such-game failed/);
+      process.env[PLAY_PLAN_ENV] = join(dir, "gone.json");
+      expect(() => derivePlan("no-such-game")).toThrow(/^the play plan of no-such-game failed/);
+    } finally {
+      logs.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

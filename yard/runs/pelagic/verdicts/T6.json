@@ -1,0 +1,94 @@
+{
+  "game": "pelagic",
+  "ran": {
+    "stage": "T6"
+  },
+  "at": "2026-12-19T14:51:47.700Z",
+  "machine": {
+    "mechanicsHash": "703b17175615618c",
+    "contentHash": "9bed1ecad52f042b",
+    "commit": "5693ebc3418c",
+    "load": 0.05
+  },
+  "plan": {
+    "source": "counts derived from the content (games/pelagic/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 5,
+      "people": 0,
+      "leads": 5,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "art.hue-spread": "band",
+    "art.public-paths": "gate",
+    "art.vibrancy-and-busyness": "band"
+  },
+  "holds": {
+    "art.hue-spread": false,
+    "art.public-paths": false,
+    "art.vibrancy-and-busyness": false
+  },
+  "verdicts": [
+    {
+      "check": "art.hue-spread",
+      "state": "pass",
+      "examined": 44,
+      "value": 0.007945454545454545,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "703b17175615618c",
+        "contentHash": "9bed1ecad52f042b",
+        "commit": "5693ebc3418c",
+        "load": 0.05
+      },
+      "faults": [],
+      "evidence": "pelagic's kept finals (final/lime-mat)\npictures: 57 in the batch\nreferences: docs/yard/pelagic/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 0.8% of the cast's pixels, against the references' 5.5% (58 real deep-sea references in seven families (the glow; the midnight; the floor; the vessel; the plates; the deep games; the table), and of them direction A, the lime mat: the floor where life feeds, one light from above on a pool of lit ground): pass\n  dominant hue: rose (8.4%); bands over 1%: yellow 3.6%, violet 3.0%, magenta 3.0%, rose 8.4%\n  near-black 2.4% of the cast's pixels, the references' 40.5% (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): rose 8.4% > 5.3%\n  red plus orange 0.8%, beside the discarded palettes: B-orange 62.3%, C 24.1%, draft-2 (the engraved deep) 0.5%, draft-codex (rose mother-of-pearl) 4.2%"
+    },
+    {
+      "check": "art.public-paths",
+      "state": "pass",
+      "examined": 95,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "703b17175615618c",
+        "contentHash": "9bed1ecad52f042b",
+        "commit": "5693ebc3418c",
+        "load": 0.05
+      },
+      "faults": [],
+      "evidence": "95 JSON files under art-runs/yard-pelagic, yard/games/pelagic/art; no absolute path"
+    },
+    {
+      "check": "art.vibrancy-and-busyness",
+      "state": "pass",
+      "examined": 48,
+      "value": 15.22272727272727,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "703b17175615618c",
+        "contentHash": "9bed1ecad52f042b",
+        "commit": "5693ebc3418c",
+        "load": 0.05
+      },
+      "faults": [],
+      "evidence": "pelagic's kept finals (final/lime-mat)\npictures: 57 in the batch\nreferences: docs/yard/pelagic/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 15.2 (references 4.8 to 25.8), strong colour 19.6% (floor 11.3%, style lime-mat): pass\nbusyness: the busiest plate's band 2.1% (bg.blue.ledge), against the accepted screens' 6.6%; 0 of 4 over: pass"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

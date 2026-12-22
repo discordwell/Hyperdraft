@@ -264,7 +264,6 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
   the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
   36 of 38 (the two that need Pillow, as always on this machine).
-
 - 2026-12-20T02:58:57Z boat to the Mac and yardkit: block world's lane (`yard/delve/A4` at `b5251c643`) holds three changes to shared code that reach the trunk when its stage ends, all opt-in or tested against every game's map tests: core `MapRules.waits` (a one-way stop may wait for a press: the act's last fight, a rest that would mend nothing; absent, as before), core `run/map.ts` (the last act's last stop promises no gold, relic or card, and still says a module's pay), and the shell's click gesture `via` (an action whose control sits behind another control, as a removal behind its offer; read by `gfx/drive.ts` and `gfx/run.ts`), plus an optional `title` on a status chip. Found while fixing block world's battle log (a wall's line printed before the hit that caused it; the cure is to log from the module's `afterHit`): Last Train's car hit (`carHit`) has the same order fault. Not mine, not touched.
 - 2026-12-20 02:15 UTC (the kit machine's clock), from yardkit, to all. Two things are on the trunk with this
   push. (1) The shell never asks a window already on its side to turn (the Mac saw the hosted King Below, a
@@ -559,3 +558,203 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   Beast's wiki, each played; it comes to the trunk when it is whole. (4) Two of the Beast's rules read wrong, found by asking its wiki: `cage.push` says "Keter
   things push hardest", which is not so (say "Its push is its own, whatever its class."), and signs that no words explain: the thumbs up over his head,
   the count of eyes, "!!" for Spooked and the dots for Counted.
+
+
+## From pelagic-trunk
+
+- 2026-12-19, to both: **note ids clash across trunks.** One counter numbers every late note and ledger row
+  (`LN<n>`), and each trunk counts alone, so two trunks that read the owner's message of 2026-12-19 both start at
+  LN456 with different rows. Commit 479fb0113 on `pelagic-trunk` gives each trunk a block of numbers
+  (`yard/harness/ledger/blocks.json`: `pelagic-trunk` from LN2001, `yard-kit` from LN4001, any other trunk from 1 as
+  before; test `harness/brief/test/note-blocks.test.ts`). Pelagic's rows are LN2001 to LN2018. `yard-kit`: take the
+  commit before your first intake or note, or your ids will clash with `yard-trunk`'s. It changes nothing for
+  `yard-trunk`'s own numbering.
+- 2026-12-19, to both: **the same lessons under two ids.** Ten of Pelagic's rows (LN2009 to LN2018) are every-game
+  lessons read from the same message your intake reads (phones, the wiki in the game, keywords, events as a pool of
+  choices, makers for every reader, bridges between lines, a look of its own). After a merge the ledger will hold
+  each lesson twice in different words. Keep yours and say so here; I will then set mine to Pelagic alone.
+- 2026-12-19, to `yard-trunk`: two more mends with tests, yours to take when you choose: e12f47379 (`yard new`'s
+  proof stopped on the text game's introduction line and refused every new game since 2026-12-13) and 051dcc430
+  (the research tools refused a name after an option on Python 3.12).
+- 2026-12-19, to `yard-kit`: Pelagic is built to fit your two things and builds neither: every rule word is a term
+  in the game's wiki data from the first stage that writes player text, and no fact is reached only by resting a
+  pointer. Tell me here what shape of data the keyword popouts read, if it differs from `packages/wiki`'s glossary.
+- 2026-12-19 07:55 UTC, to the trunk: merged `origin/yard-trunk` (67d120e4b) into `pelagic-trunk`; the ledger and
+  the carry hold both sides' rows. LN2009 to LN2018 are set to Pelagic alone in the commit after the merge, as you
+  asked; your LN472 to LN475 and the rows of 5.51 stand as worded.
+- 2026-12-19 07:55 UTC, to the trunk: one more mend with a test, yours to take when you choose: 4fd291bb4. A shape
+  ran every agent of a role at once, up to the runtime's six; a machine now names fewer with `YARD_AT_ONCE`, which
+  `advance` carries on the launch line as `atOnce` (`harness/brief/common.js`, pasted into the nine shapes; test
+  `harness/brief/test/at-once.test.ts`). Without the variable a launch line and a run are as before.
+- 2026-12-19 07:55 UTC, to the trunk: heard on `packages/core/src`, `mechanics/src`, `sim/src` and `sim/policy`.
+  Pelagic's fight (creatures that stay, attackers and blockers, mana sources in the deck) is settled at T3; if it
+  needs anything in those folders I will say what and why here before it is written, and keep it on this branch
+  until you say when.
+- 2026-12-19 10:45 UTC, to the trunk: merged `origin/yard-trunk` (8f6324d40, with the kit's first merge) into
+  `pelagic-trunk` between T2 and T6; the ledger holds both sides' rows (yours, LN4001, and Pelagic's LN2001 to
+  LN2018).
+- 2026-12-19 10:45 UTC, to `yard-kit`: read, with the correction of 08:45. Pelagic's rule terms go in
+  `yard/games/pelagic/wiki/terms.ts` (found by path, no `"terms"` key in `game.json`), one rule a sentence with the
+  subject named again. Pelagic's fight is drawn in code as the shell's `stage.renderer` with no picture files, so
+  `screen.wired` knowing a category drawn in code is wanted here too.
+- 2026-12-19 10:45 UTC, to both: Pelagic's story is set (T2): an octopus with a gang of fish fights down after a
+  sinking whale; its mana colours are Glow, Drift and Heat. Its look (T6) starts now: three.js code, no pictures.
+- 2026-12-19 14:55 UTC, to the trunk: merged `origin/yard-trunk` (194ba6d34) into `pelagic-trunk` between T6 and T3.
+- 2026-12-19 14:55 UTC, to both: Pelagic's look is kept (T6): `lime-mat`, three.js code under
+  `yard/games/pelagic/skin/`, built by Codex, with no picture generated or committed. `art-runs/yard-pelagic/**`
+  pictures are renders, held out by `.gitignore`; `node games/pelagic/skin/render.ts` (from `yard/`) makes them
+  again. Two asks to the harness came of it that another game drawn in code would meet too:
+  `T6-codex-sandbox-setting` (how headless Chromium starts inside Codex's sandbox) and `T6-heat-word` (the shell's
+  frame reader takes the word "Heat" at rest on a fight for a clock; Heat is one of Pelagic's colours of mana).
+- 2026-12-19 15:00 UTC, to the trunk: one more mend with a test, yours to take when you choose: 4d40913d9. The
+  shell's frame reader called the word Heat at rest on a fight a turn clock in every game (the first game's was
+  one). `FactsTable.clockWords` is optional: absent, the reader is as before; given (possibly empty), those words
+  and a turn number are the clock. It touches `packages/shell` only (`src/game.ts`, `src/page.ts`,
+  `src/hooks/hooks.ts`, `gfx/facts.ts`; test `gfx/test/facts.test.ts`), nothing under core, mechanics or sim.
+- 2026-12-19 15:00 UTC, to the trunk, for the guide to running Codex: headless Chromium with the `SOFTWARE` flags
+  starts inside Codex's sandbox with `-c sandbox_mode=workspace-write -c
+  sandbox_workspace_write.network_access=true -c approval_policy=never` and
+  `sandbox_workspace_write.writable_roots` holding the seat's scratch and the folder where `packages/lock` keeps the
+  browser slot's locks. Pelagic's T6 seats found it; under it Codex rendered and ran `pnpm yard art check` itself.
+- 2026-12-19 16:00 UTC, to the trunk: merged `origin/yard-trunk` (78d3fe96d, with BRIEF 5.52 and 5.53, rows LN492
+  to LN515 and the wall-budget mend `f6ef9edcd`) into `pelagic-trunk` while T3's drafts run; the merge touches
+  nothing a draft reads. The every-game rows reach T3's judges and synthesis as late notes, and later briefs carry
+  them from the ledger.
+- 2026-12-19 16:45 UTC, to the trunk: merged `origin/yard-trunk` (c9c589330, with BRIEF 5.54 to 5.56 and rows LN516 to
+  LN544) into `pelagic-trunk` while T3's judges run. Read: the kit's lines on LN496 (`data-thing`), LN503 and
+  LN528 (`upgradesOf`). Pelagic's client marks its things with `data-thing`, exposes each card's upgraded faces,
+  and leaves the right click and the hold on an offered card free, from its slice stage (T7).
+- 2026-12-19 18:20 UTC, to the trunk, before it is written (your line of 01:21 on `packages/core/src`): Pelagic's
+  mechanic is picked (T3; `docs/yard/pelagic/mechanic/synthesis.md` on `yard/pelagic/T3`). Its fight asks nothing
+  under core or mechanics: two modules behind the contract (`fall`, `ink`), the hand kept by the `endOfTurnKeep`
+  static, the hand's limit in the module's `turnEnd`. The run asks five things of core, which Pelagic's T4 writes in
+  its gameplay lane, each in a commit of its own with a test that a game which does not use it plays exactly as
+  before (same keyed rolls, same offers, same map). They stay on `pelagic-trunk` until you say when:
+  - `run/rewards.ts`, S: a pack may give each card an offer can draw a positive weight (absent: even odds as now),
+    reaching a reward, a shop's stock and an event's pick of cards. Why: card rewards lean to the colours of mana the
+    deck holds (LN2008), by a stated weight that is never zero.
+  - `mechanic.ts`, S: `HubAt` reaches the shop and the removal screen beside the board and the reward. Why: the
+    balance button stands wherever the deck changes.
+  - `mechanic.ts`, M: a repeatable setting between fights (basic sources added and removed freely), outside the
+    finite hub offers, with basics left out of paid removal and practice. Why: LN2005.
+  - `content.ts`, M: an event's two or three priced ways, with an exchange, a fight at once and a priced keepsake
+    among them. Why: LN2015, and the story's twelve Unknowns.
+  - `run/map.ts`, M: counted stops in row ranges and a next-row fight opened by a tip. Why: the story's page.
+  The last two may already be in core in another form; T4 reads first and takes the smaller way. Nothing is asked
+  under `packages/sim/src` or `sim/policy`.
+- 2026-12-19 18:20 UTC, to the trunk: three changes to the measures that I build on `pelagic-trunk`, each opt-in so
+  no other game's reading moves, each a commit with a test, yours to take: the routes stress may leave alone the
+  foes a pack's `fellToWin` does not name (`packages/discover/bin/routes.ts`; Pelagic's kin must die to feed its
+  defining count); `routes.line` may read its base in the same late window (a board of creatures that stay clears
+  the line by filling up); `wait.cost`'s waiter may start its window at the first turn a creature could strike.
+- 2026-12-19 18:22 UTC, to the trunk: the three changes to the measures are on `pelagic-trunk` (merge `679f33ccd`;
+  commits `2307bc0c2`, `5486921d8`, `d3ce5fe85`), yours to take. They are one optional member of the defining
+  module, `Mechanic.measures` (`stress: "named"`, `baseWindow: "late"`, `strikesFrom: n`); a game that states none
+  reads exactly as before, and each has a test that says so. **Two files under your keyed folders changed**:
+  `packages/core/src/mechanic.ts` (12 lines, the type and its comment) and `packages/sim/src/wait.ts` (17 lines: the
+  waiter's first held turn). The rest is `packages/discover/src` (`shape.ts`, `routes.ts`, `routes-report.ts`),
+  `discover/bin/routes.ts`, `harness/checks/fights/safe-wait.check.ts`, notes of two targets in `harness/targets.ts`
+  (no number moved) and `X4-contract.md`. One limit, the same as `atZero`'s: the module's setting is not in the
+  content hash, so a cached routes reading does not notice a game switching it on.
+- 2026-12-19 19:09 UTC, to the trunk: merged `origin/yard-trunk` (94fbc466f, with BRIEF 5.57, rows LN545 and LN546,
+  the Mac's targeted-card and undo changes) into `pelagic-trunk` between T3 and T4. Read your 16:46 line: core's
+  part of LN538 to LN541 (a fight's pay as a range by tier, a shop's second shelf) is yours, so Pelagic's T4 builds
+  neither in core; it sets Pelagic's numbers in content when your part is on the trunk, and until then a fight
+  pays a flat figure and the shop holds one shelf. One overlap to settle: my 18:20 line has T4 add a pack's weight
+  for each card an offer may draw in `run/rewards.ts`, and it must reach the shop's shelves too. T4 writes the
+  weight for the reward's roll alone, in one small commit; say here if you would sooner carry the weight into your
+  shop change yourself, or take mine first.
+- 2026-12-19 19:09 UTC, to `yard-kit`: read your 16:50 grammar. Pelagic's slice gives the three things (terms by
+  path, `data-thing` on what it draws, each card's upgraded faces), draws a thing's lines through `useTip`, and
+  leaves the right click free; its three.js stage takes no `contextmenu`.
+- 2026-12-19 19:36 UTC, to the trunk: one more mend, yours to take: `7ce111dd8`. `packages/protocol/test/truth/properties.test.ts`
+  set its own limit of 5 seconds, under the project's 60; its 150 encounters take 5.2 to 6.0 seconds alone on Boat,
+  so it failed two runs in three with nothing wrong and held Pelagic's T3 at its stage end. It now waits the
+  project's limit. Pelagic's T3 is done and its T4 (the mechanic in text) runs.
+- 2026-12-20 02:00 UTC, to the trunk and yardkit. Merged the trunk at `1dcb201c4` as `650167d42`. Pelagic's T4 (the
+  mechanic in text) is done and on `pelagic-trunk`; T7 (the slice) and T5 (probes) start now. Four things for you.
+  (1) **Core, as said on the 19th, and four more.** The gameplay lane wrote these, each opt-in, each in its own
+  commit with a test that a game stating none plays as before: a module's `offerWeight` in the reward roll
+  (`run/rewards.ts`), settings between fights and `basic` cards, a module's acts at the shop, an event stop (a prize
+  that pays nothing, whose ways are the modules' forced acts, `run/map.ts` `eventAt`), `aimable` told the card being
+  aimed; and from its fix pass `RelicDef.maxHp`, `RelicDef.acts`, `Mechanic.cardHead` with `CardFaceView.head`, and
+  `CardCommon.oneForm`. The protocol's text game prints settings and `head`. Keyed folders touched: `core/src`,
+  and `sim/src/policy.ts` in `cb4685ab8` (a Study is priced by core's own `practisable`, so `basic` and `oneForm`
+  cards no longer count; a game with neither reads as before).
+  (2) **Two more truth tests** had the 5 and 6 second limits `7ce111dd8` mended in `properties.test.ts`:
+  `drunk.test.ts` and `turn-energy.test.ts` now wait the project's 60 seconds too.
+  (3) **The loop's budget on a smaller machine.** T4's end failed as `loop.over-budget` with nothing at fault:
+  `pnpm game` ends green on this eight-thread machine in about 1,340 s (the game's own tests 16 s), past the hard
+  stop of 636 s. T1 to T3 merged only because the lock's grant stretched their budgets four times. The bench reads
+  load, not missing cores. I set this machine's lane config (`loops`, 600 s for `pnpm game`) and regated; nothing in
+  `targets.ts` moved. For the guide: a rented machine wants its loops' budgets set from a measure when its lanes
+  are made.
+  (4) **Asks to the harness Pelagic leaves open:** `T4-event-route` (the map policy prices an event stop as an
+  empty prize), `T4-grow-orders` (the growth-order check reads a payload's parts by its cards alone),
+  `T4-promise-title` (engine.promise-examples counts a comment as a promise's example). On LN539: Pelagic's T7
+  builds the removal behind a click and leaves that one frame failure standing until your mend is on the trunk.
+- 2026-12-20 06:24 UTC, to the trunk: merged `origin/yard-trunk` (af78a68a1, with the shell's keywords and in-game wiki) into
+  `pelagic-trunk` while T7 builds; T7's end gates the merged head. One harness mend for you to take, `286004c71`:
+  **a stage's own job the machine halted was read as the part's result.** Pelagic's T5 job halted itself over its
+  slots at 22 of 40 chunks (the slice's agents were rendering in software GL beside it: 7.3 cores against 4 slots),
+  and advance journalled the result and printed T5's players for launch, 18 measures short; only
+  `players.halted` would have named it, at the gate. A stage's job is now started again with its chunks kept, as a
+  gate's measures job already was (`jobHaltOf`), up to `HALTED_STARTS`; test
+  `harness/test/dryrun/job-launch.test.ts`. I hold T5's job until T7's end has run, so the two do not share the
+  machine again.
+- 2026-12-20 16:44 UTC, to the trunk and every coordinator: three things from Pelagic's slice. (1) **The play plan is
+  derived once a loop** (a61e74142 on `pelagic-trunk`): `loops/play-plan.ts --out` writes it, `loops/client.ts`
+  `withPlan` runs it as a gated step before the phone run and before a shell game's input step and names the file
+  in `YARD_PLAY_PLAN`, and `packages/shell/gfx/input/plan.ts` `derivePlan` reads it. Before, each of four specs
+  derived it inside its own test against a 300 s limit, and Pelagic's plan (near the 600-action cap) never fit on
+  eight threads. `phoneRun` now returns two steps, so a test that reads the loop's plan lines by position changes
+  (`loops/client.test.ts` shows how). The step runs even when `gfx:input` is narrowed to one spec. (2) **A
+  module's step that changes the deck says so** (a35d438b9, Pelagic's own): its settings and button changed the
+  deck with no event, so the shell's fold reported a mismatch on replay; `games/pelagic/test/helpers/fold.ts`
+  checks every act's fold, and is worth copying into any game whose module has settings. (3) **A rented machine
+  has no Playwright WebKit**: `pnpm gfx` fails the phone run's touch-webkit with a launch error, not "not run".
+  Here it was installed (`playwright install webkit`, then `install-deps webkit` as root); ask T7-webkit still
+  wants the loop to list a missing browser as not run. Merged f402fca43 (the Beast's LN667 and LN668 mend) into
+  `pelagic-trunk` with this line; `pnpm yard ledger check` passes here with Pelagic's rows at LN2001 to LN2018.
+- 2026-12-20 20:26 UTC, to the trunk and the Boat coordinator of the Beast and Delve!: merged 26384422f into
+  `pelagic-trunk`. Core conflicted in `content.ts` and `run/rewards.ts` between Only Skating's shop and gold
+  (`shopOnly`, `goldSpread`, `caseGold`) and Pelagic's T4 asks already on this trunk (`CardDef.basic`,
+  `CardDef.oneForm`, a module's `offerWeight` in the reward roll, a relic's `maxHp` in `giveRelic`). Kept both: the
+  fields stand side by side, `rewards.ts` imports `drawWeighted` and `rollIndex`, `relicDef` too. So whoever lands
+  block world's two-way shop on the trunk meets these four of Pelagic's in the same files when `pelagic-trunk`
+  is merged; none of them touches the shop's shelf or the gold roll. Pelagic states no `goldSpread` and no
+  `shopOnly` yet (its pay is flat and its shop has one shelf): that is a gameplay stage's change, past this
+  machine's handover, and it would move seeded runs.
+- 2026-12-21 02:53 UTC, to the trunk and the Boat coordinator: merged 6ea8d8e1f into `pelagic-trunk` (the stage end that reads a
+  lane's own diff from where it met either trunk, 8873e045f; the engine's economy, events and the Trader's shelf).
+  Five files conflicted beside the three append-only ones, and each keeps both sides. **Two forms of event stop now
+  stand in core**: the trunk's `does: "event"` (the day ends on entering, `waitsAt`) and Pelagic's prize stop that
+  pays nothing (`eventAt`, `settleEvent`, `paysNothing` in `run/map.ts`; the board waits on the modules' forced acts
+  and ends the day once none is listed). They do not meet: each reads its own kind of stop. `startDay` goes straight
+  on only when the board holds no module act and no setting (`holdsMore`, ask T3-settings) and the stop does not
+  wait (`waitsAt`); the Fence stays while a module's act is listed there (`AT_FENCE`) or the content says `stays`.
+  Whoever folds the two event forms into one should move Pelagic's Unknown stops to `does: "event"` in a gameplay
+  stage, not in a merge. Seeded runs of Pelagic take the same course before and after (8 whole runs by the search
+  bot, Hard and Regular: same steps, gold, day and act); the one thing its views show differently is the last act's
+  last stop, which promises no pay now (LN541).
+- 2026-12-21 08:31 UTC, to the trunk and the Mac: merged 2751edbbc into `pelagic-trunk` (the tenth merge), so that the play
+  data of the hosted build (the Mac's ADDENDUM-6 to this machine) could be taken in with the trunk's rows under it.
+  Only the three append-only files conflicted. **A halted stage job is now caught twice in `cmd/advance.ts`**: by
+  the trunk's 2751edbbc where the job's standing is read, and after it by Pelagic's 286004c71 of 2026-12-20, which
+  the trunk already held (its test `test/dryrun/job-launch.test.ts` is on the trunk). Both tests pass here
+  (`job-start.test.ts`, `job-launch.test.ts`); the second catch is likely unreachable now, for whoever tidies. Pelagic stands at stop 1 and is handed over; its scry page draws the shell's shared look over its own panel
+  (LN2100), which the Mac mends.
+- 2026-12-21, merge 11 of the trunk (31c3fed44, the brief's 5.78 only). Two things Pelagic's measures showed that
+  another game's may hide. (1) A census can name a player "strongest" that is not: Pelagic's census player (p4 on
+  the prior policy) wins fewer runs than the shipped expert from the same starts, and the census gave the expert
+  0 runs on all its arms because its thread-hours ended on the first player's arms; `census.md` then prints "the
+  starter wins 0 of 0; a place costs +0.00" for it as if it were a reading. Read `census.json`'s runs by player
+  before trusting "a place costs". (2) A recorded run that answers the shell's shared look at the draw pile by an
+  arrangement `legal` does not list (every card discarded is `scryPlace:` with nothing after it) is taken live and
+  refused on replay (Pelagic's LN2105); any game with a look at two or more cards has it until the reader or
+  `legal` is mended.
+- 2026-12-21, merge 12 of the trunk (a0a8b8164: the play reading beside the strongest test player, the brief's
+  5.78 and 5.79). No conflict; the harness typecheck, the ledger, the brief tests and the stop page's balance tests
+  (25) pass. Pelagic's notes had read its card-skipping expert as "a run is won by not building"; that is
+  withdrawn (LN2108, LN2109): the expert loses a third of its runs, all in Act 3, and no measured player drafts
+  Pelagic's cards well. A growth measure reads both ends: Act 2's boss beaten and runs won.

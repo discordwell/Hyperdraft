@@ -1,0 +1,21 @@
+# T2 r1 p0, the referee's notes
+
+- Start. Lane found by `pnpm yard stage where`. Late notes read: LN2001 to LN2040 (launch listed to LN2035; LN2036 to LN2040 added since).
+- Plan: read the synthesis report, the story document, the bible, the voice page, the screen marks, the manifest; run the gate; hold each owner row and each late note placed at T2; check hook, identifiers, `## On one page`, names, screen list, lines read aloud.
+- Late notes re-read at this append: LN2001 to LN2040, 40 rows, none new.
+- Read: the synthesis report, `docs/yard/pelagic/story/synthesis.md` whole, `yard/games/pelagic/bible/story.ts`, `bible/screens.json`, `test/story.test.ts`, `docs/yard/pelagic/words/VOICE.md`, `game.json`, WORDS.md, the three judges' reports, the ledger rows the brief names.
+- Ran in the lane: `pnpm yard check --stage T2 --game pelagic`: 17 of 17 pass at efd7c5027290+dirty. `belongs.py check` on the bible, voice page, screen marks and manifest: exit 0. `titles.py check` and `belongs.py check` on 145 names dumped from the bible: exit 0. Screen marks: 15 + 24, every line of both tables marked, each changed or absent with its why.
+- Read aloud: 148 spoken lines.
+- Found so far:
+  - Unknowns: 11 of 12 have two ways; "a way is dealt only if it can be taken on arrival" then leaves one way when a price cannot be paid or a tip's fight is already fought (LN2015, WORDS rule 8).
+  - Tips: `a1-biggest` stands no higher than row 9 and `a2-red` no higher than row 5, but their tips come from rows 2 to 7 and are "taken next or lost".
+  - `## On one page` says kindness is all that brings anyone to her side; the kit brings three of six for no kindness. It says Hollis "has been to more of these than anyone"; no line or picture holds it.
+  - Identifiers: `boss-3.eggs` and `afterTheWhale` hold words of the hook; the test reads only the title and cast names.
+  - Lines: a1-late Maren "sitting right across the way down" against a picture of him turning for a pass; a1-late Hollis's tie doubles Broadbill's own line; a3-late "by morning" where no sun reaches.
+  - Judges' verdicts that ask a line to name a thing: judge-buildable twice, judge-rows once. The built lines did not bend to them.
+  - Stale comment: the bible says Act 1's pool is 14 pieces; it holds 15.
+  - Readings for the owner: a card still comes from five Unknowns at a price; no Unknown can be left; every act opens on a fight no route avoids; three deeds said eleven times; tips come from Unknowns.
+- Late notes re-read at this append and before finishing: LN2001 to LN2040, 40 rows, none new.
+- Report written: `run/results/T2/r1/p0/referee.md`. No row contradicted; LN2015 partly; seven readings for the owner; five findings for the fixer (Unknowns with one way, tipped fights and the eel, `## On one page`, two identifiers, three lines); five for later stages (T3 three, T6 one, T7 one).
+- Nothing written in the lane. Scratch: this seat's folder only (the names, lines and keys dumped from the bible; the belongs and titles output).
+- Left: the five drafts not read; no cold read by model readers; the 17 names one source did not answer not searched again; no ask filed.

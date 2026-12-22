@@ -3,7 +3,7 @@
 // and the rich-text options every page passes. Each is HTML built from the
 // model; the art itself is filled in by the game's client (html.ts picture).
 
-import { relicWord, wordsOf } from "@yard/core";
+import { mechFoeBody, relicWord, wordsOf } from "@yard/core";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
@@ -143,6 +143,9 @@ export function enemyPicture(e: EnemyFacts, alt: string, cls: string): string {
  * 32 on Hard"; W1 r2, looker-first-timer 3: a Hard fight's tile gave only the Regular figure).
  */
 export function hpSaid(model: Model, e: EnemyFacts): string {
+  // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
+  const body = mechFoeBody(model.game, e.def.id);
+  if (body !== null) return body;
   const hard = [...new Set(e.hpHard.map((h) => h.hp))];
   return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
 }

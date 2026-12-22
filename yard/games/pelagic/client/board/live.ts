@@ -1,0 +1,210 @@
+// What the fight's page and its stage share while a fight is on (the stage draws under the page, as a layer of its own):
+// the scene that moves, the fish in the hand, where the player let each fish go, whether MATH is on, and the page's own
+// elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
+// this is made again from the observation.
+
+import type { OrderChoice } from "../shape.tsx";
+import type { Board } from "./board.ts";
+import type { Measure, Pt } from "./measure.ts";
+import type { Pin } from "./pins.ts";
+import { livePins } from "./pins.ts";
+import { placeAt, refused, spotAt } from "./hold.ts";
+import type { Hand } from "./scene.ts";
+import { Scene } from "./scene.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { Spot } from "./stand.ts";
+
+const MATH_KEY = "yard.pelagic.math";
+
+/** Whether MATH was left on, on this browser. */
+function mathKept(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(MATH_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+type May = (fish: number, order: OrderChoice) => boolean;
+
+class Live {
+  scene: Scene | null = null;
+  readonly spots = new Map<number, Spot>();
+  private math = mathKept();
+  private count = 0;
+  private readonly pinned = new Map<string, HTMLElement>();
+  private readonly pages = new Set<() => void>();
+  private stage: (() => void) | null = null;
+
+  // ---- the page's side
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.pages.add(fn);
+    return () => this.pages.delete(fn);
+  };
+  private told(): void {
+    for (const fn of [...this.pages]) fn();
+  }
+
+  /** The fish in the hand and the order it would take, as one word: the page is drawn again only when it changes. */
+  held = (): string => {
+    const h = this.scene?.hand ?? null;
+    return h === null ? "" : `${h.id}|${h.order.kind}|${h.order.guards ?? ""}`;
+  };
+  mathOn = (): boolean => this.math;
+  setMath(on: boolean): void {
+    this.math = on;
+    try {
+      globalThis.localStorage?.setItem(MATH_KEY, on ? "on" : "off");
+    } catch {
+      // A browser that keeps nothing: it is on for as long as the page stands.
+    }
+    this.told();
+  }
+
+  /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
+  show(board: Board, m: Measure, may: May, atOnce = false): void {
+    let s = this.scene;
+    if (s === null || s.board.key !== board.key) {
+      this.spots.clear();
+      s = this.scene = new Scene(board, m, this.spots);
+      s.settle();
+    } else {
+      if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
+      if (s.board !== board) {
+        s.set(board);
+        if (atOnce && s.hand === null) s.settle();
+      }
+    }
+    s.may = may;
+    if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
+      s.hand = null;
+      tips.quiet(false);
+    }
+    this.draw();
+  }
+
+  /** The fight's page is gone. */
+  leave(): void {
+    if (this.scene?.hand != null) tips.quiet(false);
+    this.scene = null;
+    this.spots.clear();
+  }
+
+  /** An element of the page that rides on the stage at the pin named `key`. */
+  pin = (key: string) => (el: HTMLElement | null): void => {
+    if (el === null) this.pinned.delete(key);
+    else this.pinned.set(key, el);
+  };
+
+  // ---- the stage's side
+
+  onStage(draw: (() => void) | null): void {
+    this.stage = draw;
+  }
+  draw(): void {
+    this.stage?.();
+  }
+  /** Puts every pinned element where its animal is now. */
+  ride(): void {
+    const s = this.scene;
+    if (s === null || this.pinned.size === 0) return;
+    const at = livePins(s);
+    for (const [key, el] of this.pinned) {
+      const p = at.get(key);
+      if (p !== undefined) put(el, p, s.m.k);
+    }
+  }
+
+  // ---- the hand
+
+  /** Takes a fish up at `p`, in the stage's units. `stuck`: by a tap, a click or a key, to be put down by the next. */
+  take(id: number, p: Pt | null, o: { readonly touch: boolean; readonly stuck: boolean }): void {
+    const s = this.scene;
+    const f = s?.fish(id);
+    const a = f === undefined ? undefined : s?.actor(f.fig);
+    if (s === null || s === undefined || f === undefined || a === undefined || !s.board.planning) return;
+    const at = p ?? { x: a.x, y: a.y - 14 };
+    s.hand = { id, x: at.x, y: at.y, order: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, since: s.clock, touch: o.touch, stuck: o.stuck };
+    s.hover = null;
+    s.touched = s.clock;
+    // The water says it all while a fish is in the hand: no card of words opens over it.
+    tips.quiet(true);
+    this.told();
+    this.draw();
+  }
+
+  /** Carries it to `p`. */
+  carry(p: Pt): void {
+    const s = this.scene;
+    const h = s?.hand ?? null;
+    const f = h === null ? undefined : s!.fish(h.id);
+    if (s === null || h === null || f === undefined) return;
+    const { m } = s;
+    h.x = Math.max(48, Math.min(m.W - 48, p.x));
+    h.y = Math.max(30, Math.min(m.H - 44, p.y));
+    s.touched = s.clock;
+    const was = h.order;
+    const now = placeAt(s, h, f, was);
+    if (now !== null) {
+      h.order = now.order;
+      h.side = now.side;
+    }
+    if (refused(s, h, f)) {
+      if (h.no === 0) h.no = 1;
+    } else h.no = 0;
+    if (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards)) this.told();
+    this.draw();
+  }
+
+  /** Holds the fish over a place named, as a key or a pointer over its button does. */
+  over(order: OrderChoice): void {
+    const s = this.scene;
+    const h = s?.hand ?? null;
+    if (s === null || h === null) return;
+    const p = [...s.places.values()].find((q) => (order.kind === "g" ? q.key === `g>${order.guards}` : order.kind === "e" || order.kind === "t" ? q.key === "bed" : q.key === order.kind));
+    h.order = order;
+    if (p !== undefined && !(h.order.kind === "s" && s.fish(h.id)?.order.kind === "s")) {
+      h.x = p.cx + (order.kind === "e" ? -90 : order.kind === "t" ? 90 : 0);
+      h.y = p.cy;
+    }
+    this.told();
+    this.draw();
+  }
+
+  /** Lets go: where it is, its order; or, `back`, where it was. Gives the order it was let go in, or null for none. */
+  drop(back = false): { readonly fish: number; readonly order: OrderChoice } | null {
+    const s = this.scene;
+    const h: Hand | null = s?.hand ?? null;
+    if (s === null || h === null) return null;
+    s.hand = null;
+    tips.quiet(false);
+    const a = s.actor(`f${h.id}`);
+    if (!back) {
+      this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
+      if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });
+    }
+    this.told();
+    this.draw();
+    return back ? null : { fish: h.id, order: h.order };
+  }
+
+  hover(id: number | null): void {
+    const s = this.scene;
+    if (s === null || s.hover === id) return;
+    s.hover = id;
+    s.touched = s.clock;
+    this.draw();
+  }
+}
+
+/** Stands an element's middle at a pin, `k` pixels to a unit. */
+export function put(el: HTMLElement, p: Pin, k: number): void {
+  el.style.transform = placed(p, k);
+  if (p.fade !== undefined) el.style.opacity = String(Math.round(Math.max(0, Math.min(1, p.fade)) * 100) / 100);
+  if (p.z !== undefined) el.style.zIndex = String(3 + p.z * 5);
+}
+export const placed = (p: Pin, k: number): string => `translate(${(p.x * k).toFixed(1)}px, ${(p.y * k).toFixed(1)}px) translate(-50%, -50%)${(p.rot ?? 0) > 0.01 ? ` rotate(${p.rot!.toFixed(3)}rad)` : ""}`;
+
+/** The one fight on the page. */
+export const live = new Live();

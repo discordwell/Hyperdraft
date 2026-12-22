@@ -802,6 +802,24 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
           moved = true;
           continue;
         }
+        // A job the machine halted (its slots, its disk) leaves a result that says so and holds a part of its measures.
+        // Read as the job's end, it sent the stage on to its next part with those alone, and only the gate's
+        // players.halted named it, a part later (Pelagic's T5, 2026-12-20: halted over its slots at 22 of 40 chunks, and
+        // its players were printed for launch). Such a job is launched again and counts the chunks it kept, as a gate's
+        // measures job is (`measures`). Past HALTED_STARTS its result is read as it stands, for the gate to name.
+        const halted = existsSync(file) ? jobHaltOf(file) : null;
+        const halts = halted === null ? 0 : journal.filter((r) => String(r.key).startsWith(`job-halted|${g.id}|r${st.round}|p${st.part}|`)).length;
+        if (halted !== null && halts < HALTED_STARTS) {
+          const t = tx();
+          forgetJob(planFile);
+          rmSync(file, { force: true });
+          st.status = "ready";
+          st.run = null;
+          t.log("ready", `job-halted|${g.id}|r${st.round}|p${st.part}|${halts + 1}`, { stage: g.id, round: st.round, part: st.part, work, role: st.role, halt: halted, what: `the machine halted the job${plan?.pid === undefined ? "" : ` (process ${plan.pid})`}: ${halted.message}; it keeps its chunks, and it is launched again once the machine has room` });
+          commit(t);
+          moved = true;
+          continue;
+        }
       }
       if (fileWork) {
         if (!existsSync(file)) continue;
@@ -1495,9 +1513,21 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
     part,
     work,
     role,
-    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs, worker, agents } } },
+    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs, worker, agents, ...atOnce() } } },
     then: `pnpm yard advance --game ${run.game} --launched ${id}=<run id>`,
   };
+}
+
+/**
+ * `atOnce` for a launch line, when this machine names how many of a run's agents may work at a time (YARD_AT_ONCE: a
+ * model pool shared with other work). A shape reads it (brief/common.js); without it the runtime's bound of six stands.
+ */
+export function atOnce(env: NodeJS.ProcessEnv = process.env): { atOnce?: number } {
+  const said = env["YARD_AT_ONCE"];
+  if (said === undefined || said === "") return {};
+  const n = Number(said);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`YARD_AT_ONCE is "${said}": a whole number of agents, 1 or more`);
+  return { atOnce: n };
 }
 
 // ---- the command ------------------------------------------------------------------------------------------------------

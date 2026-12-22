@@ -33,7 +33,7 @@ const game = loopGame(argv);
 const rest = withoutGame(argv).filter((a) => a !== "--dry-run");
 
 /** One command from yard/, its output shown. */
-type Cmd = { readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>> };
+type Cmd = { readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>>; readonly gate?: boolean };
 
 const client = needClient(game, "pnpm full");
 const forms = client.kind === "shell" ? await phoneOf(game) : { phone: false, note: null };
@@ -44,7 +44,7 @@ const plan: readonly Cmd[] =
     ? [
         { cmd: "node", args: ["packages/shell/bin/build.ts", "--game", game.id] },
         { cmd: "node", args: ["loops/whole.ts", "--game", game.id, ...rest] },
-        ...(phone ? [phoneRun(graphicsOf(game, client))] : []),
+        ...(phone ? phoneRun(graphicsOf(game, client)) : []),
       ]
     : [
         // First the client's own slow tier (packages/client/test/**/*.soak.test.ts): its session over many played
@@ -69,6 +69,8 @@ const code = await withBrowser(`pnpm full --game ${game.id}`, (env) => {
     c0 ||= r.status ?? 1;
     // A shell game's whole-game test and phone run play the build just made: a failed build stops them.
     if (c0 !== 0 && i === 0 && c.args[0] === "packages/shell/bin/build.ts") break;
+    // The phone run's specs play the plan its step before them writes (loops/client.ts `withPlan`): a failed plan stops them.
+    if (r.status !== 0 && c.gate === true) break;
   }
   return c0;
 });

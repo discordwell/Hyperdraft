@@ -4,7 +4,8 @@
 // without ending the fight must cost more the longer it is held.
 //
 // The reading (sim wait.ts): the plain player's whole Hard runs (greedy, G1); every fight's start is played again by the
-// plain player and by the waiter, which for its first `wait.turns` turns plays the turn search's best turn (T2) of those
+// plain player and by the waiter, which for its first `wait.turns` turns (from the first turn a creature of the player's
+// could strike, where the game states it: `measures.strikesFrom`) plays the turn search's best turn (T2) of those
 // that end nothing (no foe out, no fight won, no step of the case filled, no module's progress raised, and, where no
 // module states its progress, no foe's health lowered; where one does, a foe's health may be what holds), then plays as
 // the plain player. In each fight tier the waiter must lose at
@@ -79,7 +80,7 @@ const check: Check = {
       examined: r.tiers.reduce((n, t) => n + t.fights, 0),
       stamp: { ...ctx.stamp, player: r.arm, difficulty: "hard", acts: "all", seeds: `dev 0 to ${runs - 1}` },
       faults,
-      evidence: [`${runs} Hard runs; the waiter holds back ${turns} turns`, ...lines, ...r.tiers.filter((t) => faults.some((f) => f.path === `tier ${t.tier}`)).map((t) => `${t.tier}: failed`)].join("; "),
+      evidence: [`${runs} Hard runs; the waiter holds back ${turns} turns${r.from === undefined ? "" : ` from turn ${r.from}`}`, ...lines, ...r.tiers.filter((t) => faults.some((f) => f.path === `tier ${t.tier}`)).map((t) => `${t.tier}: failed`)].join("; "),
     };
   },
 };

@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:pool-seen",
+ "game": "pelagic",
+ "at": "2026-12-21T05:22:50.443Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 99.901,
+ "chunks": {
+  "total": 30,
+  "played": 30,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 377.37667273400007,
+ "perChunk": {
+  "mean": 12.57922242446667,
+  "q1": 11.987404936500004,
+  "median": 12.2604990215,
+  "q3": 13.1627542135,
+  "max": 14.557274536
+ }
+}

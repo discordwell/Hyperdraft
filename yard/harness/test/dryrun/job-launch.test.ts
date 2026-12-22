@@ -35,10 +35,11 @@ async function atJob(run: DryRun) {
 
 /** Puts a stand-in in the plan's place, run in the lane: it waits, writes the result unless told not to, and lingers.
  * The script itself is kept outside the lane, whose tree the stage's end reads. */
-function standIn(file: string, o: { before: number; after: number; writes: boolean }): void {
+function standIn(file: string, o: { before: number; after: number; writes: boolean; result?: unknown }): void {
   const plan = readJobPlan(file)!;
-  const script = join(file, "..", `stand-in-${o.writes ? "job" : "dies"}.mjs`);
-  writeFileSync(script, `import { writeFileSync } from "node:fs";\nsetTimeout(() => { ${o.writes ? `writeFileSync(${JSON.stringify(plan.out)}, "{}");` : ""} setTimeout(() => {}, ${o.after}); }, ${o.before});\n`);
+  const script = join(file, "..", `stand-in-${o.writes ? (o.result === undefined ? "job" : "halts") : "dies"}.mjs`);
+  const result = JSON.stringify(o.result ?? {});
+  writeFileSync(script, `import { writeFileSync } from "node:fs";\nsetTimeout(() => { ${o.writes ? `writeFileSync(${JSON.stringify(plan.out)}, ${JSON.stringify(result)});` : ""} setTimeout(() => {}, ${o.after}); }, ${o.before});\n`);
   writeFileSync(file, `${JSON.stringify({ ...plan, argv: [script, plan.out] }, null, 2)}\n`);
 }
 
@@ -85,6 +86,34 @@ describe("a job part's launch", () => {
       await run.advance();
       expect(run.journal().some((r) => r.key === `result|${l.stage}|r${l.round}|p${l.part}`)).toBe(true);
       expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  });
+
+  // Pelagic's T5, 2026-12-20: the job halted itself over the machine's slots at 22 of 40 chunks and wrote a result that
+  // says so. Advance read it as the job's end and printed the stage's players for launch, with 18 measures not made.
+  it("launches again a job the machine halted, which keeps its chunks: its result is not the part's", async () => {
+    const run = new DryRun(CLEAN);
+    try {
+      const { l } = await atJob(run);
+      const file = jobPlanFile(run.dir, l.stage, l.round, l.part);
+      const out0 = readJobPlan(file)!.out;
+      const halt = { reason: "over-slots", message: "the harness's own processes held 7.3 cores against 4 slots for 20 minutes" };
+      standIn(file, { before: 50, after: 0, writes: true, result: { job: { stage: l.stage, round: l.round, game: run.game, complete: false, done: 22, of: 40 }, halt, decisions: [] } });
+      expect(startJobs(run.dir, [l.stage], run.now())).toHaveLength(1);
+      await run.advance({ launched: [[l.stage, "job"]] });
+      await until(() => existsSync(out0) && (() => { try { process.kill(readJobPlan(file)!.pid!, 0); return false; } catch { return true; } })());
+      const out = await run.advance();
+      const st = readState(run.dir).stages[l.stage]!;
+      expect([st.status, st.part]).toEqual(["ready", l.part]);
+      expect(out.launches.find((x) => x.stage === l.stage)?.work).toBe("job");
+      const row = run.journal().find((r) => String(r.key).startsWith(`job-halted|${l.stage}|r${l.round}|p${l.part}|`));
+      expect(String(row?.["what"])).toContain(halt.message);
+      expect(run.journal().some((r) => r.key === `result|${l.stage}|r${l.round}|p${l.part}`)).toBe(false);
+      // The halted result is gone, so the job that starts again is one with no result until it writes its own.
+      expect(existsSync(out0)).toBe(false);
+      expect(readJobPlan(file)!.pid).toBeUndefined();
     } finally {
       run.remove();
     }

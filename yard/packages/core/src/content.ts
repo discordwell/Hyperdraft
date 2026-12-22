@@ -55,6 +55,18 @@ type CardCommon = {
    */
   readonly kept?: true;
   /**
+   * A basic card, which a module's setting adds to the deck and takes out of it, free, between fights (mechanic.ts
+   * `Settings`; ask T3-settings, LN2030: pelagic's basic sources). The shop's paid removal never offers it and the
+   * Study never practises it (run/fence.ts `removableAt`, run/off-duty.ts). Absent: a card as any other.
+   */
+  readonly basic?: true;
+  /**
+   * A card with one form, which the Study never practises: pelagic's sources beyond the basic ones have no practised
+   * form, so a Rest practised one and nothing changed (the T4 fixer, 2026-12-19; the integrator's open item 5). Absent:
+   * a card as any other.
+   */
+  readonly oneForm?: true;
+  /**
    * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
    * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts
    * `rewardCards`), and the shop stocks `Economy.fence.shopOnly` of such cards (run/fence.ts), the last slots of its
@@ -129,6 +141,16 @@ export type RelicDef = {
    * moves. Absent: a relic the chassis words from its passives, or one whose `says` the pack writes.
    */
   readonly mech?: Json;
+  /**
+   * Max HP the relic adds as it is given, with the HP to match (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
+   * 2026-12-19: no rule of core raised a run's max HP, so the relic was worded and priced and did nothing). Absent: none.
+   */
+  readonly maxHp?: number;
+  /**
+   * The acts whose rolls may offer it: a boss's own relic at its act's boss (pelagic's Bill Chip, Broadbill's, at Act 1;
+   * the T4 fixer, 2026-12-19: each boss gave either boss's keepsake). Absent: every act.
+   */
+  readonly acts?: readonly ActNo[];
 };
 
 // ---------------------------------------------------------------------------
@@ -950,7 +972,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then its card (`PrizeCard`). At least one of them.
+ *   then its card (`PrizeCard`). With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
+ *   the modules' forced acts between fights, taken on the board before the next row.
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`

@@ -1,0 +1,41 @@
+# T7 r1 p1 looker-screen notes
+
+- Started 2026-12-20. Read worker.md, the brief, late-notes.md (93 rows, LN2001..LN2093).
+- Lane: the pelagic graphics lane. Scratch: the seat's scratch folder (stage scratch T7 r1 p1 looker-screen).
+- Build: copied the first-timer's `--build` copy of this checkout (commit f66165d0-dirty, the fixer's final tree) into my scratch and serve it with the bundled play server, my own logs. Browser slot is 1; the first-timer holds it from 16:48 for its play; my sweep (tools/sweep.ts in scratch) waits on it.
+- Gate at the fixer's final tree (16:34): blocking screen.phone-fits only; art.screens band fails; advisories look-alike, covered, cold-read-list fail.
+- From the pnpm gfx shots at 1440 (gfx/out/pelagic/shots):
+  - F: piles column, hand limit "<= 8" box overlaps the undo control when the out pile shows (fight-statuses, fight-followers @1440x900).
+  - F: hand of 7 at 1024x768 fans so the two Rockfish show only cost and a dot, no name (fight@1024x768); hand of 15 at 1440 shows 13 slivers with no name (fight-hand-15).
+  - F: intent chips moved off each other float over other foes' bodies (fight-statuses: the bottom-middle squid's intent drawn over the top-left squid; the hunter's strike chip 200px above it beside another squid).
+  - F (1): the cup's big number sits on the cup's rim.
+  - Title page: bare green, system font, no picture (packet's home has the gang on the ledge); known (art.screens).
+- Late notes re-read at this append: 93 rows, LN2001..LN2093, none new.
+- More from the gfx shots and the gate's composed screens (art-runs final/lime-mat/screens):
+  - F (3): fight-blue-1024x768: each foe plate's health bar runs out of its plate over the next plate's number ("2/2" reads "?/2"); the last bar runs past the window's right edge. 1280x720 touching; 1440 clean.
+  - F (3): fight-spend@1440x900: the spend prompt "SPEND N CARDS" sits under Maren's plate, only "SP" shows; BACK floats right of the plate (fight.tsx spend region at l.hand.x, bandTop - tap - 6). The topdeck/set-aside prompt uses the same spot.
+  - F (2): fight-scry@1440x900: the question's first line rides the panel's top edge; TOP/BOTTOM straddle the panel's foot.
+  - F (2): undo under "<= 8" also at 1024x768 and 1280x720 composed screens with the out pile.
+  - F (2): intents of the near row drawn on the far row's figures (fight-blue at every size, fight-statuses).
+  - F (1): drawer map "YOU" label lime on light green, half under the next stop (fight-map@1440).
+  - F (1-2): boss keepsake page offers one keepsake tile and no other control (boss-relic@1440): a page drawing one option as a choice (LN379).
+  - F (1): BALANCE missing from the Unknown page's settings strip (unknown@1440) though on run, reward, shop, rest, treasure.
+  - F (1): lost ending in The Blue shows the Bottom's empty floor (ending-lost@1440).
+- 17:20 My driver (tools/driver.ts, one slot for sweep and play) queued behind the first-timer's driver (slot held since 16:48). The rules looker is queued too.
+- covered listing (tools/covered.ts over the lane's recorded facts, read only): Undo partly under the hand limit on every fight frame with the out pile at 1024x768 (and the other sizes); aim targets partly under plates at 1024 (fight-aim).
+- Root of the plate bars: the shell's HpBar has minWidth 36; the client's kin plates shrink to their least at 1024 in a crowd, so the bar leaves the plate.
+- boss-relic: one keepsake tile and nothing else (B5.21-one-way-board names this class).
+- 17:04-17:39 held the browser slot (driver.ts). Swept all 85 frames at the 5 desk sizes and the 4 phone sizes (out/desk, out/phone; facts json beside), 5 frames upright. Played by mouse at 1024x768 from title through intro, map, a whole fight (drag and press-then-press), reward, BALANCE; resized live to 2560x1440, 1280x720, 900x620, 700x500. Played by touch at 750x340 and 932x430: title, intro, map, a fight's turns; turned upright and back (run kept). Slot freed 17:39.
+- Live findings:
+  - F (3): Undo at 1024x768: its centre and top lie under the piles column; a press there lands on nothing; only the bottom ~6 px works (elementFromPoint). Every fight once a card is laid (out pile shows).
+  - F (2): at 1024x768 (and 900x620) hand cards rest as blank cream cards (cost, name, nothing else) though each is drawn 113-120 px wide; a hand of one (Glow Source) is blank too. Only the last card sometimes shows its face. 2560 shows full faces.
+  - F (2): starter's Rockfish shows no name on the hand's spine at 1024 and on every phone size; three copies in the starter.
+  - F (2): BALANCE pressed: the button and its line vanish, the strip re-centres, Drift's + lands under the pointer; nothing says the deck is balanced (reward @1024). Same reason it is missing on the Unknown page.
+  - F (2): phone, a source picked by tap: the stage's middle is the fall's box, a tap there opens THE FALL tip and plays nothing; open water works.
+  - F (2): phone run page: the map is a 164 px window on 634 px of stops; the basics strip and BALANCE take the rest of 340 px.
+  - F (1): phone: undo drawn over Maren's head; a picked card's peek covers Maren and her plate.
+  - Holds: upright asks "Turn the phone." and the run comes back where it was; touch plays a source and a targeted Nip; scry answerable at 1024.
+- Late notes re-read at this append: 93 rows, none new.
+- Looked through the phone sweep: spend prompt hidden on phone too (750x340); phone pages give content about 190 px of 340 (reward, shop, study cut every card at the fold); keepsakes drawer and ending-won read. The packet gives the ending the ribs, so the lost-in-the-Blue ending stays a 1.
+- Play server stopped; no browser or driver of mine running.
+- Report written: run/results/T7/r1/p1/looker-screen.md. Late notes re-read before finishing: 93 rows, none new.

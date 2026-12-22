@@ -1,0 +1,1656 @@
+{
+  "version": 1,
+  "game": "pelagic",
+  "stages": {
+    "T0": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "session"
+      ],
+      "run": "session",
+      "started": "2026-12-19T01:29:03.023Z",
+      "progress": "2026-12-19T02:49:35.359Z",
+      "merged": "afd7a92af8428f6745fd6fc14438de2c53748a4e",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T01:29:03.023Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "content.iterations-carried-census (68)"
+        ]
+      }
+    },
+    "T1": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": "wf_6501ac48-042",
+      "started": "2026-12-19T02:51:07.737Z",
+      "progress": "2026-12-19T07:37:23.262Z",
+      "merged": "d95bbd549c37f4fbff177918f80f4275c6731f52",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T02:51:07.737Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T2": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several"
+      ],
+      "run": "wf_64880ebb-49c",
+      "started": "2026-12-19T07:51:46.054Z",
+      "progress": "2026-12-19T10:30:38.282Z",
+      "merged": "0f2407a481babb7a760c6d034f7cee29c5a08a9d",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T07:51:46.054Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": [
+          "research.names-list (5)"
+        ]
+      }
+    },
+    "T6": {
+      "status": "done",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several",
+        "job"
+      ],
+      "run": "job",
+      "started": "2026-12-19T10:43:38.137Z",
+      "progress": "2026-12-19T14:51:45.755Z",
+      "merged": "902abd8e8c997b43005c6f37d34c8d9d6a428aef",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T10:43:38.137Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [
+          "No check holds LN2018 (a look of its own). It rests on a seat's scratch script over the research's table and on the eye. (waits on ask LN2018-holder, T1-yard-looks)",
+          "The shell's frame reader calls the word 'Heat' on a fight a clock. The kept fights keep the word off at rest; a fight that names its own mana would fail T7's gate. (waits on ask T6-heat-word)"
+        ],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T3": {
+      "status": "done",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "2 defects still open: The routes claims are read by the simulation's own shape, not the harness's measure. The harness cannot read them until the asks T3-stress-hunter, T3-routes-board-growth and T3-wait-first-strike are answered; T4 can build with them open, so nothing waits here.; The ask T3-hand-kept is still open in run/asks.jsonl though the document says it is not needed. This seat writes no ask file; the fixer or the session closes it.",
+      "work": [
+        "look-fix"
+      ],
+      "run": "wf_e3dba771-0cb",
+      "started": "2026-12-19T18:02:41.083Z",
+      "progress": "2026-12-19T19:22:11.231Z",
+      "merged": "00d47e05779d00f2d071a779efc04a77bf2db3cc",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 1,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T14:55:42.581Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [
+          "Gorge and Vent read weakly as routes. The Eel no longer pays alone, but it does not lift its partners (1.57 and 1.58 against 1.54 and 1.58). Vent with partners reads 1.51 and 1.54 (synthesis 15.6, 17 item 1)",
+          "Ink is a risk that is paid, and not a line: 0.92 and 0.87 with partners (17 item 2; fork F7)",
+          "Heat is not ridden: one win in 400 rides Vent. The four new Glow-Heat and Drift-Heat bridges were not played (17 item 3)",
+          "The Bite is still taken on most quiet turns: 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2. Fork F13 reads it at T5",
+          "Practised forms, round 1's and round 2's, are unmeasured (fork F10)",
+          "Round 2 rules not played in the simulation: the six new cards, the floor's six, size as power plus toughness, the spend step, and Hollow Stone's cost",
+          "Carmine in single fights with the starter and six cards is won 35.0% and 31.5%, against 69.2% and 63.6% in whole runs. Whether the last boss is now too hard for a weak deck is T5's read on Hard (LN74)",
+          "One colour, a splash and an even mix were not played apart (fork F8)",
+          "Ink's worth to a run is not proved on the confirm pool (15.2)",
+          "The deck foe was not played under the decided rules (fork F1)",
+          "The run's asks are T4's (LN2066). Mechanic.measures is on the trunk and not yet in this lane (LN2067)",
+          "Pool sizes, the shop's stock and catch ranges are stated, not measured. Prices are from memory and not checked on the wiki (11.4, 11.5)"
+        ],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null
+    },
+    "T4": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": "2026-12-19T19:36:43.082Z",
+      "progress": "2026-12-20T01:43:44.255Z",
+      "merged": "c2146b4a79ddaa72e7f8d0894338718c78337de7",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-19T19:36:43.082Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null
+    },
+    "T5": {
+      "status": "ready",
+      "round": 1,
+      "part": 1,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": "2026-12-20T02:00:22.754Z",
+      "progress": "2026-12-21T05:33:23.290Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T7": {
+      "status": "done",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.phone-fits (fail: rules \"floor\" are drawn at 11.89 px, under the phone's 12 px)",
+      "work": [
+        "look-fix"
+      ],
+      "run": "wf_355c6bec-a5d",
+      "started": "2026-12-20T20:45:28.615Z",
+      "progress": "2026-12-21T03:20:14.863Z",
+      "merged": "0793ccfed5eab84cf5431bdaa06fe9f6c7dc8e87",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-20T02:00:20.154Z",
+        "cost": "due",
+        "read": 1
+      },
+      "listed": {
+        "bands": [
+          "art.screens: 56 out, carried to G1"
+        ],
+        "defects": [
+          "Minor screen faults. On a phone the peek covers a held card's explanation. At 1280x720 a kin plate's second chip row runs past the plate. A hovered hand card's tip covers its own name. A phone's seven-card spine has no room for Rockfish's name. Tripod Fish's picture is a strip in the hand.",
+          "The advisories page.look-alike and screen.covered fail. Not worked this round.",
+          "The shop's removal list stands behind a click, so the frames (shop at 3 sizes, shop-removal) and the phone runs (chromium, webkit) fail: removeCard is legal and its control is not on the page. Left standing per LN2089. (waits on ask T7-behind-click)",
+          "screen.phone-fits blocks the gate with 187 faults, all the harness's. 91 are words the walker reads at 11.74 to 11.99 px (and 10.97) because it divides an inline span's width by its rounded offsetWidth. 92 are RunMap stop pictures cut by their scroller. 4 are the shell's settings drawer at 932x430, whose ON and OFF run past the bottom. (waits on ask T7-walker-scale, T7-scroll-picture, T7-settings-end)",
+          "Deeds are not drawn: no observation carries them. (waits on ask T7-deeds-shown)",
+          "The intent's number disagrees with the preview's, and Bold's cause is not said. (waits on ask T7-intent-bold, T7-bold-cause)",
+          "BALANCE's press leaves a colour short, and proposed guards that die are not shown as dying. (waits on ask T7-button-short, T7-guard-dies)",
+          "The Guard term holds only half of the block rule. Reaching the hunter behind its kin is unclear. (waits on ask T7-guard-term, T7-past-kin, T7-same-fight)",
+          "A win has no moment, the won ending is one line, and a loss in The Blue ends on the Bottom's ribs. (waits on ask T7-ending, T7-scenes)",
+          "On a phone, a tap that closes a held tip does nothing else. (waits on ask T7-tip-tap)",
+          "The boss's and the elite's keepsake page shows one option drawn as a choice. (waits on ask T7-boss-one)",
+          "A mouse click on a foe opens no wiki page until an explanation has been held once, because the shell reads the page file only at the first hold. (waits on ask T7-pages-late)",
+          "Shell input specs that misread Pelagic's page or run past their limits: explain 46 (61 s against 60 s), wiki 138 (termInSight takes the scry card's name), guide 60 (a press without a held clock), ink, start and wide-card. (waits on ask T7-explain-time, T7-term-card, T7-guide-press, T7-ink-face, T7-start-flow, T7-wide-card-face)",
+          "Words that are others': the protocol's '(plain)' and the scry's 'discard', the content's and module's lines, statuses and keepsakes, the kit as a word with two pieces sharing a name, and the map's YOU label. (waits on ask T7-spoken-names, T7-cold-content, T7-kit-held, T7-kit-names, T7-you-label)",
+          "Cold read (advisory): 7 lines fail by rule because a picture labelled with a whole game name (the foes' drawings: Broadbill, Fangtooth, Auntie Glim, Isopod, Hagfish) is read as the game's own words. 'Catch 60' is titled by its term only to reach its page. The client's own lines also fail: 'Close the orders', 'Bite (2 health)', 'The fall: 0 food', 'Guard Carmine's Biggest', 'Rockfish guards Squid's strike'. (waits on ask T7-name-aria, T7-bar-page)",
+          "The title budget is 17 in the client because the shell draws RULES on the title. The client template should count the shell's own controls separately. (waits on ask T7-title-budget)"
+        ],
+        "pictures": [],
+        "advisories": [
+          "page.look-alike (4)",
+          "screen.covered (15)",
+          "words.cold-read-list (234)"
+        ]
+      },
+      "contract": {
+        "stamp": "e9c10a8a66b4",
+        "parts": {
+          "promises": [
+            "One source a turn is laid from the hand; each source gives one mana of its colour every turn; unspent mana is gone at the turn's end.",
+            "A cost's coloured part is paid only by that colour, and a card that cannot be played says which colour is short.",
+            "The hand is kept between turns; above eight cards (seven from Act 3) the extra are spent at the turn's end, in a spend step after End turn, the ones Maren picks and then the newest; a draw draws nothing while ten cards are in the hand.",
+            "A follower stays on the floor, six at most a side. The turn it joins it may guard or wait and cannot strike, eat or tend.",
+            "Each ready follower takes one order a turn; a follower not named waits.",
+            "Whatever dies in a fight, on either side, puts its printed toughness, at most 3, into the fall, and Rich N more; a body swallowed by Gape leaves nothing.",
+            "Eating rests a follower and takes up to 2; eaters eat in the order they joined; each bite is +1/+1 until the fight ends; Gulp N eats as it strikes without resting.",
+            "The hunt eats after you: a kin grows +1/+1 a bite, the hunter's strikes grow 1 a bite, a Grow adds to the hunter's Grown, and nothing heals in a fight.",
+            "The kin block by the rule on the screen, and the blocks drawn before the turn ends are the blocks that happen.",
+            "A guard takes the strike it was set against; several may meet one strike, smallest first by size; Through carries the rest to Maren; a guard deals its power back to a kin and never to the hunter.",
+            "Damage on followers and kin wears off before your next turn; the hunter's wounds stay.",
+            "The hunter at 0 wins the fight and its kin flee, whatever wounded it; an empty deck takes the spent pile, never a source on the floor, and never loses.",
+            "Bold: at the end of your turn, if the hunter lost no health this turn and a follower that could have struck did not eat, its strikes grow, by one more each time, and carry Through. It fires on no turn number, and never on a turn no follower of yours could strike. The preview shows its rise and its cause before End turn.",
+            "Maren's Bite: at any turn's end, 2 of her health for 1 of the hunter's, past every kin, and 1 more each time after the first in a fight; refused at its price or less.",
+            "Ink: once a turn, the first of each fight given as turn 1 ends; every strike that reaches Maren in that hunt's turn is halved, rounded down, and the screen shows the halved numbers first.",
+            "The nth ink of a fight costs the next turn's draw and 2 x (n - 1) health by `loseHp`, never below 1 health, shown on its button; an ink is refused when her health less the halved shown strikes would not stay above its bill.",
+            "Ink changes nothing of the fall and runs no member of it: it bills only through the draw, `loseHp` and a status on Maren.",
+            "The fall, every grown body, Bold and the inks are gone when the fight ends, and nothing pays for a fight's length.",
+            "The fight opens on six cards and a draw on turn one; six with no source, or nothing but sources, are dealt again once, free, and the screen says so.",
+            "The button sets the count and colours of basic sources from the deck's spells by the research's rule and says its answer in one line, naming a colour it leaves short; a change by hand stands, and the line then reads what is held against the answer. It is offered wherever the deck changes.",
+            "A fight's card offer, a hard fight's take, a prize's card and an Unknown's pick lean to the deck's colours by their stated weight and never to nothing; an Unknown gives a card only for a card given up or at the cleaners' price.",
+            "Vent takes food from the fall and the hunter takes 4 for each; the Vent Keeper vents only what your side put down this turn.",
+            "Shoal: +1 power for each other Shoal follower striking with it.",
+            "A dark hunter's strike shows its number once the floor glows this round; nothing else is hidden.",
+            "Every state the hunt can drive the floor into has an answer the player always holds: a wall of kin, the Bite; a full fall under an Eat, eating first; an empty floor, ink; Bold, a strike or the Bite.",
+            "No card of the first pool aims at one of Maren's followers: a card that helps one says on its face which it picks, by size.",
+            "A practised card does something its plain form does not.",
+            "Every Pelagic card carries `pocket`, and the hand is kept by it alone, with no keepsake.",
+            "A laid source's card stands in the exhausted pile while the source is on the floor, and `standing` names it.",
+            "The floor holds six followers a side, in two rows; the kit fills it to six and the rest join as places open.",
+            "A rule that says it marks every follower or every foe marks one that joins after it: a lasting rule is read where it is used, never stamped as a body joins."
+          ],
+          "mechanics": {
+            "defining": "fall",
+            "risk": "ink"
+          },
+          "modules": {
+            "defining": {
+              "id": "fall",
+              "role": "defining",
+              "secondWay": false,
+              "writes": [
+                "enemies",
+                "fall",
+                "gold",
+                "hand",
+                "hp",
+                "piles",
+                "statuses"
+              ],
+              "members": [
+                "afterHit",
+                "aimable",
+                "amountNow",
+                "beforeBlock",
+                "canPlay",
+                "cardHead",
+                "cardOp",
+                "cardText",
+                "cardWorth",
+                "cause",
+                "check",
+                "coming",
+                "counts",
+                "draw",
+                "endTurn",
+                "enemyOp",
+                "fellToWin",
+                "hitWords",
+                "hooks",
+                "hub",
+                "id",
+                "init",
+                "intentHidden",
+                "measures",
+                "narrate",
+                "observe",
+                "offerWeight",
+                "progress",
+                "relicText",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "run",
+                "scales",
+                "secondWay",
+                "settings",
+                "standing",
+                "tell",
+                "tierWord",
+                "value",
+                "wonValue",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "fall.at-glow",
+                "fall.away",
+                "fall.beckon",
+                "fall.bite",
+                "fall.bite-price",
+                "fall.bite-refused",
+                "fall.block",
+                "fall.block-guard",
+                "fall.blocked",
+                "fall.bold",
+                "fall.bold-rise",
+                "fall.cost",
+                "fall.dark",
+                "fall.dealt-again",
+                "fall.deck",
+                "fall.deck-never-loses",
+                "fall.draw",
+                "fall.eat",
+                "fall.eat-order",
+                "fall.ends",
+                "fall.floor",
+                "fall.fry",
+                "fall.full-hand",
+                "fall.gape",
+                "fall.glow",
+                "fall.grabbed",
+                "fall.grow",
+                "fall.grown",
+                "fall.guard",
+                "fall.guard-back",
+                "fall.gulp",
+                "fall.hand",
+                "fall.hand-limit",
+                "fall.hunt-eats",
+                "fall.hunter-feeds",
+                "fall.mana",
+                "fall.mana-gone",
+                "fall.new",
+                "fall.no-block",
+                "fall.opening",
+                "fall.orders",
+                "fall.put-down",
+                "fall.rich",
+                "fall.round",
+                "fall.shell",
+                "fall.shoal",
+                "fall.sink",
+                "fall.size",
+                "fall.source",
+                "fall.stings",
+                "fall.strike",
+                "fall.tend",
+                "fall.through",
+                "fall.twice",
+                "fall.unguarded",
+                "fall.vent",
+                "fall.wait",
+                "fall.wears",
+                "fall.win"
+              ],
+              "parts": {
+                "cardOp": [
+                  "apply",
+                  "text"
+                ],
+                "endTurn": [
+                  "cards",
+                  "forecast",
+                  "menu",
+                  "name",
+                  "none",
+                  "problem",
+                  "read",
+                  "search"
+                ],
+                "enemyOp": [
+                  "apply",
+                  "text"
+                ],
+                "hub": [
+                  "apply",
+                  "atFence",
+                  "leave",
+                  "menu"
+                ],
+                "measures": [
+                  "baseWindow",
+                  "stress",
+                  "strikesFrom"
+                ],
+                "run": [
+                  "carried",
+                  "close",
+                  "init"
+                ],
+                "settings": [
+                  "apply",
+                  "menu"
+                ]
+              }
+            },
+            "risk": {
+              "id": "ink",
+              "role": "risk",
+              "secondWay": false,
+              "writes": [
+                "enemies",
+                "hp",
+                "ink",
+                "statuses"
+              ],
+              "members": [
+                "beforeBlock",
+                "cause",
+                "check",
+                "counts",
+                "draw",
+                "hooks",
+                "id",
+                "init",
+                "narrate",
+                "observe",
+                "relicWorth",
+                "role",
+                "rules",
+                "rulesAt",
+                "scales",
+                "secondWay",
+                "tell",
+                "value",
+                "wonValue",
+                "writes"
+              ],
+              "hooks": [
+                "turnEnd",
+                "turnStart"
+              ],
+              "rules": [
+                "bill",
+                "bill-floor",
+                "bill-no-hit",
+                "first",
+                "ink",
+                "inked",
+                "refused"
+              ],
+              "parts": {}
+            }
+          }
+        }
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "page.says-true",
+          "cls": "gate",
+          "round": 2,
+          "what": "card:14 is not placed by the facts' `where` before the action",
+          "to": "A1",
+          "note": "LN2095"
+        },
+        {
+          "check": "screen.phone-fits",
+          "cls": "gate",
+          "round": 2,
+          "what": "\"ON\" stands past the window's bottom edge (350,442 to 401,486 in 932 by 430); it is in a scroller, but nothing on the page shows the scroller ending inside the window on the bottom",
+          "to": "G2",
+          "note": "LN2096"
+        },
+        {
+          "check": "screen.phone-no-hover-only",
+          "cls": "gate",
+          "round": 2,
+          "what": "action:scryPlace:14: no point of the anchor of \"Top\" was found for a finger to press",
+          "to": "G2",
+          "note": "LN2097"
+        },
+        {
+          "check": "screen.phone-press-size",
+          "cls": "gate",
+          "round": 2,
+          "what": "tip:Still to draw (span, opens words) gives a finger 44x14.5 (its box 44x44), under 44 px",
+          "to": "G2",
+          "note": "LN2098"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 17.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 772), 5.0 under their feet (rows 772 to 880) (the fixer: The art.screens band fails: the figure band has 17.0% edges against the accepted screens' 12.1% at 1024 wide.)",
+          "to": "G1",
+          "note": "LN2099"
+        }
+      ]
+    },
+    "T8": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": "2026-12-21T03:20:14.863Z",
+      "progress": "2026-12-21T03:20:14.863Z",
+      "merged": "0793ccfed5eab84cf5431bdaa06fe9f6c7dc8e87",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-21T03:20:14.863Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T5",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "several",
+        "author"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "author"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A6": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "tune-round"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A5, A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "A7": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G1": {
+      "status": "held",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "art-batch"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "stop 1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G1, A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "art-batch"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G1, A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs G2, G3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "G5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "W1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "J1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs A7, G4, G5, W1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "J2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs J1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F1": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "author",
+        "art-batch",
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs J2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F2": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F1",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F3": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "tune-round"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F4": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "job"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F5": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F6": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F4, F5",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F7": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "solo"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "F8": {
+      "status": "pending",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": null,
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs F7",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    }
+  },
+  "phases": {
+    "theme": {
+      "started": "2026-12-19T01:29:03.023Z"
+    },
+    "act1": {
+      "started": null
+    },
+    "finish": {
+      "started": null
+    }
+  },
+  "stops": {
+    "1": {
+      "reached": "2026-12-21T03:20:14.863Z",
+      "left": null,
+      "visits": 1,
+      "page": "stops/1/index.html"
+    },
+    "2": {
+      "reached": null,
+      "left": null,
+      "visits": 0,
+      "page": null
+    },
+    "3": {
+      "reached": null,
+      "left": null,
+      "visits": 0,
+      "page": null
+    }
+  },
+  "trust": {
+    "closed": false
+  },
+  "goLine": null,
+  "steps": {},
+  "halt": null,
+  "messages": [
+    "halt|machine|T3|r2|2026-12-19T19:09:36.457Z"
+  ],
+  "outbox": [],
+  "sentBack": null,
+  "finished": null
+}

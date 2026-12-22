@@ -9,6 +9,7 @@ import { STAND_IN_BOX, svgUrl } from "./actors.ts";
 import { backdropSource } from "./backdrop.ts";
 import { VALUE } from "./director.ts";
 import type { StageTokens } from "./effects.ts";
+import { TURNED } from "./rig.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA } from "./effects.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 
@@ -17,7 +18,7 @@ const outline = (color: string): string => [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -
 
 function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   const parts: string[] = [];
-  const value = f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : 1;
+  const value = (f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : 1) * (f.turned === true ? TURNED.light : 1);
   // Past the light: printed in the ground's dark ink, as the WebGL stage tints it.
   if (f.dark) parts.push(`brightness(${(1 - DARK_K).toFixed(2)})`);
   else if (value < 1) parts.push(`brightness(${value})`);
@@ -41,7 +42,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const w = picture === null ? (h * STAND_IN_BOX.w) / STAND_IN_BOX.h : undefined;
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
-  const box: CSSProperties = { position: "absolute", left: f.feet.x, top: f.feet.y - h, height: h, transform: "translateX(-50%)", filter: figureFilter(f, tokens), ...(w === undefined ? {} : { width: w }) };
+  const box: CSSProperties = { position: "absolute", left: f.feet.x, top: f.feet.y - h, height: h, transform: `translateX(-50%)${f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : ""}`, filter: figureFilter(f, tokens), ...(w === undefined ? {} : { width: w }) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>

@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:growth",
+ "game": "pelagic",
+ "at": "2026-12-21T05:16:56.817Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 1257.974,
+ "chunks": {
+  "total": 50,
+  "played": 50,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 3649.6561762899996,
+ "perChunk": {
+  "mean": 72.99312352579999,
+  "q1": 37.726869433999994,
+  "median": 46.373271122000006,
+  "q3": 113.70893283550002,
+  "max": 159.70484282199993
+ }
+}

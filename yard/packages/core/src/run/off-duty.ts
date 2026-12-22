@@ -1,6 +1,7 @@
 // Rest and Study (rule 110). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
+import type { CardDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
@@ -44,10 +45,19 @@ export function openStudy(sim: Sim, back = false): void {
   sim.state.screen = back && upgradable(sim.game, sim.state.run).length > 0 ? { screen: "study", left, back: true } : { screen: "study", left };
 }
 
-/** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */
+/**
+ * Rule 11: a playable card not yet upgraded. Junk has no upgrade, and a basic card is the setting's (content `basic`;
+ * ask T3-settings: pelagic's basic sources are never practised).
+ */
 function upgradable(game: Game, run: RunState): CardInstance[] {
-  return deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
+  return deckCards(run).filter((c) => c.tier < topTier(game) && practisable(cardDef(game.content, c.card)));
 }
+
+/**
+ * Whether the Study may make a card of this def better: not Junk, not a basic card, and not a card of one form. The
+ * sim's price of a Study stop reads it too (packages/sim/src/policy.ts), so the two never count different cards.
+ */
+export const practisable = (def: CardDef): boolean => def.type !== "junk" && def.basic !== true && def.oneForm !== true;
 
 /** upgrade per not-yet-upgraded playable card while the Study has upgrades left to make, and finishStudy. */
 export function studyActions(game: Game, state: GameState): Action[] {
@@ -72,7 +82,7 @@ export function studyAction(sim: Sim, action: Action): void {
   }
   if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
   const card = cardOf(state.run, action.card);
-  if (card.tier >= topTier(game) || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
+  if (card.tier >= topTier(game) || !practisable(cardDef(game.content, card.card))) throw new Error(`card ${action.card} cannot be upgraded`);
   raiseTier(sim, card.uid);
   // A card made better: the stop's choice is made, and finishing ends the day.
   state.screen = { screen: "study", left: screen.left - 1 };

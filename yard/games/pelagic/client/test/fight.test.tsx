@@ -1,0 +1,564 @@
+// The fight page against the engine: every number of the fall the page draws is the module's own (`FallView`, `InkView`);
+// every legal action of a turn has its control drawn where its gesture (gestures.tsx) finds it; the hand's plays, the spend
+// step, the piles and the prompts; and no control of the fight takes a right click or a hold (LN2064a). The water between
+// them, its places and its numbers, is water.test.tsx's and after.test.tsx's. The states are a dev seed's first fight,
+// read from the pack, never fixed content. From yard/:
+//   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/fight.test.tsx
+
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
+import { fightId } from "../../content/fights.ts";
+import { STARTER } from "../../content/keys.ts";
+import { terms } from "../../content/terms.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
+import { join as joins } from "../../mechanics/fall/floor.ts";
+import { fallOf } from "../../mechanics/state.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
+import { headOf } from "../cards.tsx";
+import { engine } from "../engine.tsx";
+import { Fight, aims, dropCard, freePlay, pressCard, playsOf } from "../fight.tsx";
+import { gestures } from "../gestures.tsx";
+import client from "../index.tsx";
+import type { Model, PgObs, Shape } from "../shape.tsx";
+import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf } from "../shape.tsx";
+import { foeIntent, foesInOrder, isHunter, layoutFor, slotsOf } from "../table.tsx";
+import type { EnemyView } from "../../../../packages/core/src/index.ts";
+
+type State = Shape["state"];
+
+/** A dev seed (the brief: dev seeds for work). */
+const DEV_SEED = 7;
+
+function stepped(s: State, key: string): State {
+  const r = engine.step(s, key as ActionKey);
+  if (!r.ok) throw new Error(`the engine refused ${key}: ${r.reason}`);
+  return r.state;
+}
+
+/** The dev seed's first fight: the first stop of the map whose travel opens an encounter. */
+export function firstFight(): State {
+  const s = engine.newRun({ seed: DEV_SEED, difficulty: "regular", variant: null }, NEW_PROFILE as Shape["profile"]);
+  for (const l of engine.legal(engine.observe(s))) {
+    if (!(l.key as string).startsWith("travel:")) continue;
+    const t = stepped(s, l.key);
+    if (engine.observe(t).screen.view === "encounter") return t;
+  }
+  throw new Error("no stop of the first row opens a fight");
+}
+
+/** A legal play of a hand card of a kind, or null. */
+function playOf(s: State, kind: "follower" | "source"): string | null {
+  const o = engine.observe(s);
+  if (o.screen.view !== "encounter") return null;
+  const hand = o.screen.hand;
+  return (
+    engine.legal(o).find((l) => {
+      const a = l.action as { readonly t: string; readonly action?: { readonly t: string; readonly card?: number } };
+      if (a.t !== "pack" || a.action?.t !== "play") return false;
+      const h = hand.find((x) => (x.uid as number) === a.action!.card);
+      return h !== undefined && headOf(h.card, h.tier)?.kind === kind;
+    })?.key ?? null
+  );
+}
+
+/** The first fight once a follower has joined: a source laid each turn and the turn ended until a follower can be played. */
+function withFollower(first: State): { readonly joined: State } {
+  let s = first;
+  for (let turn = 0; turn < 6 && playOf(s, "follower") === null; turn++) {
+    const source = playOf(s, "source");
+    if (source !== null) s = stepped(s, source);
+    if (playOf(s, "follower") !== null) break;
+    const end = engine.observe(s).turn?.end.key;
+    if (end === undefined) throw new Error("the fight left no turn to end");
+    s = stepped(s, end);
+  }
+  const play = playOf(s, "follower");
+  if (play === null) throw new Error("no follower could be played in the first fight's first turns");
+  let joined = stepped(s, play);
+  // A join that asks a choice (a scry) is answered with its first answer.
+  for (let i = 0; i < 4 && engine.observe(joined).turn === null; i++) {
+    const first = engine.legal(engine.observe(joined))[0];
+    if (first === undefined) break;
+    joined = stepped(joined, first.key);
+  }
+  return { joined };
+}
+
+/** The fight with `card` in place of its first hand card (same uid), and mana of every colour to pay for it. */
+function holding(s: State, card: string): { readonly s: State; readonly uid: number } {
+  const inner = structuredClone(s.inner) as unknown as {
+    run: { deck: Record<string, { uid: number; card: string; tier: number }> };
+    screen: { enc: { piles: { hand: { uid: number }[] }; mech: { fall: { mana: Record<string, number> } } } };
+  };
+  const uid = inner.screen.enc.piles.hand[0]!.uid;
+  const at = inner.run.deck[String(uid)];
+  if (at === undefined) throw new Error("a hand card the deck does not hold");
+  at.card = card;
+  at.tier = 0;
+  inner.screen.enc.mech.fall.mana = { glow: 9, drift: 9, heat: 9, any: 9 };
+  return { s: { ...s, inner: inner as unknown as State["inner"] }, uid };
+}
+
+/** The fight with copies of its hand's first card dealt in past the hand's limit: END TURN opens the spend step. */
+function overLimit(s: State): State {
+  const inner = structuredClone(s.inner) as unknown as {
+    run: { deck: Record<string, { uid: number }> };
+    screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } };
+  };
+  const limit = mechOf(engine.observe(s))!.fall.handLimit;
+  const hand = inner.screen.enc.piles.hand;
+  const first = inner.run.deck[String(hand[0]!.uid)]!;
+  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  while (hand.length <= limit + 1) {
+    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
+    hand.push({ uid, paired: false });
+    uid++;
+  }
+  return { ...s, inner: inner as unknown as State["inner"] };
+}
+
+/** The fight with its followers no longer new and food in the fall: an Eat is an order a follower may take. */
+function fed(joined: State): State {
+  const inner = structuredClone(joined.inner) as unknown as { screen: { enc: { mech: { fall: { fall: number; followers: { isNew: boolean }[] } } } } };
+  const fall = inner.screen.enc.mech.fall;
+  fall.fall = 3;
+  for (const f of fall.followers) f.isNew = false;
+  return { ...joined, inner: inner as unknown as State["inner"] };
+}
+
+/** The isopods' fight with Bosun ready to strike, one Isopod tapped and with 2 damage on it, the other untapped and whole. */
+function shellsFight(): State {
+  const inner = fightOf(game, fightId("a3-first-shells") as string, STARTER.map(idOf), { hp: 60 });
+  return engine.pack!.enter!(
+    edit(game, inner, (es) => {
+      const f = fallOf(es)!;
+      joins(es, f, idOf("grouper"), null, 0)!.isNew = false;
+      const [first] = es.enc.enemies.filter((e) => !isHunter(e));
+      first!.hp -= 2;
+      f.tapped = [first!.uid as number];
+    }),
+  );
+}
+
+function storeOf(s: State): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  store.settleNow();
+  return store;
+}
+
+function boxOf(w: number, h: number, form: "desk" | "phone"): DesignBox {
+  const b = boxFor({ w, h }, form);
+  if (!b.ok) throw new Error(`no ${form} box at ${w} by ${h}`);
+  return b.box;
+}
+
+/** The fight page's markup for a state, at a box, and the model it was drawn from. */
+export function drawn(s: State, box: DesignBox, inBox = false): { readonly html: string; readonly m: Model; readonly obs: PgObs } {
+  const store = storeOf(s);
+  const m = store.getSnapshot().model;
+  // `inBox`: drawn in its box, as the shell draws it, so a part that asks its form (`useForm`) is told it.
+  const page = createElement(Fight, { model: m, send: () => null, box });
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, inBox ? createElement(BoxContext.Provider, { value: box }, page) : page));
+  return { html, m, obs: engine.observe(s) };
+}
+
+/** Every number the page marks with `data-value-of`, by its field. */
+function values(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const x of html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)</g)) out.set(x[1]!, x[2]!);
+  return out;
+}
+
+const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The opening tags carrying an attribute of a selector `[name="value"]`. */
+function tagsAt(html: string, selector: string): string[] {
+  const m = /^\[([a-z-]+)="(.*)"\]$/.exec(selector);
+  if (m === null) throw new Error(`a selector this test does not read: ${selector}`);
+  const attr = `${m[1]}="${esc(m[2]!)}"`;
+  return [...html.matchAll(/<[a-z]+\s[^>]*>/g)].map((x) => x[0]).filter((t) => t.includes(` ${attr}`));
+}
+
+const FORMS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonly (readonly [number, number])[] }[] = [
+  { form: "desk", sizes: SIZE_GRID },
+  { form: "phone", sizes: PHONE_GRID },
+];
+
+describe("the fight page", () => {
+  const start = firstFight();
+  const { joined } = withFollower(start);
+  const states: readonly { readonly name: string; readonly s: State }[] = [
+    { name: "the fight's start", s: start },
+    { name: "a follower joined", s: joined },
+    { name: "food in the fall", s: fed(joined) },
+  ];
+  const over = overLimit(start);
+  const spending = stepped(over, KEY.spendOpen);
+  const spendStates = [{ name: "the hand past its limit", s: over }, { name: "the spend step", s: spending }];
+
+  it("draws every number of the fall as the module holds it", () => {
+    for (const { name, s } of states)
+      for (const box of [boxOf(1440, 900, "desk"), boxOf(932, 430, "phone")]) {
+        const { html, obs } = drawn(s, box);
+        const at = `${name} at ${box.form}`;
+        const mech = mechOf(obs);
+        if (mech === null) throw new Error(`${at}: no fall`);
+        const { fall, ink } = mech;
+        const v = values(html);
+        expect(v.get(VALUE.fall), at).toBe(String(fall.fall));
+        expect(v.get(VALUE.manaNow), at).toBe(String(fall.manaNow));
+        expect(v.get(VALUE.handLimit), at).toBe(String(fall.handLimit));
+        for (const c of ["glow", "drift", "heat"] as const) expect(v.get(VALUE.mana(c)), at).toBe(fall.mana[c] > 0 ? String(fall.mana[c]) : undefined);
+        for (const f of fall.followers) {
+          expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.power));
+          expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.toughness));
+        }
+        expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
+        const t = obs.turn;
+        if (t !== null) {
+          expect(v.get(VALUE.inkPrice), at).toBe(ink === null || ink.next.health === 0 ? undefined : String(ink.next.health));
+          if (ink !== null) expect(html.includes('data-words="ink-free"'), `${at}: a free ink says so`).toBe(!(t.spend?.open === true) && ink.next.health === 0);
+        }
+      }
+  });
+
+  it("draws every creature as its power and toughness, Maren and the hunter as a life total, and nothing else as 2/3 (the owner, 2026-12-21)", () => {
+    // Regression: an Isopod's plate read "5/5", its health over its most health, in the form a follower's body has.
+    const isopods = shellsFight();
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(932, 430, "phone")]) {
+      const { html, obs } = drawn(isopods, box);
+      const { fall } = mechOf(obs)!;
+      const water = html.slice(html.indexOf('data-region="water"'), html.indexOf('data-control="math"'));
+      const plates = new Map([...water.matchAll(/data-plate-of="([^"]+)"[\s\S]*?(?=data-plate-of=|$)/g)].map((x) => [x[1]!, x[0]]));
+      expect(fall.kin.map((k) => k.name), box.form).toEqual(["Isopod", "Isopod"]);
+      for (const k of fall.kin) expect(plates.get(FIG.foe(k.uid)), `${box.form} ${k.name}`).toContain(`data-body="${k.plate.power}/${k.plate.toughness}"`);
+      expect(fall.kin.map((k) => `${k.plate.power}/${k.plate.toughness}`)).toEqual(["1/3", "1/5"]);
+      const hunter = (obs.screen as { readonly enemies: readonly EnemyView[] }).enemies.find(isHunter)!;
+      for (const [who, hp] of [[FIG.hero, obs.run.hp], [FIG.foe(hunter.uid as number), hunter.hp]] as const) {
+        expect(plates.get(who), who).not.toContain("data-body=");
+        expect(values(html).get(`${who}.hp`), who).toBe(String(hp));
+      }
+    }
+  });
+
+  it("draws a control for every legal action of the turn, where its gesture finds it", () => {
+    for (const { name, s } of [...states, ...spendStates])
+      for (const box of [boxOf(1440, 900, "desk"), boxOf(932, 430, "phone")]) {
+        const { html, obs } = drawn(s, box);
+        for (const l of engine.legal(obs)) {
+          const g = gestures(l, obs);
+          const at = `${name} at ${box.form}: ${l.key}`;
+          if (g.kind === "key") continue;
+          if (g.kind === "drag") {
+            expect(tagsAt(html, g.from).length, `${at} is dragged from ${g.from}`).toBeGreaterThan(0);
+            expect(tagsAt(html, g.to).length, `${at} is dropped on ${g.to}`).toBeGreaterThan(0);
+            continue;
+          }
+          // The shell's gesture of several steps (the shared look's, page.ts `Gesture` steps) is none of the fight's own.
+          if (g.kind !== "click") throw new Error(`${at}: the fight's own gesture is a click, a drag or a key`);
+          const tags = tagsAt(html, g.at);
+          expect(tags.length, `${at} is pressed at ${g.at}`).toBeGreaterThan(0);
+          expect(tags.some((x) => x.includes(`data-action-key="${esc(l.key as string)}"`)), `${at}: the control at ${g.at} sends it`).toBe(true);
+        }
+      }
+  });
+
+  // T7 r2's three lookers: a term's page was its bare id ("the-fall"), which the wiki does not know, and a foe's and a
+  // hand card's stood on a box round the anchor, which no explanation reads; so no fight thing but a card had a way to
+  // its page (LN2094).
+  it("names a page the wiki holds on every thing with a meaning, on the anchor of its explanation (LN2064a, LN2094)", () => {
+    let named = 0;
+    for (const { name, s } of [...states, ...spendStates])
+      for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+        const { html } = drawn(s, box, true);
+        for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
+          const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
+          named++;
+          // An anchor of words, or the shell's card, which is the thing its explanation reads (Tip.tsx `cardFaceOf`).
+          expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
+          expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
+        }
+        // Outside the spend step (which draws no ink), each of the fight's own things has its page.
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
+      }
+    expect(named).toBeGreaterThan(0);
+  });
+
+  it("opens the spend step from END TURN with the hand past its limit, each card a mark to spend, BACK and DONE", () => {
+    expect(engine.observe(over).turn?.end.key).toBe(KEY.spendOpen);
+    const obs = engine.observe(spending);
+    expect(obs.turn?.spend?.open).toBe(true);
+    const { html } = drawn(spending, boxOf(1440, 900, "desk"));
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    for (const h of hand) expect(html, h.name).toContain(`data-action-key="${KEY.spend(h.uid as number)}"`);
+    expect(html).toContain(`data-action-key="${KEY.spendBack}"`);
+    // Its words on the band of END TURN's shell (L61).
+    expect(html).toMatch(/data-control="end-turn"[^>]*>(?:(?!<\/button>)[\s\S])*data-words="end-turn"[^>]*>DONE</);
+  });
+
+  it("lets a tap and the keys reach a hand card no play takes: its control is marked aria-disabled, never disabled", () => {
+    // The fall with no mana: a card that costs any is played by no key. A disabled button takes no tap, so a finger's
+    // first touch never showed its face (the shell's hand.spec, the slice's integrator, 2026-12-20).
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } };
+    inner.screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+    const broke = { ...start, inner: inner as unknown as State["inner"] };
+    const { html, m, obs } = drawn(broke, boxOf(1440, 900, "desk"));
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    const none = hand.filter((h) => playsOf(m.legal, h.uid as number).length === 0);
+    expect(none.length, "a hand card no play takes").toBeGreaterThan(0);
+    const cards = tagsAt(html, '[data-fan="hand"]');
+    for (const h of none) {
+      const tag = cards.find((t) => t.includes(`aria-label="${esc(h.name)}"`));
+      expect(tag, h.name).toBeDefined();
+      expect(tag, h.name).not.toMatch(/\sdisabled=/);
+      expect(tag, h.name).toContain('aria-disabled="true"');
+      // No aim: its press picks nothing up (T7 r2's fixer, the shell's explain.spec).
+      expect(tag, h.name).not.toContain('data-control="aim"');
+    }
+  });
+
+  it("gives no control a right click or a hold (LN2064a: those show a card's upgrades, the shell's own)", () => {
+    // Every file of the client and of the skin, where cards are offered (stops.tsx, shop.tsx) and the stage is drawn: the
+    // verifier's break ctx-on-offered put a right click on an offered card, in a file this test did not read.
+    const dirs = [join(import.meta.dirname, ".."), join(import.meta.dirname, "..", "..", "skin")];
+    const files = dirs.flatMap((d) => readdirSync(d).filter((f) => /\.tsx?$/.test(f)).map((f) => join(d, f)));
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      expect(/onContextMenu|contextmenu/i.test(src.replace(/\/\/.*$/gm, "")), file).toBe(false);
+    }
+  });
+
+});
+
+describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () => {
+  it("picks up every card a play takes by a press, and then has a press that plays it: on each of its foes, or on the stage (LN2061c, LN503)", () => {
+    // Regression (the verifier's break aim-pick-dead and LN503): the aim test sent the pick-up itself, and a press on a
+    // card with no foe did nothing at all.
+    const start = firstFight();
+    const obs = engine.observe(start);
+    const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    let free = 0;
+    let aimed = 0;
+    for (const c of hand) {
+      const uid = c.uid as number;
+      const plays = playsOf(engine.legal(obs), uid);
+      const msg = pressCard(plays, null, uid);
+      if (plays.length === 0) {
+        expect(msg, c.name).toBeNull();
+        continue;
+      }
+      expect(msg, c.name).toEqual({ t: "aim", card: uid });
+      expect(pressCard(plays, uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
+      const store = storeOf(start);
+      store.send({ kind: "local", msg: msg! });
+      const m = store.getSnapshot().model;
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
+      const one = freePlay(plays);
+      if (plays.every((p) => p.target !== null)) {
+        aimed++;
+        for (const p of plays) expect(tagsAt(html, `[data-action-key="${p.key}"]`).some((t) => t.includes('data-control="aim-at"')), `${c.name} on ${p.target}`).toBe(true);
+      } else {
+        free++;
+        expect(tagsAt(html, `[data-action-key="${one}"]`).some((t) => t.includes('data-control="aim-stage"')), `${c.name}: the stage plays it`).toBe(true);
+      }
+    }
+    expect(free, "a card with no foe in the first hand").toBeGreaterThan(0);
+    expect(aimed + free).toBeGreaterThan(0);
+  });
+
+  it("plays a card let go on each of its foes or on the water (the verifier's drag-drop-ignored)", () => {
+    // Regression: a card let go on its foe was read as let go on the stage; the tests held the gesture table and `playAt`,
+    // and not what a drop sends.
+    const start = firstFight();
+    // The first hand, and a card that goes at a foe (the first of the pool whose every play has one) in its first place.
+    const aimedAt = Object.keys(game.content.cards).map((id) => holding(start, id)).find((h) => aims(playsOf(engine.legal(engine.observe(h.s)), h.uid)));
+    expect(aimedAt, "a card of the pool goes at a foe").toBeDefined();
+    let foes = 0;
+    let free = 0;
+    for (const s of [start, aimedAt!.s]) {
+      const obs = engine.observe(s);
+      const { html } = drawn(s, boxOf(1440, 900, "desk"));
+      for (const c of obs.screen.view === "encounter" ? obs.screen.hand : []) {
+        const uid = c.uid as number;
+        const plays = playsOf(engine.legal(obs), uid);
+        expect(dropCard(plays, uid, null), `${c.name} let go off every place`).toBeNull();
+        for (const p of plays) {
+          const on = p.target === null ? DROP.stage : DROP.foe(p.target);
+          expect(tagsAt(html, `[data-drop="${on}"]`).length, `${c.name}: ${on} is a place to let it go`).toBeGreaterThan(0);
+          expect(dropCard(plays, uid, on), `${c.name} let go on ${on}`).toEqual({ kind: "act", key: p.key });
+          if (p.target === null) free++;
+          else foes++;
+        }
+        if (plays.length > 1 && aims(plays)) expect(dropCard(plays, uid, DROP.stage), `${c.name} on the open stage`).toEqual({ kind: "local", msg: { t: "aim", card: uid } });
+      }
+    }
+    expect(foes, "a play on a foe").toBeGreaterThan(0);
+    expect(free, "a play with no foe").toBeGreaterThan(0);
+  });
+
+  it("marks every foe with what it is, and each pile with its own mark (LN2064a, LN617, LN2088)", () => {
+    const start = firstFight();
+    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
+    const enc = m.obs !== null && m.obs.screen.view === "encounter" ? m.obs.screen : null;
+    expect(enc).not.toBeNull();
+    for (const e of foesInOrder(enc!.enemies)) expect(html, e.name).toContain(`data-thing="${THING.foe(e.enemy as string)}"`);
+    const markIn = (zone: string): string | null => {
+      const at = html.indexOf(`data-zone="${zone}"`);
+      if (at < 0) return null;
+      return /data-pile-mark="([a-z]+)"/.exec(html.slice(at, at + 1200))?.[1] ?? null;
+    };
+    expect(markIn(ZONE.draw)).toBe("unseen");
+    expect(markIn(ZONE.discard)).toBe("spent");
+  });
+
+  it("says a follower's mark and each pile's count once, as a person says them, in both forms (the cold read)", () => {
+    // Regression: a follower's mark's tip began with its name, which its chip says first ("New. New: it joined this
+    // turn"), and a pile said its title and then its number ("Still to draw 7").
+    const { joined } = withFollower(firstFight());
+    for (const { form, sizes } of FORMS) {
+      const [w, h] = sizes[0]!;
+      const { html } = drawn(joined, boxOf(w, h, form));
+      expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
+      expect(html, form).toMatch(/It joined this turn, so it may only guard or wait/);
+      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw"/);
+      expect(html, form).toMatch(/aria-label="\d+ cards? in the spent pile"/);
+    }
+  });
+
+  it("says the cards laid this fight are on the floor, never out of the fight (LN2003)", () => {
+    // Regression (looker-rules, looker-first-timer): the pile of the followers standing and the sources laid was named
+    // "Out of the fight", which a Magic player reads as exile.
+    const { joined } = withFollower(firstFight());
+    for (const { form, sizes } of FORMS) {
+      const { html } = drawn(joined, boxOf(sizes[0]![0], sizes[0]![1], form));
+      expect(html, form).toMatch(/aria-label="\d+ cards? on the floor"/);
+      expect(html.toLowerCase(), form).not.toContain("out of the fight");
+    }
+  });
+
+  it("draws END TURN as the whorled shell with its words on a band, and the mana as a cup with its number (L61)", () => {
+    const start = firstFight();
+    const { html, m } = drawn(start, boxOf(1440, 900, "desk"));
+    const end = tagsAt(html, `[data-control="${CONTROL.endTurn}"]`)[0];
+    expect(end).toBeDefined();
+    const after = html.slice(html.indexOf(end!));
+    expect(after.slice(0, after.indexOf("</button>"))).toMatch(/<svg[^>]*viewBox="-58 -58 116 116"[\s\S]*data-words="end-turn"[^>]*>END TURN</);
+    const fall = mechOf(m.obs!)!.fall;
+    const cup = html.slice(html.indexOf('data-region="mana"'));
+    expect(cup).toContain(`data-value-of="${VALUE.manaNow}">${fall.manaNow}<`);
+  });
+});
+
+describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
+  type R = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  const overlap = (a: R, b: R): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** A tag's inline style as numbers in px, by property (renderToStaticMarkup writes `left:12px;top:40px`). */
+  type Px = { readonly left?: number; readonly top?: number; readonly bottom?: number; readonly width?: number; readonly height?: number; readonly "min-width"?: number; readonly "min-height"?: number };
+  const px = (tag: string): Px => {
+    const style = /style="([^"]*)"/.exec(tag)?.[1] ?? "";
+    return Object.fromEntries(style.split(";").flatMap((d) => {
+      const [k, v] = d.split(":");
+      const n = v === undefined ? NaN : Number.parseFloat(v);
+      return k === undefined || Number.isNaN(n) ? [] : [[k.trim(), n]];
+    }));
+  };
+
+  it("draws the undo clear of the piles' column and off the water, at every size of both forms (L140)", () => {
+    // Regression (looker-screen, looker-first-timer): on a desk the undo stood at the band's foot under the piles'
+    // column, and once a card was out of the fight a press on its middle hit the hand limit's box. It stood at the
+    // stage's top left after that, where the owner never found it (2026-12-21): by the hand and END TURN now
+    // (test/undo.test.tsx holds it there).
+    const start = firstFight();
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const { html, m } = drawn(start, box);
+        const l = layoutFor(m, box)!;
+        const u = px(tagsAt(html, '[data-control="undo"]')[0]!);
+        const undo: R = { x: u.left!, y: u.top!, w: u.width!, h: u.height! };
+        const at = `${form} ${w}x${h}`;
+        expect(overlap(undo, l.stage), at).toBe(false);
+        const pilesTag = tagsAt(html, '[data-region="piles"]')[0];
+        if (form === "desk") {
+          const p = px(pilesTag!);
+          expect(overlap(undo, { x: p.left!, y: p.top!, w: p.width!, h: p.height! }), at).toBe(false);
+        }
+      }
+  });
+
+  it("stands the spend step's prompt at the water's top, clear of MATH's corner, at every size of both forms (L100)", () => {
+    // Regression (looker-screen): the prompt stood just over the hand's band, under Maren's plate ("SP", "RDS").
+    const spending = stepped(overLimit(firstFight()), KEY.spendOpen);
+    for (const { form, sizes } of FORMS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const { html, m } = drawn(spending, box);
+        const l = layoutFor(m, box)!;
+        const { top = 0, left = 0 } = px(tagsAt(html, '[data-region="spend"]')[0]!);
+        const at = `${form} ${w}x${h}`;
+        expect(top, at).toBeGreaterThanOrEqual(l.stage.y);
+        expect(top, at).toBeLessThan(l.stage.y + 40);
+        expect(left, at).toBeGreaterThan(l.math.x + l.math.w);
+      }
+  });
+
+  it("says each mark over a foe in its term's own words, and a kin's Wait with a follower's wait mark, never the guard shield (LN2087, LN2088)", () => {
+    // Regression (looker-rules): Through said "It passes every guard" and Beckon "your biggest follower", against the
+    // terms.
+    const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
+    const foe = {
+      uid: 9, enemy: kin, intentHidden: false,
+      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
+    } as unknown as EnemyView;
+    const chips = foeIntent(foe)!.chips;
+    const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
+    for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"], ["at-glow", "at-glow"], ["twice", "twice"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
+    expect(chips.find((c) => c.tip === short("wait-intent"))?.glyph).toBe("wait");
+    expect(chips.some((c) => c.glyph === "guard")).toBe(false);
+  });
+
+});
+
+describe("the hand at rest (T7 r2's fixer, 2026-12-20)", () => {
+  it("rests a card whole where nothing lies over it, and names every card of a resting hand at 1024x768 and 1280x720", () => {
+    // Regression (T7 r2's looker-screen and first-timer 9): the row keeps five slots, so a hand of three at 1024x768
+    // rested as three spines 113 px apart with no picture and no rule, though nothing hid them; and a hand of seven
+    // showed only its costs, its names not fitting beside them.
+    const start = firstFight();
+    const store = storeOf(start);
+    const m = store.getSnapshot().model;
+    for (const [w, h] of [[1024, 768], [1280, 720]] as const) {
+      const box = boxOf(w, h, "desk");
+      const l = layoutFor(m, box)!;
+      for (const n of [1, 2, 3]) expect(slotsOf(box, l, n).slice(0, n).every((x) => !x.spine), `${w}x${h}: ${n} cards rest whole`).toBe(true);
+      const html = drawn(start, box).html;
+      const hand = engine.observe(start).screen;
+      if (hand.view !== "encounter") throw new Error("no fight");
+      expect(hand.hand.length, "a hand that fans").toBeGreaterThan(5);
+      for (const c of hand.hand) {
+        const from = html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) >= 0 ? html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) : html.indexOf(`data-card-uid="${c.uid}"`);
+        expect(from, `${w}x${h}: ${c.name} drawn`).toBeGreaterThanOrEqual(0);
+        const next = html.indexOf("data-card-uid=", from + 20);
+        const part = html.slice(from, next < 0 ? undefined : next);
+        const hidden = /visibility:hidden"><span[^>]*data-card-name/.test(part);
+        if (hidden) expect(part, `${w}x${h}: ${c.name} named at its spine's foot`).toMatch(new RegExp(`data-spine-name=""[^>]*>${esc(c.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
+      }
+    }
+  });
+});

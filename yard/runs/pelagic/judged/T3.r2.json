@@ -1,0 +1,18 @@
+{
+  "stage": "T3",
+  "verdict": "pass",
+  "why": "Round 2 (look-fix) read by the session: the mended document in the gameplay lane (docs/yard/pelagic/mechanic/synthesis.md, sections 5 to 7) and the fixer's report. (1) The contract fits: both tables now name every required member (id, role, secondWay false, tuning, rules, check, observe, narrate, tell), the kept hand rides core's pocket keyword, a laid source stands in the exhausted pile, the preview is core's endTurnPlan, and cardOp pays mana; a new test file of 17 holds each table against core's Mechanic type and plays four cases on core's engine. (2) Six growth systems still (section 7), the floor now six a side. (3) ink writes ['ink'] only: its bill lands by loseHp and no longer as a hit that ran fall's beforeBlock under L62, and every card that wounds the hunter is fall's. In the lane, the game's 104 tests pass and tsc is clean. The fixer's twelve open items are tuning for T5 and later.",
+  "carry": [
+    {
+      "stage": "T5",
+      "finding": "the first ink of each fight is now given by the game with its bill (no draw on turn 2); fork F2 reads whether a missed second draw raises fights lost to too few sources, beside the share of fights with a second ink",
+      "note": "LN2069"
+    },
+    {
+      "stage": "T5",
+      "finding": "the Bite is still taken on 87.9% and 87.3% of quiet turns (fork F13); Carmine alone with a weak deck is won about one fight in three and may now be too hard on Hard",
+      "note": "LN2070"
+    }
+  ],
+  "at": "2026-12-19T19:09:36.457Z"
+}

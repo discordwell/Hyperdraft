@@ -1,0 +1,22 @@
+# T4 r1 p0 architect notes
+
+- 2026-12-19 start. Lane: the gameplay lane (branch yard/pelagic/T4). Scratch from `pnpm yard stage scratch`.
+- Late notes read at start: 85 rows (LN2001..LN2085, with LN2019..LN2022 interleaved). Rows placed T4: LN2017, LN2020, LN2032, LN2039, LN2046, LN2053, LN2060, LN2063, LN2066, LN2067, LN2068, LN2073, LN2075, LN2078, LN2079, LN2080, LN2081, LN2083, LN2084.
+- Read T3's report (run/results/T3/r1/p0/synthesis.md) and the mechanic document docs/yard/pelagic/mechanic/synthesis.md whole (sections 1-17). Modules: fall (defining), ink (risk). 30 promises, 14 forks, 6 counts, slice = 56 cards + 20 keepsakes + 2 boss keepsakes, 26 enemy kinds, 20 encounters.
+- Next: harness docs (X4-contract.md, harness-X4.md "A game's T4", DESIGN.md T4 row), core types (Plan, Mechanic, CountDef, MapRules), existing pelagic tests, stub-map example.
+- Read the contract (docs/yard/harness/X4-contract.md, yard/notes/harness-X4.md "A game's T4"), core's Mechanic/CountDef/HubAt/Content types, the Plan type, the gate checks' headers, and only-skating's T4 architect report as precedent (architect writes contract files: plan.ts, forks.json, mechanics/types.ts, state.ts, tunings, keys.ts, member maps with stubs, test helper; units fill stubs).
+- Lane facts: wiki/** is the words lane's (lanes.ts), so terms data goes in the pack (content/terms.ts) plus an ask to `words` for wiki/terms.ts to re-export it. packages/core/** is the gameplay lane's: the run asks (LN2066/LN2068) are a core unit. Mechanic.measures is already in this lane's core.
+- Re-read late notes at this append: 85 rows, none new.
+- Decisions so far: card effects as a closed `Clause` union on `mech.fall` (both tiers as data, ByTier); followers/sources/mana/fall/Bold in FallState; Grown/Bold mirrored as hitBonus statuses so intents read true; Call = core summon; Eat/Grow/Guard = fall enemyOp; statics read at use, never stamped at join (LN2017); ink drops out of the core mechanics (LN2078, counts' `mechanic` absent) ; 18 new cards = 6 sources beyond basic + 12 (arithmetic of 11.4); Unknown stops via a smallest core `event` stop + forced hub offers (core-asks unit); settings not listed in legalActions so no bot or walk loops on them; the button is a finite hub offer (leave).
+- Units planned (11): core-asks, fall-play, fall-round, fall-hunt, fall-words, fall-value, ink, fall-run, pool, hunts, pack, rival(F1 arm), forks, docs. (to trim)
+- Writing contract files now.
+- Wrote the module stubs: fall/{index,data,floor,state,mana,cardop,hand,payload,round,block,turn,foes,rival,words,scales,value,counts,observe,run,gang,button,lean}.ts and ink/{index,bill,fight,observe,value}.ts; `mechanics/unbuilt.ts` (the stubs' throw); `test/helpers/fight.ts`. Types gained `PLAY` (the one card op), `KinBlock`, `orders` in FallState; my `Amount` renamed `FallAmount` (core has its own `Amount`).
+- Kin-only aims (Grab, Long Jet) need the card in core's `aimable`: a fifth core ask for the core-asks unit.
+- Re-read late notes at this append: 85 rows, none new.
+- Next: forks.json (script in scratch), players stubs, tsconfig, compile, check.
+- forks.json written by scratch/forks.py: 14 forks, 34 arms, one chunk an arm. players/{forks,measures,decks,record}.ts stubs; tsconfig includes players.
+- tsc clean; vitest games/pelagic 104 pass; `pnpm yard check --stage T4 --game pelagic`: 8 pass, 2 gates fail as expected (engine.promise-examples: units name the promises; mechanic.contract: the pack is still the scaffold's).
+- Asks filed: T4-terms (words), T4-snow-word (graphics).
+- Promise split: fall-play 1 2 3 4 6 12 19 22 26 28 29 31; fall-round 5 7 9 10 11 13 14 23 30; fall-hunt 8 24 25; ink 15 16 17; fall-run 18 20 21; fall-words 27.
+- Re-read late notes: 85 rows, none new. Writing the report.
+- Report written: run/results/T4/r1/p0/architect.md. Late notes re-read before finishing: 85 rows, none new.

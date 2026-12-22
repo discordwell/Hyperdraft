@@ -9,6 +9,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
+import { AT_FENCE, applyHub, hubOffers } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -124,7 +125,7 @@ export function openFence(sim: Sim): void {
 /**
  * Rule 126: any card but Junk that never leaves, and never your last Attack card, so every deck can still hurt an
  * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
- * Attack"); and never the last copy of a card its def keeps (content `kept`).
+ * Attack"); never the last copy of a card its def keeps (content `kept`); and never a basic card (content `basic`).
  */
 function removable(game: Game, run: RunState) {
   const deck = deckCards(run);
@@ -147,6 +148,8 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
   return defs.map((def) => {
     if (def === undefined) return false;
     if (def.type === "junk") return def.leaves !== "never";
+    // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
+    if (def.basic === true) return false;
     if (def.kept === true && copies(def.id) <= 1) return false;
     return def.type !== "attack" || attacks > 1;
   });
@@ -180,7 +183,10 @@ export function cardsForSale<S>(fence: { readonly cards: readonly S[]; readonly 
   return [...fence.cards.map((slot, index) => ({ shelf: "first" as const, index, slot })), ...second];
 }
 
-/** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
+/**
+ * Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and
+ * leaveFence; then the acts of the modules that are listed at the Fence (mechanic.ts `HubActs.atFence`), none ending it.
+ */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
@@ -192,6 +198,7 @@ export function fenceActions(game: Game, state: GameState): Action[] {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
   }
   out.push({ t: "leaveFence" });
+  for (const h of hubOffers(game, run, AT_FENCE)) out.push(h.action);
   return out;
 }
 
@@ -200,7 +207,8 @@ export function fenceActions(game: Game, state: GameState): Action[] {
  * A1-fence-one-choice, G2-fence-one-way, G2-fence-buy; WORDS.md rule 8, a page with one choice): on a map, whose stops
  * go straight on, and on the lead board where the content says so (`oneWay`). The step's log says what was bought or
  * taken out, for the page it comes to. Elsewhere (the first game's), and where the content keeps the shop open
- * (`FenceDef.stays`), the Fence stays open with its one way out.
+ * (`FenceDef.stays`), the Fence stays open with its one way out. A module's act listed at the Fence is something to do
+ * there, so the Fence stays while one is listed, and leaves once the last is taken.
  */
 function leaveIfOneWay(sim: Sim): void {
   const { game, state } = sim;
@@ -210,7 +218,7 @@ function leaveIfOneWay(sim: Sim): void {
   if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);
 }
 
-/** Buys, removes (rule 127 price, run.removals + 1) or leaves (the day ends). */
+/** Buys, removes (rule 127 price, run.removals + 1), takes a module's act (mechanic.ts `applyHub`) or leaves (the day ends). */
 export function fenceAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
@@ -253,6 +261,9 @@ export function fenceAction(sim: Sim, action: Action): void {
       sim.log.emit({ e: "cardRemoved", card: card.uid });
       return leaveIfOneWay(sim);
     }
+    case "mech":
+      applyHub(sim, action.id, action.payload);
+      return leaveIfOneWay(sim);
     case "leaveFence":
       return endDay(sim);
     default:

@@ -1,0 +1,26 @@
+# T2 r1 p0 draft-4 notes
+
+- Started. Lane: the pelagic gameplay lane. Story goes to docs/yard/pelagic/story/draft-4.md; report to run/results/T2/r1/p0/draft-4.md.
+- Late notes read at start: LN2001 to LN2036 (36 rows). LN2036 is new since launch (Codex route note); this seat runs no Codex.
+- Read: research.md (findings, 4, 5, 8, 9.1, 10), deep.md 1-10, owned.md 5-6, what-binds.md 3-4, WORDS.md, DESIGN 6.2, story types, both parity tables (15 + 24 rows), ledger rows (L75's number is 5; LN2015's is 2-3), Last Train draft-4 for shape.
+- Frame chosen (no seat frame given): my own. A harbour town of callers (people whose hands make living light; the deep answers them) above a canyon that runs down to a trench. Captain Vell, a famous fisherman who cannot make light and was Gran's pupil, goes down to land the Neighbour (a colossal squid the town has called for generations). Jory (17) and Gran (Loveday, 82) go down after him in a glass globe, freeing what he hooks. Bosses: the Oarfish staked across the Narrows (Act 1), the Ghost Net he cut loose with his deckhand Tobin in it (Act 2), Vell himself with a false call (Act 3).
+- Mana colours proposed: Glow, Drift, Murk, Vent (avoid "snow": Magic's snow mana).
+- Run page: Gran's chart, a section of the canyon drawn top to bottom; the globe only goes down until ballast drops (real physics) so ways above shut.
+- Collectible (default 6): the freed come back at Vell's fight. No genre turn.
+- Next: check names (belongs, titles, names.py into scratch copy), then write the draft.
+- Names searched (scratch copy of research, names.py, five sources): Vell renamed (Captain Mar-Vell); Jago renamed (a real German research submersible, JAGO); Jory and Loveday dropped for Jowan and Kerensa (fewer works); villain is Captain Ambrose Trigg; deckhand Tobin; salvager Nettie. "The Dark" is a Magic set: Act 2 is Midnight. Colour names Glow, Drift, Murk, Vent pass titles.py. "Deep Calls Deep": no work found; alternative title 2. "The Long Line": a 1993 film; alternative 3.
+- Late notes re-read before writing: 36 rows, LN2036 the last; none new.
+- Writing the draft now.
+- Late notes re-read at this append: 40 rows now; new LN2037 (T6 runs in code via Codex), LN2038 (T7 slice drawn in code), LN2039 (wiki terms shape, T4), LN2040 (T6 folder correction). None is T2's; LN2037 asks T6 for the hero, the villain, an enemy of each act and a bystander as forms in code, so section 12 gives each a silhouette.
+- Draft written: docs/yard/pelagic/story/draft-4.md (sections 1 to 14, every spine and pool scene, 17/14/12 pool, both parity tables, the research's T2 questions answered).
+- Citations checked against the sources after writing: B5.13 had no such row (the "runs recorded" notice was dropped); Mothlight's coined foes are house-38 (Velvet Ray, Organ Ray, Choir Gull), fixed; no cutscene word budget exists in targets.ts, so the "50 words" line was dropped and the Words column only counts.
+- Found while checking: Nauctis's "deepcalling" (owned-30) sits near the callers and near "Deep Calls Deep"; the draft now bars any deep+call compound and names it as a reason the second title is not picked. Mothlight's "Midnight Sound" (house-37) is near Act 2's "Midnight"; kept as the sea's own zone word, said in section 10.
+- titles.py: "Snowfall" (an Act 2 piece) is a Magic card; renamed *It's Snowing*. "Salvage" dropped from the 10.1 names (a common noun only). Final titles check over 102 names and scene titles: exit 0. belongs.py --section "10.1": exit 0.
+- names.py (scratch copy): added The Narrows (Connelly and Petry novels, a strait), Captain Trigg (nothing), The Freed (chiefly freed-slave books, so "the freed" is a working word, never on screen; the Act 3 call is now *It Followed Us Down*).
+- Seams: Act 2's opening now names the goal (Trigg's lamps below), as the seams rule asks; the safe place each act opens on is the globe; the office slot holds Act 1's *Seen Off*. Act 3's opening renamed *Out onto the Plain* (it shared the act's name).
+- Facts fixed in lines: oarfish "as long as three rowing boats"; lanternfish, sixgill and frilled shark lines no longer state shaky records.
+- Late notes re-read at this append: still 40 rows, LN2040 the last.
+- Next: the report, then the result.
+- Hard fights' ways out no longer promise the creature follows (the kit may be full); *His Bait Line*'s piece joins only if there is room. Follow-ups dealt only after the piece they follow.
+- Screen rows checked by script against both parity.json files: 15 and 24, every name matches.
+- Report written: run/results/T2/r1/p0/draft-4.md. Late notes re-read before finishing: 40 rows, LN2040 the last, none new. Done.

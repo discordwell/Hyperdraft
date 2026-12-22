@@ -469,6 +469,8 @@ export type EffectCtx = {
   readonly source: EffectSource;
   /** The enemy chosen when the card was played (rule 71), or null. */
   readonly target: EnemyUid | null;
+  /** What else the play named, in the defining module's text (actions.ts `play.how`). Absent: nothing. */
+  readonly how?: string;
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;
@@ -509,10 +511,11 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust.
+ * Exhaust. A scry with `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them
+ * pick one") takes the one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
-  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null }
+  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
   | { readonly choice: "exhaustFromHand"; readonly remaining: number };
 

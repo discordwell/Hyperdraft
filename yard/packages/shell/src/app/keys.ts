@@ -1,5 +1,5 @@
 // Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels,
-// Ctrl+Z undoes), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// Ctrl+Z undoes, and Cmd+Z, a Mac's, which did nothing until 2026-12-21), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
@@ -27,7 +27,7 @@ export function pageTakenBy<G extends GameShape>(store: Store<G>): string | null
 
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
-  if (e.repeat || e.metaKey || e.altKey) return false;
+  if (e.repeat || e.altKey || (e.metaKey && e.key !== "z")) return false;
   if (typing(e.target)) return false;
   const now = store.getSnapshot();
   if (e.key === " ") {
@@ -43,7 +43,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   // §6.10: during a replay the player did not start, keys only skip.
   if (store.interceptsInput()) return false;
   if (pageTakenBy(store) !== null) return false;
-  if (e.ctrlKey) {
+  if (e.ctrlKey || e.metaKey) {
     if (e.key !== "z") return false;
     store.undo();
     e.preventDefault();

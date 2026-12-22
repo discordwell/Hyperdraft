@@ -1,0 +1,23 @@
+# T3 r1 p0 referee: notes
+
+- Started. Lane: the gameplay lane of `pelagic`. Late notes read: LN2001 to LN2065 (65 rows).
+- Gate's words read in `yard/harness/graph.ts` (T3): contract fits; growth systems; risk writes none of the definer's state.
+- The document under referee: `docs/yard/pelagic/mechanic/synthesis.md` (gameplay lane). Report before mine: `run/results/T3/r1/p0/synthesis.md`.
+- Late notes read again before this append: 65 rows, LN2001 to LN2065, unchanged.
+- The simulation is real: the synthesis seat's `sim/` rerun whole in this seat's scratch under one lock slot; output equal to its `out/final.txt`, every line. The example fight (dev seed 282, `a1-shark`) traced again: equal to section 9.
+- Found in the simulation's code against the document: Spout and Hot Plume pay 2 a food where the document writes 4 (the Keeper pays 4); Jet aims at a kin only; the button's "short" fact never fires; the deed read is "no follower died"; no floor limit; an ink whose bill kills is not refused.
+- Probes run (scratch `sim/probe.mjs`, outputs `sim/out/probe-*.txt`):
+  - A: runs with Heat sources at the end 46.5% / 54.0%; 18 and 17 wins hold Heat; Vent 0.6% / 1.0% of damage. Bold 0.03 a fight; first ink in 93.8% / 93.5% of fights, on turn 1 in 77%.
+  - A at the decided Vent pay: runs won 21.0% / 17.5% (as played 21.5% / 18.5%). Nothing moves.
+  - E: of quiet turns, the searching player bites on 98.8% / 96.1%. Bold is taken 4 and 12 times in about 2,000 turns.
+  - D: one striker a turn wins 90.0% / 83.5% against 90.5% / 87.5%, loses 3 more health, 2 more turns. The slow line is not safer.
+  - F: Carmine with the whale and the crowd is won 99.5%; with no whale 19% / 17%; with no crowd 37.5% / 34.5%. Every run that reached him won (43 of 43, 37 of 37).
+  - C: Hot Plume at the decided pay ends Carmine by turn 5 in 9 and 7 fights of 200.
+  - G: the floor holds 3 at most in a middle fight; Shoal passes 5 in 38% of fights, 7 in 7%.
+  - share: of the plan's four core mechanics, the ink has 3 cards, Bold none.
+- Engine read (lane's `yard/packages/core/src`): `economy.handCap` stops a draw at a full hand (`engine/zones.ts`), it never spends cards at the turn's end; `rulesAt` gives rule words by tuning, not by act. `showEnemyIntent` exists for the skipped Feed. `runBeforeBlock` takes the smaller pass: ink's halving fits.
+- Gate, by hand: contract fits but for the hand's limit (one finding); growth systems six; L62 holds as written.
+- Late notes read again before this append and before finishing: 65 rows, LN2001 to LN2065, unchanged.
+- Added: keepsakes held by a winning run 4.6 / 5.2 of ten; 5 fights of 200 won with five followers on the floor.
+- Report written: `run/results/T3/r1/p0/referee.md`. One gate finding (G1, the hand's limit), fifteen for tuning (T1 to T15), eight readings for the owner.
+- Not done: drafts 1, 3, 4, codex not read whole; the proposed arms not played; no title or wiki check.

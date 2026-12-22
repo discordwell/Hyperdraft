@@ -1,0 +1,32 @@
+# T7 r1 p1 looker-first-timer: notes
+
+- Lane: the graphics lane of pelagic. Scratch: the seat's own scratch folder (pnpm yard stage scratch ...).
+- Late notes read at start: LN2001..LN2093 (93 rows).
+- Built and served the lane's client with `pnpm yard play --game pelagic --build` (lane tree with the p0 fixer's uncommitted changes). Playing by mouse through Playwright Chromium (software GL), holding the browser slot; screenshots in scratch `desk/`.
+- Title: plain green, no picture. Difficulty page: Regular/Hard, Hard's tip "a Silt card". Intro: three pictured screens, good; "Old Hollis" never tied to a figure.
+- Map: good legend and stop tips with pay. Strip under map: source counters and BALANCE, line "You hold 6 sources; the button says 5." names no colours (LN2030 asks colours and curve). Catch tip says "the cleaners take it" while the map says Shop.
+- Fight 1 at 1440x900: hunter (Pack Squid 10/10) drawn the same size as its 2/2 kin. Figures have no tip; plates do.
+- DEFECT: Bosun at 0 mana says "1 Drift short" (needs 1 mana + 1 Drift); after a Drift source it says "1 mana short". mechanics/fall/mana.ts payProblem drops the generic part when a colour is short.
+- DEFECT: once "out of the fight" shows a count, the piles column (data-region=piles, top 716 h 168) covers the undo button (y 848-888): a click at its centre does nothing; only the bottom 4 px work. Hand-limit box also overlaps it by 8 px. 1440x900.
+- Source laid counts as "OUT OF THE FIGHT" in the tip: contradicts what is seen.
+- A source needs a press then a press on the stage; the stage's mark while held is a thin line. Tip on hover explains.
+- INK tip says its price, not what it does. BITE "for 2 health" ambiguous. END TURN tip names itself only. MANA tip says "seam" (jargon). STRIKE tip says the word twice.
+- Played a Regular run at 1440x900 by mouse to its end: fight 1 won (9 turns), reward, BALANCE, fight 2 won by pressing END TURN only, Unknown (Hatchetfish, practise page), fight 3 lost by END TURN only; lost ending.
+- The three plain fights were all "Stragglers" (same pack squid, same opening intents); map row 1 gives the three cold opens one mark and one tip; no fight's opening or closing line (bible/story.ts cold opens) is drawn.
+- Guarding followers die with no warning in the preview; Bold rises with no warning; kin blocks shown only as a line, the reason only in a plate tip. Order defaults change each turn (guard, eat, strike).
+- The game inks on its own at turn 1's end (LN2069) and the turn-2 draw is skipped with no line; INK/INKED tips never say what ink does (halves strikes that reach her).
+- The win: plates vanish, the page cuts to REWARD in about 2 s; no line says the hunt broke; catch +15 not said.
+- BALANCE: removed a Drift, then the button and its line vanished and the strip jumped; nothing says what changed.
+- Scry: prompt's first line starts 10 px above its panel (1440x900). BOTTOM's tip says "discard Bosun"; prompt and card say "put it at the bottom"; core's scry discards (observe.ts: the rest are discarded).
+- Rarity pearls on cards have no tip. Light Up and Flashlight Fish share one picture. Right click on an offered card shows nothing (LN528; LN2093 waits on the merge).
+- Sources strip (+/-) sits under every page between fights (map, reward, event, practise) with no heading.
+- Lost ending: picture of a place the run never reached, two plain sentences.
+- Late notes re-read at this append: 93 rows, LN2001..LN2093, none new.
+- 1024x768 Hard start: Silt in the gang, Curtain of Threads. Second hand card shows only its cost with seven in hand; hover tip covers the lifted card's name. Undo wholly under the piles column.
+- Frames (?hooks=1): shop The Cleaners; clean-out opens on a click, BACK removes nothing (LN539 met); keepsakes drawer shows the things held (LN2016 met).
+- Desk browser closed. Report drafted at run/results/T7/r1/p1/looker-first-timer.md. Phone look by touch waits for the one browser slot (held by looker-screen).
+- Late notes re-read at this append: 93 rows, LN2001..LN2093, none new.
+- Phone by touch, 844x390 (touch browser, after the slot freed): fits, no word under 12 px. Taps open pinned words with a close mark; a hold opens a button's words; a tap on a hand card opens its whole face; two taps lay a source or play a card; undo clear at top left. Upright: "Turn the phone."; turned back, the fight was where it was.
+- Phone defect: a pinned tip swallows the next tap: tap Maren's plate, then Nip is not picked; END TURN took three presses on turn 2. The shell's rule (packages/shell/src/ui/Tip.tsx), an ask to harness for the fixer.
+- Phone: Rockfish's resting spine shows only "2" (name drawn hidden). Map legend at the foot of the scrolled map. Hard's meaning only by a hold. Bosun and Rockfish died guarding with no preview warning; preview again credits "guards" with no follower out.
+- Phone browser closed; my play server stopped. Report finished at run/results/T7/r1/p1/looker-first-timer.md.
