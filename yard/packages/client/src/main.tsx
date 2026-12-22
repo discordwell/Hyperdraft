@@ -78,6 +78,7 @@ const store = new Store({
   strict: import.meta.env.DEV,
   randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
   runlog,
+  uncounted: params.has("hooks"),
 });
 trackWikiLinks(document);
 // The run through the page's life (session/lifecycle.ts): a tab brought back follows a newer save, a discarded tab comes
