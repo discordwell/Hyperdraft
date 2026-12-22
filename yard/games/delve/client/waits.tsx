@@ -34,7 +34,7 @@ export function BossHead(props: { readonly foe: string; readonly h: number }) {
 
 /** He who waits in the next fight, in words. */
 export function nextWords(who: AtNext["who"]): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} in your next fight`, line: `It comes in on turn ${NOISE_TUNING.waitTurn}, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+  return { title: `${who.name} in your next fight`, line: `It stands there from the first turn, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /**
