@@ -40,8 +40,20 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const ring = out?.ring ?? null;
   const full = own.count !== null && own.count.of !== null && leavesBy(out);
   const { n } = own.count ?? { n: 0 };
-  const then = ring?.places ?? (full ? own.count!.of! : (end?.count?.n ?? n));
+  // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
+  // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
+  // mechanic something that a human will infer, without text, simply from how the visual elements work").
+  const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
+  if (heeds !== null) return { ...own, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
+  // Gone, it has all it counted up to, and none of what it counted down.
+  const then = ring?.places ?? (full ? (own.count!.what === "breaths" ? 0 : own.count!.of!) : (end?.count?.n ?? n));
   return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
+}
+
+/** The food it will smell as the hunt's turn begins, told by the run of the plan; null on a turn it does not strike. */
+function smelt(foe: EnemyView, out: Outcome | null): number | null {
+  if (out === null || foe.intent?.parts.some((p) => p.part === "hit") !== true) return null;
+  return out.told.find((t) => t.ev === FALL_EV.smells)?.n ?? 0;
 }
 
 /** The tail of a hunter that shows it, and whom it will hit. */
@@ -53,4 +65,4 @@ export function tailOf(foe: EnemyView, out: Outcome | null): Tail | null {
 }
 
 /** Whether the plan ends with it gone alive, and the hunt won. */
-export const leavesBy = (out: Outcome | null): boolean => out?.told.some((t) => t.ev === FALL_EV.away) === true;
+export const leavesBy = (out: Outcome | null): boolean => out?.told.some((t) => t.ev === FALL_EV.away || t.ev === FALL_EV.air) === true;

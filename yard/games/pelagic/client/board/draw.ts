@@ -18,6 +18,7 @@ import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, d
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
+import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
 
@@ -189,6 +190,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     current(g, r.way, 0, len * smooth(0, 0.8, r.open), w * 0.5, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
   }
 
+  paintBottomUnder(g, s);
+
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
   if (!b.playing) {
@@ -320,7 +323,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const e = way.pts[way.pts.length - 1]!;
     sting(g, e.x - 2, e.y, Math.PI, 15 + Math.min(16, lane.reaches) * 2.4, WATER.onHer, clock + l.way.row, clamp(l.open) * (l.guarded ? clamp(l.past) : smooth(way.len - 60, way.len - 6, l.stop)));
   }
-  for (const r of s.runs.values()) if (r.end !== null && r.free && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, WATER.onHunter, clock, smooth(0.7, 1, r.open));
+  for (const r of s.runs.values()) if (r.end !== null && r.free && !r.lost && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, WATER.onHunter, clock, smooth(0.7, 1, r.open));
 
   // The lines, the one nearest the hunter first, so one that runs on to another passes over whoever it does not hold; the
   // one on the fish in the hand last, over everything.
@@ -332,6 +335,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   }
   whips(g, s);
   paintOwnOver(g, s);
+  paintBottomOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
 
