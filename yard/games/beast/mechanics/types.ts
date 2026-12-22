@@ -910,6 +910,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export const ACT_KINDS = [
   "eatsOutside",
   "eatsInside",
+  "tomorrow",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

@@ -12,6 +12,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
   eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
+  tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

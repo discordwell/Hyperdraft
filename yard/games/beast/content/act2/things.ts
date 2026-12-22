@@ -124,8 +124,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
     moves: [hit("Full Grown", "bite", 14)],
   },
-  // The thing in the white room, waiting for its hundredth day: a mark on the wall, pacing, a stare at the door.
-  white: { name: "The Thing in the White Room", role: "regular", nerve: 26, push: 9, cls: "safe", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
+  // The thing in the white room, waiting for one more day (mechanics/cage/foes/white.ts): a small nerve and a big push,
+  // which he has a night to get ready for.
+  white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 20, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns

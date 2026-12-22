@@ -3,7 +3,8 @@
 import type { Foe } from "./foe.ts";
 
 export const quiet: Foe = {
-  says: () => "It eats noise: while it's loose, nothing loose hears you, and while it's caged, nothing caged does.",
+  // 2026-12-22, the coordinator's words: "in the cage", as the wiki calls a thing caged only once a door has shut on it.
+  says: () => "It eats noise: while it's loose, nothing loose hears you, and while it's in the cage, nothing in there does.",
   more: [
     "Noise is the Fright a card's Loud gives. The Quiet Thing eats all of it on its own side of the cage's bars, its own share too.",
     "What the card itself does still lands: Fright on one thing, or on every loose thing.",
