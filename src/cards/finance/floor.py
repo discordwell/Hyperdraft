@@ -195,7 +195,8 @@ _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, se
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL,
+         bails=lambda f, me, debt: debt >= TOO_BIG,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
@@ -296,8 +297,8 @@ def _compound(f, me):
 
 _fixture("Compound Interest", 2, "When your turn starts, each of their spent Traders gets 1 Debt and no Cash.", BEAR,
          turn_start=_compound)
-_fixture("Bear Market", 2, "Their Traders have 1 less Attack.", BEAR,
-         aura=lambda f, me, p: (-1, 0) if p.seat != me.seat else (0, 0))
+_fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
+         aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
 
 
 def _grizzly(f, me, dead, debt):
@@ -372,12 +373,12 @@ _trader("Elephant", 7, 7, 8, 0, "Costs 1 less for each Trader of yours without D
 
 
 def _monopoly(f, me):
-    if f.seats[me.seat].capital >= MONOPOLY:
+    if len(f.seats[me.seat].floor) >= MONOPOLY and not f.seats[_foe(me)].floor:
         f.win(me.seat, "Monopoly")
 
 
-MONOPOLY = 50
-_fixture("Monopoly", 3, f"When your turn starts and you have {MONOPOLY} Capital or more, you win.", CAT, turn_start=_monopoly)
+MONOPOLY = 3
+_fixture("Monopoly", 3, f"When your turn starts and you have {MONOPOLY} Traders or more and they have none, you win.", CAT, turn_start=_monopoly)
 
 # ---------------------------------------------------------------- Vulture Fund: your dead pay
 
@@ -495,7 +496,7 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
 _trader("Hare", 1, 2, 2, 0, "", HARE, (FAST,))
-_trader("Hummingbird", 2, 2, 1, 1, "", HARE, (SLIPS,))
+_trader("Hummingbird", 2, 2, 1, 1, "When it takes Capital, you get 1 Cash.", HARE, (SLIPS,), hits=lambda f, me, n: f.cash(me.seat, 1))
 
 
 def _fox(f, me, seat, card):
@@ -578,11 +579,11 @@ _order("Overdraft", 0, "Put 3 Debt on a Trader of yours, over its Credit too. Yo
 
 
 def _ticker(f, me, seat, card):
-    if seat == me.seat and f.seats[seat].orders == 2:
+    if seat == me.seat and f.seats[seat].orders > 1:
         f.draw(seat)
 
 
-_fixture("Ticker", 1, "When you play your second order in a turn, draw a card.", HARE, ordered=_ticker)
+_fixture("Ticker", 1, "Every order you play in a turn after the first draws you a card.", HARE, ordered=_ticker)
 
 # ---------------------------------------------------------------- The Deep End: orders face down
 

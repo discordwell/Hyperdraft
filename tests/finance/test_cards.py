@@ -153,6 +153,15 @@ def test_too_big_to_fail():
     assert capital(f)[0] == 30
 
 
+def test_too_big_to_fail_pays_what_falls_due():
+    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG), ("Hare", 2)], hand=["Forced Sale", "Forced Sale"])
+    assert f.due(0) == 2
+    do(f, "play", "Forced Sale", "Unicorn")
+    assert capital(f)[0] == 30
+    do(f, "play", "Forced Sale", "Hare")
+    assert capital(f)[0] == 28
+
+
 def test_buyout():
     f = table(theirs=[("Grizzly", 1)], hand=["Buyout"])
     do(f, "play", "Buyout", "Grizzly")
@@ -220,8 +229,9 @@ def test_compound_interest():
 
 
 def test_bear_market():
-    f = table(["Bear Market", "Fox"], ["Grizzly"])
-    assert size(f, "Grizzly")[0] == CARDS["Grizzly"].attack - 1 and size(f, "Fox")[0] == CARDS["Fox"].attack
+    f = table(["Bear Market", "Fox"], ["Grizzly", ("Dove", 1)])
+    assert size(f, "Grizzly")[0] == CARDS["Grizzly"].attack - 2 and size(f, "Dove")[0] == CARDS["Dove"].attack + 1
+    assert size(f, "Fox")[0] == CARDS["Fox"].attack
 
 
 def test_grizzly():
@@ -315,9 +325,10 @@ def test_elephant():
 
 
 def test_monopoly():
-    f = table(theirs=["Monopoly"], capital=(30, MONOPOLY))
-    do(f, "end")
-    assert f.winner == 1
+    for mine, theirs, winner in (([], MONOPOLY, 1), (["Fox"], MONOPOLY, None), ([], MONOPOLY - 1, None)):
+        f = table(mine, ["Monopoly"] + ["Hare"] * theirs)
+        do(f, "end")
+        assert f.winner == winner
 
 
 # ---------------------------------------------------------------- Vulture Fund
@@ -410,7 +421,7 @@ def test_hummingbird():
     f = table(["Hummingbird"], ["Grizzly"])
     do(f, "send", "Hummingbird")
     do(f, "fight")
-    assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Hummingbird"].attack
+    assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Hummingbird"].attack and f.seats[0].cash == 11
 
 
 def test_grasshopper():
@@ -489,11 +500,12 @@ def test_overdraft():
 
 
 def test_ticker():
-    f = table(["Ticker"], ["Grizzly"], ["Short Sale", "Short Sale"], library=["Hare", "Dove"])
-    do(f, "play", "Short Sale", "Grizzly")
-    assert hand(f) == ["Short Sale"]
-    do(f, "play", "Short Sale", "Grizzly")
-    assert hand(f) == ["Hare"]
+    f = table(["Ticker"], ["Elephant"], ["Short Sale", "Short Sale", "Short Sale"], library=["Hare", "Dove"])
+    do(f, "play", "Short Sale", "Elephant")
+    assert hand(f) == ["Short Sale", "Short Sale"]
+    do(f, "play", "Short Sale", "Elephant")
+    do(f, "play", "Short Sale", "Elephant")
+    assert hand(f) == ["Hare", "Dove"]
 
 
 # ---------------------------------------------------------------- The Deep End

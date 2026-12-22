@@ -93,6 +93,7 @@ class Card:
     paid: Optional[Callable] = None                    # (floor, me, seat, n) a seat paid the Rate
     aura: Optional[Callable] = None                    # (floor, me, trader) -> (attack, health) it adds
     rate: Optional[Callable] = None                    # (floor, me, seat) -> what it adds to that seat's Rate
+    bails: Optional[Callable] = None                   # (floor, me, debt) -> whether nothing falls due for its side, which owes that
     gives: Optional[Callable] = None                   # (floor, me) -> keywords it has only now
     use: Optional[Callable] = None                     # (floor, me, aims) once a turn, on its seat's turn
     use_aim: Optional[Callable] = None                 # (floor, seat, me) -> target tuples
@@ -104,7 +105,7 @@ class Card:
 
     def __post_init__(self) -> None:
         CARDS[self.name] = self
-        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, gives=frozenset(), use_aim=(),
+        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, bails=False, gives=frozenset(), use_aim=(),
                      spring_if=False)
 
     def __reduce__(self):
@@ -333,6 +334,24 @@ class Floor:
         """How much Debt ``p`` can still take by borrowing."""
         return max(0, p.credit - p.debt)
 
+    def bailed(self, seat: int, debt: int) -> bool:
+        """Whether no Debt falls due for ``seat`` while it owes ``debt`` in all."""
+        for p in self.seats[seat].fixtures:
+            if p.card.bails is not None and p.card.bails(self, p, debt):
+                return True
+        return False
+
+    def due(self, seat: int, only: Optional[Piece] = None) -> int:
+        """What ``seat`` would pay at once if its Trader ``only`` died, or all of them, one after another."""
+        owes = self.seats[seat].debt
+        n = 0
+        for p in self.seats[seat].floor if only is None else [only]:
+            if p.debt:
+                if DEFAULTS not in p.words and not self.bailed(seat, owes):
+                    n += p.debt
+                owes -= p.debt
+        return n
+
     # ------------------------------------------------------------ what cards do
     def tell(self, what: str, **facts: Any) -> None:
         if self.log is not None:
@@ -479,7 +498,7 @@ class Floor:
             if not cid.startswith("t"):
                 self.seats[owner].discard.append((cid, card))
         p.gear = ()
-        if p.debt and to != "excused":
+        if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
             self.lose(p.seat, p.debt, "due", p.id)
 
     def take(self, p: Piece, seat: int) -> bool:
