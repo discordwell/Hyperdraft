@@ -295,6 +295,8 @@ const shared = `
     int a = int(floor(k)), b = min(a+1, ${RINGS});
     return mix(texelFetch(rings, ivec2(a, arm*3+row), 0), texelFetch(rings, ivec2(b, arm*3+row), 0), fract(k));
   }
+  // How far a place on an arm is from her eyes: straight across her body, then along the arm.
+  float off(vec3 v, float along){ return mix(length(v-vec3(.6,.5,.8)), 1.3+along, smoothstep(.8, 2.4, along)); }
   // How far the colour that runs out from her eyes has come to a place so far from them.
   void colour(float d){
     turned = vec4(0.); spotted = vec3(0.); front = 0.;
@@ -323,12 +325,12 @@ const bodyVertex = `${shared}
     float back = smoothstep(-.1, 2.4, dot(position-vec3(-.35,.75,-.2), vec3(${LEAN.x},${LEAN.y},${LEAN.z})));
     vec3 v = position, n = normal;
     // Her mantle fills and empties; her head hardly moves.
-    vec3 axis = vec3(${LEAN.x},${LEAN.y},${LEAN.z}), mid = vec3(-1.18,1.72,-.5), off = v-mid;
-    vec3 long_ = axis*dot(off, axis);
-    v += back*breath*(.07*(off-long_) - .035*long_);
+    vec3 axis = vec3(${LEAN.x},${LEAN.y},${LEAN.z}), mid = vec3(-1.18,1.72,-.5), side = v-mid;
+    vec3 long_ = axis*dot(side, axis);
+    v += back*breath*(.07*(side-long_) - .035*long_);
     vec3 world = (modelMatrix*vec4(v, 1.)).xyz;
     skinAt = position;
-    colour(length(position-vec3(.6,.5,.8)));
+    colour(off(position, 0.));
     belly = 0.;
     marked = 1.-smoothstep(-.55, -1.05, position.y);
     shade = under(position);
@@ -351,7 +353,7 @@ const armVertex = `${shared}
     vec3 world = (modelMatrix*vec4(v, 1.)).xyz;
     vec3 wn = mat3(modelMatrix)*n;
     skinAt = vec3(k*.42, s*.42, w.w/max(.16, pow(c.w/.4, .55))) + vec3(float(arm)*3.7, 0., float(arm)*5.1);
-    colour(1.3+w.w);
+    colour(off(v, w.w));
     belly = smoothstep(-.1, .75, k)*smoothstep(1., 2.2, w.w);
     marked = smoothstep(.9, 1.7, w.w);
     // Her body has its own line here, and near a tip a whole one would be all there is to see.
@@ -380,7 +382,7 @@ const webVertex = `${shared}
     vec2 e = vec2(q.x > .5 ? -.04 : .04, q.y > .5 ? -.05 : .05);
     vec3 n = normalize(cross(web(q+vec2(e.x,0.), a, b)-v, web(q+vec2(0.,e.y), a, b)-v))*sign(e.x*e.y);
     skinAt = vec3(q.x*1.2, q.y*1.4, float(a)*7.);
-    colour(1.5+q.y*1.4);
+    colour(off(v, 0.));
     belly = .25*q.y; marked = q.y;
     shade = under(v);
     place((modelMatrix*vec4(v, 1.)).xyz, normalize(mat3(modelMatrix)*n));
@@ -397,7 +399,7 @@ const cupVertex = `${shared}
     float r = seat.w;
     vec3 v = c.xyz + (o*.82*.89+b*seat.z*.46)*c.w + (x*position.x+y*position.z+up*(position.y+.34))*r;
     skinAt = vec3(0.);
-    colour(1.3+w.w);
+    colour(off(v, w.w));
     well = length(position.xz);
     belly = 1.; marked = 0.; shade = under(v);
     place((modelMatrix*vec4(v, 1.)).xyz, normalize(mat3(modelMatrix)*(x*normal.x+y*normal.z+up*normal.y)));
@@ -685,23 +687,27 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
     to.add(mesh)
     return mesh
   }
+  /** The dark line round her: the same shape a little larger, seen from inside. */
+  const line = { side: T.BackSide, defines: { LINE: 1 } } as const
   const shape = flesh()
   limbs.swim(0, () => 0, () => 0)
   const body = bodySkin(shape), arms = armSkin(), seams = roots(limbs, shape)
   for (const [g, vertex] of [[body, bodyVertex], [arms, armVertex]] as const) {
     const own = { roots: of(seams) }
     add(g, material(vertex, skinFragment, { uniforms: own }))
-    add(g, material(vertex, lineFragment, { side: T.BackSide, defines: { LINE: 1 }, uniforms: own }))
+    add(g, material(vertex, lineFragment, { ...line, uniforms: own }))
   }
   add(webSkin(), material(webVertex, webFragment, { side: T.DoubleSide }))
   add(cups(limbs.lengths), material(cupVertex, cupFragment))
   const ball = new T.SphereGeometry(1, 40, 28)
   const eyes = EYES.map(({ at, out, r }) => {
     const own = { look: of(new T.Vector3(0, 0, 1)), lids: of(new T.Vector2(.7, .7)), wide: of(.3) }
-    const eye = add(ball, material(eyeVertex, eyeFragment, { uniforms: own }))
-    eye.position.set(at[0], at[1], at[2])
-    eye.scale.setScalar(r)
-    eye.lookAt(at[0] + out[0], at[1] + out[1], at[2] + out[2])
+    for (const skin of [material(eyeVertex, eyeFragment, { uniforms: own }), material(eyeVertex, lineFragment, line)]) {
+      const eye = add(ball, skin)
+      eye.position.set(at[0], at[1], at[2])
+      eye.scale.setScalar(r)
+      eye.lookAt(at[0] + out[0], at[1] + out[1], at[2] + out[2])
+    }
     return own
   })
 
@@ -759,7 +765,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
     turn(to, t) {
       if (to === null) {
         held = false
-        pulses[last]!.until = min(pulses[last]!.until, t + .25)
+        pulses[last]!.until = min(pulses[last]!.until, still ? t : t + .25)
         return
       }
       held = true
@@ -769,7 +775,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       uniforms.hue.value[last]!.set(c.r, c.g, c.b)
       uniforms.mark.value[last]!.set(m.r, m.g, m.b)
       // The one before gives way under it, and is gone from sight once this has passed.
-      for (const [i, one] of pulses.entries()) if (i !== last && one.until === Infinity) one.until = t + .35
+      for (const [i, one] of pulses.entries()) if (i !== last && one.until === Infinity) one.until = still ? t : t + .35
       pulses[last] = { from: t, until: Infinity }
     },
     draw(t) {
@@ -794,11 +800,11 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       const go = step(0, .15, clock - to.at)
       notice = still ? (held ? 1 : 0) : mix(notice, held ? 1 : 0, 1 - exp(-dt * 11))
       const drift = .012 * sin(t * 2.1)
-      const lookX = mix(mix(from.x, to.x, go), .4, notice) + drift, lookY = mix(mix(from.y, to.y, go), -.04, notice) + drift * .6
+      const lookX = mix(mix(from.x, to.x, go), .3, notice) + drift, lookY = mix(mix(from.y, to.y, go), -.04, notice) + drift * .6
       const shut = still ? 0 : life.blinks.reduce((most, b) => max(most, blinkAt(clock - b)), 0)
       for (const { look, lids, wide } of eyes) {
         look.value.set(lookX * .62, lookY * .62, 1).normalize()
-        const open = .8 + .26 * notice + .34 * lookY + .02 * breath
+        const open = .72 + .08 * notice + .3 * lookY + .02 * breath
         lids.value.set(mix(open, -.3, shut), mix(.74, .32, shut))
         wide.value = .42 + .5 * notice + .05 * sin(t * .6)
       }

@@ -151,10 +151,9 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
   const asked = useRef(0);
 
   useEffect(() => {
-    if (scene === null) return;
+    if (scene === null || still) return;
     const { it, since } = scene;
     const { clock } = store;
-    const seconds = () => (still ? 0 : (clock.now() - since) / 1000);
     let sharp = Math.min(2, devicePixelRatio || 1);
     let drawn = "";
     let on = true;
@@ -164,10 +163,9 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
       const now = JSON.stringify(r);
       if (now !== drawn) it.size(r);
       drawn = now;
-      it.draw(seconds());
+      it.draw((clock.now() - since) / 1000);
     };
     draw();
-    if (still) return;
     clock.loop(() => {
       if (!on) return false;
       // A machine that cannot keep up with a dense screen draws her at fewer dots, never fewer than the page has.
@@ -192,11 +190,14 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
     const t = still ? 0 : (store.clock.now() - since) / 1000;
     if (near) it.turn(INKS[asked.current++ % INKS.length]!, t);
     else if (asked.current > 0) it.turn(null, t);
-    if (still) {
-      it.size({ ...latest.current, ratio: Math.min(2, devicePixelRatio || 1) });
-      it.draw(t);
-    }
-  }, [near, scene, still, store, view, box]);
+  }, [near, scene, still, store]);
+
+  // Held still, she is drawn again only when the page changes or she turns a colour.
+  useEffect(() => {
+    if (scene === null || !still) return;
+    scene.it.size({ ...latest.current, ratio: Math.min(2, devicePixelRatio || 1) });
+    scene.it.draw(0);
+  }, [near, scene, still, view, box]);
 
   return here ? createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body) : null;
 }
