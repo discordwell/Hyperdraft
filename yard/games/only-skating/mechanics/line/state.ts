@@ -61,7 +61,9 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     doubled: false,
     landings: 0,
     paid: 0,
-    chipped: null,
+    lost: [],
+    fed: false,
+    chips: [],
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,
     rides: 0,
@@ -78,7 +80,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
 
 /** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; and what whoever came with her has done. Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
-  const notches = s?.notches ?? before?.notches ?? {};
+  // A copy the Wood Chipper made has its card's points, and is gone with the fight.
+  const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
   const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
   const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), free: [] };
   return bar === null && Object.keys(notches).length === 0 && noCompany(company) ? null : { bar, notches, company };

@@ -69,6 +69,8 @@ export const HOLD = {
   ride: 300,
   /** The line decays, loses a card to a foe, the spot is eaten, a seized trick goes back to her pile. */
   line: 300,
+  /** The Wood Chipper chews on what it was fed. */
+  chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
   bailiff: 900,
   /** The Bailiff she has just paid off comes over to her side, said over the stage. */
@@ -275,6 +277,9 @@ function playedCard(block: Block<GameEvent>, at: At): string | null {
 /** Whether a block joins this card to the line (the line's `trick` event names it). */
 const joinsLine = (block: Block<GameEvent>, card: number): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.trick) && e.about?.card === card);
 
+/** Whether a block feeds a card to the Wood Chipper: no trick of hers, but a card gone into the machine and others out of it. */
+const feeds = (block: Block<GameEvent>): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.fed));
+
 /** She does the trick of this name, for as long as that trick takes. */
 const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
 
@@ -283,6 +288,7 @@ const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pos
  * rest of the line as the landing is played back (`landingBeats`); one that is no trick is watched first.
  */
 function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
+  if (feeds(block)) return [];
   const card = playedCard(block, at);
   const moved = flat(block).find((e): e is Of<"cardMoved"> => e.e === "cardMoved" && e.from === "hand");
   const trick = moved !== undefined && joinsLine(block, moved.card);
@@ -308,8 +314,9 @@ function playedFlight(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
 
 function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
   if (e.from === "hand" && e.to === "resolving") return playedFlight(e, cue);
-  const from = ZONE_OF[e.from];
-  const to = ZONE_OF[e.to];
+  const fed = cue.within.some(feeds);
+  const from = fed && e.from === "deck" ? ZONE.chipper : ZONE_OF[e.from];
+  const to = fed && e.to === "exhausted" ? ZONE.chipper : ZONE_OF[e.to];
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
@@ -526,6 +533,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.rode:
     case LINE_EV.closedIn:
       return [hold(HOLD.ride, at.level)];
+    case LINE_EV.fired:
+      // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
+      return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];
     case LINE_EV.enough:
       return [stamp(HERO, "closing"), hold(HOLD.bailiff, at.level)];
     case LINE_EV.held:

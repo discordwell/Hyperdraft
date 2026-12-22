@@ -23,6 +23,7 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
 import { takesNow } from "./company.ts";
+import { chipperView } from "./chipper.ts";
 import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
@@ -354,6 +355,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     next: nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     crowd: crowdView(es, s),
+    chipper: chipperView(es, s),
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
@@ -437,6 +439,8 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
       return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.enough:
       return ENOUGH_SAYS.join(" ");
+    case LINE_EV.fed:
+      return `The Wood Chipper eats it, and ${ev.n} come out.`;
     case LINE_EV.held:
       return `${GOD_TRICK_NAME.deadHang}: ${ev.n} hanging.`;
     case LINE_EV.heldLanded:

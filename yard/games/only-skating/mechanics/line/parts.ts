@@ -7,7 +7,7 @@
 // Its name, rarity and the place it comes from are the pack's (content/parts.ts).
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
-import { addBlock, emitMech } from "../../../../packages/core/src/index.ts";
+import { addBlock, capitalize, emitMech } from "../../../../packages/core/src/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { PART_KEYS, part } from "../../content/keys.ts";
 import type { Clause, Kind, LineTuning } from "../types.ts";
@@ -236,12 +236,12 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "coin"],
   },
   wood_chipper: {
-    works: (c) => c.card.rarity === "starter",
     tidies: true,
-    says: () => "The first card you play each fight leaves your deck for good.",
-    did: () => "Gone for good",
-    // A weak card fewer after each fight, over the ten or so fights still to come.
-    worth: (w) => 3 * w.card,
+    says: (p) => `Once a fight you can feed it a card from your hand. ${capitalize(numberWord(p.chips))} copies come out, each good for one free play. The card is gone from your deck for good.`,
+    did: (n) => `${n} come out`,
+    // Free plays of one card in every fight, and a card fewer to draw after it.
+    worth: (w, p) => p.chips * 0.6 * (w.energy + w.card) + w.card,
+    reads: ["energy"],
   },
   provosts_whistle: {
     works: (c) => rides(c.card),
