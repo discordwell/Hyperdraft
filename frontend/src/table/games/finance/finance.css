@@ -1,6 +1,6 @@
 /* Finance: a parade on Wall Street. `--u` is one pixel of the drawing the street was thought out on (1728 wide; 390 on a phone).
    Red is money owed and nothing else. Black is Attack, white Health, gold Cash. */
-:is(.fi, .fi-screen, .fi-door, .fi-card) { --red: #d42a2f; --red-2: #a8161f; --ink-dark: #1d1430; --cream: #fff4dc; --gold: #f2b32c; }
+:is(.fi, .fi-screen, .fi-door, .fi-card, .t-held-card) { --red: #d42a2f; --red-2: #a8161f; --ink-dark: #1d1430; --cream: #fff4dc; --gold: #f2b32c; }
 .fi { position: absolute; inset: 0; overflow: hidden; container-type: size; }
 .fi *, .fi *::before, .fi *::after { box-sizing: border-box; }
 .fi-drawn { position: absolute; pointer-events: none; user-select: none; max-width: none; }
@@ -210,6 +210,11 @@ button.fi-pin { cursor: pointer; }
 .fi-toll .fi-slip b { font-size: calc(28 * var(--u)); }
 .fi-force { bottom: calc(40 * var(--u)); color: #fff; font: 900 calc(38 * var(--u)) / 1 var(--t-display); }
 
+/* ---- who can come back from the discard */
+.fi-grave { position: absolute; z-index: 27; left: 50%; bottom: calc(var(--ledge) + 96 * var(--u)); display: flex; justify-content: center; gap: calc(14 * var(--u)); max-width: calc(100% - 24px); padding: calc(16 * var(--u)); border-radius: 18px; background: rgb(24 18 52 / .78); transform: translateX(-50%); transition: opacity .15s; }
+.fi-grave:not([data-open]) { opacity: 0; pointer-events: none; } .fi-grave:not([data-open]) * { pointer-events: none; }
+.fi .fi-buried { flex: 0 1 auto; width: calc(150 * var(--u)); min-width: 0; }
+
 /* ---- the opening hand, a question, an order that springs */
 .fi-opening { position: absolute; z-index: 40; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(22 * var(--u)); background: rgb(22 14 44 / .62); }
 .fi-opening h2 { font-size: calc(32 * var(--u)); color: var(--cream); }
@@ -296,11 +301,13 @@ button.fi-pin { cursor: pointer; }
   .fi-plank { flex-direction: column; border-bottom-width: 4px; padding: 0; }
   .fi .fi-kept { width: calc(38 * var(--u)); height: calc(34 * var(--u)); } .fi-kept .fi-coin { font-size: calc(12 * var(--u)); }
   .fi-orders { flex-direction: column; gap: 2px; } .fi .fi-order { width: calc(38 * var(--u)); height: calc(30 * var(--u)); }
-  .fi-their { right: calc(56 * var(--u)); top: calc(56 * var(--u)); width: calc(108 * var(--u)); height: calc(34 * var(--u)); }
+  .fi-their { right: calc(56 * var(--u)); top: calc(75 * var(--u)); width: calc(108 * var(--u)); height: calc(34 * var(--u)); }
   .fi-bunch { left: 34%; } .fi-bunch span { width: calc(17 * var(--u)); height: calc(21 * var(--u)); left: calc(var(--at) * 8 * var(--u) - 8 * var(--u)); top: 0; } .fi-bunch i { height: calc(14 * var(--u)); }
   .fi-their-cash { left: auto; right: 0; bottom: calc(10 * var(--u)); width: calc(22 * var(--u)); font-size: calc(13 * var(--u)); }
   .fi-their .fi-pile { display: none; }
-  .fi-half-word { font-size: calc(44 * var(--u)); }
+  .fi-half-word { font-size: calc(24 * var(--u)); }
+  .fi .fi-buried { width: calc(92 * var(--u)); } .fi-grave { gap: 8px; padding: 10px; bottom: calc(var(--ledge) + 70 * var(--u)); }
+  .fi .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -12%) scale(1.22); }
   .fi-sign { width: calc(15 * var(--u)); } .fi-signs { bottom: calc(28 * var(--u)); gap: 1px; }
   .fi-name { font-size: calc(12 * var(--u)); padding: 1px 6px 2px; }
   .fi-say { bottom: calc(66 * var(--u)); width: calc(100vw - 24px); font-size: calc(14 * var(--u)); white-space: normal; text-align: center; border-radius: 14px; }
@@ -316,7 +323,7 @@ button.fi-pin { cursor: pointer; }
   .fi-waiting .fi-row { bottom: calc(38 * var(--u)); gap: calc(5 * var(--u)); }
   .fi-waiting :is(.fi-pin, .fi-patch) { width: calc(20 * var(--u)); font-size: calc(12.5 * var(--u)); border-radius: calc(5 * var(--u)); }
   .fi-waiting-name { display: none; }
-  .t-hand-card:is([data-raised], [data-held=tap]) .fi-waiting-name { display: block; bottom: auto; top: -22%; font-size: calc(9.5 * var(--u)); }
+  .t-hand-card:is([data-raised], [data-held=tap]) .fi-waiting-name { display: block; left: 50%; right: auto; bottom: auto; top: -24%; padding: 1px 5px 2px; border-radius: 4px; background: var(--ink-dark); font-size: calc(9.5 * var(--u)); transform: translateX(-50%); }
   .fi-controls { right: calc(4 * var(--u)); bottom: calc(4 * var(--u)); width: calc(190 * var(--u)); height: calc(58 * var(--u)); }
   .fi-controls .t-controls { gap: 6px; }
   .fi-controls .t-button { font-size: calc(13 * var(--u)); min-height: 44px; padding: 0 10px; }

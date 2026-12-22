@@ -1,13 +1,13 @@
 /** Your hand: balloons that wait on the ledge, each tied to its price. The opening hand is shown as whole cards. */
-import { Hand as Fan, MoveButton, Stat, usePlay } from '../../kit';
+import { Hand as Fan, MoveButton, Stat, Thing, usePlay } from '../../kit';
 import { sprite } from './art';
 import { Face } from './Face';
 import { Coin, Fitted } from './signs';
-import type { FinanceBoard } from './types';
+import { drawn, type FinanceBoard } from './types';
 
 function Waiting({ id }: { id: string }) {
   const { card: find, board } = usePlay<FinanceBoard>();
-  const card = find(id);
+  const card = drawn(find(id));
   if (!card) return null;
   const s = sprite(card.draw);
   const dear = (card.cost ?? 0) > board.you.cash;
@@ -43,6 +43,21 @@ export function Opening() {
             : <span key={id} className="fi-first">{face}</span>;
         })}
       </div>
+    </div>
+  );
+}
+
+/** Traders in a discard that a card of the hand can bring back: they lie spread out while that card is held. */
+export function Grave() {
+  const { board, table, hold } = usePlay<FinanceBoard>();
+  const gone = new Set([...board.you.discard, ...board.foe.discard]);
+  const aims = table.moves.filter((m) => m.why_not === null && m.targets.some((t) => gone.has(t)));
+  const ids = [...new Set(aims.flatMap((m) => m.targets))].filter((t) => gone.has(t));
+  if (!ids.length) return null;
+  const open = !!hold && aims.some((m) => m.source === hold.source);
+  return (
+    <div className="fi-grave" data-open={open ? '' : undefined} aria-hidden={!open}>
+      {ids.map((id) => <Thing key={id} id={id} className="fi-buried"><Face id={id} card={board.cards[id]} size="hand" /></Thing>)}
     </div>
   );
 }
