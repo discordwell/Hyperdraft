@@ -144,7 +144,10 @@ export function App() {
     // Rule 186: the seam's beat between two acts, while it stands (the specs follow it to the office's pin).
     if (snap.seam === null) delete document.body.dataset["seam"];
     else document.body.dataset["seam"] = snap.seam.phase;
-  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase]);
+    // A day with a case of its own, on its morning (the specs go on to the case by the office's door).
+    if (snap.dayCase === null) delete document.body.dataset["morning"];
+    else document.body.dataset["morning"] = "true";
+  }, [snap.screen, snap.busy, snap.inert, snap.hub.at, snap.seam?.phase, snap.dayCase]);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1): the run's own in a
   // run, else the new run's choice.
@@ -234,7 +237,7 @@ export function App() {
     return () => { gone = true; };
   }, [freezes, fight === null]);
   const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
-  const run = useLater(BETWEEN, snap.closing || snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
+  const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
@@ -289,11 +292,6 @@ export function App() {
       <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
       {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
-      {snap.closing && run !== null && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <run.Close frame={f} />
-        </div>
-      )}
       {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
         // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
         <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
