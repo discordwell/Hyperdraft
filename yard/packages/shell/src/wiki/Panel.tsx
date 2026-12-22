@@ -17,7 +17,7 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { termPages } from "./pages.ts";
+import { actReached, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal } from "./search.ts";
 import { wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
@@ -33,6 +33,7 @@ export const WIKI_WORDS = {
   questions: "Questions",
   like: "Questions like yours",
   see: "See",
+  showHeld: "Show it now",
   missing: "No page for that here.",
   why: "Why not?",
 } as const;
@@ -73,7 +74,10 @@ export function WikiBody(props: { readonly tap: number }) {
       live = false;
     };
   }, []);
-  const pages: readonly AskPage[] = useMemo(() => file?.pages ?? (given === undefined ? [] : termPages(given)), [file, given]);
+  // The file as this player may read it: a page held back comes in once a run has come to its act, or is asked to.
+  const now = useSyncExternalStore(subscribePages, pagesNow, pagesNow);
+  const open = useMemo(() => (file == null ? null : openPages(file)), [file, now]);
+  const pages: readonly AskPage[] = useMemo(() => open?.pages ?? (given === undefined ? [] : termPages(given)), [open, given]);
   const byId = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages]);
   const page = state.stack.at(-1) ?? null;
   // A new page starts at its top. (A block, not an arrow's value: a browser's scrollTo may return a promise, which React
@@ -88,16 +92,17 @@ export function WikiBody(props: { readonly tap: number }) {
     if (!/[\p{L}\p{N}]/u.test(question)) return;
     const n = ++seq.current;
     const reason = kind === "why" && state.why !== null ? state.why.reason : null;
-    const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
+    const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, open, terms, given);
     setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
     setLike(kind === "why" ? [] : questionsLike(question, pages, terms));
     // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own:
-    // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`).
-    if (!hostedPage() || local.term !== undefined || local.asked !== undefined) return;
+    // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`). Nor is it of a page held back,
+    // which it is not sent.
+    if (!hostedPage() || local.term !== undefined || local.asked !== undefined || local.held !== undefined) return;
     const why = reason !== null && state.why !== null ? { action: state.why.action, reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
     // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
     // since the question was asked (a Why asks as the panel opens, before the file is read).
-    void askModel(question, { kind, ...(why === undefined ? {} : { state: why }) }).then((m) => {
+    void askModel(question, { kind, act: actReached(), ...(why === undefined ? {} : { state: why }) }).then((m) => {
       if (m === null || seq.current !== n) return;
       // Regression (2026-12-21): "Why did the monster hit harder after it got out?" had its page's words at once, and then
       // the model, sent other pages, put "I can only answer questions about ..." in their place.
@@ -203,6 +208,7 @@ export function AnswerView(props: AnswerProps) {
   const store = useStore();
   const title = store.game.words.title;
   const heads = props.answer.term ?? props.answer.asked;
+  const { held } = props.answer;
   // The pages it rests on: those it gives and those it and a Why's reason name, read against the pages the panel holds now.
   const links = useMemo(() => {
     const a = props.answer;
@@ -226,6 +232,11 @@ export function AnswerView(props: AnswerProps) {
       )}
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
+      {held !== undefined && (
+        <button type="button" data-wiki-held={held} onClick={() => (showHeld(held), wiki.open(held))} style={{ marginTop: 6, minHeight: props.tap, padding: "2px 12px" }}>
+          {WIKI_WORDS.showHeld.toUpperCase()}
+        </button>
+      )}
       <Links ids={links} byId={props.byId} tap={props.tap} />
       <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
     </section>
