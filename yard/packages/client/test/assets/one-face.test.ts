@@ -13,6 +13,7 @@ import { artIdOf, buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { castFigure, initAssets } from "../../src/shared/assets/resolve.ts";
 import { ALT_FIGURES, CAST, CAST_AS, PAINTED_IN, POSE_OF, WAITING_FIGURES } from "../../src/assets/cast.ts";
 import { PERSON_FACE_FIGURE, PERSON_HEADS } from "../../src/shared/assets/heads.ts";
+import { BODIES, PEOPLE, POSES } from "../../src/assets/arrived.gen.ts";
 import { figureIn } from "../../src/shared/assets/figure-in.ts";
 import { contactOf } from "../../src/run/hub/places.ts";
 import { KEEPER } from "../../src/run/hub/District.tsx";
@@ -166,4 +167,11 @@ describe("one person, one look (story v2 C12)", () => {
     const fileOf = (key: string | null) => rows.find((r) => r.key === key)?.file;
     for (const r of personRows) expect(files.has(r.file) || (r.parent !== null && files.has(fileOf(r.parent) ?? "")) || STAND_INS.includes(r.key), r.key).toBe(true);
   });
+});
+
+// Colonel Bixby, 2026-12-22: his painting came before his body, and he sat in his fight as a flat picture beside 3D people.
+it("nobody painted for the new fights stands as a flat painting: until he has a body he borrows another's", () => {
+  const painted = new Set([...Object.keys(POSES).map((name) => `char.${name}.idle`), ...PEOPLE.map((name) => `person.${name}`)]);
+  const flat = rows.filter((r) => (r.kind === "char" || r.kind === "person") && !r.key.startsWith("own/") && painted.has(r.file) && !BODIES.includes(r.file));
+  expect(flat.map((r) => r.key)).toEqual([]);
 });
