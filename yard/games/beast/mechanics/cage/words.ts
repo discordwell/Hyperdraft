@@ -31,7 +31,7 @@ import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
-import { CREEPED_TIP } from "./ops/dread.ts";
+import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
@@ -327,7 +327,7 @@ function coreClause(tc: TextCtx, op: Op): string {
 function chassisClause(tc: TextCtx, op: Op): string {
   switch (op.op) {
     case "topdeck":
-      return `put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top of your draw pile for your next hand`;
+      return `${coreClause(tc, op)} for next turn`;
     case "exhaustFromHand":
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {
@@ -381,6 +381,13 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
         prev.ev = "block";
         continue;
       }
+      // A put-back after a draw, one sentence: "on top" is of the pile just drawn from, and Triple Dog Dare's last words
+      // stay on the card in a full hand (they ran two lines past it).
+      if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
+        prev.text = `${prev.text}, then put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top for next turn`;
+        prev.ev = op.op;
+        continue;
+      }
       body.push({ ev: op.op, text: chassisClause(tc, op) });
       continue;
     }
@@ -421,6 +428,12 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     // open "Put up # bars." as Put Up Bars does (page.look-alike).
     if (op.ev === "barsByPush" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and bars equal to ${shareOf(k, "the push in the cage")}`;
+      last.ev = op.ev;
+      continue;
+    }
+    // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
+    if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
+      last.text = `${last.text}, then turn all Creeped Out into ${asFright(k)}`;
       last.ev = op.ev;
       continue;
     }

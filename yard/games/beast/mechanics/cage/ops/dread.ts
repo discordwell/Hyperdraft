@@ -398,6 +398,9 @@ function shareWord(n: number): string {
   }
 }
 
+/** What a cash-in turns Creeped Out into, for its clause and the sentence that joins it to a stack (words.ts `cageCardText`): "three times as much Fright". */
+export const asFright = (k: number): string => `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`;
+
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
@@ -415,7 +418,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
     case "tickNow":
       // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
-      return `each loose thing takes ${shareWord(k)} its Creeped Out as Fright now, then loses it`;
+      return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
     case "scareByCreep":
       return `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
