@@ -11,7 +11,7 @@ from __future__ import annotations
 from heapq import heappop, heappush
 from typing import Any, Callable, Iterable, Optional
 
-from src.engine.hearthstone_core import (CARDS, CHARGE, DRAWS, END, MINION, SHIELD, STEALTH, TAUNT, WINDFURY, Card, Game, Illegal, Minion,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, MINION, SHIELD, STEALTH, TAUNT, WINDFURY, Card, Game, Illegal, Minion,
                                          Move, Side, Stone)
 
 Line = tuple[Move, ...]
@@ -48,6 +48,7 @@ def _unknown(c: Card) -> bool:
 def veiled(g: Game, eyes: int) -> tuple[Game, tuple[Traps, Traps]]:
     """``g`` as ``eyes`` sees it, with blanks for the rest, and which traps are among those of either side."""
     w = g.clone()
+    w.rng = 1  # how the dice will fall is hidden too
     traps: list[Traps] = []
     for seat in (0, 1):
         s = w.sides[seat]
@@ -107,7 +108,7 @@ class Search:
     def line(self, start: Sight) -> Optional[Line]:
         """How ``me`` wins from here, up to the first point from which it goes on in more than one way."""
         lack = self.far(start.game)
-        floor = max(0, self.nodes - GLANCE) if lack > HOPELESS else 0
+        floor = max(0, self.nodes - GLANCE) if lack > HOPELESS else self.nodes * 2 // 3 if lack > HOPELESS // 2 else 0
         # Two orders take turns: one goes on with the line it is at, one goes back to what was left lying.
         ahead: list[tuple[float, int, Sight, Line]] = [(float(lack), 0, start, ())]
         wide = ahead[:]
@@ -224,7 +225,7 @@ class Search:
                 s.hearth[i] = Stone(_blank(x.card.id), True)
         sets: set[Traps] = {tuple(sorted(left))} if told else set(may)
         for _ in range(0 if told else len(may[0]) + fresh - _hidden(s)):  # so many are gone, unseen
-            sets = {some[:i] + some[i + 1:] for some in sets for i in range(len(some))}
+            sets = {some[:i] + some[i + 1:] for some in sets for i in range(len(some))} or sets
         for _ in range(fresh):
             sets = {tuple(sorted((*some, k))) for some in sets for k in set(traps) if some.count(k) < traps.count(k)} or sets
         return sets
@@ -260,15 +261,8 @@ class Search:
         return foe.life + foe.armor - self.reach(g, s, foe)
 
     def reach(self, g: Game, s: Side, foe: Side) -> int:
-        blows, wall = 0, 0
+        blows, wall = self._blows(g, s), 0
         self.rush = any([c.key == ARMOR_STRIKES for c in s.hand]) or not s.tended and any([x.card.key == ARMOR_STRIKES for x in s.hearth])
-        for m in s.board:
-            if not m.frozen and not (m.sick and not m.kw & CHARGE) and not g.still(m):
-                times = (2 if m.kw & WINDFURY else 1) - m.swings
-                if times > 0:
-                    blows += g.attack_of(self.me, m) * times
-        if not s.hero_frozen and not s.swings:
-            blows += g.hero_attack(self.me)
         for m in foe.board:
             if m.kw & TAUNT and not m.kw & STEALTH:
                 wall += m.hp + (2 if m.kw & SHIELD else 0)
@@ -302,9 +296,18 @@ class Search:
                 blows += n
         return max(0, blows - wall)
 
+    def _blows(self, g: Game, s: Side) -> int:
+        """What those that can still strike deal, the hero too."""
+        n = 0 if s.hero_frozen or s.swings else g.hero_attack(self.me)
+        for m in s.board:
+            if not m.frozen and not (m.sick and not m.kw & CHARGE) and not g.still(m):
+                times = (2 if m.kw & WINDFURY else 1) - m.swings
+                if times > 0:
+                    n += g.attack_of(self.me, m) * times
+        return n
+
     def _punch(self, g: Game, c: Optional[Card], ember: bool) -> int:
-        """What the card, or the power, does to the other hero by itself, counting one that can strike at once; as a card was when it was
-        first met, for all like it."""
+        """What the card, or the power, adds to what is dealt to the other hero this turn; as it was when the first like it was met."""
         key = (c.key if c is not None else "", ember, self.rush)
         known = self.punch.get(key)
         if known is not None:
@@ -322,7 +325,7 @@ class Search:
         w.ask, w.later = None, ()
         s, foe = w.sides[self.me], w.sides[1 - self.me]
         s.mana, s.played, s.power_used, foe.life = 99, max(1, s.played), False, 500
-        s.board = s.board[:3]
+        s.board = s.board[:BOARD_MAX - 1]
         foe.hearth = [x for x in foe.hearth if not x.down]
         if c is not None and all([h.id != c.id for h in s.hand]):
             s.hand = s.hand[:8] + [c]
@@ -333,19 +336,15 @@ class Search:
             moves = w.powers(self.me) if w.power_refusal(self.me) is None else []
         else:
             moves = w.plays(self.me, c) if w.play_refusal(self.me, c) is None else []
-        best = 0
+        best, before = 0, self._blows(w, s)
         for m in moves:
             if m.target and m.target != foe.hero_id and any([o.target == foe.hero_id for o in moves]):
                 continue
             n = self._copy(w)
             n.do(m)
-            t, had = n.sides[1 - self.me], {x.id for x in s.board}
-            did = foe.life + foe.armor - t.life - t.armor
-            for x in n.sides[self.me].board:
-                if x.id not in had and x.kw & CHARGE:
-                    did += n.attack_of(self.me, x) * (2 if x.kw & WINDFURY else 1)
-            did += n.hero_attack(self.me) - w.hero_attack(self.me) if not s.swings else 0
-            did += max(0, n.sides[self.me].armor - s.armor) if self.rush else 0
+            t, own = n.sides[1 - self.me], n.sides[self.me]
+            did = foe.life + foe.armor - t.life - t.armor + self._blows(n, own) - before
+            did += max(0, own.armor - s.armor) if self.rush else 0
             if n.ask is not None and n.ask.source == "pour":
                 did = max([CARDS[x.key].cost for x in n.ask.cards], default=0) if m.target == foe.hero_id else 0
             if did > best:
@@ -366,7 +365,7 @@ def _tell(s: Side, traps: Traps) -> None:
     """The hidden stones are these."""
     i = 0
     for at, x in enumerate(s.hearth):
-        if x.down and _unknown(x.card):
+        if i < len(traps) and x.down and _unknown(x.card):
             s.hearth[at] = Stone(Card(x.card.id, traps[i], 0, 0, HEAVY), True)  # the mark by which it is known again
             i += 1
 
@@ -405,7 +404,10 @@ def ways(g: Game) -> list[Move]:
             same[c.id] = (c.key, c.less, c.atk, c.hp)
             if _unknown(c):
                 blank.add(c.id)
-    asks = "" if g.ask is None else g.ask.source
+    asks = ""
+    if g.ask is not None:
+        asks = g.ask.source
+        blank.update([c.id for c in g.ask.cards if _unknown(c)])
     key = {c.id: c.key for c in g.sides[g.active].hand}
     out: list[Move] = []
     met = set()
@@ -473,21 +475,17 @@ class Eyes:
             if n.over:
                 return n.winner == self.me
             g = n
-        while g.ask is not None:
-            g = g.clone()
-            g.do(g.legal()[0])
-            if g.over:
-                return g.winner == self.me
-        return not self.dies(g, nodes) or not ended and bool(self.ways_out(g, nodes, 1))
+        return g.ask is None and not self.dies(g, nodes) or not ended and bool(self.ways_out(g, nodes, 1))
 
     def ways_out(self, start: Game, nodes: int, most: int) -> list[Line]:
         """Up to ``most`` ways to end the turn from ``start`` so that the other side has no such win; the least danger is looked at first."""
-        their, until = self.theirs, self.looked + nodes
+        their, care = self.theirs, nodes // 4
+        until = self.looked + nodes - care  # the last one is looked at as closely as the first
         waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, start, ())]
         met, n, found = {look(start)}, 0, []
         while waiting and self.looked < until and len(found) < most:
             _, _, here, line = heappop(waiting)
-            if here.ask is None and not self.dies(here, max(1, min(nodes // 4, until - self.looked))):
+            if here.ask is None and not self.dies(here, care):
                 found.append((*line, END))
             for m in ways(here):
                 then = here.clone()
