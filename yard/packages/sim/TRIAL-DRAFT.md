@@ -12,6 +12,8 @@ At each card reward the player fights the same fights with its deck as it stands
 - **How many:** two rounds at the least, then more while the trials' work stays under its share of the run's own fights. A card plainly behind drops out. Between cards the trials cannot tell apart, the player's own order decides.
 - **Left out:** cards in a shop, cards given elsewhere than at a reward, and what to remove or upgrade. The player does those as before.
 
+`players/strongest.json` holds the trials below, and the command goes by them (`src/strongest.ts`): on Hard, that player drafts by trials on every build of Delve! and of Last Train without being asked, and says so; a run then takes about four times the seconds. `--draft own` turns it off. It is laid on just that player: one with another flag, with habits, told what cards are worth or going by a route chooses for itself, because nobody has played the two together.
+
 ## What it was worth (2026-12-22)
 
 A hundred and fifty seeds that no setting was chosen on (confirm 400 on), Hard, the same seeds for every row of a game. The player is `strongest --bot t2 --max-steps 5000`, the strongest without its look ahead between fights; the full one was not tried. In brackets the 95% interval, in 100.
