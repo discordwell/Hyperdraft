@@ -29,7 +29,7 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
-import { layAct, layings } from "./core-acts.ts";
+import { layActs } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { answerCaller, followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
@@ -216,13 +216,9 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
     known.set(key, kinds);
     return kinds;
   };
-  const maps = new Map<ActNo, Laid>();
+  let maps: ReadonlyMap<ActNo, Laid> | undefined;
   /** The act's own maps, counted, as its plan is. */
-  const laid = (act: ActNo): Laid => {
-    const had = maps.get(act) ?? layAct(game, layings(game), act);
-    maps.set(act, had);
-    return had;
-  };
+  const laid = (act: ActNo): Laid => (maps ??= layActs(game)).get(act)!;
   /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
   const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
     const kind = counted(Object.entries(laid(act).behind?.[row] ?? {}), pick);

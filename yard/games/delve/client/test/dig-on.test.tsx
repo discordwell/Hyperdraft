@@ -87,6 +87,31 @@ describe("dig on's control", () => {
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
   });
 
+  // A first player's wolf: 56 health as he left it, 60 on the page after the next win, and nothing had said why.
+  const WOLF = "delve_wolf";
+  const grown = (was: number | null): DelveState => {
+    const s = frame("reward"), run = s.inner.run;
+    const noise = { act: run.act, count: 9, waits: { kind: WOLF, level: (was ?? 0) + 1 }, grew: { by: WOLF, was: was === null ? null : { kind: WOLF, level: was } } };
+    return { ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, noise } } } };
+  };
+
+  it.each(FORMS)("on a %s, shows what the fight's last Work made of him who waits, until she digs on", (form, size) => {
+    const s = grown(4), now = engine.observe(s).face!;
+    const was = now.grew!.was!, is = now.more.was!;
+    const [hp, rise] = [is.hp - was.hp, is.rise - was.rise];
+    expect(Math.min(hp, rise)).toBeGreaterThan(0);
+    const m = page(s, form, size);
+    expect(shown(m)).toMatchObject({ gained: is.hp });
+    expect(m).toContain(`data-wait-gains="${hp}/${rise}"`);
+    expect(m).toContain(`data-wait-rise="${is.rise}"`);
+    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
+    expect(page(press(s), form, size)).not.toContain("data-wait-gains");
+    // The first of all has nothing to add to: he is there, with the health he comes with.
+    const first = page(grown(null), form, size);
+    expect(shown(first)).toMatchObject({ gained: A });
+    expect(first).not.toContain("data-wait-gains");
+  });
+
   it("is on no page but one after a fight won", () => {
     for (const id of ["opening", "run", FRAME.bossWaits]) expect(shown(page(frame(id), "desk", FORMS[0][1])), id).toBeNull();
   });
