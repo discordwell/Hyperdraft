@@ -35,7 +35,7 @@ import type { CardFace } from "../game.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, subscribePages, termPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -717,8 +717,8 @@ export const tips = new Tips();
 /**
  * The wiki page of what an explanation explains: the one it was opened with, else its anchor's: the thing's
  * `data-thing`, the word's term (`data-term`, a status chip's `data-term-of`), the card it is or holds (wiki/pages.ts
- * `cardPage`), else the term its title names whole ("Cracks 2"). Null where none is known; whether the build holds the
- * page is wiki/pages.ts `hasPage`.
+ * `cardPage`), else the term its title names whole ("Cracks 2"), else what the game says of that title (game.ts
+ * `WikiParts.thingPage`). Null where none is known; whether the build holds the page is wiki/pages.ts `hasPage`.
  */
 export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): string | null {
   if (o.page != null) return o.page;
@@ -730,7 +730,7 @@ export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): str
   if (term !== null) return `t:${term}`;
   const card = cardFaceOf(a);
   if (card !== null) return cardPage(card.face);
-  return termPageNamed(o.words.title);
+  return thingPageNamed(o.words.title);
 }
 
 /** What Tab stops on: links, controls that are not disabled, and anything given a tab index of 0 or more. */
@@ -1304,7 +1304,10 @@ export function TipLayer() {
   const store = useContext(StoreContext);
   const phone = useContext(BoxContext)?.form === "phone";
   const input = useInputKind();
-  useEffect(() => setGameTerms(store?.game.words.terms, store?.game.words.title), [store]);
+  useEffect(() => {
+    setThingPages(store?.game.wiki?.thingPage);
+    setGameTerms(store?.game.words.terms, store?.game.words.title);
+  }, [store]);
   // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
   // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
   // or a trophy opened nothing: only the terms' pages are known without it.
