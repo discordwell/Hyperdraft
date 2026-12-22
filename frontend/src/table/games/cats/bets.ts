@@ -26,10 +26,11 @@ export function betOf(board: CatsBoard, hold: Hold | null, over: PlaceName | nul
   return isBet(of) ? of : of && over ? of[over] : null;
 }
 
-/** The bet of the cat in hand at one place: while you lead every place has one, against a blanket only the place at stake. */
+/** The bet of the cat in hand at one place: while you lead every place has one, against a blanket only the place at stake.
+ * Against a cat in sight what is open is what somebody chooses, and that may lie at any place: only the score tells it. */
 export function betAt(board: CatsBoard, hold: Hold | null, place: PlaceName): Bet | null {
   const of = hold?.source ? board.bets[hold.source] : undefined;
-  return isBet(of) ? (board.trick?.place === place ? of : null) : of?.[place] ?? null;
+  return isBet(of) ? (board.trick?.covered && board.trick.place === place ? of : null) : of?.[place] ?? null;
 }
 
 export interface Brings extends Change {
