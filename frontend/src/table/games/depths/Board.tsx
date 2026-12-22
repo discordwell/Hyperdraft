@@ -97,9 +97,11 @@ interface Risk {
 
 /** What is not sure yet: of a shot of mine, what each of their boats that may guard would take and give back, and the worst
  * that comes to me; of one of theirs, the same of my own boats. */
-function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, shot: Shot | null): Map<string, Risk> {
+function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, shot: Shot | null, aim: string | null): Map<string, Risk> {
   const may = new Map<string, Risk>();
   const guards = Object.entries(shot?.guards ?? mark?.guards ?? {});
+  const steps = shot && held && aim === 'place:shot' && shot.guards[held.id]; // the one in the hand steps in: the others then do not
+  if (steps) return may.set(held.id, { left: held.card.left ?? 0, back: steps.back, open: false });
   for (const [id, answer] of guards) {
     if (answer) may.set(id, { left: Math.max(0, (board.cards[id]?.left ?? 0) - answer.takes), back: answer.back, open: false });
   }
@@ -259,7 +261,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   }, []);
 
   const then = forecast(play, held, shot);
-  const may = risks(board, held, mark, shot);
+  const may = risks(board, held, mark, shot, aim);
   const lie = useSpread(play, stage, boats, m, focus);
   /** Where what is held would come to: whoever listens there finds it at once. */
   const comes = held && held.depth !== null && held.depth !== held.card.depth && held.card.kind === 'boat' ? held.depth : null;

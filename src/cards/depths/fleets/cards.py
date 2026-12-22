@@ -131,8 +131,13 @@ WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 4, 0, "All your boats have +1
                               "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
-LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found.", sonar=1,
-                       art="bottom_crawler_probe", on={"visitor": lambda sea, post, boat: sea.find(boat)}, worth=1.0)
+def _listen(sea, post, boat):
+    boat.loaded = False
+    sea.find(boat)
+
+
+LISTENING_POST = _boat("Listening Post", 0, 0, 3, "An enemy boat that comes to its depth is found, and loses its torpedo until its next turn.",
+                       sonar=1, art="bottom_crawler_probe", on={"visitor": _listen}, worth=1.5)
 STALKER = _boat("Stalker", 2, 3, 3, keys="silent", art="stalker_sub", worth=0.5)
 SNORKEL_BOAT = _boat("Snorkel Boat", 2, 2, 3, keys="ambush", art="snorkel_stalker", worth=1.0)
 DIESEL_WHISPER = _boat("Diesel Whisper", 2, 2, 3, "When it is found, draw {n} cards.", n=2, art="diesel_whisper",
