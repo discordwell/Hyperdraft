@@ -94,7 +94,7 @@ export const trophyPage = (fitting: string): string | null => (fitting in game.c
 export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
 
 /** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
-export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" ? "t:wreck" : "t:map");
+export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:map");
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
@@ -131,6 +131,8 @@ const TITLED: Readonly<Record<string, string>> = {
   Costs: "t:money",
   Sold: "t:shop",
   "Remove a card": "t:shop",
+  "Sell a card": "t:shop",
+  "What you owe": "t:map",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",

@@ -32,7 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, SellRow, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, WithRemoval } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -350,7 +350,7 @@ export function PhoneShop(props: Props) {
   const removal = removalOf(m);
   const sells = sellsOf(m);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
-  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, line: said.map((x) => x.text).join(" ") });
+  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, sells: sells.length > 0, line: said.map((x) => x.text).join(" ") });
   const f = L.frame;
   const named = (n: string) => L.parts.find((p) => p.name === n)?.r;
   return (
@@ -384,10 +384,9 @@ export function PhoneShop(props: Props) {
               );
             })}
           </div>
-          {sells.length > 0 && <SellRow sells={sells} style={{ minHeight: TAP + 4, marginTop: GAP }} />}
       </div>
       <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
-        <TraderPicture />
+        {L.trader && <TraderPicture />}
         {/* Her line at the size the column is laid out for (a caption's 20 px would not fit its width). */}
         <p data-said="shop" style={{ margin: 0, fontSize: 12, lineHeight: 1.32 }}>
           <span className="display" data-words="screen">
@@ -397,6 +396,7 @@ export function PhoneShop(props: Props) {
         </p>
       </Abs>
       {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
+      {sells.length > 0 && <SellCard onOpen={() => props.send(OPEN_SALE)} style={{ ...at(named("sell a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
       {leave !== null && (
         <Way r={named("leave")!} actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave">
           LEAVE

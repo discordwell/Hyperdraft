@@ -4,7 +4,7 @@
 // stop open now goes there on a tap, a stop ahead is marked on the way planned, and each says what it is on a hold.
 //
 // Over the chart one row: the act's name, what the last step set or picked up, and the key, folded into a chip a tap
-// opens. What the stop stood on offers (a drink or the engine shed, the stop's choices, a Berth's card, any other action)
+// opens. What the stop stood on offers (a drink or the engine shed, a Berth's card, any other action)
 // stands in a column at the right that scrolls by finger; with nothing offered the chart takes the column's room.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -20,9 +20,11 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { RunMap, keyKinds, useKindTerm } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem, RunParts } from "../chart.tsx";
-import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, PAPER, WayButton, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
+import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, Owes, PAPER, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
 import { game } from "../../content/index.ts";
+import { BILL, trainNow } from "../road.tsx";
 import type { Model } from "../shape.tsx";
+import { Standing, TrainAlone } from "../staged.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import { PHONE_FACE } from "./pages.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
@@ -34,6 +36,9 @@ export const KEY_WORD = "KEY";
 export const COLUMN_W = PHONE_FACE.w + 2;
 /** The chart's sheet keeps less room at the box's left than `SIDE`: its first stops stand a stop's half inside it. */
 const SHEET_SIDE = 4;
+/** The act's name in the row, at its longest, and the least width a train is drawn in. */
+const ACT_NAME = 150;
+const TRAIN_LEAST = 200;
 /** The open key's row, and the most columns it stands in. */
 const KEY_ROW = 24;
 
@@ -49,7 +54,7 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly head: Re
 }
 
 /** Whether the stop stood on offers anything but a way on, so the column stands. */
-export const offersOf = (p: RunParts): boolean => p.choice.length + p.ways.length + p.berth.length + p.plain.length > 0;
+export const offersOf = (p: RunParts): boolean => p.choice.length + p.berth.length + p.plain.length > 0;
 
 /** The run page's body on a phone; `note` stands in the row over the chart in place of the act's name (a drink just taken). */
 export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly note?: ReactNode }) {
@@ -59,6 +64,9 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
   const map = mapOf(o);
   const parts = runParts(m);
   const L = phoneRunLayout(props.size, offersOf(parts));
+  const owes = map?.owes ?? [];
+  const plain = props.note === undefined && m.picked === undefined && (m.berthed === undefined || parts.berth.length > 0);
+  const room = L.head.w - ACT_NAME - 16 - (owes.length > 0 ? OWES_CHIP.w + GAP : 0);
   return (
     <>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
@@ -68,6 +76,8 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
             <span className="display" style={{ fontSize: 16, whiteSpace: "nowrap", flex: "none" }}>
               {game.content.acts[o.run.act - 1]?.name ?? ""}
             </span>
+            {/* The run's own train, where nothing else is said in the row. */}
+            {plain && room >= TRAIN_LEAST && <TrainAlone train={trainNow(pageObs(m))} w={Math.min(room, 460)} h={TAP - 4} />}
             {m.picked !== undefined && (
               <span data-region="picked" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, minWidth: 0 }}>
                 <Glyph name="flatcar" size={24} />
@@ -91,6 +101,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
       )}
       {L.column !== null && <StopColumn r={L.column} parts={parts} o={o} />}
       {map !== null && <PhoneKey chip={L.chip} map={map} />}
+      {owes.length > 0 && <PhoneOwes chip={{ ...L.chip, x: L.chip.x - GAP - OWES_CHIP.w, w: OWES_CHIP.w }} owes={owes} />}
     </>
   );
 }
@@ -169,6 +180,31 @@ function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
   );
 }
 
+/** The chip of what the run owes, left of the key's: a tap opens it, and another shuts it. */
+const OWES_CHIP = { w: 76 } as const;
+const OWES_SAID = { title: "What you owe", line: "What waits for you up the line." } as const;
+
+function PhoneOwes(props: { readonly chip: Rect; readonly owes: readonly string[] }) {
+  const [open, setOpen] = useState(false);
+  const { chip, owes } = props;
+  const bill = owes.some((x) => x.includes("bill of sale"));
+  return (
+    <>
+      <TipButton words={OWES_SAID} data-control="chart-owes" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...at(chip), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+        {bill && <Standing art={BILL} h={20} style={{ flex: "none" }} />}
+        OWED
+      </TipButton>
+      {open && (
+        <TipButton words={OWES_SAID} data-region="owes" aria-label="Shut what you owe" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "flex", flexDirection: "column", gap: 6, maxWidth: 460, padding: "8px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", zIndex: 1 }}>
+          {owes.map((x) => (
+            <Owes key={x} said={x} />
+          ))}
+        </TipButton>
+      )}
+    </>
+  );
+}
+
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------------
 
 /** A control of the column: a tap tall, the column wide. */
@@ -194,18 +230,6 @@ function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonl
         </div>
       )}
       {parts.berth.length > 0 && <BerthPick berth={parts.berth} first={parts.berth[0]!} o={o} />}
-      {parts.ways.length > 0 && (
-        <div data-region="stop-ways" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
-          {word !== "" && (
-            <span className="display" style={COLUMN_HEAD}>
-              <Words text={word} />
-            </span>
-          )}
-          {parts.ways.map((w) => (
-            <WayButton key={w.key} item={w} style={{ minHeight: TAP + 4, flex: "none" }} />
-          ))}
-        </div>
-      )}
       {parts.plain.length > 0 && (
         <div data-region="run-plain" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
           {parts.plain.map((k) => (

@@ -461,7 +461,7 @@ describe("the story's paintings", () => {
       const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
       expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
     }
-    expect(front(actStaging("bg/steerworks/flats", []))).toContain("width:max(100cqw");
+    expect(front(actStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
   });
 });
 
