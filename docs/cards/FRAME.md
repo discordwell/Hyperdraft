@@ -57,6 +57,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - A move with a source and nothing else is played by dropping the card anywhere on the open board. Beside other moves that need a place (burn it in the hearth), the open board still means this one.
 - **One thing with several uses** (attack, line up, borrow 1, borrow 2, an ability): what can be aimed at lights up, and the rest is listed beside the thing, those that cannot be made now with their `why_not`.
 - **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
+- A target that stands nowhere on the board (a card of a used pile) is asked for in a Choice of those cards' faces, after the answers before it; what they all come to alike is previewed before that.
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing.
 - **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for (`kind: 'pick'`, no source) is pointed out by the first click and given by a second or by the big button; only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
@@ -78,12 +79,12 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
-| `lasts` | How long it stays, against the others: 2 is twice as long. |
+| `lasts` | How long it stays, against the others: 2 is twice as long. What a board draws of a beat goes by `table.beatMs`, the time this one really has. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
 | `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers; with null it has none, because the step's own line tells it. |
 
-If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
+If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. The step's own `board` always comes last and is the truth.
 
 ## The record
 
@@ -99,7 +100,11 @@ Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'sourc
 
 ## Watching, and an AI in a seat
 
-The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): two and a half seconds the first time that card is seen in the match, one after that. A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
+The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): the first time for as long as those words take to read (up to two and a half seconds), and just long enough to be known again after that, in later matches too: the browser remembers which cards it has shown (`memory.ts`, by name and text, so a card whose words change is new again). The same where `reads(step)` says no: it only burns, or pays for something.
+
+**How long each thing takes** is worked out in `pace.ts` from what it is to the person, and a game sets nothing for it. What falls on them (a blow, a thing of theirs that dies, a line that points at them) has the most time; what happens to the other side's own things less; a count that changes (a card drawn, mana) a moment; a step that changes nothing anybody can see none. The third of a kind in a row is quicker than the first, and a turn that goes on for long speeds up. What their last deed took from the person is seen before “Your turn”. So send small things as they happen, each a beat of its own, and use `lasts` only where your drawing needs it. `pace.test.ts` works out whole turns of recorded matches.
+
+A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
 
 ## Rules
 

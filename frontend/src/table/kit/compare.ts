@@ -38,6 +38,18 @@ export function patched<B extends Board>(board: B, set: Readonly<Record<string, 
   }, board) as B;
 }
 
+/** What two ways of making a move come to alike. Where they differ, the board stands as it does now. */
+export function agreed(now: Board, a: Board, b: Board): Board {
+  const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const merge = (was: unknown, x: unknown, y: unknown, deep: number): unknown => {
+    if (JSON.stringify(x) === JSON.stringify(y)) return x;
+    if (!deep || !record(was) || !record(x) || !record(y)) return was;
+    const all = [...new Set([...Object.keys(was), ...Object.keys(x)])].map((key) => [key, merge(was[key], x[key], y[key], deep - 1)]);
+    return Object.fromEntries(all.filter(([, v]) => v !== undefined));
+  };
+  return merge(now, a, b, 2) as Board; // a side's zones and a card count as wholes
+}
+
 export interface Change {
   from: Value;
   to: Value;

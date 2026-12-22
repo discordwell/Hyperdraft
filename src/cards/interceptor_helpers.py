@@ -1127,7 +1127,8 @@ def make_granted_ward(
         duration='while_on_battlefield',
     )
     return _mark_triggered_ability(
-        interceptor, ward_effect, description="Ward trigger",
+        interceptor, ward_effect,
+        description=f"Ward {mana_cost}" if mana_cost else f"Ward—{custom_cost or f'Pay {life_cost} life'}",
     )
 
 

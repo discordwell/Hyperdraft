@@ -21,7 +21,7 @@ export function Slip({ card, size }: FaceProps<Card>) {
       {size === 'large' && <span className="kin-slip-name">{card.name}</span>}
       {size === 'large' && <span className="kin-slip-text">{card.text}</span>}
       <span className="kin-beads">{beads.slice(0, 6).map((l, i) => <Bead key={i} of={l} />)}</span>
-      {creature && hit && <span className="kin-slip-paw"><Paw cost={hit.cost} has={card.lights?.length ?? 0}>{hit.damage ?? '★'}</Paw></span>}
+      {creature && hit && <span className="kin-slip-paw"><Paw cost={hit.cost} has={card.lights?.length ?? hit.cost}>{hit.damage ?? '★'}</Paw></span>}
       {creature && <span className="kin-slip-heart"><Heart share={(card.health ?? 1) / (card.full_health ?? card.health ?? 1)}>{card.health}</Heart></span>}
       {card.kind === 'ghost' && card.haunt && <span className="kin-slip-heart"><HauntSign name={card.haunt.name} words={card.haunt.text} /></span>}
     </span>

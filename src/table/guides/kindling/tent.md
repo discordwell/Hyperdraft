@@ -2,7 +2,9 @@
 
 Strike from your first turn and never stop. Your small ones bite for two or three for free, and what falls hurts whoever felled it. You want them at three candles before they have a vast creature, and then a burst: Firecracker, Temper, a hurt one pulled to the front.
 
-Grow only when it strikes the same turn. Jack of Knives takes six and goes back to your hand: no ghost, no candle, and he comes again.
+Grow when it strikes the same turn. Jack of Knives takes six and goes back to your hand: no ghost, no candle, and he comes again.
+
+The one large form worth waiting for is Grand Finale. When you have a vast one before they do, you win two matches in three.
 
 ## What to keep
 
@@ -24,7 +26,7 @@ Call Them Back brings a fallen grown one back with lights on it, ready to strike
 
 A Jack who strikes with an empty bench leaves nobody in front.
 
-By the eighth turn they have larger creatures than you. If they still have five candles then, grow Old Ruin and play the long match; do not go on sending small ones into it.
+In matches where you never have a vast one you win two in five. If they still have five candles by your fifth turn, stop sending small ones into it and grow a vast one.
 
 ## Against The Fen King's Court
 

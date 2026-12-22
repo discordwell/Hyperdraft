@@ -71,7 +71,7 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_wiki.py` plays what i
 - The five depths, how far the light has come and in how many rounds it sinks again.
 - Which of your boats the enemy sees now, and which are dark.
 - For a dark shape: its depth, the price paid for it, and what a look costs.
-- For a boat you are about to fire: the damage to each target, what distance takes off it, and which enemy boats lie in the torpedo's way with a torpedo of their own. A dark shape in the way may be one of them.
+- For a boat you are about to fire: the damage to each target, what distance takes off it, and which enemy boats lie in the torpedo's way with a torpedo of their own: what each would take and give back, and the worst that can come to your own boat. A dark shape in the way may be one of them, so there the number is a question mark.
 - When a torpedo comes at you: who can guard, what the guard takes and what it gives back, and what happens if you let it through.
 - Which boats still have their torpedo and their move.
 - Hull of both Flagships, Torpedoes and Sonar of both sides, cards in both hands.

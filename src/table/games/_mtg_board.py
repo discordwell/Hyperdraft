@@ -14,11 +14,12 @@ from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.mana import ManaCost, summoning_sick
-from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
+from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 is_creature)
 from src.engine.stack import StackItemType
-from src.engine.types import CardType, ZoneType
+from src.engine.types import CardType, Event, EventType, ZoneType
 from src.table.game import Happening
+from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
@@ -163,13 +164,21 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
-            level=_level(obj),
+            level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+def _ward(game: Any, obj: Any) -> Optional[str]:
+    """What aiming at it costs its controller's opponent besides."""
+    aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
+    prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
+              if (i.description or "").startswith("Ward") and accepts(i, aimed, game.state)]
+    return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
 
 
 def _level(obj: Any) -> Optional[int]:
@@ -218,6 +227,9 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     if d is None or d.seat != seat:
         return None
     ask: dict[str, Any] = {"kind": d.kind, "prompt": "", "source": None, "options": [], "picked": [], "least": 1, "most": 1}
+    if d.kind == "mulligan":
+        return {**ask, "prompt": "You begin, and draw no card on that turn." if game.turn_manager.turn_order[0] == seat
+                else "They begin. You draw a card on your first turn."}
     if d.kind not in ("choice", "target"):
         return ask
     words = Words(game, seat)
@@ -254,7 +266,11 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat
-    placing = mine and active == seat and (d.kind == "attack" or (step == "main1" and bool(me["placed"])))
+    placing = active == seat and (mine and (d.kind == "attack" or step == "main1")
+                                  or me is not None and me["going"] == "attack" and not declared.attackers)     # sent, not yet declared
+    if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
+        could = _could(game, active, None)
+        return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
     if not placing and not (step in _COMBAT and declared.attackers):
         return None
     if placing:
@@ -264,7 +280,7 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
         if declared.combat_damage_dealt:
             stage = "done"
         else:  # who left the battlefield is out of the fight
@@ -276,7 +292,9 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     if stage == "done":
         return out
     after, strikes = _played_out(game, seat, attacks, blocks)
-    dead = [i for i in game.state.zones["battlefield"].objects if i not in after.state.zones["battlefield"].objects]
+    stayed, now, then = after.state.zones["battlefield"].objects, game.state.objects, after.state.objects
+    dead = [i for i in game.state.zones["battlefield"].objects    # one that has come back since then died as well
+            if i not in stayed or then[i].entered_zone_at != now[i].entered_zone_at]
     foe = P._other(game, seat)
     out["result"] = {"you": after.state.players[seat].life, "foe": after.state.players[foe].life, "dies": dead}
     out["strikes"] = strikes
@@ -324,7 +342,7 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     words, state = Words(game, seat), game.state
     foe = P._other(game, seat)
     active = "you" if state.active_player == seat else "foe"
-    name = words.name(source) if source else ""
+    name = words.name(source).removesuffix(" Token") if source else ""
     by, targets, beats = active, (), ()
     if kind == "stack":
         item = next((i for i in game.stack.items if i.id == facts["item"]), None)
@@ -335,7 +353,10 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
                        "trigger": ("trigger", f"{name}'s ability goes off")}[what]
     elif kind == "resolve":
         by = "you" if facts["by"] == seat else "foe"
-        label = f"{name} happens"
+        card_id = getattr(facts["item"], "card_id", None)
+        what = came_of(words, state.event_log[facts["since"]:], card_id)
+        stays = card_id is not None and state.objects[card_id].zone == ZoneType.BATTLEFIELD
+        label = (name if card_id else f"{name}'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")
     elif kind == "turn":
         source, label = None, "Your turn" if active == "you" else "Their turn"
     elif kind == "attack":

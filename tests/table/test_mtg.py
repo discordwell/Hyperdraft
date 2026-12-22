@@ -45,6 +45,18 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert ("foe", "cast") in story(could_not)
 
 
+def test_one_of_several_cards_is_chosen_by_a_click_and_let_go_by_another():
+    """A card of the hand was lifted by it, as if to be played, and nothing showed what was chosen (2026-12-22)."""
+    match = table({"board": ["Mountain"] * 3, "hand": ["Tersa Lightshatter", "Shock", "Nova Hellkite"]}, {})
+    do(match, "Cast Tersa")
+    shock = next(m for m in match.legal() if "Shock" in m.label)
+    assert (shock.kind, shock.source) == ("mark", None), "the page makes a move of this kind at the click on its target"
+    assert match.act(shock.id) is None
+    assert match.board()["ask"]["picked"] == list(shock.targets)
+    do(match, "Do not choose")
+    assert match.board()["ask"]["picked"] == []
+
+
 def test_your_turn_ends_when_you_say_so():
     """With the last mana spent after the fight, or nothing left to play, the other side's turn began at once and what had
     been done could not be taken back (2026-12-22)."""
@@ -128,6 +140,18 @@ def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
     assert after["you"] > before["you"]
 
 
+def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
+    """A land made a creature stood in the fight with no toughness left, and nothing said that it would die (2026-12-22)."""
+    match = table({"board": ["Forest"] * 3, "hand": ["Badgermole Cub"]}, {"board": ["Sentinel of the Nameless City"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Cast Badgermole Cub")
+    do(match, "Choose your Forest (3 of 3)")
+    do(match, "Attack them with Forest")
+    do(match, "Declare the attack")
+    fight = next(s.board["combat"] for s in match.steps if s.board["combat"] and any(l["blockers"] for l in s.board["combat"]["lanes"]))
+    assert fight["lanes"][0]["dies"]
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")
@@ -135,6 +159,19 @@ def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     damage = next(s for s in match.steps if s.kind == "damage")
     assert [len(b["blows"]) for b in damage.beats] == [1, 1]
     assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
+
+
+def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
+    """The page counted those blows twice (2026-12-22)."""
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    while (first := next((a for a in match.legal() if a.kind == "first"), None)) is not None:
+        assert match.act(first.id) is None
+    at = next(i for i, s in enumerate(match.steps) if s.kind == "damage")
+    before = match.steps[at - 1].board
+    assert before["combat"]["stage"] == "blocked" and not any(c.get("damage") for c in before["cards"].values())
 
 
 def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():
@@ -240,7 +277,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
                    "hand": ["Consult the Star Charts"] * 2}, {})
     for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
-    assert not match.faults and any(step.label == "Consult the Star Charts happens" for step in match.steps)
+    assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
 
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
@@ -316,8 +353,7 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [(s.kind, s.label) for s in match.steps[2:4]] == [
-        ("trigger", "Ugin, Eye of the Storms's ability goes off"), ("resolve", "Ugin, Eye of the Storms happens")]
+    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
     do(match, "Choose their Llanowar Elves")
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 

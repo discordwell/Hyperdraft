@@ -476,8 +476,10 @@ def open_mana(game: Any, eye: Eye) -> float:
 @dataclass(frozen=True)
 class Score:
     """A combat's ``Outcome`` in this file's currency: zero-sum and monotone, as the solvers' pruning needs.
-    ``strikes_back``: whether it looks on to what the other side's next attack does to whoever attacks now."""
+    ``strikes_back``: whether it looks on to what the other side's next attack does to whoever attacks now;
+    ``thin``: what each blocker costs that it cannot do without in that attack."""
     strikes_back: bool = True
+    thin: float = 2.0
 
     def __call__(self, outcome: Any, seat: str) -> float:
         snapshot = outcome.snapshot
@@ -498,7 +500,7 @@ class Score:
 
 
 SCORE = Score()
-NEAR = Score(strikes_back=False)
+NEAR = Score(strikes_back=False, thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 

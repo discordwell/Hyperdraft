@@ -18,22 +18,29 @@ function endWord(move: Move): string {
   return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
 }
 
+/** What a player does with their own things before it comes to anything, and waving on what comes. */
+const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'guard', 'unguard', 'first', 'mana', 'combat'];
+
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
   [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
-  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
+  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Yes: Pay /, 'pays '], [/^No: Pay /, 'does not pay '], [/^Choose /, 'chooses '], [/^Use /, 'uses '],
 ];
 
 /** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
  * does it, "their Goblin" is the doer's own. */
-export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by'>): string {
+export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): string {
+  if (NO_NEWS.includes(step.kind) || (step.kind === 'resolve' && /'s ability happens$/.test(step.label))) return '';
   const foe = step.by === 'foe';
-  const said = step.label.replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies'> = {
+/** Where in their turn you are asked. */
+const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
+
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies' | 'cause'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
@@ -48,7 +55,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     if (kind === 'mulligan') return 'Keep this hand?';
     if (kind === 'block') return 'They attack';
     if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
-    return board.active === 'foe' ? 'Their turn, and you may act' : 'Your turn';
+    return (board.active === 'foe' && MOMENTS[board.step]) || 'Your turn';
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,
@@ -60,5 +67,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
     return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },
+  cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${{ life: 'life ran out', 'empty library': 'library ran out' }[cause] ?? cause}`),
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
 };

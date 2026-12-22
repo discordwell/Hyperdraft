@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.ai.draft import stops
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 
@@ -39,11 +40,22 @@ class DraftGame:
     casts: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
     _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
+    waved: tuple = ()       # the attack a person last let through (``stops.scene``)
 
     def copied(self) -> "DraftGame":
         """A whole copy, as ``src.ai.core.fork`` takes it."""
         return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
-                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat)
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
+
+
+def go_on(game: DraftGame, move: tuple) -> None:
+    """``move`` is made, and what needs no answer from a person (``stops``) happens."""
+    g = game.g
+    if move == D.PASS and g.ask.window == "attack" and g.ask.seat in game.people:
+        game.waved = stops.scene(g)
+    D.apply(g, move)
+    while (a := g.ask) is not None and a.kind == "respond" and a.seat in game.people and not stops.asks(g, game.waved):
+        D.apply(g, D.PASS)
 
 
 def write(move: tuple) -> str:
@@ -146,7 +158,7 @@ class DraftPort:
             seen, name = game.casts[g.ask.seat], g.obj[cast[1]].card.name
             seen[name] = seen.get(name, 0) + 1
         g.log = []
-        D.apply(g, move)
+        go_on(game, move)
         return Result(True, events=tuple(str(n[0]) for n in g.log))
 
     def outcome(self, game: DraftGame) -> Optional[Outcome]:
@@ -202,6 +214,11 @@ def _use(a: Action) -> Optional[str]:
     return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
 
 
+def _shoots_itself(g: D.Game, m: tuple) -> bool:
+    """A harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic): legal, and never meant."""
+    return m[0] == "act" and m[1] in m[3][:1] and not g.obj[m[1]].card.acts[m[2]].specs[0].good
+
+
 class HandPort(DraftPort):
     """The person's port: one decision at a time (module docstring)."""
 
@@ -226,7 +243,7 @@ class HandPort(DraftPort):
             return apart(self.actions(game, D.moves(g)))
         moves: list[Action] = []
         if kind in ("main", "respond"):
-            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass"])
+            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _shoots_itself(g, m)])
         if kind == "main":
             if g.step == "main1":
                 moves += self._sending(game, words)
@@ -305,12 +322,12 @@ class HandPort(DraftPort):
         placed, turn = tuple(game.placed), g.turn
         if what == "combat":
             game.placed = []
-            D.apply(g, D.PASS)
+            go_on(game, D.PASS)
             self._stand(game)
         elif what == "attack":
             able = set(D.can_attack(g, me)) if g.ask.kind == "main" else None
             if able is not None:
-                D.apply(g, D.PASS)
+                go_on(game, D.PASS)
             ask, came = g.ask, ()
             if ask is not None and ask.kind == "attack" and able is not None:
                 now, must = D.can_attack(g, me), D.must_attack(g)
@@ -325,16 +342,16 @@ class HandPort(DraftPort):
             if refused:
                 return Result(False, refused)
             game.placed = []
-            D.apply(g, ("attack", group))
+            go_on(game, ("attack", group))
         elif what == "block":
             laid, attack = placed, list(g.att)
             if g.ask.kind == "respond":
-                D.apply(g, D.PASS)
+                go_on(game, D.PASS)
             if g.ask is None or g.ask.kind != "block" or g.att != attack or D.check_blocks(g, laid):
                 self._stand(game)
                 return Result(True)
             game.placed = []
-            D.apply(g, ("block", laid))
+            go_on(game, ("block", laid))
         elif what == "end":
             game.placed = []
             for _ in range(4):
@@ -345,9 +362,9 @@ class HandPort(DraftPort):
                     if D.must_attack(g):
                         self._stand(game)
                         break
-                    D.apply(g, ("attack", ()))
+                    go_on(game, ("attack", ()))
                 elif a.kind == "main":
-                    D.apply(g, D.PASS)
+                    go_on(game, D.PASS)
                 else:
                     break
         else:

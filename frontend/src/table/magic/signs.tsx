@@ -25,6 +25,7 @@ const PATHS: Record<string, string> = {
   "can't be blocked": 'M2 6.5h9V3l11 9-11 9v-3.5H2l4-5.5-4-5.5Z',
   "can't be blocked by power 2 or less": 'M2 6.5h9V3l11 9-11 9v-3.5H2l4-5.5-4-5.5Z',
   "can't block": 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM6.5 8.3A6.9 6.9 0 0 0 15.7 17.5L6.5 8.3Zm1.8-1.8 9.2 9.2A6.9 6.9 0 0 0 8.3 6.5Z',
+  ward: 'M12 1.500 21 5v6.500c0 5-3.500 8.800-9 11-5.500-2.200-9-6-9-11V5l9-3.500ZM12 4.500 5.800 6.900v4.600c0 3.600 2.300 6.300 6.200 8.100 3.900-1.800 6.200-4.500 6.200-8.100V6.900L12 4.500ZM12 7.500l3.500 4.300-3.500 4.300-3.500-4.300Z',
   hexproof: 'M12 1.5 21 5v6.5c0 5-3.5 8.8-9 11-5.5-2.2-9-6-9-11V5l9-3.5Z',
 };
 
@@ -38,7 +39,7 @@ export const meaning = (word: string): string => {
 };
 
 /** Those of a card that have a sign. */
-export const signsOf = (card: Card | undefined): string[] => SHOWN.filter((w) => card?.keywords?.includes(w));
+export const signsOf = (card: Card | undefined): string[] => SHOWN.filter((w) => card?.keywords?.includes(w) || (w === 'ward' && card?.ward));
 
 export const SignOf = ({ word }: { word: string }) => <svg viewBox="0 0 24 24" aria-label={word}><path d={PATHS[word]} fillRule="evenodd" fill="currentColor" /></svg>;
 

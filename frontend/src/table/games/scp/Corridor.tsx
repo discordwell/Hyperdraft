@@ -1,11 +1,12 @@
 /** A break-in: one door at its full size, both purses, one question. */
-import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow } from './Blow';
-import { Back, focusOf, personOf, whoIs } from './Face';
+import { Back, Face, focusOf, personOf, whoIs } from './Face';
+import { Suspects } from './Suspects';
 import { Glow } from './glow';
-import { useGlow } from './House';
+import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
 import { Life, Sign } from './marks';
 import { box, doorway, type Site } from './plan';
@@ -20,8 +21,7 @@ export function HallLight({ run, s, on }: { run: Run | null; s: Site; on: boolea
   const state = !run ? 'open' : run.door === null ? 'last' : door?.shut ? 'shut' : 'open';
   const heat = !run ? 0 : run.office ? run.heat : board.cells[placeNumber(run.place) - 1]?.heat ?? 0;
   const lit = useMemo(() => hallLights(state, heat), [state, heat]);
-  const canvas = useGlow((c) => new Glow(c, bakedHall(s.phone), s.hall), lit, s, s.phone ? 'phone' : 'desk', on);
-  return <div className="scp-hall" data-on={on ? '' : undefined}><canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden /></div>;
+  return <div className="scp-hall" data-on={on ? '' : undefined}><Light make={(c) => new Glow(c, bakedHall(s.phone), s.hall)} lit={lit} s={s} on={on} /></div>;
 }
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */
@@ -50,6 +50,35 @@ function Figure({ id, move, main, i }: { id: string; move: Move | undefined; mai
     >
       <img src={src} alt={card.name} draggable={false} />
       {card.kind === 'crew' && <span className="scp-tag">{(card.breaks ?? []).map((d) => <Sign key={d} is={d} />)}{card.power}</span>}
+    </div>
+  );
+}
+
+/** The guards' cards on the office's table: face down to the thieves, who take the one they point at; whose they are sees them. */
+function OfficeTable({ cards, count, take }: { cards: string[]; count: number; take: Move | undefined }) {
+  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => setPicked(null), [take]);
+  const point = (i: number) => {
+    if (!take) return;
+    if (picked === i) return make(take);
+    setPicked(i);
+    rest(take);
+  };
+  return (
+    <div className="scp-table">
+      <Painting art="scp/core/red-team-the-veil.png" width={700} />
+      <span>
+        {Array.from({ length: count }, (_, i) => {
+          const id = cards[i], style = { '--i': i, '--n': count } as CSSProperties;
+          if (!take) return <i key={i} style={style} data-look={id}>{id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}</i>;
+          return (
+            <button key={i} type="button" style={style} data-picked={picked === i ? '' : undefined} aria-label={`Card ${i + 1} of ${count}`} onClick={() => point(i)}>
+              {id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}
+              {picked === i && <b>Take it</b>}
+            </button>
+          );
+        })}
+      </span>
     </div>
   );
 }
@@ -98,7 +127,7 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
       <div className="scp-stage">
         <div className="scp-doorway" key={`${run.place} ${run.at} ${last}`} style={box(doorway(s))} data-look={run.door && known(door) ? run.door : undefined}>
           {run.office && last ? (
-            <div className="scp-table"><Painting art="scp/core/red-team-the-veil.png" width={700} /><span>{Array.from({ length: board[guards].hand_size }, (_, i) => <i key={i} style={{ '--i': i, '--n': board[guards].hand_size } as CSSProperties}><Back side="guards" /></i>)}</span></div>
+            <OfficeTable cards={mine ? board.you.hand : []} count={board[guards].hand_size} take={ways.find((m) => m.kind === 'open' && m.why_not === null)} />
           ) : <Cloth power={last ? POWER[Math.min(5, heat)] + 0.15 : 0.22 + heat * 0.05} folds={11} seed={placeNumber(run.place) + 1} />}
           {!last && <Leaves door={door} open={!shut || passing} half={!shut && aimed?.kind === 'close'} />}
           {!last && !known(door) && <b className="scp-doorway-q">?</b>}
@@ -125,10 +154,12 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
             {!last && (run.office ? <span className="scp-ahead-cell"><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={known(behind) ? cell!.card! : undefined}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
             {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat()}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
+            {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns > 0 && !(known(behind) && behind.kind === 'monster') && (
             <span className="scp-risk" data-say={SAYS.risk(burns)}><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Life cards={life} burning={Math.min(burns, life)} /><b>−{burns}{burns > life && <em>{mine ? 'you win' : 'you lose'}</em>}</b></span>
           )}
+          {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} heat={heat} mine={mine} />}
         </div>
         <div className="scp-ways">
           {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} />) : table.thinking && <span className="scp-wait">{mine ? 'They are deciding' : 'The guards are deciding'}</span>}

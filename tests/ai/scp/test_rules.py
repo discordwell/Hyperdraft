@@ -264,13 +264,13 @@ def table(s: Site, side: int, key: str) -> int:
     return c
 
 
-def test_who_looks_at_the_portrait_burns_its_heat_and_pays_the_director():
+def test_who_looks_at_the_portrait_burns_its_heat_and_the_director_draws():
     s = site("blackfiles", "serpent")
     portrait = hold(s, GUARDS, lambda card: card.key == "portrait")
     laid(s, portrait, 1, 2)
-    money, hand = s.money[GUARDS], len(s.hand[THIEVES])
+    files, hand = len(s.hand[GUARDS]), len(s.hand[THIEVES])
     s.do(("use", next(c for c in s.table[THIEVES] if s.cards[c].key == "ilya"), 1))
-    assert len(s.hand[THIEVES]) == hand - 2 and s.money[GUARDS] == money + 2
+    assert len(s.hand[THIEVES]) == hand - 2 and len(s.hand[GUARDS]) == files + 1
     assert s.cells[1].card == portrait  # looked at, not opened
 
 
@@ -290,7 +290,7 @@ def test_in_the_aftercare_ward_what_was_stolen_warms_what_is_laid():
 
 @pytest.mark.parametrize(("money", "burned", "left"), [(7, 0, 1), (3, 2, 1), (1, 3, 1)])
 def test_the_benefactor_takes_money_before_a_lie_takes_cards(money, burned, left):
-    s = site("corridor", "graves")
+    s = site("corridor", "wreckers")
     laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 2)  # burns three
     table(s, THIEVES, "benefactor")
     s.money[THIEVES], hand = money, len(s.hand[THIEVES])
@@ -308,3 +308,17 @@ def test_a_bot_with_the_match_in_hand_wins_it_now():
     s.score[GUARDS] = C.TARGET[GUARDS] - 1
     game = Game(s)
     assert Bot("guards", "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).kind == "lock"
+
+
+def test_what_the_other_side_hears_is_said_from_its_side():
+    """The guards read "1 of your cards burn" when it was the thieves' card (2026-12-22)."""
+    rng = random.Random(3)
+    heard = set()
+    for g, t in PAIRS:
+        s = site(g, t, seed=rng.randrange(999))
+        while s.over is None:
+            moves = s.moves()
+            heard |= {PORT.action(s, m).label for m in moves}
+            s.do(rng.choice(moves))
+    assert any("of their cards" in label for label in heard)
+    assert [label for label in heard if " your " in f" {label} " or " them " in f" {label} "] == []

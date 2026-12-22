@@ -34,12 +34,16 @@ def _printed(card: Card) -> dict[str, Any]:
 
 class Finance(TableGame):
     id, name, port = "finance", "Finance", PORT
+    passing = {"Floor.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bear Raid", "Quick Money"
+        return "Bull Run", "Old Money"                 # you borrow, as the introduction says, and they are slow enough to let you
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -67,7 +71,7 @@ class Finance(TableGame):
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
         seat = C.to_move(game)
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
+        return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
@@ -98,7 +102,7 @@ class Finance(TableGame):
                          "printed_attack": p.card.attack, "printed_health": p.card.health,
                          "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if moving else 0,
                          "can_repay": p.debt - p.fresh if moving else 0,
-                         "due_if_it_dies": 0 if C.DEFAULTS in p.words else p.debt,
+                         "due_if_it_dies": f.due(p.seat, p),
                          "keywords": sorted(w for w in C.KEYWORDS if f.has(p, w)),
                          "spent": p.spent, "just_came": p.new, "can_attack": f.can_attack(p),
                          "cannot_block_this_turn": "no block" in p.now_words,
@@ -123,10 +127,10 @@ class Finance(TableGame):
             s, own = f.seats[i], i == me
             debt, day = s.debt, f.bill_day(i)
             rate = f.rate(i, day)
-            return {"id": SEATS[i], "capital": s.capital, "cash": s.cash, "cash_each_turn": s.cash_most,
+            return {"id": SEATS[i], "capital": max(0, s.capital), "cash": s.cash, "cash_each_turn": s.cash_most,
                     "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1),
                     "debt": debt, "rate": rate, "bill": debt * rate, "bill_day": day + 1, "capital_after_bill": s.capital - debt * rate,
-                    "due_if_all_die": sum(p.debt for p in s.floor if C.DEFAULTS not in p.words),
+                    "due_if_all_die": f.due(i),
                     "rate_paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
                     "orders_this_turn": s.orders,
                     "hand": [shown(cid, c, cost=f.cost(c, i), printed_cost=c.cost) for cid, c in s.hand] if own else [],

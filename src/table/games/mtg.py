@@ -16,14 +16,14 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
              (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
-             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
+             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
              options: [{id, label, card}], picked: [option id], least, most}
 
@@ -52,14 +52,17 @@ from src.ai.mtg import registry
 from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
+from src.cards.mtg import CARDS
+from src.engine.types import EventLog
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
+from src.table.games._mtg_outcome import came_of
 from src.table.games._mtg_tell import tell
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
 _TOLD = "_table_told"
-_OWN_AFFAIR = (*PLACING, "first", "mana")  # what a person does with their own things before it is a move
+_OWN_AFFAIR = (*PLACING, "mark", "first", "mana")  # what a person does with their own things before it is a move
 LINES = 8           # ways to play a turn it offers an AI to weigh
 _GO, _TO_COMBAT, _END = (Action(f"go:{what}", "", kind) for what, kind in (("attack", "attack"), ("combat", "combat"), ("end", "end")))
 _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: their step shows the board as it was
@@ -95,12 +98,17 @@ class _Watched:
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
-        own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
+        since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
+                elif said[seat].startswith(("Choose ", "Done: ")):
+                    what = came_of(Words(g, seat), g.state.event_log[since:])
+                    if what:    # what several cards were chosen for says which they are
+                        said[seat] = f"{'Done' if a.kind == 'done' else said[seat]}: {what}"
                 elif seat not in own:
                     own[seat] = view.board(g, seat)
 
@@ -161,12 +169,17 @@ def _readers(game: Any) -> list[str]:
 class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
+    #: Nothing in the rules reads what has happened longer ago than the move it happened in.
+    passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
         return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:
@@ -286,7 +299,7 @@ def _by_hand(made: list[tuple[str, Action]], placed: dict[str, str]) -> tuple[Ac
             line += _put(("guard", "unguard"), placed, dict(a.blocks))
             line.append(Action("go:block", "", "block"))
         elif kind == "several":
-            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "pick") for i in P.selection(a.id)]
+            line += [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)]
             line.append(Action("done", "", "done"))
         else:
             line.append(a)

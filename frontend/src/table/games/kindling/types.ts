@@ -5,6 +5,10 @@ export type Light = 'ember' | 'rain' | 'leaf' | 'sun' | 'moon';
 export type Need = Light | 'any';
 export type Size = 'small' | 'grown' | 'vast';
 
+/** The round marks at a creature, in the order they are drawn. */
+export const MARKS = ['asleep', 'held', 'burns', 'guard', 'damage_up'] as const;
+export type Mark = (typeof MARKS)[number];
+
 export interface Attack {
   name: string;
   /** Lights it asks for; it does not use them up. */
@@ -58,6 +62,8 @@ export interface Card {
   burns?: number;
   guard?: number;
   damage_up?: number;
+  /** What each round mark at it means now. */
+  marks?: Partial<Record<Mark, string>>;
   came_this_turn?: boolean;
   grew_this_turn?: boolean;
   [key: string]: unknown;

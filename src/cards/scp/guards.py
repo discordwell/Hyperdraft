@@ -107,7 +107,8 @@ monster("patient", "Patient Zero of Yesterday", "core/patient-zero-of-yesterday"
 monster("moth", "The Moth in the Camera", "core/moth-in-the-camera",
         "Whoever gets it sees the other side's hand from now on.", need=3, worth=2, _won=_watch)
 monster("mirror", "The Mirror That Interviews You", "core/the-mirror-that-interviews-you",
-        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror)
+        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror,
+        _spent="It has gone back to your hand once. The next time it is found, it is stolen.")
 monster("rain", "Rain Inside the Elevator", "core/rain-inside-the-elevator",
         "Carrying it out costs the thieves all their money.", need=3, worth=2, _won=_flood)
 monster("static", "Red Room Static", "core/red-room-static",
@@ -386,8 +387,8 @@ def _swept(s, c, place, x):
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "When the thieves open a lie or look at one, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2),
-            _look=lambda s, c, x: s.gain(GUARDS, 2) if s.cards[x].kind != MONSTER else None)
+            "When the thieves open a lie, gain 2 money. When they only look at one, draw a card.",
+            _lie=lambda s, c, x, heat: s.gain(GUARDS, 2), _look=lambda s, c, x: s.draw(GUARDS) if s.cards[x].kind != MONSTER else None)
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])

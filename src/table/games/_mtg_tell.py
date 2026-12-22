@@ -46,6 +46,8 @@ class _Teller:
         if "power" in c:
             said[0] += f" {value(c['power'])}/{value(c.get('toughness'))}"
         said += [value(k).replace("_", " ") for k in _list(c.get("keywords"))]
+        if c.get("ward"):
+            said.append(f"ward (whoever aims at it pays {value(c['ward'])} too)")
         if c.get("damage"):
             said.append(f"{value(c['damage'])} damage on it")
         if c.get("loyalty"):
@@ -83,7 +85,7 @@ class _Teller:
 
     def combat(self) -> list[str]:
         fight = self.board.get("combat")
-        if not isinstance(fight, dict) or _unsure(fight):
+        if not isinstance(fight, dict) or _unsure(fight) or not fight["lanes"]:
             return []
         by = "Your" if fight["by"] == "you" else "Their"
         out = [f"{by} attack ({'not declared yet' if fight['stage'] == 'placing' else fight['stage']}):"]

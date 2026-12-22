@@ -24,6 +24,7 @@ class Level:
     lines: int = 0      # the best of them that are then played on (0: the best is taken as it is) ...
     tries: int = 0      # ... so many times in all
     ahead: int = 4      # ... for so many turns of either side, and judged there
+    trust: float = 10.0 # what the judge says of a line counts as so many tries of it
     worlds: int = 1     # deals of the hidden cards the lines are looked for in, where an order lies face down
 
 
@@ -33,8 +34,7 @@ OPEN = 0.02             # what a Cash still in hand is worth while the turn goes
 
 # ---------------------------------------------------------------- blocks
 
-def _blow(f: Floor, p: Piece) -> int:
-    n = f.attack(p)
+def _blow(p: Piece, n: int) -> int:
     return n + 2 if p.card.name == "Hedgehog" else n
 
 
@@ -46,8 +46,9 @@ def best_blocks(f: Floor, w: Weights = WEIGHTS) -> dict[str, str]:
     capital = f.seats[foe].capital
     if not free:
         return {}
-    numbers = [(a, f.attack(a), _blow(f, a), f.health(a), piece_worth(f, a, w)) for a in attackers]
-    theirs = [(b, _blow(f, b), f.health(b), piece_worth(f, b, w)) for b in free]
+    auras = f.auras()
+    numbers = [(a, n, _blow(a, n), f.health(a, auras), piece_worth(f, a, auras, w)) for a in attackers for n in (f.attack(a, auras),)]
+    theirs = [(b, _blow(b, f.attack(b, auras)), f.health(b, auras), piece_worth(f, b, auras, w)) for b in free]
     coming = sum(n[1] for n in numbers)
     pairs = []
     for i, (a, n, blow, health, value) in enumerate(numbers):
@@ -92,21 +93,24 @@ def answer_block(f: Floor, w: Weights = WEIGHTS) -> None:
 # ---------------------------------------------------------------- a turn
 
 def attack_sets(f: Floor, seat: int) -> list[tuple[str, ...]]:
-    ready = [p for p in f.seats[seat].floor if f.can_attack(p) and f.attack(p) > 0]
+    auras = f.auras()
+    ready = [(p, n) for p in f.seats[seat].floor if f.can_attack(p) for n in (f.attack(p, auras),) if n > 0]
     if not ready:
         return []
     if len(ready) <= 4:
-        return [tuple(p.id for p in c) for n in range(1, len(ready) + 1) for c in itertools.combinations(ready, n)]
-    ready.sort(key=lambda p: (-f.attack(p) - (3 if f.has(p, C.SLIPS) else 0), p.id))
-    sets = {(p.id,) for p in ready}
-    for n in range(2, len(ready) + 1):
-        sets.add(tuple(p.id for p in ready[:n]))
-        sets.add(tuple(p.id for p in sorted(ready, key=lambda p: (piece_worth(f, p), p.id))[:n]))
-    slips = tuple(p.id for p in ready if f.has(p, C.SLIPS))
-    if slips:
-        sets.add(slips)
-    for k in range(len(ready)):
-        sets.add(tuple(p.id for i, p in enumerate(ready) if i != k))
+        return [tuple([p.id for p, _ in c]) for n in range(1, len(ready) + 1) for c in itertools.combinations(ready, n)]
+    past = {p.id for p, _ in ready if f.has(p, C.SLIPS)}
+    ready.sort(key=lambda x: (-x[1] - (3 if x[0].id in past else 0), x[0].id))
+    big = [p.id for p, _ in ready]
+    cheap = [p.id for _, _, p in sorted([(piece_worth(f, p, auras), p.id, p) for p, _ in ready], key=lambda x: x[:2])]
+    sets = {(cid,) for cid in big}
+    for n in range(2, len(big) + 1):
+        sets.add(tuple(big[:n]))
+        sets.add(tuple(sorted(cheap[:n], key=big.index)))
+    if past:
+        sets.add(tuple([cid for cid in big if cid in past]))
+    for k in range(len(big)):
+        sets.add(tuple(big[:k] + big[k + 1:]))
     return sorted(sets, key=lambda s: (len(s), s))
 
 
