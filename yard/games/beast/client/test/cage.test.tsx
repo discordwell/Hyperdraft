@@ -183,9 +183,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
     if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
-  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
-  const press = t.ends.find((o) => o.payload === "press");
-  if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
+  for (const o of t.ends) Object.assign(out, { [VALUE.costs(o.payload)]: o.costs, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
   return out;
 }
@@ -226,9 +224,9 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`), a forfeit and the held door's
-        // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`) and a forfeit are not
+        // fields of the turn's truth.
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
@@ -273,7 +271,7 @@ describe("the cage's parts on a fight", () => {
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);
     // The held door's price stands in the hold's row, the burst in the press's.
     const holdRow = short.markup.split('data-end-under="hold"')[1]!.split("data-end-under")[0]!;
-    expect(holdRow).toContain('data-door-does="hold"');
+    expect(holdRow).toContain('data-costs="hold"');
     expect(holdRow).not.toContain('data-door-does="burst"');
   });
 
@@ -749,7 +747,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     const hp = (st: GameState) => st.run.hp;
     expect(hp(s) - hp(after)).toBe(press.hits.afterBlock);
-    expect(drawnOf(parts(s).markup).get(VALUE.hitsPast)).toBe(press.hits.afterBlock);
+    expect(drawnOf(parts(s).markup).get(VALUE.costs("press"))).toBe(press.hits.afterBlock);
   });
 
   // 2026-12-10, beast LN24 and L61: the end-turn control keeps its plain words, and so does the held door; the shell's

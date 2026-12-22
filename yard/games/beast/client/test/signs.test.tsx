@@ -384,13 +384,13 @@ describe("END TURN beside SCP-079, whose hits break his bars first", () => {
     const from = markup.indexOf('data-end-under="press"');
     const under = markup.slice(from, from + 6000).split("</button>")[0]!;
     const says = (v: string) => Number(new RegExp(`data-value-of="${v}"[^>]*>(\\d+)<`).exec(under)?.[1] ?? Number.NaN);
-    return { broken: says("breaks:press"), hits: says("hits"), past: says("hits-past"), blocked: under.includes('data-glyph="block"') };
+    return { broken: says("breaks:press"), costs: says("costs:press"), blocked: under.includes('data-glyph="block"') };
   };
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks, the hits and what reaches him, on %s", (_, w, h) => {
-    expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, past: 9, blocked: false });
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks and what reaches him, on %s", (_, w, h) => {
+    expect(row(4, w, h)).toEqual({ broken: 4, costs: 9, blocked: false });
     // The bars take all of it, and his Block has no part in that.
-    expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, past: Number.NaN, blocked: false });
+    expect(row(20, w, h)).toEqual({ broken: 13, costs: Number.NaN, blocked: false });
   });
 });
 
@@ -495,10 +495,10 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             }, pack));
             const drawn = page(f);
             const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            const said = /data-hits-after="press".*?data-value-of="hits-past">(\d+)<\/span>(<span[^>]*>\+\?)?/.exec(drawn);
+            const said = /data-costs="press".*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
-            // In the dark rooms END TURN says the part he can know, "+?" after it: the cuts.
+            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
             expect(said?.[2] === undefined ? end.lost : cuts, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
             const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
             expect(cuts, `${at}: the slips`).toBe(slips);

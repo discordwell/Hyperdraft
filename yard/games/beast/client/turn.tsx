@@ -89,7 +89,7 @@ export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: {
 
 /**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
- * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event), who it shuts in or lets
+ * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event) and all this end takes, who it shuts in or lets
  * out (everything in the cage as the door is judged), whether it clears the room, the hits after
  * it, the bars left standing, whether it ends the run, and the dares it judges. Null when the pack does not take this
  * end now.
@@ -114,6 +114,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const bars = p.taken ?? 0;
   // What hits him before they move is his to lose too: the Third Chair's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
+  const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   return {
     payload,
     key,
@@ -121,6 +122,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     name: spokenName(o, key),
     does,
     takes,
+    costs: takes + afterBlock + dare.lost.reduce((a, n) => a + n, 0),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
@@ -131,7 +133,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
-    dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
+    dare,
   };
 }
 
