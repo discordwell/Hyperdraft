@@ -7,9 +7,11 @@
 //   --game ID          the game, by its manifest's id
 //   --commit SHA       the build; --tree: this checkout as it stands. With neither, the build origin/main hosts
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
-//                      strongest with the kit's whole set of habits. Or flags of the build's sim ("--bot t2 --beam 12").
+//                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
+//                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab"
 //   --habits NAME      lay these habits on the player (src/habits.ts)
+//   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
 //   --route priced --route-numbers FILE   lay the priced route on the player (rows name FILE by a hash of what it holds)
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
@@ -39,7 +41,7 @@ import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
-import { holdFile } from "../src/hold-file.ts";
+import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
@@ -55,7 +57,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -179,9 +181,12 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   const route = text(a, "route");
   const numbers = text(a, "route-numbers");
   if (route !== undefined && route !== "priced") throw new Say(`--route takes priced; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
+  const cards = text(a, "cards");
   if (numbers !== undefined && route === undefined) throw new Say("--route-numbers goes with --route: without it the player does not read them");
   if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
+  if (cards !== undefined && statSync(cards, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${cards}`);
   const laid: Laid = {
+    ...(cards === undefined ? {} : { cards: resolve(cards) }),
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
     ...(route === undefined ? {} : { route }),
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
@@ -216,7 +221,7 @@ async function play(a: Args): Promise<void> {
   const player = text(a, "player");
   const file = text(a, "out");
   if (game === undefined || player === undefined || file === undefined) throw new Say("--game, --player and --out are needed (or --check); the flags are listed at the top of packages/sim/bin/play-build.ts");
-  if (player.trim() === "") throw new Say("--player names nobody: strongest, expert, habits, or flags of the build's sim");
+  if (player.trim() === "") throw new Say("--player names nobody: strongest, expert, habits, blind, or flags of the build's sim");
   const minutes = text(a, "minutes");
   if (minutes !== undefined && !(/^\d+(\.\d+)?$/.test(minutes) && Number(minutes) > 0)) throw new Say(`--minutes needs a number above 0, not ${minutes}`);
   const out = resolve(file);
@@ -228,7 +233,7 @@ async function play(a: Args): Promise<void> {
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
   const held = holdFile(out);
-  if (held !== null) throw new Say(`${out} is being written by another command (process ${held.heldBy})`);
+  if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
   const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
@@ -282,7 +287,7 @@ async function play(a: Args): Promise<void> {
 // ---- the check ----------------------------------------------------------------------------------------------------
 
 /** The players a check plays on each build. */
-const CHECKED: readonly string[] = ["strongest", "expert", "habits"];
+const CHECKED: readonly string[] = ["strongest", "expert", "habits", "blind"];
 /** How long a check's run may go on. */
 const SHORT_MS = 10_000;
 
