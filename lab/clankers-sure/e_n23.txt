@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "~/lab/clankers-sure/again.py", line 31, in <module>
+    print(LV, kind, len(Q), 'turns; taken', sum(good(o) for r in Q for o in r['out']), 'of', n, '| missed at least once', sum(not all(map(good, r['out'])) for r in Q), '| move time p50', T[len(T) // 2], 'p99', T[len(T) * 99 // 100], 'max', T[-1], round(time.time() - t0))
+                                                                                                                                                                                           ~^^^^^^^^^^^^^
+IndexError: list index out of range

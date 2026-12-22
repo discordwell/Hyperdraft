@@ -1,0 +1,28 @@
+HARD win 68 turns; taken 116 of 136 | missed at least once 11 | move time p50 0.0 p99 0.596 max 1.733 281
+    88 10 mirth 11 2 of 2 ['build c53', 'weld c73 c53', 'send c41', 'send c81', 'send c50', 'send c82', 'send c83', 'send c61', 'send c84', 'fight', 'yard c30 c65', 'end'] | by None
+    98 8 forge 8 2 of 2 ['weld c66 c49', 'yard c30 c48', 'build c45', 'down c29', 'yard c27 c48', 'send c48', 'send c49', 'send c29', 'fight', 'yard c64 c48', 'yard c27 c48', 'yard c29 c48', 'yard c30 c45', 'end'] | by None
+    104 7 forge 7 2 of 2 ['weld c19 c5', 'build c13', 'pick c5', 'weld c30 c13', 'send c13', 'send c5', 'send c1', 'fight', 'end'] | by None
+    117 11 ethos 12 1 of 2 ['run c37 c54', 'run c33 c43', 'build c16', 'yard c18 c7', 'send c8', 'send c6', 'send c7', 'send c3', 'send c5', 'fight', 'end'] | by None
+    125 13 ethos 10 2 of 2 ['run c37 c51', 'build c11', 'weld c28 c13', 'act c11 0 c32', 'pick c11', 'send c13', 'send c11', 'send c6', 'fight', 'end'] | by None
+    126 9 mirth 11 2 of 2 ['build c7', 'build c15', 'build c81', 'down c35', 'send c29', 'fight', 'end'] | by None
+    134 10 ethos 8 2 of 2 ['run c73 c25', 'run c80', 'build c45', 'down c31', 'yard c32 c46', 'send c46', 'send c31', 'fight', 'end'] | by None
+    133 12 ethos 11 2 of 2 ['act c51 0 c75', 'pick c11', 'weld c63 c46', 'run c77 c7', 'weld c57 c48', 'send c46', 'send c48', 'send c51', 'send c45', 'fight', 'end'] | by None
+    144 9 forge 11 2 of 2 ['yard c59 c7', 'build c8', 'set up c40', 'weld c29 c7', 'yard c60 c8', 'act c60 0 c3', 'send c7', 'send c3', 'fight', 'yard c23 c8', 'yard c18 c8', 'yard c59 c8', 'yard c66 c3', 'end'] | by None
+    143 18 bulwark 10 1 of 2 ['send c49', 'send c47', 'send c48', 'send c44', 'fight', 'run c77', 'yard c24 c44', 'yard c22 c47', 'yard c64 c44', 'build c41', 'yard c21 c47', 'end'] | by None
+    172 17 forge 7 2 of 2 ['weld c18 c13', 'run c39 c13', 'pick c50', 'build c4', 'yard c62 c13', 'yard c64 c13', 'end'] | by None
+HARD death 37 turns; taken 49 of 74 | missed at least once 15 | move time p50 0.0 p99 1.668 max 1.994 281
+    90 9 mirth 0 2 of 2 ['build c20', 'weld c30 c14', 'yard c33 c14', 'build c4', 'send c14', 'fight', 'end'] | by ['send c82', 'send c84', 'send c85', 'send c87', 'send c88', 'send c64', 'send c61', 'send c49', 'send c58', 'send c35', 'fight', 'whatever blocks']
+    99 11 bulwark 0 2 of 2 ['run c37', 'yard c64 c4', 'yard c58 c4', 'send c4', 'fight', 'end'] | by ['weld c23 c46', 'weld c63 c46', 'yard c22 c46', 'send c46', 'fight', 'whatever blocks']
+    112 8 forge 0 2 of 2 ['run c77 c57', 'send c45', 'send c46', 'fight', 'build c41', 'end'] | by ['send c3', 'send c7', 'fight', 'whatever blocks']
+    116 10 ethos 0 2 of 2 ['build c45', 'run c71 c45', 'run c79', 'send c47', 'send c45', 'fight', 'yard c20 c46', 'end'] | by ['weld c58 c7', 'send c2', 'send c7', 'fight', 'whatever blocks']
+    121 9 ethos 0 1 of 2 ['build c4', 'yard c72 c8', 'weld c27 c8', 'send c8', 'send c13', 'fight', 'build c2', 'end'] | by ['climb c71 c53', 'climb c75 c53', 'climb c74 c54', 'send c51', 'send c83', 'send c84', 'send c86', 'send c53', 'send c54', 'fight', 'whatever blocks']
+    125 14 bulwark 0 1 of 2 ['run c77', 'yard c61 c51', 'yard c28 c51', 'yard c60 c51', 'end'] | by ['weld c24 c13', 'weld c64 c11', 'act c11 0 c32', 'pick c6', 'send c6', 'send c13', 'send c11', 'fight', 'whatever blocks']
+    125 16 bulwark 0 2 of 2 ['run c77', 'yard c64 c54', 'yard c61 c54', 'weld c59 c54', 'yard c60 c54', 'end'] | by ['weld c24 c6', 'yard c58 c6', 'act c11 0 c35', 'pick c54', 'yard c64 c13', 'yard c61 c13', 'send c6', 'send c13', 'send c11', 'send c14', 'fight', 'whatever blocks']
+    128 11 forge 0 2 of 2 ['build c13', 'pick c4', 'weld c24 c13', 'send c4', 'send c5', 'send c1', 'send c13', 'fight', 'end'] | by ['send c47', 'send c45', 'fight']
+    133 13 ethos 0 1 of 2 ['build c15', 'yard c63 c7', 'build c3', 'send c7', 'fight', 'end'] | by ['yard c63 c45', 'act c51 0 c75', 'pick c3', 'send c45', 'send c51', 'send c46', 'send c48', 'fight', 'whatever blocks']
+    147 12 forge 0 2 of 2 ['weld c67 c46', 'weld c70 c41', 'send c46', 'fight', 'yard c26 c41', 'yard c67 c41', 'end'] | by ['act c8 0 c41', 'yard c58 c5', 'yard c59 c5', 'send c4', 'send c5', 'fight', 'whatever blocks']
+    153 9 ethos 0 2 of 2 ['run c39', 'weld c71 c7', 'yard c72 c4', 'yard c70 c4', 'send c7', 'fight', 'end'] | by ['pick c68', 'yard c67 c65', 'yard c17 c41', 'send c65', 'send c41', 'send c85', 'send c86', 'send c87', 'fight', 'whatever blocks']
+    155 12 mirth 0 1 of 2 ['send c45', 'fight', 'build c54', 'build c58', 'yard c21 c66', 'yard c20 c88', 'end'] | by ['yard c73 c6', 'send c4', 'send c6', 'fight', 'whatever blocks']
+    163 10 forge 0 1 of 2 ['weld c66 c47', 'build c55', 'yard c73 c47', 'yard c71 c47', 'yard c70 c47', 'yard c57 c55', 'send c47', 'fight', 'yard c18 c47', 'end'] | by ['send c5', 'send c8', 'fight', 'whatever blocks', 'yard c75 c5', 'act c75 0', 'yard c61 c5', 'act c62 0 c5', 'send c5', 'fight', 'whatever blocks']
+    159 14 bulwark 0 2 of 2 ['run c77', 'yard c63 c49', 'yard c18 c49', 'act c49 0 c16', 'yard c59 c45', 'send c45', 'fight', 'end'] | by ['yard c32 c16', 'yard c31 c16', 'yard c68 c16', 'send c16', 'send c7', 'fight', 'whatever blocks', 'end']
+    167 13 bulwark 0 2 of 2 ['build c12', 'weld c21 c12', 'yard c64 c12', 'yard c59 c12', 'end'] | by ['send c46', 'send c47', 'fight', 'whatever blocks', 'yard c23 c45', 'yard c22 c45', 'end']

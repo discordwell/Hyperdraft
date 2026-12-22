@@ -1,0 +1,7 @@
+HARD win 68 turns; taken 134 of 136 | missed at least once 1 | move time p50 0.0 p99 0.059 max 1.094 283
+    144 9 forge 11 2 of 2 ['yard c59 c7', 'build c8', 'set up c40', 'weld c29 c7', 'yard c60 c8', 'act c60 0 c3', 'send c7', 'send c3', 'fight', 'yard c23 c8', 'yard c18 c8', 'yard c59 c8', 'yard c66 c3', 'end'] | by None
+HARD death 37 turns; taken 67 of 74 | missed at least once 4 | move time p50 0.0 p99 1.981 max 2.112 283
+    125 16 bulwark 0 2 of 2 ['run c77', 'weld c68 c54', 'weld c59 c51', 'end'] | by ['weld c24 c6', 'yard c64 c6', 'yard c61 c13', 'yard c60 c13', 'yard c58 c13', 'send c6', 'send c13', 'send c11', 'send c14', 'fight', 'whatever blocks', 'yard c64 c6', 'act c11 0 c32', 'pick c6', 'end']
+    159 14 bulwark 0 2 of 2 ['run c77', 'yard c63 c49', 'yard c18 c49', 'act c49 0 c16', 'yard c59 c45', 'end'] | by ['yard c32 c16', 'yard c31 c16', 'yard c68 c16', 'send c5', 'send c16', 'fight', 'whatever blocks', 'end']
+    167 13 bulwark 0 2 of 2 ['build c12', 'weld c21 c12', 'yard c64 c12', 'yard c59 c12', 'end'] | by ['send c46', 'send c47', 'fight', 'whatever blocks', 'yard c23 c45', 'yard c22 c45', 'end']
+    163 10 forge 0 1 of 2 ['weld c66 c47', 'build c55', 'yard c73 c47', 'yard c71 c47', 'yard c70 c47', 'yard c18 c55', 'send c47', 'fight', 'yard c57 c47', 'end'] | by ['send c5', 'send c8', 'fight', 'whatever blocks', 'yard c75 c5', 'act c75 0', 'yard c23 c5', 'yard c61 c5', 'act c62 0 c5', 'send c5', 'fight', 'whatever blocks']

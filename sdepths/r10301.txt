@@ -1,0 +1,307 @@
+SYS init claude-haiku-5-5
+CALL sit {"name": "Haiku"}
+CALL look {}
+  <- You sit at Depths. You play Deep Strike; across from you is our own bot with Wolfpack.
+     
+     ## The game
+     Sink the enemy Flagship (25 hull). It is a boat like any other: it moves, fires, hides and guards.
+     
+     Five depths: Surface, Periscope, Mid, Deep, Crush. You can aim only at boats you see. A dark boat sh
+  <- Round 1, your turn. The light sinks one depth in 3 round(s).
+     You: Flagship 25/25, 4 Torpedoes (+3 a turn), 3 Sonar (+2), 6 cards in hand, 24 to draw
+     They: Flagship 25/25, 1 Torpedo (+3 a turn), 2 Sonar (+2), 3 cards in hand, 25 to draw
+     Mid
+       yours [f1] Flagship Leviathan 2/25 (dark, loaded, reaches 
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["play:b1:2", "launch:b6@1", "play:b4", "rise:f1", "end"], "say": "Charge Pattern clears their Mid boats; Bathyscaphe joins at Periscope."}
+  <- You: Play Charge Pattern on Mid; Launch Bathyscaphe at Periscope; Play Twin Screws; Your Flagship rises to Periscope; End the turn.
+     
+     Since you looked:
+     - They: launches a boat at Periscope for 3 Torpedoes
+        - they: Torpedoes 4 -> 1, cards in hand 4 -> 3
+        - [a3] their Contact 3: comes in at Perisco
+CALL play {"moves": ["rise:f1", "launch:b5@0", "rise:b6", "end"], "say": "Surfacing both boats and bringing in Pressure Hull Veteran."}
+  <- You: Your Flagship rises to the Surface; Launch Pressure Hull Veteran at the Surface; Your Bathyscaphe rises to the Surface; End the turn.
+     
+     Since you looked:
+     - They: Old Campaigner (contact 3) fires at your Flagship: 2 damage (25 → 23) unless it is guarded
+        - they: Torpedoes 3 -> 4
+        - [a3] their
+CALL play {"moves": ["guard:f1"], "say": "Flagship guards and fires back."}
+  <- You: Your Flagship guards: it takes 2 damage (25 → 23) and fires back for 1 damage (4 → 3).
+     
+     Since you looked:
+     - They: launches a boat at Periscope for 4 Torpedoes
+        - they: Torpedoes 4 -> 0, cards in hand 3 -> 2
+        - [a3] their Old Campaigner: loaded
+        - [a6] their Wolf Admiral: comes in at Peris
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["guard:b5"], "say": "Pressure Hull Veteran takes this one."}
+  <- You: Your Pressure Hull Veteran guards: it takes 2 damage (5 → 3) and fires back for 1 damage (3 → 2).
+     
+     Since you looked:
+     - They: Their Flagship fires at your Flagship: 3 damage (23 → 20) unless it is guarded
+        - [f0] their Flagship Fenris: seen, torpedo spent
+     
+     Round 3, their turn. The light sinks 
+CALL play {"moves": ["guard:b6"], "say": "Bathyscaphe absorbs the Flagship's torpedo."}
+  <- You: Your Bathyscaphe guards: it takes 3 damage (5 → 2) and fires back for 0 damage (22 → 22).
+     
+     Since you looked:
+     - They: plays Saturation Strike
+        - they: Sonar 5 -> 4, cards in hand 2 -> 1
+     - They: Their Wolf Admiral fires at your Pressure Hull Veteran: 5 damage (3 → 0, sinks)
+        - [b5] your Press
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["launch:b7@0", "fire:f1:a6", "end"], "say": "Launching a second Veteran and firing at the Wolf Admiral."}
+  <- You: Launch Pressure Hull Veteran at the Surface; Your Flagship fires at their Wolf Admiral: 1 damage (4 → 3) unless it is guarded.
+     
+     You: End the turn.
+     
+     Since you looked:
+     - They: lets it hit their Wolf Admiral
+        - [a6] their Wolf Admiral: hull 4 -> 3
+     - They: plays Wolfpack Doctrine
+        - they: Torpe
+CALL play {"moves": ["let"], "say": "Taking this one on the Flagship to keep the Veteran and Bathyscaphe."}
+  <- You: Let it hit your Flagship: 2 damage (23 → 21).
+     
+     Since you looked:
+     - They: Their Wolf Admiral fires at your Flagship: 5 damage (21 → 16) unless it is guarded
+        - [a6] their Wolf Admiral: torpedo spent
+     
+     Round 4, their turn. The light sinks one depth in 3 round(s).
+     You: Flagship 21/25, 0 Torpedoes
+CALL play {"moves": ["guard:b6"], "say": "Bathyscaphe takes the Wolf Admiral's torpedo."}
+  <- You: Your Bathyscaphe guards: it takes 5 damage (2 → 0, sinks) and fires back for 0 damage (3 → 3).
+     
+     Since you looked:
+     - They: Their Old Campaigner fires at your Flagship: 4 damage (21 → 17) unless it is guarded
+        - they: Torpedoes 0 -> 1
+        - [a3] their Old Campaigner: torpedo spent
+     
+     Round 4, thei
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Flagship: 4 damage (21 → 17).
+     
+     Since you looked:
+     - They: ends the turn
+        - you: Torpedoes 0 -> 3, Sonar 4 -> 6, cards in hand 3 -> 4
+        - [f1] your Flagship Leviathan: loaded
+        - you draw Dive Order
+     
+     Round 4, your turn. The light sinks one depth in 3 round(s).
+     You: Flagship 17
+CALL play {"moves": ["launch:b8@1", "play:b9"], "say": "Dive Order: the whole fleet goes down, and the Flagship mends."}
+  <- You: Launch Pressure Probe at Periscope; Play Dive Order.
+     
+     Round 4, your turn. The light sinks one depth in 3 round(s).
+     You: Flagship 21/25, 4 Torpedoes (+3 a turn), 4 Sonar (+2), 4 cards in hand, 19 to draw; standing orders: Twin Screws
+     They: Flagship 22/25, 1 Torpedo (+3 a turn), 5 Sonar (+2), 0 c
+CALL play {"moves": ["fire:f1:a3", "launch:b11@4", "fire:b7:a1", "dive:b7"], "say": "Old Campaigner goes down; Deep Lurker comes in at Crush."}
+  <- You: Your Flagship fires at their Old Campaigner: 2 damage (2 → 0, sinks); Launch Deep Lurker at Crush; Your Pressure Hull Veteran fires at their Sea Scout 4: 1 damage (1 → 0, sinks) unless it is guarded.
+     
+     Nothing was played. Stopped: they answered, so the rest of your line (dive:b7) waits for you t
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["dive:f1", "launch:b3@3", "dive:b7"], "say": "Flagship dives and mends to full; Salvage Diver joins at Deep."}
+  <- You: Your Flagship dives to Mid (1 Sonar); Launch Salvage Diver at Deep; Your Pressure Hull Veteran dives to Mid (1 Sonar); End the turn, for nothing else was left to do.
+     
+     Since you looked:
+     - They: launches a boat at Mid for 4 Torpedoes
+        - they: Torpedoes 4 -> 0, cards in hand 1 -> 0
+        - [a9] the
+CALL play {"moves": ["launch:b13@3", "launch:b14@3", "fire:b11:a1"], "say": "Deep Lurker and Pressure Probe join at Deep; Sea Scout is in the sights."}
+  <- You: Launch Deep Lurker at Deep; Launch Pressure Probe at Deep; Your Deep Lurker 5 fires at their Sea Scout: 2 damage (1 → 0, sinks) unless it is guarded.
+     
+     Since you looked:
+     - They: lets it hit their Sea Scout
+        - [a1] their Sea Scout: gone
+     
+     Round 5, your turn. The light sinks one depth in 2 round(
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["fire:f1:a6", "dive:f1", "end"], "say": "Wolf Admiral is chipped; Flagship dives back into the dark."}
+  <- You: Your Flagship fires at their Wolf Admiral: 1 damage (3 → 2) unless it is guarded.
+     
+     You: Your Flagship dives to Deep (1 Sonar); End the turn.
+     
+     Since you looked:
+     - They: lets it hit their Wolf Admiral
+        - [a6] their Wolf Admiral: hull 3 -> 2
+     - They: The Ace (contact 7) fires at your Deep Lurker 
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["guard:b13"], "say": "Deep Lurker answers and sinks The Ace."}
+  <- You: Your Deep Lurker 7 guards: it takes 4 damage (3 → 0, sinks) and fires back for 3 damage (3 → 0, sinks).
+     
+     Since you looked:
+     - They: Their Flagship rises to the Surface
+        - [f0] their Flagship Fenris: now at Surface
+     - They: looks at Deep and finds your Salvage Diver
+        - they: Sonar 4 -> 2
+        - 
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Salvage Diver: 3 damage (3 → 0, sinks).
+     
+     Since you looked:
+     - They: plays Quick Reload on their Wolf Admiral
+        - they: Torpedoes 3 -> 2, cards in hand 1 -> 0
+        - [a6] their Wolf Admiral: loaded
+     - They: Their Wolf Admiral fires at your Deep Lurker: 4 damage (3 → 0, sinks) unless
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Deep Lurker: 4 damage (3 → 0, sinks).
+     
+     Since you looked:
+     - They: looks at Deep and finds your Pressure Probe
+        - they: Sonar 2 -> 0
+        - [b14] your Pressure Probe: seen
+     - They: Their Flagship fires at your Pressure Probe: 5 damage (2 → 0, sinks)
+        - [b14] your Pressure Probe: 
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["launch:b15@2", "rise:f1", "end"], "say": "Salvage Diver joins at Mid; Flagship rises to Mid."}
+  <- You: Launch Salvage Diver at Mid; Your Flagship rises to Mid; End the turn.
+     
+     Since you looked:
+     - They: plays Wolfpack Doctrine
+        - they: Torpedoes 5 -> 2, cards in hand 1 -> 0
+     - They: Their Wolf Admiral fires at your Salvage Diver: 1 damage (3 → 2) unless it is guarded
+        - [a6] their Wolf Admiral:
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Salvage Diver: 1 damage (3 → 2).
+     
+     Since you looked:
+     - They: Their Flagship fires at your Flagship: 3 damage (25 → 22) unless it is guarded
+        - [f0] their Flagship Fenris: torpedo spent
+     
+     Round 7, their turn. The light sinks one depth in 3 round(s).
+     You: Flagship 25/25, 1 Torpedo
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Flagship: 3 damage (25 → 22).
+     
+     Since you looked:
+     - They: ends the turn
+        - you: Torpedoes 1 -> 4, Sonar 5 -> 7, cards in hand 3 -> 4
+        - you draw Dive Order
+     
+     Round 7, your turn. The light sinks one depth in 3 round(s).
+     You: Flagship 22/25, 4 Torpedoes (+3 a turn), 7 Sonar (+2)
+CALL play {"moves": ["play:b2:b15", "fire:b15:a6", "play:b12", "rise:f1", "fire:f1:f0", "play:b16", "dive:b15", "end"], "say": "Emergency Blow sinks the Wolf Admiral; Doctrine and Dive Order follow."}
+  <- You: Play Emergency Blow on your Salvage Diver; Your Salvage Diver fires at their Wolf Admiral: 2 damage (2 → 0, sinks); Play Crush-Depth Doctrine; Your Flagship rises to Periscope; Your Flagship fires at their Flagship: 1 damage (22 → 21); Play Dive Order; Your Salvage Diver dives to Mid; End the t
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["dive:b15", "dive:f1", "end"], "say": "Doctrine dives: both boats go dark, Flagship chips them."}
+  <- You: Your Salvage Diver dives to Deep; Your Flagship dives to Deep; End the turn.
+     
+     Since you looked:
+     - They: launches Wolf Cub at Periscope for 1 Torpedo
+        - they: Torpedoes 3 -> 2, cards in hand 1 -> 0
+        - [a13] their Wolf Cub: comes in at Periscope
+     - They: looks at Deep and finds your Salvage Di
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Salvage Diver: 5 damage (2 → 0, sinks).
+     
+     Since you looked:
+     - They: ends the turn
+        - you: Torpedoes 3 -> 6, Sonar 7 -> 9, cards in hand 2 -> 3
+        - you draw Shadow Vector
+     
+     Round 9, your turn. The light sinks one depth in 1 round(s).
+     You: Flagship 25/25, 6 Torpedoes (+3 a turn),
+CALL play {"moves": ["launch:b17@1", "rise:f1", "fire:f1:a13", "end"], "say": "Triton joins at Periscope; Flagship rises to Mid."}
+  <- You: Launch Triton at Periscope; Your Flagship rises to Mid; Your Flagship fires at their Wolf Cub: 1 damage (2 → 1); End the turn.
+     
+     Since you looked:
+     - They: Their Flagship fires at your Triton: 1 damage (8 → 7) unless it is guarded
+        - [f0] their Flagship Fenris: torpedo spent
+     
+     Round 10, their tu
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Triton: 1 damage (8 → 7).
+     
+     Since you looked:
+     - They: Their Long Hunter fires at your Flagship: 7 damage (25 → 18) unless it is guarded
+        - [a12] their Long Hunter: torpedo spent
+     
+     Round 10, their turn. The light sinks one depth in 3 round(s).
+     You: Flagship 25/25, 0 Torpedoes (+3
+CALL play {"moves": ["guard:b17"]}
+  <- You: Your Triton guards: it takes 7 damage (7 → 0, sinks) and fires back for 5 damage (5 → 0, sinks).
+     
+     Since you looked:
+     - They: launches Coastal Raider at the Surface for 2 Torpedoes
+        - they: Torpedoes 5 -> 3, cards in hand 1 -> 0
+        - [a14] their Coastal Raider: comes in at Surface
+     - They: Their
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["dive:f1", "end"], "say": "Dive for repair and Doctrine damage."}
+  <- You: Your Flagship dives to Deep; End the turn.
+     
+     Since you looked:
+     - They: launches Pack Runner at Periscope for 2 Torpedoes
+        - they: Torpedoes 6 -> 4, cards in hand 1 -> 0
+        - [a15] their Pack Runner: comes in at Periscope
+     - They: Their Coastal Raider fires at your Flagship: 1 damage (24 → 23)
+      
+SYS thinking_tokens None
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["launch:b18@4", "dive:f1", "play:b20:1", "end"], "say": "Charge Pattern clears the Pack Runner; Shadow Vector holds Crush; Flagship repairs."}
+  <- Nothing is played yet. In the deals we played on, your line wins 43% (+-4) and the best one 61% (+-1): Launch Triton at Deep; Your Flagship dives to Crush; End the turn
+        as moves: launch:b19@3, dive:f1, end
+     `play` that one, or send your own again and it is played.
+CALL play {"moves": ["launch:b19@3", "dive:f1", "end"], "say": "Triton comes in at Deep; Flagship dives to Crush and repairs."}
+  <- You: Launch Triton at Deep; Your Flagship dives to Crush; End the turn.
+     
+     Since you looked:
+     - They: plays Periscope Sweep on your Flagship
+        - they: Sonar 10 -> 9
+        - [f1] your Flagship Leviathan: seen
+     - They: launches Pack Runner at Deep for 2 Torpedoes
+        - they: Torpedoes 7 -> 5, cards in hand 1
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["guard:f1"]}
+  <- You: Your Flagship guards: it takes 1 damage (11 → 10) and fires back for 1 damage (2 → 1).
+     
+     Since you looked:
+     - They: Their Flagship fires at your Flagship: 1 damage (10 → 9) unless it is guarded
+        - [f0] their Flagship Fenris: torpedo spent
+     
+     Round 12, their turn. The light sinks one depth in 1 ro
+CALL play {"moves": ["let"]}
+  <- You: Let it hit your Flagship: 1 damage (10 → 9).
+     
+     Since you looked:
+     - They: Their Wolf Cub fires at your Flagship: 4 damage (9 → 5) unless it is guarded
+        - [a13] their Wolf Cub: torpedo spent
+     
+     Round 12, their turn. The light sinks one depth in 1 round(s).
+     You: Flagship 9/25, 0 Torpedoes (+3 a tur
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["guard:b19"]}
+  <- You: Your Triton guards: it takes 5 damage (8 → 3) and fires back for 4 damage (1 → 0, sinks).
+     
+     Since you looked:
+     - They: Their Coastal Raider fires at your Triton: 7 damage (3 → 0, sinks)
+        - [b19] your Triton: gone
+        - [a14] their Coastal Raider: torpedo spent
+     - They: Their Pack Runner 11 fires 
+TEXT I lost this match. The bot's Pack Runner sank my Flagship in round 12, while their Flagship was still at 14 of 25 hull.
+
+What decided it:
+- **Early game went my way.** Charge Pattern plus Bathyscaphe cleared their Mid boats in round 1, and Dive Order and Crush-Depth Doctrine repaired my Flagship to 
+RESULT I lost this match. The bot's Pack Runner sank my Flagship in round 12, while their Flagship was still at 14 of 25 hull.
+
+What decided it:
+- **Early game went my way.** Charge Pattern plus Bathyscaphe cleared their Mid boats in round 1, and Dive Order and Crush-Depth Doctrine repaired my Flagship to full in rounds 4 and 7.
+- **Losing the boats.** I lost Pressure Hull Veteran, Bathyscaphe, Deep Lurker, Salvage Diver and Triton to their torpedoes. Much of my hull went to letting shots land on the Flagship, because guarding with the Flagship gave them cards or cost me more than it saved.
+- **Torpe 6707 35

@@ -8,6 +8,7 @@ from src.ai.depths.exact import Judge, END, most, soon, INF
 from src.ai.depths import think as T
 from src.ai.depths.port import DepthsGame, PORT, SEATS, words
 from src.table.patience import Patience
+from src.ai.depths.exact import NOTHING as BLANK
 import importlib
 NAMES=list(FLEETS)
 def new_bot(kind,seat,seed,clocked=True):
@@ -140,6 +141,7 @@ def proven(j,true,rng,i):
     """plays the strategy in a deal of what is hidden (the first: the true one) against answers at random"""
     s=true.copy(); me=true.active
     if i: T.redeal(s,me,rng)
+    s.sides[me].library=[C.Held(h.id,BLANK) for h in s.sides[me].library]
     while s.winner is None and s.turn==true.turn:
         b=Judge(s,me,me,0).root; m=j.plan(b)
         if m is None or m not in C.moves(s): return f'no plan {m}'

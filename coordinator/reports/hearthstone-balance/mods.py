@@ -152,3 +152,20 @@ MODS['p2'] = ('Priest', lambda: swap('Priest', whisper=-1, coal_thrower=1))
 MODS['wl2'] = ('Warlock', lambda: swap('Warlock', feed_the_fire=-1, heart_drinker=1))
 MODS['k4'] = ('Hunter', lambda: swap('Hunter', powder_keg=-1, snare=1))
 MODS['k5'] = ('Hunter', lambda: swap('Hunter', powder_keg=-1, hearth_keeper=1))
+def keg(n):  # Powder Keg: n damage split at random among all enemies, not 2 to each
+    event, old = CARDS['powder_keg'].trap
+    def spring(g, me, stone, seat, info, asking):
+        if asking: return old(g, me, stone, seat, info, True)
+        for _ in range(n):
+            if not g.over:
+                g.hit(g.pick(foes(g, me)), 1, stone.card.id, me)
+                g.settle()
+        return True
+    put('powder_keg', trap=(event, spring))
+MODS['keg6'] = ('Hunter', lambda: keg(6)); MODS['keg5'] = ('Hunter', lambda: keg(5))
+MODS['lf10'] = ('Warlock', lambda: put('last_fire', cost=10)); MODS['lf9'] = ('Warlock', lambda: put('last_fire', cost=9))
+MODS['st4'] = ('Priest', lambda: put('soul_theft', cost=4, price=None))
+def steal(cost=5, top=9, down=1):  # Steal the Fire: at most `top` cheaper
+    put('soul_theft', cost=cost, price=lambda g, me, card: min(top, max(0, len(g.sides[1 - me].hearth) - len(g.sides[me].hearth))))
+MODS['st51'] = ('Priest', lambda: steal(5, 1)); MODS['st52'] = ('Priest', lambda: steal(5, 2))
+MODS['d2'] = ('Druid', lambda: swap('Druid', grandfather_tree=-1, ember_mountain=1))

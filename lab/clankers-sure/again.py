@@ -16,7 +16,7 @@ def one(a):
             C.do(s, m)
         won = s.phase == 'over' and s.winner == me; dead = None
         if not won and r['win'] is None:
-            foe = X.Exact(1 - me, 60000); dead = ['at once'] if s.phase == 'over' else foe.solve(X.sight(s, me))
+            foe = X.Exact(1 - me, 30000); dead = ['at once'] if s.phase == 'over' else foe.solve(X.sight(s, me))
         out.append(dict(won=won, dead=dead, ts=ts, mv=mv))
     return dict(k=u['k'], turn=u['turn'], kind='win' if r['win'] is not None else 'death', deck=r['decks'][me], far=len(r['win'] or ()), out=out)
 if __name__ == '__main__':

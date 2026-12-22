@@ -1,0 +1,5 @@
+p='src/ai/depths/think.py'; s=open(p).read()
+s=s.replace("    return chance(JUDGE.value(sea, seat))\n","    if LEAF[0] is not None:\n        return float(chance(LEAF[0].value(sea, seat)))\n    return chance(JUDGE.value(sea, seat))\n",1)
+s=s.replace("def carry_on(","LEAF: list[Any] = [None]\n\n\ndef carry_on(",1)
+assert s.count('LEAF')==3, s.count('LEAF')
+open(p,'w').write(s)

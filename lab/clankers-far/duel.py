@@ -1,5 +1,5 @@
 """LAB=n10 python duel.py FROM TO PROCS OUT [A] [B] [seconds]   A against B, each deal from both seats, with the table's clock; time of each move"""
-import base, sys, json, time, random, multiprocessing as mp
+import base, sys, json, time, random, traceback, multiprocessing as mp
 from dataclasses import replace
 from base import *
 def lv(x):
@@ -7,6 +7,9 @@ def lv(x):
     for kv in filter(None, ch.split(',')): k, v = kv.split('='); l = replace(l, **{k: type(getattr(l, k))(float(v))})
     return l
 def one(a):
+    try: return play(a)
+    except Exception: return dict(k=a[0], side=a[1], crash=traceback.format_exc())
+def play(a):
     k, side, A, Z = a; D = list(C.decks()); x, y = D[k % 4], D[(k // 4) % 4]; s = C.new_game(900000 + k, x, y); s.log = None
     spec = [A, Z] if side == 0 else [Z, A]; pats = [Patience(q.partition(':')[0]) for q in spec]
     bots = [B.make(lv(spec[i]))(C.SEATS[i], random.Random(k * 2 + i)) for i in (0, 1)]; T = [[], []]; last = -1; waits = [[], []]; w0 = 0
@@ -24,7 +27,9 @@ if __name__ == '__main__':
     t0 = time.time(); R = []
     with mp.Pool(procs, maxtasksperchild=20) as pool, open(out, 'a') as f:
         for r in pool.imap_unordered(one, [(k, j, A, Z) for k in range(lo, hi) for j in (0, 1)]):
-            R.append(r); f.write(json.dumps(r) + '\n'); f.flush()
+            f.write(json.dumps(r) + '\n'); f.flush()
+            if 'crash' in r: print('CRASH', r['k'], r['side'], r['crash'][-300:], flush=True)
+            else: R.append(r)
             if time.time() - t0 > lim: pool.terminate(); break
     n = len(R); p = sum(r['won'] for r in R) / n; q = lambda K, u: sorted(t for r in R for t in r[K])[int(u * (sum(len(r[K]) for r in R) - 1))]
     print(f"{A} v {Z}: {p:.3f} +-{2 * (p * (1 - p) / n) ** .5:.3f} of {n}, turns {sorted(r['turn'] for r in R)[n // 2]}, {time.time() - t0:.0f}s")

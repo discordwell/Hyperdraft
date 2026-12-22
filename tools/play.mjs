@@ -63,6 +63,7 @@ for (; n < Number(count); n++) {
   if (fresh || n % 8 === 3) { const ids = [...new Set(s.moves.filter((o) => !/^(toss|mark|stop|swap)$/.test(o.kind)).map((o) => o.source ?? (o.targets.length === 1 && !o.placement ? o.targets[0] : null)).filter(Boolean))].filter((i) => !s.moves.some((o) => o.kind === 'mana' && o.source === i)).slice(0, 12); if (await press(ids, s.last)) continue; if (!touch) await page.mouse.move(4, 400); await wait(250) }
   const name = `play-${game}-${size}-${String(n).padStart(2, '0')}-${m.kind}`
   let way = 'board'
+  if (m.source) await page.evaluate((id) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id), r = e?.getBoundingClientRect(); if (r?.width && (r.left + r.width / 2 < 0 || r.left + r.width / 2 > innerWidth)) e.scrollIntoView({ inline: 'center', block: 'nearest' }) }, m.source) // a hand that slides is slid, as a person would
   const from = m.source ? await thing(m.source) : null, to = await spots(m)
   if (m.source && from && to.includes(null)) { await tap(from); await wait(400); if (fresh) await shot(name + '-ways') // some places come up only once it is lifted
     if (!(await spots(m)).includes(null)) for (let i = 0; i < to.length; i++) { const g = (await spots(m))[i]; if (!g) break; await tap(g); await wait(420); if (touch && (await now()).last === s.last) await tap(g); await wait(200) }
