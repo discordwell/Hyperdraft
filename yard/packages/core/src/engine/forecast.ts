@@ -54,13 +54,14 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, uncompared } from "../mechanic.ts";
+import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
-import { nobodyComes } from "../run/worn.ts";
+import { isAbout, nobodyComes } from "../run/worn.ts";
+import { caseHere } from "../run/jobs.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -90,7 +91,7 @@ export type FoeThen = { readonly hp: number; readonly block: number };
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
-  if (nobodyComes(es.game, es.run)) return 0;
+  if (nobodyComes(es.game, es.run) && !isAbout(caseHere(es), op.enemy)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
@@ -367,7 +368,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
     const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn)) ? encSim({ game: sim.game, state: cloneState(sim.state), log: quiet }) : null;
-    if (later !== null) decayStatuses(later, "player");
+    if (later !== null) {
+      decayStatuses(later, "player");
+      mechTurnAhead(later);
+    }
     ended = { enemies: [...sim.enc.enemies], outcome: sim.enc.outcome };
     met = drew;
     const nextDrunk = sim.enc.player.drunk;

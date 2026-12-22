@@ -64,7 +64,7 @@ function Piles({ model, box }: DeckProps) {
   const read = useReading();
   return (
     <div className="deck" data-zone="deck">
-      {pilesOf(model.obs?.run.deck ?? []).map(({ card, uids }) => (
+      {pilesOf(model.obs?.owned ?? []).map(({ card, uids }) => (
         <Pile key={card.uid} of={uids.length}>
           {read === null ? (
             <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />

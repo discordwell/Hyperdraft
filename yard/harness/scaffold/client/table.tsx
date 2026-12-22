@@ -138,13 +138,19 @@ export function weightOf(def: string): Weight {
 /** What a status or a count does, as RULES says it (pack.tsx `terms`). */
 const saysOf = (id: string): string => terms.terms.find((t) => t.id === id)?.short ?? id;
 
+/** What a status that hurts every turn and goes down by 1 still takes in all: its number is only the next of its hurts. */
+function stillToCome(id: string, n: number): string {
+  const d = (game.statuses ?? []).find((x) => x.id === id);
+  return d?.behaviour === "overTime" && d.ticks === "afterHurt" && n > 1 ? ` Left as it is, ${(n * (n + 1)) / 2} health in all over ${n} turns.` : "";
+}
+
 export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];
     if (n <= 0) return [];
     // How its count is drawn, as the game's words say it (Words.statusCounts): a state on or off by its glyph alone.
     const shown = game.words?.statusCounts?.[k];
-    return [{ glyph: k, n, tip: saysOf(k), ...(shown === undefined ? {} : { shown }) }];
+    return [{ glyph: k, n, tip: saysOf(k) + stillToCome(k, n), ...(shown === undefined ? {} : { shown }) }];
   });
 }
 

@@ -223,16 +223,16 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const times = k === 1 ? "" : k === 2 ? " twice" : ` ${num} times`;
   switch (ev) {
     case "onCamera":
-      return `put ${who} On Camera${times}: ${ON_CAMERA_RULE}`;
+      return `put ${who} On Camera${times}`;
     case "onCameraLoose":
-      return `put every loose thing On Camera${times}: ${ON_CAMERA_RULE.replace("reaches it", "reaches one")}`;
+      return `put every loose thing On Camera${times}`;
     case "stream":
-      return `for the rest of the fight, at each turn's start, gain ${num} Hype for each On Camera on a loose thing`;
+      return `this fight, gain ${num} Hype each turn for each On Camera on a loose thing`;
     // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
     case "hypeByNoise":
-      return `gain Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
+      return `gain Hype equal to ${k === 100 ? "all the big noise" : shareOf(k, "the big noise")}`;
     case "hypeTurn":
-      return `for the rest of the fight, at each turn's start, gain ${num} Hype`;
+      return `this fight, gain ${num} Hype each turn`;
     case "hypeByLoose":
       return `gain ${num} Hype for each loose thing`;
     case "hypeByCamera":
@@ -240,11 +240,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "hypeByPush":
       return `gain 1 Hype for every ${num} the cage pushes`;
     case "hypeBlock":
-      return `for the rest of the fight, each time you gain Hype, gain as much ${said.block}${k > 0 ? `, and ${num} more once a card` : ""}`;
+      return `this fight, each time you gain Hype, gain as much ${said.block}${k > 0 ? `, and ${num} more once a card` : ""}`;
     case "hypeLoud":
-      return `for the rest of the fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
+      return `this fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
     case "hypeMore":
-      return `for the rest of the fight, each card that gives Hype gives ${num} more`;
+      return `this fight, each card that gives Hype gives ${num} more`;
     case "premiere":
       return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each Hype spent`;
     case "blockByHype":

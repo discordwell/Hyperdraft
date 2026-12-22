@@ -45,7 +45,8 @@ right on it, and one that is `shut` says its word and sends the card back. `any`
 the page which card is held, what is under it and what it would play there, for what it will do. `why` on a card says what it lacks while it can't
 be played (`tooDear` for its cost). A card with a `why` and somewhere else to go (`ways` to a pile that takes it unpaid) is shaded and still lifts,
 and let go on the open table it goes back and says why there. `gives` names places that hold a card with no action sent yet (the first of two an
-ink takes): the hand calls `onGive(uid, place)` and the game keeps it in its own state. `ask` is the question its `answer`s answer, said over the row. A card too narrow for its rules shows its name and
+ink takes): the hand calls `onGive(uid, place)` and the game keeps it in its own state. `ask` is the question its `answer`s answer, said over
+the row: a press on a card answers it, and so does letting it go on the open table. A card too narrow for its rules shows its name and
 `face.marks`, two or three things it gives (`marksOf`).
 
 ## A rule of its own
@@ -87,6 +88,7 @@ help them:
 |---|---|
 | `pnpm yard play --game X --live` | serves it, shows each save, and says a type error over the page |
 | `pnpm yard playable --game X` | plays it through in under a minute: sixty runs of the rules and one in a browser. Before every link |
+| `pnpm yard met --game X` | which written lines and pictures no code uses, which people, scenes and endings came in no run, and which lines come seldom or in nearly every run, with no browser. It plays for two minutes, up to 300 runs, and says how many it managed: under 50 it names nothing as unmet, and `--seconds 900` gives a game with long fights more. `--unused` is the first part alone, in seconds. Every line stands in a file, with what became of it |
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |

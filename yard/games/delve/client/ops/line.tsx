@@ -17,6 +17,13 @@ export type Lines<K extends PoolOpName> = { readonly [P in K]: Line<P> };
 /** A glyph in a face line. */
 export const g = (name: GlyphName): string => `{glyph:${name}}`;
 
+/**
+ * Between two acts of one op: a card's line may break here, where the rest of an op's line is held whole (table.tsx
+ * `held`). Regression (2026-12-22): Landslide's, held as one, was 98 px wide in the 86 of a card in Tansy's list at the
+ * smallest type, and cut at both sides.
+ */
+export const THEN = "\n";
+
 /** The mark a stub line draws: the op's name after a lift, so the face is never blank and the stub is plain to see. */
 export const STUB_MARK = "{glyph:lift}";
 

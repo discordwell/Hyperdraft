@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, RunState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
+import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, nobodyComes, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import { listsMoves } from "./moves.ts";
@@ -209,7 +209,7 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 
 export class InvariantError extends Error {}
 
-/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck (core engine/favors.ts). */
+/** Every card of the deck in one zone of the fight and no card in two, but for those that sit it out (mechanic.ts `sitsOut`). Whoever owes you one is a card on the rack for the fight, and none of the deck, also while he is asked what he shows you (core engine/favors.ts). */
 function census(game: Game, state: GameState): string | null {
   if (state.screen.screen !== "encounter") return null;
   const { piles, pending } = state.screen.enc;
@@ -228,7 +228,7 @@ function census(game: Game, state: GameState): string | null {
   const home = mechSitsOut(game, state.run);
   const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid).filter((uid) => !home.has(uid) || placed.includes(uid));
   const a = deck.sort((x, y) => x - y).join(",");
-  const b = [...placed].sort((x, y) => x - y).join(",");
+  const b = placed.filter((uid) => state.run.deck[uid]?.lifetime !== "favor").sort((x, y) => x - y).join(",");
   return a === b ? null : `card census: deck [${a}] zones [${b}]`;
 }
 
@@ -279,7 +279,8 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back; where beating everybody closes nothing (CaseDef
- * `shut`) the fight goes on in the empty room. Counts the
+ * `shut`), or where they come on their turn and not before (WaveDef `onItsTurn`), or something he carries keeps the rest
+ * away (core run/worn.ts), the fight goes on in the empty room. Counts the
  * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
  * engine/down.ts) with it.
  */
@@ -287,7 +288,7 @@ function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry
   if (before.screen.screen !== "encounter") return null;
   const enc = before.screen.enc;
   const def = game.content.cases[enc.caseId];
-  if (def === undefined || def.shut === true || (def.enemies.length === 0 && def.waves.length === 0)) return null;
+  if (def === undefined || def.shut === true || def.waves.some((w) => w.onItsTurn === true) || nobodyComes(game, before.run) || (def.enemies.length === 0 && def.waves.length === 0)) return null;
   let board = enc.enemies.length + (enc.down?.length ?? 0);
   const walk = (entries: readonly LogEntry[]): boolean => {
     for (const entry of entries) {

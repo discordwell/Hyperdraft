@@ -32,7 +32,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   role: "defining",
   secondWay: false,
   // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
-  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick, the codex arm's lock), coin (a fee, the
+  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
   // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
