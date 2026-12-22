@@ -6,8 +6,14 @@
 //   pack play:<uid>, no target      drag the hand card onto the stage              fight.tsx (or Enter, once focused)
 //   pack play:<uid>:e<uid>          drag the hand card onto the foe                fight.tsx (or press the card, then
 //                                                                                  the foe's plate or figure; LN2061c)
-//   order:<id>:s|e|r|w|g>…         drag the follower to its place in the water    board/water.tsx (or press it, then the
+//   order:<id>:s|e|w|g>…           drag the follower to its place in the water    board/water.tsx (or press it, then the
 //                                                                                  place; or its number, then a letter)
+//   order:<id>:s>…, e>…             the same twice: its strike or its meal, then    turn.tsx `putAt`
+//                                   the strike it guards against
+//   order:<id>:r                    drag the follower over the hand                board/water.tsx
+//   pack mech:fall:act:…            drag the follower to the seabed's second       board/water.tsx `Acting`
+//                                   button; one that names a thing then waits,
+//                                   and a press on the thing is it
 //   pack mech:fall:stones:…         press the button of those colours              fight.tsx `Stones`
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
@@ -20,8 +26,13 @@
 import type { Action } from "../../../packages/core/src/index.ts";
 import type { Gesture, Gestures, Legal } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
-import type { PgObs, Shape } from "./shape.tsx";
-import { CONTROL, DROP, readKey } from "./shape.tsx";
+import { isRefused, parseAct } from "../mechanics/how.ts";
+import type { FallAct } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
+import { actKey } from "./board/act.ts";
+import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
+import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
+import { orderOf } from "./turn.tsx";
 
 /** The pack's action a legal action carries, or null for one of the client's own keys. */
 export function packOf(l: Legal<Shape>): Action | null {
@@ -32,6 +43,46 @@ export function packOf(l: Legal<Shape>): Action | null {
 /** The key END TURN sends now (DONE in the spend step), or null off Maren's turn. */
 export const endKeyOf = (obs: PgObs | null): string | null => obs?.turn?.end.key ?? null;
 
+const inTurn = (steps: readonly Gesture[]): Gesture => (steps.length === 1 ? steps[0]! : { kind: "steps", steps });
+
+/**
+ * The places a follower is put at, one after another, to stand by `to`. One that strikes or eats and still guards keeps
+ * what it had when it is given the other (turn.tsx `putAt`), so it is put at both; and where what it would keep is not in
+ * `to`, it waits first.
+ */
+function placesTo(obs: PgObs | null, follower: number, to: OrderChoice): readonly OrderChoice[] {
+  const t = obs?.turn ?? null;
+  const ways = t?.choices[follower] ?? [];
+  if (t === null || !ways.some((w) => (w.order.kind === "s" || w.order.kind === "e") && w.order.guards !== undefined)) return [to];
+  if (to.kind === "r" || to.kind === "w") return [to];
+  const now = orderOf(t.draft, follower);
+  const acts: OrderChoice | null = to.kind === "g" ? null : { kind: to.kind };
+  const guard: OrderChoice | null = to.guards === undefined ? null : { kind: "g", guards: to.guards };
+  const nowActs = now.kind === "s" || now.kind === "e" ? now.kind : null;
+  const spare = (nowActs !== null && nowActs !== acts?.kind) || (now.guards !== undefined && now.guards !== guard?.guards);
+  const wants = [acts, guard].filter((x) => x !== null);
+  if (spare) return [{ kind: "w" }, ...wants];
+  const left = wants.filter((x) => (x.kind === "g" ? now.guards !== x.guards : nowActs !== x.kind));
+  return left.length === 0 ? wants.slice(0, 1) : left;
+}
+
+const carried = (follower: number, drop: string): Gesture => ({ kind: "drag", from: sel.control(CONTROL.follower(follower)), to: sel.drop(drop) });
+
+/** A follower's Act: it is let go over its button; where the page must first be told what it names, that is pressed next. */
+function actGesture(obs: PgObs | null, key: string, a: Extract<FallAct, { readonly act: "act" }>): Gesture {
+  const first = carried(a.follower, DROP.act);
+  const f = mechOf(obs)?.fall.followers.find((x) => x.id === a.follower) ?? null;
+  if (actKey(f) === key) return first;
+  return inTurn([first, ...a.things.map((x): Gesture => ({ kind: "click", at: x.t === "f" ? sel.control(CONTROL.follower(x.id)) : sel.card(x.id) })), ...(a.target === null ? [] : [{ kind: "click", at: sel.action(key) } as const])]);
+}
+
+/** The module's own act a key carries, or null. */
+function actOf(key: string): FallAct | null {
+  const head = `mech:${FALL}:`;
+  const a = key.startsWith(head) ? parseAct(key.slice(head.length)) : null;
+  return a === null || isRefused(a) ? null : a;
+}
+
 export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   const key = l.key as string;
   if (key === endKeyOf(obs)) return { kind: "click", at: sel.control(CONTROL.endTurn) };
@@ -39,7 +90,7 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   if (c !== null) {
     switch (c.t) {
       case "order":
-        return { kind: "drag", from: sel.control(CONTROL.follower(c.follower)), to: sel.drop(DROP.place(c.order)) };
+        return inTurn(placesTo(obs, c.follower, c.order).map((o) => carried(c.follower, DROP.place(o))));
       case "spendOpen":
         return { kind: "click", at: sel.control(CONTROL.endTurn) };
       case "spendBack":
@@ -48,6 +99,8 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
         return { kind: "click", at: sel.control(CONTROL.spend(c.card)) };
     }
   }
+  const mine = actOf(key);
+  if (mine?.act === "act") return actGesture(obs, key, mine);
   const a = packOf(l);
   if (a?.t === "play") return { kind: "drag", from: sel.card(a.card as number), to: sel.drop(a.target === null ? DROP.stage : DROP.foe(a.target as number)) };
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };

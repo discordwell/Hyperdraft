@@ -239,6 +239,8 @@ export class Scene {
       this.sums.clear();
       for (const s of [this.past.met, this.past.struck, this.past.fed, this.past.dead, this.past.felled]) s.clear();
       this.timers = [];
+      // A blow the last turn left on its way is over with it.
+      for (const l of this.lanes.values()) l.surge = -1;
       for (const a of this.actors.values()) {
         a.play = null;
         a.tween = null;
