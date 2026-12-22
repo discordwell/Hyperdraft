@@ -69,8 +69,8 @@ export function didOf(r: KitRow): string {
   return mixString(JSON.stringify(said)).toString(36);
 }
 
-/** Given up for the time it took (kit-runner.ts, or the reading's own clock), and not stopped by a fault. */
-export const gaveUp = (f: Failed): boolean => /^no end /.test(f.why);
+/** Given up for the time it took (kit-runner.ts, or the reading's own clock), or killed from outside, as a full machine does: not stopped by a fault. */
+export const gaveUp = (f: Failed): boolean => /^(no end |its process ended \(SIG(KILL|TERM)\))/.test(f.why);
 
 /** The runs by the player that played them. A run that failed does not say by which kit: it is with those of its player's that did, or by itself. */
 export function bySeed(played: readonly Played[], failed: readonly Failed[]): BySeed[] {

@@ -706,8 +706,8 @@ describe("the same game under another commit", () => {
       expect(f.same).toBeNull();
       expect(lines(f)[0]).toMatch(/^BROKEN: (8 runs never ended|1 run stopped with an error: TypeError: no foe there)/);
     }
-    // A run given up for the time it took says nothing of the game.
-    expect(read(now.slice(0, 12), { ...next_, failed: [{ ...error(12), why: "no end after 5 minutes" }] }).same).not.toBeNull();
+    // A run given up for the time it took, or killed by the machine, says nothing of the game.
+    for (const why of ["no end after 5 minutes", "its process ended (SIGKILL)"]) expect(read(now.slice(0, 12), { ...next_, failed: [{ ...error(12), why }] })).toMatchObject({ same: { runs: 12 }, broken: [] });
   });
 
   it("where a run breaks on a seed the build before was not played on, that stands above the page that stays, now and on the page after", () => {

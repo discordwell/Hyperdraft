@@ -35,11 +35,11 @@ describe("reading", () => {
     expect(readFileSync(join(dir, "a-page/stub-map.md"), "utf8")).toBe(page);
 
     // The build after it plays the same: a few runs tell that, its page stands with the words a person put there, and
-    // neither build's plain runs are played on.
+    // neither build's plain runs are played on. It ends as soon as it knows; a full machine takes longer to get there.
     const before = execFileSync("git", ["rev-parse", "HEAD~1"], { cwd: YARD, encoding: "utf8" }).trim();
     writeFileSync(join(dir, "last.json"), JSON.stringify({ ...facts, commit: before }));
     writeFileSync(join(dir, "last.md"), page.replace("\n- How:", "\n- A person wrote this.\n- How:"));
-    expect(await reading("c", 0.25, "--before", before, "--last", join(dir, "last.json"))).toMatchObject({ code: 0 });
+    expect(await reading("c", 1, "--before", before, "--last", join(dir, "last.json"))).toMatchObject({ code: 0 });
     const [first, ...its] = readFileSync(join(dir, "c-page/stub-map.md"), "utf8").split("\n").filter((l) => l.startsWith("- "));
     expect(first).toMatch(new RegExp(`^- The same game as ${before.slice(0, 9)}, .*: \\d+ runs of both on the same seeds came out alike`));
     expect(its).toContain("- A person wrote this.");
