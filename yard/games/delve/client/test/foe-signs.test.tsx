@@ -73,3 +73,26 @@ describe("the Lake Eel on the page", () => {
     expect(render(s, "desk")).not.toContain("data-sign=");
   });
 });
+
+describe("a move that her row changes", () => {
+  it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
+    const CLIMBER: FoePut = { key: "climber" };
+    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 24], ["reach", null]]);
+    expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 12]]);
+    const HORN: FoePut = { key: "hornblower" };
+    expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
+    expect(head(laid([HORN], [null, null, null, null, { kind: "pick", tier: 3 }]))).toEqual([["hit", 12]]);
+  });
+});
+
+describe("the harder foes of the caves on the page", () => {
+  it("the Foreman's called number stands at his head, and his blows change with the cards laid", () => {
+    const blows = (n: number) => laid([{ key: "foreman", move: "Sweep" }], Array.from({ length: n }, () => "brace" as const));
+    expect([1, 2, 3, 4].map((n) => engine.observe(blows(n)).turn!.after.foes[0]!.counted!.parts.map((p) => (p.part === "hit" ? [p.perHit, p.hits] : p.part)))).toEqual([[[14, 2]], [[14, 1]], [[14, 2]], [[14, 3]]]);
+    for (const box of ["desk", "phone"] as const) expect(render(blows(1), box), box).toContain('data-sign="called" data-sign-n="2"');
+  });
+
+  it("the Lake Serpent's health is cut in six", () => {
+    for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
+  });
+});

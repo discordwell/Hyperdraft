@@ -70,6 +70,8 @@ export type Foe = {
   readonly says: (hard: boolean) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
+  /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
+  readonly turns?: true;
   /** Its moves show in the dark too, since each is a mark on her own things. A move that is none of its order's (content `asides`) shows without this. */
   readonly seen?: true;
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */

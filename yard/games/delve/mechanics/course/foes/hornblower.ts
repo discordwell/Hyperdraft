@@ -16,6 +16,7 @@ export const hornblower: Foe = {
     "He counts every ore you dig and every ring, less what is muffled or hushed. What the noise wakes is not part of it.",
     `The King's Miner he calls stands in front of him. While ${MINERS === 2 ? "two" : MINERS} King's Miners stand he calls no more, and he Jabs.`,
   ],
+  turns: true,
   readies: (x) => answer(x, 0),
   counted: (x, done) => answer(x, done.noise),
 };

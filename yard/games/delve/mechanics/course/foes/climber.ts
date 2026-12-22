@@ -8,6 +8,7 @@ export const climber: Foe = {
     "When anything of yours has hit it this Work, its Guard included, it Scratches, and your walls meet that. When nothing has, it Grabs.",
     "Cracks are no hit.",
   ],
+  turns: true,
   // One hit as it climbed in owes it nothing: each of her turns starts with its arm out.
   readies: (x) => x.show("Grab"),
   landed: (x) => x.show("Scratch"),

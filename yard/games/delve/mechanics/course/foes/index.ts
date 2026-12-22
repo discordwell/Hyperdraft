@@ -36,8 +36,11 @@ const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
-/** Whether a kind of foe's move is counted from her row (foe.ts `blow`), so its number changes with every card laid. */
-export const countsRow = (enemy: string): boolean => FOES[keyOf(enemy)]?.blow !== undefined;
+/** Whether a kind of foe's move is read from her row (foe.ts `blow`, `turns`), so what is over its head changes with every card laid. */
+export function countsRow(enemy: string): boolean {
+  const foe = FOES[keyOf(enemy)];
+  return foe?.blow !== undefined || foe?.turns === true;
+}
 
 /** A kind of foe's whole rule, as its wiki page says it: its question at each difficulty where the number differs, then the rest. */
 export function ruleOf(enemy: string): readonly string[] {

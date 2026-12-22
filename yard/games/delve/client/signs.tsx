@@ -19,16 +19,17 @@ import { blockAt, cellAt, foeNameIn, foeNamed, pageObs, rosterOf } from "./table
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
- * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one.
+ * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one;
+ * and at the Foreman's head, the number of cards he called.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies";
+type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "called";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. */
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", foreman: "called" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -38,6 +39,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
+    if (kind === "called") return f.n === undefined ? [] : [{ foe: f.uid, kind, on: { foe: f.uid }, n: f.n }];
     return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
   }),
 ];
@@ -115,6 +117,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
   waits: { as: "tag", glyph: "jaws", title: "Waits", rank: 24 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
+  called: { as: "tag", glyph: "card", title: "He calls", rank: 95 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
@@ -180,6 +183,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
+  called: () => "Lay this many cards and he strikes once. Each card over or under is one more blow.",
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
