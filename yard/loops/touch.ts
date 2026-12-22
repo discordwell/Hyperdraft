@@ -92,7 +92,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   const unknown: string[] = [];
   const unplayed: { card: PoolCard; up: boolean }[] = [];
   let used = 0;
-  let asked = 0;
+  const asked = new Set<string>();
   const label = (card: PoolCard, up: boolean): string => `${card.name}${up ? "+" : ""}`;
   /** One card on one fight. Null when this build has no such card. */
   const walk = async (t: Toucher, card: PoolCard, up: boolean, fight: Fight, how: { asksOnly?: boolean; placesOnly?: boolean }): Promise<CardRead | null> => {
@@ -107,7 +107,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     const r = await t.card(uids[0]!, card.name, how);
     const state = `state ${label(card, up)}${fight === base ? "" : ` on ${fight.id}`}`;
     met.push(...r.faults.map((f) => ({ ...f, on: label(card, up), card: true, state })));
-    if (r.asked.length > 0) asked++;
+    if (r.asked.length > 0) asked.add(card.id);
     return r;
   };
 
@@ -199,7 +199,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   lap("upgraded cards");
   const seconds = Math.round(spent());
   const said = [
-    `${used} of ${toWalk.length} cards used once${o.asks ? " for what they ask" : ""}, ${asked} of them asked something`,
+    `${used} of ${toWalk.length} cards used once${o.asks ? " for what they ask" : ""}, ${asked.size} of them asked something`,
     ...(left.length === 0 ? [] : [`not reached, no fight tried let them be played: ${left.map((c) => label(c.card, c.up)).join(", ")}`]),
     ...(unknown.length === 0 ? [] : [`not drawn in a hand by this page: ${unknown.join(", ")}`]),
     ...(pagesUsed === 0 ? [] : [`${pressed} controls on ${pagesUsed} pages`]),
