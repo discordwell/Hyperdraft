@@ -99,7 +99,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
   // The elites, each with a keeper's thing behind it.
   // The Lamp-thief alone: its sack lights the King's fight.
-  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], gives: "colour" },
+  // 2026-12-22 (the first turn): he slips in first, and his Snatch comes on turn two. At once it was 36 past every wall on
+  // Hard, and in 8 first hands of 40 nothing she could lay stopped all of it.
+  { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
