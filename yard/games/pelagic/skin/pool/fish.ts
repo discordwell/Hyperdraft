@@ -6,7 +6,6 @@ import type { Rig } from '../poses.ts'
 import { eye, type XY } from '../sculpt.ts'
 
 const { sin, cos, PI } = Math
-const steel = '#637996', silver = '#93a5b8'
 
 /** A fin's outline drawn as one soft curve through its points. */
 const soft = (points: XY[]) => new T.CatmullRomCurve3(points.map(([x, y]) => new T.Vector3(x, y, 0)), true)
@@ -15,17 +14,18 @@ const soft = (points: XY[]) => new T.CatmullRomCurve3(points.map(([x, y]) => new
 // Mostly mouth. The jaw hangs open like a trap and shuts on the strike, needle between needle.
 function bristlemouth({ body, moves }: Rig) {
   const hide = p.pink, rear = body.joint(-6, 1), tail = rear.joint(-36, -1)
-  rear.tube(hide, [[13, 3, 0, 3], [9, 3, 0, 9], [2, 2, 0, 12], [-6, 1, 0, 10.8], [-17, 0, 0, 8], [-31, -1, 0, 4.4], [-39, -1, 0, 2.8], [-42, -1, 0, 0]], 0, p.wine, 5)
+  rear.tube(hide, [[6, 5, 0, 3], [3, 4, 0, 8], [-1, 2, 0, 11.4], [-7, 1, 0, 10.8], [-17, 0, 0, 8], [-31, -1, 0, 4.4], [-39, -1, 0, 2.8], [-42, -1, 0, 0]], 0, p.wine, 5)
   rear.fin(p.lilac, soft([[2, 8], [-3, 19], [-9, 24], [-14, 22], [-17, 13], [-19, 5]]), -1, 1.2)
   rear.fin(p.lilac, soft([[-7, -6], [-11, -17], [-16, -20], [-22, -15], [-34, -8], [-35, -2]]), -1, 1.2)
   for (let i = 0; i < 3; i++) rear.tube(p.dusk, [[-3 - i * 5, 10 - i, 0, .9], [-6 - i * 3.6, 21 - i * 2.4, 0, .3]], 0, undefined, 1)
   tail.fin(p.lilac, [[4, 2], [-8, 10], [-19, 20], [-23, 18], [-14, 3], [-12, 0], [-14, -3], [-22, -17], [-18, -19], [-8, -10], [4, -2]], 0, 1.4)
-  const lights = [0, 1, 2].map(() => rear.joint())
-  for (let i = 0; i < 7; i++) {
+  const lamps = Array.from({ length: 7 }, (_, i) => {
     const x = 9 - i * 6.7, y = -7.2 + i * .75, r = 3 - i * .16
     rear.oval(p.plum, x, y, 8.6 - i * .9, r * 1.36, r * 1.36, 2)
-    lights[i % 3]!.oval(p.core, x, y, 10.4 - i * .9, r, r, 1.6, 0, 1)
-  }
+    const lamp = rear.joint(x, y, 10.4 - i * .9)
+    lamp.oval(p.core, 0, 0, 0, r, r, 1.6, 0, 1)
+    return lamp
+  })
   const skull = body.joint(-2, 1), jaw = body.joint(-1, -4)
   skull.fin(p.wine, [[-6, -3], [6, 4], [44, 8], [38, -1], [12, -11], [0, -13]], -1, 3)
   skull.tube(hide, [[-9, 2, 0, 12.6], [4, 6, 0, 13, 11], [17, 10, 0, 9.6, 10], [31, 11, 0, 5.6, 7], [42, 10, 0, 3.4, 5], [47, 9, 0, .1]], 0, p.rose, 5)
@@ -44,16 +44,16 @@ function bristlemouth({ body, moves }: Rig) {
     rear.rotation.y = .1 * sin(t * 4) * (1 - sink)
     tail.rotation.y = .5 * sin(t * 4 - 1) * (1 - sink) + .5 * strike
     tail.rotation.z = -.35 * recoil + .3 * sink
-    // The lamps run from the gill to the tail, and all burn as it bites.
-    lights.forEach((row, i) => {
-      row.scale.z = 1.35 + .35 * sin(t * 3.2 - i * 2.1)
-      row.visible = sink < .55 + i * .15
+    // The light runs from the gill to the tail, every lamp burns as it bites, and they go out one by one as it dies.
+    lamps.forEach((lamp, i) => {
+      lamp.scale.setScalar(1 + .22 * sin(t * 3 - i * .8) + .16 * strike)
+      lamp.visible = sink < .3 + i * .1
     })
     body.position.x += 8 * strike - 5 * coil - 60 * leave
   })
 }
 
-// The sail runs the whole back, a tooth to a ray. It lies down to swim, stands to strike, and the points run like a saw.
+// The sail runs the whole back, a tooth to a ray. It folds as the fish draws itself in and stands up with the bite.
 function handsaw({ body, moves }: Rig) {
   const coat = p.opal, web = p.glass
   const rear = body.joint(-24), tail = rear.joint(-40, -7)
@@ -140,7 +140,7 @@ function snipeEel({ body, moves }: Rig) {
 
 // Slow and heavy. Its fins are limbs and go like a walking animal's; the skull has a hinge of its own, and lifts to bite.
 function coelacanth({ body, moves }: Rig) {
-  const coat = steel, web = p.whale
+  const coat = '#637996', silver = '#93a5b8', web = p.whale
   body.tube(coat, [[-44, 0, 0, 12, 7], [-30, 0, 0, 17, 11], [-10, 1, 0, 22, 15], [12, 1, 0, 23, 17], [28, 1, 0, 20, 15], [36, 0, 0, 14, 11]], 0, silver, 6)
   const tail = body.joint(-40)
   tail.tube(coat, [[4, 0, 0, 12.6, 7], [-12, 0, 0, 9, 5], [-26, 0, 0, 5, 3], [-36, 0, 0, 2.6], [-38, 0, 0, 0]], 0, silver, 5)
@@ -166,7 +166,7 @@ function coelacanth({ body, moves }: Rig) {
   })
   const rand = sequence(66)
   for (let i = 0; i < 22; i++) {
-    const x = -36 + 66 * rand(), r = 13 + 10 * cos((x - 6) / 34) , y = r * (1.5 * rand() - .68)
+    const x = -36 + 66 * rand(), r = 13 + 10 * cos((x - 6) / 34), y = r * (1.5 * rand() - .68)
     body.oval(p.foam, x, y, .72 * Math.sqrt(Math.max(1, r * r - y * y)), 1.5 + 1.7 * rand(), 1.2 + rand(), .7, rand() * 3)
   }
   const skull = body.joint(26, 2), jaw = body.joint(26, -7)
@@ -272,7 +272,7 @@ function skate({ body, moves }: Rig) {
     }
     tail.rotation.y = .12 * breath - .5 * coil + .3 * strike
     tail.rotation.z = .16 * sin(t * 1.3) * live + .4 * recoil
-    disc.rotation.x = -.92 - .16 * strike + .2 * coil - 2.2 * sink
+    disc.rotation.x = -.92 - .16 * strike + .2 * coil + .3 * recoil - 2.2 * sink
     // It rears, then claps itself down over what it has found.
     body.rotation.z += .1 + .3 * coil - .16 * strike
     body.position.y += 12 * coil - 12 * strike
