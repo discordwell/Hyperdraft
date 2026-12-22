@@ -173,14 +173,14 @@ export function Chart(props: Props): ReactNode {
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
           <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 84, left: -42, top: -92, filter: `drop-shadow(0 0 ${road.reach > 0 ? 16 : 5}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 40, top: -84, whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -124, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
           <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
           <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
         <Key map={map} />
-        <Light road={road} lit={props.lantern.lit} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
+        <Light road={road} lit={props.lantern.lit} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
       </div>
     </Place>
   );
@@ -262,13 +262,13 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern shows, and what waits in the fights ahead. */
-function Light(props: { readonly road: RoadView; readonly lit: number; /** There is dark water ahead. */ readonly dark: boolean }) {
+function Light(props: { readonly road: RoadView; readonly lit: number; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }) {
   const { road, lit } = props;
   return (
     <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
       {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
       {props.dark && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>
-        {lit > 0 ? `Your lantern shows the next ${road.reach} rows.` : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}
+        {lit > 0 ? (props.all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${road.reach} rows.`) : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}
       </p>}
     </div>
   );

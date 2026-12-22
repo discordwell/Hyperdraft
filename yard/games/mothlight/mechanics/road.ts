@@ -155,7 +155,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
   switch (change.do) {
     case "gold": return [{ cost: change.n < 0, icon: "gold", text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
     case "allGold": return [{ cost: true, icon: "gold", text: `Give all your gold (${run.gold})` }];
-    case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${change.n}` }];
+    case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
