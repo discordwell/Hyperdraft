@@ -16,15 +16,17 @@ import { opsIn } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
-import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
+import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { EAT_GONE, eatShown, numberWord } from "../mechanics/fall/words.ts";
+import { EAT_GONE, deedsSaid, eatShown, numberWord, stopSaid } from "../mechanics/fall/words.ts";
 import type { KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import { cardQuestions } from "../wiki/cards.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
-import { game } from "./index.ts";
+import { DECK_CARDS, game } from "./index.ts";
 import { STATUS } from "./keys.ts";
+import { MARK_SAID } from "./statuses.ts";
 
 /** Every term's id: its page's address. A mark's is its status's. */
 export const TERM = {
@@ -106,6 +108,8 @@ export const TERM = {
   keepsake: "keepsake",
   cleaners: "the-cleaners",
   deeds: "deeds",
+  fight: "fight",
+  hard: "hard-fight",
   rest: "rest",
   treasure: "treasure",
   unknown: "unknown",
@@ -232,13 +236,8 @@ const printed = (g: Game, kw: KeywordName): boolean =>
 export function termsOf(g: Game): GameTerms {
   const t = fallTuning(g);
   const roles = rolesOf(g, reading);
-  const { cards, relics, enemies } = g.content;
-  // A thing named as the thing to do, for a mark's page: a card played, a keepsake held, a foe by its name.
-  const say = (ref: Ref): string => {
-    if (ref.kind === "card") return `play ${cards[ref.id as keyof typeof cards]?.name ?? ref.id}`;
-    if (ref.kind === "trophy") return `hold ${relics[ref.id as keyof typeof relics]?.name ?? ref.id}`;
-    return enemies[ref.id as keyof typeof enemies]?.name ?? ref.id;
-  };
+  // Who comes to the whale, and kin that turn up as cards, are met late and never on offer: no word's page names them.
+  const shown = (refs: readonly Ref[]): Ref[] => refs.filter((r) => r.kind !== "card" || g.content.cards[r.id as keyof typeof g.content.cards]?.rarity !== "special");
   /** `rules`: the ids of the rules it rests on, the one that says it first. */
   const row = (id: string, name: string, kind: TermKind, forms: readonly string[], short: string, page: readonly string[], rules: string): GameTerm => ({
     id,
@@ -246,13 +245,14 @@ export function termsOf(g: Game): GameTerms {
     kind,
     forms,
     short,
-    page: kind === "status" ? [...page, ...makerLines(name, roles.made(id), say)] : page,
+    page,
     rules: rules.split(" ").filter((r) => r !== "").map((r) => `${FALL}.${r}`),
-    makes: roles.makes(id),
-    reads: roles.reads(id),
+    makes: shown(roles.makes(id)),
+    reads: shown(roles.reads(id)),
   });
   const places = numberWord(t.floor);
   const most = numberWord(t.deathMost);
+  const stop = stopSaid(g);
   const terms: GameTerm[] = [
     // ---- the table
     row(TERM.creature, "Creature", "term", ["creatures?"], "Anything with power and toughness: your followers and the hunt's kin.", ["A creature is a follower of yours or a kin of the hunter's.", "The hunter is no creature: it has health, and no power or toughness."], "creature body"),
@@ -297,7 +297,7 @@ export function termsOf(g: Game): GameTerms {
       "A follower that leaves your floor loses what it has grown, unless its card says it keeps it.",
     ], "leave grow"),
     // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
-    row(TERM.grown, "Grown", "status", ["Grown"], "How much bigger it is than it began: a kin's body, or each of the hunter's strikes.", ["Grown on a kin is +1/+1 for each food it ate.", "Grown on the hunter makes each of its strikes that much bigger."], "hunt-eats grows"),
+    row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate.", "Grown on the hunter makes each of its strikes that much bigger."], "hunt-eats grows"),
     row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["A Grow adds to each strike the hunter makes from then on.", "Every hunter Grows 1 on turn 1."], "grows stages"),
     row(TERM.grows, "Grows N", "term", ["grows? [0-9]+", "grows?", "grown", "growth"], "+N power and +N toughness until it leaves your floor.", [
       "What a follower has grown stays from turn to turn.",
@@ -395,12 +395,12 @@ export function termsOf(g: Game): GameTerms {
     ], "through"),
     row(TERM.shell, "Shell", "term", ["shell"], "Each hit on it is 1 smaller.", ["A creature with a shell takes 1 less from each hit.", "A shell stops no Sting."], "shell stung"),
     // ---- the marks
-    row(TERM.stung, "Stung N", "status", ["Stung", "Sting"], "It takes N as its side's turn starts, and then N falls by 1.", [
+    row(TERM.stung, "Stung N", "status", ["Stung", "Sting"], MARK_SAID.stung, [
       "A Stung follower takes it as your turn starts, and a Stung foe as the hunt's turn starts.",
       "A second Sting adds to the first.",
       "No guard and no shell stops a Sting.",
     ], "stung"),
-    row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], "A kin does nothing and blocks nothing this round. The hunter's next strike is halved.", [
+    row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], MARK_SAID.dazzled, [
       "A Dazzled kin neither strikes, eats nor blocks this round.",
       "A Dazzled hunter's next strike is halved, and its next two if you Dazzle it twice.",
       "A Dazzle lasts until your next turn starts.",
@@ -452,14 +452,17 @@ export function termsOf(g: Game): GameTerms {
     // ---- between fights
     row(TERM.catch, "Catch", "term", ["catch"], "What fights pay, and what the cleaners take.", ["Catch is yours for the whole run."], ""),
     row(TERM.keepsake, "Keepsake", "term", ["keepsakes?"], "A thing Maren keeps for the run. It works in every fight.", ["A keepsake works by itself, and costs nothing."], ""),
-    row(TERM.cleaners, "The cleaners", "term", ["the cleaners"], t.collection ? "The shop: cards, keepsakes and practice, for catch." : "The shop: cards and keepsakes for catch, and a card taken out of your deck.", ["You can buy as much as you can pay for at the cleaners."], t.collection ? "practice" : "clean-out"),
-    row(TERM.deeds, "Deeds", "term", ["deeds?"], "A fight's own aims beside the win. Each deed done pays more catch.", [`A deed done pays ${t.deedPays} catch when you win.`], "deeds"),
-    row(TERM.rest, "Rest", "term", ["Rests?"], "A stop where you heal, or practise a card.", ["At a Rest you do either, and move on."], ""),
-    row(TERM.treasure, "Treasure", "term", ["Treasure"], "A stop with a keepsake to take.", ["A Treasure has no fight."], ""),
-    row(TERM.unknown, "Unknown", "term", ["Unknown"], "A stop with a choice. Each way through it shows what it costs and what it gives.", ["An Unknown never hides a cost."], ""),
+    row(TERM.cleaners, "The cleaners", "term", ["the cleaners", "Shops?"], stop.shop, ["You can buy as much as you can pay for at the cleaners."], `stop-shop ${t.collection ? "practice" : "clean-out"}`),
+    row(TERM.deeds, "Deeds", "term", ["deeds?"], `A fight's own aims beside the win. Each deed done pays ${t.deedPays} catch when you win.`, Object.values(deedsSaid()).map((d) => `The deed ${d.name} asks you to ${d.done}.`), "deeds"),
+    // The longer name first, so that "Hard fight" is not read as a Fight.
+    row(TERM.hard, "Hard fight", "term", ["Hard fights?"], stop.hard, ["The map shows each Hard fight, so you never walk into it unawares."], "stop-hard"),
+    row(TERM.fight, "Fight", "term", ["Fights?"], stop.fight, ["The first stop of every act is a Fight."], "stop-fight"),
+    row(TERM.rest, "Rest", "term", ["Rests?"], stop.rest, ["A card you practise at a Rest is a better form of itself for the rest of the run."], "stop-rest"),
+    row(TERM.treasure, "Treasure", "term", ["Treasures?"], stop.treasure, ["A Treasure costs no catch."], "stop-treasure"),
+    row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
   ];
-  return { game: "pelagic", terms, names: thingNames(g), questions: QUESTIONS };
+  return { game: "pelagic", terms, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS) } };
 }
 
 /** Pelagic's terms, read from the pack. */

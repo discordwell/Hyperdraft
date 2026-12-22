@@ -23,7 +23,7 @@ import { initFall } from "./state.ts";
 import { FALL_TUNING, fallTuning } from "./tuning.ts";
 import { fallAfterDraw, fallTurnStart } from "./turn.ts";
 import { fallCardWorth, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "./value.ts";
-import { fallAmountNow, fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord } from "./words.ts";
+import { fallAmountNow, fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord, stopRules } from "./words.ts";
 
 export const fall: Mechanic<FallState, FallRun> = {
   id: FALL,
@@ -34,7 +34,7 @@ export const fall: Mechanic<FallState, FallRun> = {
   writes: [FALL, "hand", "piles", "enemies", "statuses", "hp", "gold"],
   tuning: FALL_TUNING,
   rules: fallRules(FALL_TUNING),
-  rulesAt: (game) => fallRules(fallTuning(game)),
+  rulesAt: (game) => [...fallRules(fallTuning(game)), ...stopRules(game)],
   check: (game) => [...fallCheck(game), ...foesCheck(game)],
   init: initFall,
   run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle },

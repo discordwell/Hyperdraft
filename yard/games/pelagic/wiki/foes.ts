@@ -49,6 +49,14 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-isopod": "It walks the sea bed on fourteen legs and rolls up in its shell when it is touched.",
 };
 
+const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T => {
+  const x = of[key];
+  if (x === undefined) throw new Error(`wiki/foes.ts: nothing for ${key}`);
+  return x;
+};
+const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
+const kinOf = (key: FightKey) => given(FIGHT_SPECS, key).kin;
+
 // ---- a hunter ---------------------------------------------------------------------------------------------------------------
 
 /** What a turn's moves come to on Regular, when the hunter's strikes have grown by `grown`: "a light strike for 5". */
@@ -69,7 +77,7 @@ const eaten = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "eat
 
 /** What lands on each turn, with what its strikes have grown by then counted: a line a turn, then its frenzy. */
 function turnLines(key: FightKey): string[] {
-  const h = HUNTER_SPECS[key];
+  const h = huntOf(key);
   const start = h.turns[0].reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   const grows = h.grows ?? 1;
   const from = h.turns.length + 1;
@@ -88,7 +96,7 @@ function turnLines(key: FightKey): string[] {
 /** Who comes to a hunt, and when. */
 function arrivalLines(key: FightKey): string[] {
   const byKin = new Map<Kin, number[]>();
-  for (const [turn, kin] of Object.entries(FIGHT_SPECS[key].kin)) byKin.set(kin, [...(byKin.get(kin) ?? []), Number(turn)]);
+  for (const [turn, kin] of Object.entries(kinOf(key))) byKin.set(kin, [...(byKin.get(kin) ?? []), Number(turn)]);
   if (byKin.size === 0) return ["It comes alone, and no kin joins it."];
   return [...byKin].map(([kin, turns]) => {
     const name = KIN_SPECS[kin].name;
@@ -100,23 +108,23 @@ function arrivalLines(key: FightKey): string[] {
 
 /** What a hunt eats, the hunter's own meals and its kin's. */
 function mealLines(key: FightKey): string[] {
-  const h = HUNTER_SPECS[key];
+  const h = huntOf(key);
   const meals = h.turns.flatMap((t, i) => (eaten(t) === 0 ? [] : [{ turn: i + 1, n: eaten(t) }]));
-  const kin = [...new Set(Object.values(FIGHT_SPECS[key].kin))].flatMap((k) => {
+  const kin = [...new Set(Object.values(kinOf(key)))].flatMap((k) => {
     const n = KIN_SPECS[k].moves.reduce((most, m) => (typeof m === "object" ? Math.max(most, m.eat) : most), 0);
     return n === 0 ? [] : [`each ${KIN_SPECS[k].name} up to ${n} at a time`];
   });
   const own = meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`It never eats itself, but its kin do, ${and(kin)}.`];
-  return [Object.keys(FIGHT_SPECS[key].kin).length === 0 ? "It never eats." : "It never eats, and neither do its kin."];
+  return [Object.keys(kinOf(key)).length === 0 ? "It never eats." : "It never eats, and neither do its kin."];
 }
 
 function hunterParts(key: FightKey): OwnPart[] {
-  const h = HUNTER_SPECS[key];
-  const food = FIGHT_SPECS[key].food;
+  const h = huntOf(key);
+  const food = given(FIGHT_SPECS, key).food;
   return [
-    { title: "Who it is", lines: [WHO[key]] },
+    { title: "Who it is", lines: [given(WHO, key)] },
     { title: "Turn by turn", lines: ["This is what lands each turn, with what it Grows on turn 1 counted. Every light strike has Through.", ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
     { title: "What it eats", lines: [...(food === undefined ? [] : [`The whale lies here, so the fall opens on ${food} food.`]), ...mealLines(key)] },
@@ -127,7 +135,7 @@ function hunterParts(key: FightKey): OwnPart[] {
 
 function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
   const k = KIN_SPECS[kin];
-  const hunts = FIGHTS.filter((f) => f.act === act && Object.values(FIGHT_SPECS[f.key].kin).includes(kin)).map((f) => HUNTER_SPECS[f.key].name);
+  const hunts = FIGHTS.filter((f) => f.act === act && Object.values(kinOf(f.key)).includes(kin)).map((f) => huntOf(f.key).name);
   const strikesAlways = k.moves.every((m) => m === "strike");
   const eats = k.moves.some((m) => typeof m === "object");
   const does = [
@@ -147,7 +155,7 @@ function kinParts(kin: Kin, act: 1 | 2 | 3): OwnPart[] {
 // ---- by id ------------------------------------------------------------------------------------------------------------------
 
 const PARTS: ReadonlyMap<string, readonly OwnPart[]> = new Map([
-  ...FIGHTS.map((f) => [idOf(hunterOf(f.key)), hunterParts(f.key as FightKey)] as const),
+  ...FIGHTS.map((f) => [idOf(hunterOf(f.key)), hunterParts(f.key)] as const),
   ...KIN.flatMap((k) => ([1, 2, 3] as const).map((act) => [idOf(kinKey(k, act)), kinParts(k, act)] as const)),
 ]);
 
