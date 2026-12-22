@@ -8,7 +8,11 @@
 import type { Container } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Running } from "../scene.tsx";
+
+/** A foe's own place in the beat, so no two run in step. */
+export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
 export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number };
@@ -18,6 +22,8 @@ export type Going = {
   /** Ms since the frame before (0 at rest), and the motion's own clock: it stands while the page's does. */
   readonly dt: number;
   readonly clock: number;
+  /** The clock a foe's legs go by (travel.ts `stride`). */
+  readonly stride: number;
   /** How far the land has gone by at the rail since the page opened, in px at the train's largest size (`scale` 1). */
   readonly way: number;
   /** Px a ms the rail goes by now, at `scale` 1. */

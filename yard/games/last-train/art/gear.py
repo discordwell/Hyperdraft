@@ -4,7 +4,6 @@ import json
 import math
 import numpy as np
 from scipy.ndimage import map_coordinates
-from scipy.ndimage import distance_transform_edt, gaussian_filter
 from PIL import Image, ImageDraw
 
 GAME = Path(__file__).resolve().parents[1]
@@ -12,8 +11,6 @@ ART = GAME.parents[2] / 'art-runs/yard-last-train/final/night-line'
 OUT = ART / 'gear'
 RAIL = GAME / 'client/rail'
 pieces = {}
-rider_pieces = {}
-rider_meta = {}
 
 
 def painting(key, pose='idle'):
@@ -322,109 +319,6 @@ def treadmill():
     model = painting('model_one').crop((311, 498, 371, 576)).resize((78, 78))
     wheel('model', model, 39, 39, 39, 0, 4)
     pieces['modelHub'] = disc(model.crop((22, 22, 56, 56)), 17)
-
-
-RIDER_SPECS = {
-    'outrider': {
-        'size': (1053, 810),
-        'legs': [
-            ('fore_far', False, 'fore', [(432, 584), (455, 652), (415, 731), (387, 778)], (62, 47)),
-            ('fore_near', True, 'fore', [(520, 585), (540, 655), (560, 723), (575, 768)], (68, 50)),
-            ('hind_far', False, 'hind', [(670, 579), (684, 646), (660, 712), (640, 764)], (60, 46)),
-            ('hind_near', True, 'hind', [(775, 570), (795, 635), (835, 701), (860, 748)], (66, 49)),
-        ],
-        'front': [(494, 548), (583, 548), (590, 676), (505, 676)],
-    },
-    'devil_rider': {
-        'size': (1503, 866),
-        'legs': [
-            ('fore_far', False, 'fore', [(430, 585), (350, 637), (255, 715), (170, 796)], (66, 49)),
-            ('fore_near', True, 'fore', [(500, 594), (405, 675), (286, 760), (210, 847)], (68, 50)),
-            ('hind_far', False, 'hind', [(1000, 585), (1085, 637), (1160, 715), (1225, 786)], (66, 49)),
-            ('hind_near', True, 'hind', [(855, 590), (930, 662), (1015, 748), (1080, 835)], (68, 50)),
-        ],
-        'front': [(714, 490), (804, 490), (815, 700), (715, 700)],
-    },
-}
-
-
-def rider_line_mask(size, points, width):
-    mask = Image.new('L', size)
-    d = ImageDraw.Draw(mask)
-    d.line(points, fill=255, width=width, joint='curve')
-    r = width // 2
-    for x, y in points:
-        d.ellipse((x-r, y-r, x+r, y+r), fill=255)
-    return np.asarray(mask) > 0
-
-
-def cut_rider(key, spec):
-    source = painting(key)
-    width, height = spec['size']
-    alpha = np.asarray(source)[:, :, 3] > 24
-    whole = np.zeros((height, width), dtype=bool)
-    legs = []
-    for name, near, group, points, widths in spec['legs']:
-        upper = rider_line_mask((width, height), points[:2], widths[0])
-        lower = rider_line_mask((width, height), points[1:], widths[1])
-        full = upper | lower
-        whole |= full
-        legs.append((name, near, group, points, upper, lower))
-
-    # Remove the painted legs and fill the belly from nearby painted pixels, so the body is still one solid drawing.
-    valid = alpha & ~whole
-    _, nearest = distance_transform_edt(~valid, return_distances=True, return_indices=True)
-    arr = np.asarray(source).copy()
-    smooth = np.empty_like(arr, dtype='float32')
-    valid_f = valid.astype('float32')
-    weight = gaussian_filter(valid_f, 9) + 1e-4
-    for channel in range(4):
-        smooth[:, :, channel] = gaussian_filter(arr[:, :, channel].astype('float32') * valid_f, 9) / weight
-    holes = whole & alpha
-    for channel in range(4):
-        values = arr[:, :, channel]
-        values[holes] = (0.35 * values[nearest[0][holes], nearest[1][holes]] + 0.65 * smooth[:, :, channel][holes]).astype('uint8')
-        arr[:, :, channel] = values
-    arr[:, :, 3][holes] = 255
-    body = Image.fromarray(arr)
-    rider_pieces[key + 'Body'] = body
-
-    # Keep the rider's boot as the last small foreground cut when a near foreleg swings under it.
-    front_mask = Image.new('L', (width, height))
-    ImageDraw.Draw(front_mask).polygon(spec['front'], fill=255)
-    front_alpha = np.minimum(np.asarray(front_mask), np.asarray(source)[:, :, 3])
-    front = source.copy()
-    front.putalpha(Image.fromarray(front_alpha.astype('uint8')))
-    rider_pieces[key + 'Front'] = front
-
-    meta_legs = []
-    for name, near, group, points, upper_mask, lower_mask in legs:
-        cuts = []
-        for suffix, mask in (('Upper', upper_mask), ('Lower', lower_mask)):
-            rgba = np.asarray(source).copy()
-            rgba[:, :, 3] = np.minimum(rgba[:, :, 3], (mask * 255).astype('uint8'))
-            box = Image.fromarray(rgba).getbbox()
-            if box is None:
-                raise ValueError(f'empty rider cut {key} {name} {suffix}')
-            pad = 6
-            l = max(0, box[0] - pad); t = max(0, box[1] - pad)
-            r = min(width, box[2] + pad); b = min(height, box[3] + pad)
-            piece = Image.fromarray(rgba).crop((l, t, r, b))
-            part = key + name.title().replace('_', '') + suffix
-            rider_pieces[part] = piece
-            cuts.append((part, [l, t, r-l, b-t]))
-        meta_legs.append({
-            'near': near,
-            'group': group,
-            'hip': points[0], 'knee': points[1], 'ankle': points[2],
-            'upper': cuts[0][0], 'lower': cuts[1][0],
-        })
-    rider_meta[key] = {'size': [width, height], 'body': key + 'Body', 'front': key + 'Front', 'legs': meta_legs}
-
-
-def riders():
-    for key, spec in RIDER_SPECS.items():
-        cut_rider(key, spec)
 
 
 def save():

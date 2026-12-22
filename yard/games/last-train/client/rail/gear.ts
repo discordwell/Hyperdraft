@@ -1,14 +1,15 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { figureUrl, paintedId } from "../art.tsx";
-import { gaitOf, TROLLEY_DECK } from "./ride.ts";
+import { gallops, horse } from "./horse.ts";
+import { BOUND, gaitOf, TROLLEY_DECK } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { BOOTS, CUTS, TRUCKS } from "./gear-cuts.ts";
 import type { Gear, Going, Standing } from "./parts.ts";
-import { FULL_ENGINE } from "./parts.ts";
+import { FULL_ENGINE, saltOf } from "./parts.ts";
 
 const files = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
-const runningUrl = Object.entries(files).find(([path]) => path.endsWith("/running.webp"))?.[1];
+const fileOf = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
 const box = SIZES["char.engine.idle"]!.box;
 export const ENGINE_WIDTH = box[2] - box[0];
 export const DRIVER = 84 * FULL_ENGINE / ENGINE_WIDTH;
@@ -259,26 +260,54 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   return null;
 }
 
-export function makeGear(): Gear {
-  const sheet = {} as Sheet;
+/** A rider's horse at the gallop: whole, its own drawing left out, while it does nothing but run. */
+function rider(id: string, sheet: Texture, group: Container): Run {
+  const stand = horse(id, sheet, group);
+  return (g, at, pose) => {
+    group.visible = pose === "idle";
+    if (group.visible) stand((g.stride / BOUND + saltOf(at.id)) % 1, g.rush);
+    return group.visible;
+  };
+}
+
+/** A sheet's picture, once it is in. A missing or undecodable one leaves the painted figures alone. */
+function sheetOf(name: string, then: (source: ImageSource) => void): () => void {
+  const url = fileOf(name);
   const image = new Image();
-  let source: ImageSource | undefined;
+  let source: ImageSource | null = null;
   image.onload = () => {
     source = new ImageSource({ resource: image, autoGenerateMipmaps: true });
-    for (const key of Object.keys(CUTS) as Part[]) {
-      const [x, y, width, height] = CUTS[key];
-      sheet[key] = new Texture({ source, frame: new Rectangle(x, y, width, height) });
-    }
+    then(source);
   };
-  image.onerror = () => {
-    // A missing or undecodable running-gear sheet leaves the painted figures alone.
-    source = undefined;
+  if (url !== undefined) image.src = url;
+  return () => {
+    image.onload = null;
+    source?.destroy();
   };
-  if (runningUrl !== undefined) image.src = runningUrl;
+}
+
+export function makeGear(): Gear {
+  const sheet = {} as Sheet;
+  let ready = false;
+  let horses: Texture | null = null;
+  const drop = [
+    sheetOf("running", (source) => {
+      for (const key of Object.keys(CUTS) as Part[]) {
+        const [x, y, width, height] = CUTS[key];
+        sheet[key] = new Texture({ source, frame: new Rectangle(x, y, width, height) });
+      }
+      ready = true;
+    }),
+    sheetOf("horses", (source) => {
+      horses = new Texture({ source });
+    }),
+  ];
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {
     dress(who, art, layer, g) {
-      layer.visible = g.moving && source !== undefined;
+      const id = paintedId(art.art);
+      const runs = id !== null && gallops(id);
+      layer.visible = g.moving && (runs ? horses !== null : ready);
       if (!layer.visible) return false;
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {
@@ -291,7 +320,7 @@ export function makeGear(): Gear {
           sprite.scale.set(scale);
           return sprite;
         };
-        rig = { art: art.art, run: assemble(paint, group, art.art) };
+        rig = { art: art.art, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
         rigs.set(layer, rig);
       }
       if (rig.run === null) return false;
@@ -302,9 +331,9 @@ export function makeGear(): Gear {
       return false;
     },
     destroy() {
-      image.onload = null;
       for (const texture of Object.values(sheet)) texture.destroy();
-      source?.destroy();
+      horses?.destroy();
+      for (const off of drop) off();
     },
   };
 }

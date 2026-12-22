@@ -8,6 +8,8 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
+/** A horse's bound, in ms of `Travel.stride`. */
+export const BOUND = 470;
 /** Between two joints of the rail, in px at scale 1. */
 export const JOINT = 366;
 
@@ -109,11 +111,10 @@ export class Ride {
   foe(who: FigureId, art: string, height: number, salt: number): Carry | null {
     const gait = gaitOf(art);
     if (gait === null) return null;
-    const { clock, pace, way, rush } = this.travel;
+    const { clock, stride, way, rush } = this.travel;
     // It gains a little and falls back a little, never the same as its neighbour.
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
-    const quick = Math.sqrt(Math.max(0.6, pace));
-    const beat = (ms: number): number => (clock * quick) / ms + salt;
+    const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
     switch (gait) {
       case "paws": {
@@ -125,8 +126,9 @@ export class Ride {
         return { dx: drift + (stretched ? (STRETCH[art.replace(/^enemy\//, "")] ?? 0) - 0.05 * b : 0.05 * b) * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", under: -(STRETCH[art.replace(/^enemy\//, "")] ?? 0) * height } : {}), ...still };
       }
       case "hooves": {
-        const p = beat(470) * Math.PI * 2;
-        return { dx: drift, dy: -Math.max(0, Math.sin(p)) * 0.045 * height - 0.01 * height, turn: Math.cos(p) * 2.6 * DEG, ...still };
+        // Its legs run to the same beat (horse.ts).
+        const p = beat(BOUND) * Math.PI * 2;
+        return { dx: drift, dy: -(0.034 - 0.034 * Math.cos(p)) * height, turn: Math.sin(p) * 2.6 * DEG, ...still };
       }
       case "air": {
         const p = beat(1400) * Math.PI * 2;

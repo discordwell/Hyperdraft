@@ -7,14 +7,13 @@
 import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
-import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import { aspectOf } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import { makeGear } from "./gear.ts";
 import { makeLand } from "./land.ts";
 import type { Going, Standing } from "./parts.ts";
-import { CRUISE, FULL_ENGINE } from "./parts.ts";
+import { CRUISE, FULL_ENGINE, saltOf } from "./parts.ts";
 import { Pass } from "./pass.ts";
 import { Ride } from "./ride.ts";
 import { makeSmoke } from "./smoke.ts";
@@ -83,7 +82,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const n = place(f.id);
     if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
-    return ride.foe(f.id, f.art, f.height, hash01(f.id, 11));
+    return ride.foe(f.id, f.art, f.height, saltOf(f.id));
   };
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
@@ -167,6 +166,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         moving,
         dt: moving ? f.dt : 0,
         clock: moving ? travel.clock : 0,
+        stride: moving ? travel.stride : 0,
         way: moving ? travel.way : 0,
         speed: moving ? travel.pace * CRUISE : 0,
         pace: moving ? travel.pace : 0,

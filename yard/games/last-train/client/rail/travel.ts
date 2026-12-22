@@ -22,6 +22,8 @@ const KEPT = 1600;
 export class Travel {
   way = 0;
   clock = 0;
+  /** Ms of running at the cruise's step: the clock a foe's legs go by, quicker as the pace rises, and never jumping with it. */
+  stride = 0;
   pace = 1;
   private cars = 0;
   /** What the train is doing: cruising, running (its cars fire) or running hard. */
@@ -88,6 +90,7 @@ export class Travel {
     const e = this.doing === "cruise" ? 1 - (1 - k) ** 2.2 : k * k * (3 - 2 * k);
     this.pace = this.from + (goal - this.from) * e;
     this.way += CRUISE * this.pace * dt;
+    this.stride += dt * Math.sqrt(Math.max(0.6, this.pace));
     this.past.push({ at: this.clock, rush: this.rush });
     while (this.past.length > 2 && this.past[0]!.at < this.clock - KEPT) this.past.shift();
   }

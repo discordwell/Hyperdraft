@@ -96,3 +96,26 @@ describe("how each car rides", () => {
     expect(first.get(3)!).toBeLessThan(first.get(6)!);
   });
 });
+
+describe("how a foe keeps up", () => {
+  // Regression: the beat of its legs was the clock times the pace's root, so a highball late in a long run threw its
+  // stride forward by hundreds of bounds in half a second, and a dog flickered between its two drawings.
+  it("quickens its stride with the pace, as far into a run as the player is", () => {
+    const travel = new Travel();
+    const ride = new Ride(travel);
+    travel.load(4);
+    for (let t = 0; t < 1_200_000; t += 100) travel.step(100);
+    travel.whistle();
+    let changes = 0;
+    let was = ride.foe("e1", "enemy/heeler", 100, 0)?.pose;
+    for (let t = 0; t < 1000; t += 16) {
+      travel.step(16);
+      const now = ride.foe("e1", "enemy/heeler", 100, 0)?.pose;
+      if (now !== was) changes++;
+      was = now;
+    }
+    // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
+    expect(changes).toBeGreaterThan(3);
+    expect(changes).toBeLessThan(12);
+  });
+});
