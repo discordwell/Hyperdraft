@@ -30,7 +30,7 @@ Your hardest match: they light the sea and lose nothing to distance. Recon Drone
 
 ## Against Wolfpack
 
-They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win two in three.
+They want you all at one depth in one turn. Keep two loaded boats that lose little beside the Flagship. If you stand after round 5 you win two in three. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Deep Strike
 
