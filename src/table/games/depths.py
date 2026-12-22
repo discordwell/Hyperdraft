@@ -11,8 +11,8 @@ from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
-from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
-from src.ai.depths.win import doomed
+from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, quick_move, redeal, shapes_of
+from src.ai.depths.win import Win, doomed
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
@@ -21,11 +21,12 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
-LOOK = Effort(beam=10, ends=14, worlds=3, steps=12, wins=1500)  # for the lines that a guest's four seconds are spent on
+LOOK = Effort(beam=10, ends=20, worlds=3, steps=12, rolls=120, wins=1500)  # for the lines that a guest's four seconds are spent on
 #: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
 #: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
 AHEAD = 1
 SIGHT = 1000  # positions looked into for a win that a turn would leave them
+REPLY = 40  # the same after each try of a line, in that deal: it foresees 70 of 100 lost Flagships, the quick player 50
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
@@ -231,26 +232,28 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
         found = [f"{what} {value(was[k])} -> {value(now[k])}" for k, what in
                  (("hull", "Flagship"), ("torpedoes", "Torpedoes"), ("sonar", "Sonar"), ("hand_size", "cards in hand")) if was[k] != now[k]]
         said += [f"{who}: {', '.join(found)}"] if found else []
-    ids = lambda board, zone: [i for key in ("you", "foe") for i in _listed(board[key].get(zone)) if isinstance(i, str)]
-    were, are = ids(before, "boats"), ids(after, "boats")
-    mine = set(_listed(before["you"].get("boats")) + _listed(after["you"].get("boats"))) if are else set()
+    boats = lambda board: [i for key in ("you", "foe") for i in _listed(board[key].get("boats"))]
+    were, are = boats(before), boats(after)
+    mine = set(_listed(before["you"].get("boats")) + _listed(after["you"].get("boats")))
+    told = {key: isinstance(after[key].get("boats"), list) and len(_listed(after[key]["boats"])) == len(after[key]["boats"]) for key in ("you", "foe")}
     for i in dict.fromkeys(were + are):
         a, b = before["cards"].get(i), after["cards"].get(i)
         name = f"[{short(i)}] {'your ' if i in mine else 'their '}{value((b if i in are else a or {}).get('name', '?'))}"
         if i not in are:
-            said.append(f"{name}: gone")
+            said.append(f"{name}: {'gone' if told['you' if i in mine else 'foe'] else 'may be gone'}")
         elif i not in were:
             said.append(f"{name}: comes in at {_depth(b.get('depth'))}")
         elif diffs := _boat_changes(a, b):
             said.append(f"{name}: {', '.join(diffs)}")
-    drawn = [after["cards"].get(i, {}) for i in _listed(after["you"].get("hand")) if isinstance(i, str) and i not in before["cards"]]
+    drawn = [after["cards"].get(i, {}) for i in _listed(after["you"].get("hand")) if i not in before["cards"]]
     if drawn:
         said.append("you draw " + ", ".join(value(c.get("name", "?")) for c in drawn))
     return said
 
 
-def _listed(zone: Any) -> list[Any]:
-    return zone if isinstance(zone, list) else []
+def _listed(zone: Any) -> list[str]:
+    """What surely lies there: a card the deals do not agree on is ``{"unsure": True}``, and so is a whole zone when they count it differently."""
+    return [i for i in zone if isinstance(i, str)] if isinstance(zone, list) else []
 
 
 def _depth(d: Any) -> str:
@@ -268,9 +271,9 @@ def _boat_changes(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     if a.get("depth") != b.get("depth"):
         said.append(f"now at {_depth(b.get('depth'))}")
     if a.get("seen") != b.get("seen"):
-        said.append({True: "seen", False: "dark"}.get(b.get("seen"), "seen ?"))
+        said.append({"True": "seen", "False": "dark"}.get(str(b.get("seen")), "seen ?"))
     if a.get("loaded") != b.get("loaded"):
-        said.append({True: "loaded", False: "torpedo spent"}.get(b.get("loaded"), "loaded ?"))
+        said.append({"True": "loaded", "False": "torpedo spent"}.get(str(b.get("loaded")), "loaded ?"))
     return said
 
 
@@ -319,7 +322,12 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        return carry_on(sea, me, until - sea.turn)
+        while sea.winner is None and sea.active == me:
+            C.do(sea, quick_move(sea))
+        chance = carry_on(sea.copy(), me, until - sea.turn)
+        if chance and sea.winner is None and sea.shot is None and Win(sea, True).found(sea, REPLY, lambda: False):
+            return 0.0  # the quick player misses most kills of several moves, and our Hard does not
+        return chance
 
     def sure(self, game: DepthsGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         """Up to the first card that it turns up, and as if nobody stepped in: where somebody does, the win goes another way, and is
