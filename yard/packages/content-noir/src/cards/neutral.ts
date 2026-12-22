@@ -267,8 +267,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     // The other common that adds to the count of cards Exhausted by being played.
     id: cardId("run_for_it"), name: "Run For It", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(12)], ["exhaust"]),
-    upgraded: face(1, [block(12), delay(block(6))], ["exhaust"]),
+    base: face(1, [block(15), delay(gainEnergy(-1))]),
+    upgraded: face(0, [block(15), delay(gainEnergy(-1))]),
   },
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
