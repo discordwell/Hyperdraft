@@ -188,7 +188,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: true, lands: x.n ?? 0, reaches: 0, guards: [] }));
-  const lanes = shown.map((x): Lane => ({ ...x, fig: FIG.foe(x.foe), hidden: foes.some((e) => (e.uid as number) === x.foe && e.intentHidden === true), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
+  // Of a dark strike the outcome says nothing, not even that it comes: it does, unless its foe is gone by then.
+  const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
+  const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
 
   const wins = after !== null && hunter !== null && hunter.dies && after.hp > 0;
   return {

@@ -229,6 +229,8 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       did.add(face.did!);
     }
     expect(did.size).toBeGreaterThan(1);
+    // Regression (step 0, 2026-12-22): an ink's name lists its three cards, and ran out over the button and END TURN.
+    expect(undoFace("mech:fall:ink:c4,c14g,c12h", "Ink with Drift Source #4, Nip #14 (Glow) and Wreckfish #12 (Heat)")).toEqual({ who: "Ink", did: null });
     for (const { state: s, key } of fights) if (key.startsWith("play:")) {
       const face = undoFace(key, engine.name(engine.observe(s), key));
       const hand = (engine.observe(s).screen as unknown as { hand: { uid: number; name: string }[] }).hand;

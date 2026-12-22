@@ -56,6 +56,9 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   const k = readKey(key);
   const said = name.replace(/\.$/, "");
   if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
+  // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
+  if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
+  if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   return { who: said.replace(/^Play /, "").replace(/ on .*$/, ""), did: null };
 }
 

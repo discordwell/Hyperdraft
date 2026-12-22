@@ -471,6 +471,25 @@ describe("where everyone stands", () => {
 });
 
 describe("what a dark strike will take", () => {
+  it("runs in the water, with a place for a guard, though the outcome cannot say that it comes", () => {
+    // Regression (step 0, 2026-12-22): under the new rules only its "?" was drawn, and no lane.
+    const { b } = at(modelOf(dark[0]!));
+    const lanes = b.lanes.filter((l) => l.hidden);
+    expect(lanes.length).toBeGreaterThan(0);
+    for (const l of lanes) expect(l.comes).toBe(b.outcome?.after.foes[l.foe]?.dies !== "end");
+    // Who guards it may die of it, and wears the sign that says so.
+    let guards = 0;
+    for (const s of dark) for (const [id, cs] of Object.entries(engine.observe(s).turn!.choices)) {
+      const c = cs.find((x) => x.order.kind === "g" && x.key !== null && lanes.some((l) => l.ref === x.order.guards));
+      const r = c === undefined ? null : engine.step(s, c.key!);
+      if (r === null || !r.ok) continue;
+      const f = engine.observe(r.state).turn!.outcome!.after.followers[Number(id)]!;
+      if (f.dies === null) expect(f.doubt, `follower ${id}`).toBe(true);
+      guards++;
+    }
+    expect(guards).toBeGreaterThan(0);
+  });
+
   const life = (html: string): string => /data-plate-of="hero"[\s\S]*?data-value-of="hero\.hp"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
 
   it("is a question on Maren's life, never an arrow to the number it already is; and once it has landed her life is what it is", () => {

@@ -268,14 +268,17 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     }),
     strikers,
     stings: a.stings,
-    after: withDoubt(read, hidden, draft),
+    after: withDoubt(read, hidden, draft, new Set(shownStrikes(es).filter((x) => a.blind.includes(x.foe)).map((x) => x.ref))),
   };
 }
 
-/** The figures' numbers with the dark strike's doubt on each it may change: a follower left standing that waits is free, so a Beckon may pull it. */
-function withDoubt(a: Omit<After, "hidden">, hidden: boolean, draft: FallPayload): After {
+/** The figures' numbers with the dark strike's doubt on each it may change: a follower left standing that waits is free, so a Beckon may pull it; one that guards a dark strike takes nobody knows what. */
+function withDoubt(a: Omit<After, "hidden">, hidden: boolean, draft: FallPayload, dark: ReadonlySet<StrikeRef>): After {
   if (!hidden) return { ...a, hidden };
-  const free = (id: number): boolean => orderOf(draft, id).kind === "w";
+  const free = (id: number): boolean => {
+    const o = orderOf(draft, id);
+    return o.kind === "w" || (o.guards !== undefined && dark.has(o.guards));
+  };
   return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, x]) => [id, { ...x, doubt: x.dies === null && free(Number(id)) }])) };
 }
 
