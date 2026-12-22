@@ -308,8 +308,8 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
   const evs = flat(act);
   const hits = evs.filter(isHeroHit).length;
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
-  if (hits === 0 && !acts) return [];
   const d = actDef(uid, act, at);
+  if (hits === 0 && !acts && !(d?.id === VILLAIN && onlyCalls(d, uid, at))) return [];
   const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
   if (d?.id !== VILLAIN || ("level" in at && at.level === "off")) return [blow];
   const move = kingsMove(d, evs, uid, at), stays = hits > 0 && (move === KING_DARKENS || move === KING_CRASHES);
@@ -318,17 +318,28 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
 
 /** The King's moves by their names (content/act3/foes.ts). */
 const KINGS: Readonly<Record<string, string>> = { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES };
+/** The move of his the page kept from the turn before, as it is played; undefined where it kept none, or he has lost it. */
+const moveKept = (d: EnemyDef, uid: number, at: At): string | undefined => KINGS[d.pattern.actions.find((a) => a.id === at.view.moves?.[uid])?.name ?? ""];
+/**
+ * Whether an act of his with nothing in its log is his call, which on turn one brings nobody and raises nothing
+ * (content/act3/foes.ts `opener`). Where the page kept no move, it is unless he was seen to have lost his.
+ */
+function onlyCalls(d: EnemyDef, uid: number, at: At): boolean {
+  if (at.view.moves?.[uid] !== undefined) return moveKept(d, uid, at) === KING_CALLS;
+  const s = at.before?.inner.screen;
+  return s?.view === "encounter" && s.enemies.some((e) => (e.uid as unknown as number) === uid && e.intent?.hesitate !== true);
+}
 /**
  * Which of his moves The King makes. An act's own move is not in its log, and the page may not say it before he makes it:
  * the view keeps what the turn before ended on (engine.tsx `fold`). On the first turn after a save is opened it is told by
  * what it does: only the dark gives him Guard, of the rest only a call raises him, and the blow out of the dark is the Blow.
  */
 function kingsMove(d: EnemyDef, evs: readonly DelveEvent[], uid: number, at: At): string {
-  const named = KINGS[d.pattern.actions.find((a) => a.id === at.view.moves?.[uid])?.name ?? ""];
+  const named = moveKept(d, uid, at);
   if (named !== undefined) return named;
   const his = (u: UnitRef): boolean => u.unit === "enemy" && (u.uid as unknown as number) === uid;
   if (evs.some((e) => e.e === "block" && his(e.unit) && e.delta > 0)) return KING_DARKENS;
-  if (evs.some((e) => e.e === "status" && his(e.unit) && e.status === RISE && e.delta > 0)) return KING_CALLS;
+  if (!evs.some(isHeroHit) || evs.some((e) => e.e === "status" && his(e.unit) && e.status === RISE && e.delta > 0)) return KING_CALLS;
   const s = at.before?.inner.screen;
   return s?.view === "encounter" && s.enemies.some((e) => (e.uid as unknown as number) === uid && e.block > 0) ? KING_STRIKES : KING_CRASHES;
 }
@@ -512,7 +523,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "wallHits": {
       const { foe, block } = e.about ?? {};
       if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];
-      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }];
+      // A shut shell says once a Work what it stops of one thing (mechanics/course/foes/shell.ts), so a wall's second stone
+      // has neither hit nor sign after it: it is stopped as plainly as the first.
+      const { list, i } = placeOf(cue);
+      const next = list.slice(i + 1).find((x) => !isBlock(x) && (isFire(x) || isFoeHit(x) || isMech(x, COURSE, "wallHits") || isMech(x, COURSE, "sign")));
+      const met = next !== undefined && !isBlock(next) && (isFoeHit(next) || isMech(next, COURSE, "sign"));
+      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met ? [] : takesNothing(foe as unknown as number, at))];
     }
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).

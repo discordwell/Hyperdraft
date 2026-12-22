@@ -660,7 +660,8 @@ export const engine: Engine<Shape> = {
       const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, ...rest } = v;
       v = rest;
     }
-    if (e.e === "intent" && e.actor !== null) v = { ...v, moves: { ...v.moves, [e.actor]: e.action } };
+    // A move lost is none: nobody makes it.
+    if (e.e === "intent" && e.actor !== null) v = { ...v, moves: { ...v.moves, [e.actor]: e.hesitate ? "" : e.action } };
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const wall = wallStruckBy(e as GameEvent);
     if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
