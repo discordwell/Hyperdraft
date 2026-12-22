@@ -513,7 +513,7 @@ def test_the_forge_that_melted_a_stone_feeds_itself():
     for melted in (False, True):
         game, me, foe = table("Warrior", "Mage")
         g, s = game.core, game.core.sides[me]
-        [old] = lay(game, me, "old_river")
+        old, *_ = lay(game, me, *["old_river"] * 4)
         s.mana = 5
         if melted:
             g.melt(me, old)
