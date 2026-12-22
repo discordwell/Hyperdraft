@@ -21,6 +21,7 @@ from src.engine.depths_core import BOAT, MINE, Boat, Card, Held, Move, Sea, do, 
 WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
+LONGEST = 14  # moves of a turn that begins as it comes
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
@@ -34,6 +35,7 @@ class Effort(NamedTuple):
     lines: int = 0  # the best of them that are then played on (0: the best is taken as it is) ...
     tries: int = 0  # ... so many times in all
     ahead: int = 3  # ... for so many turns of either side, and judged there
+    rolls: int = 0  # turns looked at beside those of the beam, which begin with a few shots as they come
     wins: int = 0   # positions looked into for a win this turn that nothing can stop, before all else
     sight: int = 0  # the same to see whether a line leaves the other side such a win next turn
 
@@ -208,7 +210,7 @@ class Thinker:
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
         judged = []
-        for _, line, after in ends:
+        for _, line, after in ends + self._rolled(sea, late):
             if judged and late():
                 break
             worths = [self._played_on(after.copy())]
@@ -299,6 +301,32 @@ class Thinker:
             kept = kept + grown[:self.effort.beam]
             front = [g for g in grown[:self.effort.beam] if g[2].winner is None]
         return kept
+
+    def _rolled(self, sea: Sea, late: Callable[[], bool]) -> list[tuple[float, list[Move], Sea]]:
+        """Turns that begin with a few shots, or moves, as they come and go on like the quick player's. A volley is a poorer place
+        at each of its shots until the card is played that loads the boats again: no beam keeps it to its end."""
+        found, met, root = [], set(), sea
+        for nth in range(self.effort.rolls):
+            if late():
+                break
+            if nth % 4 == 0:
+                root = self.world(sea)
+            at, line, first = root.copy(), [], self.rng.randint(1, 5)
+            while at.winner is None and len(line) < LONGEST:
+                listed = [m for m in different(at, moves(at)) if m.kind != "end"]
+                if listed and len(line) < first and self.rng.random() < 0.8:
+                    move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
+                else:
+                    move = quick_move(at)
+                if move.kind == "end":
+                    break
+                do(at, move)
+                at = answered(at)
+                line.append(move)
+            if tuple(line) not in met:
+                met.add(tuple(line))
+                found.append((0.0, line, at))
+        return found
 
     def answer(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> Move:
         return self.answers(sea, late)[0]

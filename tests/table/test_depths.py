@@ -729,3 +729,15 @@ def test_a_guest_is_told_first_of_a_win_that_nothing_can_stop():
     first, *others = best(GAME, match.game, chair.seat, chair.deck, 1.0, 1)
     assert first.sure and not others and first.line[0].id == "play:a90:f1"
     assert "1. WINS THIS TURN whatever they hold or answer: Play Heavy Torpedo" in think(chair, 1.0)
+
+
+def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it():
+    """The quick player that plays lines on fires the Wolf Admiral and does not see that Quick Reload fires it again."""
+    s = sea({}, {"Wolf Admiral": DEEP}, torpedoes=0, sonar=0)
+    s.sides[0].hand, s.sides[1].hand, s.sides[1].library = [], [Held("b90", CARDS["Quick Reload"])], []
+    s.sides[1].torpedoes, s.boats["f0"].damage = 5, s.boats["f0"].card.hull - 10
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    game = DepthsGame(s)
+    end = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "end")
+    assert GAME.try_line(game, "p1", [end], 1) == 0

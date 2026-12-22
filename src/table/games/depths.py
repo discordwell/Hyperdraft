@@ -11,8 +11,8 @@ from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
-from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
-from src.ai.depths.win import doomed
+from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, quick_move, redeal, shapes_of
+from src.ai.depths.win import Win, doomed
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
@@ -21,11 +21,12 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
-LOOK = Effort(beam=10, ends=14, worlds=3, steps=12, wins=1500)  # for the lines that a guest's four seconds are spent on
+LOOK = Effort(beam=10, ends=20, worlds=3, steps=12, rolls=120, wins=1500)  # for the lines that a guest's four seconds are spent on
 #: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
 #: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
 AHEAD = 1
 SIGHT = 1000  # positions looked into for a win that a turn would leave them
+REPLY = 40  # the same after each try of a line, in that deal: it foresees 70 of 100 lost Flagships, the quick player 50
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
@@ -319,7 +320,12 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        return carry_on(sea, me, until - sea.turn)
+        while sea.winner is None and sea.active == me:
+            C.do(sea, quick_move(sea))
+        chance = carry_on(sea.copy(), me, until - sea.turn)
+        if chance and sea.winner is None and sea.shot is None and Win(sea, True).found(sea, REPLY, lambda: False):
+            return 0.0  # the quick player misses most kills of several moves, and our Hard does not
+        return chance
 
     def sure(self, game: DepthsGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         """Up to the first card that it turns up, and as if nobody stepped in: where somebody does, the win goes another way, and is
