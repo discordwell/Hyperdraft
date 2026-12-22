@@ -1,9 +1,8 @@
 // The board as it is seen: space, the cells, the pieces of ../pieces, what is painted on the cells, and the acts of a turn played on them.
 // It knows no rule. It is told where everybody is (bodies, as `see` gives them) and what happens (acts, from acts.js).
 import * as T from 'three'
-import { begin, bolt, drop, frame, make, METRES, play, pose, sound } from '../pieces/pieces.js'
+import { begin, bolt, drop, frame, hexes, make, makeSpace, METRES, play, pose, sound, squares } from '../organ/her.js'
 import { hear } from '../pieces/sound.js'
-import { hexes, makeSpace, squares } from '../pieces/space.js'
 import { gridOf, rim } from './cells.js'
 
 const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
