@@ -115,7 +115,7 @@ def _load_all(sea, boat):
 
 
 WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
-                     art="scuba_saboteur", on={"launch": _load_all})
+                     art="scuba_saboteur", keys="quick, pack", on={"launch": _load_all})
 RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
 
@@ -129,6 +129,17 @@ SATURATION_STRIKE = _order("Saturation Strike", 0, 1, "This turn nobody can guar
                            idle=lambda sea, me: "Nobody can guard this turn as it is" if sea.sides[me].unanswerable else "")
 WOLFPACK_DOCTRINE = _standing("Wolfpack Doctrine", 3, 0, "All your boats have +1 power for each shot your side has already fired this "
                               "turn, on top of Pack.", keys="all pack", art="pack_mind_officer", worth=2.0)
+
+
+def _hear(sea, me):
+    for boat in sea.of(1 - me):
+        if boat.depth == sea.flagship(me).depth and not sea.seen(boat):
+            sea.find(boat)
+
+
+HYDROPHONE_WATCH = _standing("Hydrophone Watch", 1, 0, "At the start of your turn, find every dark boat at your Flagship's depth.",
+                             keys="hears", art="hydrophone_operator", worth=1.5, on={"start": _hear},
+                             idle=lambda sea, me: "It is in force already" if sea.standing(me, "hears") else "")
 
 # ---------------------------------------------------------------- Silent Hunter: wait in the dark, strike, be gone
 def _listen(sea, post, boat):
@@ -340,12 +351,12 @@ RESUPPLY_RUN = _order("Resupply Run", 0, 2, "Gain {n} Torpedoes and draw a card.
 
 def _pattern(sea, me, depth, n):
     for boat in sea.of(1 - me):
-        if boat.depth == depth:
+        if boat.depth == depth and not sea.seen(boat):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth, seen or not.", _pattern,
-                        n=3, art="pressure_wave", aim="enemy depth")
+CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every dark enemy boat at one depth.", _pattern,
+                        n=3, art="pressure_wave", aim="dark depth")
 
 
 def _implode(sea, me, target):
@@ -379,8 +390,8 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
 WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="shadow_vector")
 SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
                         art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
-CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="wolf_at_the_door",
-                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, sonar=n) if "drone" in boat.card.keys else None})
+CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Torpedo.", n=1, art="wolf_at_the_door",
+                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, torpedoes=n) if "drone" in boat.card.keys else None})
 DEEP_FLAG = _flagship("Flagship Leviathan", "When it dives, repair {n} of its hull.", n=2, floor=CRUSH, art="coelacanth_class",
                       on={"dive": lambda sea, flag, n: sea.mend(flag, n)})
 

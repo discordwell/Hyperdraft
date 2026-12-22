@@ -176,6 +176,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const lines = useMemo(() => standing(steps), [steps]);
   const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
+  const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
     const next = lines[i];
@@ -216,7 +217,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
       <span className="t-strip-said" aria-live="polite">
-        {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
+        {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>

@@ -477,6 +477,8 @@
 .scp-story-one > b span { display: inline-flex; align-items: center; color: var(--t-ink-2); }
 .scp-story button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 12.5px/1.2 var(--t-font); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 @keyframes scp-turned { from { opacity: 0; transform: perspective(400px) rotateY(88deg); } to { opacity: 1; transform: none; } }
+.scp-hand .t-hand-card > .scp-playit { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 4 * var(--u)); width: auto; height: auto; translate: -50% 0; rotate: -2deg; }
+.scp .scp-playit .scp-tape { font-size: calc(13 * var(--u)); min-height: calc(30 * var(--u)); }
 .scp-vault-n { display: flex; align-items: center; justify-content: flex-end; gap: .22em; font-size: calc(17 * var(--u)); }
 .scp-vault-n i { opacity: .65; font-size: .8em; }
 .scp[data-phone] .scp-door-price { margin: 0; padding: 0; border: 0; }

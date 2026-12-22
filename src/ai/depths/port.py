@@ -209,7 +209,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             why = card.idle(sea, me)
         else:
             why = {"dark enemy": "The enemy has no dark boat", "seen enemy": "You see no enemy boat",
-                   "enemy depth": "The enemy has no boat", "own empty boat": "All your boats are loaded",
+                   "dark depth": "You can see all their boats", "own empty boat": "All your boats are loaded",
                    "own boat below or empty": "You have no other boat that could rise or load",
                    "own boat at Crush": "You have no boat at Crush"}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
@@ -230,6 +230,18 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
         elif boat.side != me and not sea.seen(boat):
             why = f"Looking costs {sea.price(boat)} Sonar. You have {side.sonar}"
             out.append(Action(f"look:{boat.id}", f"Look at {named(sea, boat, me)}", "look", targets=(boat.id,), disabled_reason=why))
+    aimed = {(m.source, m.targets[0]) for m in listed if m.kind == "fire"}
+    for boat in sea.boats.values():  # a boat that can do something, held over one that it cannot fire at
+        if boat.id not in able or boat.side != me or boat.card.kind != C.BOAT or not boat.loaded or boat.fresh and not boat.has("quick"):
+            continue
+        for target in sea.boats.values():
+            if target.side == me or (boat.id, target.id) in aimed:
+                continue
+            power = sea.power(boat)
+            why = (f"You cannot fire at what you do not see. Looking costs {sea.price(target)} Sonar" if not sea.seen(target)
+                   else f"Too far: each depth on the way takes 1 from its {power} power" if power else "It has no power left to hit with")
+            out.append(Action(f"fire:{boat.id}:{target.id}", f"{_capital(named(sea, boat, me))} at {named(sea, target, me)}", "fire",
+                              source=boat.id, targets=(target.id,), disabled_reason=why))
     return out
 
 

@@ -25,6 +25,7 @@ import re
 from typing import Any, Optional
 
 from src.engine.turn import Phase, Step
+from src.engine.types import CardType
 
 STEPS = {
     Step.UPKEEP: "upkeep", Step.DRAW: "draw", Step.BEGINNING_OF_COMBAT: "begin", Step.DECLARE_ATTACKERS: "attackers",
@@ -44,7 +45,7 @@ _PUMP = re.compile(r"gets? [+x]|double|can't be blocked|gains? ", re.I)
 _ANSWERS = re.compile(r"\b(counter|copy) target|new targets|phases? out|hexproof|indestructible|protection from", re.I)
 _WOUNDS = re.compile(r"\bdamage\b|gets? -", re.I)
 _GROWS = re.compile(r"counters? on|gets? \+|double", re.I)
-_SWEEPS = re.compile(r"\b(destroy|exile|return|sacrifice)s? (all|each)|to each|each (opponent|player|creature)|all creatures|discard", re.I)
+_SWEEPS = re.compile(r"\b(destroy|exile|return|sacrifice)s? (all|each)|(to )?each creature|(?<!to )each (opponent|player)(?! (loses?|gains?) \w+ life)|all creatures|discard", re.I)
 
 
 def new_person(seat: str) -> dict[str, Any]:
@@ -92,9 +93,13 @@ def _bears_on(game: Any, item: Any, offers: list) -> bool:
     from src.ai.mtg.words import item_text
 
     held = [_text(game, la) for la in offers]
+    if any(item.chosen_targets or ()) or any(map(_ANSWERS.search, held)):
+        return True
+    card = game.state.objects.get(getattr(item, "card_id", None) or "")
+    if card is not None and not card.characteristics.types & {CardType.INSTANT, CardType.SORCERY}:
+        return False  # what it does once it is there comes as an ability of its own
     said = item_text(game, item)
-    return (any(item.chosen_targets or ()) or bool(_SWEEPS.search(said)) or any(map(_ANSWERS.search, held))
-            or bool(_GROWS.search(said)) and any(map(_WOUNDS.search, held)))
+    return bool(_SWEEPS.search(said) or _GROWS.search(said) and any(map(_WOUNDS.search, held)))
 
 
 def _worth_a_stop(game: Any, step: str, own: bool, offers: list) -> bool:
