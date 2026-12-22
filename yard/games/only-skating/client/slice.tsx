@@ -89,8 +89,11 @@ export function seamFromContent(from: number): readonly SeamPicture[] | null {
   return [...slotPictures(ended.closing ?? []), actCard(next.act, next.name, 0), ...slotPictures(next.opening ?? [])];
 }
 
-/** The gods' moments said over the stage (fight.tsx `SaidOver`), by the debt's own event (types.ts `DEBT_EV`). */
+/** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
 const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.seen]: "seen", [DEBT_EV.bailiff]: "bailiff", [DEBT_EV.cut]: "cut" };
+/** The last fight's turns, by the line's event: each changes what the fight asks of her, so its lines stay to be read until she acts. */
+const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver" };
+const toRead = (said: Said | null): boolean => said !== null && Object.values(SAID_TO_READ).includes(said.ev);
 
 /**
  * What a cue says over the stage (T7 r1 p1 fixer, 2026-12-15; the lookers' found 1, 2 and 7): a moment of the gods
@@ -104,7 +107,12 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
     const ev = SAID[c.event.ev];
     if (ev !== undefined) return { ev, n: c.event.n };
   }
+  if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
+    const ev = SAID_TO_READ[c.event.ev];
+    if (ev !== undefined) return { ev, n: c.event.n };
+  }
   if (said === null) return null;
+  if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
   // The gods' own lines go as the light moves on. A Bailiff come in or health cut stays to be read until her own turn or
   // the page cuts (first-timer 9: each was gone as the next foe acted).
   const ends = said.ev === "letGo" || said.ev === "seen" ? d.beats.some((b) => b.beat === "turn" || b.beat === "cut") : d.beats.some((b) => b.beat === "cut" || (b.beat === "turn" && b.who === FIG.hero));
@@ -305,8 +313,8 @@ export const slice: Slice<Shape> = {
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     return said === local.said && landed === (local.landed ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, fired, pops, greeted: said === local.said && local.greeted === true };
   },
-  // Once the player can act, nothing is said over the stage any more: a line said is a moment of the replay, never a word at rest.
-  onSettle: (obs, local) => ({ ...local, said: null, landed: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
+  onSettle: (obs, local) => ({ ...local, said: toRead(local.said) ? local.said : null, landed: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).

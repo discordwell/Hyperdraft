@@ -113,6 +113,8 @@ export type End = {
   readonly ultimates: readonly Kind[];
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
+  /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */
+  readonly brings: boolean;
   /** What each foe it reaches is down by the step's end (a mend in their turn counted). Empty for a ride with no foe hit. */
   readonly took: readonly Took[];
   /**
@@ -159,9 +161,10 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 /**
  * A moment of the gods said over the stage while a step replays (slice.tsx `onCue`): a feat letting a debt go (the
  * owner's line, LN264), a feat the gods have seen (`gods/seen`, LN569), a Bailiff come in for a debt, most health cut
- * for a debt left unpaid. `n` is the event's own (a debt's id, or the health cut).
+ * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
+ * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut" | "hangs" | "receiver"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -455,7 +458,7 @@ export const VALUE = {
 /**
  * The glyphs the client draws (glyphs.tsx gives every one, in the packet's line; no part draws a name not here). The
  * shell's plates draw a status by its id, so the pack's status ids are here (content/keys.ts `STATUS`: `dues`; line/foes.ts
- * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`, `yanked`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
+ * `FOE_STATUS`: `strongbox`, `lantern`, `oath`, `cue`, `yanked`, `interest`), and her marks (`grabbed`, `roped`, `whistled`, `marked`, `heckled`), a trick of hers in a frame (`framed`). Each kind of trick has one symbol everywhere it is shown (LN617): on a
  * card, on the bar, on a spot, on its god's blessings and its Bailiff (`god-<kind>`, the kind's symbol cut as the gods'
  * crack).
  */
@@ -467,11 +470,11 @@ export const GLYPHS = [
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
-  "strongbox", "dues", "lantern", "oath", "yanked", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
+  "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // intents, by the parties' wants (packet section 4) and their acts
-  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim",
+  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
   // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell

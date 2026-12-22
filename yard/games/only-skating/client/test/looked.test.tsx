@@ -46,7 +46,7 @@ import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -159,7 +159,7 @@ describe("a moment of the gods", () => {
   });
 
   it("is said over the stage: the owner's line by the dark gods when a debt goes, and the god whose Bailiff comes in", () => {
-    expect(saidLine({ ev: "letGo", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
+    expect(saidLines({ ev: "letGo", n: 1 }, null)).toEqual([{ by: GODS, text: OWNER_LINE }]);
     const s = owing();
     const store = storeOf(s);
     const m = store.getSnapshot().model;
@@ -169,7 +169,7 @@ describe("a moment of the gods", () => {
     expect(view(store, Fight, m)).not.toContain("data-said");
     const mech = mechOf(engine.observe(s));
     const id = mech!.debt.owed[0]!.id;
-    expect(saidLine({ ev: "bailiff", n: id }, mech).text).toContain("Carver");
+    expect(saidLines({ ev: "bailiff", n: id }, mech)[0]!.text).toContain("Carver");
   });
 
   it("stands clear of every foe's intent and plate and of her plate, at every size of the grid, in every room", () => {
@@ -310,16 +310,17 @@ describe("the hand", () => {
   });
 
   // Screen 2: a card picked up marked no target.
-  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
+  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying a click plays it there", () => {
     const aiming = AIMING!;
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
+    // An Ollie in the line first: a card that lands the line on its foe wants one.
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], ["ollie"]);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const uid = handUid(game, s, aiming);
     const markup = view(store, Fight, { ...m, aim: uid });
     const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
     expect(rung.length).toBe(3);
-    expect(unescape(markup)).toContain("Press to play ");
+    expect(unescape(markup)).toContain("Click to play ");
     expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
   });
 });

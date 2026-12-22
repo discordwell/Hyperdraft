@@ -8,8 +8,8 @@
 // line is emptied. Every other end is a ride (`ride.ts` `rideOn`): an empty line can only stay on, and it counts the
 // same (2.1; LN652).
 
-import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EndTurnPayloads, EnemyUid, Json, TurnEnd } from "../../../../packages/core/src/index.ts";
+import { addBlock, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
@@ -24,6 +24,7 @@ import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
+import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
@@ -66,12 +67,6 @@ export function rideRefusal(es: EncSim, s: LineState): string | null {
   return null;
 }
 
-/** Velvet on the board, or null. */
-function velvetOf(es: EncSim): { readonly uid: EnemyUid; readonly hp: number; readonly block: number } | null {
-  const v = es.enc.enemies.find((e) => e.hp > 0 && foeLineOf(es.game, e.enemy)?.role === "velvet");
-  return v === undefined ? null : { uid: v.uid, hp: v.hp, block: v.block };
-}
-
 /** Whether the bar holds the 8x4: two Emperor's Own Grooves in one line (2.6), as the feats' one function finds them; a bar short of eight of a kind holds none, and is not read further. */
 const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && featsOn(bar, PARK_ACT).filter((f) => f.feat === "groove").length >= 2;
 
@@ -94,8 +89,8 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
  * Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her."
  */
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
-  const v = velvetOf(es);
-  if (v === null || v.hp > lineTuning(es.game).velvetFloor) return null;
+  const v = heldUp(es);
+  if (v === null) return null;
   if (!s.doubled && !holds8x4(s.bar)) return null;
   return freeAndClearAfter(es, s.bar) ? v.uid : null;
 }
@@ -194,17 +189,6 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The Receiver stands up out of Velvet hit at 1, at full health, in the same fight, and she is gone (promise 31). */
-function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void {
-  const def = Object.values(es.game.content.enemies).find((d) => foeLineOf(es.game, d.id)?.role === "receiver");
-  if (def === undefined || s.receiver) return;
-  const id: EnemyId = def.id;
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
-  s.receiver = true;
-  emitMech(es, LINE, LINE_EV.receiver, uid as number, undefined, { foe: uid });
-  defeatEnemies(es, [velvet], "fled");
-}
-
 /** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
 function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
   emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
@@ -234,7 +218,8 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
 function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: boolean }): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
-  const before = velvetOf(es);
+  const velvet = velvetOf(es);
+  const before = velvet === null ? null : { uid: velvet.uid, hp: velvet.hp };
   const hand = handFor(es, s);
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
@@ -268,6 +253,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const stays = staysNow(es, s);
   if (stays.cards.size > 0 || (stays.spins && bar.spin > 0)) stood(es, s, "stays");
   const puts = heldPuts(s);
+  const { mult, trickPoints } = s;
   freshLine(es, s);
   // What stays keeps its points, and its symbols that were still on the bar.
   landed.forEach((c, i) => {
@@ -280,6 +266,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] += c.put[k];
   });
   if (stays.spins) s.bar.spin = Math.max(s.bar.spin, bar.spin);
+  // The whole line but the cards that leave it: what is on the bar and in the sum with no card of its own stays too.
+  if (stays.rest) {
+    s.mult = mult;
+    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints);
+    for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), bar[k]);
+  }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", {}, landed);
   if (landing.seven20) fire(es, s, "seven20", {}, landed);
@@ -318,6 +310,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
+  if (es.enc.outcome === null) armOut(es);
   s.whistled = false;
   s.roped = false;
   s.heckled = false;

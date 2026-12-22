@@ -33,7 +33,7 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
+import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, spokenLines, stageDropLook } from "../fight.tsx";
 import { PartPops } from "../pops.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
@@ -323,7 +323,7 @@ export function PhoneFight(props: Props) {
       {(m.said != null || (m.greeted !== true && spokenLines(enc.stage.line).length > 0)) && (
         <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at(saidUnder({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }, held.inPlay.length)), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
-          <Captions lines={m.said != null ? [saidLine(m.said, mech)] : spokenLines(enc.stage.line)} />
+          <Captions lines={m.said != null ? saidLines(m.said, mech) : openingLines(enc, o.run.act)} />
         </div>
       )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>

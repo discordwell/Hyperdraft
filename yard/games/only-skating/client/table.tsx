@@ -824,6 +824,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   heckle: "heckled",
   frame: "framed",
   aim: "aim",
+  collect: "collect",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);
@@ -872,7 +873,7 @@ export function traitWords(e: Pick<EnemyView, "traits">): string {
 }
 
 /** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
-function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""): IntentChip {
+function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = "", spare = 0): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -900,6 +901,8 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""):
     case "junk":
       return { glyph: "junk", n: null, times: 1, tip: said(`puts ${p.name} in your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "mech":
+      // The Block she would have to spare if she rode on now is the number on the chip that takes it.
+      if (p.ev === "collect") return { glyph: "collect", n: spare > 0 ? spare : null, times: 1, tip: `${said(p.text)}${spare > 0 ? ` Ride on now, and that's ${spare}.` : ""}` };
       return { glyph: MECH_GLYPH[p.ev] ?? "unknown", n: MECH_NUMBERED.has(p.ev) ? p.n : null, times: 1, tip: said(p.text) };
     default:
       return { glyph: "unknown", n: null, times: 1, tip: i.text };
@@ -911,13 +914,14 @@ function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""):
  * Forewarned on a ridden line, or every intent hidden). Null for a foe with none. The facts give the same chips as the
  * state's (facts.tsx `figures`), so the held glyph is the drawn one.
  */
-export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden">): Intent | null {
+export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): Intent | null {
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   if (e.intent === null) return null;
   const party = partyOf(e.enemy as string);
   const i = e.intent;
   const traits = traitWords(e);
-  const chips = i.parts.map((p) => chipOf(p, i, party, traits));
+  const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;
+  const chips = i.parts.map((p) => chipOf(p, i, party, traits, spare));
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };
