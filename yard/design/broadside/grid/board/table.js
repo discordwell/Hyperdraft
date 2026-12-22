@@ -23,7 +23,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID }
   let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0, guide = null
-  let D = [], gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
+  let D = [], plain = null, gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
   // ------------------------------------------------ the fight
   /** guide: { only(key), pressed(key, shown) } while somebody leads him through a position: refresher.js. */
@@ -34,9 +34,10 @@ export function mountTable(root, toy, words = {}, options = {}) {
     V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h); layout(); refresh(); sc.settle(bodies(V)); draw()
   }
   /** What stands now: read once after every change. */
+  const dealt = (state) => rules.deals(state).map((d) => { const end = rules.over(d.state); return { ...d, over: end, V: rules.see(d.state), before: rules.before(d.state), F: end ? null : future(rules, d.state, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) } })
   function refresh() {
-    V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null
-    D = rules.over(S) || !rules.deals ? [] : rules.deals(S).map((d) => { const end = rules.over(d.state); return { ...d, over: end, V: rules.see(d.state), before: rules.before(d.state), F: end ? null : future(rules, d.state, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) } })
+    V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; plain = null
+    D = rules.over(S) || !rules.deals ? [] : dealt(S)
     for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
@@ -68,8 +69,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function land(what, d) {
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
-    if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh); deck() }
-    if (what === 'hit' && loads && d.to === 'me') { const q = loads.find((l) => l.side === d.side); if (q && !d.guard) q.on.splice(Math.max(0, q.on.length - d.stopped)); deck() }
+    if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
+    if (what === 'hit' && loads && d.to === 'me') { const q = loads.find((l) => l.side === d.side); if (q && !d.guard) q.on.splice(Math.max(0, q.on.length - (d.out ?? d.stopped))); deck() }
     if (what === 'hit' && words.hit) { if (d.to === 'me') { hull -= d.dmg; gauge() } if (d.by !== 'hull') fly(d.cell, words.hit(d), d.to === 'me' ? 'harm' : 'good') }
     else if (what === 'hit') { if (d.to === 'me') { hull -= d.dmg; gauge() } fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
     if (what === 'order') speak(d)
@@ -189,7 +190,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function look(key) {
     if ((peek?.key ?? null) === (key ?? null)) return
     const t = key && D.length > 1 && spots().find((q) => q.key === key && q.deal > 0)
-    if (t) { peek = { key }; look3(t.deal); return } if (gaze !== null) look3(null)
+    // A card may change what its own swing does, so what is looked at is the future with that very card at the wheel.
+    if (t) { peek = { key }; plain ??= D; D = dealt(rules.step(S, key).state); look3(t.deal); return } if (plain) { D = plain; plain = null } if (gaze !== null) look3(null)
     peek = key ? { key, F: future(rules, rules.step(S, key).state) } : null; cost(); way(); draw()
   }
 
@@ -265,7 +267,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   let touched = false; root.addEventListener('pointerdown', (e) => { touched = e.pointerType === 'touch'; if (touched && gaze !== null && !e.target.closest('.deal')) look3(null) }, true)
   const sideAt = (x, y) => { let best = null, d = phone ? 24 : 36; for (const s of V.me.sides ?? []) for (const c of s.cells) { const [u, v] = sc.px(sc.flat(c), sc.UP), k = Math.hypot(u - x, v - y); if (k < d) { d = k; best = s.side } } return best }
   const warm = (side) => { if (side === hot) return; hot = side; left.querySelectorAll('[data-side]').forEach((e) => e.classList.toggle('lit', !!side && e.dataset.side.split(',').some((n) => side.split(',').includes(n)))); about(); draw() }
-  left.addEventListener('pointerover', (e) => { if (drag || e.pointerType === 'touch') return; const r = e.target.closest('.deal'); if (r || gaze !== null) look3(r ? Number(r.dataset.deal) : null); if (V.me.sides) warm(e.target.closest('[data-side]')?.dataset.side ?? null); if (r) return; const b = e.target.closest('[data-key]:not(:disabled)'); look(b?.dataset.key ?? null) })
+  left.addEventListener('pointerover', (e) => { if (drag || e.pointerType === 'touch') return; const r = e.target.closest('.deal'), i = r && Number(r.dataset.deal), k = r && lifted && D[i]?.wheel && legal.find((q) => q.card === lifted && q.to?.wheel === D[i].wheel); if (k) look(k.key); else if (r || gaze !== null) { look(null); look3(i) } if (V.me.sides) warm(e.target.closest('[data-side]')?.dataset.side ?? null); if (r) return; const b = e.target.closest('[data-key]:not(:disabled)'); look(b?.dataset.key ?? null) })
   left.addEventListener('pointerleave', (e) => { if (drag || e.pointerType === 'touch') return; cool = false; warm(null); look(null); look3(null) })
   hand.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.card'); if (!c || c.classList.contains('fixed') || e.button > 0) return

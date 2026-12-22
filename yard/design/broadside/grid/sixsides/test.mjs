@@ -33,7 +33,7 @@ test('a row beside the wheel shows what comes when that is ordered and nothing e
   everyFight((s) => {
     const D = rules.deals(s); if (D.length < 4) return
     for (const { wheel, state } of D.slice(1)) {
-      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel)?.key; if (wheel && !k) continue
+      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !q.card.startsWith('safeSwing'))?.key; if (wheel && !k) continue // a Safe Swing shows a future of its own, when it is held over the row
       const bodies = (q) => JSON.stringify([rules.see(q).me.at, rules.see(q).me.face, rules.see(q).foes, rules.see(q).me.hull]), first = k ? rules.step(s, k).state : s; if (!k && s.wheel) continue
       assert.equal(bodies(rules.step(rules.step(first, 'end').state, 'end').state), bodies(state))
     }
@@ -44,7 +44,7 @@ test('what End turn says it costs is what it costs, and looking changes nothing'
 })
 test('nobody stands on somebody, nobody fires on turn one, and everything has its word', () => {
   everyFight((s, key, to) => {
-    const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.filter((q) => !q.rides && q.kind !== 'torpedo' && q.kind !== 'mine').flatMap((q) => q.cells)].map(String)
+    const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.filter((q) => !q.mine && q.kind !== 'torpedo' && q.kind !== 'mine').flatMap((q) => q.cells)].map(String)
     assert.equal(new Set(at).size, at.length); if (s.turn === 1) assert.ok(!to.events.some((e) => e.t === 'shot'))
     for (const c of [...v.hand, ...v.fleet]) assert.ok(WORDS.cards[c.id]?.text, c.id); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
   })
