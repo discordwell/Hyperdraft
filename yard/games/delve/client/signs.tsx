@@ -356,13 +356,27 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
   );
 }
 
-/** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. */
-export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean };
+/** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
+export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true };
+/** The one mark a thing wears, its own and those of the blocks it lies on, the worst of them; null for none. */
+export type Worn = { readonly sign: Sign; readonly n: string | undefined };
+export function wornBy(on: SignsOn, b: Bearer): Worn | null {
+  const signs = signsAt(on, b.at, b.uid, b.width);
+  const sign = tagOf(signs);
+  return sign === null ? null : { sign, n: blowsOf(sign, signs) };
+}
+/** How wide a phone's mark stands at scale 1. */
+export function wornWidth(w: Worn): number {
+  const n = w.n ?? numberOf(w.sign);
+  const t = TAG.phone;
+  return Math.max(t.h, 2 * (1.5 + t.pad) + t.glyph + (n === null ? 0 : 3 + String(n).length * 0.62 * t.px));
+}
 
 /**
  * Where a thing's mark stands. On a laid card it takes the band of the card's own picture, between its name and its
  * numbers; on a thing that stands, its foot, below its chips; on a bare block its middle. On a phone a laid card's
- * foot, and over a thing that stands, whose chips fill it, the row above.
+ * foot, and over a thing that stands, whose chips fill it, the row above; where that row has marks of its own, the mark
+ * is one of them (course.tsx).
  */
 export function tagBox(cell: Rect, on: "laid" | "stands" | "bare", phone: boolean): Rect {
   const h = phone ? TAG.phone.h : TAG.desk.h * Math.min(1, cell.h / 152);
@@ -371,8 +385,11 @@ export function tagBox(cell: Rect, on: "laid" | "stands" | "bare", phone: boolea
   return on === "laid" ? mid(cell.y + cell.h * 0.26) : on === "stands" ? mid(cell.y + cell.h - h - 10) : mid(cell.y + cell.h - cell.w / 2 - h / 2);
 }
 
+/** The room the seam's count takes at the foot of a thing that stands on its face, on the desk. */
+const ORE_ROOM = 38;
+
 /** The marks over the course: one a thing, one a bare block, the frost round the blocks it takes, and the line under a stretch. */
-export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean }): ReactNode {
+export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number> }): ReactNode {
   const { on, course, phone } = props;
   const slides = props.slides === true;
   const k = phone ? 1 : Math.min(1, course.cell / 152);
@@ -381,12 +398,11 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   for (const s of on.range) if (s.kind === "stretch") runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
   const under = new Map<number, Bearer>();
   for (const b of props.bearers) for (let i = 0; i < b.width; i++) under.set(b.at + i, b);
-  // A thing's marks are its own and those of the blocks it lies on: the worst of them is drawn.
   const tags: { readonly key: string; readonly sign: Sign; readonly n?: string | undefined; readonly r: Rect }[] = [];
   for (const b of props.bearers) {
-    const signs = signsAt(on, b.at, b.uid, b.width);
-    const sign = tagOf(signs);
-    if (sign !== null) tags.push({ key: `on-${b.uid}`, sign, n: blowsOf(sign, signs), r: tagBox(cellAt(course, b.at, b.width), b.stands ? "stands" : "laid", phone) });
+    const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
+    const cell = cellAt(course, b.at, b.width);
+    if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {
     const sign = under.has(at) ? null : tagOf(signs);
