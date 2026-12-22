@@ -9,6 +9,7 @@ from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
 from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
+from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
 from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Move, Sea
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -190,12 +191,16 @@ def tell(board: dict[str, Any]) -> str:
 
 class Depths(TableGame):
     id, name, port = "depths", "Depths", PORT
+    passing = {"Sea.events": None, "DepthsGame.last": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(f.id, f.name, f.line, f.art) for f in FLEETS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "wolfpack", "silent"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
