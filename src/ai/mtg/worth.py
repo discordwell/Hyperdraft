@@ -181,6 +181,35 @@ def creature(obj: Any, power: int, toughness: int, keywords: frozenset, state: A
     return unit_value(power - p, toughness - t, keywords, mana_value(obj.characteristics.mana_cost)) + told
 
 
+_WAKES = re.compile(r"((?:\{\w\})+): [^.:]*?[Tt]his land becomes a (\d+)/(\d+) ([^.]*)")
+ASLEEP = 2.0            # what a land that can fight is worth in one, as ``creature`` has it for a land awake
+
+
+@lru_cache(maxsize=None)
+def _wakes(text: str) -> Optional[tuple]:
+    """(cost, power, toughness, keywords) of a land that can become a creature."""
+    from src.ai.mtg.combat import KEYWORDS
+
+    found = _WAKES.search(text)
+    if found is None:
+        return None
+    cost, power, toughness, how = found.groups()
+    return mana_value(cost), int(power), int(toughness), frozenset(k for k in KEYWORDS if k in how)
+
+
+def asleep(state: Any, seat: str) -> list[tuple[str, tuple]]:
+    """The lands ``seat`` can wake on its next turn with all its lands untapped, the strongest first."""
+    lands = [o for o in map(state.objects.get, state.zones["battlefield"].objects)
+             if o.controller == seat and CardType.LAND in o.characteristics.types]
+    mana, woken = len(lands), []
+    for oid, how in sorted(((o.id, how) for o in lands if o.card_def is not None and not is_creature(o, state)
+                            and (how := _wakes(o.card_def.text or "")) is not None), key=lambda w: (-w[1][1], w[0])):
+        if mana > how[0]:
+            mana -= how[0] + 1
+            woken.append((oid, how))
+    return woken
+
+
 ATTACKS_FOR = {"Restless Anchorage": 0.8, "Restless Cottage": 0.8, "Sentinel of the Nameless City": 0.8}   # a token
 LOOT = 0.8
 
@@ -367,6 +396,8 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += in_play(obj)
     empty = running_out(state)
     for pid in worth:
+        if pid != state.active_player:
+            worth[pid] -= ASLEEP * len(asleep(state, pid))      # they are in the fight at that (``grown``)
         n = lands[pid]
         worth[pid] += sum(LAND_AT[min(i, len(LAND_AT) - 1)] for i in range(n))
         for i in range(bodies[pid]):
@@ -472,8 +503,14 @@ GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on e
 
 
 def grown(snapshot: Any, state: Any, now: bool) -> Any:
-    """The snapshot with Ouroboroids' next trigger counted: the attacker's when it is still to come this turn (``now``),
-    the defender's in what its creatures are on its own next turn."""
+    """The snapshot with what the next turn brings: the lands the defender can wake for its own attack, and Ouroboroids'
+    next trigger: the attacker's when it is still to come this turn (``now``), the defender's in what its creatures are then."""
+    from src.ai.mtg.combat import Unit
+
+    lands = [Unit(oid, snapshot.defender, power, toughness, 0, keywords, False, False, ASLEEP)
+             for oid, (_, power, toughness, keywords) in asleep(state, snapshot.defender)]
+    if lands:
+        snapshot = replace(snapshot, units=(*snapshot.units, *lands))
     sizes: dict[str, list] = {}
     for u in snapshot.units:
         if state.objects[u.id].name == GROWS and (now or u.seat == snapshot.defender) and not u.leaves:

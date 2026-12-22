@@ -177,3 +177,13 @@ def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
     engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
     _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
     assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
+
+
+def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():
+    """At one life it sent its only creature to attack, and Soulstone Sanctuary killed it."""
+    def attacks(land):
+        game, me, _ = lay({"life": 1, "board": ["Llanowar Elves"], "hand": []}, {"board": [land] + ["Mountain"] * 4, "life": 12}, at="begin_combat")
+        while (d := PORT.decision(game)).kind != "attack":
+            PORT.apply(game, PORT.legal(game, d)[0])
+        return Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label
+    assert attacks("Soulstone Sanctuary") == "No attack" and "Llanowar Elves" in attacks("Mountain")
