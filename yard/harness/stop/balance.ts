@@ -409,7 +409,7 @@ export function runReader(r: Reader, start: GameState) {
 // are set beside the strongest test player the build has, chosen by play on his own starts, and the reading names it in
 // words with how the others did there, so no number is read as another player's. Which player is strongest differs by
 // game: from the 11 of his Pelagic starts its build replays, this reading's players won 8 (the shipped expert), 1 (the
-// census's player) and 1 (the search), where the reading had compared him with the search alone.
+// measuring player) and 1 (the search), where the reading had compared him with the search alone.
 
 /** A test player as a build names it: which (`id`, the same on every build), in words, and its sim flags. */
 export type PlayerSpec = { readonly id: string; readonly name: string; readonly flags: readonly string[] };
@@ -422,7 +422,7 @@ export const PLAYER_STARTS = 30;
 
 /**
  * The test players a build names, in the order a tie between them goes: the shipped expert (sim SKILLS.expert), the
- * census's player (ladder `measuringRung`), and the ladder's reference rung, else its search, which the reading played
+ * measuring player (ladder `measuringRung`), and the ladder's reference rung, else its search, which the reading played
  * alone before 5.78. Never the rollouts rung: one run of it took 298 s on Pelagic, the expert about 30. One a build is
  * too old to name is left out; one that throws is left out with why (`lacks`).
  */
@@ -441,7 +441,7 @@ function playersOf(sim: Readonly<Record<string, unknown>>, ladder: Readonly<Reco
   add("expert", "the shipped expert", () => (expert === undefined ? null : expert.flags.trim().split(/\s+/)));
   const rungsOf = ladder["rungsOf"] as typeof import("../jobs/ladder.ts").rungsOf | undefined;
   const measuring = ladder["measuringRung"] as typeof import("../jobs/ladder.ts").measuringRung | undefined;
-  add("measuring", "the census's player", () => (measuring === undefined ? null : (measuring(m)?.flags ?? null)));
+  add("measuring", "the measuring player", () => (measuring === undefined ? null : (measuring(m)?.flags ?? null)));
   const rungs = (() => {
     try {
       return rungsOf?.(m).rungs ?? [];
@@ -819,7 +819,7 @@ const strongestWords = (name: string | null): string => `the strongest test play
 
 /**
  * How the other test players did on the starts every one played from, in a line: on every start ("On the same starts,
- * the census's player won two; the search won one."), or on the newest of many, with the strongest's own count there.
+ * the measuring player won two; the search won one."), or on the newest of many, with the strongest's own count there.
  */
 function othersLine(b: BalanceRead, ids: boolean): string | null {
   const best = b.players.find((p) => p.name === b.reference);

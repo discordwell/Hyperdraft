@@ -36,12 +36,14 @@ describe("the orders", () => {
     const kin = foeAt(g, s, 1)!.uid as number;
     expect(["1:g>h", `1:g>${kin}`].map((x) => refused(g, s, x))).toEqual([null, null]);
     expect(["1:g", "1:g>h2", "1:g>99", "1:r"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true]);
+    expect(refused(g, s, "1:g")).toMatch(/^Say which strike .+ guards: the hunter's strike, or .+'s strike\.$/);
   });
 
   it("a turn is typed by names alone where one has the name, and a name that is nobody's or two's is answered by it", () => {
     const shown = { followers: [{ id: 1, name: "Bosun" }, { id: 2, name: "Whisk" }, { id: 4, name: "Fry" }, { id: 5, name: "Fry" }], kin: [{ uid: 3, name: "Squid" }], hunter: { name: "Blue Shark" } } as unknown as Json;
     const typed = (text: string) => fallEndTurn.read!(`End turn: ${text}`, () => null, shown);
     expect([typed("Bosun strikes, Whisk and Fry 4 guard the hunter's strike"), typed("whisk guards Squid's strike"), typed("Bosun and Whisk guard Blue Shark's strike")]).toEqual(["1:s,2:g>h,4:g>h", "2:g>3", "1:g>h,2:g>h"]);
+    expect([typed("all strike"), typed("all guard Squid's strike")]).toEqual(["1:s,2:s,4:s,5:s", "1:g>3,2:g>3,4:g>3,5:g>3"]);
     expect([typed("Fry strikes"), typed("Grouper eats"), typed("Bosun dances")]).toEqual([
       { refused: "2 called Fry stand on your floor: say which by its number." },
       { refused: "No Grouper stands on your floor." },

@@ -12,7 +12,7 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, shellBack, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, setsForth, shellBack, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
@@ -45,6 +45,7 @@ const fit = (es: EncSim, s: FallState, f: Follower): boolean => es.enc.outcome =
 /** It sets out on a strike: it gulps, and does what it does as it strikes, before the strike lands. Returns whether it still can. */
 function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
   s.flags[FIRST] ??= f.id;
+  setsForth(s, f);
   const n = gulpOf(es, s, f);
   if (n > 0) oneThing(es, s, () => gulp(es, s, f, n, cause, "gulp"));
   if (fit(es, s, f)) atOnce(es, s, { what: "strikes", who: { f: f.id }, n: 1, cause });
@@ -55,8 +56,8 @@ function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
  * Its strike lands: on the kin that blocks it, and past it with Through, or on the hunter. Both blows are read before
  * either lands, and all it sets off is finished before this returns.
  */
-function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly together: number; readonly unhurt?: boolean }): void {
-  const power = strikePower(es, s, f, o.together);
+function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly unhurt?: boolean }): void {
+  const power = strikePower(es, s, f);
   const met = o.kin === null ? null : enemyByUid(es, o.kin);
   const kin = met === null || met.hp <= 0 ? null : met;
   const foe = kin === null ? null : foeData(es, kin);
@@ -99,21 +100,20 @@ function blocks(es: EncSim, s: FallState, kin: EnemyUid, f: Follower): void {
 
 /**
  * It strikes now, once: new or tapped, and is not tapped by it. `clear`: nothing blocks it. `unhurt`: it is not struck back.
- * `at`: this kin and no other, whether or not it could block. `together`: how many strike now, for Shoal.
+ * `at`: this kin and no other, whether or not it could block. `together`: how many strike now, one after another.
  */
 export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause, o: { readonly clear?: boolean; readonly unhurt?: boolean; readonly at?: EnemyUid; readonly together?: number } = {}): void {
   const f = topOf(s, who);
   if (!fit(es, s, f) || !setsOut(es, s, f, cause)) return;
-  const count = o.together ?? 1;
   let kin: EnemyUid | null = o.at ?? null;
   if (o.at === undefined && o.clear !== true) {
-    const block = blocksNow(es, s, [f], { together: count, times: 1 })[0];
+    const block = blocksNow(es, s, [f], { together: o.together ?? 1, times: 1 })[0];
     if (block !== undefined) {
       kin = block.kin as EnemyUid;
       blocks(es, s, kin, f);
     }
   }
-  lands(es, s, f, cause, { kin, together: count, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<number>, before: Rea
     const times = strikesOf(es, s, f);
     for (let i = 0; i < times && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(f.id)) && !setsOut(es, s, f, STRIKE)) break;
-      lands(es, s, f, STRIKE, { kin: before.get(f.id) ?? null, together: together(s) });
+      lands(es, s, f, STRIKE, { kin: before.get(f.id) ?? null });
     }
     f.tapped = true;
   }
@@ -181,6 +181,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
+  const stood = s.followers.map((f) => f.card);
   for (const f of ordered(s, "r")) {
     if (!fit(es, s, f)) continue;
     tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
@@ -189,7 +190,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
 
   loseMana(es, s);
-  spendExtra(es, s, p.spend);
+  spendExtra(es, s, p.spend, es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => stood.includes(uid)));
   guardsSet(es, s);
   huntBegins(es, s);
 }

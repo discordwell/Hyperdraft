@@ -70,11 +70,11 @@ export const GOLD: Cards = {
     name: "Mauve Stinger", animal: "mauve stinger", rarity: "common", step: 4, builds: ["sting"], starts: true,
     cost: cost(0, "glow", "heat"), body: [1, 3],
     plain: {
-      text: "What strikes it or blocks it is Stung 2.",
+      text: "What hits it or blocks it is Stung 2.",
       rule: ["struck: sting(it,2)"],
     },
     practised: {
-      text: "What strikes it or blocks it is Stung as much as its own power, at least 2.",
+      text: "What hits it or blocks it is Stung as much as its own power, at least 2.",
       rule: ["struck: sting(it,max(2,pw(it)))"],
     },
     fact: "A small pink jelly that glows when a wave shakes it.",
@@ -142,11 +142,11 @@ export const GOLD: Cards = {
     cost: cost(0, "glow", "drift"), body: [1, 1],
     plain: {
       text: "When it joins, if there is food and room, it eats 1 and another Salp joins.",
-      rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,0)"],
+      rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,0) if k else 0"],
     },
     practised: {
       text: "When it joins, if there is food and room, it eats 1 and another Salp joins, as grown as this one.",
-      rule: ["joins if food>0 and room>0: gulp(me,1); copyjoin(me,1)"],
+      rule: ["joins if food>0 and room>0: k=food>0 and room>0; gulp(me,1) if k else 0; copyjoin(me,1) if k else 0"],
     },
     fact: "Buds off chains of hundreds of itself when food is thick.",
   }),

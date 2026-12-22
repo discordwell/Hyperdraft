@@ -13,7 +13,7 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
-import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, giveAnswer, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
 import { listsMoves } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
@@ -129,6 +129,9 @@ export function applyInPlace(es: EncSim, a: Action): void {
     case "mech":
       actInTurn(es, a.id, a.payload);
       return;
+    case "answer":
+      giveAnswer(es, a.enemy, a.card);
+      return;
     case "scryPlace":
       placeScried(es, a.window);
       return;
@@ -178,7 +181,7 @@ export function nodeKey(es: EncSim): string {
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
   if (enc.rack !== undefined) k += `r${enc.rack.map((f) => f.card).join(",")}`;
-  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  k += `|${ts.spendDelta - (ts.answered ?? 0)},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
   k += `|${ts.drinksPlayed}`;
   return k + restKey(es);
@@ -255,6 +258,6 @@ export function outcomeKey(es: EncSim): string {
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
-  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  k += `|${ts.spendDelta - (ts.answered ?? 0)},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   return k + restKey(es, true);
 }

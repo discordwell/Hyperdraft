@@ -201,10 +201,10 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "card:prize": cardOn("prize", 0, true, 2),
   "card:across_hall": cardOn("across_hall", 0, true, 2),
   "card:warehouse": cardOn("warehouse", 0, false, null),
-  // The Front Row spends the Hype at the next turn's start for Block.
+  // The Front Row: the Hype the card after it gives is Block too.
   "card:front_row": () => {
-    const s = edit(fight(["front_row", "surprise", "duck"]), (_es, c) => void (c.hype = 5));
-    return [readOf(s), readOf(endTurn(play(s, "front_row"), "press").next)];
+    const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
+    return [readOf(s), readOf(play(s, "turn_it_up"))];
   },
   // Nightmare Fuel: the door shuts on the front thing, and the loose ones are Creeped Out.
   "card:nightmare_fuel": () => {

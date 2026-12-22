@@ -2,7 +2,7 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
@@ -16,6 +16,7 @@ import {
   fenceAction,
   finishEncounter,
   initialRun,
+  onMap,
   openFirstChoice,
   rewardAction,
   seed,
@@ -26,6 +27,7 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
+import { followAny } from "./core-board.ts";
 import { BOSS, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
@@ -40,11 +42,23 @@ export type OwnDeal = {
   readonly lays?: (state: GameState) => Dealt | null;
 };
 
+/** Whether a relic changes how many cards a page has, for as long as he holds it: the plan's pages are those of a run without one. */
+export const changesPages = (relic: RelicDef): boolean => relic.passives.statics.some((s) => s.mod === "economy" && s.field === "offerSize");
+
+/** The game with those relics doing nothing to a page. */
+function evenPages(game: Game): Game {
+  const relics = Object.entries(game.content.relics);
+  if (!relics.some(([, r]) => changesPages(r))) return game;
+  const plain = (r: RelicDef): RelicDef => (changesPages(r) ? { ...r, passives: { ...r.passives, statics: r.passives.statics.filter((s) => s.mod !== "economy" || s.field !== "offerSize") } } : r);
+  return { ...game, content: { ...game.content, relics: Object.fromEntries(relics.map(([id, r]) => [id, plain(r)])) as typeof game.content.relics } };
+}
+
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
 export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
-  const game = own.deal?.game ?? source.game;
+  const game = evenPages(own.deal?.game ?? source.game);
+  const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);
   return (n, route, pick) => {
@@ -60,7 +74,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
       dealt[to]!.free.push(...(what.free ?? []));
       dealt[to]!.sale.push(...(what.sale ?? []));
     };
-    run.map = roads(acts[0]!, route[0]!, pick);
+    if (mapped) run.map = roads(acts[0]!, route[0]!, pick);
     if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
     else startDay(sim);
     // The act whose road is laid but not yet begun: the run stands at the last fight of the act before it.
@@ -78,7 +92,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
       const act = acts.indexOf(run.act);
       if (next === null) {
         const here = run.map === undefined ? null : stopAt(run.map);
-        at = here === null ? (act === 0 ? 0 : begins[act]! - 1) : begins[act]! + here.row;
+        at = !mapped ? begins[act]! + run.day - 1 : here === null ? (act === 0 ? 0 : begins[act]! - 1) : begins[act]! + here.row;
       }
       const more = own.deal?.lays?.(state);
       if (more !== undefined && more !== null) lay(more);
@@ -88,7 +102,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
         case "encounter": {
           // The next act's road goes under the run before its boss closes, for the act may end in that step: it stands
           // at that road's last stop meanwhile, which is all the day's end asks of a map.
-          if (stopAt(run.map!)?.kind === LAST_STOP && act + 1 < acts.length) {
+          if (mapped && stopAt(run.map!)?.kind === LAST_STOP && act + 1 < acts.length) {
             next = act + 1;
             const road = roads(acts[next]!, route[next]!, pick);
             run.map = { ...road, at: road.stops.at(-1)!.id };
@@ -121,6 +135,10 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
           studyAction(sim, { t: "finishStudy" });
           break;
         case "board": {
+          if (!mapped) {
+            followAny(sim, route[act]![run.day - 1]!, pick);
+            break;
+          }
           const choosing = choosingAt(game, run);
           const may = boardActions(game, state);
           const ways = may.filter((a) => a.t === "mech");

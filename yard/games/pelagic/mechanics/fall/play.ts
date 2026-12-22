@@ -14,12 +14,12 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wordsOf, youngOf } from "./data.ts";
-import { biggest, byId, causeOf, floorStatic, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costNow, pay, payProblem } from "./mana.ts";
 import type { Named } from "./queue.ts";
-import { NOTHING_NAMED, THRICE, atOnce, happen, oneThing, tell } from "./queue.ts";
+import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
@@ -69,10 +69,10 @@ function takes(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, x: Bo
       if (t !== "f" && !(isFoe(x) && isKin(es, x))) return false;
       break;
     case "spent":
-      if (t !== "c" || lies(es, (x as CardRef).uid) !== "spent") return false;
+      if (t !== "c" || lies(es, (x as CardRef).uid, s) !== "spent") return false;
       break;
     case "hand":
-      if (t !== "c" || lies(es, (x as CardRef).uid) !== "hand" || (!isFollower(me) && (x as CardRef).uid === me.uid)) return false;
+      if (t !== "c" || lies(es, (x as CardRef).uid, s) !== "hand" || (!isFollower(me) && (x as CardRef).uid === me.uid)) return false;
       break;
     case "sources":
       if (t !== "s") return false;
@@ -117,7 +117,7 @@ function each(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef): reado
     case "any":
       return [...foes(), ...mine()];
     case "spent":
-      return cards(spentOf(es));
+      return cards(spentOf(es, s));
     case "hand":
       return cards(es.enc.piles.hand.map((h) => h.uid));
     case "sources":
@@ -145,7 +145,7 @@ function sets(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, least:
       ? [...s.followers].sort((a, b) => sizeOf(es, s, a) - sizeOf(es, s, b) || b.joined - a.joined).map((f) => ({ t: "f", id: f.id }))
       : ask.of === "sources"
         ? s.sources.map((x) => ({ t: "s", id: x.card }))
-        : [...(ask.of === "spent" ? spentOf(es) : (es.enc.piles.hand.map((h) => h.uid) as readonly number[]))].sort((a, b) => missed(es, s, a) - missed(es, s, b)).map((id) => ({ t: "c", id }));
+        : [...(ask.of === "spent" ? spentOf(es, s) : (es.enc.piles.hand.map((h) => h.uid) as readonly number[]))].sort((a, b) => missed(es, s, a) - missed(es, s, b)).map((id) => ({ t: "c", id }));
   const all = ids.filter((x) => takes(es, s, ask, me, thingOf(es, s, x)!, x.t));
   const out: Pick[] = [];
   for (let k = Math.max(1, least); k <= Math.min(all.length, most); k++) out.push({ target: null, things: all.slice(0, k) });
@@ -209,7 +209,8 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   if (card === null) return "it is no card of the fall's";
   const face = faceAt(card.data, card.tier);
   const whole = wayProblem(es, s, uid, card.data, face, WHOLE);
-  if (whole !== null && (youngOf(face) === 0 || wayProblem(es, s, uid, card.data, face, YOUNG) !== null)) return whole;
+  const young = youngOf(face) === 0 ? whole : wayProblem(es, s, uid, card.data, face, YOUNG);
+  if (whole !== null && young !== null) return young === whole ? whole : `${young}, even young`;
   const { ask } = face;
   if (ask === undefined || leastOf(card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
@@ -258,17 +259,13 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
-    if (kind === "source") laySource(es, s, uid, card.key, named, cause);
+    if (kind === "source") {
+      s.lays -= 1;
+      lay(es, s, uid, cause, named);
+    }
     else if (kind === "follower") cast(es, s, uid, way, named, cause);
     else playTrick(es, s, uid, named, cause);
   });
-}
-
-/** She lays a source of her hand: her lay for the turn. */
-function laySource(es: EncSim, s: FallState, uid: number, key: string, named: Named, cause: Cause): void {
-  s.lays -= 1;
-  oneThing(es, s, () => void lay(es, s, uid, cause));
-  for (const line of wordsOf(es.game, key, 0).on.laid ?? []) runLine(es, s, line, { uid }, named, cause);
 }
 
 function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cause: Cause): void {
@@ -301,7 +298,7 @@ export function castTrick(es: EncSim, s: FallState, uid: number, o: { readonly t
   const card = cardByUid(es, uid);
   if (card === null) return;
   happens(es, s, uid, NOTHING_NAMED, { by: "card", key: card.key, id: uid }, o.times);
-  if (lies(es, uid) === "floor" && !s.kept.some((k) => k.card === uid)) moveCard(es, s, uid, "spent");
+  if (lies(es, uid, s) === "floor" && !s.kept.some((k) => k.card === uid)) moveCard(es, s, uid, "spent");
 }
 
 function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause, times: number): void {
@@ -320,21 +317,29 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
 const stays = (w: Words): boolean => w.armed !== null || Object.values(w.on).some((lines) => lines.some((l) => l.where === "keep"));
 
 /** A line of a card that is no body yet, with what she named; what it set off is finished before this returns. */
-function runLine(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower, named: Named, cause: Cause): void {
+export function runLine(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower, named: Named, cause: Cause): void {
   if (es.enc.outcome !== null) return;
   oneThing(es, s, () => {
     const c = new Ctx(es, s, cause);
     c.me = me;
-    [c.aim, c.aims, c.picked] = [named.aim, named.aims, named.picked];
-    if (!isThere(es, s, c.aim)) c.aim = null;
+    [c.aim, c.aims, c.picked] = namedNow(es, s, named);
     if (c.aim === null && line.aimFor !== null) c.aim = itself(es, s, line, me);
     if (line.cond === null || line.cond(c)) line.run!(c);
   });
 }
+/** What she named as it is now (`aim`, `aims`, `picked`): a follower that has left and joined again is followed to its new body, and `aim` is null where what it named is gone. */
+export function namedNow(es: EncSim, s: FallState, { aim, aims, picked }: Named): [Named["aim"], Named["aims"], Named["picked"]] {
+  const now = (x: Body | CardRef): Body | CardRef => {
+    if (!isFollower(x) || stands(s, x)) return x;
+    return allMine(s).find((f) => (x.card === null ? f.card === null && firstId(s, f) === firstId(s, x) : f.card === x.card)) ?? x;
+  };
+  const first = aim === null ? null : now(aim);
+  return [isThere(es, s, first) ? first : null, aims.map(now), picked];
+}
 function isThere(es: EncSim, s: FallState, x: Body | CardRef | null): boolean {
   if (x === null) return false;
   if (isFollower(x)) return stands(s, x);
-  return isFoe(x) ? x.hp > 0 && es.enc.enemies.includes(x) : lies(es, x.uid) !== "floor" || s.sources.some((l) => l.card === x.uid);
+  return isFoe(x) ? x.hp > 0 && es.enc.enemies.includes(x) : lies(es, x.uid, s) !== "floor" || s.sources.some((l) => l.card === x.uid);
 }
 /** What a card picks when what she named is gone, or nothing could be asked (rules 3): only where it asks for one thing and needs it. */
 function itself(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower): Body | CardRef | null {
@@ -344,7 +349,7 @@ function itself(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower
   if (ask === undefined || ask.least === 0 || ask.most !== 1) return null;
   if (ask.of === "kin") return kinBySize(es, s)[0] ?? null;
   if (ask.of === "spent") {
-    const uid = dearest(es, spentOf(es), "follower");
+    const uid = dearest(es, spentOf(es, s), "follower");
     return uid === null ? null : { uid };
   }
   if (ask.of === "foe" || line.aimFor === "hurts") {
@@ -368,16 +373,16 @@ export function playAside(es: EncSim, s: FallState): void {
     else if (card.data.kind === "source") lay(es, s, a.card, cause);
     else {
       playTrick(es, s, a.card, NOTHING_NAMED, cause);
-      if (lies(es, a.card) === "floor" && !s.kept.some((k) => k.card === a.card)) moveCard(es, s, a.card, "spent");
+      if (lies(es, a.card, s) === "floor" && !s.kept.some((k) => k.card === a.card)) moveCard(es, s, a.card, "spent");
     }
   }
   for (const k of Object.keys(s.flags)) {
     if (!k.startsWith(SAILS)) continue;
     delete s.flags[k];
     const uid = Number(k.slice(SAILS.length));
-    if (lies(es, uid) !== "spent") continue;
+    if (lies(es, uid, s) !== "spent") continue;
     moveCard(es, s, uid, "hand");
-    cheaper(s, uid, 1, null);
+    cheaper(es, s, uid, { n: 1, until: null });
   }
 }
 

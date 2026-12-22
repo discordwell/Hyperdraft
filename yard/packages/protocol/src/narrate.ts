@@ -355,7 +355,7 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 }
 
 /**
- * The hits, marks, arrivals and deaths a module tells itself, by their place in the step. A module that hands the whole of its event on
+ * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. A module that hands the whole of its event on
  * (core `MechAbout.own`: who, by what, how much) says what it did to a foe, or what a foe did, right after the chassis did
  * it: "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it.
  */
@@ -364,6 +364,9 @@ function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
   let since = 0;
   for (const [i, e] of events.entries()) {
     if (e.e !== "mech" || e.about?.own === undefined) continue;
+    // Health the module gave back, and says why: "Sailor's Ledger: you heal 1, to 51."
+    const healed = events[i - 1];
+    if (healed?.e === "hp" && healed.cause === "heal" && healed.unit.unit === "player" && healed.delta === e.n && e.told?.includes(` ${e.n}`) === true) out.add(i - 1);
     const foe = e.about.foe;
     if (foe !== undefined && e.told !== undefined && e.told !== "")
       for (let j = since; j < i; j++) {
@@ -576,6 +579,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "drunk":
         lines.push(`Drunk ${e.after}.`);
         break;
+      case "answered":
+        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${e.gold} ${moneyWord(w)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}: this turn it does nothing.`);
+        break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
         break;
@@ -653,7 +659,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
       case "meter":
-        lines.push(`The rival's meter: ${e.after}.`);
+        lines.push(e.page !== true ? `The rival's meter: ${e.after}.` : e.after === null ? "The page is torn out. You owe nothing, whatever you sign." : e.after === 0 ? "A new page: you owe nothing." : `You owe ${e.after}.`);
         break;
       case "meterFull":
         lines.push("The rival's meter is full.");
@@ -668,7 +674,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterEnded": {
         // Rule 181: a case passed by fighting closes too, for the same rewards.
         const when = numbered ? ` on turn ${e.turn}` : "";
-        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "unpaid" ? `${w.fightUnpaid ?? "The fight is over, and it pays you nothing"}${when}.` : e.way === "passed" ? `${w.fightPassed}${when}.` : `${w.fightWon}${when}.`);
         break;
       }
       case "gold":

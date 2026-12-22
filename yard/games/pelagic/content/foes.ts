@@ -144,9 +144,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(10, "beckon"), light(3)], [light(6), light(4)], [heavy(14, "through"), light(2)], [light(7), heavy(9, "beckon")], [heavy(15, "through"), light(3)]],
     frenzy: [[light(8), heavy(13), light(2)]] },
   // Many guards: one wall is not enough.
-  "a2-giant": { name: "The Long Arms", health: 98, dark: true, how: "reach",
+  "a2-giant": { name: "The Long Arms", health: 96, dark: true, how: "reach",
     turns: [[grow(1)], [light(4), light(3), light(2)], [light(4), light(4), light(3)], [heavy(12, "through"), light(3)], [light(5), light(4), light(3)], [heavy(13, "through"), light(3)]],
-    frenzy: [[light(5), light(4), light(4), light(2)]] },
+    frenzy: [[light(5), light(4), light(4), light(3)]] },
   // An answer to a new kin every other turn, and to a mouth that leaves nothing.
   "boss-2": { name: "Auntie Glim", health: 130,
     turns: [[grow(1)], [light(6), light(3)], [heavy(11, "gape", "through"), light(2)], [light(6), heavy(7, "beckon")], [heavy(13, "gape", "through"), light(2)], [light(7), light(4)]],

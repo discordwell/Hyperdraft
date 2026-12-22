@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { starterTier } from "../../../../packages/core/src/index.ts";
+import { dealsOf, gameForRun, starterTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
@@ -27,7 +27,8 @@ describe("the glossary", () => {
   it("explains only words a card says", () => {
     // A keyword is marked in card text and nowhere else, so one no card says is never seen (r7's "the Fell" and "built
     // thing", once the pack took the new names).
-    const shown = new Set(texts.flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name)));
+    const dealt = dealsOf(game).map((d) => gameForRun(game, { tuning: d.tuning })).flatMap((g) => Object.values(g.content.cards).map((c) => cardText(g, c, starterTier(g)) ?? ""));
+    const shown = new Set([...texts, ...dealt].flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name)));
     expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
   });
 

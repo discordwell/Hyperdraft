@@ -9,7 +9,7 @@ import { costNow, manaNow } from "../mechanics/fall/mana.ts";
 import { fallOf } from "../mechanics/state.ts";
 import { act, endTurn, fallIn, fightOf, flat, packWith, read } from "./helpers/fight.ts";
 import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import { Water, saidAs } from "./helpers/water.ts";
 
 const mine = { of: "mine", least: 1, most: 1 } as const;
 const pack = packWith(
@@ -29,6 +29,9 @@ const pack = packWith(
     // loops
     spring: { body: [1, 9], rule: ["drops: drop(1)"] },
     echo: { body: [1, 9], rule: ["drops: hit(hunter,1); drop(1)"] },
+    loud: { body: [1, 9], rule: Array(40).fill("drops: drop(1)") as string[] },
+    frantic: { body: [1, 9], rule: Array(20).fill("strikes: strike(me,clear=1)") as string[] },
+    goad: { rule: ["cast: strike(aim)"], ask: mine },
     // moves itself
     bouncer: { body: [1, 1], rule: ["joins: lift(me)"] },
     mayfly: { body: [1, 1], rule: ["joins: sink(me)"] },
@@ -75,10 +78,21 @@ describe("one thing after another", () => {
     const both = at({ floor: ["spring", "echo"], hand: ["spill"] }).cast("spill");
     expect([both.dealt, both.food]).toEqual([99, 2 + 99 + 99]);
   });
-  it("two that make each other join again stop at ninety-nine each, a twin with no card like the other", () => {
-    const w = at({ hand: ["beaked-whale"], keepsakes: ["twin-pearl"] }).cast("beaked-whale");
-    expect(w.floor).toEqual(["beaked-whale 5/5", "beaked-whale 5/5"]);
-    expect(Object.entries(w.s.ledger.used).filter(([k]) => k.startsWith("beaked")).map(([, n]) => n)).toEqual([99, 99]);
+  it("those that set each other off do it ninety-nine times together, twins and copies too, and the log says that it has ended", () => {
+    const twins = at({ hand: ["beaked-whale"], keepsakes: ["twin-pearl"] });
+    const said = saidAs(twins, () => twins.cast("beaked-whale"));
+    expect([twins.floor, twins.s.ledger.turn.joined]).toEqual([["beaked-whale 5/5", "beaked-whale 5/5"], 2 + 99]);
+    expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
+    // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
+    const three = at({ floor: ["coelacanth+", "coelacanth+", "coelacanth+", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 }, fight: { mysunk: 3, allsunk: 3 } }).cast("krill+");
+    expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
+  });
+  it("a chain too long, or too deep, is answered no more: what she played stands, and the log says so", () => {
+    const wide = at({ floor: ["loud"], hand: ["spill"] });
+    expect(saidAs(wide, () => wide.cast("spill")).filter((x) => x.includes("nothing more answers it"))).toHaveLength(1);
+    expect([wide.spent, wide.food > 99, wide.floor]).toEqual([["spill"], true, ["loud 1/9"]]);
+    const deep = at({ floor: ["frantic"], hand: ["goad"], health: 100_000 }).cast("goad", { name: ["frantic"] });
+    expect([deep.spent, deep.floor]).toEqual([["goad"], ["frantic 1/9"]]);
   });
   it("a foe that hits one is who it answers, and a kin sinks of the answer", () => {
     expect(at({ floor: ["spiny"], kin: ["kin-squid-1"] }).end([["spiny", "g>kin-squid-1"]]).kin).toEqual([]);
@@ -204,6 +218,16 @@ describe("the ink", () => {
   });
 });
 
+describe("her turn starts", () => {
+  it("with a source, where the cards that fill the draw are known ones that lie on top of her deck: the last of them waits", () => {
+    const w = at({ deck: ["wee", "big", "still", "source-heat", "two", "two"] });
+    const { piles } = w.es.enc;
+    [piles.window, piles.unseen] = [piles.unseen.slice(0, 3), piles.unseen.slice(3)];
+    w.end();
+    expect([w.hand, w.deck.slice(0, 2)]).toEqual([["source-heat", "wee"], ["big", "still"]]);
+  });
+});
+
 describe("a fight opens", () => {
   const deck = STARTER.map(idOf);
   it("on six cards, two or three of them sources, and never a turn after without a source or a card to play while the deck holds one", () => {
@@ -239,7 +263,7 @@ describe("a fight opens", () => {
     const boss = FIGHTS.find((f) => f.act === 3 && f.tier === "boss")!.key;
     const s = fightOf(pack, idOf(boss), deck, { act: 3, kit: ["kit-first", "kit-freed", "kit-sparks", "kit-unfed", "kit-pigs"] });
     const f = fallIn(pack, s);
-    expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 2, true]);
+    expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 1, true]);
     expect(f.ledger.turn.joined).toBe(0);
   });
   it("with what her keepsakes do as it opens, once", () => {

@@ -24,6 +24,11 @@ export const percent = (p: number): string => {
 export const cap = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 /** An act by the first part of its name, "Act 1" of "Act 1: The Low Country": beside others, where the whole name takes three lines. */
 export const actWord = (plan: RunPlan, i: number): string => (plan.acts[i]?.name ?? `Act ${i + 1}`).split(":")[0]!;
+/** Several acts by number, from 1: "Act 2", "Acts 1, 2 and 3"; acts of other names, each by its own. */
+export const actsWord = (plan: RunPlan, acts: readonly number[]): string => {
+  const names = acts.map((a) => actWord(plan, a - 1));
+  return names.length > 1 && names.every((n, i) => n === `Act ${acts[i]!}`) ? `Acts ${list(acts.map(String))}` : list(names);
+};
 export const count = (n: number, k: Pick<Kind, "one" | "many">): string => `${n} ${n === 1 ? k.one : k.many}`;
 const list = (all: readonly string[], or = "and"): string => (all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${or} ${all.at(-1)}`);
 /** 2 to 4, or 3 where it is always 3. */
@@ -40,17 +45,18 @@ function kindOf(plan: RunPlan, d: Draw): Pick<Kind, "one" | "many"> {
 /** One part of an offer: how many of what, and how often each rarity. */
 export type Part = { readonly n: number; readonly what: Pick<Kind, "one" | "many">; readonly of: number; readonly odds: readonly { readonly rarity: string; readonly p: number }[]; readonly luck?: Luck };
 
-/** An offer's draws, those alike together. */
+/** An offer's draws, those the page says alike together: of one kind of thing at one rarity's odds, whatever pool they come from. */
 export function partsOf(plan: RunPlan, o: Offer): readonly Part[] {
   const parts = new Map<string, Part>();
   for (const d of o.draws) {
-    const key = JSON.stringify([d.pool, d.odds, d.luck]);
+    const what = kindOf(plan, d);
+    const key = JSON.stringify([d.odds === undefined ? d.pool : what.many, d.odds, d.luck]);
     const had = parts.get(key);
     const all = Object.values(d.odds ?? {}).reduce((a, b) => a + b, 0);
     const luck = d.luck === undefined ? undefined : plan.luck?.[d.luck];
     parts.set(key, {
       n: (had?.n ?? 0) + (d.times ?? 1),
-      what: kindOf(plan, d),
+      what,
       of: plan.pools[d.pool]!.holds.length,
       odds: Object.entries(d.odds ?? {}).filter(([, n]) => n > 0).map(([rarity, n]) => ({ rarity, p: n / all })),
       ...(luck === undefined || d.odds === undefined || (luck.from !== undefined && d.odds[luck.from] === undefined) ? {} : { luck }),

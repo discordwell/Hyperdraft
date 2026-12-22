@@ -14,11 +14,17 @@ import { countTurn } from "../ledger.ts";
 import { ENDED, happen, oneThing, tell } from "../queue.ts";
 import { grow } from "./food.ts";
 
-/** Where a card lies: "floor" is anywhere it is in use (a follower's, a laid source's, one held). A card being played lies where its play will send it. */
+/**
+ * Where a card lies: "floor" is anywhere it is in use (a follower's, a laid source's, one held). A card being played lies
+ * where its play has sent it, so a follower that sank to make room as it joined is among the spent; a trick is spent once it is done.
+ */
 export type Lies = "hand" | "spent" | "deck" | "floor";
-export function lies(es: EncSim, uid: number, s?: FallState): Lies {
+export function lies(es: EncSim, uid: number, s: FallState): Lies {
   const { piles } = es.enc;
-  if ((piles.resolving as number | null) === uid) return s?.playing?.to === "hand" ? "hand" : s?.playing?.to === "discard" ? "spent" : s?.playing?.to === "top" ? "deck" : "floor";
+  if ((piles.resolving as number | null) === uid) {
+    const to = s.playing?.to;
+    return to === "hand" ? "hand" : to === "top" ? "deck" : to === "discard" && kindOf(es, uid) !== "trick" ? "spent" : "floor";
+  }
   if (piles.discard.includes(uid as CardUid)) return "spent";
   if (piles.hand.some((h) => (h.uid as number) === uid)) return "hand";
   if (piles.unseen.includes(uid as CardUid) || piles.window.includes(uid as CardUid)) return "deck";
@@ -41,9 +47,17 @@ export function moveCard(es: EncSim, s: FallState, card: number, to: "hand" | "s
 
 export function draw(es: EncSim, s: FallState, n: number, cause: Cause): void {
   for (let i = 0; i < n && es.enc.outcome === null; i++) {
-    if (drawCards(es, 1) === 0) return;
     const { hand } = es.enc.piles;
-    happen(es, s, { what: "draws", who: { c: hand[hand.length - 1]!.uid }, n: 1, cause });
+    let uid: number;
+    // One that sank as it was played may lie on top already, though its play has not finished.
+    if (s.playing?.to === "top") {
+      uid = s.playing.card;
+      moveCard(es, s, uid, "hand");
+    } else {
+      if (drawCards(es, 1) === 0) return;
+      uid = hand[hand.length - 1]!.uid;
+    }
+    happen(es, s, { what: "draws", who: { c: uid }, n: 1, cause });
   }
 }
 
@@ -174,4 +188,8 @@ export function dearest(es: EncSim, of: readonly number[], kind?: CardKind, most
   return best;
 }
 export const handOf = (es: EncSim): readonly number[] => es.enc.piles.hand.map((h) => h.uid as number);
-export const spentOf = (es: EncSim): readonly number[] => es.enc.piles.discard as readonly number[];
+/** The spent pile, the last to go there last. */
+export function spentOf(es: EncSim, s: FallState): readonly number[] {
+  const { discard, resolving } = es.enc.piles;
+  return resolving !== null && lies(es, resolving, s) === "spent" ? [...discard, resolving] : discard;
+}

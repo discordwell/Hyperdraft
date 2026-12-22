@@ -1,21 +1,30 @@
-// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): two thousand maps of each act,
+// The acts of a game on core as its own generator lays them (core run/map.ts `makeMap`): twelve hundred maps of each act,
 // the same ones at every build, and one way walked through each at random. What stands where, how many of each a way
 // passes, which fights are met and real ways to plan by are counted from those.
 
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
-import { LAST_STOP, actRulesOf, caseAt, dealOnEntry, initialRun, makeMap, nextStops, seed, spacingOf } from "@yard/core";
+import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, stopGroups, stopOfKind } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
-const MAPS = 2000;
+/** The maps read of an act; and of one whose rules hardly any try meets, where core makes a map 120 times over (Pelagic keeps its three plain fights of an act apart). */
+const MAPS = 1200;
+const FEWER = 300;
+
+/** So many maps of an act as are made in a few seconds: core tries a map again until it meets the game's own rules, and in most games does within a few tries. */
+function mapsOf(game: Game, runs: readonly RunState[], act: ActNo): readonly RunState[] {
+  const some = runs.slice(0, 60);
+  const soon = some.filter((from) => mapFaults(game, makeMap(game, { ...from, act, closed: [] }, act, 12)).length === 0).length;
+  return 2 * soon < some.length ? runs.slice(0, FEWER) : runs;
+}
 
 /** One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at. */
 export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>> };
 
-type Tally = Record<StopId, number>;
-const tally = (stops: readonly StopId[]): Tally => {
+export type Tally = Record<StopId, number>;
+export const tally = (stops: readonly StopId[]): Tally => {
   const out: Tally = {};
   for (const s of stops) out[s] = (out[s] ?? 0) + 1;
   return out;
@@ -78,15 +87,50 @@ function where(game: Game, act: ActNo, groups: readonly StopGroup[], rows: reado
   const here = groups.filter((g) => rows.some((r) => (r[g.id] ?? 0) > 0));
   const apart = new Set(spacingOf(actRulesOf(game, act)!, act).notTwice);
   const twice = here.filter((g) => g.kinds.every((k) => apart.has(k)));
-  // How many maps let him pass so many hard fights; what every map allows is no news.
+  return [
+    ...(twice.length === 0 ? [] : [`Never twice in a row: ${twice.map((g) => g.word).join(", ")}.`]),
+    ...hardShares(hard, "maps", "fight"),
+  ];
+}
+
+/** How many of the maps let him pass so many hard fights, in a line; what every one allows is no news. */
+export function hardShares(hard: readonly number[], of: string, fight: string): string[] {
   const past = [...new Set(hard)].sort((a, b) => a - b).flatMap((n) => {
     const share = Math.round((100 * hard.filter((h) => h >= n).length) / hard.length);
     return n > 0 && share >= 1 && share < 100 ? [{ n, share }] : [];
   });
-  return [
-    ...(twice.length === 0 ? [] : [`Never twice in a row: ${twice.map((g) => g.word).join(", ")}.`]),
-    ...(past.length === 0 ? [] : [`${past[0]!.share} maps in 100 have a way through ${past[0]!.n} hard ${past[0]!.n === 1 ? "fight" : "fights"}${past.slice(1).map((p) => `, ${p.share} through ${p.n}`).join("")}.`]),
-  ];
+  return past.length === 0 ? [] : [`${past[0]!.share} ${of} in 100 have a way through ${past[0]!.n} hard ${past[0]!.n === 1 ? fight : `${fight}s`}${past.slice(1).map((p) => `, ${p.share} through ${p.n}`).join("")}.`];
+}
+
+type Way = { readonly n: number; readonly stops: readonly StopId[] };
+
+/** An act counted: `rows`, what stood at each stop over all of them; `holds`, each one's whole; `ways`, a way through each, and the ones with the `most` and the `fewest` hard fights, each with how many. */
+export function countedAct(c: { readonly kinds: readonly StopId[]; readonly rows: readonly Tally[]; readonly holds: readonly Tally[]; readonly ways: readonly (readonly StopId[])[]; readonly most: readonly Way[]; readonly fewest: readonly Way[]; readonly met: Laid["met"]; readonly where: (shares: readonly Tally[], most: readonly number[]) => readonly string[] }): Laid {
+  const shares = c.rows.map((r) => {
+    const all = Object.values(r).reduce((a, b) => a + b, 0);
+    return Object.fromEntries(c.kinds.flatMap((k) => (r[k] === undefined ? [] : [[k, r[k] / all] as const])));
+  });
+  const passes = counts(c.ways.map(tally), c.kinds);
+  const off = (way: readonly StopId[]): number => {
+    const t = tally(way);
+    return Object.entries(passes).reduce((sum, [k, n]) => sum + ((t[k] ?? 0) - n.mean) ** 2, 0);
+  };
+  const usual = c.ways.reduce((a, b) => (off(b) < off(a) ? b : a));
+  /** The way in the middle, of all of them in order of how many hard fights such a way passes. */
+  const middle = (all: readonly Way[]) => [...all].sort((a, b) => a.n - b.n)[all.length >> 1]!.stops;
+  const length = c.ways.map((w) => w.length);
+  return {
+    rows: shares,
+    holds: counts(c.holds, c.kinds),
+    passes,
+    length: { least: Math.min(...length), most: Math.max(...length), mean: length.reduce((a, b) => a + b, 0) / length.length },
+    where: c.where(shares, c.most.map((m) => m.n)),
+    ways: [
+      { name: "The usual way", stops: usual },
+      ...(c.most.some((m) => m.n > 0) ? [{ name: "Most hard fights", stops: middle(c.most) }, { name: "Fewest hard fights", stops: middle(c.fewest) }] : []),
+    ],
+    met: c.met,
+  };
 }
 
 /** The runs whose maps are read: one a seed, as each starts. */
@@ -105,9 +149,9 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const holds: Tally[] = [];
   const ways: StopId[][] = [];
   const met = new Map<StopId, Map<CaseId, number>>();
-  const most: { readonly n: number; readonly stops: readonly StopId[] }[] = [];
-  const fewest: { readonly n: number; readonly stops: readonly StopId[] }[] = [];
-  runs.forEach((from, i) => {
+  const most: Way[] = [];
+  const fewest: Way[] = [];
+  mapsOf(game, runs, act).forEach((from, i) => {
     const run: RunState = { ...from, act, closed: [] };
     const map = makeMap(game, run, act);
     run.map = map;
@@ -129,29 +173,6 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
       met.set(id(s), at);
     });
   });
-  const shares = rows.map((r) => {
-    const all = Object.values(r).reduce((a, b) => a + b, 0);
-    return Object.fromEntries(kinds.flatMap((k) => (r[k] === undefined ? [] : [[k, r[k] / all] as const])));
-  });
-  const passes = counts(ways.map(tally), kinds);
-  const off = (way: readonly StopId[]): number => {
-    const t = tally(way);
-    return Object.entries(passes).reduce((sum, [k, c]) => sum + ((t[k] ?? 0) - c.mean) ** 2, 0);
-  };
-  const usual = ways.reduce((a, b) => (off(b) < off(a) ? b : a));
-  /** The way of the map in the middle, of all the maps in order of how many hard fights such a way passes. */
-  const middle = (all: readonly { readonly n: number; readonly stops: readonly StopId[] }[]) => [...all].sort((a, b) => a.n - b.n)[all.length >> 1]!.stops;
-  const length = ways.map((w) => w.length);
-  return {
-    rows: shares,
-    holds: counts(holds, kinds),
-    passes,
-    length: { least: Math.min(...length), most: Math.max(...length), mean: length.reduce((a, b) => a + b, 0) / length.length },
-    where: where(game, act, groups, shares, most.map((m) => m.n)),
-    ways: [
-      { name: "The usual way", stops: usual },
-      ...(most.some((m) => m.n > 0) ? [{ name: "Most hard fights", stops: middle(most) }, { name: "Fewest hard fights", stops: middle(fewest) }] : []),
-    ],
-    met,
-  };
+  met.set(BOSS, new Map([[bossCase(game, { ...runs[0]!, act }), 1]]));
+  return countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) });
 }

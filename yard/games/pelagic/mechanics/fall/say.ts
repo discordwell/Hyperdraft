@@ -10,13 +10,14 @@ import type { CardUid, EncSim, EnemyUid, Game, PlayWay, TypedAt } from "../../..
 import { andList, cardId, cardOnScreen, enemyByUid, enemyDef, relicId } from "../../../../packages/core/src/index.ts";
 import type { Refused } from "../how.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
-import type { Cause, Colour, FallState, FightDeed, How, Thing, Told, Way, Who } from "../types.ts";
+import type { Cause, Colour, FallState, FightDeed, Gives, How, Thing, Told, Way, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
-import { idOf } from "./data.ts";
-import { byId, isKin, kinPower, powerOf, theHunter, topOf, toughnessOf } from "./floor.ts";
+import { cardByUid, faceAt, idOf } from "./data.ts";
+import { byId, isKin, kinPower, powerOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { grownBefore } from "./verbs/join.ts";
 
 // ---- names ------------------------------------------------------------------------------------------------------------
 
@@ -216,8 +217,15 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
 
 // ---- what happened, a sentence each --------------------------------------------------------------------------------------------
 
-/** A foe in a sentence of the log: the hunter by what it is, a kin by its name and number. */
-const foeNamed = (es: EncSim, uid: number): string => (theHunter(es) === uid ? "The hunter" : foeSaid(es, uid));
+/** A foe in a sentence of the log: the hunter by what it is, a kin by its name and number. `key`: what it was, for one that has sunk since. */
+function foeNamed(es: EncSim, uid: number, key?: string): string {
+  const e = enemyByUid(es, uid as EnemyUid);
+  if (e !== null) return isKin(es, e) ? foeSaid(es, uid) : "The hunter";
+  const def = key === undefined ? undefined : es.game.content.enemies[idOf(key) as never] as { readonly name: string } | undefined;
+  return `${def?.name ?? "Kin"} ${uid}`;
+}
+/** What a foe of this event was, as far as the event says: by what is told of it as it last stood, or by its cause. */
+const foeKey = (t: Told, uid: number): string | undefined => (t.who !== undefined && "e" in t.who && t.who.e === uid && t.was !== undefined ? t.was.key : t.cause.by === "foe" && t.cause.id === uid ? t.cause.key : undefined);
 
 /** What set an event off, by name; null for a rule of the game, which needs no saying. */
 function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
@@ -227,7 +235,7 @@ function causeSaid(es: EncSim, s: FallState, c: Cause): string | null {
     case "keepsake":
       return es.game.content.relics[relicId(idOf(c.key))]?.name ?? c.key;
     case "foe":
-      return c.id === undefined ? "The hunt" : foeNamed(es, c.id);
+      return c.id === undefined ? "The hunt" : foeNamed(es, c.id, c.key);
     case "follower":
       return c.id === undefined ? creatureName(es.game, c.key) : `${creatureName(es.game, c.key)} ${c.id}`;
     case "card":
@@ -240,15 +248,18 @@ function whoSaid(es: EncSim, s: FallState, t: Told): string {
   const w = t.who;
   if (w === undefined) return "";
   if ("f" in w) return byId(s, w.f) === null && t.was !== undefined ? `${creatureName(es.game, t.was.key)} ${w.f}` : followerSaid(es, s, w.f);
-  if ("e" in w) {
-    if (enemyByUid(es, w.e as EnemyUid) !== null) return foeNamed(es, w.e);
-    return t.was === undefined ? `Foe ${w.e}` : `${enemyDef(es.game.content, idOf(t.was.key) as never)?.name ?? "A kin"} ${w.e}`;
-  }
+  if ("e" in w) return foeNamed(es, w.e, foeKey(t, w.e));
   return cardSaid(es, w.c);
 }
 
-/** "4/5": a creature's body now, or null for one that has gone, and for the hunter, which has none. */
+/** "4/5": a creature's body now, or the one a card in her hand would join with; null for one that has gone, and for the hunter, which has none. */
 function bodyNow(es: EncSim, s: FallState, w: Who | undefined): string | null {
+  if (w !== undefined && "c" in w) {
+    const card = cardByUid(es, w.c);
+    const body = card === null ? undefined : faceAt(card.data, card.tier).body;
+    const grown = grownBefore(es, s, w.c);
+    return body === undefined ? null : `${body.power + grown}/${body.toughness + grown} in your hand`;
+  }
   if (w !== undefined && "e" in w) {
     const e = enemyByUid(es, w.e as EnemyUid);
     return e === null || !isKin(es, e) ? null : `${kinPower(es, s, e)}/${e.hp}`;
@@ -316,18 +327,30 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${cardName(es, n)} is set aside`;
     case FALL_EV.grown:
       return `${who} is grown${now === null ? "" : `, ${now}`}`;
+    case FALL_EV.most:
+      return n === 0 ? "so much has happened at once that nothing more answers it" : `${who === "" ? "this" : who} has done this ${n} times, the most in one turn`;
+    case FALL_EV.becomes: {
+      const then = t.was === undefined ? who : creatureName(es.game, t.was.key);
+      return who.startsWith(then) ? `${who} is ${now ?? "another"} now` : `${then} ${t.who !== undefined && "f" in t.who ? `${t.who.f} ` : ""}becomes ${who}${now === null ? "" : `, ${now}`}`;
+    }
+    case FALL_EV.given:
+      return t.gives === undefined ? "" : givenSaid(t.gives, who, n);
+    case FALL_EV.heals:
+      return `you heal ${n}, to ${es.run.hp}`;
     case FALL_EV.sounds:
       return "";
     case FALL_EV.spend:
       return `${cardName(es, n)} is given up: your hand is over its limit`;
     case FALL_EV.block:
-      return `${t.foe === undefined ? who : foeFrom(es, t.foe)} blocks ${followerSaid(es, s, n)}`;
+      return `${t.foe === undefined ? who : foeFrom(es, t, t.foe)} blocks ${followerSaid(es, s, n)}`;
     case FALL_EV.strike:
       return `${who} strikes the hunter for ${n}`;
     case FALL_EV.blow:
-      return `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t.foe)} for ${n}`;
+      return `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
+    case FALL_EV.missed:
+      return `${who}'s strike misses`;
     case FALL_EV.reaches:
       return `${foeOfTold(es, t, who)}'s strike reaches you for ${n}`;
     case FALL_EV.rise:
@@ -353,6 +376,28 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   }
 }
 
+/** What is given, to the one it is given to. */
+function givenSaid(gives: Gives, who: string, n: number): string {
+  switch (gives) {
+    case "strikes":
+      return `${who} strikes ${n === 1 ? "once" : `${n} times`} more this turn`;
+    case "guards":
+      return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
+    case "rise":
+      return `${who} has Rise this turn`;
+    case "lays":
+      return `you may lay ${n === 1 ? "one more source" : `${n} more sources`} this turn`;
+    case "misses":
+      return `the next ${n === 1 ? "strike" : `${n} strikes`} at you this turn will miss`;
+    case "again":
+      return `your next trick this turn happens ${n === 1 ? "once" : `${n} times`} more`;
+    case "saves":
+      return "the next of your followers to sink joins again";
+    case "weaker":
+      return `${who}'s strikes are weaker by its Sting`;
+  }
+}
+
 /** A deed as it stands when it is done. */
 export function deedSaid(game: Game, deed: FightDeed): string {
   switch (deed) {
@@ -369,8 +414,8 @@ export function deedSaid(game: Game, deed: FightDeed): string {
 export const STAGE_WORD: Readonly<Record<number, string>> = { 1: "circles", 2: "hunts", 3: "frenzies" };
 
 const ordinal = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
-const foeFrom = (es: EncSim, w: Who): string => ("e" in w ? foeNamed(es, w.e) : "a foe");
-const foeOfTold = (es: EncSim, t: Told, who: string): string => (who !== "" ? who : t.foe === undefined ? "A foe" : foeFrom(es, t.foe));
+const foeFrom = (es: EncSim, t: Told, w: Who): string => ("e" in w ? foeNamed(es, w.e, foeKey(t, w.e)) : "a foe");
+const foeOfTold = (es: EncSim, t: Told, who: string): string => (who !== "" ? who : t.foe === undefined ? "A foe" : foeFrom(es, t, t.foe));
 
 /** An event in a sentence, led by what set it off where that is something else: "King Crab 4: the hunter takes 3."; "" for one with nothing to say, which core leaves out. */
 export function saidOf(es: EncSim, s: FallState, t: Told): string {
