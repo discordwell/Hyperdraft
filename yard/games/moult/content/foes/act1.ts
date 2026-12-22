@@ -79,7 +79,7 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "halves", wears: 10 }],
   }),
   beast("annis", "Annis Thrupp", {
-    hp: 155, role: "elite",
+    hp: 138, role: "elite",
     moves: [
       move("crusher", "Crusher", "club", strikes(12)), move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)),
       move("mallet", "Mallet", "club", strikes(30)), move("pulls", "Pulls a plate off", null, does("strips", 10)),
@@ -94,7 +94,7 @@ export const beasts1: EnemyDef[] = [
 
   // ---- bosses ----
   beast("stag", "The Stag", {
-    hp: 260, role: "boss",
+    hp: 250, role: "boss",
     moves: [
       move("shoulders", "Shoulders you", "club", strikes(12)), move("under", "Gets his horns under you", null, winds()),
       move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(14, 2)),
@@ -103,14 +103,14 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 3 },
   }),
   beast("wallfish", "The Wallfish", {
-    hp: 270, role: "boss",
+    hp: 235, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(12)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(28)), move("rolls", "Rolls over you", "club", strikes(17))],
     put: [move("shut", "Behind its door", null, does("shut", 10)), move("out", "Comes out", null, does("out", 0))],
     lunge: move("lunge", "Rears and drops", "club", strikes(16)),
     rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 45, heals: 10, then: "dart" }], grows: { rasps: 4, dart: 4, rolls: 4, lunge: 3 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
-    hp: 240, role: "boss",
+    hp: 200, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(4, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(20)), move("worries", "Bites", "bite", strikes(5, 4))],
     put: [move("carries", "Carries you off", "reach", strikes(14), past(26))],
     lunge: move("lunge", "Darts in", "bite", strikes(8, 2)),
