@@ -1,7 +1,7 @@
 // How far this browser's player has come in the game: the furthest act a run here has reached. The wiki in the game opens
 // a later act's foes by it (pages.ts `reachAct`; the file holds them back, packages/wiki/src/registry.ts `LaterPage`), and
 // it is kept beside the save, since a foe of Act 2 is looked up most after the run that met it is lost.
-// Pelagic's lead asked for it, 2026-12-22: "Pages held back by the act reached". Beside it, the foes that have stood in a
+// A game's lead asked for it, 2026-12-22: "Pages held back by the act reached". Beside it, the foes that have stood in a
 // fight here: what one comes back as when it falls has its page from then on (registry.ts `MetPage`).
 
 import type { GameClient, GameShape, Namespace } from "../game.ts";

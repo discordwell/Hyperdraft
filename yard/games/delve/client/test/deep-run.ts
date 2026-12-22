@@ -9,6 +9,7 @@ import type { ActionKey, Legal } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import type { DelveObs, Shape } from "../shape.tsx";
+import { once } from "./once.ts";
 
 /** The pack's observation as the client's engine gives it off the row: the row empty, no turn, every action wrapped. */
 export function obsOf(s: GameState): DelveObs {
@@ -86,10 +87,11 @@ export function played(n: number, until: (o: DelveObs, s: GameState) => boolean)
   return { states, met: false };
 }
 
-/** Every state of the run of seed `n` up to its first run page of the last act. */
-export function toLastAct(n: number): readonly GameState[] {
-  const last = Math.max(...game.content.acts.map((a) => a.act));
-  const { states, met } = played(n, (o) => o.inner.run.act === last && o.inner.screen.view === "board");
-  if (!met) throw new Error(`the run of seed ${n} ended in act ${states.at(-1)!.run.act}, before act ${last}`);
-  return states;
-}
+/** Every state of the run of seed `n` up to its first run page of the last act, walked once in a run of the tests. */
+export const toLastAct = (n: number): readonly GameState[] =>
+  once(`last-act-${n}`, () => {
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    const { states, met } = played(n, (o) => o.inner.run.act === last && o.inner.screen.view === "board");
+    if (!met) throw new Error(`the run of seed ${n} ended in act ${states.at(-1)!.run.act}, before act ${last}`);
+    return states;
+  });

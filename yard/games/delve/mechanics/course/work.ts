@@ -412,13 +412,14 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /**
    * The hand lifts the walls (promise 28; 2026-12-22): while a Fold stands, a card Wren laid gives each wall standing next
    * to it, on either side, what the Fold gives, each time it fires; the wall hits for it as for any health a card gives
-   * (ops/walls.ts `gain`). Every wall hit for its own fire's gain before, so three walls and nothing laid won fights.
+   * (ops/walls.ts `gain`), every foe where that card is the one after a Cast the Light. Every wall hit for its own fire's
+   * gain before, so three walls and nothing laid won fights.
    */
   const liftWalls = (b: number, end: number): void => {
     for (const w of c.built.filter((x) => isWall(r.data(x.card)) && onCourse(x) && (x.at + x.width === b || x.at === end + 1))) {
       const fold = foldNow();
       if (fold === null || port.over()) return;
-      gainHealth(x, w, fold.gives);
+      gainHealth({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, w, fold.gives);
     }
   };
 
