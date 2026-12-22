@@ -17,7 +17,7 @@ import { actText, howText } from "../mechanics/how.ts";
 import type { Colour, Thing } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { DROP } from "./shape.tsx";
-import type { HandHeld, TurnView } from "./shape.tsx";
+import type { HandHeld, InkCard, TurnView } from "./shape.tsx";
 import { ahead } from "./turn.tsx";
 
 /** What letting a card go over `drop` (a `data-drop`) does: a play, a card still held for its next answer, or back to the hand. */
@@ -141,9 +141,6 @@ export function dropsFor(view: HandView, key: string, by: "drag" | "press"): rea
 }
 
 // ---- the ink ------------------------------------------------------------------------------------------------------------------
-
-/** A card given to one of Maren's arms, and the colour picked for one that has none. */
-export type InkCard = { readonly card: number; readonly colour?: Colour };
 
 export const inkKey = (cards: readonly InkCard[]): ActionKey => `mech:${FALL}:${actText({ act: "ink", cards })}` as ActionKey;
 
