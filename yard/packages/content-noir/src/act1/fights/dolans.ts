@@ -59,7 +59,7 @@ export const dolans: Fight = {
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "The Dolans cut meat for the Ragman, and not only meat. Hit one and you've got the other to talk to.", by: "bust/cobbler" },
-  where: { district: "narrows", spot: [0.38, 0.62] },
+  where: { district: "narrows", spot: [0.2, 0.79] },
   close: {
     speaker: "bust/cobbler", head: "bust/ray_dolan", knows: ["docks", "street"],
     cracked: ["They're still at it down there. Thirty-one years, and it turns out neither one could stand the other."],

@@ -31,6 +31,24 @@
     0.0815
    ]
   },
+  "alderman_fitch": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5039,
+    0.222,
+    0.105
+   ]
+  },
   "amos_crale": {
    "height": 0.5211,
    "canvas": [
@@ -47,6 +65,24 @@
     0.5024,
     0.1875,
     0.0921
+   ]
+  },
+  "arne_skog": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4859,
+    0.1853,
+    0.0747
    ]
   },
   "ashworth": {
@@ -277,6 +313,24 @@
     0.4934,
     0.233,
     0.1576
+   ]
+  },
+  "captain_nye": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.521,
+    0.1782,
+    0.0737
    ]
   },
   "captain_royce": {
@@ -533,6 +587,37 @@
     0.0802
    ]
   },
+  "drowned_miner": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5212,
+    0.2018,
+    0.0728
+   ]
+  },
+  "duchess": {
+   "height": 0.21,
+   "canvas": [
+    525,
+    439
+   ],
+   "baseline": 435,
+   "anchor": 217,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
   "dunne": {
    "height": 0.441,
    "canvas": [
@@ -736,6 +821,24 @@
     "defeat"
    ]
   },
+  "halfhand_rusk": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4868,
+    0.198,
+    0.0892
+   ]
+  },
   "hollow_man": {
    "height": 0.42,
    "canvas": [
@@ -749,6 +852,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "honest_abe_zucker": {
+   "height": 0.3947,
+   "canvas": [
+    780,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 409,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5696,
+    0.235,
+    0.1102
    ]
   },
   "jungle_buzzard": {
@@ -883,6 +1004,24 @@
     "hit"
    ]
   },
+  "matron_pruce": {
+   "height": 0.5711,
+   "canvas": [
+    1128,
+    1186
+   ],
+   "baseline": 1182,
+   "anchor": 591,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.399,
+    0.2122,
+    0.0681
+   ]
+  },
   "mayor_hale": {
    "height": 0.42,
    "canvas": [
@@ -899,6 +1038,42 @@
     "hit",
     "defeat",
     "contact"
+   ]
+  },
+  "miss_vera_toole": {
+   "height": 0.3989,
+   "canvas": [
+    788,
+    830
+   ],
+   "baseline": 826,
+   "anchor": 413,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5053,
+    0.1935,
+    0.0744
+   ]
+  },
+  "mr_osgood": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5027,
+    0.2076,
+    0.087
    ]
   },
   "mr_plumb": {
@@ -1170,19 +1345,20 @@
   "quiet_sleeper": {
    "height": 0.4411,
    "canvas": [
-    872,
+    1222,
     917
    ],
    "baseline": 913,
-   "anchor": 457,
+   "anchor": 807,
    "facing": "left",
    "poses": [
+    "asleep",
     "idle"
    ],
    "head": [
-    0.5269,
-    0.1758,
-    0.0798
+    0.6624,
+    0.1759,
+    0.0795
    ]
   },
   "ragman": {
@@ -1233,6 +1409,24 @@
     0.4809,
     0.1733,
     0.074
+   ]
+  },
+  "repeater": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5002,
+    0.3435,
+    0.0693
    ]
   },
   "roy_dolan": {
@@ -1298,6 +1492,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "soldier_dace": {
+   "height": 0.5374,
+   "canvas": [
+    1062,
+    1116
+   ],
+   "baseline": 1112,
+   "anchor": 556,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5558,
+    0.1639,
+    0.0709
    ]
   },
   "special": {
@@ -1370,6 +1582,24 @@
     0.4877,
     0.2481,
     0.1374
+   ]
+  },
+  "tax_clerk": {
+   "height": 0.3358,
+   "canvas": [
+    664,
+    699
+   ],
+   "baseline": 695,
+   "anchor": 348,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5726,
+    0.2168,
+    0.106
    ]
   },
   "the_conductor": {
@@ -1587,6 +1817,21 @@
    "anchor": 213,
    "facing": "right"
   },
+  "cleo": {
+   "height": 0.3863,
+   "canvas": [
+    261,
+    735
+   ],
+   "baseline": 731,
+   "anchor": 144,
+   "facing": "right",
+   "head": [
+    0.5575,
+    0.1216,
+    0.0852
+   ]
+  },
   "coffee_wagon": {
    "height": 0.378,
    "canvas": [
@@ -1631,6 +1876,21 @@
    "baseline": 715,
    "anchor": 180,
    "facing": "right"
+  },
+  "dead_watchman": {
+   "height": 0.1011,
+   "canvas": [
+    589,
+    198
+   ],
+   "baseline": 194,
+   "anchor": 317,
+   "facing": "right",
+   "head": [
+    0.0969,
+    0.3639,
+    0.1566
+   ]
   },
   "desk_sergeant": {
    "height": 0.399,
@@ -1957,6 +2217,21 @@
     0.0977
    ]
   },
+  "mrs_sabo_supper": {
+   "height": 0.3526,
+   "canvas": [
+    323,
+    672
+   ],
+   "baseline": 668,
+   "anchor": 162,
+   "facing": "right",
+   "head": [
+    0.5961,
+    0.0959,
+    0.0904
+   ]
+  },
   "nell": {
    "height": 0.3864,
    "canvas": [
@@ -1965,6 +2240,16 @@
    ],
    "baseline": 731,
    "anchor": 120,
+   "facing": "right"
+  },
+  "ninth_ward_voters": {
+   "height": 0.3905,
+   "canvas": [
+    883,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 442,
    "facing": "right"
   },
   "old_miner": {
@@ -1996,6 +2281,21 @@
    "baseline": 755,
    "anchor": 78,
    "facing": "right"
+  },
+  "sid_pomeroy": {
+   "height": 0.3695,
+   "canvas": [
+    614,
+    703
+   ],
+   "baseline": 699,
+   "anchor": 143,
+   "facing": "right",
+   "head": [
+    0.527,
+    0.2071,
+    0.126
+   ]
   },
   "sorkin": {
    "height": 0.378,
@@ -4920,6 +5220,27 @@
    "raining": false
   },
   "bg/case/the_quiet_house": {
+   "raining": false
+  },
+  "bg/case/cuffed_to_the_witness": {
+   "raining": false
+  },
+  "bg/case/the_ice_house": {
+   "raining": false
+  },
+  "bg/case/forty_men_at_the_pay_window": {
+   "raining": false
+  },
+  "bg/case/going_up": {
+   "raining": false
+  },
+  "bg/case/one_of_each": {
+   "raining": false
+  },
+  "bg/case/the_breakwater_light": {
+   "raining": false
+  },
+  "bg/case/the_wrong_husband": {
    "raining": false
   }
  },

@@ -9,6 +9,7 @@ import { act2Elites, act2Enemies } from "./enemies.ts";
 import { fightsPack } from "./fights/index.ts";
 import { act2Flags } from "./flags.ts";
 import { act2LeadBringers, act2LeadCorners, act2LeadHooks, act2LeadPictures } from "./hooks.ts";
+import { act2Jobs } from "./jobs.ts";
 import { act2Leads } from "./leads.ts";
 import { act2People } from "./people.ts";
 import { act2Boss, act2SpineCases } from "./spine.ts";
@@ -21,6 +22,7 @@ export const act2: ActPack = {
   leads: [...act2Leads, ...act2StreetLeads, ...fightsPack.leads],
   people: [...act2People, ...fightsPack.people],
   flags: [...act2Flags, ...fightsPack.flags],
+  jobs: act2Jobs,
   cards: fightsPack.cards,
   relics: fightsPack.relics,
   hooks: {

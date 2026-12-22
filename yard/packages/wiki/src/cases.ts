@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -375,6 +375,11 @@ function reachedBy(game: Game, c: CaseDef): string[] {
   }
   for (const act of content.acts) {
     if (act.opensOn === undefined && act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
+    const opensOn = act.opensOn ?? [];
+    if (opensOn.some((id) => { const t = content.leads[id]!.target; return t.kind === "case" && t.case === c.id; })) {
+      const titles = opensOn.map((id) => `“${content.leads[id]!.title}”`);
+      out.push(opensOn.length === 1 ? `Act ${act.act}'s first board always has its lead.` : `Act ${act.act} opens on ${titles.length === OPENINGS ? andList(titles) : `two of ${andList(titles)}`}: follow one, and the other goes cold.`);
+    }
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
     // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
     const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
@@ -391,6 +396,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     if (boss?.fallback === c.id && kinds === null) out.push(`Act ${act.act}'s boss on day 12${dealt}${boss.variants.length === 0 ? "" : ", when no other boss variant applies"}.`);
     if (lateCasesOf(act).includes(c.id)) out.push(`Act ${act.act}'s late case, on day 11 (rule 107)${lateCasesOf(act).length === 1 ? "" : `, one of ${lateCasesOf(act).length}: the one you have not met first`}.`);
   }
+  const kinds = comesAs(game, c.id);
+  if (kinds.length > 0) out.push(`Its lead can come as ${orList(kinds.map((k) => k.name))}, which says what it pays, risks and changes (the manual, “Kinds of lead”).`);
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
   if (c.once === true) out.push("It tells one event: once played, it is not offered or walked again while a street case of its act that has not been played is left (rule 122).");
   return out;
@@ -424,6 +431,9 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
   return (Object.keys(game.content.flags) as FlagId[]).filter((f) => !earlier.has(f));
 }
 
+/** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
+const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
+
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
@@ -433,7 +443,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       b.steps.map((s) => ({
         key: s.key,
         name: s.name,
-        text: game.rules.goals.describeStep(game, s),
+        text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
         onFill: shown.find((v) => v.key === s.key)!.onFill,
         startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
@@ -585,6 +595,8 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
         for (const a of e.acts) acts.add(a);
       }
     }
+    // An exhibit a kind of lead turns up, in whatever case comes as that kind.
+    for (const k of Object.values(content.jobs?.kinds ?? {})) if (k.inKind?.some((g) => g.grant === "exhibit" && g.flag === f.id) === true) setBy.push(`closing a case whose lead came as ${k.name}`);
     for (const lead of Object.values(content.leads)) {
       if (lead.cold.cold === "consequence" && lead.cold.flag === f.id) {
         setBy.push(`the lead “${lead.title}” going cold`);

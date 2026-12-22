@@ -56,7 +56,7 @@ export const downInTheThird: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Kid Donnelly's lying down for you Friday, in the third. Mr. Laszlo bought a hat on it. Forty dollars, and don't you hit him early.", by: "bust/cobbler" },
-  where: { district: "flats", spot: [0.44, 0.44] },
+  where: { district: "flats", spot: [0.36, 0.33] },
   close: {
     speaker: "bust/cobbler", knows: ["street", "flats"],
     cracked: ["I had a dollar on that. I'm not saying which way."],

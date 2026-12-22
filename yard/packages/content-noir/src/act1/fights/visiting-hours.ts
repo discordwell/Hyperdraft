@@ -39,7 +39,7 @@ export const visitingHours: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Frankie in bed nine saw who drove that Packard. He's got visitors, with lilies, at two in the morning. He's got no family, Augie.", by: "bust/doc" },
-  where: { district: "narrows", spot: [0.62, 0.36] },
+  where: { district: "narrows", spot: [0.46, 0.72] },
   close: {
     speaker: "bust/doc", knows: ["morgue", "docks"],
     cracked: ["Forty beds, and every one of them ringing for the nurse. They left the flowers. I put them in the sluice."],
