@@ -305,9 +305,7 @@ type Said =
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
   /** It has lost its move; it has just fed; it has just got up; it is going down. */
-  | "stops" | "fed" | "fresh" | "fallen"
-  /** How far off the nearest other foe stands, in its own heights. */
-  | "apart";
+  | "stops" | "fed" | "fresh" | "fallen";
 /** The move it shows: one of these at 1. */
 type Shown = `next${number}`;
 export type Tell = Said | Shown;
@@ -327,6 +325,10 @@ export type Motion = (now: Now) => void;
 export type Kit = ReturnType<typeof makeKit>;
 export type Build = (kit: Kit) => void;
 
+/** Half of a chain two foes share: drawn from its joint 100 long, to the right or the left (`way`), down by SAG at its end. `hold`: how fast the other has its half. */
+export type Tie = { readonly part: THREE.Object3D; readonly way: 1 | -1; hold: number };
+export const SAG = 15;
+
 export type Model = {
   readonly root: THREE.Group;
   animate(time: number, attack: number, hit: number, act?: Act | null, tells?: Tells): void;
@@ -335,7 +337,21 @@ export type Model = {
   readonly lamps: readonly number[];
   /** Where the water cuts it off (`enamel`). three's own clipping planes would do, but a body is then never compiled ahead as it is drawn. */
   readonly line: THREE.Vector2;
+  readonly tie: Tie | null;
 };
+
+/** Has the two halves meet midway between the two, level there, whichever way each of them leans or lunges. */
+export function join(a: Tie, b: Tie): void {
+  const [p, q] = [a, b].map(({ part }) => part.parent!.localToWorld(part.position.clone())) as [THREE.Vector3, THREE.Vector3];
+  const k = a.part.parent!.getWorldScale(new THREE.Vector3()).y, y = min(p.y, q.y) - SAG * k;
+  for (const [{ part, way, hold }, from, to] of [[a, p, q], [b, q, p]] as const) {
+    const held = new THREE.Matrix4().makeScale((to.x - from.x) / 200 / way, (from.y - y) / SAG, k).setPosition(from).premultiply(part.parent!.matrixWorld.clone().invert());
+    part.updateMatrix();
+    part.matrix.elements = part.matrix.elements.map((x, i) => mix(x, held.elements[i]!, hold)) as THREE.Matrix4Tuple;
+    part.matrixAutoUpdate = false;
+    part.updateWorldMatrix(false, true);
+  }
+}
 
 function makeKit(act: number, options: { readonly ragged: boolean; readonly inside: boolean }) {
   const skin = enamel(options.ragged, options.inside);
@@ -350,14 +366,13 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     hole: skin.hole,
     /** How tall it stands, as a share of its place; how wide it may be, and how far over the water it floats, in its own heights. */
     tall: 1, wide: 1.34, float: 0,
-    /** One of its own units as a share of its height, once it is put together. */
-    unit: 0.01,
     /** How much of a blow's flash it takes: little, for one a blow does little to. */
     tough: 1,
     /** Made to fill its place both ways: the wide ones are drawn in, not made smaller. */
     fills: false,
     /** What it is told where the fight says nothing: how it looks as its place is measured, and in a picture of it alone. */
     rest: { health: 1, next0: 1 } as Tells,
+    tie: null as Tie | null,
     /** Which way it stands, a quarter turned to Pip, and how it sways. */
     stance: ((now: Now) => {
       const { time, strike, hit } = now;
@@ -469,8 +484,7 @@ export function assemble(key: string, act: number, build: Build, options: { read
   if (kit.fills) rig.scale.set(k, kit.tall / size.y, kit.tall / size.y);
   else rig.scale.setScalar(k);
   box.getCenter(rig.position).multiply(rig.scale).negate();
-  kit.unit = k;
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
-  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line };
+  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, tie: kit.tie };
 }

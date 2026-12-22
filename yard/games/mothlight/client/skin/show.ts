@@ -15,6 +15,7 @@ import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
 import { makeFoe } from "./foes.ts";
 import type { Tells } from "./foes/kit.ts";
+import { join } from "./foes/kit.ts";
 
 /** Where one figure stands this frame, on the glass: its middle, its size, and how it moves. */
 export type Stand = {
@@ -103,7 +104,7 @@ function actor(art: string) {
   const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
-  return { group, moves, line: foe?.line ?? null, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -242,10 +243,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
-      if (a.pip === null) {
-        const near = Math.min(...stands.flatMap((o) => (o.id === s.id || o.id === "hero" || o.alpha < 0.5 ? [] : [Math.abs(o.x - s.x) / s.size])));
-        a.told.now = near === Infinity ? s.tells ?? {} : { ...s.tells, apart: near };
-      }
+      if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
@@ -272,6 +270,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);
     }
+    const ties = [...cast.values()].flatMap((a) => (a.tie !== null && a.group.visible ? [a.tie] : []));
+    if (ties.length === 2) join(ties[0]!, ties[1]!);
 
     if (lamp !== null) {
       const { x, y } = lamp;

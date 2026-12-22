@@ -2,7 +2,7 @@
 // Whichever is left raises the other: the lamp that comes back gutters before it burns.
 
 import type { Build, Finish, P2 } from "./kit.ts";
-import { TAU, bronze, clamp, fade, gold, ink, lit, mix, sides, silver, times } from "./kit.ts";
+import { SAG, TAU, bronze, clamp, fade, gold, ink, lit, mix, sides, silver, times } from "./kit.ts";
 
 const { sin, cos, abs, max, PI } = Math;
 /** The lamp of the kit its glass is lit by. */
@@ -11,7 +11,7 @@ const FLAME = 2;
 const sideLamp = (way: 1 | -1, glass: string, core: string, shade: string, fin: string): Build => (kit) => {
   const { body, joint } = kit;
   kit.float = 0.02;
-  kit.rest = { health: 1, next0: 1, company: 1, apart: 1.95 };
+  kit.rest = { health: 1, next0: 1, company: 1 };
   const glow: Finish = [core, 0.05, 0.25, 1.15, FLAME], pane: Finish = [glass, 0.1, 0.18, 0.55, FLAME], dark: Finish = [shade, 0.3, 0.32, 0.05], board: Finish = [fin, 0.22, 0.3, 0.1];
   const lamp = joint(body, 0, 0, 0);
   // The screen it is bolted to, painted its own colour, stands on the side away from its twin.
@@ -50,7 +50,7 @@ const sideLamp = (way: 1 | -1, glass: string, core: string, shade: string, fin: 
   for (const side of sides) tail.plume(board, 0.35, [0, 3, 0, 3], [side * 5, -5, 0, 4.4], [side * 13, -14, 0, 0]);
   tail.plume(gold, 0.35, [0, 3, 0, 2.4], [0, -5, 0, 2.6], [0, -12, 0, 0]);
   // Half the chain that joins the two; its twin has the other half.
-  const link = kit.reach(lamp, way * 24, 27, -3), sag = (t: number) => -15 * (1 - (1 - t) ** 2);
+  const link = kit.reach(lamp, way * 24, 27, -3), sag = (t: number) => -SAG * (1 - (1 - t) ** 2), tie = (kit.tie = { part: link, way, hold: 0 });
   lamp.ring(silver, way * 25, 27, -3, 3.6, 1.2);
   kit.chain(link, silver, (t) => [way * t * 100, sag(t), 0], 17, 3.6, 1);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
@@ -64,8 +64,10 @@ const sideLamp = (way: 1 | -1, glass: string, core: string, shade: string, fin: 
     handle.rotation.z = way * 0.5 * sin(time * 1.4 + 0.6);
     // With no twin beside it the chain hangs straight down.
     const both = clamp(tell("company"));
-    link.scale.x = mix(0.62, clamp(tell("apart") / 2 / kit.unit / 0.966 - 24, 30, 160) / 100, both);
-    link.rotation.z = way * (mix(-1.42, 0, both) + 0.03 * sin(time * 1.4)) + way * (move === 1 ? 0.2 * strike : 0);
+    link.matrixAutoUpdate = true;
+    link.scale.x = mix(0.62, 1, both);
+    link.rotation.z = way * (mix(-1.42, 0, both) + 0.03 * sin(time * 1.4));
+    tie.hold = both * (1 - gone);
   });
   // Both swing to one beat, toward each other and apart.
   kit.stance = ({ time, wind, strike, hit, tell }) => {
