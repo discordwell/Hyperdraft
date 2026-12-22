@@ -124,16 +124,45 @@ def _without(body, kind: int, at: int):
     return None if any(map(numbered, dropped)) else out
 
 
-def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(tmp_path, other_rules, monkeypatch):
+def without(monkeypatch, rules, gone: str) -> None:
+    """The build in which the card ``gone`` is no more."""
+    cards = {name: card for name, card in rules.printed().items() if name != gone}
+    monkeypatch.setattr(rules, "printed", lambda: cards)
+    monkeypatch.setitem(rules.__dict__, "_shared", keep.Printed(cards))
+
+
+@pytest.mark.parametrize("told", (True, False))
+@pytest.mark.parametrize("side", (0, 1))
+def test_a_card_that_is_gone_ends_the_match_and_shows_no_other_board(side, told, tmp_path, other_rules, monkeypatch):
+    """In the hand the person does not see it ended nothing, and the match broke at the other side's turn (2026-12-22)."""
     match = begin("hearthstone", 3)
     walk(match, random.Random(3), 6)
     store.save(match, tmp_path)
-    rules = table_game("hearthstone")
-    held = match.game.core.sides[0].hand[0].key
-    cards = {key: card for key, card in rules.printed().items() if key != held}
-    monkeypatch.setattr("src.engine.hearthstone_core.CARDS", cards)
+    held = match.game.core.sides[side].hand[0].key
+    if told:
+        without(monkeypatch, table_game("hearthstone"), held)
+    else:  # a match written down before its cards were named beside it
+        path = tmp_path / f"{match.id}.json"
+        path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "cards"}))
+    monkeypatch.setattr("src.engine.hearthstone_core.CARDS", {k: c for k, c in table_game("hearthstone").printed().items() if k != held})
     with pytest.raises(Stale):
         store.load(match.id, tmp_path)
+
+
+@pytest.mark.parametrize("game", KEPT)
+def test_no_card_of_a_match_can_be_gone_unnoticed_wherever_it_lies(game, tmp_path, other_rules, monkeypatch):
+    match, rules = begin(game, 3), table_game(game)
+    walk(match, random.Random(3), 6)
+    store.save(match, tmp_path)
+    record = json.loads((tmp_path / f"{match.id}.json").read_text())
+    held = {name for name in rules.printed() if json.dumps(name)[1:-1] in record["position"] and (
+        name in record["cards"] or f'["p","{name}"' in record["position"])}
+    assert len(held) > 5
+    for gone in sorted(held):
+        with monkeypatch.context() as now:
+            without(now, rules, gone)
+            with pytest.raises(Stale):
+                store.load(match.id, tmp_path)
 
 
 def test_no_name_in_a_position_leads_out_of_our_own_code():
