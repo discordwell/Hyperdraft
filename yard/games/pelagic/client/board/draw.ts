@@ -43,7 +43,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
     // Under the foot of the water it is only its shadow.
-    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.5 * clamp(a.count?.n ?? 0) : 0),
+    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
     pale: 0.86 * clamp(a.dead),
   };
 }

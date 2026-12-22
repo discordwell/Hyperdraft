@@ -3,6 +3,7 @@
 // stage swims everyone there (scene.ts); a page with no stage, and the page's first frame, stand their numbers there.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { subjectOf } from "../../skin/cast.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
@@ -278,16 +279,21 @@ export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k
 
 /** Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it, or, on the turns it dives, under the foot of it. */
 const LIES: Readonly<Record<string, "top" | "dives">> = { gannets: "top", snake_mackerel: "dives" };
-export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => h !== null && LIES[h.art] === "top";
-export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h !== null && h.rests && LIES[h.art] === "dives";
+const animal = (art: string): string => subjectOf(art)?.id ?? art;
+const liesOf = (h: Pick<Hunter, "art"> | null): "top" | "dives" | undefined => (h === null ? undefined : LIES[animal(h.art)]);
+export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
+/** One that dives, on any turn: its blow comes straight up from under it. */
+export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
+export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
 /** Its kin that fall from up there, each down a line of its own, and go back up it. */
-export const falls = (k: { readonly art: string }): boolean => k.art === "gannet";
+export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
 
 /** Where the hunter is this turn. */
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
   if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
-  return isUnder(h) ? { x: m.hunter.x, y: m.H - 14 } : m.hunter;
+  // Only its back is seen there, dark along the foot of the water.
+  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }
 
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
