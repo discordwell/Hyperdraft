@@ -13,7 +13,7 @@ import { forecastWork, preview } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { countedCard } from "../mechanics/course/ops/edges.ts";
+import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveTimes, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -313,6 +313,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
     if (op !== undefined) scalers.set(l.uid, { op, end: l.at + l.width - 1, laid: true });
   }
   if (scalers.size === 0) return {};
+  const edgesLaid = onBlocks(c.len, [...c.built.map((b) => ({ at: b.at, tier: b.tier, width: b.width, data: r.data(b.card) })), ...laid]);
   const out: Record<number, Scale> = {};
   const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => ({ op: "hitStanding", count: fedCount(c, r.data, op.count), times: driveTimes(op, c, r.data) });
   const rang = new Set<number>();
@@ -348,14 +349,11 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
-        // The Work's own lift: a Temper it fired holds it as its number, and the count is the one `temperTiers` gives
-        // that lift for (A3 r3, 2026-12-18; LN426: the count was read by the metal alone and showed 0 beside a Work that
-        // lifted). Where no one count gives the lift (no lift in the Work it is set, under `temperSet` "fewer" or
-        // "waits"), or the Work never reaches the Temper, the fight over first, the row is read as the deck is outside a
-        // Work (`countedCard`, A4 r2: the edges `temperBar` counts).
+        // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
+        // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
+        // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
-        const fits = lift === null ? [] : laid.map((_, i) => i + 1).concat(0).filter((k) => temperTiers(r.t, k, s.laid) === lift);
-        const count = fits.length === 1 ? fits[0]! : laid.filter((l) => (s.end < 0 || l.at > s.end) && countedCard(l.data, l.tier, r.t, r.starterTier, c.seam.metal)).length;
+        const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal);
         out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
         break;
       }

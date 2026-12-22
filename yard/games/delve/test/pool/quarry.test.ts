@@ -81,9 +81,9 @@ describe("P-quarry: the status ops (synthesis 12.2 S1 to S8)", () => {
     expect(hitsBy(spent.f.calls, 1)).toEqual([9]);
   });
 
-  it("S8 statusOnHits: Quarryman's Bar gives each foe an edge to its right strikes this Work Cracks M", () => {
-    const bar = stands("bar", { op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: size(1) });
-    const { f } = workOnce([laid(1, bar, 0), laid(2, edge, 1)], { foes: [{ hp: 99 }] });
+  it("S8 statusOnHits: each hit a card to the rider's right lands gives its foe Cracks M, and a hit to its left none", () => {
+    const rider = stands("rider", { op: "statusOnHits", at: "right", status: "cracks", stacks: size(1) });
+    const { f } = workOnce([laid(1, edge, 0), laid(2, rider, 1), laid(3, edge, 2)], { foes: [{ hp: 99 }] });
     expect(f.stacks.get(stackKey(100, "cracks"))).toBe(M());
   });
 

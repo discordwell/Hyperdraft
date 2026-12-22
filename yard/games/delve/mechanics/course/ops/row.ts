@@ -81,6 +81,12 @@ function after(x: WorkCtx): After {
   return a;
 }
 
+/** The card goes back to the hand for next turn once this Work is over, once however often it is asked (Wheelbarrow; a card that `comesBack`). */
+export function comeBack(x: WorkCtx, uid: number): void {
+  const { back } = after(x);
+  if (!back.includes(uid)) back.push(uid);
+}
+
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
 
@@ -232,7 +238,7 @@ export const ROW_OPS: Family<RowOp> = {
       const [b] = x.reach("next", x.end);
       const s = b === undefined ? null : (x.slots[b] ?? null);
       if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) return;
-      after(x).back.push(s.uid);
+      comeBack(x, s.uid);
     },
     () => "after this Work, the next card comes back to your hand next turn instead of going to your discard pile",
   ),

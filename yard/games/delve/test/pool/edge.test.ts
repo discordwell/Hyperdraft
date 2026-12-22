@@ -55,8 +55,8 @@ describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
   });
 
   it("a tier Hone keeps is no mark: under 'raised' the stone Pick it lifts is not counted, under 'every' it is", () => {
-    const row = [lay(1, "temper", 0), lay(2, "hone", 1), lay(3, "pick", 2)];
-    expect([tiersOf(works([row], raised).f, 3), tiersOf(works([row], every).f, 3)]).toEqual([[STONE + 1], [STONE + 1 + lift(1)]]);
+    const rows = [[lay(1, "temper", 0), lay(2, "hone", 1), lay(3, "pick", 2)], [lay(3, "pick", 2)]];
+    expect([tiersOf(works(rows, raised).f, 3), tiersOf(works(rows, every).f, 3)]).toEqual([[STONE, STONE + 1], [STONE + lift(1), STONE + 1 + lift(1)]]);
   });
 
   it("outside a Work (the first hand, the leaf), as inside it: by the bar alone, never by the card's name, and never a move", () => {
@@ -77,9 +77,11 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     ]);
   });
 
-  it("Keld's Mark gives every edge to its right a tier kept for the fight, and none to a move or an edge to its left", () => {
-    const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(3, "pick", 0)]]);
-    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4), c.kept?.["3"], c.kept?.["4"], c.kept?.["1"]]).toEqual([[STONE], [STONE + 1, STONE + 1], [STONE], 1, undefined, undefined]);
+  it("Keld's Mark stands, and after each Work in which an edge to its right fired, every edge fires a tier higher and no move does", () => {
+    const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0)], [lay(3, "pick", 2)]]);
+    // The third Work has no edge to its right, so the fourth fires where the third did.
+    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 2], [STONE, STONE]]);
+    expect([c.edgeUp, c.built.find((b) => b.uid === 2)?.n, c.kept]).toEqual([3, 3, undefined]);
   });
 
   it("Keld's Heirloom fires a tier higher each time it has fired, for the rest of the fight: its reason to be a rare", () => {
@@ -87,10 +89,18 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     expect([tiersOf(f, 1), c.kept?.["1"], eventsOf(f.calls, "kept")]).toEqual([[STONE, STONE + 1, STONE + 2, STONE + 3], 4, [1, 1, 1, 1]]);
   });
 
-  it("Draw the Edge: the next card fires twice when it is an edge, once when not, and at its own tier", () => {
-    const edge = works([[lay(1, "drawedge", 0), lay(2, "pick", 1)]]);
-    const brace = works([[lay(1, "drawedge", 0), lay(2, "brace", 1)]]);
-    expect([tiersOf(edge.f, 2), tiersOf(brace.f, 2)]).toEqual([[STONE, STONE], [STONE]]);
+  it("Draw the Edge: the next card is an edge this Work alone, whatever it is, and counts as one more", () => {
+    // Temper fires first and counts it as drawn: a Brace is two edges, a Pick two, beside the plain Pick's one.
+    const brace = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "brace", 2)], [lay(3, "brace", 1)]], every);
+    expect(tiersOf(brace.f, 3)).toEqual([STONE + 1 + lift(2), STONE]);
+    const picks = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "pick", 2), lay(4, "pick", 3)]], every);
+    expect([tiersOf(picks.f, 3), tiersOf(picks.f, 4)]).toEqual([[STONE + 1 + lift(3)], [STONE + lift(3)]]);
+  });
+
+  it("Draw the Edge that fires twice gives its tiers twice and counts once", () => {
+    const { f } = works([[lay(1, "swing", 0), lay(2, "drawedge", 1), lay(3, "edgeonedge", 2), lay(4, "pick", 3)]], every);
+    // Edge on Edge is the drawn one: it is two edges, with the Pick three.
+    expect([tiersOf(f, 3), firedAt(f.calls, 4).length]).toEqual([[STONE + 2], 4]);
   });
 
   it("Edge on Edge: the next edge fires once more for each edge Temper would count, itself included", () => {
@@ -99,20 +109,28 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     expect(firedAt(works([[lay(1, "edgeonedge", 0), lay(2, "brace", 1)]], every).f.calls, 2)).toHaveLength(1);
   });
 
-  it("Hone gives the next card a tier it keeps for the rest of the fight; promise 4", () => {
-    const { f, c } = works([[lay(1, "hone", 0), lay(2, "pick", 1)], [lay(2, "pick", 1)]]);
-    expect([tiersOf(f, 2), c.kept?.["2"], eventsOf(f.calls, "kept")]).toEqual([[STONE + 1, STONE + 1], 1, [1]]);
+  it("Hone: the next card gains a tier each time it fires, for the rest of the fight; promise 4", () => {
+    const { f, c } = works([[lay(1, "hone", 0), lay(2, "pick", 1)], [lay(2, "pick", 1)], [lay(2, "pick", 1)]]);
+    expect([tiersOf(f, 2), c.kept?.["2"], eventsOf(f.calls, "honed"), eventsOf(f.calls, "kept")]).toEqual([[STONE, STONE + 1, STONE + 2], 3, [1], [1, 1, 1]]);
   });
 
-  it("Hone fired twice (Swing Through before it) keeps two tiers", () => {
-    const { f, c } = works([[lay(1, "swing", 0), lay(2, "hone", 1), lay(3, "pick", 2)]]);
-    expect([tiersOf(f, 3), c.kept?.["3"], eventsOf(f.calls, "kept")]).toEqual([[STONE + 2], 2, [1, 1]]);
+  it("a honed card's second firing in one Work is already a tier higher", () => {
+    const { f } = works([[lay(1, "hone", 0), lay(2, "swing", 1), lay(3, "pick", 2)], [lay(2, "swing", 0), lay(3, "pick", 1)]]);
+    expect([tiersOf(f, 2), tiersOf(f, 3)]).toEqual([[STONE, STONE + 1], [STONE, STONE, STONE, STONE]]);
+    const pick = works([[lay(1, "swing", 0), lay(2, "pick", 1)], [lay(3, "hone", 0), lay(2, "pick", 1)], [lay(1, "swing", 0), lay(2, "pick", 1)]]);
+    expect(tiersOf(pick.f, 2)).toEqual([STONE, STONE, STONE, STONE + 1, STONE + 2]);
   });
 
-  it("Hone's tier is kept by a thing that stands too: a drystone wall built after it stands and mends a tier up", () => {
-    const { c } = works([[lay(1, "hone", 0), lay(2, "wall", 1)], []]);
+  it("two Hones on one card (or one fired twice) add: two tiers each time it fires", () => {
+    const { f, c } = works([[lay(1, "swing", 0), lay(2, "hone", 1), lay(3, "pick", 2)], [lay(3, "pick", 0)]]);
+    expect([tiersOf(f, 3), c.honed?.["3"], eventsOf(f.calls, "honed")]).toEqual([[STONE, STONE + 2], 2, [1, 1]]);
+  });
+
+  it("a honed thing that stands climbs by itself: a drystone wall built after a Hone mends a tier up at the next Work, and two at the one after", () => {
+    const { c } = works([[lay(1, "hone", 0), lay(2, "wall", 1)], [], []]);
     const wall = KINDS.wall.course.wall!;
-    expect(c.built.find((b) => b.uid === 2)?.health).toBe(sizeAt(COURSE_TUNING, wall.health, STONE + 1) + sizeAt(COURSE_TUNING, wall.mend, STONE + 1));
+    const mend = (tier: number): number => sizeAt(COURSE_TUNING, wall.mend, tier);
+    expect(c.built.find((b) => b.uid === 2)?.health).toBe(sizeAt(COURSE_TUNING, wall.health, STONE) + mend(STONE + 1) + mend(STONE + 2));
   });
 });
 
@@ -123,7 +141,8 @@ describe("P-edge: the smith's cards", () => {
 
   it("Edge on Edge grows with the count Temper reads, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
     expect(EDGE_OPS.timesPer.scales({ op: "timesPer", at: "next", count: "edges" })).toEqual([SCALES.edges]);
-    for (const op of ["liftEdges", "tierKeep", "twiceIf"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
+    expect(EDGE_OPS.asEdge.scales({ op: "asEdge", at: "next", n: 1 })).toEqual([SCALES.edges]);
+    for (const op of ["liftEdges", "tierKeep", "edgesKeep"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
   });
 
   it("an inline smith op on a fake row: the Anvil's lift reaches only edges", () => {
@@ -137,10 +156,10 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith card says what it does to what the row shows", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card fires a tier higher for the rest of the fight.");
+    expect(say(KINDS.hone.course)).toBe("The next card gains a tier each time it fires, for the rest of the fight.");
     expect(say(KINDS.anvil.course)).toBe("Stays on its block. Every edge to its right fires two tiers higher.");
-    expect(say(KINDS.mark.course)).toBe("Every edge to its right fires a tier higher for the rest of the fight. It makes 2 noise as it fires.");
-    expect(say(KINDS.drawedge.course)).toBe("If the next card is an edge, it fires twice.");
+    expect(say(KINDS.mark.course)).toBe("Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.");
+    expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work. It counts as one edge more, and gains a tier.");
     expect(say(KINDS.edgeonedge.course)).toBe("The next card, if it is an edge, fires once more for each edge you lay this Work.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+\. Each time it fires, it fires a tier higher for the rest of the fight\. The forge raises it two tiers a time\./);
   });

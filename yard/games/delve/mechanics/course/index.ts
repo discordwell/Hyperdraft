@@ -458,7 +458,13 @@ function observe(es: EncSim, s: Json): Json {
     // A4 r2 (LN444): the one count of light, as the cards read it.
     lights: lightsLit(c, r.data),
     // A4 r2 fixer (2026-12-19; LN449, LN450): the tiers a card keeps for the fight, so its face in the hand shows them.
-    kept: Object.fromEntries(Object.entries(c.kept ?? {}).filter(([, n]) => n > 0)),
+    // 2026-12-22: Keld's Mark's tiers are every edge's, so each edge shows them too.
+    kept: Object.fromEntries(
+      Object.values(es.run.deck)
+        .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
+        .filter(([, n]) => n > 0),
+    ),
+    honed: { ...c.honed },
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
       name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,

@@ -54,8 +54,8 @@ export const is = {
   steps: isSteps,
   /** A whole number from 1, the same at every tier, or its steps. */
   whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
-  /** A Size: `{ m, plus }`, both numbers, nothing else. */
-  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
+  /** A Size: `{ m, plus }` and maybe `d`, all numbers, nothing else. */
+  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus" || (k === "d" && typeof v[k] === "number"))) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
   where: oneOf<Where>(["next", "right"]),
   counted: oneOf<Count>(COUNTS),
@@ -103,6 +103,15 @@ export type WorkScratch = {
    * left), by its uid; null for none. The Work's `build` reads it.
    */
   readonly lampAt: (number | null)[];
+  /**
+   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
+   * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
+   */
+  readonly onHits: HitGives[][];
+  /** The tier each block last fired at this Work, null for one that has not: what a standing rider's own size reads, and which edges fired. */
+  readonly firedAt: (Tier | null)[];
+  /** 2026-12-22: what the cards that act after this Work do then, in the order they fired (Keld's Mark). */
+  readonly after: (() => void)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
@@ -112,6 +121,9 @@ export type WorkScratch = {
   /** The uids of the cards laid this Work. */
   readonly laidNow: ReadonlySet<number>;
 };
+
+/** A status the hits of one card give, from the card `by`: `stacks` a hit, or as many as its first hit deals past Guard. */
+export type HitGives = { readonly by: number; readonly status: StatusWord; readonly stacks: number | "dealt" };
 
 /** What fires in one block this Work: a laid card, or a thing already built there. A laid card that stands is `built` once the Work reaches it. */
 export type Slot = {
@@ -139,6 +151,8 @@ export type WorkCtx = {
   readonly w: WorkScratch;
   /** What fires in each block this Work, by its first block. */
   readonly slots: readonly (Slot | null)[];
+  /** How many edges the card in each block is this Work, 0 for none (ops/edges.ts `edgesOn`): the one answer every reader of edges reads. */
+  readonly edges: readonly number[];
   /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included). */
   readonly foes: (who: Who) => FoeRef[];
   /** Hits each foe still standing for what `amount` gives it, with the snap and the riders (work.ts `strike`). */
@@ -194,6 +208,8 @@ export type OpHandler<K extends PoolOpName> = {
   readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
+  /** While its thing stands: how much more a hit a card is about to land is for (Quarryman's Bar). */
+  readonly liftsHit?: (op: OpOf<K>, x: StandCtx, hit: Omit<Hit, "amount">) => number;
 };
 
 /** A family's ops, each with its handler. */

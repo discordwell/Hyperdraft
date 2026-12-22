@@ -2,8 +2,8 @@
 // writes the encounter. Owned by the T4 unit "course".
 
 import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
+import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
@@ -111,10 +111,17 @@ export function coursePort(es: EncSim): WorkPort {
     hit: (card, foe, dealt) => {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
-      if (amount <= 0) return;
-      const deal = (): void => void dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (amount <= 0 || e === null) return null;
+      // What the hit is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its
+      // hit dealt past the foe, not its own size).
+      const out: { amount: number; lost: number } = { amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
+      const deal = (): void => {
+        out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      };
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
+      return out satisfies Dealt;
     },
     guard: (amount) => addBlock(es, { unit: "player" }, amount),
     stone: (foe) => hesitate(es, foe as EnemyUid),

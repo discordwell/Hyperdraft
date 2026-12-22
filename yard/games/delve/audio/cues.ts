@@ -138,6 +138,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   ticked: null,
   stripped: null,
   kept: null,
+  honed: null,
+  edgesUp: null,
   rebuilt: null,
   thrown: null,
   seamed: null,

@@ -1194,7 +1194,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
   switch (op.op) {
     case "hit":
       // A3 r1 S38: a hit whose overflow goes on to the next foe carries a mark after it (Crowbar).
-      return `${g("hit")}${n(op.size)}${WHO[op.who]}${op.overflow === true ? OVERFLOW : ""}`;
+      return `${g("hit")}${n(op.size)}${WHO[op.who]}${op.overflow === undefined ? "" : `${OVERFLOW}${op.overflow === 1 ? "" : `×${op.overflow}`}`}${op.refires === true ? ` ${g("twice")}` : ""}`;
     case "hitStanding": {
       // A3 r1 B2: its hits are separate, so it reads one hit's size and how many: laid, the hits it makes with the Cairns
       // standing as the Work fires it (its `Scale`, which faceOf passes as `counted`); else with none, one and two.

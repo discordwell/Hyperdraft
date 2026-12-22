@@ -17,7 +17,7 @@ import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
-import { countedCard } from "../mechanics/course/ops/edges.ts";
+import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { onCourse } from "../mechanics/course/ops/counts.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
@@ -82,7 +82,7 @@ export type WorkRecord = {
   readonly row: readonly string[];
   /** Cards laid. */
   readonly laid: number;
-  /** Edges in the row Temper counts (ops/edges.ts `countedCard`, as `temperBar` reads them; A4 r2: no card marks one). */
+  /** Edges in the row Temper counts (ops/edges.ts `countEdges`, as `temperBar` reads them; A4 r2: no card marks one). */
   readonly counted: number;
   /** Blocks a card could be laid in as the Work began, and the blocks the row took. */
   readonly free: number;
@@ -243,7 +243,7 @@ export function workOf(game: Game, state: GameState, payload: string): WorkRecor
     beside,
     walls,
     row: laid.map((l) => kindOf(l.card)),
-    counted: laid.filter((l) => countedCard(l.data, l.tier, rules.t, rules.starterTier, c.seam.metal)).length,
+    counted: countEdges(onBlocks(c.len, laid), -1, rules.t, rules.starterTier, c.seam.metal),
     ...counts,
     held: blocksBind(counts),
   };
