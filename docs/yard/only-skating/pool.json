@@ -1590,8 +1590,8 @@
   "rarity": "common",
   "family": "flip",
   "cost": 1,
-  "text": "Style. Every third trick you play in a turn, draw 2 cards and gain 1 energy.",
-  "upgrade": "Style. Every third trick you play in a turn, draw 2 cards and gain 1 energy.",
+  "text": "Style. Every third trick you play in a turn, up to the ninth, draw 2 cards and gain 1 energy.",
+  "upgrade": "Style. Every third trick you play in a turn, up to the ninth, draw 2 cards and gain 1 energy.",
   "upgrade_cost": 0,
   "job": "three tricks buy the next three",
   "enables": [

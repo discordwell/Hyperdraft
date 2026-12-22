@@ -1,7 +1,6 @@
-// Each act's level (T5 r7 fixer, 2026-12-20; finding 1 of run/results/T5/r7/p1/triage.md; LN640, LN601, LN602). The
-// acts' foes are written at the T3 simulation's numbers (act1.ts, act2.ts, act3.ts); here each act's are raised, their
-// health and every hit, by who stands there, as `actPackOf` makes the act. The Bailiffs
-// (gods.ts) and the Last Park's foes (park.ts) keep their own numbers.
+// Each act's level. The acts' foes are written at one small scale (act1.ts, act2.ts, act3.ts); here each one's health and
+// every hit are raised by its act and by who it is, as `actPackOf` makes the act. The Bailiffs (gods.ts) and the Last
+// Park's foes (park.ts) keep their own numbers.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
 // step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
@@ -26,7 +25,7 @@ export type Rank = "plain" | "elite" | "boss";
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
   2: { plain: { hp: 3, hit: 1.8 }, elite: { hp: 3.6, hit: 1.45 }, boss: { hp: 3.6, hit: 1.3 } },
-  3: { plain: { hp: 4.8, hit: 2.1 }, elite: { hp: 5.76, hit: 2 }, boss: { hp: 5.76, hit: 2.6 } },
+  3: { plain: { hp: 4.8, hit: 2.2 }, elite: { hp: 5.76, hit: 2.15 }, boss: { hp: 5.76, hit: 2.8 } },
 };
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
