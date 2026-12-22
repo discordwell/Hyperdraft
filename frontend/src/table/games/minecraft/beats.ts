@@ -2,7 +2,7 @@
 import type { Beat, Step, Who } from '../../types';
 import { other, type Mats, type McBoard } from './board';
 
-type Log = Beat & {
+type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
   mats?: Mats; name?: string; place?: string; depth?: number;
 };
@@ -40,8 +40,8 @@ export function meets(board: McBoard, by: Who, lane: number): string {
 
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
-export function beat(raw: Beat, board: McBoard, step: Step<McBoard>): Beat | null {
-  const log = raw as Log;
+export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard>): Beat | null {
+  const log = raw as unknown as Log;
   const { is, id = '', side = 'you', lane = 0 } = log;
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
@@ -53,15 +53,15 @@ export function beat(raw: Beat, board: McBoard, step: Step<McBoard>): Beat | nul
       const from = board.cards[id]?.lane;
       const n = board.lanes.findIndex((l) => l.name === from);
       if (at === 'torch') return { kind: 'swing', source: id };
-      return { kind: 'strike', source: id, targets: [at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at] };
+      return { kind: 'strike', source: id, n: log.n, targets: [at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at] };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), targets: at === 'torch' ? [] : [met], set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), n: log.n, targets: at === 'torch' ? [] : [met], set: { [`${side}.stands`]: step.board[side].stands } };
     }
-    case 'hurt': return there ? { kind: 'hurt', targets: [id], set: { [`${id}.health`]: log.left } } : null;
-    case 'player': return { kind: 'hurt', targets: [figure(side)], set: { [`${side}.health`]: log.left } };
+    case 'hurt': return there ? { kind: 'hurt', targets: [id], n: log.n, set: { [`${id}.health`]: log.left } } : null;
+    case 'player': return { kind: 'hurt', targets: [figure(side)], n: log.n, set: { [`${side}.health`]: log.left } };
     case 'die': return there ? { kind: 'die', set: without(board, id) } : null;
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
     case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };

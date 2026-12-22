@@ -1,0 +1,72 @@
+import { defineGame } from '../../module';
+import { Bits, Picture, Sign } from './art';
+import { beat, tell } from './beats';
+import type { Kind, McBoard } from './board';
+import { Face } from './Face';
+import { World } from './World';
+import words from './words.json';
+import './minecraft.css';
+
+const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
+const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark' };
+
+/** By day you go and take what you want; the figure is in your hand. */
+function Day() {
+  return (
+    <div className="mc-intro" data-time="day" aria-hidden>
+      <i className="mc-intro-sun" />
+      <div className="mc-intro-ground" />
+      <span className="mc-intro-thing" style={{ left: '6%', width: '19%' }}><Picture of="Bed" /></span>
+      <span className="mc-intro-thing" style={{ left: '37%', width: '24%', bottom: '34%' }}><Picture of="figure miner" /></span>
+      <span className="mc-intro-gain"><Bits of={{ wood: 2 }} /></span>
+      <span className="mc-intro-thing" style={{ left: '30%', width: '11%' }}><Picture of="stuff wood" /></span>
+      <span className="mc-intro-thing" style={{ left: '64%', width: '16%' }}><Picture of="Wall" flip /></span>
+      <span className="mc-intro-hit"><Sign of="heart" />4 → 1</span>
+      <span className="mc-intro-thing" style={{ left: '80%', width: '19%' }}><Picture of="figure raider foe" /></span>
+    </div>
+  );
+}
+
+/** By night what is dark and empty lets monsters in; a torch keeps its square and the ones beside it. */
+function Night() {
+  return (
+    <div className="mc-intro" data-time="night" aria-hidden>
+      <i className="mc-intro-moon" />
+      <div className="mc-intro-ground" />
+      <i className="mc-intro-light" />
+      <span className="mc-intro-thing" style={{ left: '9%', width: '22%' }}><Picture of="Chest" /></span>
+      <span className="mc-intro-thing" style={{ left: '30%', width: '17%' }}><Picture of="Torch" /></span>
+      <span className="mc-intro-thing" style={{ left: '58%', width: '20%' }}><Picture of="Zombie" flip /></span>
+      <span className="mc-intro-thing" style={{ left: '77%', width: '19%' }}><Picture of="Creeper" flip /></span>
+    </div>
+  );
+}
+
+export default defineGame<McBoard>({
+  id: 'minecraft',
+  name: 'Minecraft',
+  line: 'Dig by day, hold your base by night.',
+  theme: {
+    '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
+    '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
+  },
+  Board: World,
+  Face,
+  Picture: () => <div className="mc-door" />,
+  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}><Picture of={`figure ${deck.id}`} /></span>,
+  terms: words,
+  about: (card) => ({
+    text: card.says,
+    line: [KINDS[card.kind], card.keywords.includes('Worker') && card.mines ? null : COMES[card.kind]].filter(Boolean).join(' · '),
+    terms: card.keywords,
+  }),
+  intro: [
+    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it.', picture: <Day /> },
+    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there.', picture: <Night /> },
+  ],
+  beat,
+  tell,
+  banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
+  cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
+  dies: (from, to) => /mobs|base/.test(from) && (to === null || /graveyard/.test(to)),
+});
