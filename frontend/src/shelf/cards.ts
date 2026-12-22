@@ -37,7 +37,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'On a phone, all is in sight.', at: '2026-12-22T10:20:00Z' } },
+    news: { said: 'Hard no longer walks into death.', at: '2026-12-22T10:45:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'New cats in all six decks.', at: '2026-12-22T09:50:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
