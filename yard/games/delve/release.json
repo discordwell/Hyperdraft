@@ -1,14 +1,14 @@
 {
- "commit": "f496c928b9f2b99b5e624cae0c32c050d10696b0",
+ "commit": "1fd26270f491fccc2d35509bf2315f2fd4682c24",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T21:06:42Z",
+ "moved": "2026-12-22T21:31:25Z",
  "news": {
-  "said": "Something sleeps in the rock",
-  "at": "2026-12-22T21:06:42Z"
+  "said": "Your Guard holds when it wakes",
+  "at": "2026-12-22T21:31:25Z"
  }
 }
