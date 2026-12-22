@@ -21,6 +21,7 @@ import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../conte
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
+import { RUN_PAGES } from "./run.ts";
 
 const GAME = "delve";
 
@@ -430,7 +431,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
   [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
-  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
@@ -467,6 +467,7 @@ export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  pages: RUN_PAGES,
   questions: QUESTIONS,
   terms: [
     row({
@@ -507,7 +508,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
       page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
-      rules: ["course.width", "course.stands", "course.full", "course.sand"],
+      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone"],
     }),
     row({
       id: T.width,
@@ -986,9 +987,11 @@ export const terms: GameTerms = {
       short: "Each point adds 1 to every hit its holder makes, for the rest of the fight.",
       page: [
         "While only foes the noise woke stand, each of them gains Rise at the start of each turn, one more each turn: 1, then 2, then 3.",
+        "When 6 Works in a row bring no foe nearer to falling, the dark draws in. Every foe then gains Rise at the start of each turn: 1, then 2, then 4, twice as much each turn, until a foe is hurt below the least health it has had, or falls.",
+        "A foe the noise woke does not count for that while one of the fight's own stands.",
         ...madeLines("Rise", T.rise),
       ],
-      rules: ["noise.one-a-work"],
+      rules: ["noise.one-a-work", "noise.draws-in"],
     }),
     row({
       id: T.ravenous,

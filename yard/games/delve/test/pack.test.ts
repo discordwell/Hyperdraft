@@ -91,7 +91,7 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
   ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
   ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
-  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry"], ["hall", "tender household household"], ["hall", "bearer tender2"], ["hall", "hallminer hallminer stowe"],
+  ["hall", "household household household"], ["hall", "household tender"], ["hall", "hungry"], ["hall", "household household tender"], ["hall", "bearer tender2"], ["hall", "hallminer hallminer stowe"],
 ];
 const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
 /** The simulation's seventeen kinds. */
@@ -123,7 +123,7 @@ const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "pebbl
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. */
-const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry"];
+const RESIZED: readonly SimKey[] = ["eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 

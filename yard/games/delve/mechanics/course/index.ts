@@ -24,9 +24,9 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, getsIn, hasOf, saysOf, seenInDark, shutBlocks } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, saysOf, seenInDark, shutBy } from "./foes/index.ts";
 import { blocksBack, heldCards } from "./foes/holds.ts";
-import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
+import { cardName, coursePort, emitAbout, foeName, hitOutside, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
@@ -281,7 +281,7 @@ function afterHit(es: EncSim, s: Json): void {
   // felled so does no more: core's attack stops at the hit under way.
   const by = due.walls[0]?.by;
   if (by === undefined) return;
-  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, getsIn(es, c, by, back));
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) hitOutside(es, c, by, back);
 }
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
@@ -411,7 +411,7 @@ function example(es: EncSim, c: CourseState): string | null {
 function observe(es: EncSim, s: Json): Json {
   const c = st(s);
   const r = workRules(es.game, c.place);
-  const free = freeBlocks(c, es.enc.turn, r), shut = shutBlocks(c);
+  const free = freeBlocks(c, es.enc.turn, r);
   const face = faceOf(c);
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
@@ -461,12 +461,16 @@ function observe(es: EncSim, s: Json): Json {
   };
   const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
+  // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
+  const holder = (i: number): string | null => {
+    const by = shutBy(c, i);
+    return by === null ? null : foeName(es, by);
+  };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
-    rime: b === null && free[i] !== true && !shut.has(i),
-    ...(b === null && shut.has(i) ? { shut: true as const } : {}),
+    ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
@@ -670,6 +674,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },
   { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
+  { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.

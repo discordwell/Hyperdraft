@@ -728,8 +728,6 @@ export type Look = {
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
-  /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it. */
-  cardArt(card: string): string | null;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: Drawn;
   /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */

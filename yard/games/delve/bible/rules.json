@@ -217,6 +217,15 @@
       ]
     },
     {
+      "id": "course.stone",
+      "by": "course",
+      "text": "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one.",
+      "kind": "behaviour",
+      "examples": [
+        "stone"
+      ]
+    },
+    {
       "id": "light.fell",
       "by": "course",
       "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
@@ -317,6 +326,15 @@
       "kind": "exact",
       "examples": [
         "one-a-work"
+      ]
+    },
+    {
+      "id": "noise.draws-in",
+      "by": "noise",
+      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.",
+      "kind": "exact",
+      "examples": [
+        "draws-in"
       ]
     },
     {

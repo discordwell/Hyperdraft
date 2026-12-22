@@ -4,14 +4,19 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
+import type { Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import type { Foe } from "../../mechanics/course/foes/foe.ts";
 import { FOES } from "../../mechanics/course/foes/index.ts";
 import type { FoeFight, FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { blockWords } from "../course.tsx";
 import { glyphs } from "../glyphs.tsx";
-import type { DelveObs, Laid } from "../shape.tsx";
+import { engine } from "../engine.tsx";
+import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, blowsOf, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const table = FOES as Record<string, Foe>;
@@ -27,7 +32,7 @@ function pageOf(foe: Partial<Foe>, row: Row, more: readonly FoePut[] = [], opts:
   table["hod"] = { says: () => "It asks.", ...foe };
   const f = foeFight([{ key: "hod", move: "Tip the Hod" }, ...more], row, opts);
   const lays = laysOf(f);
-  const at = (laid: readonly Laid[]) => ({ obs: { inner: observe(f.game, f.s), row: laid, turn: turnOf(f.game, f.s, laid) } as unknown as DelveObs, shown: null });
+  const at = (laid: readonly Laid[]) => ({ obs: { inner: observe(f.game, f.s), row: laid, turn: turnOf(f.game, f.s, laid) } as unknown as DelveObs, shown: null, view: null });
   return { f, lays, at };
 }
 
@@ -66,6 +71,46 @@ describe("the signs on the page", () => {
   });
 });
 
+describe("a block a foe holds shut", () => {
+  // 2026-12-22: every block with no room and nothing on it was drawn frozen, so the King's Miner's pick lay under frost.
+  it("is not frozen, and says who holds it; a card laid left of his pick raises its number", () => {
+    const f = foeFight([{ key: "household" }], ["cairn"], { hard: true, len: 6 });
+    const at = (laid: readonly Laid[]) => ({ obs: { inner: observe(f.game, f.s), row: laid, turn: turnOf(f.game, f.s, laid) } as unknown as DelveObs, shown: null, view: null });
+    const course = courseOf(at([]).obs)!;
+    const his = course.blocks[3]!;
+    expect([his.free, his.rime, his.shut]).toEqual([false, false, "King's Miner"]);
+    expect(course.blocks.filter((b) => b.at !== 3).every((b) => b.free && b.shut === undefined)).toBe(true);
+    expect(blockWords(his, course, null).line).toBe("King's Miner holds this block. No card can be laid here this turn.");
+    const n = (laid: readonly Laid[]) => tagOf(signsAt(signsOn(signsOf(at(laid))), 3, null))?.n;
+    expect([n([]), n(laysOf(f))]).toEqual([18, 24]);
+  });
+});
+
+describe("a Work as it is replayed", () => {
+  /** A log's events in the order the shell's replay folds them. */
+  const told = (log: Log<DelveEvent>): readonly DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): readonly DelveEvent[] => ("children" in x ? told(x.children) : [x]));
+
+  // 2026-12-22: the King's Miner's number stood on his block after his pick had struck and gone, and the marks of a Work
+  // came back once it had ended, for the foes' turn after it.
+  it("takes each mark away as its thing happens, and brings none back before her next turn's page", () => {
+    const f = foeFight([{ key: "household" }, { key: "hound" }], [null, null, "swing"], { hard: true, len: 6 });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const shown = engine.observe(s);
+    const at = (view: DelveView) => signsOf({ obs: engine.observe(r.state), shown, view }).filter((x) => x.kind !== "lies").map((x) => x.kind);
+    let view = engine.present(s);
+    const seen = [at(view)];
+    for (const e of told(engine.shown(r.log, shown, engine.observe(r.state)))) {
+      view = engine.fold(view, e);
+      const now = at(view);
+      if (now.join() !== seen.at(-1)!.join()) seen.push(now);
+    }
+    expect(seen).toEqual([["bite", "pick"], ["pick"], []]);
+    expect(signsOf({ obs: engine.observe(r.state), shown: null, view }).length, "the next turn's own").toBeGreaterThan(0);
+  });
+});
+
 describe("one mark a thing", () => {
   const s = (kind: SignKind, on: Sign["on"], n?: number, foe = 1): Sign => ({ foe, kind, on, ...(n === undefined ? {} : { n }) });
 
@@ -74,6 +119,17 @@ describe("one mark a thing", () => {
     expect(tagOf(on.block.get(2))).toMatchObject({ kind: "pick", n: 24 });
     expect(tagOf(on.card.get(5))?.kind).toBe("takes");
     expect(signsListed(on.block.get(2), { foe: (foe) => (foe === 1 ? "King's Miner" : "Stone Hound"), thing: () => "Pick" }).map((x) => [x.line, x.n])).toEqual([["King's Miner's pick fires on block 3 for 24.", 24], ["Stone Hound bites at block 3 for 22.", 22], ["King's Miner bites at block 3 for 16.", 16]]);
+  });
+
+  it("counts each blow: two Hounds' bites on one wide card, one foe's two on one block, and no other kind twice", () => {
+    const bites = signsAt(signsOn(each([s("bite", { block: 2 }, 16), s("bite", { block: 3 }, 16, 2), s("bite", { block: 4 }, 18, 3)])), 2, 5, 2);
+    expect(blowsOf(tagOf(bites)!, bites)).toBe("2×16");
+    const more = signsAt(signsOn(each([s("bite", { block: 2 }, 16), s("bite", { block: 3 }, 18, 2)])), 2, 5, 2);
+    expect(blowsOf(tagOf(more)!, more)).toBe("18 + 16");
+    const twice = signsOn(each([s("pick", { block: 3 }, 18), s("pick", { block: 3 }, 18)])).block.get(3)!;
+    expect(blowsOf(tagOf(twice)!, twice)).toBe("2×18");
+    const stops = signsOn(each([s("stops", { card: 5 }), s("stops", { card: 5 })])).card.get(5)!;
+    expect(blowsOf(tagOf(stops)!, stops)).toBeUndefined();
   });
 
   it("names all that will happen to a card, over each block it lies on, and the lamp's light not again beside its spear", () => {
