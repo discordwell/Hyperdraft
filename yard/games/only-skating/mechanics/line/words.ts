@@ -104,6 +104,10 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
         continue;
       }
     }
+    if (op.op === "exhaustFromHand") {
+      out.push(`${wordsOf(game).exhaust ?? "Exhaust"} ${op.n === 1 ? "a card" : `up to ${numberWord(op.n)} cards`} from your hand.`);
+      continue;
+    }
     out.push(effectText(tc, [op], face));
   }
   out.push(...acts, ...fxSentences(fx, false, false, arm));

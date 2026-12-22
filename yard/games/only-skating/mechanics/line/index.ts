@@ -16,7 +16,7 @@ import { lineCheck, lineOffersCard } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine, keepBar } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -39,7 +39,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
   run: { init: () => null, close: (es, s) => keepBar(es, s) },
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockComing: lineBlockComing, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,

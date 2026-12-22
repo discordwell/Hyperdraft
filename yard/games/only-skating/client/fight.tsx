@@ -445,7 +445,7 @@ export function spokenLines(line: { readonly name: string; readonly says: string
 function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
   return (
     <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
-      {props.choice.choice === "topdeck" ? "On top" : "Exhaust"} <span data-value-of="choice-left">{props.choice.remaining}</span>
+      {props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
     </span>
   );
 }

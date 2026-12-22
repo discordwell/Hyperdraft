@@ -125,16 +125,16 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight);
  * - `firstRide`: the first ride of a fight, just before its `ride`.
  */
-export type Moment = "wipeOut" | "shuffle" | "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
+export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "foesHit" | "coming";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "turn" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints";
 
 /** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
 export type StayKey = "this" | "pair" | "spins" | "rest";
@@ -145,8 +145,8 @@ export type StayKey = "this" | "pair" | "spins" | "rest";
  */
 export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly every?: number; readonly kind?: Kind; readonly keeps?: StayKey; readonly card?: CardKey };
 
-/** What a clause is paid in: her Grip, the run's coin, the cards left in her hand, or her Block (`line/effects.ts` `PURSES`). */
-export type Purse = "grip" | "coin" | "hand" | "block";
+/** What a clause is paid in: her Grip, the run's coin, the cards left in her hand, her Block, or her energy (`line/effects.ts` `PURSES`). */
+export type Purse = "grip" | "coin" | "hand" | "block" | "energy";
 
 /** One clause of a card: when it happens, what it spends first, of its `purse` (Grip where it names none; it does nothing where she holds too little; `all` is what she has), and what it does; `next`, that the cards and energy it gives come next turn. */
 export type Clause = { readonly on: Moment; readonly if?: IfKey; readonly spend?: number | "all"; readonly purse?: Purse; readonly next?: true; readonly do: readonly Do[] };

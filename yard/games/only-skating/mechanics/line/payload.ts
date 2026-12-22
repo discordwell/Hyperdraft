@@ -293,6 +293,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", {}, landed);
+  fire(es, s, "end", {}, landed);
   if (landing.seven20) fire(es, s, "seven20", {}, landed);
   for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
 }
