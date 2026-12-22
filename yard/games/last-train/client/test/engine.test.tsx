@@ -156,7 +156,9 @@ function botPolicy(difficulty: Difficulty): (s: LtState, o: LtObs) => readonly A
     const lay = o.legal.find((l) => l.action.t === "lay");
     if (marked.has(id) || lay === undefined) return player.next(s);
     marked.add(id);
-    return inner.screen.enc.turn % 2 === 0 ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
+    // A card laid over a loaded carriage (Swing Coupling) is coupled at once, so there is no mark to lift.
+    const swings = lay.action.t === "lay" && lay.action.swing === true;
+    return inner.screen.enc.turn % 2 === 0 && !swings ? [lay.key, liftKey((lay.action as { card: number }).card)] : [lay.key];
   };
 }
 
@@ -283,7 +285,7 @@ describe("the pack's bridge", () => {
   });
 
   it("names a save of its own shape: core's schema, one past the bench's", () => {
-    expect(engine.schema).toBe(SCHEMA * 100 + 2);
+    expect(engine.schema).toBe(SCHEMA * 100 + 3);
   });
 });
 

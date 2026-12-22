@@ -158,7 +158,7 @@ describe("the finals", () => {
     }
   });
 
-  it("gives every card of the pack its picture, and every card the train carries its carriage at rest and at work", () => {
+  it("gives every card of the pack its picture, and every card the train carries its car at rest and at work", () => {
     for (const kind of Object.keys(CARDS)) expect(isFinal(art.picture(`card/${kind}`), `card.${kind}`), kind).toBe(true);
     expect(CAR_KINDS.length).toBeGreaterThanOrEqual(30);
     for (const kind of CAR_KINDS) {
@@ -208,7 +208,7 @@ describe("the figures", () => {
   });
 
   // LN328, LN342, LN368: no Theatre is merged, so the stage table names no renderer and the 2D stage draws.
-  it("names no renderer, flashes a struck figure toward white activate, fades the beaten, stands each place as a picture", () => {
+  it("names no renderer, flashes a struck figure toward white fire, fades the beaten, stands each place as a picture", () => {
     expect("renderer" in stage).toBe(false);
     expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "fade" });
     expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats" });
@@ -238,7 +238,7 @@ describe("the measured sizes", () => {
   // The early slice's decision (2026-12-14): a figure's aspect is its idle's alpha box, as the stage sizes a picture by
   // it. Codex's cars stand on a 1152 by 630 canvas with room round them: the file's own aspect (1.83 for the rivet gun)
   // laid the car out at 1.83 where it is drawn 2.14 wide for its height, 17% past its slot.
-  it("gives each figure the aspect of its idle's alpha box, so a carriage is one slot long", () => {
+  it("gives each figure the aspect of its idle's alpha box, so a car is one slot long", () => {
     for (const name of FINAL_NAMES.filter((n) => /^char\.[^.]+\.idle$/.test(n))) {
       const id = name.split(".")[1]!;
       const [l, t, r, b] = SIZES[name]!.box;
@@ -315,7 +315,7 @@ describe("the stand-ins", () => {
     expect(new Set(kinds.values()).size).toBe(kinds.size);
   });
 
-  it("gives no two foes the same stand-in, and paints a carriage's machine in its card's paint", () => {
+  it("gives no two foes the same stand-in, and paints a car's machine in its card's paint", () => {
     const foes = ENEMIES.map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
     expect(new Set(foes).size).toBe(foes.length);
     const paint = (CARDS["coal_shovel"]!.mech![TRAIN] as CardData).paint;
@@ -565,22 +565,22 @@ describe("the style packet's mends (LN279), in the copy the catalog reads (G1)",
     expect(() => readPacket(join(YARD, "games/last-train/style/packet-night-line.md"), "night-line")).not.toThrow();
   });
 
-  it("runs the chart from the bottom right to the top left, marks rarity in no paint, names ash, ten carriages, one foe height and the renderer slot", () => {
+  it("runs the chart from the bottom right to the top left, marks rarity in no paint, names ash, ten flatcars, one foe height and the renderer slot", () => {
     expect(packet).not.toContain("bottom left to the boss at the top right");
     expect(packet).toContain("from the yards at the bottom right to the boss at the top left");
     expect(packet).not.toContain("steel, jade, lemon. A coupling");
     expect(packet).toContain("in inks that are none of the five paints and not raspberry");
     expect(packet).toContain("ash (smoke lilac,");
     expect(packet).toContain(PAINT.ash.toUpperCase());
-    expect(packet).toContain("Up to ten carriages and the caboose fit");
+    expect(packet).toContain("Up to ten flatcars and the caboose fit");
     expect(packet).toContain("Every foe is drawn at one height");
     expect(packet).toContain("`renderer` slot");
     expect(packet.startsWith("# Last Train: the style packet")).toBe(true);
   });
 });
 
-describe("a carriage with no picture of its own (verifier r2 finding 8)", () => {
-  it("draws the bare carriage's final, sized and posed as it, for every card the game can lay that the art run paints no carriage for", () => {
+describe("a car with no picture of its own (verifier r2 finding 8)", () => {
+  it("draws the bare flatcar's final, sized and posed as it, for every card the game can lay that the art run paints no car for", () => {
     const bare = Object.keys(CARDS).filter((k) => !FINAL_NAMES.includes(`char.car_${k}.idle`));
     expect(bare.length).toBeGreaterThan(0);
     for (const k of bare) {
@@ -615,7 +615,7 @@ describe("the seams' people, as the painter gets them (G1 r3)", () => {
   });
 });
 
-describe("a carriage's words, as the painter gets them (G1 r3)", () => {
+describe("a car's words, as the painter gets them (G1 r3)", () => {
   // G1 r3 (2026-12-20): the words of every car on the bare flatcar asked for "the rail along the top of the flatcar's
   // sides", a rail the flatcar does not have, and all 44 of Codex's pictures of them came with a bar floating over the
   // deck and a slit of background under it (Headbutt's car lost its outline on Over the Moon's pale rim). The cars
@@ -626,18 +626,18 @@ describe("a carriage's words, as the painter gets them (G1 r3)", () => {
   };
   const carOf = (file: string): string | null => /^char\.car_(\w+)\.(?:idle|attack)\.\w+$/.exec(file)?.[1] ?? null;
 
-  it("asks every carriage painted from the bare carriage to rest on its deck, and names no rail the carriage lacks", async () => {
+  it("asks every car painted from the bare flatcar to rest on its deck, and names no rail the flatcar lacks", async () => {
     const onFlatcar = (await jobs()).filter((j) => carOf(j.file) !== null && (j.refs ?? []).some((r) => r.endsWith("char.car_empty.idle.png")));
     expect(onFlatcar.length).toBeGreaterThan(20);
     // A junk card's dead car carries a load and no machine.
     const junk = (file: string): boolean => (game.content.cards as Readonly<Record<string, { readonly type: string }>>)[carOf(file)!]?.type === "junk";
     for (const j of onFlatcar) {
       expect(j.prompt, j.file).not.toMatch(/rail along the top/);
-      if (!junk(j.file)) expect(j.prompt, j.file).toContain("The machine rests on the carriage's deck, its foot flat on the planks with no gap under it");
+      if (!junk(j.file)) expect(j.prompt, j.file).toContain("The machine rests on the flatcar's deck, its foot flat on the planks with no gap under it");
     }
   });
 
-  it("keeps a strong paint to a band: no other part of the carriage is painted in it", async () => {
+  it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
     const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
     const strong = (await jobs()).flatMap((j) => {
       const card = carOf(j.file);
@@ -645,6 +645,6 @@ describe("a carriage's words, as the painter gets them (G1 r3)", () => {
       return paint === undefined || paint === "bone" ? [] : [{ ...j, word: colour[paint] }];
     });
     expect(strong.length).toBeGreaterThan(40);
-    for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the carriage is painted|the rest of the carriage is not) ${j.word}\\b`));
+    for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });

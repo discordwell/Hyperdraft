@@ -358,7 +358,7 @@ export function PhoneShop(props: Props) {
             </span>
             <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               {piles.map((p) => (
-                <Pile key={p.id} step={PILE_STEP_PHONE} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
+                <Pile key={p.id} step={PILE_STEP_PHONE} berth={berthOfCard(pageObs(m), p.copies[0]!.c.uid as unknown as number)} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
               ))}
             </div>
           </div>
@@ -450,7 +450,7 @@ export function PhoneShed(props: Props) {
                 <span aria-hidden="true" className="display" style={{ width: 24, textAlign: "center", fontSize: 22 }}>
                   ›
                 </span>
-                <Pile step={PILE_STEP_PHONE} zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
+                <Pile step={PILE_STEP_PHONE} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
               </div>
             );
           })}

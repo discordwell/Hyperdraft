@@ -271,8 +271,10 @@ export function RunMap(props: RunMapProps) {
           const node = props.under?.[s.id];
           if (node === undefined) return [];
           const p = px(s.id);
+          // A stop with none over or under it has its whole column: its mark stays under it on a map however short.
+          const alone = map.stops.every((t) => t.id === s.id || Math.abs(px(t.id).x - p.x) > stop);
           return [
-            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", ...(cornered ? { left: p.x + stop * 0.18, top: p.y + stop * 0.2, display: "flex" } : { left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center" }), pointerEvents: "none" }}>
+            <div key={`${s.id}:under`} data-under-of={s.id} style={{ position: "absolute", ...(cornered && !alone ? { left: p.x + stop * 0.18, top: p.y + stop * 0.2, display: "flex" } : { left: p.x - stop, width: stop * 2, top: p.y + stop * 0.62, display: "flex", justifyContent: "center" }), pointerEvents: "none" }}>
               {node}
             </div>,
           ];

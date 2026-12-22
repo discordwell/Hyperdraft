@@ -145,8 +145,8 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight: foeWeight(foe.uid as number, at) }];
 }
 
-/** A train event's own beats (contract.md section 5). `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
-function trainBeats(e: Mech, inTurn: boolean): readonly Beat[] {
+/** A train event's own beats (contract.md section 5). `soaked`: the blow that knocks it loose has just landed on it. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
+function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] {
   const n = flatcarOf(e);
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
@@ -157,7 +157,7 @@ function trainBeats(e: Mech, inTurn: boolean): readonly Beat[] {
     case "pull": {
       if (n === null) return [];
       const struck: Beat = { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null };
-      return card === undefined ? [struck] : [struck, { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }];
+      return card === undefined ? [struck] : [...(soaked ? [] : [struck]), { beat: "card", uid: card, from: ZONE.car(n), to: e.ev === "uncouple" ? ZONE.hand : ZONE.discard }];
     }
     case "hook":
       return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "hold", ms: 200 }];
@@ -178,6 +178,12 @@ function trainBeats(e: Mech, inTurn: boolean): readonly Beat[] {
   }
 }
 
+/** Whether a carriage's leaving comes just after the blow it took (its card's move aside). */
+function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
+  const told = parent?.children.filter((x): x is LtEvent => !isBlock(x) && x.e !== "cardMoved") ?? [];
+  return told[told.indexOf(e) - 1]?.e === "soak";
+}
+
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
     case "laid":
@@ -187,14 +193,21 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
       return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
+    // A foe's hit on a carriage: its number lands on the carriage, held to be read, then on Daisy with what is left.
+    case "soak":
+      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null }, { beat: "hold", ms: 260 }];
+    case "through":
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
   }
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
-      return g.by === TRAIN ? trainBeats(g, within.some((b) => b.block === "play")) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? trainBeats(g, within.some((b) => b.block === "play"), afterSoak(e, within.at(-1))) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
-      const through = g.amount - (g.taken ?? 0) - g.absorbed;
+      // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
+      if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
+      const through = g.amount - g.absorbed;
       return [{ beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null }];
     }
     case "block":

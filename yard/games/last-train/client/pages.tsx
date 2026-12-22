@@ -26,9 +26,10 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, RunBody, TrainBar, berthLayout, bible } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
+import { BERTHS } from "../content/keys.ts";
 import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
@@ -162,6 +163,27 @@ export function berthOfCard(o: LtObs | null, uid: number): number | undefined {
   return o?.berths?.find((b) => b.card === uid)?.flatcar;
 }
 
+/** Room under a card for the foot of its Berth's mark. */
+const BERTH_FOOT = 14;
+
+/**
+ * On a card of the deck that rides in a Berth: the Berth's picture and its carriage, over the card's foot, so two copies
+ * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
+ */
+export function BerthMark(props: { readonly flatcar: number; readonly name: string }) {
+  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
+  const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
+  if (fitting === undefined) return null;
+  return (
+    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", right: 6, bottom: 2 - BERTH_FOOT, height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
+      <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
+        <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
+      </span>
+      CARRIAGE {props.flatcar}
+    </span>
+  );
+}
+
 /** Room a page's scrolling rows keep for the browser's scrollbar at each side, so a scrollbar never moves them. */
 const GUTTER = 15;
 
@@ -187,15 +209,16 @@ export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly
  * its own action, its box the part of it in sight, so a pointer there takes that copy. One card's five copies at 1024
  * by 768 take a face and four steps, where five faces side by side drew each too small for its words.
  */
-export function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number; readonly step?: number }) {
+export function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number; readonly step?: number; readonly berth?: number | undefined }) {
   const k = props.copies.length;
   // A phone's step is a finger's width (phone/views.tsx): each copy under the top is pressed by its own strip.
   const step = props.step ?? PILE_STEP;
   return (
-    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * step, height: props.h }}>
+    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * step, height: props.h, ...(props.berth === undefined ? {} : { marginBlock: BERTH_FOOT }) }}>
       {props.copies.map((c, i) => (
         <PileCopy key={c.uid} copy={c} zone={props.zone} w={props.w} h={props.h} left={i * step} inSight={i < k - 1 ? step : props.w} />
       ))}
+      {props.berth !== undefined && <BerthMark flatcar={props.berth} name={props.copies[0]!.face.name} />}
     </div>
   );
 }
@@ -253,20 +276,10 @@ export function berthOf(m: Model): BerthItem[] {
  * hand's; test/faces.test.tsx) that the page's height holds over the Berth's row. Regression (early slice, verifier r3,
  * its blocker): the Berth's row kept its cards at 72 by 100 to leave the reward its room.
  */
-/** The fight's closing line's row under the reward's heading (`Haul`): a line of --fs-md and its gap. */
-export const CLOSE_ROW = 32;
-
 export function rewardCard(box: DesignBox, below: number): { readonly w: number; readonly h: number } {
   const room = box.size.h - BAR_H - below - REWARD_AROUND;
   return [CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT;
 }
-
-/**
- * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
- * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
- * as before it, SKIP stood 8 px under the Berth's "Pick a card for flatcar 2" at 1024 by 768 and 1280 by 720.
- */
-export const REWARD_AROUND = 210 + CLOSE_ROW;
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
@@ -319,7 +332,8 @@ export function Reward(props: Props) {
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
-  const room = berth.length > 0 ? berthLayout(berth.length).h : m.berthed !== undefined ? BERTH_SET_H : 0;
+  const lay = deckRow(berth.length, props.box.size);
+  const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
   return (
@@ -352,7 +366,7 @@ export function Reward(props: Props) {
         )}
       </div>
     </Page>
-    {berth.length > 0 ? <BerthRow berth={berth} o={o} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
+    {berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
     </>
   );
 }
@@ -507,6 +521,7 @@ export function Shop(props: Props) {
             {(i) => (
               <Pile
                 key={piles[i]!.id}
+                berth={berthOfCard(pageObs(m), piles[i]!.copies[0]!.c.uid as unknown as number)}
                 zone={ZONE.remove}
                 w={laid.face.w}
                 h={laid.face.h}
@@ -633,6 +648,7 @@ export function Shed(props: Props) {
                 ›
               </span>
               <Pile
+                berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)}
                 zone={ZONE.shed}
                 w={laid.face.w}
                 h={laid.face.h}
@@ -749,9 +765,16 @@ export function DeckDrawer(props: Props) {
   const face = phone ?? drawerFace(props.box);
   return (
     <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
-      {keptDeck(o?.run.deck ?? []).map((c) => (
-        <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
-      ))}
+      {keptDeck(o?.run.deck ?? []).map((c) => {
+        const berth = berthOfCard(pageObs(props.model), c.uid as unknown as number);
+        const card = <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />;
+        return berth === undefined ? card : (
+          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: BERTH_FOOT }}>
+            {card}
+            <BerthMark flatcar={berth} name={c.name} />
+          </span>
+        );
+      })}
     </div>
   );
 }
