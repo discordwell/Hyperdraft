@@ -25,6 +25,9 @@ LEVELS = {
 }
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
 PASS = D.PASS
+#: Questions about a card on top of the library, and what it has to be worth (``wanted``) to stay there.
+LOOKED = ("Scry", "Explore", "Which on top?")
+DRAWN = 1.3
 #: What only ever answers something: never used at leisure in one's own main phase.
 WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One", "Falkenrath Aristocrat"}
 
@@ -142,33 +145,41 @@ class Mind:
         return max(combat.units(h, a.options), key=gain).id
 
     def quick(self, h: D.Game, a: D.Ask) -> Any:
-        """A question on the way, answered by the position right after it (the chooser's best)."""
-        options = a.options
+        """A question on the way, answered by the position right after it (the chooser's best). Where one may stop choosing,
+        another one has to be worth more than that."""
+        if a.prompt in LOOKED:
+            return self.looked_at(h, a)
+        options = answers(h, a)
         if len(options) == 1:
             return options[0]
         if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
             return self.worst(h, a)
         sign, best, best_v = 1 if a.seat == self.seat else -1, options[0], None
         for option in options[:14]:
-            v = sign * value(self.after(h, ("pick", option)), self.seat, self.known)
+            v = sign * value(self.enough(self.after(h, ("pick", option)), a), self.seat, self.known)
             if best_v is None or v > best_v + 1e-9:
                 best, best_v = option, v
         return best
 
     @staticmethod
+    def enough(h: D.Game, a: D.Ask) -> D.Game:
+        """``h`` with nothing more chosen, where the same is asked again."""
+        while (b := h.ask) is not None and (b.seat, b.kind, b.prompt) == (a.seat, a.kind, a.prompt) and None in b.options:
+            D.apply(h, ("pick", None))
+        return h
+
+    @staticmethod
     def worst(h: D.Game, a: D.Ask) -> str:
         """The card in hand that is missed least."""
-        lands = sum(1 for i in h.bf if h.obj[i].ctl == a.seat and h.obj[i].card.land)
-        held = sum(1 for i in h.hand[a.seat] if h.obj[i].card.land)
+        return min([i for i in a.options if i is not None], key=lambda i: wanted(h, a.seat, i))
 
-        def worth(i: str) -> float:
-            card = h.obj[i].card
-            if card.land:
-                return 3.0 if lands + held <= 4 else 1.2 if lands + held <= 6 and held <= 1 else 0.2
-            late = max(0, card.mv - lands - held - 1)
-            return in_hand(card) - 0.6 * late
-        cards = [i for i in a.options if i is not None]
-        return min(cards, key=worth)
+    @staticmethod
+    def looked_at(h: D.Game, a: D.Ask) -> Any:
+        """Whether the card on top is one to draw, or which of two sooner."""
+        if a.prompt == "Which on top?":
+            return max(a.options, key=lambda i: wanted(h, a.seat, i))
+        stay, away = a.options
+        return stay if wanted(h, a.seat, stay[1]) >= DRAWN else away
 
     # ---------------------------------------------------------------- what a position is worth
     def leaf(self, h: D.Game) -> float:
@@ -255,7 +266,7 @@ class Mind:
     def worth_trying(self, g: D.Game) -> list[tuple]:
         a = g.ask
         if a.kind not in ("main", "respond"):
-            return [("pick", o) for o in a.options]
+            return [("pick", o) for o in answers(g, a)]
         moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
         lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
         return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
@@ -328,6 +339,30 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return sorted(out, key=lambda e: -e[0])
+
+
+def answers(g: D.Game, a: D.Ask) -> list[Any]:
+    """What may be said to a question, for the first of equals to be taken: nothing at all, then what stands on the side
+    the ability is meant for, then the other side. What helps goes to the other side only where being aimed at hurts."""
+    it = next((it for it in g.pending if it.ctl == a.seat and len(it.tg) < len(it.specs)), None) if a.window == "trigger" else None
+    if it is None:
+        return sorted(a.options, key=lambda o: o is not None)
+    good = it.specs[len(it.tg)].good
+
+    def place(o: Any) -> int:
+        return 0 if o is None else 1 if o not in g.obj or (g.obj[o].ctl == a.seat) == good else 2
+    order = sorted(a.options, key=place)
+    return [o for o in order if not good or place(o) < 2 or "targeted" in g.obj[o].card.on] or order
+
+
+def wanted(g: D.Game, seat: int, oid: str) -> float:
+    """What this card is worth in hand to a seat with these lands on the table and in hand."""
+    lands = sum(1 for i in g.bf if g.obj[i].ctl == seat and g.obj[i].card.land)
+    held = sum(1 for i in g.hand[seat] if g.obj[i].card.land)
+    card = g.obj[oid].card
+    if card.land:
+        return 3.0 if lands + held <= 4 else 1.2 if lands + held <= 6 and held <= 1 else 0.2
+    return in_hand(card) - 0.6 * max(0, card.mv - lands - held - 1)
 
 
 def drawn(units: list[combat.Unit]) -> tuple:
