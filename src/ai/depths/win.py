@@ -386,7 +386,7 @@ def most(sea: Sea) -> int:
     if not seen:
         total += 2 * ours.count("Hunter-Killer")
     if flag.depth > SURFACE:
-        total += 4 * hand.count("Charge Pattern")
+        total += 3 * hand.count("Charge Pattern")
     if "Implosion" in hand:
         total += max([b.left for b in boats if not b.is_flag and b.card.floor == CRUSH] + [c.hull for c in cards if c.floor == CRUSH] + [0])
     return total
