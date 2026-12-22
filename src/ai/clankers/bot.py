@@ -607,6 +607,23 @@ def tried(s: C.State, me: int, moves: list[str], seed: int, last: int, level: Le
     return play_on(w, me, random.Random(seed), last, level)
 
 
+def opened(s: C.State, me: int, moves: list[str], seed: int, last: int, level: Level) -> float:
+    """What an opening hand of ``me`` comes to: the one its bot would keep is played on as in ``tried``, and what the judge's
+    numbers say between the two is added. They come from thousands of matches played to the end; a few turns do not show it."""
+    judge, w, best = JUDGE, C.clone(s), []
+    while (m := Bot(SEATS[me], HARD, random.Random(seed))._opening(w)) != ("keep",):
+        best.append(" ".join(m))
+        C.do(w, m)
+
+    def kept(back: list[str]) -> float:
+        cards = [c for x, c in C.in_hand(s, me) if f"back under {x}" not in back]
+        robot = any(c.kind == C.CHASSIS and c.cost <= 3 and judge.keep[c.name] >= 0 for c in cards)
+        return sum(judge.keep[c.name] - (0 if robot else 5) for c in cards)
+
+    here = tried(s, me, [*best, "keep"], seed, last, level)
+    return max(0.0, min(1.0, here + (kept(moves) - kept(best)) / 100))
+
+
 def chance(worth: float) -> float:
     return 1 / (1 + math.exp(-max(-30.0, min(30.0, worth / SCALE))))
 

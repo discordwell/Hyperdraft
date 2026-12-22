@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import random
 import re
+import time
 from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
-from src.ai.clankers.bot import HARD, QUICKER, Bot, play_on, tried
+from src.ai.clankers.bot import HARD, QUICKER, Bot, opened, play_on, tried
 from src.ai.clankers.port import HAND, PORT, SEATS, SEND_ALL, ClankersGame
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
@@ -15,7 +16,7 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-PLAYER, AHEAD = QUICKER, 4  # who plays a guest's lines on for both sides, and for how many turns
+PLAYER, AHEAD, OPENING = QUICKER, 2, 6  # who plays a guest's lines on for both sides, for how many turns, and an opening hand
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -185,8 +186,9 @@ class Clankers(TableGame):
 
     def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         world = fork_for_seat(game, seat, PORT, random.Random(seed))
-        out = []
-        for line in Bot(seat, HARD, random.Random(seed)).lines(world.state, 6):
+        bot, out = Bot(seat, HARD, random.Random(seed)), []
+        bot.clock = time.monotonic  # it stops looking when Hard would
+        for line in bot.lines(world.state, 6):
             then, moves = world.copied(), []
             for m in line:
                 d = HAND.decision(then)  # of two cards alike the bots' port lists one, and a line may use both
@@ -203,13 +205,20 @@ class Clankers(TableGame):
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
         better line less often."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed), game.state.turn + AHEAD, PLAYER)
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), _until(game.state), PLAYER)
 
     def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [a.id for a in line]
         if SEND_ALL in moves:  # a move of the person's port alone
             return super().try_line(game, seat, line, seed)
-        return tried(game.state, SEATS.index(seat), moves, seed, game.state.turn + AHEAD, PLAYER)
+        weigh = opened if game.state.phase == "mulligan" else tried
+        return weigh(game.state, SEATS.index(seat), moves, seed, _until(game.state), PLAYER)
+
+
+def _until(s: C.State) -> int:
+    """The turn at which a line played on is judged. Four turns told a little better than two, but late in a match, on a busy
+    machine, a guest then got three tries a line."""
+    return s.turn + (AHEAD if s.phase != "mulligan" else OPENING)
 
 
 def _turned(whose: re.Match) -> str:

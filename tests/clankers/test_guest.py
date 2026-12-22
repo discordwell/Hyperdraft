@@ -88,3 +88,13 @@ def test_a_part_that_is_welded_on_is_told_as_being_there():
     told = chair.attempt([move.id])
     assert f"[{telling.short(move.source)}]" in told and f"-> on [{telling.short(move.targets[0])}]" in told
     assert "cost on" not in told and "out of sight" not in told
+
+
+def test_a_poor_opening_hand_is_not_told_as_good_as_a_new_one():
+    """Both lines read "WINS 49%", played on for four turns, and the AI kept hands that thousands of matches call 27 and 34
+    points worse (2026-12-22)."""
+    game = opening(3, "Big Swing")
+    lines = GAME.lines(game, "p1", "forge", 1.0, 1)
+    new, same = next(x for x in lines if len(x) > 1), next(x for x in lines if len(x) == 1)
+    won = [sum(GAME.try_line(game, "p1", line, seed) for seed in range(6)) / 6 for line in (new, same)]
+    assert won[0] > won[1] + 0.1
