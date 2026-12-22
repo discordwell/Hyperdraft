@@ -159,12 +159,18 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
 export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
 
 /**
- * What the deck adds to a card's worth (2026-12-22; LN467, brief 5.81: a card is worth what it is worth in the deck it
- * joins): the `withKey` weight of each different card held, once each. A table without such weights scores as before.
+ * What the deck adds to the worth of the cards a take brings (2026-12-22; LN467, brief 5.81: a card is worth what it is
+ * worth in the deck it joins): for each, the `withKey` weight of every different card held, once each. A card and its
+ * partner (core `RewardOffer`) join one after the other, so the second is read with the first held. A table without such
+ * weights scores as before.
  */
-function deckWorth(w: RunWeights, obs: Observation, card: string): number {
+function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[]): number {
+  const held = new Set<string>(obs.run.deck.map((c) => c.card));
   let v = 0;
-  for (const held of new Set(obs.run.deck.map((c) => c.card))) v += w[withKey(held, card)] ?? 0;
+  for (const card of cards) {
+    for (const h of held) v += w[withKey(h, card)] ?? 0;
+    held.add(card);
+  }
   return v;
 }
 
@@ -209,7 +215,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
     let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
-      if (item.card) score += item.ids.reduce((n, id) => n + deckWorth(w, obs, id), 0);
+      if (item.card) score += deckWorth(w, obs, item.ids);
       const { archetype, line } = v;
       if (archetype !== null && item.card) score += item.ids.reduce((n, id) => n + archetypeBonus(game, id, archetype, w), 0);
       if (line !== undefined && item.card) score += item.ids.reduce((n, id) => n + lineBonus(game, id, line, obs.run.deck, w), 0);
