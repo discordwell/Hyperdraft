@@ -307,13 +307,16 @@ export type PgView = View;
 /** A hand card picked up, and what has been said of it so far: its way in, the foe and the things named. */
 export type HandHeld = { readonly card: number; readonly way: PlayWay; readonly foe: number | null; readonly things: readonly Thing[] };
 
+/** An act that begins on a picture: the first begins on the introduction. */
+export type ActBegun = 2 | 3;
+
 /** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none. */
 export type InkCard = { readonly card: number; readonly colour?: Colour };
 
 /**
  * What a view holds before an action: a hand card picked up and waiting for its target (a click on the card, then on
  * the target: LN503, LN2061c); the cards given to Maren's arms for an ink that takes more than one; the follower whose
- * Act waits for what it names; how many pictures of the scenes the run plays now the player has gone on from; and
+ * Act waits for what it names; the act that has just begun, while its picture stands over the page; and
  * whether the shop's clean-out shows the deck (LN539: shown on a click, with a way back that removes nothing).
  */
 export type Local = {
@@ -324,7 +327,7 @@ export type Local = {
   readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
-  readonly scene: number;
+  readonly scene: ActBegun | null;
   readonly removal: boolean;
   /**
    * Why the newest step of this turn that undo cannot take back was kept (engine.tsx `keptBy`), or null where none was
@@ -351,7 +354,8 @@ export type Msg =
   | { readonly t: "act"; readonly follower: number | null }
   /** The cards in Maren's arms from now on; what was picked up is let go. */
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
-  | { readonly t: "scene" }
+  /** The picture of the act that begins, put over the page, or gone on from. */
+  | { readonly t: "scene"; readonly act: ActBegun | null }
   | { readonly t: "removal"; readonly open: boolean };
 
 /** What the views draw from (Slice.model). `obs` is the newest; `shown` the page presented now (a step's first, until a cut). */
@@ -454,6 +458,8 @@ export const ART = {
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
+  /** The picture an act begins on: `panel/act_2`, `panel/act_3`. */
+  act: (n: ActBegun) => `panel/act_${n}`,
   /** The picture a run ends on: `panel/won`, `panel/lost`. */
   ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
