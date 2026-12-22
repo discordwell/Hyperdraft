@@ -1,14 +1,14 @@
 {
- "commit": "1a629018746a31a3a151503eb4eb247a02348867",
+ "commit": "65bbdf42095ae207b395f226a5bbe843c4b8597d",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T15:14:22Z",
+ "moved": "2026-12-22T16:01:21Z",
  "news": {
-  "said": "The Doorman is a fairer fight",
-  "at": "2026-12-22T15:14:22Z"
+  "said": "Act 3 is lighter, with a Rest",
+  "at": "2026-12-22T16:01:21Z"
  }
 }
