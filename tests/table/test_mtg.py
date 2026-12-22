@@ -67,6 +67,17 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
 
 
+def test_an_ai_that_divides_its_damage_is_told_how_each_way_fares():
+    """Our search broke there, and it was told nothing (2026-12-22)."""
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    lines = match.rules.lines(match.game, match.you, "golgari_midrange_netdeck", 1.0, 1)
+    assert [line[0].kind for line in lines] == ["first"] * 3
+    assert all(match.rules.try_line(match.game, match.you, line, 1) is not None for line in lines)
+
+
 def _all_block(match):
     passer = Passer()
 

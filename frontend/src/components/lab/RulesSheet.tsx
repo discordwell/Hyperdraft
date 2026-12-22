@@ -107,7 +107,6 @@ interface RulesSheetProps {
 
 // Order matches the URL→engine map below; checked in priority order.
 const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
-  [/\/game\/[^/]+\/hs(?:\/|$)/, 'hearthstone'],
   [/\/game\/[^/]+\/pkm(?:\/|$)/, 'pokemon'],
   [/\/game\/[^/]+\/ygo(?:\/|$)/, 'yugioh'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
