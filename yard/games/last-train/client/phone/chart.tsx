@@ -107,6 +107,9 @@ function KeyLine(props: { readonly sign: ReactNode; readonly children: ReactNode
   );
 }
 
+/** The key's words, shut or open: open and held, it lists each word marked in it, which takes no press inside a control. */
+const KEY_SAID = { title: "The chart's key", line: "What each sign on the chart means." } as const;
+
 /**
  * The chart's key on a phone: one chip, a tap tall, at the row's right; a tap opens the key under it, over the chart, and
  * another, or a tap on the open key, shuts it. It names every kind of stop on the act's chart (the desk's key under its
@@ -119,11 +122,11 @@ function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
   const fitting = map.stops.some((s) => s.been === undefined && s.pays?.relic === true);
   return (
     <>
-      <TipButton words={{ title: "The chart's key", line: "What each sign on the chart means." }} data-control="chart-key" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...at(chip), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14 }}>
+      <TipButton words={KEY_SAID} data-control="chart-key" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...at(chip), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14 }}>
         {KEY_WORD}
       </TipButton>
       {open && (
-        <button type="button" data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "grid", gridTemplateColumns: "auto auto", columnGap: 20, maxWidth: 400, padding: "6px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.25, zIndex: 1 }}>
+        <TipButton words={KEY_SAID} data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "grid", gridTemplateColumns: "auto auto", columnGap: 20, maxWidth: 400, padding: "6px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.25, zIndex: 1 }}>
           {keyKinds(map).map((k) => (
             <KeyLine key={k} sign={<Glyph name={glyphs[k] ?? k} size={18} />}>
               <Words text={map.kinds[k] ?? k} />
@@ -139,7 +142,7 @@ function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
               <Words text={FITTING_LINE} />
             </KeyLine>
           )}
-        </button>
+        </TipButton>
       )}
     </>
   );
