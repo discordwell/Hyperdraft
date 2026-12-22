@@ -73,8 +73,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
   runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
-  // The harbour with its beacon out, and Pip, on a phone held upright.
-  cover: { ground: "panel/harbour", figure: "hero" },
+  // The title's coast, and Pip, on a phone held upright.
+  cover: { ground: "title", figure: "hero" },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));
