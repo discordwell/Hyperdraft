@@ -134,6 +134,23 @@ def _():
     assert s.at("Red-Eyes Black Dragon") == "field" and s.at(five) == "field"
 
 
+@plays("Nightmare Wheel")
+def _():
+    s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan"], their_backs=["Nightmare Wheel"])
+    s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Nightmare Wheel", "Luster Dragon")
+    assert s.at("their Sangan") == "their field" and not s.can("attack", "Luster Dragon") and s.can("attack", "Spear Dragon")
+    s.do("end").do("end")
+    assert s.life == (7500, 8000) and not s.can("attack", "Luster Dragon") and not s.can("turn", "Luster Dragon")
+
+
+@plays("Cannon Soldier")
+def _():
+    s = Scene(mine=["Cannon Soldier", "Sangan"], deck=["Kuriboh"]).do("use", "Cannon Soldier", "Sangan")
+    assert s.life == (8000, 7500) and s.at("Kuriboh") == "hand"
+    s.do("use", "Cannon Soldier", "Cannon Soldier")
+    assert s.life == (8000, 7000) and s.at("Cannon Soldier") == "grave"
+
+
 @plays("D.D. Warrior Lady")
 def _():
     for yes in (True, False):
@@ -218,6 +235,9 @@ def _():
     assert s.atk("their Thousand-Eyes Restrict") == 3000
     s.do("play", "Mystical Space Typhoon", "Blue-Eyes White Dragon")
     assert s.atk("their Thousand-Eyes Restrict") == 0 and s.at("Blue-Eyes White Dragon") == "grave"
+    s = Scene(mine=["Thousand-Eyes Restrict", "Luster Dragon"], theirs=["Sangan"])
+    assert {m[1] for m in s.moves("attack")} == {"Thousand-Eyes Restrict"}
+    assert not Scene(mine=["Thousand-Eyes Restrict", "Thousand-Eyes Restrict"], theirs=["Sangan"]).moves("attack")
 
 
 @plays("Mobius the Frost Monarch")

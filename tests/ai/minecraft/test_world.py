@@ -131,3 +131,38 @@ def test_every_deck_plays_to_the_end_by_any_moves(mine):
             C.apply(fork, act)
             C.apply(w, act)
             assert [(p.id, p.hp, p.lane, p.sq) for p in fork.pieces.values()] == [(p.id, p.hp, p.lane, p.sq) for p in w.pieces.values()]
+
+
+def test_who_went_out_can_be_struck_past_the_walls():
+    w = world()
+    spider = put(w, 1, "Spider", "lane2")
+    for q in (2, 5):
+        put(w, 0, "Wall", f"sq{q}")
+    C.apply(w, ("mine", C.CAVE))
+    C.apply(w, ("end",))
+    assert "you" in C.targets_of(w, spider)
+    C.apply(w, ("strike", spider.id, "you"))
+    assert w.seats[0].hp == C.HEALTH - 2
+
+
+def test_a_crafted_sword_is_worn_and_there_is_no_second_one():
+    w = world()
+    C.apply(w, ("craft", "sword", None))
+    assert C.fist(w, 0) == C.card("Iron Sword").atk
+    assert ("craft", "sword", None) not in C.legal(w)
+
+
+def test_nothing_goes_past_a_walker():
+    w = world()
+    warden, walker = put(w, 0, "Warden", "lane0"), put(w, 1, "Phyrexian Walker", "lane0")
+    C.apply(w, ("strike", warden.id, walker.id))
+    assert walker.id not in w.pieces and w.seats[1].hp == C.HEALTH
+
+
+def test_fog_opens_a_base_full_of_torches_by_day():
+    w = world()
+    put(w, 1, "Torch", "sq4")
+    fog, monster = hold(w, "Fog Roll"), hold(w, "Zombie")
+    assert not any(p.startswith("foe") for p in places(w, monster))
+    C.apply(w, ("play", fog, None))
+    assert "foe1" in places(w, monster)

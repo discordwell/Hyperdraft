@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from src.ai.core.port import Action
-from src.ai.finance import registry
+from src.ai.core.port import Action, Result
+from src.ai.finance import registry, search
 from src.ai.finance.port import PORT, SEATS, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
@@ -46,6 +46,18 @@ class Finance(TableGame):
     def lines(self, game: Floor, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         return self.bot(seat, deck, "hard", seed).lines(game, seconds)
 
+    def shows(self, before: Floor, after: Floor, seat: str, action: Action) -> bool:
+        return C.drew(before, after) if after.quiet else action.chance
+
+    def foresee(self, game: Floor, action: Action, seat: str) -> tuple[Result, bool]:
+        """The move when no face-down order springs: exact, and not sure where one lies that might."""
+        unsure = C.may_spring(game, move_of(action.id))
+        game.quiet = True
+        return PORT.apply(game, action), not unsure
+
+    def play_out(self, game: Floor, seat: str, seed: int) -> float:
+        return search.play_out(game, SEATS.index(seat))
+
     def heard(self, game: Floor, action: Action) -> str:
         move = move_of(action.id)
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
@@ -53,6 +65,14 @@ class Finance(TableGame):
         return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
+        """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
+
+        ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
+        down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
+        goes), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
+        this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
+        ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
+        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]
@@ -111,7 +131,7 @@ class Finance(TableGame):
                     "discard": [shown(cid, c) for cid, c in s.discard]}
 
         ask = f.ask if f.ask is not None and f.ask.seat == me else None
-        return {"turn": f.turn, "day": f.day + 1, "active": who[f.active], "phase": "choice" if f.ask else f.phase,
+        return {"turn": f.day + 1, "active": who[f.active], "phase": "choice" if f.ask else f.phase,
                 "goes_first": who[f.first], "tape": [self._day(f, d, me) for d in range(f.day, f.day + C.TAPE_SHOWN)],
                 "you": side(me), "foe": side(foe), "attack": self._attack(f, me),
                 "swapping": list(f.sent) if f.phase == "deal" and f.active == me else [],
@@ -152,7 +172,7 @@ class Finance(TableGame):
 
         lines = [_NOW.get((board["phase"], board["active"]), "") if isinstance(board["phase"], str) else ""]
         days = [f"day {d['day']}: {value(d['rate'])}" for d in board["tape"] if isinstance(d, dict) and "day" in d]
-        lines[0] = f"Turn {value(board['turn'])}, day {value(board['day'])}. {lines[0]} The Rate, {', '.join(days)}."
+        lines[0] = f"Turn {value(board['turn'])} of each side. {lines[0]} The Rate, {', '.join(days)}."
 
         def trader(cid: Any) -> str:
             card = cards.get(cid) if isinstance(cid, str) else None

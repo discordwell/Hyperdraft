@@ -22,6 +22,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -1787,8 +1788,8 @@ def ouroboroid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         events = []
         for o in state.objects.values():
             if (o.controller == obj.controller and
-                CardType.CREATURE in o.characteristics.types and
-                o.zone == ZoneType.BATTLEFIELD):
+                o.zone == ZoneType.BATTLEFIELD and
+                is_creature(o, state)):
                 events.append(Event(
                     type=EventType.COUNTER_ADDED,
                     payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': power},

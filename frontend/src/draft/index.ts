@@ -1,15 +1,11 @@
 /**
- * The Draft page's games. Home.tsx renders the selected game from
- * DRAFT_GAMES and holds no per-game branch; everything one game shows on the
- * Draft page (its line, its rack row, deck lists, bot levels, rules sheet,
- * extra bot matches) lives in `draft/<game>.ts`, which that game's later
- * units own (docs/draft-door/PLAN.md §4.2).
+ * What the old match route needs to deal each card game: its decks, and the ones picked before anybody changes them.
+ * Only games that are not on the table yet are opened this way (shelf/openMatch.ts, shelf/OldDoor.tsx).
  *
- * The game files import only types from here, so the registry below never
- * meets a half-loaded module.
+ * The game files import only types from here, so the registry below never meets a half-loaded module.
  */
 
-import type { AIDifficulty, StartBotGameRequest } from '../types';
+import type { AIDifficulty } from '../types';
 import type { GameModeId } from '../components/brand/modes';
 import { CATS } from './cats';
 import { CLANKERS } from './clankers';
@@ -22,7 +18,7 @@ import { POKEMON } from './pokemon';
 import { SCP } from './scp';
 import { YUGIOH } from './yugioh';
 
-/** The bot levels the Draft door offers (PLAN §6 ask 2: Easy and Ultra left the selector). */
+/** The bot levels offered. */
 export type DraftDifficulty = Extract<AIDifficulty, 'medium' | 'hard'>;
 
 /** What the selector calls each level; the server still receives `medium` and `hard`. */
@@ -71,60 +67,10 @@ export interface VariantChoice {
   initial: string | null;
 }
 
-/** What a bot-match preset reads from the page when its button is pressed. */
-export interface BotPresetContext {
-  playerDeck: string;
-  opponentDeck: string;
-  difficulty: DraftDifficulty;
-  /** Values of the panels' text inputs, by key. */
-  text: Record<string, string>;
-  /** Values of the panels' checkboxes, by key. */
-  flags: Record<string, boolean>;
-}
-
-export interface BotPreset {
-  label: string;
-  /** Shown when the server refuses and gives no message. */
-  failure: string;
-  request: (ctx: BotPresetContext) => Partial<StartBotGameRequest>;
-}
-
-export interface BotPresetPanel {
-  eyebrow: string;
-  tone: 'sodium' | 'plasma';
-  title: string;
-  body: string;
-  textInputs?: readonly { key: string; label: string; initial: string }[];
-  flags?: readonly { key: string; label: string }[];
-  presets: readonly BotPreset[];
-}
-
-/** Bot-vs-bot matches beyond "Watch Bot vs Bot", shown in their own section. */
-export interface BotPresets {
-  title: string;
-  panels: readonly BotPresetPanel[];
-}
-
-/** The game's row on the engine rack and its card in the ⌘E picker. */
-export interface RackCopy {
-  subtitle: string;
-  stat: string;
-  pickerStats: Array<{ k: string; v: string }>;
-}
-
 export interface DraftGame {
   id: GameModeId;
-  /** The line under "Configure <game>". */
-  blurb: string;
-  rack: RackCopy;
-  /** Which rules sheet `?` and the Rules button open. */
-  rulesSheet: GameModeId;
-  difficulties: readonly DraftDifficulty[];
-  /** Offer "Watch Bot vs Bot" (the bot-game route plays this game). */
-  watchBot: boolean;
   decks: DeckSource;
   variants?: VariantChoice;
-  botPresets?: BotPresets;
 }
 
 export const DRAFT_GAMES: Record<GameModeId, DraftGame> = {

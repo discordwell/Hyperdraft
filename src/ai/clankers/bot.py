@@ -48,17 +48,17 @@ class Level:
     attacks: int
     after: int
     reply: bool
+    seconds: float = 3.0  # at the table, where a person waits
     tries: int = 0  # how often each of its best ideas is played on to the end by the quickest player
     ideas: int = 5
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
-REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False)
+REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, seconds=1.0)
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
 
 TRIED = replace(HARD, tries=12)
-PATIENCE = 2.0  # seconds a person waits for one of its thoughts
 
 WON = 1e6
 _WEAPONLIKE = {}
@@ -298,14 +298,16 @@ _FIGHTING = ("send", "back", "fight", "end")
 
 
 class Bot:
-    """``sees``: the position it is given is already a deal of what its seat cannot see."""
+    """``sees``: the position it is given is already a deal of what its seat cannot see. ``clock`` is set at the table:
+    it then goes by what it has found once the level's seconds are up."""
 
     def __init__(self, seat: str, level: Level, rng: random.Random, weights: Weights = Weights(), sees: bool = False):
         self.seat, self.me, self.sees = seat, SEATS.index(seat), sees
         self.level, self.rng, self.w = level, rng, weights
         self.plan: list[str] = []
         self.turn = 0  # the turn the plan is for
-        self.clock: Optional[Callable[[], float]] = None  # set by the table, where a person waits
+        self.clock: Optional[Callable[[], float]] = None
+        self._until = 0.0
 
     # ------------------------------------------------------------ the table's call
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
@@ -356,7 +358,8 @@ class Bot:
         some = some[:lv.ideas]
         if not lv.tries or len(some) < 2:
             return some[0]
-        until = None if self.clock is None else self.clock() + PATIENCE
+        if self.clock is not None:
+            self._until = self.clock() + 0.4 * lv.seconds
         won = [0.02 * (len(some) - k) for k in range(len(some))]  # the first idea needs beating
         left = list(range(len(some)))
         for n in range(1, lv.tries + 1):
@@ -372,7 +375,7 @@ class Bot:
             if n % 4 == 0:
                 best = max(won[k] for k in left)
                 left = [k for k in left if won[k] > best - 0.9 * math.sqrt(n)]
-            if len(left) == 1 or until is not None and self.clock() > until:
+            if len(left) == 1 or self._late():
                 break
         return some[max(left, key=lambda k: won[k])]
 
@@ -421,6 +424,9 @@ class Bot:
         return attacks(t, self.w, 1, 0.1)[0][0]
 
     # ------------------------------------------------------------ the plan
+    def _late(self) -> bool:
+        return self.clock is not None and self.clock() >= self._until
+
     def _beam(self, root: C.State, width: int, depth: int) -> list[Line]:
         """Lines of building from here, the root among them, each position once."""
         me, w = self.me, self.w
@@ -428,6 +434,8 @@ class Bot:
         seen = {position(root)}
         out, front = [first], [first]
         for _ in range(depth):
+            if self._late():
+                break
             nxt = []
             for line in front:
                 twins = _twins(line.s, me)
@@ -465,17 +473,24 @@ class Bot:
     def _plans(self, root: C.State) -> list[tuple[float, list[str]]]:
         """Whole turns from here with what each is worth, best first."""
         lv, me = self.level, self.me
+        if self.clock is not None:  # the last half of the time is for fighting the lines out
+            now = self.clock()
+            self._until = now + lv.seconds / 2
         if root.asks:
             lines = self._beam(root, lv.beam, max(2, lv.depth - 2))
             lines = [x for x in lines if x.moves]
         else:
             lines = self._beam(root, lv.beam, lv.depth)
         lines.sort(key=lambda x: -x.score)
+        if self.clock is not None:
+            self._until = now + lv.seconds * (0.6 if lv.tries else 1.0)
         found: list[tuple[float, list[str]]] = []
         some = lines[:lv.ends]
         if not root.asks and all(x.moves for x in some):  # attack first and spend it all afterwards
             some.append(next(x for x in lines if not x.moves))
         for line in some:
+            if found and self._late():
+                break
             s = line.s
             if s.phase == "over":
                 found.append((worth(s, me, self.w), list(line.moves)))

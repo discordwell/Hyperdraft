@@ -227,8 +227,10 @@ def _handle_object_created(event: Event, state: GameState):
             abilities=_created_abilities(event.payload),
         )
         name = event.payload.get('name', 'Token')
-        is_token = bool(event.payload.get('is_token') or event.payload.get('token'))
         inherited_card_def = event.payload.get('card_def')
+        is_token = bool(event.payload.get('is_token') or event.payload.get('token')
+                        # Every Magic card has a definition: what is made without one is a token.
+                        or (state.game_mode == 'mtg' and inherited_card_def is None and zone_type == ZoneType.BATTLEFIELD))
 
     enters_tapped = bool(event.payload.get('tapped', False))
     enters_face_down = bool(event.payload.get('face_down', False))
@@ -302,6 +304,10 @@ def _handle_object_created(event: Event, state: GameState):
 
     if zone_key in state.zones:
         state.zones[zone_key].objects.append(obj_id)
+
+    if created.state.is_token and created.card_def is None and state.game_mode == 'mtg':
+        from src.cards.interceptor_helpers import give_token_its_rules
+        give_token_its_rules(created, state)
 
     # Optional attachment support (Auras/Equipment tokens, etc.)
     attach_to = event.payload.get('attach_to') or event.payload.get('attached_to')
@@ -801,6 +807,9 @@ def _handle_create_token(event: Event, state: GameState):
                 interceptor.timestamp = state.next_timestamp()
                 state.interceptors[interceptor.id] = interceptor
                 token.interceptor_ids.append(interceptor.id)
+        elif token.card_def is None and state.game_mode == 'mtg':
+            from src.cards.interceptor_helpers import give_token_its_rules
+            give_token_its_rules(token, state)
 
     # Make created token IDs available to REACT interceptors on this event.
     if created_ids:

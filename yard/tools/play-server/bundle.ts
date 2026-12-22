@@ -1,7 +1,7 @@
 // `pnpm runlog:bundle --out <dir>`: the hosted run log service (hosted.ts, with handler.ts and the protocol code it
 // uses) as one JavaScript file for the site's image, whose Node cannot run TypeScript (docs/yard/site/DESIGN.md 4.1).
 // Writes <dir>/server.mjs, which imports only Node's own modules, and <dir>/service.json, the run log format it reads,
-// which the site's build checks every game's client against (scripts/roguelike/games-json.mjs).
+// which a publish checks a game's client against (scripts/roguelike/published.py).
 //
 // `bundleServer(file)` makes the local play server (serve.ts) one such file for `yard play`, which runs it outside
 // every checkout (harness/cmd/play.ts): a server run from a lane's own code names that lane in its command line.

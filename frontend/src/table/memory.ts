@@ -16,6 +16,7 @@ export const PACES: Record<Pace, number> = { slow: 2300, normal: 1300, fast: 650
 
 const LEFT = 'hyperdraft:table:left';
 const PACE = 'hyperdraft:table:pace';
+const PICKED = 'hyperdraft:table:picked';
 const INTRO = 'hyperdraft:table:intro';
 
 function read<T>(key: string, or: T): T {
@@ -50,6 +51,15 @@ export function remember(page: Omit<Page, 'steps'>, turn: number): void {
 export function forget(id: string): void {
   write(LEFT, Object.fromEntries(Object.entries(leftMatches()).filter(([, m]) => m.id !== id)));
 }
+
+export interface Picked {
+  you: string;
+  foe: string;
+  level: Level;
+}
+/** What was played last at a game's door. */
+export const lastPicked = (game: string): Picked | undefined => read<Record<string, Picked>>(PICKED, {})[game];
+export const keepPicked = (game: string, picked: Picked): void => write(PICKED, { ...read<Record<string, Picked>>(PICKED, {}), [game]: picked });
 
 export const readPace = (): Pace => {
   const kept = read<string>(PACE, 'normal');

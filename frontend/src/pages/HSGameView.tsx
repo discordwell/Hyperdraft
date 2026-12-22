@@ -23,7 +23,6 @@ import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
 import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
 import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { getMode } from '../components/brand/modes';
 import { DRAFT } from '../routes';
 
@@ -110,7 +109,6 @@ function HSEndOverlay({
 }
 
 export function HSGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('hearthstone'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const [sidebarTab, setSidebarTab] = useState<'info' | 'log'>('info');

@@ -1,7 +1,7 @@
 """The Yu-Gi-Oh! cards the table plays, for ``src/engine/yugioh_core.py``: each card once, with what it does beside
 the words that say so. The words follow the game's own; a card's moments (``answers``) are drawn as signs.
 
-``tests/yugioh/test_core_cards.py`` plays every one of them and checks the board against its text.
+``tests/test_yugioh_core_cards.py`` plays every one of them and checks the board against its text.
 """
 from __future__ import annotations
 
@@ -340,7 +340,7 @@ def swallow(d: Duel, me: int, cid: str, picks: tuple) -> None:
 monster("Thousand-Eyes Restrict", 63519819, 1, "DARK", "Spellcaster", 0, 0,
         "Once a turn: swallow 1 of their monsters and take on its ATK and DEF; it falls in this one's place. No other "
         "monster can attack or change how it stands.", sub="fusion", tags="eats freeze", use=_eyes_use, used=_eyes_used,
-        lock=lambda d, side, seat, m: m.card.name != "Thousand-Eyes Restrict")
+        lock=lambda d, side, seat, m: True)
 
 monster("Dark Balter the Terrible", 80071763, 5, "DARK", "Fiend", 2000, 1200,
         "The strong body Metamorphosis makes of a level 5 monster.", sub="fusion")
@@ -548,6 +548,20 @@ def golem_lands(d: Duel, me: int, cid: str, one: str, two: str) -> None:
     d.hand[me].remove(cid)
     Y.land(d, 1 - me, cid, ATK, "special")
 
+
+def _fires_one(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    Y.spend(d, me, picks[0])
+    Y.link(d, me, cid, "five_hundred", ())
+
+
+@step
+def five_hundred(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    Y.hurt(d, 1 - me, 500, cid)
+
+
+monster("Cannon Soldier", 11384280, 4, "DARK", "Machine", 1400, 1300,
+        "Give up 1 of your monsters: they take 500. As often as you like.", each_turn=False,
+        use=lambda d, me, m: one_of([x.id for x in d.mons(me)]), used=_fires_one)
 
 monster("Lava Golem", 102380, 8, "FIRE", "Fiend", 3000, 2500,
         "Tribute 2 of their monsters to give it to them, in place of your Normal Summon. Whoever controls it takes 1000 "
@@ -1365,6 +1379,31 @@ def _ojamas(d: Duel, me: int, cid: str, picks: tuple) -> None:
 
 trap("Ojama Trio", 29843091, "normal", "Three Ojamas (0/1000) crowd onto their side in defence.", answers="end hit",
      picks=lambda d, me, cid: [()] if d.room(1 - me) >= 3 else [], do=_ojamas)
+
+WHEEL = "Nightmare Wheel"
+
+
+def _wheel(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    b, m = d.spell(cid), d.mon(picks[0])
+    if m is None or m.pos == SET or d.side(m.id) == me:
+        Y.destroy(d, [cid])
+        return
+    b.on, m.tired = m.id, Y.FOREVER
+    if d.attack and d.attack[0] == m.id:
+        d.attack[2] = False
+
+
+def _wheel_off(d: Duel, seat: int, b: Back) -> None:
+    m = d.mon(b.on) if b.on else None
+    if m is not None:
+        m.tired = 0
+
+
+trap(WHEEL, 54704216, "continuous", "Bind 1 of their monsters: it can neither attack nor change how it stands, and costs "
+     "them 500 at the start of each of your turns.", answers="attack end", own_turn=False, do=_wheel, gone=_wheel_off,
+     picks=lambda d, me, cid: one_of([m.id for m in d.up(1 - me)]),
+     lock=lambda d, side, seat, m: any(b.on == m.id and b.card.name == WHEEL for b in d.backs(side)),
+     on={"start": lambda d, me, cid: Y.hurt(d, 1 - me, 500, cid) if d.spell(cid) and d.spell(cid).on else None})
 
 trap("Gravity Bind", 85742772, "continuous", "Monsters of level 4 and up cannot attack.", answers="attack",
      lock=lambda d, side, seat, m: m.card.level >= 4 and not Y.past_traps(d, m),
