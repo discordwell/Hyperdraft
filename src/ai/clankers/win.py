@@ -4,14 +4,14 @@ The blocks are the other side's to choose, so an attack counts only if it wins a
 from __future__ import annotations
 
 from heapq import heappop, heappush
-from typing import Optional
+from typing import Callable, Optional
 
 from src.engine import clankers_core as C
 
 BLANK = C.Card("?", "blank", "none")
 #: What is left of a workshop after everything in reach has been counted: from so far no win was found, and a short look is enough.
-HOPELESS = 14.0
-AGAIN = ("Reactor Shell", "Swarm Surge", "Big Swing")  # after these an attack is not the last blow
+HOPELESS = 17.0
+FORBIDDEN = 1e6
 Line = tuple[C.Move, ...]
 
 
@@ -33,17 +33,80 @@ def in_sight(s: C.State, me: int) -> C.State:
     return w
 
 
-def winning(s: C.State, me: int, nodes: int) -> Optional[Line]:
-    """The moves of ``me`` that surely win this turn, up to the first attack that is not the last blow. ``s`` is what it sees
-    (``in_sight``) and it is ``me`` to move; ``nodes`` moves are tried at most. None: there is none, or it was not found."""
-    if s.phase == "over" or s.phase not in ("main", "ending") or s.active != me:
-        return None
-    return Search(me, s.turn, nodes).line(s)
+def winning(s: C.State, me: int, nodes: int, late: Callable[[], bool]) -> Optional[Line]:
+    """The moves of ``me`` that surely win this turn, up to its first attack. ``s`` is what it sees (``in_sight``) and it is
+    ``me`` to move. ``nodes`` moves are tried at most, until ``late``. None: there is none, or it was not found."""
+    return Search(me, s.turn, nodes, late).line(s)
+
+
+class Danger:
+    """Whether the other side ``foe``, to move, surely wins its turn from each of several positions: what won from one of them
+    is tried first in the next."""
+
+    def __init__(self, foe: int, nodes: int, late: Callable[[], bool]):
+        self.foe, self.nodes, self.late = foe, nodes, late
+        self.lines: list[Line] = []
+
+    def wins(self, s: C.State) -> bool:
+        search = Search(self.foe, s.turn, self.nodes, self.late)
+        if any([search.repeats(s, line) for line in self.lines]):
+            return True
+        line = search.line(s)
+        if line is not None:
+            self.lines.insert(0, line)
+        return line is not None
+
+
+def ways_out(s: C.State, me: int, danger: Danger, tries: int, most: int) -> list[Line]:
+    """Up to ``most`` ways for ``me`` to end this turn without an attack so that ``danger`` is over, those first that leave most
+    of its workshop if all that stands across strikes back. ``s`` is what it sees; ``tries`` ends are looked at."""
+    waiting: list[tuple[float, int, C.State, Line]] = [(0.0, 0, s, ())]
+    met, n = {key(s)}, 0
+    out: list[Line] = []
+    while waiting and tries > 0 and len(out) < most and not danger.late():
+        _, _, here, line = heappop(waiting)
+        if C.to_move(here)[1] == "main":
+            tries -= 1
+            t = C.clone(here)
+            C.do(t, ("end",))
+            if t.phase == "over" and t.winner == me or t.phase == "main" and not danger.wins(t):
+                out.append((*line, ("end",)))
+                continue
+        for m in _able(here):
+            t = C.clone(here)
+            C.do(t, m)
+            if t.phase == "over" or t.turn != s.turn or t.asks and t.asks[0].seat != me:
+                continue
+            k = key(t)
+            if k not in met:
+                met.add(k)
+                n += 1
+                left = C.struck_back(t) if not t.asks else 0
+                heappush(waiting, (0.01 * len(line) - left, n, t, (*line, m)))
+    return out
+
+
+def _able(s: C.State) -> list[C.Move]:
+    """What the side to move may do beside its attack and the end of its turn, of cards alike in the hand the first."""
+    out: list[C.Move] = []
+    tried = set()
+    for m in C.moves(s):
+        kind = m[0]
+        if kind in ("send", "back", "fight", "end"):
+            continue
+        if kind in ("build", "weld", "run", "set up"):
+            same = (kind, s.names[m[1]].name, m[2:])
+            if same in tried:
+                continue
+            tried.add(same)
+        out.append(m)
+    return out
 
 
 class Search:
-    def __init__(self, me: int, turn: int, nodes: int):
-        self.me, self.turn, self.nodes = me, turn, nodes
+    def __init__(self, me: int, turn: int, nodes: int, late: Callable[[], bool]):
+        self.me, self.turn, self.nodes, self.late = me, turn, nodes, late
+        self.then: list[Line] = []  # what won after an attack, however it was met so far: tried first against the next blocks
 
     def won(self, s: C.State) -> bool:
         return s.phase == "over" and s.winner == self.me
@@ -58,20 +121,13 @@ class Search:
         met, n = {key(root)}, 0
         while waiting:
             _, _, s, line = heappop(waiting)
+            if self.late():
+                return None
             if C.to_move(s)[1] == "main":
                 then = self.blow(s)
                 if then is not None:
                     return line + then
-            tried = set()
-            for m in C.moves(s):
-                kind = m[0]
-                if kind in ("send", "fight", "end"):
-                    continue
-                if kind in ("build", "weld", "run", "set up"):  # of cards alike in the hand the first
-                    same = (kind, s.names[m[1]].name, m[2:])
-                    if same in tried:
-                        continue
-                    tried.add(same)
+            for m in _able(s):
                 if self.nodes <= 0:
                     return None
                 self.nodes -= 1
@@ -103,8 +159,8 @@ class Search:
         can = [r for r in s.seats[me].floor if r.id in s.sent or C.why_no_attack(s, r) is None]
         if not can or life - through(s, me) > rest:
             return None
-        for sent in _waves(can, rest):
-            if self.wins(s, sent):
+        for sent in _waves(s, me, can, rest):
+            if life - through(s, me, sent) <= rest and self.wins(s, sent):
                 return (*[("send", x) for x in sent if x not in s.sent], *[("back", x) for x in s.sent if x not in sent], ("fight",))
         return None
 
@@ -117,8 +173,27 @@ class Search:
             return self.goes_on(t)
         if not self.met(t, {}):
             return False
-        ways, sure = _answers(t)
-        return all([self.met(t, blocks) for blocks in ways])
+        cost, blockers = _lanes(t)
+        worst = _blocks(t, cost, blockers)
+        if not self.met(t, worst):
+            return False
+        if self.over_with(t, worst):
+            return True
+        for i in range(len(t.sent)):  # the fight goes on after it, and what stands then counts: each blocker in each way once
+            for j in range(len(blockers)):
+                if cost[i][j] < FORBIDDEN and worst.get(t.sent[i]) != blockers[j]:
+                    had, cost[i][j] = cost[i][j], -FORBIDDEN
+                    blocks = _blocks(t, cost, blockers)
+                    cost[i][j] = had
+                    if not self.met(t, blocks):
+                        return False
+        return True
+
+    def over_with(self, t: C.State, blocks: dict[str, str]) -> bool:
+        u = C.clone(t)
+        u.blocks = dict(blocks)
+        C.do(u, ("hold",))
+        return self.won(u)
 
     def met(self, t: C.State, blocks: dict[str, str]) -> bool:
         u = C.clone(t)
@@ -132,11 +207,28 @@ class Search:
             return s.winner == self.me
         if self.nodes <= 0 or s.seats[1 - self.me].life > after(s, self.me):
             return False
-        rest = Search(self.me, self.turn, min(self.nodes, 400))
+        for line in self.then:
+            if self.repeats(s, line):
+                return True
+        rest = Search(self.me, self.turn, min(self.nodes, 400), self.late)
         had = rest.nodes
-        found = rest.line(s) is not None
+        found = rest.line(s)
         self.nodes -= had - rest.nodes
-        return found
+        if found is not None:
+            self.then.insert(0, found)
+        return found is not None
+
+    def repeats(self, s: C.State, line: Line) -> bool:
+        """Whether these moves win from here too."""
+        t = C.clone(s)
+        for m in line:
+            if m[0] in ("send", "fight"):
+                return self.blow(t) is not None
+            if t.phase == "over" or m not in C.moves(t):
+                break
+            self.nodes -= 1
+            C.do(t, m)
+        return self.won(t)
 
     # ------------------------------------------------------------ what is worth a look first
     def far(self, s: C.State) -> float:
@@ -190,46 +282,83 @@ class Search:
 
 
 def after(s: C.State, me: int) -> int:
-    """How much their workshop can lose at most without another attack than the one under way."""
+    """About how much their workshop can still lose this turn beside the attack that comes next, if there is one."""
     q = s.seats[me]
     have = [s.names[x].name for x in q.hand] + [p.card.name for p in s.yard]
+    there = []
     for r in q.floor:
-        have += [r.card.name, *(p.card.name for p in r.parts)]
-    for name in AGAIN:
-        if name in have:
-            return 99
+        there += [r.card.name, *(p.card.name for p in r.parts)]
     n = C.overtime(s.turn + 1) + 2 * have.count("Riot Mortar")
     if q.core.name == "BULWARK-9":
-        n += len(q.floor) + 2
+        n += sum([1 for r in q.floor if r.ready and not r.dmg]) + 2
+    n += 2 * sum([1 for r in q.floor if r.ready for p in r.parts if p.card.name == "Riot Mortar"])
+    have += there
     if "Containment Scribe" in have:
         n += 2 * have.count("Containment Scribe") * (sum([1 for x in q.hand if s.names[x].kind == C.PROGRAM]) + 2 * have.count("Loop Engine"))
     if "Containment Sergeant" in have:
-        n += sum([len(r.parts) + 1 for _, r in C.robots(s)])
+        n += sum([len(r.parts) for _, r in C.robots(s)]) + 1
     if "Joyful Walker" in have:
         n += len(q.floor)
+    if "Reactor Shell" in [p.card.name for r in s.seats[1 - me].floor for p in r.parts]:  # knocked off it lies in the yard
+        have.append("Reactor Shell")
+    surge, swing = "Swarm Surge" in have and q.compute >= 3, "Big Swing" in have and q.compute >= 4
+    again = "Reactor Shell" in have and q.compute >= (3 if "Reactor Shell" in there else 4)
+    if surge or swing or again:  # a second attack, or a blow beside the first
+        hits = C.powers(s, me)
+        if hits:
+            more = arms(s, me, q.compute - (4 if swing else 3))
+            n += int((sum(hits) if surge else max(hits)) + more + 3) * (2 if "Apex Coilgun" in have else 1)
     return n
 
 
-def through(s: C.State, me: int) -> float:
-    """What an attack with everything gets through at best, each blocker in the way of the hardest hit left."""
+def through(s: C.State, me: int, sent: Optional[list[str]] = None) -> float:
+    """What an attack with ``sent``, or with all, gets through at best, each blocker in the way of the hardest hit left."""
+    can = [(r, p) for r, p in zip(s.seats[me].floor, C.powers(s, me))
+           if (r.id in sent if sent is not None else C.why_no_attack(s, r) is None)]
     hits = []
-    for r, p in zip(s.seats[me].floor, C.powers(s, me)):
-        if C.why_no_attack(s, r) is None:
-            twice, needle = 1, False
-            for part in r.parts:
-                twice *= part.card.on.get("doubles", 1)
-                needle = needle or part.card.needle
-            hits.append((p, twice, needle))
-    n = float(sum([p * k for p, k, _ in hits]))
+    for r, p in can:
+        twice, needle = 1, False
+        if r.card.name == "Crowd Marcher":
+            p += len(can) - 1
+        for part in r.parts:
+            twice *= part.card.on.get("doubles", 1)
+            needle = needle or part.card.needle
+            if part.card.name == "Anvil Drone":
+                p += 2
+        hits.append((p * twice, p, twice, needle))
     if not hits:
         return 0.0
-    hits.sort(key=lambda h: -h[0] * h[1])
+    hits.sort(reverse=True)
+    cap = 999
+    for m in s.seats[1 - me].machines:
+        if "cap" in m.card.on:
+            cap = m.card.on["cap"]
+    n = float(sum([whole if whole < cap else cap for whole, _, _, _ in hits]))
     walls = sorted([(C.body(b), b.body) for b in s.seats[1 - me].floor if C.why_no_block(b) is None], reverse=True)
-    for (p, k, needle), (whole, chassis) in zip(hits, walls):
-        stands = chassis if needle else whole
-        n -= k * (p if p < stands else stands)
-    marchers = sum([1 for r in s.seats[me].floor if r.card.name == "Crowd Marcher"])
-    return n + marchers * (len(hits) - 1) + 2 * sum([1 for r in s.seats[me].floor for part in r.parts if part.card.name == "Anvil Drone"])
+    for (whole, p, twice, needle), (body, chassis) in zip(hits, walls):
+        stands = chassis if needle else body
+        left = whole - twice * (p if p < stands else stands)
+        n -= (whole if whole < cap else cap) - (left if left < cap else cap)
+    return n
+
+
+def arms(s: C.State, me: int, compute: int) -> float:
+    """The power that this much compute can still weld on, about."""
+    q, found = s.seats[me], []
+    for x in q.hand:
+        c = s.names[x]
+        if c.power and c.kind in C.PARTS:
+            found.append((c.power / (c.cost + 0.5), c.power + (2 if c.name == "Anvil Drone" else 0), c.cost))
+    for lying in s.yard:
+        if lying.card.power:
+            found.append((lying.card.power / 1.5, lying.card.power, 1))
+    found.sort(reverse=True)
+    n = 0.0
+    for _, power, cost in found:
+        if cost <= compute:
+            compute -= cost
+            n += power
+    return n
 
 
 def like(r: C.Robot) -> tuple:
@@ -245,38 +374,51 @@ def key(s: C.State) -> tuple:
          tuple(sorted([like(r) for r in q.floor])), tuple(sorted([m.card.name for m in q.machines]))) for q in s.seats]))
 
 
-def _waves(can: list[C.Robot], rest: int) -> list[list[str]]:
-    """All that can attack; where something comes after the attack, also all but one kind."""
+def _waves(s: C.State, me: int, can: list[C.Robot], rest: int) -> list[list[str]]:
+    """All that can attack; where something comes after the attack, also all but one kind, and only the strongest: some do more
+    from home, or in a second attack."""
     out = [[r.id for r in can]]
     if rest and len(can) > 1:
+        mine = {r.id: p for r, p in zip(s.seats[me].floor, C.powers(s, me))}
         kinds: dict[tuple, list[str]] = {}
         for r in can:
             kinds.setdefault(like(r), []).append(r.id)
-        for alike in kinds.values():
-            out.append([x for x in out[0] if x not in alike])
-    return [w for w in out if w]
+        best = sorted(out[0], key=lambda x: -mine[x])
+        for some in [*([x for x in out[0] if x not in alike] for alike in kinds.values()), *(best[:n] for n in range(1, len(best)))]:
+            if some and set(some) not in [set(w) for w in out]:
+                out.append(some)
+    return out
 
 
-def _answers(t: C.State) -> tuple[list[dict[str, str]], bool]:
-    """The blocks that let the least through, by a table of every attacker against every blocker fought out alone."""
+def _lanes(t: C.State) -> tuple[list[list[float]], list[str]]:
+    """What each attacker gets through against each blocker, fought out alone; then as often as there are attackers, unblocked."""
     d = 1 - t.active
     life = t.seats[d].life
-    blockers = [b.id for b in t.seats[d].floor]
+    blockers = [b.id for b in t.seats[d].floor if C.why_no_block(b) is None]
+    alike = {r.id: like(r) for _, r in C.robots(t)}
+    known: dict[tuple, float] = {}  # a crowd of Tinkerlings is fought once
     cost: list[list[float]] = []
-    for i, x in enumerate(t.sent):
+    for x in t.sent:
         at = C.find(t, x)[1]
         row = []
         for b in [*blockers, ""]:
-            if b and not C.can_block(t, d, C.find(t, b)[1], at):
-                row.append(1e6)
-                continue
-            u = C.clone(t)
-            u.sent, u.blocks = [x], {x: b} if b else {}
-            C.do(u, ("hold",))
-            row.append(float(life - u.seats[d].life))
+            pair = (alike[x], alike[b] if b else ())
+            if pair not in known:
+                if b and not C.can_block(t, d, C.find(t, b)[1], at):
+                    known[pair] = FORBIDDEN
+                else:
+                    u = C.clone(t)
+                    u.sent, u.blocks = [x], {x: b} if b else {}
+                    C.do(u, ("hold",))
+                    known[pair] = float(life - u.seats[d].life)
+            row.append(known[pair])
         cost.append(row[:-1] + [row[-1]] * len(t.sent))
-    best = _cheapest(cost)
-    return [{t.sent[i]: blockers[j] for i, j in enumerate(best) if j < len(blockers)}], True
+    return cost, blockers
+
+
+def _blocks(t: C.State, cost: list[list[float]], blockers: list[str]) -> dict[str, str]:
+    """The blocks that let the least through."""
+    return {t.sent[i]: blockers[j] for i, j in enumerate(_cheapest(cost)) if j < len(blockers)}
 
 
 def _cheapest(cost: list[list[float]]) -> list[int]:
