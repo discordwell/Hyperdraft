@@ -17,7 +17,7 @@
 // it from the label.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -380,7 +380,7 @@ export const engine: Engine<Shape> = {
   step: stepOf,
   present: (s) => playerView(s.inner),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: (view, event) => foldEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES),
+  fold: (view, event) => foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], STATUSES),
   differ: (a, b) => {
     const keys = (Object.keys(a) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;

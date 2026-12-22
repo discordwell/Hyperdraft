@@ -144,8 +144,9 @@ function clauseParts(c: Clause, said: Said): readonly string[] {
     case "draw":
       return [c.ifLooked === true ? `if you looked at your deck already this turn, draw ${cardsWord(c.n)}` : `draw ${cardsWord(c.n)}`];
     case "look":
-      // A look at one card takes it, which is a draw: the looks of the pool show two or more.
-      return [c.n === 1 ? "take the top card of your deck" : `look at the top ${numberWord(c.n)} cards of your deck and take one; the ${c.n === 2 ? "other goes" : "others go"} to the bottom`];
+      // Where the others go is the word's own (content/terms.ts `look`) and the panel's: with it on the card, Whisk's words
+      // took its picture's room. A look at one card would be a draw: the looks of the pool show two or more.
+      return [c.n === 1 ? "take the top card of your deck" : `look at the top ${numberWord(c.n)} cards of your deck and take one`];
     case "mana":
       return [`add ${numberWord(c.any)} mana of any colour`];
     case "away":
@@ -439,6 +440,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     // 2026-12-21, the owner: "Mana screw (and mana flood) aren't fun in MTG. We can kind of force this by fixing the player's draw".
     ...(t.draw.form === "sure" ? [rule("always-a-source", "You never start a turn without a source, or without a follower or a trick, while your deck still has one."), ...(mostSaid(t) ? [rule("most-sources", `The button asks for ${numberWord(t.draw.most)} sources at most: the draw brings one each turn while your deck has one.`)] : [])] : []),
     rule("deck", "An empty deck takes back the spent pile, shuffled, and a source on the floor stays on the floor."),
+    rule("look", "When you look at your deck, you see its top cards and take one into your hand; the others go to the bottom."),
     rule("deck-never-loses", "An empty deck never loses a fight."),
     rule("hand", "Your hand is kept from turn to turn."),
     rule("hand-limit", `${limit === late ? `The hand's limit is ${limit} cards` : `The hand's limit is ${limit} cards (${late} from act ${t.hand.lateAct})`}; above it, the extra are spent at the end of your turn: the ones you pick, then the newest.`),

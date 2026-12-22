@@ -248,7 +248,7 @@ export type PgObs = Observation & {
   readonly gang: GangView | null;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldEvents` as the template does. */
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
 export type PgView = View;
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------

@@ -9,7 +9,7 @@
 // Every card, foe and number here is read from the pack: the probes tune and add cards beside this stage (LN381).
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
 import { readRunLog, refusalText } from "../../../../packages/protocol/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
@@ -119,6 +119,25 @@ describe("the sim's players through the bridge", () => {
       }
     }
     expect(checked).toBeGreaterThan(50);
+  });
+});
+
+describe("the presented view", () => {
+  it("is the next state's own once a step's shown events are folded in, on every step of the runs", () => {
+    // Regression (the join, 2026-12-21): a look's cards put at the bottom of the deck, and a spent pile shuffled in under
+    // the last cards, left the page's draw pile in another order than the engine's.
+    let toBottom = 0;
+    const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
+    for (const run of played)
+      for (const { state: s, key } of run) {
+        const r = engine.step(s, key);
+        if (!r.ok) throw new Error(r.reason);
+        const events = flat(engine.shown(r.log, engine.observe(s), engine.observe(r.state)) as unknown as readonly LogEntry[]);
+        const folded = events.reduce((v, ev) => engine.fold(v, ev), engine.present(s));
+        expect(engine.differ(folded, engine.present(r.state)), key).toBeNull();
+        if (events.some((ev) => ev.e === "cardMoved" && ev.to === "unseen")) toBottom++;
+      }
+    expect(toBottom).toBeGreaterThan(5);
   });
 });
 

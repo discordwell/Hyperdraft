@@ -96,6 +96,7 @@ export const TERM = {
   handLimit: "hand-limit",
   dealtAgain: "dealt-again",
   draw: "the-draw",
+  look: "look",
   practised: "practised",
   catch: "catch",
   keepsake: "keepsake",
@@ -149,8 +150,9 @@ function clauseRoles(c: Clause): RoleOf[] {
       return [makes(TERM.fall)];
     case "inkLine":
       return [reads(TERM.inked)];
-    case "draw":
     case "look":
+      return [makes(TERM.look)];
+    case "draw":
       return [];
   }
 }
@@ -544,6 +546,14 @@ export function termsOf(g: Game): GameTerms {
     ], [f("hand-limit"), f("hand")]),
     // F15, the draw (2026-12-21: the owner asked the game to fix the draw), as the tuning plays it.
     row(TERM.draw, "The draw", "term", ["the draw"], drawShort(t), drawPage(t), [f("opening"), f("draw"), ...(t.draw.form === "sure" ? [f("always-a-source")] : [])]),
+    // A look takes a card (2026-12-21, the owner: "show them the next 3 cards and then let them pick one").
+    row(TERM.look, "look", "term", ["looks?", "looked"], "See the top cards of your deck and take one into your hand; the others go to the bottom.", [
+      "A look shows you the top cards of your deck, and you take one of them into your hand.",
+      "The cards a look shows and you do not take go to the bottom of your deck, in the order shown.",
+      ...(t.draw.form === "sure" ? ["A look can take whatever you like: the draw still brings a source or a card to play next turn if you hold none."] : []),
+      "A look with a full hand leaves the card you take on top of your deck, the next you draw.",
+      "A look at the end of your turn waits until your next turn starts.",
+    ], [f("look"), ...(t.draw.form === "sure" ? [f("always-a-source")] : [])]),
     // `sure` fixes turn one's draw, so no opening is dealt again.
     ...(t.draw.form === "sure" ? [] : [row(TERM.dealtAgain, "Dealt again", "term", ["dealt again"], `An opening ${numberWord(opening)} with no source, or nothing but sources, goes back and ${numberWord(opening)} more come, once, at no cost.`, ["An opening hand with no source, or with nothing but sources, is dealt again.", "An opening hand is dealt again once at most."], [f("opening"), f("dealt-again")])]),
     row(TERM.practised, "Practised", "term", ["practised", "practise"], "A card practised at a Rest does something more, said on its card.", ["A practised card does something its plain form does not.", "A practised card says what it does on its card."], []),
