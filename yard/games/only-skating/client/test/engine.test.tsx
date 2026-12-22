@@ -217,7 +217,7 @@ describe("the controls the turn offers", () => {
     const t = turnOf(s)!;
     expect(t.sticker).toBeNull();
     expect(t.ends.map((e) => e.kind)).toEqual(["land"]);
-    expect(t.noRide).toMatch(/ has you Grabbed: land on him to get free\.$/);
+    expect(t.noRide).toMatch(/ has you Grabbed until he falls: land on him\.$/);
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });
