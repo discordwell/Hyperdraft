@@ -379,6 +379,19 @@ describe("what the page promises, played", () => {
     expect(said.fire!.foes![String(uids(s)[0])]!.falls).toBe(false);
   });
 
+  // Regression (random trains, 2026-12-22): a card nobody knows, coupled in the pass a card asked for, destroyed the carriages
+  // that the card's own hit then counted, and the page had promised the hit for all of them.
+  it("a card that counts carriages after a card nobody knows has coupled promises none of the hit", () => {
+    const own = gameWith({ headbutt: { cost: 0, played: [{ do: "highball" }, { do: "hit", n: 8, per: "cars", to: "all" }] }, bellows: { coupled: [{ do: "couple", from: "draw", n: 1 }] }, powder_car: { coupled: [{ do: "destroy", who: "others" }] } });
+    const { s: dealt, hand } = fightWith(own, { hand: ["headbutt"], cars: ["bellows", "brace"], draw: ["powder_car"] });
+    const key = `play:${hand[0]!}`;
+    for (let n = 1; n <= 20; n++) {
+      const s = unseen(own, dealt, n);
+      expect(playAhead(own, s, key, "")!.now.foes[String(uids(s)[0]!)]).toMatchObject({ took: 0, sure: false });
+      playsAsSaid(own, s, key);
+    }
+  });
+
   // Regression (random trains, 2026-12-22): a card that drew was read on more than one draw only while the fight went on, so
   // one that won it on the page's own draw was said to win.
   it("a card that wins on what it draws is not said to", () => {

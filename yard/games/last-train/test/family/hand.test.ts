@@ -256,6 +256,14 @@ describe("what a fight starts and ends with", () => {
     expect(after(baled) - after(plain)).toBe(4);
   });
 
+  // Regression (random trains, 2026-12-22): a Cinder leaves the deck as the fight ends and stayed in the hand, so a won
+  // fight that something then asked for the hand's cards could not end.
+  it("a fight won with a Cinder in hand ends, whatever asks for the hand as it does", () => {
+    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { headlamp: on("won", [{ do: "discard", what: "hand" }, { do: "draw", n: 3 }]) });
+    const { s, hand } = fightWith(game, { hand: ["headbutt", "cinder", "brace"], draw: ["cinder"], fittings: ["headlamp"] });
+    expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");
+  });
+
   it("Company Time and the Milk Bar: 1 more energy every turn, or 1 less on the first", () => {
     const more = gameWith({}, { headlamp: [{ do: "while", what: "moreEnergy", n: 1 }] });
     const s = fightOf("first", STARTER, { game: more, seed: 1, fittings: ["headlamp"] });

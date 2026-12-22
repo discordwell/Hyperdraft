@@ -222,9 +222,12 @@ type Read = {
 
 type Write<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[] ? U[] : T[K] };
 
-/** What an act taken first did on the copy: whether a card nobody knows coupled in it, and whether a Cinder went into the draw pile (`Read.mixed`). */
-type Before = { readonly guessed: boolean; readonly mixed: boolean };
-const NOTHING_FIRST: Before = { guessed: false, mixed: false };
+/**
+ * What an act taken first did on the copy: everyone's health as the first card nobody knows coupled in it, null where
+ * none did, and whether a Cinder went into the draw pile (`Read.mixed`).
+ */
+type Before = { readonly guess: Moment | null; readonly mixed: boolean };
+const NOTHING_FIRST: Before = { guess: null, mixed: false };
 
 /** Plays the payload on a copy drawn as `draw` says, and the next turn's end after it where a carriage burns up then, and reads each event as it is told. */
 function readOn(game: Game, state: GameState, payload: string, draw: Draw, before: Before): Read {
@@ -283,7 +286,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let landing = false;
   let unseen = false;
   let { mixed } = before;
-  let blinded: Read["blinded"] = before.guessed ? { hp: new Map(hp), daisy: state.run.hp, acted: false } : null;
+  let blinded: Read["blinded"] = before.guess === null ? null : { ...before.guess, acted: false };
   let beforeActs: Moment | null = null;
   let beforeDraw: Moment | null = null;
   /** The foes still to act, in board order. */
@@ -575,10 +578,13 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }
 
-/** Whether anything that may be on the train by the next pass can heal her. */
-function mayHeal(game: Game, state: GameState): boolean {
+/** Whether anything that may be on the train by the next pass can heal her, or a card just played (`played`). */
+function mayHeal(game: Game, state: GameState, played: boolean): boolean {
   const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
-  const cards = Object.values(state.run.deck).flatMap((c) => cardData(game.content.cards[c.card]!)?.coupled.flat() ?? []);
+  const cards = Object.values(state.run.deck).flatMap((c) => {
+    const data = cardData(game.content.cards[c.card]!);
+    return data === null ? [] : [...data.coupled.flat(), ...(played ? data.played.flat() : [])];
+  });
   return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => a.do === "heal");
 }
 
@@ -607,7 +613,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
   };
   /** Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where something may heal her, no more is known than the most she can have. */
   const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(same((x) => x.daisy.n) ? [] : [r.beforeDraw])];
-  const daisy = hers.length === 0 ? { sure: true } : { n: mayHeal(game, state) ? state.run.maxHp : Math.max(...hers.map((x) => x.daisy)), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
+  const daisy = hers.length === 0 ? { sure: true } : { n: mayHeal(game, state, before.guess !== null) ? state.run.maxHp : Math.max(...hers.map((x) => x.daisy)), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => {
       const uid = e.uid as number;
@@ -655,8 +661,24 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
   return { gone, foes };
 }
 
-/** An act taken on a public copy drawn as `draw` has it, with what it did (`Before`) and whether it drew. Null where the game refuses it. */
-function taken(game: Game, state: GameState, draw: Draw, act: string): { readonly state: GameState; readonly events: readonly GameEvent[]; readonly before: Before; readonly drew: boolean } | null {
+/** Everyone's health once `events` have happened to `state`. */
+function healthAfter(state: GameState, events: readonly GameEvent[]): Moment {
+  const hp = new Map(state.screen.screen === "encounter" ? state.screen.enc.enemies.map((e) => [e.uid as number, e.hp]) : []);
+  let daisy = state.run.hp;
+  for (const e of events) {
+    if (e.e === "defeated") hp.set(e.enemy as number, 0);
+    if (e.e !== "hp") continue;
+    if (e.unit.unit === "player") daisy = Math.max(0, e.after);
+    else hp.set(e.unit.uid as number, Math.max(0, e.after));
+  }
+  return { hp, daisy };
+}
+
+/**
+ * An act taken on a public copy drawn as `draw` has it, with what it did (`Before`) and whether it drew. `known`: its
+ * events, as far as the first card it couples that nobody knows. Null where the game refuses it.
+ */
+function taken(game: Game, state: GameState, draw: Draw, act: string): { readonly state: GameState; readonly known: readonly GameEvent[]; readonly before: Before; readonly drew: boolean } | null {
   const copy = cloneState(state);
   redraw(copy, draw);
   const train = trainOn(copy);
@@ -666,11 +688,13 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
   if (next === null || !next.ok) return null;
   const events = flat(next.events);
   const blind = trainOn(next.state)?.blind ?? [];
+  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && blind.includes(e.about?.card as number));
+  const known = at < 0 ? events : events.slice(0, at);
   return {
     state: next.state,
-    events,
+    known,
     before: {
-      guessed: events.some((e) => byTrain(e) && e.ev === "couple" && blind.includes(e.about?.card as number)),
+      guess: at < 0 ? null : healthAfter(state, known),
       mixed: events.some((e) => e.e === "shuffled" && hidesCinder(next.state, e)),
     },
     drew: events.some((e) => e.e === "cardMoved" && (e.from === "window" || e.from === "unseen")),
@@ -720,23 +744,24 @@ const trainOn = (state: GameState): TrainState | null => (state.screen.screen ==
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /**
- * What a play did, off its events: the health it took of each foe and what it left, and Daisy's Block. `blind`: it has
- * coupled cards nobody knows, so any foe may be left with less than this, and she with other Block.
+ * What a play did, off its events: the health it took of each foe and what it left, and Daisy's Block. `guessed`: the
+ * events stop where it coupled a card nobody knows, and what that card does may change all it does after. So a foe still
+ * standing there is left with this or less, and she with other Block.
  */
-function playedNow(state: GameState, events: readonly GameEvent[], blind: boolean): PlayNow {
+function playedNow(state: GameState, events: readonly GameEvent[], guessed: boolean): PlayNow {
   const enc = state.screen.screen === "encounter" ? state.screen.enc : null;
   const foes: Record<string, { took: number; n: number; sure: boolean }> = {};
   const had = enc?.player.block ?? 0;
   let block = had;
-  if (blind) for (const e of enc?.enemies ?? []) if (e.hp > 0) foes[String(e.uid)] = { took: 0, n: e.hp, sure: false };
+  if (guessed) for (const e of enc?.enemies ?? []) if (e.hp > 0) foes[String(e.uid)] = { took: 0, n: e.hp, sure: false };
   for (const x of events) {
     if (x.e === "hp" && x.unit.unit === "enemy") {
-      const f = (foes[String(x.unit.uid)] ??= { took: 0, n: 0, sure: !blind });
+      const f = (foes[String(x.unit.uid)] ??= { took: 0, n: 0, sure: !guessed });
       f.took -= x.delta;
       f.n = Math.max(0, x.after);
     } else if (x.e === "block" && x.unit.unit === "player") block = x.after;
   }
-  return { foes, block: { n: block, gained: block - had, sure: !blind } };
+  return { foes, block: { n: block, gained: block - had, sure: !guessed } };
 }
 
 /**
@@ -755,14 +780,25 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
     const next = taken(game, state, draw, play);
     if (next === null) return null;
     const { state: after, before, drew } = next;
-    const { mixed } = before;
-    const now = playedNow(state, next.events, before.guessed);
+    const { mixed, guess } = before;
+    const now = playedNow(state, next.known, guess !== null);
+    /** A foe the copy no longer has after the play: felled by it, or, past a card nobody knows, perhaps not. */
+    const fallen = (uid: number): TurnAhead["foes"][string] => {
+      const n = guess?.hp.get(uid) ?? 0;
+      return n === 0 ? { n, sure: true, falls: "before" } : { n, sure: false, falls: null };
+    };
+    const foesOf = (uids: readonly number[]): TurnAhead["foes"] => Object.fromEntries(uids.map((uid) => [String(uid), fallen(uid)]));
     const enc = after.screen.screen === "encounter" && after.screen.enc.outcome === null ? after.screen.enc : null;
-    if (enc === null) return { turn: { ...over(state, stood, after.run.hp), now }, drew, mixed };
+    if (enc === null) {
+      const ends = over(state, stood, after.run.hp);
+      if (guess === null) return { turn: { ...ends, now }, drew, mixed };
+      const daisy = { ...ends.daisy, n: mayHeal(game, state, true) ? state.run.maxHp : guess.daisy, sure: false, falls: false };
+      return { turn: { ...ends, foes: foesOf(stood), daisy, heat: { ...ends.heat, sure: false }, won: false, now }, drew, mixed };
+    }
     const turn = aheadOf(game, after, payload, before);
     if (turn === null) return null;
     const up = new Set(enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
-    const fell = Object.fromEntries(stood.filter((uid) => !up.has(uid)).map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }]));
+    const fell = foesOf(stood.filter((uid) => !up.has(uid)));
     return { turn: { ...turn, foes: { ...fell, ...turn.foes }, now }, drew, mixed };
   };
   const first = read(0);

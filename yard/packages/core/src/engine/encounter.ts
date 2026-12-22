@@ -219,8 +219,11 @@ export function finishEncounter(es: EncSim): void {
     if (enc.piles.resolving === card.uid) enc.piles.resolving = null;
     if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
   }
-  // A Habit made for this fight is out of play with them: what closes the fight still reads the passives in force.
-  enc.piles.habits = enc.piles.habits.filter((uid) => run.deck[uid] !== undefined);
+  // They are out of every pile too: what closes the fight still reads the passives in force and the cards in hand.
+  const { piles } = enc;
+  const stays = (uid: CardUid): boolean => run.deck[uid] !== undefined;
+  piles.hand = piles.hand.filter((h) => stays(h.uid));
+  for (const pile of ["window", "unseen", "discard", "exhausted", "habits"] as const) piles[pile] = piles[pile].filter(stays);
   enc.pending = null;
   // The modules close on the fight closed: a card one loses for the run now leaves the deck at once (zones.ts loseForRun).
   const closed: EncSim = { ...es, closed: true };
