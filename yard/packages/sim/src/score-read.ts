@@ -17,7 +17,7 @@ export function lostIn(s: ScoreRow, role: FightRead["role"]): number | null {
   return cases.length === 0 ? null : mean(cases);
 }
 
-/** Each reading of a deck, turned so that higher is better. */
+/** Each reading of a deck, turned so that higher is better. `ready` looks past the act: the last act's boss and the next act's first hard fight. */
 export const MEASURES: Readonly<Record<string, (s: ScoreRow) => number | null>> = {
   through: (s) => s.through,
   "through, full": (s) => s.throughFull,
@@ -25,6 +25,7 @@ export const MEASURES: Readonly<Record<string, (s: ScoreRow) => number | null>> 
   plain: (s) => neg(lostIn(s, "plain")),
   hard: (s) => neg(lostIn(s, "hard")),
   boss: (s) => neg(lostIn(s, "boss")),
+  ready: (s) => neg(lostIn(s, "ready")),
 };
 const neg = (x: number | null): number | null => (x === null ? null : -x);
 
