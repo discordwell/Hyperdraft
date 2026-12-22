@@ -204,3 +204,24 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
             assert len(set(ids)) == len(ids)
         assert g.over
+
+
+def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see():
+    """They were found in a deal of the hidden cards and then spelled out in the true match, where a face-down trap may
+    be another: it broke, or would have told which trap it is (2026-12-22)."""
+    def seen(trap: str, seed: int) -> list[list[str]]:
+        game, me, foe = table("Warrior", "Hunter")
+        for key in ("red_mask", "anvil_brute", "forge_maiden"):
+            stand(game, me, key)
+        stand(game, foe, "pack_leader")
+        # The same cards, only which of them lies in the hearth differs.
+        kept = [c for c in game.core.sides[foe].deck if c.key not in ("snare", "powder_keg")]
+        other = "powder_keg" if trap == "snare" else "snare"
+        first = next(c for c in game.core.sides[foe].deck if c.key == "snare")
+        second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
+        game.core.sides[foe].deck = kept + [second._replace(key=other)]
+        game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+
+    for seed in range(12):
+        assert seen("snare", seed) == seen("powder_keg", seed)

@@ -1,6 +1,6 @@
 ## The game
 
-Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
+This is Nine Fires. Bring the other hero from 30 life to 0. You draw two cards a turn, and pay for them with cards.
 
 Your **hearth** gives 1 mana a turn by itself. Once a turn, either **burn** a card from your hand (it becomes a **stone**, 1 mana now and every turn, nine at most) or **take back** a stone (its card returns to your hand, its mana is gone). A card gets 1 cheaper with every turn it lies in the hearth and stays that cheap.
 

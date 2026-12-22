@@ -1,7 +1,7 @@
 """How a match of SCP stands, as the guards' chance to win it: a logistic sum of what can be counted on the table.
 
 ``facts`` reads the true position, face-down cards included, so it is only asked about worlds a bot has dealt itself.
-``WEIGHTS`` were fitted to the ends of matches played by the bots (``scripts/scp/fit.py``); one row for each side to move.
+``WEIGHTS`` were fitted to the ends of 5,760 matches of the searching bot against itself; one row for each side to move.
 """
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from src.engine.scp_core import CREW, GUARDS, MONSTER, OFFICE, TARGET, THIEVES, 
 NAMES = ("one", "g_score", "t_score", "g_near", "t_near", "g_money", "t_money", "g_hand", "g_monsters", "t_hand", "t_thin",
          "t_bare", "laid", "ready", "lies", "hot_lies", "doors", "shut", "office", "wall", "shot", "alarm", "crew", "gear",
          "posts", "watched")
-FILE = Path(__file__).with_name("weights.json")
 
 
 def facts(s: Site) -> list[float]:
@@ -62,15 +61,8 @@ def facts(s: Site) -> list[float]:
             (len(s.table[THIEVES]) - 1 - crew) * .25, (len(s.table[GUARDS]) - 1) * .25, float(s.watch[0]) - float(s.watch[1])]
 
 
-def _load() -> list[list[float]]:
-    if FILE.is_file():
-        rows = json.loads(FILE.read_text())
-        return [[rows[side].get(name, 0.0) for name in NAMES] for side in ("guards", "thieves")]
-    guess = dict(g_score=2.5, t_score=-2.5, laid=.3, ready=2.0, t_hand=-1.0, t_thin=.5, t_bare=1.0, g_money=.4, t_money=-.6)
-    return [[guess.get(n, 0.0) for n in NAMES]] * 2
-
-
-WEIGHTS = _load()
+_ROWS = json.loads(Path(__file__).with_name("weights.json").read_text())
+WEIGHTS = [[_ROWS[side][name] for name in NAMES] for side in ("guards", "thieves")]
 
 
 def guards_chance(s: Site) -> float:

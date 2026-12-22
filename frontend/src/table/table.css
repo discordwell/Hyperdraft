@@ -147,6 +147,7 @@
 .t-door-nav a { color: var(--t-ink-2); }
 .t-door-head h1 { font-size: clamp(44px, 7vw, 92px); line-height: .95; }
 .t-door-head p { margin-top: 10px; font-size: clamp(16px, 1.5vw, 21px); max-width: 44ch; }
+.t-door-head small { display: block; margin-top: 6px; font-size: 13px; color: var(--t-ink-2); }
 .t-door-seats { align-self: center; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 28px; }
 .t-door-v { align-self: start; margin-top: 150px; font: 700 34px var(--t-display); opacity: .5; }
 .t-seat { display: grid; gap: 16px; min-width: 0; }

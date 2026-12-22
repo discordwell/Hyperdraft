@@ -52,6 +52,8 @@ export interface GameModule<B extends Board = Board> {
   name: string;
   /** One line for its door: what you do in it. */
   line: string;
+  /** The game it grew out of, told in small letters on its door. */
+  grewFrom?: string;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
