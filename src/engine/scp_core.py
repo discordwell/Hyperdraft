@@ -92,19 +92,35 @@ def book(card: Card) -> Card:
 class Cell:
     __slots__ = ("card", "heat", "doors", "laid", "moved")
 
+    card: int
+    heat: int
+    doors: list[int]
+    laid: int
+    moved: int
+
     def __init__(self, card: int = -1, heat: int = 0, doors: Iterable[int] = (), laid: int = -1, moved: int = -1):
         self.card, self.heat, self.doors, self.laid, self.moved = card, heat, list(doors), laid, moved
 
     def clone(self) -> "Cell":
-        c = Cell.__new__(Cell)
-        c.card, c.heat, c.doors, c.laid, c.moved = self.card, self.heat, self.doors[:], self.laid, self.moved
-        return c
+        return Cell(self.card, self.heat, self.doors, self.laid, self.moved)
 
 
 class Run:
     """A break-in under way. ``path`` is its doors, the first met first; ``at`` the one they stand before."""
 
     __slots__ = ("place", "path", "at", "heat", "met", "purse", "passed_by", "trapped", "dark", "called", "asked")
+
+    place: int
+    path: list[int]
+    at: int
+    heat: int
+    met: int
+    purse: int
+    passed_by: list[int]
+    trapped: bool
+    dark: bool
+    called: bool
+    asked: bool
 
     def __init__(self, place: int, path: list[int]):
         self.place, self.path = place, path
@@ -119,8 +135,8 @@ class Run:
         self.asked = False
 
     def clone(self) -> "Run":
-        r = Run.__new__(Run)
-        r.place, r.path, r.at, r.heat, r.met, r.purse = self.place, self.path[:], self.at, self.heat, self.met, self.purse
+        r = Run(self.place, self.path[:])
+        r.at, r.heat, r.met, r.purse = self.at, self.heat, self.met, self.purse
         r.passed_by, r.trapped, r.dark, r.called, r.asked = self.passed_by[:], self.trapped, self.dark, self.called, self.asked
         return r
 
@@ -130,6 +146,32 @@ class Site:
 
     __slots__ = ("cards", "half", "rng", "turn", "seat", "acts", "money", "score", "hand", "deck", "gone", "won",
                  "cells", "table", "shut", "plus", "marks", "seen", "watch", "run", "asks", "once", "flags", "over", "log")
+
+    cards: tuple[Card, ...]
+    half: int
+    rng: Any  # 64 bits
+    turn: int
+    seat: int
+    acts: int
+    money: list[int]
+    score: list[int]
+    hand: list[list[int]]
+    deck: list[list[int]]
+    gone: list[list[int]]
+    won: list[list[int]]
+    cells: list[Cell]
+    table: list[list[int]]
+    shut: set[int]
+    plus: dict[int, int]
+    marks: set[int]
+    seen: set[int]
+    watch: list[bool]
+    run: Optional[Run]
+    asks: list[tuple]
+    once: set
+    flags: dict[str, int]
+    over: Optional[tuple[int, str]]
+    log: Optional[list[dict[str, Any]]]
 
     # ------------------------------------------------------------------ making and copying
     def clone(self) -> "Site":
