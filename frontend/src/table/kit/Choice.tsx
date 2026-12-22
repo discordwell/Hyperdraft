@@ -68,10 +68,14 @@ export function AskedChoice() {
       return;
     }
     const end = (game.endMove ?? endMoveOf)(moves);
-    setLost((was) => {
-      const now = outOfReach(moves.filter((m) => m !== end), stands);
-      return was.length === 0 && now.length === 0 ? was : now;
-    });
+    const find = () => outOfReach(moves.filter((m) => m !== end), stands);
+    if (!find().length) {
+      setLost((was) => (was.length ? [] : was));
+      return;
+    }
+    // A board that measures itself first draws its things a moment after the frame: look again before asking.
+    const later = requestAnimationFrame(() => setLost(find()));
+    return () => cancelAnimationFrame(later);
   }, [moves, yours, step, game, stands]);
   const asks = ways ?? beside;
   if (asks) return <Choice moves={asks} onClose={hold ? drop : undefined} at={aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined} />;

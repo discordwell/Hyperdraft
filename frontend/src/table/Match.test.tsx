@@ -1,5 +1,6 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useLayoutEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
@@ -131,6 +132,19 @@ describe('a match in the page', () => {
     point('pointermove', window, 50, 20);
     point('pointerup', window, 50, 20);
     expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
+  });
+
+  // The cards to put back stood before you, and the frame asked for one of them in a panel of its own as well (2026-12-22).
+  it('a board that measures itself before it draws is not asked for in a panel', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Late() {
+      const [ready, setReady] = useState(false);
+      useLayoutEffect(() => setReady(true), []);
+      return ready ? <Small /> : null;
+    } });
+    first = page([step(0, board())], { moves: [move('toss-rock', { kind: 'toss', targets: ['rock'] }), ...MOVES] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 60); }));
+    expect(screen.queryByRole('dialog', { name: 'Choose one' })).toBeNull();
   });
 
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
