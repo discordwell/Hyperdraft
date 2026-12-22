@@ -177,18 +177,28 @@ function pricesOf(game: Game, run: RunState, d: Dig): Prices {
 }
 
 /**
+ * What each block's find is worth to the run, worked out once a block however many ways of digging come to it: what a
+ * block shows hangs on the swings taken, not on those a plan would take.
+ */
+function findWorths(game: Game, run: RunState, d: Dig): (at: number) => number {
+  const known = new Map<number, number>();
+  const of = (x: Shown): number => (x === null ? 0 : x.k === "between" ? worth(run, { k: "gold", n: (x.from + x.to) / 2 }) : worth(run, x));
+  return (at) => {
+    let v = known.get(at);
+    if (v === undefined) known.set(at, (v = of(shows(game, run, d, at))));
+    return v;
+  };
+}
+
+/**
  * What the site is worth to the run with these blocks broken, in the health the events' choices are weighed in
  * (changes.ts `worth`): what they gave, less the noise at the noise's own price, less what woke at the price of any
  * arrival, less the stones that fell and the way out. It reads only what the page shows: gold no open space touches
  * counts at its middle.
  */
-function standing(game: Game, run: RunState, d: Dig, dug: readonly number[], price: Prices): number {
+function standing(run: RunState, d: Dig, dug: readonly number[], price: Prices, holding: (at: number) => number): number {
   const out = wayOut(run, d, dug);
-  const got = dug.reduce((sum, at) => {
-    if (d.dug.includes(at)) return sum;
-    const x = shows(game, run, d, at);
-    return sum + (x === null ? 0 : x.k === "between" ? worth(run, { k: "gold", n: (x.from + x.to) / 2 }) : worth(run, x));
-  }, 0);
+  const got = dug.reduce((sum, at) => (d.dug.includes(at) ? sum : sum + holding(at)), 0);
   const fell = d.site.kinds.filter((k, at) => k === "loose" && !dug.includes(at) && openAt(d, at, dug)).length;
   return got + worth(run, { k: "hp", n: -out.hp - fell * (d.def.falls ?? 0) }) - price.noise * (dug.length * SWING_NOISE + out.noise) - price.waits(awake(d, dug).length);
 }
@@ -200,7 +210,8 @@ function standing(game: Game, run: RunState, d: Dig, dug: readonly number[], pri
 export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<number, number> {
   const price = pricesOf(game, run, d);
   if (d.def.arrow !== undefined) return arrowWorths(run, d, d.def.arrow, reach(d), { noise: price.noise * SWING_NOISE, waits: price.waits(1) });
-  const now = standing(game, run, d, d.dug, price);
+  const holding = findWorths(game, run, d);
+  const now = standing(run, d, d.dug, price, holding);
   const best = new Map<number, number>();
   type Way = { readonly first: number; readonly dug: readonly number[]; readonly v: number };
   let ways: Way[] = [{ first: -1, dug: d.dug, v: now }];
@@ -212,7 +223,7 @@ export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<numb
         const dug = [...way.dug, at];
         const id = `${first}:${[...dug].sort((a, b) => a - b).join()}`;
         if (next.has(id)) continue;
-        const v = standing(game, run, d, dug, price);
+        const v = standing(run, d, dug, price, holding);
         next.set(id, { first, dug, v });
         best.set(first, Math.max(best.get(first) ?? -Infinity, v - now));
       }
