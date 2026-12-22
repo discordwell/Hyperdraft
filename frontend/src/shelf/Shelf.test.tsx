@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
 import DoorPage from '../table/Door';
+import { hasModule } from '../table/module';
 import { CARD_GAMES, sorted } from './cards';
 import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
 
@@ -250,7 +251,7 @@ describe('a card game on the shelf', () => {
 });
 
 /** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
-const [waiting] = sorted().older;
+const waiting = sorted().older.find((g) => !hasModule(g.id));
 
 describe('which card games have a box', () => {
   it('has a place for every game with a board', () => {
@@ -278,8 +279,8 @@ describe('which card games have a box', () => {
         <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('link', { name: waiting.name }));
+    fireEvent.click(screen.getByRole('link', { name: waiting!.name }));
     expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
-    expect(screen.getByRole('heading', { name: waiting.name })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: waiting!.name })).toBeInTheDocument();
   });
 });
