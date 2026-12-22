@@ -138,7 +138,7 @@ describe("the line's value at a search's leaf", () => {
     const played = playAll(fixture, plantHand(fixture, s, ["three_sixty", "ollie"]), ["three_sixty", "ollie"]);
     expect(valueOf(fixture, leafAfter(fixture, played, `land:${foesOn(fixture, played)[1]}`))).toBe(0);
     expect(valueOf(fixture, edit(fixture, played, (es) => void (es.enc.outcome = "victory")))).toBe(0);
-    expect(lineWonValue()).toBe(0);
+    expect(lineWonValue(read(fixture, s), lineState(fixture, s))).toBe(0);
   });
 
   it("the win an open state bends under holds none of the open line's worth: the line states its won value (core mechWonValue)", () => {

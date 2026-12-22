@@ -412,6 +412,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
+    /**
+     * After a card's operation of the defining module, what that module said in public while it ran, where it said
+     * anything: the risk module's hook, as `turnEnd`'s `heard` is for a turn's end (only-skating: a card that lands the
+     * line in the middle of a turn, which the gods must see as they see any landing). It is called when the operation won
+     * the fight too. Under the L62 comparison. Absent: the risk module hears turn ends alone.
+     */
+    readonly cardHeard?: (es: EncSim, s: S, heard: readonly MechEvent[]) => void;
   };
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
@@ -926,7 +933,7 @@ export function runBlockGained(es: EncSim, n: number): void {
   }
 }
 
-/** The defining module's public events of the turn end running now; null outside one. */
+/** The defining module's public events of the turn end or the card's operation running now; null outside one. */
 let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
 
 /**
@@ -950,7 +957,7 @@ export function runTurnEnd(es: EncSim, payload: string): void {
 
 /**
  * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
- * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only. `say`, when
+ * module when the defining module emits it in a turn end or a card's operation. Between fights (a hub act) it is logged only. `say`, when
  * given, is the module's words for this one event, naming what `tell` cannot see (the card and the block: delve's Work,
  * T5 r3 looker-screen S17); it is called only while the log is on. `about`: what the event is about (`MechAbout`), carried
  * on the logged event and on what the risk module hears; absent, the event is as it was before the member existed.
@@ -1184,7 +1191,18 @@ function cardOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly 
 /** A card's `mech` operation, done by the module it names (ask T3-card-mech); a risk module's under the L62 comparison. */
 export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }): void {
   const { m, op: take } = cardOpOf(es.game, op.id);
-  guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
+  const { defining, risk } = es.game.rules.mechanics;
+  const hook = risk?.hooks.cardHeard;
+  if (risk === undefined || hook === undefined || m.id !== defining.id) return guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
+  const heard: MechEvent[] = [];
+  const outer = hearing;
+  hearing = { by: defining.id, heard };
+  try {
+    take.apply(es, mechState(es, m), op.ev, n, at);
+  } finally {
+    hearing = outer;
+  }
+  if (heard.length > 0) guarded(es, risk, "cardHeard", () => hook(es, mechState(es, risk), heard));
 }
 
 /** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */

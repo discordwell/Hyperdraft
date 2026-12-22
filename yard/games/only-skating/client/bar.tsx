@@ -106,7 +106,7 @@ function SpotKinds(props: { readonly name: string; readonly kinds: readonly Kind
 }
 
 /** Each kind of trick as a person says it. */
-export const KIND_WORD: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "Hands" };
+export const KIND_WORD: Readonly<Record<Kind, string>> = { spin: "spin", grind: "grind", flip: "flip", hands: "hand" };
 
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
 export const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);

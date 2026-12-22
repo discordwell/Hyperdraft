@@ -19,7 +19,7 @@ import { armOf } from "../mechanics/state.ts";
 import type { Arm } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
 import { blessingOf } from "./offer.tsx";
-import { landedIn, landedOn } from "./playback.ts";
+import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import type { Answer, EndingKey, Local, Said, SeamPicture, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
@@ -307,7 +307,8 @@ export const slice: Slice<Shape> = {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
     if (d.cue.t === "event" && d.cue.event.e === "mech" && d.cue.event.by === LINE && d.cue.event.ev === LINE_EV.hand) return { ...local, said: null, landed: null, greeted: true };
     const said = saidAt(d, local.said);
-    const landed = d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block), replay: d.replay, at: d.at } : (local.landed ?? null);
+    const own = d.cue.t === "event" ? cardLanding(d.cue.event) : null;
+    const landed = own !== null ? { foe: null, own: own.landing, replay: d.replay, at: d.at } : d.cue.t === "block" && d.cue.edge === "start" && landedIn(d.cue.block) !== null ? { foe: landedOn(d.cue.block.children), replay: d.replay, at: d.at } : (local.landed ?? null);
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     return said === local.said && landed === (local.landed ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, fired, pops, greeted: said === local.said && local.greeted === true };

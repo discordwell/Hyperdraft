@@ -67,7 +67,7 @@ export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 export const SPOT_WORDS: Readonly<Record<SpotShape, string>> = { stairs: "stairs", gap: "a gap", rail: "a rail", ledges: "ledges", bowl: "a bowl", ramp: "a ramp", floor: "a floor" };
 
-/** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`; Hands is one word for both: LN600), and as a title. */
+/** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
 export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly many: string; readonly title: string }>> = Object.fromEntries(
   KINDS.map((k) => [k, { ...KIND_WORD[k], title: KIND_WORD[k].one.charAt(0).toUpperCase() + KIND_WORD[k].one.slice(1) }]),
 ) as Record<Kind, { readonly one: string; readonly many: string; readonly title: string }>;
@@ -79,7 +79,7 @@ export const KIND_NAME: Readonly<Record<Kind, { readonly one: string; readonly m
 export const KIND_FOR: Readonly<Record<Kind, string>> = {
   spin: "Spin is the best for dealing large damage. Four is a 720.",
   grind: "Grind is Block.",
-  hands: "Each Hands trick gives one Grip. Grip lets you take a hit without wiping out.",
+  hands: "Each hand trick gives one Grip. Grip lets you take a hit without wiping out.",
   flip: "Every flip saves one symbol when the line decays.",
 };
 
@@ -87,7 +87,7 @@ export const KIND_FOR: Readonly<Record<Kind, string>> = {
 export const GOD_TRICK_WORDS: Readonly<Record<Kind, string>> = {
   spin: "Land four spins and it's a 720.",
   grind: "Ride with four grinds leading and Last Rail keeps your Block up.",
-  hands: "Ride with four Hands leading and Dead Hang hangs the closing-in hit over you until you come down.",
+  hands: "Ride with four hand tricks leading and Dead Hang hangs the closing-in hit over you until you come down.",
   flip: "Ride with four flips leading and Four Under keeps everything on the bar.",
 };
 
@@ -483,7 +483,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
             <KindCount key={k} line={v} kind={k} />
           ))}
         </span>
-        <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
+        <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />
         <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing.next)} />
         {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
