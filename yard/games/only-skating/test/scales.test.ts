@@ -116,7 +116,6 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   come_at_me: ["coming"],
   put_money_on_it: ["spent"],
   money_talks: ["spent"],
-  cannonball: ["foesHit"],
   call_it_a_night: ["spent"],
   blindside: ["spent"],
   barricade: ["foes"],
