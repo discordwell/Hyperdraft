@@ -29,7 +29,7 @@ describe("the questions a page answers, each answer played", () => {
   for (const { page, id, q, a } of asked) {
     const proof = PROOFS[id];
     if (proof === undefined) continue;
-    it(`${page} ${id}: ${q} ${a}`, () => {
+    it(`${page} ${id}: ${q} ${a}`, { timeout: 30_000 }, async () => {
       expect(proof.says, "the way the answer goes").toBe(saysOf(a));
       const plays = proof.plays ?? [];
       expect(plays.length > 0 || proof.run !== undefined, "it plays something").toBe(true);
@@ -37,7 +37,7 @@ describe("the questions a page answers, each answer played", () => {
         expect(p.script.some((s) => "expect" in s || "afterEnemyTurn" in s), "it checks something").toBe(true);
         expect(runExample(game, exampleOf(id, q, p)).failures).toEqual([]);
       }
-      proof.run?.();
+      await proof.run?.();
     });
   }
 });
