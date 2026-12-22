@@ -4,7 +4,7 @@ Early: Subroutine Core and Bulwark Frame. From about four compute on, make turns
 
 ## What to keep
 
-In the first hand: Scrap Salvo, Diagnostic Sweep, Subroutine Core, Bulwark Frame, Loop Engine, Reroute Power, one Cascade. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
+In the first hand: Scrap Salvo, Subroutine Core, Bulwark Frame, Loop Engine, Reroute Power; one Cascade, above all against Mirth; Diagnostic Sweep against all but Mirth. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
 
 Later: two programs for the same turn instead of one now and one later.
 
