@@ -33,7 +33,9 @@ class Yugioh(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         dealt = deal_from(registry, setup)
-        dealt.game.duel.silent = frozenset(s for s in (setup.you, setup.guest) if s is not None)
+        seats = [s for s in (setup.you, setup.guest) if s is not None]
+        if len(seats) == 1:  # against our bot, which draws nothing from it, nobody is asked what they cannot answer
+            dealt.game.duel.silent = frozenset(seats)
         return dealt
 
     def heard(self, game: Any, action: Action) -> str:
