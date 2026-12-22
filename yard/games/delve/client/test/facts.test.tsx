@@ -138,7 +138,8 @@ describe("the scripted frames", () => {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as DelveState));
-        expect(engine.variantOf(back), f.id).toBe(v);
+        // The wagers' frames play a deal of the game's; every other plays the variant asked for.
+        expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.inner.screen.screen === "over";
         expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
@@ -376,7 +377,7 @@ describe("the screen list's frames", () => {
     const last = Math.max(...game.content.acts.map((a) => a.act));
     const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
     const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
-    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary].sort());
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary, "ending-won-deals"].sort());
     for (const f of won) {
       const o = engine.observe(x(f));
       const map = o.inner.run.map!;

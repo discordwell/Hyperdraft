@@ -1,0 +1,22 @@
+# What this game does its own way
+
+**Its one tension, in a sentence a player would say:**
+
+"One more in the cage pays far more, and it might be the one that bursts it."
+
+Every scare brings something to the bars, and every scare too much makes it push harder. A card, a thing or a room that does not press on
+that belongs to another game.
+
+| | Here, and why in this world |
+|---|---|
+| What a won fight gives | Prize money by the square of each cell's head count, so three shut in together pay nine and three shut in one by one pay three. Then three cards, one or none: still a stand-in. **Next:** as many cards to choose from as the fullest cell held, two at least and five at most, so the choice you get is the cage you dared to fill. |
+| What you spend, and where it comes from | Prize money, from full cells and from dares taken on air. Nothing pays by the turn or by the day. |
+| What is for sale, and how much of it | Nan's hatch in the wall: cards a fight could give, two that only she has, and trophies. The counts are still a stand-in. **Next:** the tray lift brings trays, two things on each, bought whole or not at all. |
+| How you get rid of a card | Nan takes one off his hands for prize money, dearer each time. She never takes the last of the four he cannot do without. |
+| How an artifact comes | Three of Nan's ten things after the first fight, one to keep; a Stores room holds two, one to keep; a hard fight pays one of two. |
+| What a hard fight has that nothing else does | One famous resident, alone, with a rule nobody else has. Walk past its door and it waits for him at the front gate. |
+| What makes a card better | Ruth reads him three cards' pages in a bunk room, in place of the sleep. An upgrade changes what a card multiplies, never only how loud it is. |
+| What you can lose, and what is lost for good | Health, and the cage itself: what bursts out of it is loose again, with all it was frightened by. |
+| How you get it back | Sleep in a bunk room, or have your pages read: never both. |
+| What the road lets you choose | A floor plan, three or four doors wide, seen whole from the stair, with a question mark over some. One hard room before the middle, two after. |
+| What a middling card costs | The Doorman, whom every run meets last, checks the bag: every card past a number makes him harder. It is said on the first plan and on every offer. **In the making.** |
