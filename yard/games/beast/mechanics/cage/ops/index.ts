@@ -121,8 +121,8 @@ export type { FoldCtx, PointCtx };
 // ---- what the families give the cage's readers -----------------------------------------------------------------------
 
 /** What every pool word that grows grows with, by word (scales.ts joins it to the probe's `GROWS_WITH`). */
-export function poolGrows(): Readonly<Record<string, ScalesCount>> {
-  return Object.fromEntries(families().flatMap((f) => Object.entries(f.grows))) as Record<string, ScalesCount>;
+export function poolGrows(): Readonly<Record<string, ScalesCount | readonly ScalesCount[]>> {
+  return Object.fromEntries(families().flatMap((f) => Object.entries(f.grows))) as Record<string, ScalesCount | readonly ScalesCount[]>;
 }
 
 /** Every family's counts on a fight's screen, in order (counts.ts joins them to the cage's). */

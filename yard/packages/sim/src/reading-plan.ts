@@ -6,8 +6,9 @@
 
 import type { CardDef, Game } from "@yard/core";
 import type { KitRow } from "./kit-row.ts";
-import type { Arm, DeckKind, Pilot, Played, Who } from "./reading.ts";
-import { ALIKE, came, candidates, hints } from "./reading.ts";
+import type { Arm, BySeed, DeckKind, Pilot, Played, Who } from "./reading.ts";
+import { bestDeck, came, candidates, deckFacts, hints } from "./reading.ts";
+import { ALIKE } from "./reading-since.ts";
 import { linesOf } from "./run-policy.ts";
 
 /** A few runs of one arm, played by one process. `file` names them. */
@@ -24,12 +25,16 @@ export const SHAPE = {
   /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
   plainUntil: 0.4,
   drawnUntil: 0.75,
-  /** However much time is gone, each player gets this many runs of this build and of the one before, before any other kind starts: they are the first lines. */
+  /**
+   * However much time is gone, so many come first of each in turn: each player's runs of this build and of the one before,
+   * each kind of deck, and the kind that did best once more on other seeds.
+   */
+  first: 20,
+  /** Then these and the kinds of deck go up together to so many, the one behind next. */
   plainLeast: 40,
   /** Runs of each player on the build before. */
   beforeEach: 80,
-  /** Runs of each kind of deck, forced: this many whatever the clock says, and up to so many. */
-  deckLeast: 40,
+  /** Runs of each kind of deck, forced, at the most. */
   deckEach: 80,
   deckUntil: 0.55,
   /** Runs enough: 200 leave 7 in 100 either way. */
@@ -43,6 +48,9 @@ export const SHAPE = {
   /** Seconds of play in one chunk, about. */
   chunkSeconds: 45,
   chunkRuns: 20,
+  /** Runs of the kind of deck that did best, once more, from this far into the seeds: past any a kind was picked on. */
+  again: 40,
+  againFrom: 80,
   /** Fewer at once of a kind of deck, so that a reading cut short has as many of each. */
   deckChunk: 10,
   /** Where in its pool each kind of run starts: the set runs' seeds are nobody else's. */
@@ -138,10 +146,18 @@ export type Ask = {
   /** The choice between the strongest player and its quick form (reading.ts `pilotOf`), once it is made. */
   readonly pilot: Pilot | null;
   readonly design: Design | null;
-  /** Whether this build is the same game as the one before is to be found out first: that one's page would stand. */
-  readonly alike: boolean;
-  /** The build before this one is to be played too: there is one, and no reading of it by the same players. */
+  /**
+   * Whether this build is the same game as the one before. "ask": to be found out first, by the strongest player in its
+   * quick form or not; `both`: the old build's page kept no runs, so it is played too. "same": it is, so that one's page
+   * stands and only the kinds of deck are left to play. "no": it is another, or there is no page.
+   */
+  readonly alike: { readonly is: "ask"; readonly quick: boolean; readonly both: boolean } | { readonly is: "same" } | { readonly is: "no" };
+  /** The build before this one is to be played too: there is one, and what is known of it is not enough. */
   readonly before: boolean;
+  /** How many of that build's runs by a player in a form are there already, from its own page. They began at the first seed. None, until some played again show that those of an older kit count too. */
+  readonly known: (who: Who, quick: boolean) => number;
+  /** Where the page of the build before stands: the runs of the player's own choice of deck that it kept. */
+  readonly own?: readonly BySeed[];
   /** Where `before`: the two are to be compared with cards drawn at random, since what the player holds the cards worth changed between them. */
   readonly byDrawn: boolean;
   /** The share of the time that is gone. */
@@ -179,8 +195,10 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   const given = (arm: Arm["arm"], who?: Who, quick?: boolean): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who) && (quick === undefined || c.arm.quick === quick));
   const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
   const rows = (arm: Arm["arm"], who?: Who, quick?: boolean): KitRow[] => a.played.filter((p) => p.arm.arm === arm && (who === undefined || p.arm.who === who) && (quick === undefined || p.arm.quick === quick)).map((p) => p.row);
+  /** The seeds that are covered, from the first on: those of the build before by its page too. */
+  const asIs = (arm: "plain" | "before", who: Who, quick: boolean): number => Math.max(arm === "before" ? a.known(who, quick) : 0, ...given(arm, who, quick).map((c) => c.from + c.runs));
   const asItIs = (arm: "plain" | "before", who: Who, quick: boolean, most: number): Chunk => {
-    const from = count(given(arm, who, quick));
+    const from = asIs(arm, who, quick);
     const like = [...rows("plain", who, quick), ...rows("before", who, quick)];
     return { file: `${arm}-${who}${quick ? "-quick" : ""}-${from}`, arm: { arm, who, quick }, seeds: "confirm", from, runs: Math.max(1, Math.min(most - from, chunkSize(like))) };
   };
@@ -194,10 +212,10 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
     return { file: `${arm === "before" ? "before-" : ""}drawn-${from}`, arm: { arm, who, quick, take: SHAPE.take }, seeds: "dev", from, runs: Math.min(most - from, chunkSize(like.length > 0 ? like : rows("plain", who, quick))) };
   };
 
-  if (a.alike) {
-    // By the quick player: one step that differs shows whoever plays.
-    const arm = least(["before", "plain"] as const, (x) => count(given(x, "strongest", true)));
-    if (count(given(arm, "strongest", true)) < ALIKE) return asItIs(arm, "strongest", true, ALIKE);
+  if (a.alike.is === "ask") {
+    const { quick, both } = a.alike;
+    const arm = least(both ? (["before", "plain"] as const) : (["plain"] as const), (x) => count(given(x, "strongest", quick)));
+    if (count(given(arm, "strongest", quick)) < ALIKE.runs) return asItIs(arm, "strongest", quick, ALIKE.runs);
   }
   if (a.pilot === null) {
     // Once enough of the slow ones are out, the processors that wait for them play quick ones, which will be of use if kept.
@@ -208,28 +226,40 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
   const { quick } = a.pilot;
 
-  const early = a.design === null && (a.byDrawn || given("drawn").length === 0);
-  if (early) {
-    const [fewest, fewestBefore] = [least(a.whos, (w) => count(given("plain", w, quick))), least(a.whos, (w) => count(given("before", w, quick)))];
-    const [plain, before] = [count(given("plain", fewest, quick)), count(given("before", fewestBefore, quick))];
-    const time = a.gone < SHAPE.plainUntil;
-    if (plain < SHAPE.plainLeast) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-    if (a.before && !a.byDrawn && before < Math.min(plain, SHAPE.beforeEach) && (time || before < SHAPE.plainLeast)) return asItIs("before", fewestBefore, quick, SHAPE.beforeEach);
-    if (a.before && a.byDrawn) {
-      const [now, then] = [count(given("drawn")), count(thenDrawn)];
-      if (Math.min(now, then) < (time ? SHAPE.beforeEach : SHAPE.plainLeast)) return drawing(then <= now ? "before" : "drawn", quick, SHAPE.beforeEach);
-    }
-    if (time && plain < SHAPE.plainEach) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-  }
-
-  const [first] = a.kinds.length > 1 && early ? a.whos : [];
-  if (first !== undefined) {
-    const its = (k: DeckKind): Chunk[] => given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name);
-    const kind = least(a.kinds, (k) => count(its(k)));
-    const from = count(its(kind));
-    const like = rows("deck").length > 0 ? rows("deck") : rows("plain", first, quick);
-    // All kinds as many, however little the time: the next chunk takes the one behind no further than the rest.
-    if (from < SHAPE.deckLeast || (from < SHAPE.deckEach && a.gone < SHAPE.deckUntil)) return { file: `deck-${kind.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who: first, quick, deck: kind.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) };
+  if (a.design === null && (a.byDrawn || given("drawn").length === 0)) {
+    type Part = { readonly has: number; readonly most: number; readonly until: number; readonly chunk: () => Chunk };
+    const its = (arm: "plain" | "before", most: number): Part[] => a.whos.map((w) => ({ has: asIs(arm, w, quick), most, until: SHAPE.plainUntil, chunk: () => asItIs(arm, w, quick, most) }));
+    const [now, then] = [count(given("drawn")), count(thenDrawn)];
+    const before: Part[] = !a.before
+      ? []
+      : !a.byDrawn
+        ? its("before", SHAPE.beforeEach)
+        : (["before", "drawn"] as const).map((arm) => ({ has: arm === "drawn" ? now : then, most: SHAPE.beforeEach, until: SHAPE.plainUntil, chunk: () => drawing(arm, quick, SHAPE.beforeEach) }));
+    const who = a.whos[0]!;
+    const kinds = (a.kinds.length > 1 ? a.kinds : []).map((k): Part => {
+      const from = count(given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name && !c.arm.again));
+      const like = rows("deck").length > 0 ? rows("deck") : rows("plain", who, quick);
+      return { has: from, most: SHAPE.deckEach, until: SHAPE.deckUntil, chunk: () => ({ file: `deck-${k.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who, quick, deck: k.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) }) };
+    });
+    const plain = its("plain", SHAPE.plainEach);
+    /** The best of them once more, as soon as there is one to name: it stays that one. */
+    const once = given("deck").flatMap((c) => (c.arm.arm === "deck" && c.arm.again ? [c] : []));
+    const best = once[0]?.arm.arm === "deck" ? once[0].arm.deck : kinds.length > 0 && kinds.every((k) => k.has >= SHAPE.first) ? bestDeck(deckFacts(a.played, quick, a.own), kinds.length) : null;
+    const from = count(once);
+    const again: Part[] = best === null ? [] : [{ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) }];
+    /** Until the best is known no kind gets more: a reading that ends there has runs to name it by and none to say what it wins. */
+    const more = best === null ? [] : [...kinds, ...again];
+    const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
+    if (a.alike.is === "same") return (behind(kinds, SHAPE.first) ?? behind(again, SHAPE.first) ?? behind([...kinds, ...again], SHAPE.plainLeast))?.chunk() ?? null;
+    const next =
+      behind(plain, SHAPE.first) ??
+      behind(before, SHAPE.first) ??
+      behind(kinds, SHAPE.first) ??
+      behind(again, SHAPE.first) ??
+      // As many of each, however little the time: the next chunk takes the one behind.
+      behind([...plain, ...before, ...more], SHAPE.plainLeast) ??
+      behind([...before, ...plain, ...kinds, ...again].filter((p) => a.gone < p.until), SHAPE.plainEach);
+    if (next !== undefined) return next.chunk();
   }
 
   const drawn = count(given("drawn"));
@@ -242,6 +272,17 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   // Two mixes that follow one another are opposites, and are played on the same seeds.
   const table = mixes(cards);
   return { file: `set-${set}`, arm: { arm: "set", who: a.design.who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
+}
+
+/**
+ * How many of `runs` more runs, one after the other, end in the time that is left, by how long each took so far. Runs cut
+ * by the clock would be the long ones, and leaving those out makes the count of wins wrong, so the last of them has the time
+ * of the longest there was, and half as much again while few are known.
+ */
+export function fitting(runs: number, left: number, took: readonly number[]): number {
+  const longest = Math.max(...took) * (took.length < SHAPE.first ? 1.5 : 1);
+  if (left < longest) return 0;
+  return Math.min(runs, 1 + Math.floor(((left - longest) * took.length) / took.reduce((s, x) => s + x, 0)));
 }
 
 // ---- how the runner is asked ---------------------------------------------------------------------------------------
