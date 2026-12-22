@@ -42,7 +42,8 @@ await page.addInitScript(() => {
   window.cancelAnimationFrame = (id) => clearTimeout(id);
 });
 const shot = async (name) => { if (!v.shots) return; await page.evaluate(() => { globalThis.painting = true; }); await page.waitForTimeout(700); await page.screenshot({ path: join(v.shots, name), timeout: 60000 }).catch((e) => console.log(`no picture ${name}: ${String(e).slice(0, 60)}`)); await page.evaluate(() => { globalThis.painting = false; }); };
-const save = { v: 2, game: "broadside", schema: 1, contentHash: v.hash, variant: null, state: states[Number(v.from)], profile: { runs: 0, won: 0 }, kept: null, rec: null, undo: null };
+const { profiles } = await import("../client/streak.ts");
+const save = { v: 2, game: "broadside", schema: 1, contentHash: v.hash, variant: null, state: states[Number(v.from)], profile: profiles.fresh, kept: null, rec: null, undo: null };
 await page.goto(`${v.url}?motion=${v.motion}`);
 await page.evaluate((s) => localStorage.setItem("yard.broadside.save", s), JSON.stringify(save));
 await page.reload();
