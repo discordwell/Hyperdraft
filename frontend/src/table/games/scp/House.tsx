@@ -100,6 +100,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape">Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {table.beat?.kind === 'back' && table.beat.place === cell.place && <span className="scp-worked scp-tape">{String(table.beat.tape)}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" />Next turn</span></span>}
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>

@@ -156,7 +156,7 @@ class SCP(TableGame):
                     "table": [show(c, used=c in s.once) for c in s.table[who] if c != boss], "own": own}
 
         run = s.run
-        return {"turn": (s.turn + 1) // 2, "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
+        return {"turn": min((s.turn + 1) // 2, C.MAX_TURNS // 2), "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
                 "you": side(me), "foe": side(1 - me),
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": unseen(s),
