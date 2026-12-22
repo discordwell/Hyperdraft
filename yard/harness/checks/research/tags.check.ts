@@ -13,7 +13,7 @@ const check: Check = {
   rows: ["L80", "L32"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "the research's tags and sources" },
+  side: { is: "advice", why: "the research's tags and sources" },
   stages: ["T1"],
   plants: [
     "research.untagged-claim",

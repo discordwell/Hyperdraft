@@ -8,6 +8,7 @@
 // sentence by a rule the page's writer applies (PLAIN); an item whose first sentence still names an id is shown only in
 // the folded list with its ids, and the first screen takes the next one.
 
+import { foundLine, openFound } from "../run/found.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { STAGES, stageOf, type StageId } from "../graph.ts";
@@ -105,47 +106,17 @@ export function plainQuestion(ask: string, plain?: string): string {
 
 // ---- what is open --------------------------------------------------------------------------------------------------
 
-/** One thing a stage left open, as the stage listed it, how bad its finding said it was, and its plain words. */
-export type OpenThing = { readonly stage: StageId; readonly raw: string; readonly worst: number; readonly plain: string | null };
-
-const WAITS = / \(waits on ask [^)]*\)$/;
-
-/** Each open item's `worst` as the latest result that listed it said, by its words. */
-function worstByWhat(dir: string, journal: readonly JournalRow[]): ReadonlyMap<string, number> {
-  const out = new Map<string, number>();
-  for (const r of journal) {
-    if (r.event !== "result" || typeof r["result"] !== "string") continue;
-    const file = join(dir, r["result"]);
-    if (!existsSync(file)) continue;
-    try {
-      const open = (JSON.parse(readFileSync(file, "utf8")) as { open?: unknown }).open;
-      if (Array.isArray(open)) for (const o of open as { what?: unknown; worst?: unknown }[]) if (typeof o.what === "string") out.set(o.what.trim(), typeof o.worst === "number" ? o.worst : 1);
-    } catch {
-      // a result being written: read on the next page
-    }
-  }
-  return out;
-}
+/** One open finding as the page lists it whole, and its plain words for the first screen, or null when it has none. */
+export type OpenThing = { readonly stage: StageId; readonly raw: string; readonly plain: string | null };
 
 /**
- * Everything the stages hold open, worst first: each listed defect by the worst its finding gave (its latest result's
- * `open` item), then the bands (`band`: a band's plain words, from its target), a later stage's before an earlier's.
+ * Everything still open, worst first (run/found.ts): what the landings and their readings found. A defect says itself in
+ * plain words; a check by what it measures (`plainCheck`); a test, a diff or an ask stays in the fold.
  */
-export function openThings(dir: string, s: RunState, band: (listed: string) => string | null = () => null): readonly OpenThing[] {
-  const journal = readJournal(dir);
-  const worst = worstByWhat(dir, journal);
-  const order = new Map(STAGES.map((g, i) => [g.id, i]));
-  const out: OpenThing[] = [];
-  for (const g of STAGES) {
-    const l = s.stages[g.id]?.listed;
-    if (l === undefined) continue;
-    for (const d of l.defects) {
-      const what = d.replace(WAITS, "").trim();
-      out.push({ stage: g.id, raw: d, worst: worst.get(what) ?? 1, plain: plainOf(what) });
-    }
-    for (const b of l.bands) out.push({ stage: g.id, raw: `band ${b}`, worst: 2, plain: band(b) });
-  }
-  return out.sort((a, b) => b.worst - a.worst || order.get(b.stage)! - order.get(a.stage)!);
+export function openThings(s: RunState, plainCheck: (check: string) => string | null = () => null): readonly OpenThing[] {
+  return openFound(s)
+    .filter((f) => f.kind !== "list")
+    .map((f) => ({ stage: f.stage, raw: foundLine(f), plain: f.kind === "unplayable" ? "The newest build cannot be played through." : f.kind === "defect" ? plainOf(f.what.replace(/ \(waits on ask [^)]*\)$/, "")) : f.kind === "band" ? plainCheck(f.id) : null }));
 }
 
 // ---- what changed ----------------------------------------------------------------------------------------------------

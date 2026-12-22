@@ -48,7 +48,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "gate",
-  holds: { stage: false, why: "the harness's pilot, not the game" },
+  side: { is: "advice", why: "the harness's pilot, not the game" },
   stages: [STAGE],
   plants: ["players.pilot-stalled"],
   least: () => 1,

@@ -603,7 +603,7 @@ const check: Check = {
   rows: ["L9", "L62"],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "the mechanic's shape the measures read" },
+  side: { is: "advice", why: "the mechanic's shape the measures read" },
   stages: ["T4"],
   plants: ["mechanic.risk-writes-defining", "mechanic.held-falls"],
   async run(game, ctx): Promise<Verdict> {
