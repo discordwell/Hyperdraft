@@ -488,7 +488,8 @@ describe("Act 3's rooms", () => {
     expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
     s = act(s, "endTurn:");
     expect(shows(s)).toEqual(["boot"]);
-    // What was paid over the price went nowhere.
+    // What was paid over the price goes to no step of the case after it, and on the lot beside it.
+    expect(seen(s).optional!.placed).toBeGreaterThan(0);
     expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
   });
 

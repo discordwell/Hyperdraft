@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, foldEvents, observe, projectView, step } from "@yard/core";
+import { cardUid, caseId, effectiveCase, foldEvents, observe, projectView, step } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -498,7 +498,7 @@ describe("The Long Drift", () => {
     const seen: number[] = [];
     for (let i = 0; i < 4; i++) { seen.push(here(t).length); t = end(noir, t); }
     expect(seen).toEqual([0, 0, 0, 5]);
-    expect(noir.content.cases["the_long_drift" as never]).toMatchObject({ waves: [{ turn: 4, onItsTurn: true }] });
+    expect(effectiveCase(noir, { ...t.run, difficulty: "hard" }, caseId("the_long_drift"), false).waves[0]!.turn).toBe(4);
   });
 });
 

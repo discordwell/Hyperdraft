@@ -19,7 +19,7 @@ export const midnightReading: Fight = {
   kase: {
     id: CASE, name: "The Midnight Reading", act: 3, tier: "normal", street: false,
     mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
-    place: { plate: "bg/case/the_roofs", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_midnight_reading", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MERRILL }, says: "Our next name tonight is... oh, God. Not him." },
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
@@ -27,7 +27,7 @@ export const midnightReading: Fight = {
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
       step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),
-      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
+      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the mast", at: 0.42 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     find: { kind: "chant", name: "The last hymn on the air" },

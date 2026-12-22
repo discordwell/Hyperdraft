@@ -30,7 +30,7 @@ const salCollects = (id: string, from: string, due: number): CallerDef => ({
 
 export const act1Callers: readonly CallerDef[] = [
   caller({
-    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/fulton_kid", says: "Not to be opened before the Long Night. That's all it says, mister.",
+    id: "the_sealed_letter", name: "The Sealed Letter", by: "bust/telegram_boy", says: "Not to be opened before the Long Night. That's all it says, mister.",
     ways: [
       way("keep", "Keep it shut", [{ holds: SEALED_LETTER }], [], "It opens on Act 3's first morning: 1 of 3 rare cards, upgraded."),
       way("open", "Open it now", [], [{ cards: "any", better: true }]),
@@ -46,7 +46,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/super", says: "Little off the top? Trust me. Nobody trusts me.",
+    id: "the_barber_on_ninth", name: "The Barber on Ninth", by: "bust/carmine", says: "Little off the top? Trust me. Nobody trusts me.",
     ways: [
       way("trim", "A trim, and you say where", [gold(40)], [{ work: "remove" }]),
       way("trust", "\"Whatever you think\"", [], [{ cuts: "oldAndNew" }]),
@@ -70,7 +70,7 @@ export const act1Callers: readonly CallerDef[] = [
     ],
   }),
   caller({
-    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/landlady", says: "Hold still. This one's forever.",
+    id: "irma_krantz", name: "Irma Krantz, Tattoos", by: "bust/irma_krantz", says: "Hold still. This one's forever.",
     ways: [
       way("arm", "A matching pair", [{ maxHp: 5 }], [{ work: "copy" }]),
       way("cover", "Cover up an old one", [{ maxHp: 3 }], [{ work: "remove" }]),
@@ -96,7 +96,7 @@ export const act1Callers: readonly CallerDef[] = [
 
   // What comes back.
   {
-    id: "the_letter_opens", act: 3, name: "The Sealed Letter", by: "bust/fulton_kid", says: "It's the Long Night, mister. You can open it.", needs: { card: SEALED_LETTER },
+    id: "the_letter_opens", act: 3, name: "The Sealed Letter", by: "bust/telegram_boy", says: "It's the Long Night, mister. You can open it.", needs: { card: SEALED_LETTER },
     on: { act: 3, day: 1, answered: { caller: "the_sealed_letter", way: "keep" } },
     ways: [way("open", "Open it", [{ opens: SEALED_LETTER }], [{ cards: "rare", better: true }])],
   },
