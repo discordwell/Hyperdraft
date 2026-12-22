@@ -173,7 +173,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
-      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={null} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
+      <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
       <Plate plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="You" rect={hero.plate} />
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
