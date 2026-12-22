@@ -7,7 +7,7 @@ import type { Face, FallState, FallTuning, FightDeed, ManaCost } from "../types.
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
 import { cardOf, faceAt, keepsakeOf } from "./data.ts";
 import { sourcesOf } from "./floor.ts";
-import { CROWD_AT_WIN } from "./run.ts";
+import { deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -126,12 +126,9 @@ export const EAT_GONE = "If the fall is empty when a foe goes to Eat, it eats no
 
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
-/** Each deed: its name in the story, and what it asks. */
-export const deedsSaid = (): Readonly<Record<FightDeed, { readonly name: string; readonly done: string }>> => ({
-  together: { name: "Bring everyone through", done: "win with Bosun and Whisk both on your floor" },
-  untouched: { name: "Don't get touched", done: "win before Maren has lost any health" },
-  crowd: { name: "Win in a crowd", done: `win with ${numberWord(CROWD_AT_WIN)} followers or more on your floor` },
-});
+/** Each deed by its name in the story. What it asks is said where the engine tells it (say.ts `deedSaid`). */
+export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched", crowd: "Win in a crowd" };
+export const deedAsks = (g: Game, deed: FightDeed): string => `${DEED_NAME[deed]}: as you win, ${deedSaid(g, deed)}.`;
 
 /** What each kind of stop on the way down holds. Its word's page, the page of the run and the rules all read it here. */
 export function stopSaid(g: Game) {
@@ -147,8 +144,11 @@ export function stopSaid(g: Game) {
   } as const;
 }
 
-/** The rules of the stops, whose numbers are the pack's economy and not the fall's tuning. */
-export const stopRules = (g: Game): readonly MechRule[] => Object.entries(stopSaid(g)).map(([id, text]) => rule(`stop-${id}`, text));
+/** The rules that need the whole pack and not the fall's tuning alone: the stops, by its economy, and the deeds, by its creatures' names. */
+export const stopRules = (g: Game): readonly MechRule[] => [
+  ...Object.entries(stopSaid(g)).map(([id, text]) => rule(`stop-${id}`, text)),
+  rule("deeds", `A fight has deeds beside the win, and each one done pays ${fallTuning(g).deedPays} catch when you win. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(g, d)).join(" ")}`),
+];
 
 /** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
 export function fallRules(t: FallTuning): readonly MechRule[] {
@@ -237,7 +237,6 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
-    rule("deeds", `A fight has deeds beside the win, and each one done pays ${t.deedPays} catch when you win. ${Object.values(deedsSaid()).map((d) => `${d.name}: ${d.done}.`).join(" ")}`),
     rule("win", "You win when the hunter's health is gone, and its kin flee."),
     // Between fights.
     ...(t.collection

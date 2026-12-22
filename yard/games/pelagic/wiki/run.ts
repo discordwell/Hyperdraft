@@ -8,7 +8,8 @@ import type { FightKey } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { deedsSaid, numberWord, stopSaid } from "../mechanics/fall/words.ts";
+import type { FightDeed } from "../mechanics/types.ts";
+import { DEED_NAME, deedAsks, numberWord, stopSaid } from "../mechanics/fall/words.ts";
 
 const share = (bps: number): string => ({ 3000: "three tenths", 9000: "nine tenths" })[bps] ?? `${bps / 100}%`;
 
@@ -33,7 +34,7 @@ export function runParts(game: Game): readonly OwnPart[] {
       lines: [
         `A Fight pays ${t.catch.normal} catch, a Hard fight ${t.catch.elite} and a boss ${t.catch.boss}. Each deed you did pays ${t.deedPays} more.`,
         `After a fight you take one of ${numberWord(eco.offerSize)} cards or pass. After the boss of Act 1 and of Act 2 you also take one of two keepsakes that only that boss gives.`,
-        `The deeds are these. ${Object.values(deedsSaid()).map((d) => `${d.name}: ${d.done}.`).join(" ")}`,
+        `The deeds are these. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(game, d)).join(" ")}`,
       ],
     },
     {
@@ -72,6 +73,5 @@ export function caseParts(game: Game, id: string): readonly OwnPart[] {
   if (key === undefined) return [];
   const deeds = FIGHT_SPECS[key]?.deeds ?? ["together", "untouched"];
   if (deeds.length === 0) return [];
-  const said = deedsSaid();
-  return [{ title: "Deeds", lines: [...deeds.map((d) => `${said[d].name}: ${said[d].done}.`), `Each pays ${fallTuning(game).deedPays} catch as you win.`] }];
+  return [{ title: "Deeds", lines: [...deeds.map((d) => deedAsks(game, d)), `Each pays ${fallTuning(game).deedPays} catch as you win.`] }];
 }

@@ -19,8 +19,9 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardOf, faceAt, foeOf, keepsakeOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
-import { EAT_GONE, deedsSaid, eatShown, numberWord, stopSaid } from "../mechanics/fall/words.ts";
-import type { KeywordName } from "../mechanics/types.ts";
+import { deedSaid } from "../mechanics/fall/say.ts";
+import { DEED_NAME, EAT_GONE, eatShown, numberWord, stopSaid } from "../mechanics/fall/words.ts";
+import type { FightDeed, KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
@@ -453,7 +454,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.catch, "Catch", "term", ["catch"], "What fights pay, and what the cleaners take.", ["Catch is yours for the whole run."], ""),
     row(TERM.keepsake, "Keepsake", "term", ["keepsakes?"], "A thing Maren keeps for the run. It works in every fight.", ["A keepsake works by itself, and costs nothing."], ""),
     row(TERM.cleaners, "The cleaners", "term", ["the cleaners", "Shops?"], stop.shop, ["You can buy as much as you can pay for at the cleaners."], `stop-shop ${t.collection ? "practice" : "clean-out"}`),
-    row(TERM.deeds, "Deeds", "term", ["deeds?"], `A fight's own aims beside the win. Each deed done pays ${t.deedPays} catch when you win.`, Object.values(deedsSaid()).map((d) => `The deed ${d.name} asks you to ${d.done}.`), "deeds"),
+    row(TERM.deeds, "Deeds", "term", ["deeds?"], `A fight's own aims beside the win. Each deed done pays ${t.deedPays} catch when you win.`, (Object.keys(DEED_NAME) as FightDeed[]).map((d) => `The deed ${DEED_NAME[d]} is done if, as you win, ${deedSaid(g, d)}.`), "deeds"),
     // The longer name first, so that "Hard fight" is not read as a Fight.
     row(TERM.hard, "Hard fight", "term", ["Hard fights?"], stop.hard, ["The map shows each Hard fight, so you never walk into it unawares."], "stop-hard"),
     row(TERM.fight, "Fight", "term", ["Fights?"], stop.fight, ["The first stop of every act is a Fight."], "stop-fight"),
