@@ -1,12 +1,11 @@
 // The files the build carries. In a checkout every picture, relief and sound is asked for by its own address in public/,
-// and the tables here are empty. The build (scripts/carry.ts) writes these tables into the page: each file goes in under
-// a name that carries its content's hash, which the site's server lets a browser keep for a year, so a second visit
-// asks for none of them. What exists is known from the table, and nothing is asked of the server first.
+// and the table here is empty. In a build each file goes in under a name that carries its content's hash (scripts/
+// carry.ts), which the site's server lets a browser keep for a year, so a second visit asks for none of them. What
+// exists is known from the table, and nothing is asked of the server first.
 
-/** Each file's hash by its address in public/. */
-export const HASHES: Readonly<Record<string, string>> = {};
-/** The art folder's manifest and the sounds' index, or null where the page has to fetch them. */
-export const MANIFEST: unknown = null;
+/** Each file's hash by its address in public/: the opening's files (known.ts), then every file (rest.ts). */
+export const HASHES: Record<string, string> = {};
+/** The sounds' index, which the build writes in here, or null where the page has to fetch it. */
 export const SOUNDS: unknown = null;
 
 const NAMED = /^(.*?)(?:-[0-9a-f]{8})?\.(\w+)$/;

@@ -9,7 +9,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { SMALL_NAME } from "../src/shared/assets/carried.ts";
-import { rowOf } from "../src/shared/assets/shapes.ts";
+import { rowOf } from "../src/shared/assets/tables.ts";
 import { copySize, shapeOf, wholeShape } from "../src/stage/shape.ts";
 import type { Press } from "./press.ts";
 import { openPress } from "./press.ts";
@@ -148,7 +148,7 @@ export async function writeTables(pictures: readonly Picture[], into: string, pr
       const a = await p.alpha(file, copySize);
       return rowOf(shapeOf((i) => a.alpha[i]!, a.w, a.h) ?? wholeShape(a.w, a.h));
     },
-    (rows) => `import type { Row } from "./shapes.ts";\n\nexport const SHAPES: Readonly<Record<string, Row>> = {\n${[...rows].map(([k, v]) => `  ${JSON.stringify(k)}: [${v.join(", ")}],`).join("\n")}\n};\n`,
+    (rows) => `import type { Row } from "./tables.ts";\n\nexport const SHAPES: Readonly<Record<string, Row>> = {\n${[...rows].map(([k, v]) => `  ${JSON.stringify(k)}: [${v.join(", ")}],`).join("\n")}\n};\n`,
   );
   return said.join("; ");
 }

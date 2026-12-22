@@ -2,13 +2,6 @@
 // seconds of a fight show the people who are in it and nobody else. The build traces one from every body that stands
 // (scripts/made-bodies.ts) and writes them into the page, a hundred or two bytes each.
 
-declare const __OUTLINES__: Readonly<Record<string, string>> | undefined;
-/** The packed outline of each body somebody stands in, by its painting's name, as the build traced them. */
-const OUTLINES: Readonly<Record<string, string>> = typeof __OUTLINES__ === "undefined" ? {} : __OUTLINES__;
-
-/** The outline of whoever stands in a painting, and the gaps in it; none where he has no body. */
-export const outlineOf = (file: string): readonly Loop[] => (OUTLINES[file] === undefined ? [] : unpackLoops(OUTLINES[file]));
-
 /** A closed line, in his painting's pixels from its top left, x then y. */
 export type Loop = readonly (readonly [number, number])[];
 

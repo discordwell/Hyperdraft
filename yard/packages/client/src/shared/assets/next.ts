@@ -4,14 +4,14 @@
 
 import type { ActNo, CaseDef, CaseId, Content, EncounterView, Game, Seed } from "@yard/core";
 import { newRun, observe } from "@yard/core";
-import { WAITING_FIGURES } from "../../assets/cast.ts";
+import { CAST_AS, WAITING_FIGURES } from "../../assets/cast.ts";
 import { leadBringers, leadCorners, leadPictures, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
 import { carries, fileAt } from "./carried.ts";
 import { artIdOf, selvesOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
-import { catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { castFigure, catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
 import { smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
@@ -50,14 +50,14 @@ function stands(kind: "char" | "person", id: string): string[] {
   const key = kind === "person" ? `person/${id}` : `char/${id}/idle`;
   if (catalogRow(key) === null || !isReal(key)) return [];
   const file = kind === "person" ? (paintedFile(key) ?? `person.${id}`) : `char.${artIdOf(id)}.idle`;
-  return MADE.includes(file) ? body(file) : [key, `relief/${file}`];
+  return MADE.has(file) ? body(file) : [key, `relief/${file}`];
 }
 
 /** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
 function bodies(id: string, idle: boolean): string[] {
   const selves = selvesOf(id);
   const of = selves.length > 0 ? selves : [artIdOf(id)];
-  return MADE.filter((f) => of.some((who) => f.startsWith(`char.${who}.`)) && f.endsWith(".idle") === idle).flatMap(body);
+  return [...MADE].filter((f) => of.some((who) => f.startsWith(`char.${who}.`)) && f.endsWith(".idle") === idle).flatMap(body);
 }
 
 /**
@@ -106,6 +106,28 @@ function leadKeys(content: Content, id: string): { readonly card: readonly strin
   return { card: [leadPictures[def.id], leadCorners[def.id], by !== undefined && by.startsWith("bust/") ? by : undefined, ...cases.map((c) => content.cases[c as CaseId]?.place.plate)].filter((k) => k !== undefined), cases };
 }
 
+/** The panels of a run's opening, with whoever speaks on them. */
+const opening = (): string[] => noirStory.intro.flatMap((p) => [p.panel, ...[p.by, p.then?.by].filter((b) => b?.startsWith("bust/") === true)]) as string[];
+
+/** The first act's cold opens: a run's first fight is one of them. */
+export const openingCases = (content: Content): readonly string[] => [...new Set([...content.acts[0].coldOpens, ...(content.acts[0].firstRun === undefined ? [] : [content.acts[0].firstRun])])];
+
+/**
+ * Everything a run can show up to the end of its first fight, whichever that is: what the page knows from the start
+ * (scripts/tables.ts), before the rest of its tables has come.
+ */
+export function openingKeys(content: Content): readonly string[] {
+  const scenes = openingCases(content).flatMap((id) => {
+    const c = content.cases[id as CaseId]!;
+    const { opens, later } = sceneKeys(content, id);
+    const foes = [c.enemies, ...c.waves.map((w) => w.enemies)].flat();
+    // A foe under somebody's name is that person's own figure (resolve.ts `castFigure`).
+    const named = foes.flatMap((e) => (e.cast?.cast !== "fixed" ? [] : [castFigure(e.enemy, e.cast.name, []), CAST_AS[e.cast.name]])).filter((f) => f != null);
+    return [...opens, ...later, ...[...foes.map((e) => e.enemy), ...named].flatMap((e) => [`char/${e}/idle`, `bust/${e}`]), ...c.people.flatMap((p) => [`person/${p.who}`, `bust/${p.who}`])];
+  });
+  return [...scenes, "char/augie/idle", "bust/augie", "bg/act/1", ...cards([...content.starterDeck, content.hardJunk]), ...opening()];
+}
+
 /** What comes next from here. */
 export function nextFrom(game: Game, here: Here): Next {
   const content = game.content;
@@ -119,12 +141,12 @@ export function nextFrom(game: Game, here: Here): Next {
       now: [],
       near: [...place, ...first.who, "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...first.light],
       soon: [],
-      far: [...noirStory.intro.flatMap((p) => [p.panel, ...(p.by?.startsWith("bust/") === true ? [p.by] : [])]), ...later, ...home(1)],
+      far: [...opening(), ...later, ...home(1)],
     };
   }
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
-    const intro = here.prologue === null ? [] : noirStory.intro.flatMap((p) => [p.panel, ...(p.by?.startsWith("bust/") === true ? [p.by] : [])]);
+    const intro = here.prologue === null ? [] : opening();
     const { who, light } = whoStands(here.encounter);
     return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...home(here.act), ...cards(here.deck)] };
   }

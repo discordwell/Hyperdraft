@@ -39,14 +39,9 @@ export const WIKI_WORDS = {
   showHeld: "Show it now",
 } as const;
 
-export function WikiLayer() {
-  const state = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get);
-  return state === null ? null : <WikiPanel stack={state.stack} />;
-}
-
 const HEAD: CSSProperties = { margin: "0 0 4px", fontSize: "var(--fs-lg)" };
 
-function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
+export function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
   const pages = useSyncExternalStore(subscribePages, pagesNow, pagesNow);
   const phone = useForm() === "phone";
   const [asked, setAsked] = useState("");

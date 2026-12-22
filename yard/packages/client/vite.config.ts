@@ -142,10 +142,13 @@ function titleFace(): Plugin {
   };
 }
 
-export default defineConfig({
+/** The dev server has no build to cut the page's tables: the bodies and their outlines go in whole (src/shared/assets/known.ts). */
+const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
+
+export default defineConfig(async ({ command }) => ({
   base: "./",
   plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) },
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {
@@ -156,4 +159,4 @@ export default defineConfig({
     sourcemap: true,
     chunkSizeWarningLimit: 2000,
   },
-});
+}));

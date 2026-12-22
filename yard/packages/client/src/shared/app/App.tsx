@@ -10,8 +10,9 @@ import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
-import { BETWEEN, FIGHT, OPENING } from "./parts.ts";
+import { BETWEEN, FIGHT, OPENING, PICTURES } from "./parts.ts";
 import { ahead } from "../assets/ahead.ts";
+import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
@@ -26,7 +27,7 @@ import { NewRun } from "../../run/NewRun.tsx";
 import { Title } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
-import { WikiLayer } from "../wiki/Panel.tsx";
+import { WikiLayer } from "../wiki/Layer.tsx";
 import { wantPages } from "../wiki/pages.ts";
 import { wiki } from "../wiki/store.ts";
 
@@ -50,9 +51,6 @@ function systemReduced(): boolean {
   return reducedBySystem;
 }
 
-/** How long after the page first draws its wiki's file is read. */
-const PAGES_AFTER_MS = 1000;
-
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
@@ -64,8 +62,11 @@ export function Screen(props: { readonly frame: Frame }) {
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  // The opening's pictures are known from the start; a run gone on with waits for the others to be.
+  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  useLater(PICTURES, unknown);
   if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return fight === null ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
   if (snap.screen === "title") return <Title />;
   if (snap.screen === "newRun") return <NewRun />;
   if (run === null) return null;
@@ -100,11 +101,11 @@ export function App() {
   useEffect(() => {
     if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
   }, [wikiOpen]);
-  // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
-  useEffect(() => {
-    const t = setTimeout(wantPages, PAGES_AFTER_MS);
-    return () => clearTimeout(t);
-  }, []);
+  // Its pages are read once the first scene stands: they weigh as much as the scene's place, and a click on a word before
+  // then asks for them itself.
+  useEffect(() => void ahead.settled().then(wantPages), []);
+  // Drawn again when the page learns of the pictures behind the opening's (parts.ts PICTURES).
+  useSyncExternalStore(onLearnt, timesLearnt, timesLearnt);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);

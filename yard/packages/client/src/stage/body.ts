@@ -16,9 +16,8 @@ import { loadRelief } from "./relief.ts";
 export { JOINTS, unpack };
 export type { Act, Joint, Strike };
 
-const made: ReadonlySet<string> = new Set(MADE);
 /** Whether this one painting has a body: all that someone who only stands by or waits is asked. */
-export const isMade = (file: string): boolean => made.has(file);
+export const isMade = (file: string): boolean => MADE.has(file);
 
 /** A painting people stand in: a fighter's rest, or the one painting of someone who stands by (`person.<id>`). */
 const isRest = (file: string): boolean => file.endsWith(".idle") || file.startsWith("person.");
@@ -88,7 +87,7 @@ export const bodyOf = (file: string): Body | null => read.get(file) ?? null;
 /** Whether a painting's body can be drawn: ready, still coming, or none made (or its file did not load). */
 export function bodyState(file: string): "ready" | "coming" | "none" {
   if (read.has(file)) return read.get(file) === null ? "none" : "ready";
-  return made.has(file) ? "coming" : "none";
+  return MADE.has(file) ? "coming" : "none";
 }
 
 /** The body of a painting by its file's name, asked for once; null where it has none. `feet`: the feet in the painting. */
@@ -96,7 +95,7 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
     const get = () => tried(() => fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
-    if (!made.has(file)) p = Promise.resolve(null);
+    if (!MADE.has(file)) p = Promise.resolve(null);
     else if (isRest(file)) {
       p = ahead.hold(get());
       rests = Promise.all([rests, p]);
@@ -506,7 +505,7 @@ export function turnsOf(body: Body, m: Move): Pose {
   } else if (blow) {
     // The stage cuts to a strike as it lands, so the arm comes through at once; a raise (one with a contact painting to
     // come) takes its time.
-    const raise = kind !== "contact" && made.has(m.file.replace(/\w+$/, "contact"));
+    const raise = kind !== "contact" && MADE.has(m.file.replace(/\w+$/, "contact"));
     const through = raise ? 0.16 : 0.07;
     const u = ease((s + 0.012) / through);
     const rest = 1 - ease((s - through - 0.03) / 0.3);

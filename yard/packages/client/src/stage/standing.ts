@@ -15,7 +15,7 @@ import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Body as Solid } from "./body.ts";
 import { bodyOf, down, JOINTS, pose, turnsOf } from "./body.ts";
-import { outlineOf } from "./outline.ts";
+import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
