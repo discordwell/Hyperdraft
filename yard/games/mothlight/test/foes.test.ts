@@ -202,8 +202,8 @@ describe("what your cards do to its blow", () => {
     expect(four.run.hp).toBe(200);
     const blocked = play(four, "play:1");
     expect(marks(blocked)).toEqual({ counts: 5 });
-    // The fifth card is a Fold: its 6 Block is there before the hit of 6 comes, and is spent on it.
-    expect([blocked.run.hp, page(blocked).block]).toEqual([200, 0]);
+    // The fifth card is a Cocoon: its Block is there before the hit of 6 comes, and stops it.
+    expect([blocked.run.hp, page(blocked).block]).toEqual([200, laid.cocoon() - 6]);
     expect(marks(end(four))).toEqual({ counts: 1 });
   });
 
