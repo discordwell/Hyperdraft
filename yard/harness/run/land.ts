@@ -298,7 +298,7 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
 
   if (l.words !== null) {
     const hits = [...(l.words.some((w) => saysWord(l.message, w)) ? ["the message"] : []), ...privateIn(root, ours, l.words)];
-    if (hits.length > 0) return no(`${hits.length} place${hits.length === 1 ? "" : "s"} would make public what your list of private words holds:\n  ${hits.slice(0, 20).join("\n  ")}`);
+    if (hits.length > 0) return no(`a word of your private list would be published, in ${hits.length === 1 ? "this place" : `these ${hits.length} places`}:\n  ${hits.slice(0, 20).join("\n  ")}`);
   }
 
   const joinedOf = (): ReturnType<typeof joinOf> => joinOf(root, ours, theirs, `Land ${l.game} on ${to}: ${l.message}`);
