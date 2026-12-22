@@ -11,6 +11,7 @@ feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
 play        a charm or place in hand    ``place`` for a place                what it asks for
 power       a creature                                                       what it asks for
+            the ghost it eats           ``mouth_<creature>``
 step        the one who comes forward   ``front``
 attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
 promote     a creature on the bench     ``front``
@@ -199,6 +200,8 @@ def action(st: State, m: Move, chance: bool) -> Action:
         placement, targets = (None, (foe.id, *m.targets)) if foe is not None else ("front_foe", m.targets)
     elif m.kind == "power":
         modes = (m.n,)
+        if C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op == "eat ghost":  # brought to it, as when it is fed one
+            source, placement, targets = m.targets[0], f"mouth_{m.source}", ()
     elif m.kind == "play":
         if next(c for i, c in st.sides[me].hand if i == m.source).kind == C.PLACE:
             placement = "place"
@@ -231,7 +234,11 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
             out.append(Action(f"play:{id}", f"Play {name}", "play", source=id, disabled_reason=why))
         if ("feed", id) not in does:
             out.append(Action(f"feed:{id}", f"Feed {name}", "feed", source=id, placement="mouth",
-                              disabled_reason="You have fed this turn" if side.beings() else "You have no creature"))
+                              disabled_reason=_why_not_feed(side)))
+    for s in st.sides:
+        for g in s.ghosts:
+            if ("feed", g[0]) not in does:
+                out.append(Action(f"feed:{g[0]}", f"Feed {_which(st, g[0], me)}", "feed", source=g[0], placement="mouth", disabled_reason=_why_not_feed(side)))
     for b in side.beings():
         for form in C.forms(st, b):
             why = C.why_not_grow(st, b, form)
@@ -242,15 +249,19 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
     if front is not None:
         for n, a in enumerate(front.form.attacks):
             if not any(m.kind == "attack" and m.n == n for m in listed):
-                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else "It is asleep" if front.asleep
+                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else f"{front.form.name} is asleep" if front.asleep
                        else f"It asks for {(n_lights := C.cost(st, me, a))} light{'s' * (n_lights > 1)}. It holds {len(front.lights)}")
                 out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
                                   targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))
         why = C.why_not_step(st, me)
         if why:
             out += [Action(f"step:{front.id}:{b.id}", f"{called(st, b, me)} comes forward", "step", source=b.id,
-                           placement="front", disabled_reason=why) for b in side.bench]
+                           targets=(front.id,), disabled_reason=why) for b in side.bench]  # said where it is let go: on the one in front
     return out
+
+
+def _why_not_feed(side: C.Side) -> str:
+    return "You have fed this turn" if side.beings() else "You have no creature"
 
 
 def _why_not_play(st: State, me: int, card: Card) -> str:

@@ -527,8 +527,8 @@ def aimed(st: State, side: int, aim: str, actor: Optional[Being], before: tuple[
         return [g[0] for s in (me, foe) for g in s.ghosts]
     if aim == "hand":
         return [h[0] for h in me.hand]
-    if aim == "pile":
-        return [h[0] for h in me.pile]
+    if aim == "pile":  # one of each: two alike are the same to take
+        return list({c.id: id for id, c in reversed(me.pile)}.values())
     raise ValueError(aim)
 
 
@@ -601,11 +601,11 @@ def why_not_step(st: State, side: int) -> str:
     if me.stepped:
         return "One has stepped back this turn"
     if b.asleep:
-        return "It is asleep"
+        return f"{b.form.name} is asleep"
     if (b.stuck or aura(st, 1 - side, "hold foes")) and not aura(st, side, "all free step"):
-        return "It is held fast"
+        return f"{b.form.name} is held fast"
     if len(b.lights) < step_cost(st, side):
-        return f"Stepping back costs {step_cost(st, side)} of its lights"
+        return f"To step back, {b.form.name} must leave {step_cost(st, side)} light{'s' * (step_cost(st, side) > 1)}. It holds {len(b.lights) or 'none'}"
     return ""
 
 
@@ -1003,6 +1003,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
             me.pile.append(held)
             st.tell("feed", side=side, id=held[0], to=x.id)
             _gain_lights(st, x, held[1].lights)
+            _happen(st, owner, x, "fed")
     elif op == "steal":  # the newest light of x comes to b
         if x.lights:
             light = x.lights[-1]
