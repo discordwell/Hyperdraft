@@ -31,7 +31,8 @@ describe("the loop finder", () => {
   });
 
   it("shrinks a deck that loops to the cards that make the loop", () => {
-    const small = minimize(noir, deck("jab", "pick_the_lock", "duck", "night_owl", "haymaker"), base);
+    // More shuffles than the probe's six: a deck of four can miss its loop in six by luck, and it would stop there.
+    const small = minimize(noir, deck("jab", "pick_the_lock", "duck", "night_owl", "haymaker"), { ...base, tries: 24 });
     expect(loopKey(small)).toBe("night_owl + pick_the_lock");
   });
 

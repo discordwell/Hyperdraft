@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import type { Facts } from "../src/reading.ts";
+import { COMMITTED } from "./committed.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-reading-");
@@ -20,7 +21,7 @@ const reading = (rows: string, minutes: number): Promise<{ readonly code: number
   return new Promise((done) => child.on("close", (code) => done({ code, said })));
 };
 
-describe("reading", () => {
+describe.skipIf(!COMMITTED)("reading", () => {
   it("plays a build for the time it is given, writes its page and facts, and ends", async () => {
     expect(await reading("a", 0.25)).toMatchObject({ code: 0 });
     const facts = JSON.parse(readFileSync(join(dir, "a-page/stub-map.json"), "utf8")) as Facts;
