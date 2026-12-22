@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import { OTHER_WORDS } from "../../wiki/src/registry.ts";
 import { parseAskFile } from "../src/wiki/ask.ts";
-import { answerLinks, answerLocal, termPages } from "../src/wiki/search.ts";
+import { termPages } from "../src/wiki/pages.ts";
+import { answerLinks, answerLocal } from "../src/wiki/search.ts";
 
 const term = (id: string, title: string, short: string, asks?: string) => ({ id: `t:${id}`, kind: "term" as const, title, short, text: `${short}${asks === undefined ? "" : `\n${OTHER_WORDS}${asks}.`}`, links: [], makes: [], reads: [] });
 const FILE = parseAskFile({
@@ -36,6 +37,12 @@ describe("a question in a player's own words", () => {
       ["Is there mana?", "u:hand"],
     ] as const)
       expect(ask(q).pages[0], q).toBe(page);
+  });
+
+  it("takes the rest of a thing for what is left of it, and no page called Rest", () => {
+    const file = { ...FILE, pages: [...FILE.pages, { id: "u:rest", kind: "rule" as const, title: "Rest", text: "Sleep and heal.", links: [] }] };
+    expect(answerLocal("rest", file, null).pages[0]).toBe("u:rest");
+    expect(answerLocal("What happens to the rest of my hand?", file, null).pages[0]).toBe("u:hand");
   });
 
   it("reads a phrase of them as naming its page, and a single word under any name the question says", () => {

@@ -16,6 +16,7 @@ import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyUid, Game, Js
 import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
+import { placeOf } from "../course/foes/arrive.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
@@ -327,7 +328,7 @@ function whenComes(t: NoiseTuningAll, x: Told, turn: number): { readonly soonest
 function bringIn(es: EncSim, n: NoiseFight, kind: string, level: number): void {
   const w = weightOf(es.game, es.run, kind, level);
   const k = enemyId(kind);
-  const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp });
+  const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp, ...placeOf(es, k) });
   if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
   n.arrived += 1;
   n.came = [...(n.came ?? []), { uid, level }];

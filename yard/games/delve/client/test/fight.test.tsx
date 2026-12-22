@@ -11,7 +11,7 @@ import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncount
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { CLASS } from "../../../../packages/shell/src/stage/director.ts";
+import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { NAME_PX } from "../../../../packages/shell/src/ui/card/Card.tsx";

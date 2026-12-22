@@ -17,10 +17,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
+import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
-import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
+import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -107,7 +109,16 @@ describe("the wiki's pages of delve's things", () => {
       ["t:shaken", "How do I make a foe weaker?"],
       ["t:cracks", "Is there poison?"],
       ["t:width", "What does a card cost?", "Is there mana or energy?"],
-      ["t:mend", "How do I heal?"],
+      // Regression (a fresh player, 2026-12-22): "rest" was answered with what a tier is, and "boss", "map", "shop" and
+      // "elite" with nothing; "heal" said what the word means on a card and not where Wren is healed.
+      ["u:run.healing", "How do I heal?", "heal", "healing"],
+      ["u:run.rest", "rest", "What does a Rest do?", "sleep"],
+      ["u:run.boss", "boss", "bosses"],
+      ["u:run.map", "map", "stops"],
+      ["u:run.trader", "shop", "trader", "How do I remove a card?"],
+      ["u:run.hard-fight", "elite", "hard fight"],
+      ["u:run.event", "event"],
+      ["u:run.ends", "How do I win?"],
       ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
       ["t:forge", "How do I upgrade a card?"],
       ["t:gold", "How do I get money?"],
@@ -365,7 +376,8 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
+  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
+    await PANEL.want();
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();

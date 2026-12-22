@@ -152,9 +152,10 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The Old Watchtower (an Unknown room): a moth at the dark searchlight, a walker on the fence beside it.
   { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["big_moth", "fence_walker"], people: [RUTH_BEHIND] },
 
-  // Row 6: the middle room, on the road outside the gate: the big one with a moth, then the two it put the street lights
-  // out for.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], then: [{ things: ["big_moth", "big_moth"], via: STREET_LIGHTS }], people: [RUTH_BEHIND] },
+  // Row 6: the middle room, on the road outside the gate: the big one with a moth, then one more it put the street lights
+  // out for. 2026-12-22: one, not two. Every run meets this room, and at 115 nerve and 47 push it had grown a third past
+  // what stood here before (84, 35); it asks the same with one, at 92 and 37.
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], then: [{ things: ["big_moth"], via: STREET_LIGHTS }], people: [RUTH_BEHIND] },
   // The flagpole: the thing at the top, a moth round the lights, one more off the pole once they are in.
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
 

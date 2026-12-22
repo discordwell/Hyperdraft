@@ -163,6 +163,13 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(opens!, [track(a, b, a)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a, b)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a), track(a, b, b)]).ok).toBe(false);
+    // A move a game's own rule shows, which no order holds, stands in the order's place, and the order runs on under it.
+    const own = actionId("own");
+    expect(checkClaim(cycle!, [track(a, b, own, b)]).ok).toBe(true);
+    expect(checkClaim(cycle!, [track(a, b, own, a)]).ok).toBe(false);
+    // So does one its rule chose of the order's own moves, where the track says so.
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
   });
 

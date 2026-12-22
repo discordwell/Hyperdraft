@@ -28,7 +28,7 @@ import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
+import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
@@ -220,9 +220,11 @@ export type Outcome = {
    * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
    * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `guarded`: what Wren's Guard
    * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
-   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
+   * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
+   * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
+   * head; absent for every other foe and in the dark.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -231,6 +233,8 @@ export type Outcome = {
   readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
+  /** 2026-12-22: what the foes' own rules do to something of hers, in the Work and in the foes' turn after it, in order (course/forecast.ts `signs`; signs.tsx draws them). */
+  readonly signs: readonly FoeSign[];
   /**
    * Each wall standing once the Work is done, by its block, with its health: a wall already standing is mended by its
    * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits
@@ -392,6 +396,9 @@ export type CourseTurn = {
 
 // ---- the presented view, the slice's local state and the model ----------------------------------------------------
 
+/** One thing a foe's own rule did, and the turn it did it in. */
+export type Happened = { readonly turn: number; readonly sign: FoeSign };
+
 export type DelveView = {
   readonly inner: View;
   readonly row: readonly Laid[];
@@ -407,6 +414,16 @@ export type DelveView = {
    * the run bar's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
    */
   readonly ore?: number;
+  /**
+   * What the foes' own rules have done to something of hers in this fight's last turns, in order, as the replay has told
+   * it. A page reads its own turn's (table.tsx `foesDid`): the old page stands a moment after the next turn has started,
+   * and a stone that had landed on it would be gone from it and come back (2026-12-22). Absent: nothing.
+   */
+  readonly signs?: readonly Happened[];
+  /** The last turn whose Work is over. */
+  readonly worked?: number;
+  /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
+  readonly falls?: { readonly [uid: number]: number };
 };
 
 export type Local = {
@@ -687,7 +704,7 @@ export const GLYPHS = [
   // the run bar and piles
   "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "batter", "stretch", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",
@@ -701,6 +718,8 @@ export const GLYPHS = [
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
+  // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",

@@ -17,6 +17,7 @@ import { ACT3_ENEMIES } from "../content/act3/foes.ts";
 import { FIGHTS_TWO } from "../content/act2/fights.ts";
 import type { KingsFolk } from "../content/act2/foes.ts";
 import { FOES_TWO, FOLK_NAMES, NEW_IN_ACT_TWO, SIZE_TWO, foeIdTwo } from "../content/act2/foes.ts";
+import { MOST_BLOWS } from "../mechanics/course/foes/foreman.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 
 /** The pack with act two in place of the caves: what the integrator's join makes, and the same again once it has. */
@@ -37,9 +38,9 @@ const enemy = (id: string): EnemyDef => game.content.enemies[id as keyof typeof 
 const hits = (ops: readonly Op[]): boolean => ops.some((o) => o.op === "attack");
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
-/** A foe's moves in the order it makes them from its first turn: its opener, then its cycle (a picker's are unordered). */
+/** A foe's moves on Hard in the order it makes them from its first turn: its opener, then its cycle (a picker's are unordered). */
 function firstMoves(e: EnemyDef): readonly Op[][] {
-  const byId = new Map(e.pattern.actions.map((a) => [a.id, a.effect as Op[]]));
+  const byId = new Map(e.pattern.actions.map((a) => [a.id, (a.hardEffect ?? a.effect) as Op[]]));
   const then = e.pattern.then.kind === "cycle" ? e.pattern.then.order : [];
   return [...e.pattern.opener, ...then, ...then].map((id) => byId.get(id)!);
 }
@@ -56,11 +57,14 @@ describe("act two's foes", () => {
     for (const k of NEW_IN_ACT_TWO) expect(names).toContain(FOES_TWO[k].name);
   });
 
-  // fights.first-turn and LN74: a boss or a harder foe sets up on its first turn and its blow lands within two.
-  it("give every boss and harder fight a first turn that hits nobody, and a hit within the two turns after it", () => {
+  // 2026-12-22 (the foes' round, the design's section 9). Before it each opened on a turn that hit nobody (LN74).
+  it("no boss or harder foe takes all her 70 health on its first turn on Hard, and each strikes her within its first two", () => {
     for (const e of ACT_TWO.enemies.filter((x) => x.role !== "regular")) {
-      const m = firstMoves(e);
-      expect([e.name, hits(m[0]!), hits(m[1]!) || hits(m[2]!)]).toEqual([e.name, false, true]);
+      const [first, second] = firstMoves(e);
+      const blows = e.id === foeIdTwo("foreman") ? MOST_BLOWS : 1;
+      const ravenous = FOES_TWO[e.id.replace("delve_", "") as keyof typeof FOES_TWO].night ? 3 : 0;
+      const taken = first!.reduce((n, o) => n + (o.op === "attack" ? (Number(o.amount) + ravenous) * Number(o.times) * blows : 0), 0);
+      expect([e.name, taken < 70, hits(first!) || hits(second!)]).toEqual([e.name, true, true]);
     }
   });
 

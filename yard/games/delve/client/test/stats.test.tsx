@@ -1,8 +1,8 @@
 // The run's counts and the statistics drawer (stats.tsx; G2, the bar unit, 2026-12-12; screens.json, Pause and
 // statistics): each count is read off the observation alone (`runCounts`), as the pack's own rules leave it at every
-// step of a run played into the last act; the drawer draws each count that is not null as a glyph and its number under
-// its field, its words a tooltip, and no word at rest; a null count, and the keepers before the act that has them, are
-// not drawn. Run from yard/:
+// step of a run played into the last act; the drawer draws each count that is not null as a glyph, what it is, and its
+// number under its field, its words a tooltip; a null count, and the keepers before the act that has them, are not
+// drawn. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/stats.test.tsx
 
 import { createElement } from "react";
@@ -92,7 +92,6 @@ function drawer(o: DelveObs): string {
 const numbersOf = (markup: string): Readonly<Record<string, number>> => Object.fromEntries([...markup.matchAll(/data-value-of="([^"]+)"[^>]*>(\d+)</g)].map((m) => [m[1]!, Number(m[2])]));
 
 /** The words a markup shows: its text runs that hold a letter (the facts walker's rule, packages/shell/gfx/facts.ts). */
-const wordsOf = (markup: string): readonly string[] => [...markup.matchAll(/>([^<]+)</g)].flatMap((m) => m[1]!.split(/\s+/)).filter((w) => /\p{L}/u.test(w));
 
 const withFlags = (s: GameState, flags: readonly string[]): DelveObs => {
   const o = obsOf(s);
@@ -135,7 +134,7 @@ describe("the run's counts", () => {
 });
 
 describe("the statistics drawer", () => {
-  it("draws each count that is not null under its field, the engine's number, with its words a tooltip and no word at rest", () => {
+  it("draws each count that is not null under its field, the engine's number, with what it is beside it and its words a tooltip", () => {
     const act1 = RUN.find((s) => s.run.act === 1 && s.screen.screen === "board" && obsOf(s).inner.run.map?.at !== null)!;
     const act3 = withFlags(RUN.at(-1)!, [KIT.song]);
     for (const o of [obsOf(act1), act3]) {
@@ -148,10 +147,10 @@ describe("the statistics drawer", () => {
       }
       expect(got[VALUE.count("act")]).toBe(c.act);
       expect(got[VALUE.count("row")]).toBe(c.row);
-      expect(wordsOf(m)).toEqual([]);
       // Each line anchors a tooltip and is no control: the drawer is read, never pressed.
       for (const l of statLines(o)) {
         expect(m).toContain(`data-stat="${l.id}"`);
+        expect(m, "said at rest").toContain(`>${l.label}<`);
         const tag = new RegExp(`<[^>]*data-stat="${l.id}"[^>]*>`).exec(m)![0];
         expect(tag).toContain(`data-tip="${l.words.title.replaceAll("'", "&#x27;")}"`);
         expect(tag).not.toContain("data-control");
@@ -168,7 +167,7 @@ describe("the statistics drawer", () => {
     const line = statLines(act3).find((l) => l.id === "keepers")!;
     expect(line.words.line).toContain("the horn");
     // A4 r3 (2026-12-19; LN470, LN481): a count of the keepers beaten, never one out of the four there are.
-    expect(line.n.every((x) => !("of" in x) || x.of === undefined)).toBe(true);
+    expect(line.n?.of).toBeUndefined();
     expect(`${line.words.title} ${line.words.line}`).not.toMatch(/of 4|of four/);
     expect(drawer(act3)).not.toMatch(/\/4|of 4\b|of four/);
   });
@@ -185,10 +184,21 @@ describe("the depth chip before the act's map", () => {
   });
 });
 
+// Regression (a fresh player, 2026-12-22): the drawer was four glyphs with numbers and no words, and no difficulty.
+describe("the difficulty", () => {
+  it("is the drawer's first line, by its name", () => {
+    for (const [difficulty, name] of [["regular", "Regular"], ["hard", "Hard"]] as const) {
+      const o = engine.observe(engine.newRun({ seed: 7, difficulty, variant: null }, engine.profiles.fresh));
+      expect(statLines(o)[0]).toMatchObject({ label: "Difficulty", said: name });
+      expect(drawer(o)).toContain(`>${name}<`);
+    }
+  });
+});
+
 // ADDENDUM 10 item 6c (A4 carry, 2026-12-19): the run panel ("This run") showed only the act and the row. It holds
 // Wren's health of her most, the cards in the deck, the lights lit in a fight, and the keepsakes, each the pack's own.
 describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6c)", () => {
-  it("draws each from the observation, the lights in a fight only, with no word at rest", () => {
+  it("draws each from the observation, the lights in a fight only", () => {
     const fight = RUN.find((s) => s.screen.screen === "encounter" && s.run.relics.length > 0) ?? RUN.find((s) => s.screen.screen === "encounter")!;
     const board = RUN.find((s) => s.screen.screen === "board" && s.run.act === 1)!;
     for (const s of [fight, board]) {
@@ -201,7 +211,6 @@ describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6
       expect(got[VALUE.count("keepsakes")]).toBe(o.inner.run.relics.length);
       const lights = s.screen.screen === "encounter" ? (o.inner.screen as { readonly mech?: { readonly course?: { readonly lights?: number } } }).mech?.course?.lights : undefined;
       expect(got[VALUE.count("lights")]).toBe(lights);
-      expect(wordsOf(m)).toEqual([]);
       for (const id of ["health", "deck", "keepsakes"]) expect(m).toContain(`data-stat="${id}"`);
     }
     expect(typeof numbersOf(drawer(obsOf(fight)))[VALUE.count("lights")]).toBe("number");

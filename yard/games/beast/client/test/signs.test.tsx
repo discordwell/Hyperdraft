@@ -14,6 +14,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
+import { turnOf } from "../turn.tsx";
+import { landsOn } from "../signs.tsx";
 import type { Shape } from "../shape.tsx";
 
 /** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
@@ -71,5 +73,34 @@ describe("the Thing in the White Room's day", () => {
     // It waits by its own rule, so it holds no hand up for another.
     expect(drawn(page(g), "data-hand-up")).toEqual([]);
     expect(drawn(page(press(g).after), "data-due")).toEqual([{ v: "next", then: false }]);
+  });
+});
+
+describe("the Quiet Thing's hush", () => {
+  const eats = (markup: string) => tagged(markup, "data-hushed").map(({ v, tag }) => ({ side: v, n: / data-eats="(\d+)"/.exec(tag)?.[1] ?? null }));
+
+  it("stands on its side of the bars, and says what it would eat of the card held, whoever that is aimed at", () => {
+    const out = foeFight(["quiet", "specimen", { key: "specimen", in: true }], ["hello", "surprise", "duck"], { bars: 12 });
+    expect(eats(page(out))).toEqual([{ side: "loose", n: null }]);
+    expect(eats(page(out, 0))).toEqual([{ side: "loose", n: "2" }]);
+    // Surprise! can go to two things, and none is pointed at.
+    expect(eats(page(out, 1))).toEqual([{ side: "loose", n: "1" }]);
+    expect(eats(page(out, 2))).toEqual([{ side: "loose", n: null }]);
+    expect(playIn(out, 0).signs).toMatchObject([{ kind: "eatsOutside", n: 2 }]);
+    const inside = foeFight([{ key: "quiet", in: true }, "specimen"], ["hello"], { bars: 12 });
+    expect(eats(page(inside, 0))).toEqual([{ side: "cage", n: "2" }]);
+    expect(playIn(inside, 0).signs).toMatchObject([{ kind: "eatsInside", n: 2 }]);
+  });
+});
+
+describe("the Gatehouse Guard's step", () => {
+  it("bends the aim to him, and the card lands there; an aim at a guard goes straight", () => {
+    const f = foeFight(["gate_guard", "kennel_dog", "gate_guard"], ["surprise"], { bars: 12 });
+    const plays = turnOf(f.game, f.s)!.previews;
+    const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
+    expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
+    const g = playIn(f, 0, 1);
+    // Surprise! is 5 and a noise of 1: all of it on him, the noise alone on the rest.
+    expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([6, 1, 1]);
   });
 });
