@@ -211,7 +211,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       }
     }
   });
-  return s.rising.includes(e.uid) ? [{ id: "rising", title: "Rising", n: null, says: "Nothing hurts it until your next turn." }, ...marks] : marks;
+  if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: "Nothing hurts it until your next turn." }, ...marks];
+  return e.justIn ? [{ id: "new", title: "Just in", n: null, says: "Makes no move this turn. The one it shows is for the next." }, ...marks] : marks;
 }
 
 const others = (es: EncSim, e: EnemyState): EnemyState[] => es.enc.enemies.filter((x) => x.uid !== e.uid && x.enemy === e.enemy);

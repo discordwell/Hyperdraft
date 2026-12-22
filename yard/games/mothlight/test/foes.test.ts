@@ -254,6 +254,11 @@ describe("what comes of felling it", () => {
     const broken = play(s, "play:1:e1");
     expect(names(broken)).toEqual(["Pane", "Pane"]);
     expect(hps(broken)).toEqual([79, 79]);
+    // The halves are said to sit this turn out, and do.
+    expect(marks(broken)).toEqual({ new: null });
+    const next = play(broken, "endTurn:");
+    expect(next.run.hp).toBe(broken.run.hp);
+    expect(marks(next)).toEqual({});
     expect(play(fight("2_window", ["diver", ...FILL], { foes: [12] }), "play:1:e1").screen.screen).not.toBe("encounter");
   });
 

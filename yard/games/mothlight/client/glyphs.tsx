@@ -67,4 +67,5 @@ export const glyphs: GlyphSet = {
   "foe-dial": { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M15.5 5.5l-1.3 8.2-5.7 4.8 1.3-8.2Z"), title: "Turns" },
   "foe-returns": { svg: line("M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 15V3M7.5 7.5L12 3l4.5 4.5"), title: "Comes back" },
   "foe-rising": { svg: line("M12 21V9M7 14l5-5 5 5M4 4h16"), title: "Rising" },
+  "foe-new": { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5V12l3 2.5"), title: "Just in" },
 };
