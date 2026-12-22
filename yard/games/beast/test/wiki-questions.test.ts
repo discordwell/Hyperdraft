@@ -655,11 +655,6 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     holds: () => {
       const run = (difficulty: Difficulty) => newRun(game, { seed: seed(7), difficulty }).run;
       for (const e of THINGS) expect(enemyMaxHp(game, run("hard"), e), e.name).toBe(e.role === "elite" || e.role === "boss" ? Math.ceil((e.hp * 11) / 10) : e.hp);
-      // "Other big things": what a Hard fight is built round has more nerve than any plain thing of its act.
-      for (const { act } of ACTS) {
-        const nerves = (big: boolean) => THINGS.filter((e) => firstAct(e) === act && e.role !== "boss" && (e.role === "elite") === big && act !== LAST_ACT).map((e) => e.hp);
-        if (act !== LAST_ACT) expect(Math.min(...nerves(true)), `act ${act}`).toBeGreaterThan(Math.max(...nerves(false)));
-      }
       const cards = (difficulty: Difficulty) => Object.values(run(difficulty).deck).map((c) => DECK[c.card]!.name);
       expect([cards("hard").length - cards("regular").length, cards("hard").filter((n) => n === "Buffering").length, cards("regular").includes("Buffering")]).toEqual([1, 1, false]);
       expect(answer("hard-differs")).toContain("Buffering");

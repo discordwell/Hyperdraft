@@ -342,7 +342,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, bosses and other big things have ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
+      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
