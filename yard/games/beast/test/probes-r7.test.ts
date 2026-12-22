@@ -161,11 +161,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(dareLine(taken(0))).not.toContain("this turn's end");
   });
 
-  // S7, F7: a Hard fight's trophy offer had no leave.
-  it("S7: every trophy offer can be left", () => {
-    expect(pack.content.leaveRelics).toBe("any");
-  });
-
   // S8: a caged hider kept "its intent shows once you aim a card at it", which no card can do in the cage.
   it("S8: a hider in the cage does not say a card aimed at it will find it", () => {
     // The coat rack's chair stands behind its two moths (content/act1: the third on the board).
