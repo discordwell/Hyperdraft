@@ -16,7 +16,6 @@ import { PageRules, RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
-import { Words } from "../ui/Words.tsx";
 import { useStore } from "./context.tsx";
 
 /** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
@@ -77,7 +76,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       >
         {props.intro.lines.map((l, i) => (
           <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
-            <Words text={l} />
+            {l}
           </p>
         ))}
         <TipButton buttonRef={go} focusOpens={false} words={INTRO_GO_LAST} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
@@ -155,7 +154,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
                 </span>
               )}
               <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.4, textAlign: "center" }}>
-                <Words text={l.text} />
+                {l.text}
               </p>
             </div>
           ))}
@@ -220,7 +219,7 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
                   </span>
                 )}
                 <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-                  <Words text={l.text} />
+                  {l.text}
                 </p>
               </div>
             ))}
