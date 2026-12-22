@@ -358,7 +358,9 @@ export function coldBreath(v: View, o: Cold) {
     const late = .5*i/n, u = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
     if (u <= 0 || u >= 1) continue;
     const a = chance(i, 5)-.5, b = chance(i, 9), on = 1-(1-u)**1.7, wide = (4+14*on)*cell;
-    chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5], 2+Math.round(b*2+on*2), .9-.4*u);
+    const y = o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5, size = 2+Math.round(b*2+on*2);
+    // The stage ends over the blocks: none of it hangs there, cut in half.
+    if (y+size*v.unit < v.h) chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, y], size, .9*Math.min(1, (1-u)*3));
   }
 }
 
