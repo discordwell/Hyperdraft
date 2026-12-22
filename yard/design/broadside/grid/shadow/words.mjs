@@ -10,7 +10,7 @@ export const WHERE = given.where.paragraphs
 export const FIGHTS = Object.fromEntries(given.lineups.map((l) => [l.id, l]))
 export const NOTES = given.notes
 export const WORDS = {
-  title: given.title, hull: 'lights', hullOne: 'light', first: given.first, turn: given.turn,
+  title: given.title, hull: 'lights', hullOne: 'light', first: given.first, offer: given.offer, turn: given.turn,
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),

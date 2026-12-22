@@ -91,8 +91,8 @@ test('a Chain Ferry that runs beside her lays its chain anew and comes to hit he
     assert.ok(s.lights < lights, `a ferry at ${x},${y} never hits her`)
   }
 })
-test('no more bays fire than are said to be loaded, and each brings what is said', () => { // 22 December: 'Fire 2 of 1 bays', for the Tug before the second one is shot away first
-  let s = board([['toll', 3, 10, 3, { aims: 1, to: [3, 10, 3] }]], { bays: { 5: 'double' }, tugs: [5], orders: 2 }); s.tugs[5].holds = 1; assert.equal(has(s, 'fire'), false); s.bays[3] = { card: 'charge', takes: 1, waited: 0 }
+test('no more bays fire than are said to be loaded, and each brings what is said', () => { // 22 December: 'Fire 2 of 1 bays', for the Tug that kept the second one from firing was shot away first
+  let s = board([['toll', 3, 10, 3, { aims: 1, to: [3, 10, 3] }]], { bays: { 5: 'double' }, tugs: [5], orders: 2 }); s.bays[3] = { card: 'charge', takes: 1, waited: 0 }
   const f = future(rules, rules.step(s, 'fire').state).turns[0]; assert.deepEqual(brings(f).n, [0, 0, 0, 1, 0, 2]); assert.ok(guns(f).some((g) => g.bay === 5))
   let fired = 0
   everyFight((q) => { if (!has(q, 'fire')) return; const t = future(rules, rules.step(q, 'fire').state).turns[0], b = brings(t); for (const g of guns(t)) { fired++; assert.ok(b.n[g.bay] > 0); assert.equal(g.shot, b.n[g.bay]) } })
@@ -128,7 +128,8 @@ test('In the dark the wheel answers at once, whether it was ordered before the l
   for (const both of [[wheel, 'dark'], ['dark', wheel]]) { const q = both.reduce(press, s); assert.equal(q.helm.in, 1); assert.notEqual(press(q, 'end').face, s.face) }
 })
 test('Twin Breech says what it does', () => { // 22 December: the words said 2 more and the middle bays counted 1 more
-  assert.match(WORDS.parts.breech.text, new RegExp(`count ${PARTS.breech.more} more`))
+  assert.match(WORDS.parts.breech.text, new RegExp(`counts ${PARTS.breech.full} more`)); const of = (parts, bays) => rules.see({ ...board([['freighter', 6, 1, 1]], { bays }), parts }).me.bays[1].n, full = { 0: 'charge', 1: 'double', 2: 'charge' }
+  assert.deepEqual([of(['breech'], full) - of([], full), of(['breech'], { 1: 'double' }) - of([], { 1: 'double' })], [PARTS.breech.full, 0])
 })
 test('Ice goes past a Tug, the page says so, and her wake does not name a Tug as the answer to it', () => { // 22 December: a Laden Freighter in her wake, "Only a Tug beside that bay stops it", the Tug went there and she lost 4
   const at = { hand: ['tug'], orders: 2, wake: [[6, 10], [7, 10], [6, 11], [7, 11]] }, s = board([['laden', 6, 10, 3, { aims: 1, to: [6, 10, 3] }]], at), bay = 4
@@ -140,9 +141,10 @@ test('When they break off the reason is said, and nothing they threw is left to 
   const s = { ...board([['depot', 3, 0, 1, { to: [3, 0, 1] }]]), lights: 99, leave: 1 }; s.foes[0].thrown = 3; s.chains = [{ by: s.foes[0].id, kind: 'depot', in: 3, n: 6, cells: [[s.x, s.y]], mid: [s.x, s.y] }]
   assert.match(rules.see(s).note, /thrown all its ice/); const then = rules.step(s, 'end').state; assert.equal(rules.over(then), 'won'); assert.deepEqual(rules.see(then).falls, [])
 })
-test('A bay that a Tug or a Bomber keeps from firing is not said to have nobody before it', () => { // 22 December: "nobody comes past", with the Depot Ship beside a Tug
-  const s = rules.step(board([['freighter', 6, 9, 3, { held: 9 }]], { bays: { 3: 'double', 4: 'double' }, tugs: [4], orders: 2 }), 'fire').state, goes = (q) => guns(future(rules, q, 1).turns[0]).map((g) => g.bay)
-  assert.ok(!goes(s).includes(4)); assert.ok(goes(rules.cleared(s)).includes(4))
+test('A Tug lets its bay fire, Bombers keep theirs from it, and that is not said to have nobody before it', () => { // 22 December: "nobody comes past", with the Depot Ship beside a small ship of hers
+  const at = board([['freighter', 6, 9, 3, { held: 9 }], ['depot', -8, 8, 0]], { bays: { 3: 'double', 4: 'double' }, tugs: [4], orders: 2 }), goes = (q) => guns(future(rules, rules.step(q, 'fire').state, 1).turns[0]).map((g) => g.bay)
+  const s = { ...at, boats: [{ id: 90, kind: 'bombers', x: 11 - at.ox, y: 8 - at.oy, face: 2, mine: 1 }] }
+  assert.deepEqual([at, s, rules.cleared(s)].map((q) => goes(q).includes(4)), [true, false, true])
 })
 test('A Chaser shoots at her stern, and a wheel put over on the turn it fires has its next shot land at her side', () => { // 22 December: it took 3 in every fight, "and I never held an answer. That was a tax"
   const s = run({ ...board([['chaser', -2, 6, 0, { count: 2 }], ['freighter', 14, 1, 2, { count: 9 }]], { hand: [], orders: 2 }), turn: 2 }, ['end']), chaser = (q) => q.foes.find((f) => f.kind === 'chaser')
