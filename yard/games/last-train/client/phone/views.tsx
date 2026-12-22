@@ -82,7 +82,7 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
   );
 }
 
-/** The poster on a phone: the place, the engine on the rail, the logo between the two marks at the top. */
+/** The poster on a phone: the place, the engine on the rail, the logo at the top left, the two marks along the foot. */
 function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; readonly alt: string }) {
   const { L } = props;
   const { w, h } = L.size;
