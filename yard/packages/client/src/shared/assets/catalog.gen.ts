@@ -529,9 +529,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/foreman","kind":"bust","contentId":"foreman","file":"bust.foreman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/fulton_kid","kind":"bust","contentId":"fulton_kid","file":"bust.fulton_kid","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/graves","kind":"bust","contentId":"graves","file":"bust.graves","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"bust/harbor_cop","kind":"bust","contentId":"harbor_cop","file":"bust.harbor_cop","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/night_man","kind":"bust","contentId":"night_man","file":"bust.night_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/peacoat","kind":"bust","contentId":"peacoat","file":"bust.peacoat","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1048,9 +1045,6 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"relic/bellboys_tip","kind":"relic","contentId":"bellboys_tip","file":"relic.bellboys_tip","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/blank_check","kind":"relic","contentId":"blank_check","file":"relic.blank_check","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/bootleggers_truck","kind":"relic","contentId":"bootleggers_truck","file":"relic.bootleggers_truck","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"relic/brass_knuckles","kind":"relic","contentId":"brass_knuckles","file":"relic.brass_knuckles","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/breath_mints","kind":"relic","contentId":"breath_mints","file":"relic.breath_mints","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/calling_card","kind":"relic","contentId":"calling_card","file":"relic.calling_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

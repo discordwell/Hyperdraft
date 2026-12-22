@@ -19,7 +19,7 @@ import { previewAction } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
-import { afterRunEnded } from "./profile.ts";
+import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import { receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
@@ -371,7 +371,7 @@ export class Session {
     else this.undoStack.length = 0;
     if (receipt !== null) this.receipt = receipt;
     const ended = hasRunEnded(r.events);
-    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended);
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name));
     this.state = r.state;
     this.commit(after);
     this.journal.push(entry);
