@@ -5,6 +5,8 @@
  */
 export const DOOR = '/';
 export const DRAFT = '/draft';
+/** The card games whose new board is not there yet, at their old doors. */
+export const OLDER = '/draft/older';
 export const ROGUELIKE = '/roguelike';
 /** A card game's own door, where its decks are picked, and a match of it (`src/table/`). */
 export const doorOf = (game: string): string => `${DRAFT}/${game}`;

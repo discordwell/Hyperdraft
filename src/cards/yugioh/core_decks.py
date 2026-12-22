@@ -34,31 +34,31 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 Marauding Captain
         2 Command Knight
         2 Goblin Attack Force
-        2 Mataza the Zapper
+        1 Mataza the Zapper
+        1 Breaker the Magical Warrior
         1 Blade Knight
         2 D.D. Warrior Lady
         2 Elemental HERO Wildheart
         1 Amazoness Swords Woman
         1 Exiled Force
-        1 Don Zaloog
+        2 Don Zaloog
         1 Mystic Swordsman LV2
         3 Reinforcement of the Army
         1 The Warrior Returning Alive
         2 The A. Forces
-        1 Rush Recklessly
-        2 My Body as a Shield
+        1 My Body as a Shield
         1 Axe of Despair
         1 Pot of Greed
         1 Heavy Storm
         1 Mystical Space Typhoon
-        1 Smashing Ground
+        2 Smashing Ground
+        1 Nobleman of Crossout
         1 Snatch Steal
         1 Premature Burial
         1 Mirror Force
         2 Sakuretsu Armor
         1 Ring of Destruction
         1 Call of the Haunted
-        1 Waboku
     """)),
     DuelDeck("goat", "Goat Control", "Four sheep hold the line while every trade leaves you a card ahead.",
              "Black Luster Soldier - Envoy of the Beginning", _cards("""
@@ -96,18 +96,18 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
              "Raiza the Storm Monarch", _cards("""
         2 Mobius the Frost Monarch
         2 Thestalos the Firestorm Monarch
-        2 Caius the Shadow Monarch
-        2 Raiza the Storm Monarch
+        1 Caius the Shadow Monarch
+        3 Raiza the Storm Monarch
         2 Treeborn Frog
         2 Cyber Dragon
         3 Gravekeeper's Spy
-        1 Gravekeeper's Guard
+        2 Gravekeeper's Guard
         1 Sangan
         3 Mystic Tomato
         1 Spirit Reaper
         1 Kuriboh
         2 Soul Exchange
-        2 Brain Control
+        1 Book of Moon
         2 Enemy Controller
         1 Pot of Greed
         1 Graceful Charity
@@ -124,21 +124,26 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     DuelDeck("burn", "Burn", "Nobody attacks, and everything they own costs them life points.",
              "Lava Golem", _cards("""
         3 Stealth Bird
-        2 Des Koala
+        3 Des Koala
         2 Marshmallon
         3 Giant Germ
         2 Lava Golem
-        2 Solar Flare Dragon
-        2 Cannon Soldier
+        1 Solar Flare Dragon
+        1 Cannon Soldier
+        1 Spirit Reaper
         2 Chain Strike
         1 Pot of Greed
-        2 Wave-Motion Cannon
-        2 Messenger of Peace
+        1 Wave-Motion Cannon
+        1 Messenger of Peace
+        2 Poison of the Old Man
         1 Level Limit - Area B
         1 Swords of Revealing Light
-        2 Just Desserts
-        2 Nightmare Wheel
-        2 Ojama Trio
+        1 Mystical Space Typhoon
+        1 Just Desserts
+        1 Secret Barrel
+        1 Nightmare Wheel
+        1 Compulsory Evacuation Device
+        1 Ojama Trio
         2 Gravity Bind
         1 Magic Cylinder
         2 Dimension Wall
@@ -149,21 +154,18 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     """)),
     DuelDeck("dragon", "Dragons", "The biggest attackers there are, and a graveyard they come back from.",
              "Blue-Eyes White Dragon", _cards("""
-        2 Blue-Eyes White Dragon
+        3 Blue-Eyes White Dragon
+        2 The White Stone of Legend
         2 Red-Eyes Black Dragon
         2 Kaibaman
         2 Black Dragon's Chick
-        2 Armed Dragon LV3
-        1 Armed Dragon LV5
-        1 Armed Dragon LV7
         3 Luster Dragon
         2 Spear Dragon
         3 Masked Dragon
-        1 Twin-Headed Behemoth
-        2 Dragon's Mirror
-        2 Stamping Destruction
-        1 Mountain
-        1 Trade-In
+        2 Twin-Headed Behemoth
+        1 Dragon's Mirror
+        3 Stamping Destruction
+        2 Trade-In
         1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm

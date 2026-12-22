@@ -1,0 +1,120 @@
+/** The board of `src/table/games/kindling.py`. A creature in play keeps the id of the card it was laid as; `form` says what it is now. */
+import { isUnsure, type Board, type Who } from '../../types';
+
+export type Light = 'ember' | 'rain' | 'leaf' | 'sun' | 'moon';
+export type Need = Light | 'any';
+export type Size = 'small' | 'grown' | 'vast';
+
+export interface Attack {
+  name: string;
+  /** Lights it asks for; it does not use them up. */
+  cost: number;
+  /** Of a creature in play: what it takes now, all blows together. As printed: null when it is counted. */
+  damage: number | null;
+  times: number;
+  text: string;
+  lights_short?: number;
+  fells?: boolean;
+}
+
+export interface Become {
+  form: string;
+  name: string;
+  short_of: Need[];
+  ready: boolean;
+}
+
+export interface Haunt {
+  name: string;
+  text: string;
+}
+
+export interface Card {
+  name: string;
+  form: string;
+  kind: 'creature' | 'charm' | 'place' | 'ghost';
+  art: string;
+  text: string;
+  /** What it leaves with whoever is fed it. */
+  gives?: Light[];
+  size?: Size;
+  family?: string;
+  health?: number;
+  attacks?: Attack[];
+  powers?: string[];
+  haunt?: Haunt;
+  grows_into?: string[];
+  needs?: Need[];
+  /** In play only, from here on. */
+  full_health?: number;
+  lights?: Light[];
+  haunts?: Haunt[];
+  can_become?: Become[];
+  candles_if_it_falls?: number;
+  ghost?: { gives: Light[]; haunt: string };
+  powers_left?: number;
+  asleep?: boolean;
+  held?: boolean;
+  burns?: number;
+  guard?: number;
+  damage_up?: number;
+  came_this_turn?: boolean;
+  grew_this_turn?: boolean;
+  [key: string]: unknown;
+}
+
+export interface Side {
+  candles: number;
+  front: string | null;
+  bench: string[];
+  ghosts: string[];
+  hand_size: number;
+  deck: number;
+  used: string[];
+  hand?: string[];
+  cards_to_feed?: number;
+  can_step_back?: boolean;
+  lights_to_step_back?: number;
+  lights_waiting?: Light[];
+  [key: string]: unknown;
+}
+
+export interface KinBoard extends Board {
+  whose: Who | 'over';
+  deciding: 'open' | 'promote' | 'take' | 'main' | null;
+  no_attack_yet: boolean;
+  you: Side;
+  foe: Side;
+  place?: string;
+  place_laid_by?: Who;
+  /** The cards of your deck you may take one of. */
+  looking?: string[];
+  cards: Record<string, Card>;
+}
+
+/** What the server tells of a move, in order (`Kindling.beats`). */
+export interface Told {
+  kind: string;
+  who?: Who;
+  id?: string;
+  on?: string | null;
+  to?: string;
+  by?: string;
+  n?: number;
+  left?: number;
+  form?: string;
+  light?: Light;
+  lights?: Light[];
+}
+
+/** A value of a previewed board, or undefined where something hidden decides it. */
+export const known = <T,>(v: T | undefined | null): T | undefined => (v === null || v === undefined || isUnsure(v) ? undefined : v);
+/** A list of a previewed board, without what cannot be known. */
+export const list = <T,>(v: T[] | undefined | null): T[] | undefined => {
+  const all = known(v);
+  return Array.isArray(all) ? all.filter((x) => !isUnsure(x)) : undefined;
+};
+
+export const SIDES: readonly Who[] = ['you', 'foe'];
+export const MOST_CANDLES = 6;
+export const BENCH = 4;

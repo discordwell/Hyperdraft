@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
+from src.engine import faults
+
 LIFE = 30
 HAND_MAX = 10
 BOARD_MAX = 6
@@ -76,6 +78,9 @@ class Def:
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at
     ember_aim: str = ""
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, target_if=False, price=0, tax=0, size=(1, 1), aura=0, glow_aura=0, trap=False)
 
     @property
     def is_trap(self) -> bool:
@@ -137,7 +142,9 @@ class Stone(NamedTuple):
 class Minion:
     __slots__ = ("id", "key", "atk", "hp", "top", "kw", "temp", "sick", "swings", "frozen", "extra", "from_deck", "note")
 
-    def __init__(self, id: int, card: Def):
+    def __init__(self, id: int = 0, card: Optional[Def] = None):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.key = id, card.key
         self.atk, self.hp, self.top, self.kw = card.atk, card.hp, card.hp, card.kw
         self.temp = 0  # Attack until the end of the turn
@@ -160,12 +167,15 @@ class Minion:
         return CARDS[self.key]
 
 
-class Side:
-    __slots__ = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
-                 "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-                 "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
+SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
+               "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
 
-    def __init__(self, cls: str, cards: Iterable[str]):
+
+class Side:
+    __slots__ = SIDE_FIELDS
+
+    def __init__(self, cls: str = "", cards: Iterable[str] = ()):
         self.cls = cls
         self.list = tuple(cards)
         self.hero_id = self.power_id = 0

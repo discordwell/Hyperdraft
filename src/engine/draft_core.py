@@ -23,6 +23,8 @@ import itertools
 import random
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 COLORS = "WUBRG"
 BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 PLAYERS = ("p1", "p2")
@@ -131,6 +133,8 @@ class Card:
             setattr(self, slot, given.get(slot, DEFAULTS.get(slot)))
         if isinstance(self.stops, str):
             self.stops = frozenset(self.stops.split())
+        faults.spare(self, name, ok=False, when=False, can=False, kick_can=False, less=0, enters=0, mana="",
+                     pt=lambda g, o: (o.card.p, o.card.t))
         CARDS[name] = self
 
     def __reduce__(self):
@@ -243,13 +247,13 @@ class Ask:
         self.resume, self.window, self.logged = resume, window, 0
 
 
-class NeedChoice(Exception):
+class NeedChoice(faults.NoFault):
     def __init__(self, ask: Ask):
         self.ask = ask
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free", "barred")
+          "fs", "quiet", "wary", "mull", "prize", "sorted", "steal", "delayed", "free", "barred")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
@@ -266,6 +270,7 @@ class Game:
         self.died, self.attacked, self.fs, self.quiet = 0, False, (), None
         self.wary = 0                     # a bit a seat: ask it whenever it could answer, not only where it matters
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
+        self.prize: tuple = ()            # cards that came to a first hand from outside the deck
         self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
@@ -688,13 +693,13 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     plus += o.card.enters(g, o, x) if o.card.enters is not None else 0
     if "Creature" in o.card.types:
         plus += sum(max(0, seen(g, i).p) for i in g.bf if i != oid and g.obj[i].ctl == ctl and g.obj[i].card.makes == "strong young")
-    if "Creature" in o.card.types and not o.token:
-        for _ in range(sum(1 for i in g.bf if g.obj[i].ctl == ctl and g.obj[i].card.makes == "riot")):
-            if c is None or c.choose([("riot", "counter"), ("riot", "haste")], "Riot", kind="choice", source=oid,
-                                     seat=ctl)[1] == "counter":
-                plus += 1
-            else:
-                o.marks |= {"haste for good"}
+        if not o.token:
+            for _ in range(sum(1 for i in g.bf if g.obj[i].ctl == ctl and g.obj[i].card.makes == "riot")):
+                if c is None or c.choose([("riot", "counter"), ("riot", "haste")], "Riot", kind="choice", source=oid,
+                                         seat=ctl)[1] == "counter":
+                    plus += 1
+                else:
+                    o.marks |= {"haste for good"}
     if plus:
         counters(g, oid, plus)
     if attacking and g.step in ("attack", "attacked", "blocks", "blocked", "damage"):
@@ -1484,7 +1489,7 @@ def _resolve(g: Game, c: Ctx) -> None:
     note(g, "resolve", it.src, it.kind, it.id)
     if it.kind != "spell":
         if not missed:
-            it.do(c)
+            faults.skips(it.do, it.card.name)(c)
         return
     permanent = not is_spellcard(it.card)
     if permanent:
@@ -1495,7 +1500,7 @@ def _resolve(g: Game, c: Ctx) -> None:
                 marks=frozenset({"evoked"}) if it.how == "evoke" else frozenset())
         return
     if not missed:
-        it.do(c)
+        faults.skips(it.do, it.card.name)(c)
     if g.obj[it.src].zone != "stack":
         return
     if it.how == "flashback":
@@ -1996,14 +2001,19 @@ def _mulligan(g: Game) -> None:
     g.ask = Ask(seat, "mulligan")
 
 
+def _deal(g: Game, seat: int) -> None:
+    shuffle(g, seat)
+    draw(g, seat, HAND_SIZE)
+    g.drawn[seat] = 0
+
+
 def _hand_answer(g: Game, kind: str) -> None:
     seat, taken = g.mull
     if kind == "mulligan" and taken < 5:
         for oid in list(g.hand[seat]):
-            put_card(g, oid, "lib", shown=False)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-        g.drawn[seat] = 0
+            if oid not in g.prize:
+                put_card(g, oid, "lib", shown=False)
+        _deal(g, seat)
         g.mull = (seat, taken + 1)
     else:
         _bottoms(g, seat, taken)
@@ -2030,17 +2040,23 @@ STEP = {"mulligan": _mulligan, "untap": _untap, "draw": _draw_step, "main1": _ma
 STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _cleanup_answer, "bottom": _bottom_answer}
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int) -> Game:
-    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand."""
+def new_game(lists: tuple[list[str], list[str]], seed: int, prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> Game:
+    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``prizes``: a card for each
+    seat that is not in its list and lies in its first hand on top of the seven, for both to see."""
     g = Game(seed)
     for seat, names in enumerate(lists):
-        for name in names:
+        for name in rng(g).sample(names, len(names)):       # an id says nothing about its card
             oid = new_id(g)
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-    g.drawn = [0, 0]
+        _deal(g, seat)
+    for seat, name in enumerate(prizes):
+        if name is not None:
+            oid = new_id(g)
+            g.obj[oid] = Obj(oid, card_named(name), seat, "hand")
+            g.hand[seat].append(oid)
+            g.prize += (oid,)
+    g.known = tuple(k | set(g.prize) for k in g.known)
     g.log = []
     advance(g)
     return g

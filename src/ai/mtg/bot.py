@@ -464,7 +464,7 @@ class Bot:
             cost = ManaCost.parse(obj.characteristics.mana_cost or "")
             if CardType.LAND not in obj.characteristics.types and system.can_cast(self.seat, cost, for_card=obj):
                 sums |= {n + cost.mana_value for n in sums}
-        have = len(system.get_untapped_mana_sources(self.seat))
+        have = sum(source.most for source in system.get_untapped_mana_sources(self.seat))
         return max(n for n in sums if n <= have)
 
     def _selections(self, game: Any, choice: Any, eye: W.Eye, most: int) -> list[Action]:

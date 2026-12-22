@@ -1,0 +1,125 @@
+/** The rules' own log of a move, read as what is seen of it: two robots that hit each other, what goes on into the workshop. */
+import type { Beat, Step, Who } from '../../types';
+import { isPart, type Clankers, type Robot } from './types';
+
+interface Told {
+  what: string;
+  side?: Who;
+  robot?: string;
+  part?: string;
+  card?: string;
+  target?: string;
+  amount?: number;
+  left?: number;
+  by?: string;
+  attacker?: string;
+  blocker?: string;
+  hit?: number;
+  back?: number;
+  through?: number;
+  off?: string[];
+}
+
+/** What a beat of ours carries beside the frame's fields. */
+export interface Blow {
+  hit?: number;
+  back?: number;
+  through?: number;
+  /** Whose workshop took what was left. */
+  side?: Who;
+  off?: string[];
+  broken?: string[];
+}
+
+const name = (board: Clankers, id: string | undefined): string => {
+  const card = id ? board.cards[id] : undefined;
+  return (card as Robot | undefined)?.called ?? card?.name ?? 'a robot';
+};
+const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
+
+export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
+  const e = raw as unknown as Told, then = step.board;
+  const set: Record<string, unknown> = {};
+
+  /** A robot as the move leaves it: smaller, or no longer there. */
+  const after = (id: string, off: readonly string[] = []): boolean => {
+    const side = sideOf(board, id);
+    if (!side) return false;
+    if (then[side].robots.includes(id)) {
+      const now = board.cards[id] as Robot;
+      set[id] = { ...now, ...then.cards[id], sent: now.sent };
+      for (const p of (then.cards[id] as Robot).parts) if (then.cards[p]) set[p] = then.cards[p];
+    } else {
+      set[`${side}.robots`] = ((set[`${side}.robots`] as string[] | undefined) ?? board[side].robots).filter((r) => r !== id);
+    }
+    const fell = [...off, ...(then[side].robots.includes(id) ? [] : (board.cards[id] as Robot).parts)].filter((p) => then.yard.includes(p) && !board.yard.includes(p));
+    if (fell.length) {
+      set.yard = [...new Set([...((set.yard as string[] | undefined) ?? board.yard), ...fell])];
+      for (const p of fell) set[p] = then.cards[p];
+    }
+    return !then[side].robots.includes(id);
+  };
+
+  switch (e.what) {
+    case 'clash': {
+      const off = e.off ?? [];
+      const broken = [e.attacker!, e.blocker!].filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot | undefined)?.parts?.includes(p))));
+      if (e.through && e.side) set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.through);
+      const lost = off.length ? `; ${off.map((p) => name(board, p)).join(', ')} ${off.length > 1 ? 'come' : 'comes'} off` : '';
+      return {
+        kind: 'clash', source: e.attacker, targets: [e.blocker!], set, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
+        says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into the workshop` : ''}`,
+      };
+    }
+    case 'workshop': {
+      if (!e.side || !e.amount) return null;
+      set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
+      const by = e.by && board.cards[e.by] ? e.by : null;
+      return {
+        kind: 'blow', source: by, targets: [board[e.side].core], set, side: e.side, through: e.amount,
+        says: by ? `${name(board, by)} hits the workshop for ${e.amount}` : `Overtime takes ${e.amount} of the workshop`,
+      };
+    }
+    case 'hit': {
+      if (!e.robot || !sideOf(board, e.robot)) return null;
+      const broken = after(e.robot) ? [e.robot] : [];
+      return { kind: 'shot', source: step.source !== e.robot ? step.source : null, targets: [e.robot], set, hit: e.amount, broken, says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}` };
+    }
+    case 'off': {
+      const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
+      if (!now?.parts?.includes(e.part!)) return null;
+      after(e.robot!, [e.part!]);
+      return { kind: 'off', targets: [e.robot!], set, off: [e.part!], says: `${name(board, e.part)} comes off ${name(board, e.robot)}` };
+    }
+    case 'breaks': {
+      if (!e.robot || !sideOf(board, e.robot)) return null; // it was seen to break already
+      after(e.robot);
+      return { kind: 'break', targets: [e.robot], set, broken: [e.robot], says: `${name(board, e.robot)} breaks` };
+    }
+    case 'repair': {
+      const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
+      if (!now || typeof now.body !== 'number' || !e.amount) return null;
+      set[`${e.robot}.body`] = now.body + e.amount;
+      return { kind: 'repair', targets: [e.robot!], set, good: true, says: `${name(board, e.robot)} is mended by ${e.amount}` };
+    }
+    default:
+      return null;
+  }
+}
+
+/** How a robot comes at the other: by the weapon outermost on it. */
+export type Style = 'gun' | 'lob' | 'saw' | 'lance' | 'buzz' | 'ram';
+const STYLES: Record<string, Style> = {
+  modular_railgun: 'gun', forge_cannon: 'gun', apex_coilgun: 'gun', stunner_arm: 'gun', anvil_drone: 'gun', scout_drone: 'gun', cipher_rotor: 'saw',
+  riot_mortar: 'lob', buzzsaw_arm: 'saw', buzzsaw_mk_iii: 'saw', tickle_saw: 'saw', logic_lance: 'lance', heuristic_lance: 'lance', decoder_spike: 'lance',
+  riot_baton: 'lance', joybuzzer: 'buzz',
+};
+export function styleOf(board: Clankers, id: string): Style {
+  const robot = board.cards[id] as Robot | undefined;
+  const parts = [...(robot?.parts ?? [])].reverse().map((p) => board.cards[p]).filter((c) => c && isPart(c) && !!c.power);
+  for (const c of [...parts, robot]) {
+    const style = c && STYLES[c.art.split('/').pop()!.replace('.png', '')];
+    if (style) return style;
+  }
+  return 'ram';
+}

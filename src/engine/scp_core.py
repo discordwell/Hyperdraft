@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 GUARDS, THIEVES = 0, 1
 MONSTER, DOOR, POST, ORDER, TRAP = "monster", "door", "post", "order", "trap"  # the guards' cards; a trap is only good laid
 CREW, GEAR, JOB = "crew", "gear", "job"  # the thieves'
@@ -35,6 +37,7 @@ OFFICE = 0
 DOORS_EACH = 3
 TARGET = [6, 9]
 LIE_BURNS = 1  # and one more for each heat
+MOST_HEAT = 5  # on one laid card
 MAX_TURNS = 60
 
 Move = tuple
@@ -59,6 +62,11 @@ class Card:
     breaks: tuple[str, ...] = ()
     power: int = 0
     on: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, targets=(), worth=self.worth, need=self.need, bites=self.bite,
+                     sting=lambda s, c, n: n, **dict.fromkeys(("strong", "might", "price", "power", "toll", "stake",
+                                                               "limit", "acts"), 0))
 
     def __reduce__(self):
         return _card, (self.key,)
@@ -236,7 +244,7 @@ class Site:
 
     def heat(self, place: int, n: int) -> None:
         cell = self.cells[place]
-        n = max(-cell.heat, n)
+        n = min(MOST_HEAT - cell.heat, max(-cell.heat, n))
         if n:
             cell.heat += n
             self.tell("heat", place=place, n=n)
@@ -444,7 +452,7 @@ class Site:
         out: list[Move] = [("end",)]
         cells, cards, acts = self.cells, self.cards, self.acts
         if acts > 0:
-            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0)
+            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0 and cells[p].heat < MOST_HEAT)
             out.append(("gain",))
             out.append(("draw",))
             out.extend(("lock", p) for p in range(1, len(cells)) if self.can_lock(p))

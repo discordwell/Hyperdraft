@@ -1,11 +1,12 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
+import { recordOf } from './record';
 import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -16,6 +17,8 @@ function Small() {
     <div>
       {zone('foe.units').map((u) => <Thing key={u.id} id={u.id}><Stat of={`${u.id}.health`} /></Thing>)}
       <Stat of="foe.life" className="foe-life" />
+      <Place name="field" theirs="den" label="Your field">{zone('you.units').map((u) => <Thing key={u.id} id={u.id} ghost={u.ghost} />)}</Place>
+      <Place theirs="field" label="Their field" />
       <Hand />
       <Place name="fire" exact />
       <Controls />
@@ -50,6 +53,7 @@ let first: Page | number;
 let preview: Preview;
 let moved: Page;
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
   markIntro('small');
   sent = [];
@@ -65,14 +69,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function sit() {
+async function sit(ready = 'Bolt') {
   render(
     <MemoryRouter initialEntries={['/play/m1']}>
       <Routes><Route path="/play/:matchId" element={<MatchPage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
     </MemoryRouter>,
   );
   await screen.findByLabelText('Your hand');
-  await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+  await waitFor(() => expect(screen.getByLabelText(ready).dataset.can).toBe('use'));
 }
 /** The page asks what lies under a point: here it is whatever the test says. */
 const under = (el: Element) => { document.elementFromPoint = () => el; };
@@ -95,6 +99,28 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  it('a card pulled before the last move has come back comes along once it has', async () => {
+    const answer = fetch;
+    let come = () => {};
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/move')) await new Promise<void>((ready) => { come = ready; });
+      return answer(url, init);
+    });
+    moved = page([step(1, board())], { moves: [move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(screen.getByLabelText('Rock').dataset.held).toBe('drag'));
+    point('pointerup', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
+  });
+
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
     await sit();
     under(screen.getByLabelText('Rock'));
@@ -104,6 +130,54 @@ describe('a match in the page', () => {
     point('pointerup', window, 400, 400);
     expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined();
     expect(moves()).toEqual([]);
+  });
+
+  it('a unit put down that asks for a target stands where it was put, nothing else moves, and a click beside keeps it in hand', async () => {
+    const units = { units: ['imp', 'elf'] };
+    const cards = { ...board().cards, elf: { name: 'Elf', health: 1 }, hound: { name: 'Hound', health: 1 } };
+    first = page([step(0, board({ cards }, units))], { moves: ['imp', 'elf'].map((t) => move(`rock-${t}`, { source: 'rock', placement: 'field', targets: [t] })) });
+    preview = { ok: true, sure: true, board: board({ cards, you: { hand: ['bolt'], units: ['rock'] } }, { units: ['hound', 'imp', 'elf'] }) };
+    await sit('Rock');
+    const field = screen.getByLabelText('Your field');
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    under(field);
+    point('pointermove', window, 40, 100);
+    point('pointerup', window, 40, 100);
+    await waitFor(() => expect(field.querySelector('[data-ghost]')).toHaveAccessibleName('Rock'));
+    under(screen.getByLabelText('Elf'));
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(sent[sent.length - 1]?.body.move).toBe('rock-elf'));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(screen.queryByLabelText('Hound')).toBeNull();
+    under(document.querySelector('.t-board')!);
+    point('pointerdown', document.querySelector('.t-board')!, 400, 400);
+    point('pointerup', window, 400, 400);
+    expect(screen.getByLabelText('Elf').dataset.can).toBe('spot');
+    expect(screen.getByRole('status')).not.toBeEmptyDOMElement();
+    under(screen.getByLabelText('Elf'));
+    point('pointerdown', screen.getByLabelText('Elf'), 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['rock-elf']));
+  });
+
+  it('lights the place of the side that uses it, though both call it the same', async () => {
+    first = page([step(0, board()), step(1, board())]);
+    await sit();
+    first = page([step(2, board(), { by: 'foe', source: 'gone', placement: 'field' })]);
+    moved = page([], { turn: 'foe', moves: [], last: 1 });
+    fireEvent.click(screen.getByText('End turn'));
+    await waitFor(() => expect(screen.getByLabelText('Their field').dataset.struck).toBe(''));
+    expect(screen.getByLabelText('Your field').dataset.struck).toBeUndefined();
+  });
+
+  it('a card is held up to be read when the mouse goes to it, not when it comes to lie under a still mouse', async () => {
+    await sit();
+    point('pointermove', window, 50, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 50, 20);
+    await act(() => new Promise((r) => { setTimeout(r, 450); }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    expect(await screen.findByRole('tooltip')).toBeTruthy();
   });
 
   it('a card that can only go to a place that must be hit goes there from nowhere else', async () => {
@@ -151,6 +225,19 @@ describe('a match in the page', () => {
     expect(await screen.findByText('Needs 3 mana')).toBeInTheDocument();
   });
 
+  it('stands one Undo and one End turn, also when the board measures itself before it places them', async () => {
+    const { useLayoutEffect, useState } = await import('react');
+    const Late = () => {
+      const [ready, set] = useState(false);
+      useLayoutEffect(() => set(true), []);
+      return <div>{ready && <Small />}</div>;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late });
+    await sit();
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(screen.getAllByRole('button', { name: /Undo/ })).toHaveLength(1);
+  });
+
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
     await sit();
@@ -158,15 +245,35 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
   });
 
+  it('tells in the log what happened inside a move: the trap that sprang, who is gone, whose deck ran out', async () => {
+    const jaws = { ...board().cards, jaws: { name: 'Jaws' } };
+    const beats = [{ kind: 'trap', source: 'jaws', by: 'foe' as const, says: 'springs the trap Jaws' }, { kind: 'hit', set: { 'imp.health': 1 }, by: undefined }];
+    first = page([step(0, board()), step(1, board({ cards: jaws }, { units: [] }), { beats }), step(2, board(), { by: null, kind: 'over', label: 'x' })], { turn: null, moves: [], over: { won: true, cause: 'conceded', turns: 3 } });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByLabelText('What happened'));
+    const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
+    expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
+    expect(lines[lines.length - 1]).toContain('Beta');
+  });
+
   it('tells how it ended and deals the same match again', async () => {
     first = page([step(0, board()), step(1, board()), step(2, board(), { by: null, kind: 'over', label: 'x' })], { turn: null, moves: [], over: { won: true, cause: 'their king fell', turns: 9 } });
     render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('You won', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('Their king fell')).toBeInTheDocument();
+    expect(recordOf('small').matches).toEqual({}); // somebody else's match, or one that was counted when it ended
     first = { ...page([step(0, board())]), id: 'm2' };
-    fireEvent.click(screen.getByText('Rematch'));
+    fireEvent.click(screen.getByText('Again on Hard'));
     await waitFor(() => expect(sent.map((s) => s.path)).toContain('/m1/again'));
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+  });
+
+  it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    await sit();
+    moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
+    for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
+    expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
   });
 
   it('says so when the match is gone', async () => {

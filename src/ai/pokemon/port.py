@@ -99,21 +99,41 @@ def words(g: Game, me: int, move: Move) -> str:
     return f"Play {card.name}: {'send in' if card.name == 'Switch' else 'on'} {spot(g, aim, me)}"
 
 
+def _more_to_pick(a: Ask) -> bool:
+    """Whether another answer is asked for after the next one, to the same question ("discard 2")."""
+    if a.then is not C._pick_more:
+        return False
+    got, pool, _low, high = a.data[:4]
+    return len(got) + 1 < high and len(pool) > 1
+
+
 def _action(g: Game, me: int, move: Move, **more: Any) -> Action:
+    """A move as the table reads it: what is taken up (``source``), then where it goes. An attack is aimed at the other
+    Active, so it is made by going at it; an answer to a question is the thing itself. The Active's Ability has a place
+    of its own to be taken up by, because taking up the Active means attacking or retreating."""
     what, args = move[0], move[1:]
     a = g.asked
-    source = {"attack": g.seats[me].active.id if g.seats[me].active else None,
-              "retreat": g.seats[me].active.id if g.seats[me].active else None,
-              "stadium": g.stadium[0] if g.stadium else None}.get(what, args[0] if args else None)
-    targets: tuple[str, ...] = ()
-    if what in ("evolve", "energy", "play", "ability") and len(args) > 1:
-        targets = (args[1],)
-    elif what == "retreat" and args:
-        targets = (args[0],)
+    active, foe = g.seats[me].active, g.seats[1 - me].active
+    kind, source, targets, placement = what, args[0] if args else None, (), None
+    if what in ("attack", "retreat"):
+        source = active.id if active else None
+        targets = (foe.id,) if what == "attack" and foe is not None else args[:1] if what == "retreat" else ()
+    elif what == "stadium":
+        source = g.stadium[0] if g.stadium else None
+    elif what == "bench":
+        placement = "bench"
+    elif what in ("evolve", "energy", "play", "ability"):
+        targets = args[1:2]
+        if what == "ability" and active is not None and args[0] == active.id:
+            source = f"{active.id}:ability"
     elif what == "pick":
-        source = args[0] if a.where != "words" else None
-        targets = (args[0],) if a.where == "play" else ()
-    return Action("|".join(move), words(g, me, move), what, source=source, targets=targets, **more)
+        kind = "part" if _more_to_pick(a) else "pick"
+        if a.kind in ("opening", "opening_bench"):
+            placement = "active" if a.kind == "opening" else "bench"
+        else:
+            source, targets = None, () if a.where == "words" else (args[0],)
+    return Action("|".join(move), words(g, me, move), kind, source=source, targets=tuple(targets), placement=placement,
+                  **more)
 
 
 def may_show(g: Game, me: int, move: Move) -> bool:
@@ -155,6 +175,11 @@ class Port:
     def legal(self, game: Game, d: Decision) -> list[Action]:
         me = SEATS.index(d.seat)
         return [self.action(game, me, move) for move in self.moves(game)]
+
+    def named(self, game: Game, move_id: str) -> Optional[Action]:
+        """The move of this id, for one that ``moves`` leaves out: a set of cards picked in another order."""
+        move, me = tuple(move_id.split("|")), C.mover(game)
+        return self.action(game, me, move) if me is not None and move in C.moves(game) else None
 
     def action(self, game: Game, me: int, move: Move) -> Action:
         return _action(game, me, move, chance=may_show(game, me, move))
@@ -217,7 +242,7 @@ def refused(g: Game, me: int, made: Iterable[Action]) -> list[tuple[Move, str]]:
     s = g.seats[me]
     if g.again:
         return []
-    usable = {a.source for a in made if a.kind not in ("attack", "retreat")}
+    usable = {a.id.split("|")[1] for a in made if a.kind not in ("attack", "retreat", "stadium", "end")}
     out: list[tuple[Move, str]] = []
     for cid in g.names(s.hand):
         if cid in usable:
@@ -311,6 +336,7 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
         i = next(i for i, c in enumerate(foe.deck) if _basic(g, c))  # a hand without a Basic was dealt again
         foe.hand[0], foe.deck[i] = foe.deck[i], foe.hand[0]
     g.rng = rng.getrandbits(64)
+    g.order = {c: rng.random() for c in g.cards}
     g.quiet = True
 
 

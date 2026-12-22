@@ -20,7 +20,6 @@ Each test builds a real ``Game`` and reads what a player meets.
 """
 import asyncio
 
-import pytest
 
 from src.cards import ALL_CARDS
 from src.engine import AttackDeclaration, EventType, Game, PlayerAction
@@ -272,11 +271,6 @@ def test_a_fork_after_doomsday_keeps_each_seats_exile_face_down():
         assert len(world.state.zones[f"library_{player.id}"].objects) == 6
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "src/ai/mtg/port.py's redeal deals the opponent's face-down exiled cards with their hand and library "
-    "(redeal_pools moves cards between the slots) but moves no face_down flag with them: after a redeal "
-    "about half of the opponent's exile is face up and face-down cards sit in their hand and library. "
-    "The port is MTG-11's (src/ai/mtg/*)."))
 def test_a_fork_redealt_for_one_seat_keeps_the_other_seats_exile_face_down():
     import random
 

@@ -1945,8 +1945,7 @@ def appa_steadfast_guardian_setup(obj: GameObject, state: GameState) -> list[Int
             return False
         if event.payload.get('caster') != source.controller:
             return False
-        # engine gap: distinguishing "from exile" vs other zones
-        return event.payload.get('from_zone') == ZoneType.EXILE
+        return event.payload.get('from_zone_type') == ZoneType.EXILE
 
     def token_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -5375,8 +5374,8 @@ def seismic_sense_resolve(targets: list, state: GameState) -> list[Event]:
                 chosen = tid
                 continue
         rest.append(tid)
-    import random as _random
-    _random.shuffle(rest)
+    from src.engine.turn_state import _get_rng
+    _get_rng(state).shuffle(rest)
     events: list[Event] = []
     if chosen is not None:
         events.append(Event(

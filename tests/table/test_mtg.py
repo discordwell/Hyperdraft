@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from src.engine.types import EventType, Interceptor, InterceptorPriority
+from src.ai.core.fork import fork
+from src.ai.mtg.port import PORT
+from src.engine.steady import steady
+from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from tests.table.mtg_table import Passer, do, labels, names, table
 
 
@@ -83,6 +86,62 @@ def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
     block = next(a for a in match.legal() if a.kind == "guard")
     after = match.preview(block.id)["board"]["combat"]["result"]
     assert after["you"] > before["you"]
+
+
+def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
+    match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    damage = next(s for s in match.steps if s.kind == "damage")
+    assert [len(b["blows"]) for b in damage.beats] == [1, 1]
+    assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
+
+
+def test_nobody_is_hurt_yet_when_a_side_says_it_does_not_block():
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Llanowar Elves"]})
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    said = next(s for s in match.steps if s.label == "No blocks")
+    assert said.board["foe"]["life"] == 20 and len(said.board["combat"]["lanes"]) == 1
+    assert next(s for s in match.steps if s.kind == "damage").board["foe"]["life"] == 17
+
+
+class _Hitter(Passer):
+    """Attacks with everything it has."""
+
+    def decide(self, game, d, port):
+        return max(port.legal(game, d), key=lambda a: len(a.attackers)) if d.kind == "attack" else super().decide(game, d, port)
+
+
+def _attacked_with_an_answer_in_hand():
+    match = table({"board": ["Llanowar Elves", "Mountain", "Promising Vein", "Forest"], "hand": ["Shock"]},
+                  {"board": ["Badgermole Cub", "Llanowar Elves"]}, active="foe", bot=_Hitter)
+    while match.ask() != "block":
+        do(match, "Go on without")
+    return match
+
+
+def test_whatever_is_offered_beside_the_blocks_can_be_done():
+    """With an instant or an ability at hand as they attacked, every spell, ability and tap was refused (2026-12-22)."""
+    match = _attacked_with_an_answer_in_hand()
+    offered = [a for a in match.legal() if not a.disabled_reason]
+    assert {"cast", "act", "mana", "guard", "block"} <= {a.kind for a in offered}
+    for move in offered:
+        result = match.rules.hand.apply(fork(match.game), move)
+        assert result.ok, f"{move.label}: {result.reason}"
+    do(match, "Cast Shock on their Badgermole Cub")
+    assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def test_blocks_declared_with_an_answer_in_hand_are_made():
+    """They were dropped, and everything came through."""
+    match = _attacked_with_an_answer_in_hand()
+    do(match, "Llanowar Elves blocks Badgermole Cub")
+    do(match, "Declare the blocks")
+    while match.board()["active"] == "foe":
+        do(match, "Go on without")
+    assert match.board()["you"]["life"] == 19, "only the Elves got through"
+    assert names(match, "you", "graveyard") == ["Llanowar Elves"]
 
 
 # ---------------------------------------------------------------------------
@@ -245,3 +304,55 @@ def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
         assert match.board()[side]["exile_face_down"] == n and not match.board()[side]["exile"]
     shown = match.preview("go:end")["board"]
     assert not shown["foe"]["exile"]
+
+
+def test_badgermole_cub_pays_with_the_mana_it_adds():
+    match = table({"board": ["Forest"] * 3 + ["Spider Manifestation", "Llanowar Elves"] + ["Badgermole Cub"] * 2,
+                   "hand": ["Nature's Rhythm"]}, {})
+    assert match.board()["you"]["mana"]["total"] == 9
+    assert "Cast Nature's Rhythm with X = 7" in labels(match)
+    do(match, "Cast Nature's Rhythm with X = 7")
+    you = match.board()["you"]
+    assert (you["mana"]["total"], you["pool"]) == (0, {})
+
+
+def test_a_land_too_many_is_not_tapped():
+    """One Llanowar Elves pays for two beside a Badgermole Cub: the land stays for the next card."""
+    match = table({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {})
+    do(match, "Cast Bear Cub")
+    assert "Cast Llanowar Elves" in labels(match)
+
+
+def test_a_creature_tapped_for_what_another_adds_still_gives_its_own_mana():
+    match = table({"board": ["Forest", "Swamp", "Swamp"], "hand": ["Badgermole Cub", "Llanowar Elves"]}, {})
+    do(match, "Cast Badgermole Cub")
+    board = match.board()
+    awake = next(i for i, land in enumerate(board["you"]["lands"]) if not board["cards"][land].get("tapped"))
+    do(match, f"Choose your Swamp ({awake} of 2)")
+    do(match, "Cast Llanowar Elves")
+    assert names(match, "you", "creatures") == ["Badgermole Cub", "Llanowar Elves", "Swamp"]
+    assert match.board()["you"]["pool"] == {"B": 1}, "the {G} the Cub adds paid for the Elves, and the Swamp's own {B} is left"
+
+
+def test_a_copy_made_while_the_moves_are_listed_does_not_take_the_answers_along():
+    """What was worked out for one listing stayed in a match that was copied meanwhile: spells could be cast there
+    without the mana from then on, and the match could not be loaded again."""
+    game = table({"board": ["Forest"], "hand": ["Llanowar Elves"]}, {}).game
+
+    def may_cast(game) -> bool:
+        return any(a.label.startswith("Cast Llanowar Elves") for a in PORT.legal(game, PORT.decision(game)))
+
+    with steady(game.state):
+        assert may_cast(game)
+        copy = fork(game)
+        next(o for o in copy.state.objects.values() if o.name == "Forest" and o.zone == ZoneType.BATTLEFIELD).state.tapped = True
+        assert may_cast(game) and not may_cast(copy)
+
+
+def test_a_card_you_may_cast_from_the_top_of_your_library_lies_there_to_be_seen():
+    match = table({"board": ["Island", "Mountain", "Mountain", "Johann, Apprentice Sorcerer"], "library": ["Shock", "Island"]}, {})
+    shock = next(m for m in match.legal() if m.label.startswith("Cast Shock (from the top of your library)"))
+    assert match.board()["you"]["top"] == [shock.source] and match.board()["cards"][shock.source]["name"] == "Shock"
+    do(match, "Cast Shock (from the top of your library) on them")
+    assert match.board()["foe"]["life"] == 18
+    assert names(match, "you", "top") == ["Island"]

@@ -163,7 +163,8 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
         where = SET
     elif len(picks) == 2 and picks[1] in (ATK, DEF):
         where = picks[1]
-    return Action(move_id(move), words.of(move), verb, source=cid or None, targets=tuple(p for p in picks if p in d.name),
+    # A pick starts at nothing: the cards to choose from are what lights up, and the question names the card that asks.
+    return Action(move_id(move), words.of(move), verb, source=None if verb == "pick" else cid or None, targets=tuple(p for p in picks if p in d.name),
                   modes=(MODES.index(picks[0]),) if picks and picks[0] in MODES else (),
                   placement=where, chance=chance,
                   attackers=(cid,) if verb == "attack" else ())
