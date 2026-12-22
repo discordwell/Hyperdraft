@@ -83,19 +83,20 @@ function off(es: EncSim, s: FallState, uid: number): number {
   }
   return n;
 }
-/** A cost with `n` less to pay: the generic part first, then the coloured. */
-function less(cost: ManaCost, n: number): ManaCost {
+/**
+ * A cost with `n` less to pay: the generic part first, then the coloured. Where a cost of two colours loses some of them and
+ * not all, no rule says which stays, so what is left is mana of any colour. Regression (by hand, 2026-12-22): a Glass Shrimp
+ * that rose asked for the one Drift she had spent, with Glow to spare.
+ */
+export function less(cost: ManaCost, n: number): ManaCost {
   if (n <= 0) return cost;
   const generic = Math.max(0, cost.generic - n);
-  let left = n - (cost.generic - generic);
-  const pips: Partial<Record<Colour, number>> = {};
-  for (const c of COLOURS) {
-    const k = cost.pips[c] ?? 0;
-    const by = Math.min(k, left);
-    left -= by;
-    if (k > by) pips[c] = k - by;
-  }
-  return { generic, pips };
+  const asked = COLOURS.filter((c) => (cost.pips[c] ?? 0) > 0);
+  const pips = asked.reduce((k, c) => k + cost.pips[c]!, 0);
+  const left = Math.max(0, pips - (n - (cost.generic - generic)));
+  if (left === pips) return { generic, pips: cost.pips };
+  if (asked.length > 1) return { generic: left, pips: {} };
+  return { generic: 0, pips: left === 0 ? {} : { [asked[0]!]: left } };
 }
 export const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
 /** What the whole card costs now, every "costs less" counted; `young`: what it costs to cast it young. */

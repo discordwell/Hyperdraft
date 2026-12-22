@@ -88,7 +88,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:rise": [
     { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "No, unless it is Quick. It can guard, and rise from your next turn on." },
     { id: "rise-strike", q: "Can a follower rise and strike in the same turn?", a: "Only if it is Quick. Cast again it is new, so it can guard this turn and nothing else.", also: ["What do I give up when it rises?"] },
-    { id: "rise-pay", q: "Do I pay for a follower again after it has risen?", a: "Yes, 1 less for each time it has risen this fight, down to nothing.", also: ["Is a risen follower free to replay?", "How long does it stay cheaper?"] },
+    { id: "rise-pay", q: "Do I pay for a follower again after it has risen?", a: "Yes, 1 less for each time it has risen this fight, down to nothing. When a cost of two colours loses one of them, any mana pays the rest.", also: ["Is a risen follower free to replay?", "How long does it stay cheaper?"] },
     { id: "rise-twice", q: "Can a follower rise again in the same turn?", a: "Not by its own Rise. Laying Dim Water lets any follower rise, even one that has.", also: ["Can I cast a free follower again and again?"] },
   ],
   "t:act": [

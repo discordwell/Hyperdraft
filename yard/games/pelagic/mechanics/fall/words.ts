@@ -222,7 +222,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then a fry sinks to make room, or your smallest if there is no fry, even if it has just joined."),
     // Mana.
     rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
-    rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least."),
+    rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
     rule("source-again", "A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile."),
     rule("stones", `You have ${numberWord(t.stones[1] ?? 0)} mana stone in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3. Each counts as a source and gives one mana a turn, but it is not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them.`),
     rule("held", "A trick that lasts for the rest of the fight stays in one of Maren's arms, and goes back to your deck when the fight ends. Two of the same both work."),

@@ -16,7 +16,7 @@ import { allMine, foeRead, has, hunterOf, kinOf, kinPower, powerOf, toughnessOf 
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
-import { costNow, eachRise, offNow } from "./mana.ts";
+import { costNow, eachRise, less, offNow } from "./mana.ts";
 import { EATEN, ringPlaces, strikesLeft } from "./own.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -134,11 +134,11 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const face = faceAt(card.data, card.tier);
   const deeds = deedsOf(es.game, card.key, card.tier, kin);
   const grown = s.memo[String(uid)]?.growth ?? 0;
-  const pips = Object.values(face.cost.pips).reduce((n, k) => n + k, 0);
-  const cost = Math.max(0, face.cost.generic + pips - offNow(es, s, uid));
+  const asks = less(face.cost, offNow(es, s, uid));
+  const cost = wholeCost(asks);
   const body: Body | null = face.body === undefined ? null
     : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null };
-  return { cost, pips: face.cost.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };
+  return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };
 }
 /** What a card does for her over a few rounds, in health. */
 const worthOf = (body: { readonly power: number; readonly toughness: number } | null, d: Deeds): number =>
