@@ -240,6 +240,22 @@ describe('a match in the page', () => {
       expect(moves()).toEqual(['toss-a', 'toss-b-1', 'toss-c-2']);
     });
 
+    it('one waits for the one before it, also when that had to wait itself', async () => {
+      const toss = ['a', 'b', 'c'].map((id) => move(`toss-${id}`, { kind: 'toss', targets: [id] }));
+      first = hand(0, toss);
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await waitFor(() => expect(screen.getByLabelText('Ant').dataset.can).toBe('spot'));
+      click('Ant');
+      click('Bee');
+      for (const n of [1, 2]) {
+        moved = hand(n, toss);
+        await back();
+        await act(() => new Promise((done) => { setTimeout(done, 20); }));
+        click('Cow');
+        expect(moves()).toEqual(['toss-a', 'toss-b', 'toss-c'].slice(0, n + 1));
+      }
+    });
+
     it('a card clicked is taken up after it, and what is clicked then plays nothing', async () => {
       const aimed = (id: string) => move(`${id}-imp`, { source: id, targets: ['imp'] });
       first = page([step(0, board({ you: { hand: ['a', 'b', 'c'] }, cards }))], { moves: [aimed('a'), aimed('b'), MOVES[2]] });

@@ -44,6 +44,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [by, setBy] = useState<Grip | null>(null);
   const [made, setMade] = useState<Move | null>(null); // on its way to the server
   const sent = made !== null;
+  const under = useRef<Move | null>(null); // the same, known before the page has drawn it: the next click may come first
   const [early, setEarly] = useState<Early[]>([]);
   const [aim, setAim] = useState<Spot | null>(null);
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
@@ -105,7 +106,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   /** Put it back; not once it has been played. */
   const drop = useCallback(() => {
-    if (!live.current.made) clear();
+    if (!under.current) clear();
   }, [clear]);
 
   // A new board puts down whatever was held, in the same frame.
@@ -127,26 +128,28 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   /** Keeps a click until the board has caught up. The same again as what is under way is no second act. */
   const keep = useCallback((id: string, as: Early['as'], touch = false) => {
-    const doing = live.current.made ?? live.current.table.coming;
-    if (as === 'move' ? id === live.current.made?.id : doing?.source === id || doing?.targets.includes(id)) return;
+    const doing = under.current ?? live.current.table.coming;
+    if (as === 'move' ? id === under.current?.id : doing?.source === id || doing?.targets.includes(id)) return;
     setEarly((was) => (was.some((e) => e.id === id) ? was : [...was, { id, as, touch }]));
   }, []);
 
   const { act } = table;
   const make = useCallback((move: Move) => {
-    if (live.current.made || live.current.table.busy) {
+    if (under.current || live.current.table.busy) {
       keep(move.id, 'move');
       return;
     }
     const at = move.source ? thing(move.source) : move.targets[0] ? thing(move.targets[0]) : null;
+    under.current = move;
     setMade(move);
     setWays(null);
     setLooking(null);
     void act(move).then((why) => {
+      under.current = null;
       if (why) {
         note(why, at);
         clear();
-      } else setTimeout(() => setMade(null), 0);
+      } else setTimeout(() => setMade((now) => (now === move ? null : now)), 0);
     });
   }, [act, note, clear, keep]);
 
@@ -244,7 +247,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [aiming, board, seen, put, hold]);
 
   // ------------------------------------------------------------------------------------------- pointer and keys
-  const now = { table, moves, questionOf, hold, by, aim, mark, inHand, asked, made, sent, ways, board, raised, looking };
+  const now = {
+    table, moves, questionOf, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
+    get sent() { return sent || under.current !== null; },
+  };
   const live = useRef(now);
   live.current = now;
 
