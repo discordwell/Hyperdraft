@@ -30,7 +30,7 @@ function ended(after: boolean): GameState {
   const game = twoRooms(after);
   const s = buildExampleState(game, { case: CASE, difficulty: "regular", hp: 70, gold: 0, deck: [], relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
   const r = step(game, s, { t: "endTurn", payload: "" });
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 }
 

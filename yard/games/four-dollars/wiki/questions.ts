@@ -144,7 +144,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "triangle", q: "What does the red triangle on a lead mean?", a: "If you leave the lead until it goes cold, a later case changes. The lead says how.", also: ["what is the red triangle", "what is the warning sign on the map", "what is the exclamation mark on a lead"] },
   ],
   "t:boss": [
-    { id: "boss-how", q: "How do I beat a boss?", a: "Fill every step. One of them is to bring the boss down to 0 HP, and the others take symbols.", also: ["what do I need for a boss", "do I have to kill the boss"] },
+    { id: "boss-how", q: "How do I beat a boss?", a: "Fill every step of the case. That takes symbols, and one step needs the boss brought down to 0 HP.", also: ["what do I need for a boss", "do I have to kill the boss"] },
     { id: "boss-heal", q: "Do I get HP back after a boss?", a: `Yes, after the bosses of Acts 1 and 2. You get back all the HP you have lost, or ${HARD_BETWEEN} of it on Hard.`, also: ["do I heal after a boss", "does beating a boss heal me", "is my health full in the next act"] },
   ],
   "e:ragman": [
