@@ -1,6 +1,6 @@
 // What a foe has of its own on Wren's course, over the blocks and under the marks (2026-12-22, the foes' round): the
 // Stone Hound's head over its block, the Crawler on one, a Miner's pick or a stone in one, the shield behind a run of them. Where each is comes from the course as the page sees it
-// (`CourseView.foes`, `blocks[].stone`); while a turn is replayed, what the foe has done so far moves it (`DelveView.signs`).
+// (`CourseView.foes`, `blocks[].stone`); while a turn is replayed, what the foe has done so far moves it (table.tsx `stillDone`).
 // They take no press and say nothing: the signs do (signs.tsx).
 
 import type { CSSProperties } from "react";
@@ -69,25 +69,31 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
   return stones;
 }
 
-/** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten, and the blocks carried off. */
-export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly blocks: ReadonlySet<number> };
+/** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten, what is thrown down, and the blocks carried off. */
+export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number> };
 
 export function doneTo(signs: readonly FoeSign[]): DoneTo {
-  const pushed = new Map<number, number>(), gone = new Set<number>(), blocks = new Set<number>();
+  const pushed = new Map<number, number>(), gone = new Set<number>(), thrown = new Set<number>(), blocks = new Set<number>();
   for (const { kind, on } of signs) {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
+    if (kind === "throws" && "card" in on) thrown.add(on.card);
     if (kind !== "takes" && kind !== "eats") continue;
     if ("card" in on) gone.add(on.card);
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
   }
-  return { pushed, gone, blocks };
+  return { pushed, gone, thrown, blocks };
 }
 
-/** How a thing or a block goes as it is pushed along or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}`;
+/** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}`;
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out" });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
+/** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
+const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
+/** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
+export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
+  done.thrown.has(uid) ? THROWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : null;
 
 /** The shield behind the blocks it covers, its rim out past them on every side. */
 function Shield(props: { readonly from: number; readonly to: number; readonly l: FightLayout }) {

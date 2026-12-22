@@ -274,7 +274,7 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "stone", "takes", "eats", "hands"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands"]);
 
 /** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
 const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick"]);

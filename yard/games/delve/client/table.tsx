@@ -27,7 +27,7 @@ import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
@@ -59,6 +59,19 @@ export function courseOf(o: DelveObs | null): CourseView | null {
   if (o.turn !== null) return o.turn.course;
   const v = encounterOf(o.inner)?.mech?.["course"];
   return v === undefined ? null : (v as unknown as CourseView);
+}
+
+/** What the foes' own rules have done to something of hers in the page's own turn, as far as its replay has come. */
+export function foesDid(m: Pick<Model, "obs" | "shown" | "view">): readonly FoeSign[] {
+  const turn = encounterOf(pageObs(m)?.inner ?? null)?.turn;
+  return (m.view?.signs ?? []).flatMap((x) => (x.turn === turn ? [x.sign] : []));
+}
+/** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
+const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
+/** Of those (`foesDid`), what still shows on the page. */
+export function stillDone(m: Pick<Model, "obs" | "shown" | "view">): readonly FoeSign[] {
+  const over = m.view?.worked === encounterOf(pageObs(m)?.inner ?? null)?.turn;
+  return foesDid(m).filter((s) => !over || !OF_THE_WORK.has(s.kind));
 }
 
 /** The noise's view of the fight on a page, or null for a fight with none. */
@@ -735,7 +748,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const foes = standing(m);
   const lamp = lightFired(m);
   const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
-  const told = { will: o.turn?.after.signs ?? [], done: m.view?.signs ?? [] };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m) };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
