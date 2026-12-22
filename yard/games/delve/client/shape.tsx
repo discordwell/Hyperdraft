@@ -428,8 +428,10 @@ export type DelveView = {
   readonly seam?: { readonly turn: number; readonly n: number };
   /** Her walls the foes' blows have landed on in the last turn that had any, by uid, and whether each has cracked or fallen (2026-12-22). Absent: none has. */
   readonly walls?: { readonly turn: number; readonly hit: WallsHit };
-  /** How often each of her walls has hit a foe in the last turn any did, by uid (2026-12-22): it heaves as its stone leaves it. Absent: none has. */
-  readonly wallHits?: { readonly turn: number; readonly n: { readonly [uid: number]: number } };
+  /** How often each of her walls has hit a foe in the last turn any did, by uid (2026-12-22): it heaves as its stone leaves it. `at`: the block of the one that hits now, until the next card fires. Absent: none has. */
+  readonly wallHits?: { readonly turn: number; readonly n: { readonly [uid: number]: number }; readonly at: number | null };
+  /** What the last turn that changed any has done to the health of her walls so far, by uid, so that the number on each goes with its blow (2026-12-22): `n` more than the turn found it with, or, where it lay flat and `stood`, `n` in all. Absent: nothing has. */
+  readonly health?: { readonly turn: number; readonly by: { readonly [uid: number]: { readonly n: number; readonly stood: boolean } } };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };

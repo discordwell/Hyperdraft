@@ -290,7 +290,7 @@ export class FightStage {
   /** The wall on the block `n` hits `who`: a stone of it is there as the blow lands. */
   private fling(who: string, n: number, t: number, ms: number) {
     const rig = this.driver.director.rigs.get(who), x = spotsOf(this.scene)[n];
-    if (rig !== undefined && x !== undefined) this.flung.push({ x, to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
+    if (rig !== undefined && x !== undefined) this.flung.push({ x, from: rowOf(this.scene), to: this.placeOf(rig)-rig.height*figureAspect(rig.art)*.12, y: rig.feetY-rig.height*.5, t0: t, t1: t+ms, gone: t+ms+SCATTERS });
   }
 
   /** `who` is felled, by the blow that lands at `t` or, `down`, by then, and what it does as it falls lands on Wren at `lands`. One that lies there for a Mender only falls. */

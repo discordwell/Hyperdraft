@@ -79,11 +79,16 @@ export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<R
   const threw = m.view?.wallHits;
   return threw !== undefined && threw.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? threw.n : {};
 }
-/** The course as the page's own turn has it, its seam as far down as the replay has come. */
+/** The course as the page's own turn has it, its seam as far down, and each wall's health as far up or down, as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
-  const o = pageObs(m), course = courseOf(o), out = m.view?.seam;
-  if (course === null || out === undefined || (m.shown ?? null) === null || out.turn !== encounterOf(o?.inner ?? null)?.turn) return course;
-  return { ...course, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out.n) } };
+  const o = pageObs(m), course = courseOf(o), turn = encounterOf(o?.inner ?? null)?.turn;
+  if (course === null || (m.shown ?? null) === null) return course;
+  const out = m.view?.seam?.turn === turn ? m.view!.seam!.n : 0, by = m.view?.health?.turn === turn ? m.view!.health!.by : {};
+  const blocks = course.blocks.map((b) => {
+    const now = b.stands === null || !b.stands.wall ? undefined : by[b.stands.uid];
+    return now === undefined ? b : { ...b, stands: { ...b.stands!, health: Math.max(0, (now.stood ? 0 : b.stands!.health) + now.n), flat: b.stands!.flat && !now.stood } };
+  });
+  return { ...course, blocks, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out) } };
 }
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
@@ -2344,7 +2349,7 @@ export function rowShown(m: Pick<Model, "obs" | "shown" | "view">): { readonly l
 }
 
 /**
- * The block lit now: the one the Work being replayed fired last; null at rest, and null once the turn has ended (a card
+ * The block lit now: the one the Work being replayed fired last, or the wall's that hits a foe since (2026-12-22); null at rest, and null once the turn has ended (a card
  * the Work does not take off the course, one neither standing nor used up, has left the presented hand for the discard).
  */
 export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | null {
@@ -2358,7 +2363,8 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
     const d = cardData(played, h.card);
     return !inHand.has(h.uid as unknown as number) && d?.kind !== "stands" && d?.kind !== "spike" && d?.usedUp !== true;
   });
-  return discarded ? null : (o.turn?.fires[fired - 1]?.at ?? null);
+  const wall = m.view?.wallHits;
+  return discarded ? null : ((wall?.turn === enc.turn ? wall.at : null) ?? o.turn?.fires[fired - 1]?.at ?? null);
 }
 
 /** What a Work's noise wakes; `ahead`, the boss it goes on to wait with, where that Work ends the fight first. */

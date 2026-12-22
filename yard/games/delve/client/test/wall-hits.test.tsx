@@ -11,7 +11,7 @@ import { STONE_FROM, STOPPED } from "../foe-looks.ts";
 import { planOf } from "../plan.ts";
 import type { Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
-import { wallsThrew } from "../table.tsx";
+import { courseNow, firingAt, wallsThrew } from "../table.tsx";
 
 /** The Work of a row before one foe of 900, the Woken Bear unless named, as the shell lays it out. */
 function plays(row: Row, level: "light" | "off" = "light", key = "bear") {
@@ -49,6 +49,18 @@ describe("a wall's hit", () => {
     const { laid, uids, before } = plays([null, "pick", turf(40), "pick", turf(20)]);
     const heaved = (view: (typeof laid)[number]["view"]) => [2, 4].map((at) => wallsThrew({ obs: before, shown: null, view })[uids[at]!] ?? 0);
     expect([...new Set(laid.map((c) => heaved(c.view).join()))].slice(0, 4)).toEqual(["0,0", "1,0", "2,0", "2,1"]);
+  });
+
+  // Seen on the page: Wren's own card stayed lit while the wall hit, and the wall's number stood until the turn was over.
+  it("lights its wall's block until the next card fires, and its number goes down with it", () => {
+    const { laid, before } = plays([null, "pick", turf(40), "pick"]);
+    const at = (view: (typeof laid)[number]["view"]) => {
+      const m = { obs: before, shown: before, view };
+      return [firingAt(m), courseNow(m)!.blocks[2]!.stands!.health].join();
+    };
+    const seen = laid.map((c) => at(c.view));
+    // The Pick on block 2 (from 1), the wall with 40, then with 20; it mends 5 as it fires; the second Pick, and the wall with 25, then 13.
+    expect(seen.filter((x, i) => x !== seen[i - 1]).slice(0, 8)).toEqual([",40", "1,40", "1,20", "2,20", "2,25", "3,25", "3,13", "2,13"]);
   });
 
   it("costs nothing with motion off, and still no blow of hers", () => {

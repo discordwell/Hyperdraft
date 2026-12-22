@@ -54,7 +54,7 @@ const HOLD = {
   /** A wall takes a hit. */
   wall: 160,
   /** A stone flies from a wall to the foe the wall hits (2026-12-22): short, since under a Fold every wall may hit at every card. */
-  wallHits: 90,
+  wallHits: 110,
   /** The seam's face is dug. */
   dig: 240,
   /**
