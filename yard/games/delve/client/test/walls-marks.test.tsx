@@ -128,7 +128,7 @@ describe("the walls' and stones' marks before Work", () => {
     const laid = act(s, KEY.lay(hand[0]!, 0));
     const page = render(laid);
     expect(page).toContain("data-held-back");
-    expect(page).toContain("Held back a turn, it comes in");
+    expect(page).toContain("Held back a turn, it gets here");
     const next = engine.observe(laid).turn!.after.noise!.told[0]!;
     const now = engine.observe(s).turn!.noise!.told[0]!;
     expect([next.soonest, next.latest]).toEqual([now.soonest + 1, now.latest + 1]);
