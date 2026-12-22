@@ -674,8 +674,8 @@ export type StageTable = {
   readonly renderer?: Theatre;
   /**
    * Whether that stage draws with no WebGL2 too, its figures flat: it is then drawn there and on a page opened with
-   * `?nowebgl` as well, and the 2D stage only where it throws. For a stage whose picture is the board itself (Pelagic's
-   * lanes and places, 2026-12-22), which the 2D stage knows nothing of.
+   * `?nowebgl` as well, and the 2D stage only where it throws. For a stage whose picture is the board itself
+   * (places to drag a figure to, 2026-12-22), which the 2D stage knows nothing of.
    */
   readonly drawsFlat?: true;
   /** The poses an art key has, its idle first. */

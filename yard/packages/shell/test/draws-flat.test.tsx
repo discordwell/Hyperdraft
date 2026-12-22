@@ -22,8 +22,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("a game's own stage with no WebGL2, or on a page opened with ?nowebgl", () => {
   it("gives way to the 2D stage, and draws where it says it draws flat", () => {
-    // Regression (2026-12-22): Pelagic's lanes and places are its stage, which draws flat, and there the page showed the
-    // 2D stage: small figures, and nothing to drag a fish to.
+    // Regression (2026-12-22): a game whose places to drag a figure to are its stage's, which draws flat, showed the 2D
+    // stage there: small figures, and nothing to drag one to.
     for (const [search, webgl2] of [["?nowebgl", true], ["", false]] as const) {
       vi.stubGlobal("location", { search });
       vi.stubGlobal("WebGL2RenderingContext", webgl2 ? class {} : undefined);
