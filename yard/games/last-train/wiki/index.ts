@@ -4,7 +4,7 @@
 //
 // - `differ`: the front page, for a player who knows the genre: what is standard, then what is different, each with the
 //   rules that give it in full. Its figures are read from the pack.
-// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site; an example
+// - `lastAct`: the foes first met in Act 3, and its fights, have no page and are named nowhere on the site but behind a press on its plan page; an example
 //   fought there calls its foe "the foe" (test/wiki-site.test.ts reads the built site for their names).
 // - `drawn`, `pictures`: every card, fitting and foe is the art run's final, as the client shows it; the client draws its
 //   glyphs in code, and the wiki shows those. A fight's place is its act's plate, which the finals name by the act.
