@@ -1055,9 +1055,6 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"bg/case/he_cant_talk","kind":"bgCase","contentId":"he_cant_talk","file":"bg.case.he_cant_talk","parent":"bg/case/the_deacons_furnace","standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/knock_three_times","kind":"bgCase","contentId":"knock_three_times","file":"bg.case.knock_three_times","parent":"bg/case/two_drunks_swinging_act1","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/last_call_at_the_gilded_bell","kind":"bgCase","contentId":"last_call_at_the_gilded_bell","file":"bg.case.last_call_at_the_gilded_bell","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"bg/case/lot_thirty_one","kind":"bgCase","contentId":"lot_thirty_one","file":"bg.case.lot_thirty_one","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/ma_mulcahys_table","kind":"bgCase","contentId":"ma_mulcahys_table","file":"bg.case.ma_mulcahys_table","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/night_court","kind":"bgCase","contentId":"night_court","file":"bg.case.night_court","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
@@ -1561,9 +1558,6 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"relic/a_careful_man","kind":"relic","contentId":"a_careful_man","file":"relic.a_careful_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/a_dark_window","kind":"relic","contentId":"a_dark_window","file":"relic.a_dark_window","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/a_drinking_man","kind":"relic","contentId":"a_drinking_man","file":"relic.a_drinking_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"relic/a_hard_man","kind":"relic","contentId":"a_hard_man","file":"relic.a_hard_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/a_quiet_week","kind":"relic","contentId":"a_quiet_week","file":"relic.a_quiet_week","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"relic/ashtray","kind":"relic","contentId":"ashtray","file":"relic.ashtray","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
