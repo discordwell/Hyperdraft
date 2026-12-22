@@ -137,8 +137,8 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
   );
 }
 
-/** The picture over a choice: the bunk under its lamp, Keld herself, the fire. */
-const NIGHT_ART = { sleep: { key: "night/sleep", fit: "cover" }, sit: { key: "bust/smith", fit: "contain" }, burn: { key: "night/burn", fit: "cover" } } as const;
+/** The picture over a choice: the bunk under its lamp, Keld by her forge, the fire. */
+const NIGHT_ART: Readonly<Record<"sleep" | NightWork, string>> = { sleep: "night/sleep", sit: "night/sit", burn: "night/burn" };
 
 /** One of the night's choices: its picture, its name and what it gives, the whole of it the button. Greyed, with why, where no card can take it. */
 export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights: Nights; readonly o: DelveObs; readonly size: Size; readonly pic: number; readonly px: { readonly title: string; readonly line: string }; readonly style?: CSSProperties; readonly send: Props["send"] }) {
@@ -147,12 +147,16 @@ export function NightChoice(props: { readonly on: "sleep" | NightWork; readonly 
   const cards = on === "sleep" ? 1 : nights.cards[on].length;
   const words = NIGHT_WORDS[on];
   const tip = useTip({ title: words.title, line: on === "sleep" ? sleepLine(nights.heals) : workLine(on, o, cards) });
-  const art = NIGHT_ART[on];
   const look: CSSProperties = { ...CARD_BUTTON, ...ON_SLAB, padding: 0, width: size.w, height: size.h, display: "flex", flexDirection: "column", overflow: "hidden", flex: "none", ...(cards === 0 ? { opacity: 0.55 } : {}), ...props.style };
   const inside: ReactNode = (
     <>
-      <span aria-hidden="true" style={{ display: "block", width: "100%", height: props.pic, flex: "none", overflow: "hidden", borderBottom: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-        <Art artKey={art.key} w={size.w} h={props.pic} fit={art.fit} />
+      <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: props.pic, flex: "none", overflow: "hidden", borderBottom: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+        <Art artKey={NIGHT_ART[on]} w={size.w} h={props.pic} fit="cover" />
+        {on === "sit" && (
+          <span style={{ position: "absolute", left: 0, bottom: 0 }}>
+            <Art artKey="bust/smith" w={Math.round(size.w * 0.58)} h={props.pic - 6} fit="contain" />
+          </span>
+        )}
       </span>
       <span className="col" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: "6px 14px", textAlign: "center", boxSizing: "border-box", width: "100%" }}>
         <span className="display" style={{ fontSize: props.px.title, lineHeight: 1.1 }}>
@@ -223,7 +227,7 @@ export function NightPick(props: { readonly pick: NightCard; readonly work: Nigh
 // ---- the desk's page --------------------------------------------------------------------------------------------------
 
 /** The gap between the choices, the most each is wide, and its picture's height, in px. */
-const CHOICE = { gap: 18, w: 252, h: 296, pic: 140 } as const;
+const CHOICE = { gap: 20, w: 300, h: 330, pic: 164 } as const;
 
 /** Where the three choices stand in the room left of the forge: their width, and the first's left edge. */
 export function choicesAt(room: Size, clear: number): { readonly w: number; readonly x: number } {

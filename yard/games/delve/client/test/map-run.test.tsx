@@ -393,7 +393,7 @@ const RESTS: readonly RestAt[] = (() => {
     tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh)),
     () => at !== null,
     (_, s) => {
-      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "rest") : undefined;
+      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "either") : undefined;
       if (rest === undefined || at !== null) return;
       const come = engine.step({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp - 300 } } }, rest.key);
       if (!come.ok) throw new Error(come.reason);
@@ -451,7 +451,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         expect(m.opening).toMatchObject({ title: fight.case.name });
       }
       expect(client.views.over(store.getSnapshot().model)).toBeNull();
-      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "rest")!;
+      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "either")!;
       press(store, next.key);
       expect(store.getSnapshot().model.rested, r.to).toBe(0);
       expect(pageOf(store), r.to).not.toContain("data-rested");

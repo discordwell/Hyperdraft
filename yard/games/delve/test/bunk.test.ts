@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, endDay, legalActions, newRun, observe, seed, startDay, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, endDay, legalActions, makeMap, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { STARTER } from "../content/seeds.ts";
+import { STARTER } from "../mechanics/course/kinds.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 
@@ -14,19 +14,20 @@ function atBunk(act: 1 | 2 | 3, o: { readonly health?: number; readonly ore?: Re
   const s = cloneState(intoFirstFight(game, newRun(game, { seed: seed(5), difficulty: "regular" })));
   s.screen = { screen: "board" };
   s.run.act = act;
-  delete s.run.map;
-  s.run.day = 1;
-  startDay({ game, state: s, log: createLog(false) });
-  s.screen = { screen: "board" };
-  s.run.day = 5 + 1;
-  const map = s.run.map!;
-  map.at = map.stops.find((x) => x.row === 4)!.id;
+  s.run.day = 5;
+  const map = makeMap(game, s.run, act);
+  // Not an event's stop, whose choices would stand on the board after it.
+  map.at = map.stops.find((x) => x.row === 4 && x.kind !== "bench")!.id;
+  s.run.map = map;
   s.run.hp = Math.floor(s.run.maxHp * (o.health ?? 0.5));
   s.run.mech = { ...s.run.mech, course: { ore: { ...o.ore } } };
-  if (o.tier !== undefined) for (const c of Object.values(s.run.deck)) c.tier = o.tier;
+  if (o.tier !== undefined) for (const c of Object.values(s.run.deck)) Object.assign(c, { tier: o.tier });
   endDay({ game, state: s, log: createLog(false) });
-  if (s.run.map!.stops.find((x) => x.id === s.run.map!.at)?.kind !== "bunk") throw new Error(`act ${act}: the run did not come to the bunk`);
-  return s;
+  // With ore for a raise the run waits on the map before it, where the forge is open too.
+  const on = waysOn(s)[0];
+  const come = on === undefined ? s : take(s, on.action);
+  if (come.run.map!.stops.find((x) => x.id === come.run.map!.at)?.kind !== "bunk") throw new Error(`act ${act}: the run did not come to the bunk`);
+  return come;
 }
 
 const take = (s: GameState, a: Action): GameState => {

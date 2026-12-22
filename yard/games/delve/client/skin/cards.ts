@@ -7,7 +7,7 @@ import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
 type ObjectName = Tool | BuiltLook | "monolith" | "ore" | "frost" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
-type Item = [Place, ObjectName, string?, ObjectName?];
+type Item = [Place, ObjectName | null, string?, ObjectName?];
 
 // An illustration always carries the actual object. Leave abstract actions
 // with their existing window mark, including the arrow for a far hit.
@@ -61,8 +61,8 @@ const EVENT_ITEMS: Readonly<Record<string, Item>> = {
   table: ["hall","timber",I.wood,"lamp"], sky: ["hall","ore",I.rootsMetal,"lode"],
 };
 
-/** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, and the fire a card burns on. */
-const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/burn": ["fell","fire"] };
+/** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, the forge with room at its left for Keld, and the fire a card burns on. */
+const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/sit": ["fell",null,I.iron,"forge"], "night/burn": ["fell","fire"] };
 
 const recipe = (key: string) => NIGHT_ITEMS[key] ?? (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
 export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
@@ -156,6 +156,6 @@ export const vignette = cached(64, key => {
   r.fill(0,0,r.w,5,tone(g.course,-4));
   r.fill(0,0,r.w,2,g.lip);
   if (second) stamp(r,object(second,place,metal),37);
-  stamp(r,object(name,place,metal),second ? 15 : 26);
+  if (name !== null) stamp(r,object(name,place,metal),second ? 15 : 26);
   return r;
 });
