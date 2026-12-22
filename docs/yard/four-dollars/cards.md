@@ -107,10 +107,10 @@ Twenty-four deals can't tell a gain of two or three runs from luck. What they do
 | | Before | After |
 |---|---|---|
 | Pairs with the same words, numbers aside | 10 | 2 |
-| Pairs with one effect at another size | 41 | 31 |
+| Pairs with one effect at another size | 41 | 30 |
 | Pairs with one job | 49 | 43 |
-| Cards in any such pair | 40 | 28 |
-| Cards that are only numbers | 18 | 14 |
-| Upgrades that are only a bigger number (of 209) | 81 | 84 |
+| Cards in any such pair | 40 | 26 |
+| Cards that are only numbers | 18 | 13 |
+| Upgrades that are only a bigger number (of 209) | 81 | 87 |
 
 The last row was the next piece of work: it is 4 now ([`upgrades.md`](upgrades.md)).
