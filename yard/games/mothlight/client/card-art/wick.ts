@@ -58,9 +58,9 @@ export const wick: Readonly<Record<string, Picture>> = {
   },
   match: (p) => {
     const { c } = p;
-    return p.sky(100, [0, c.top], [1, c.sky]) + p.glow(74, 38, 88, c.warm, 0.85) + p.line("M212 116L88 50", c.ink, 13) + p.line("M211 112L88 47", p.lin(84, 46, 190, 104, [0, c.ink], [0.1, c.body], [0.22, c.warm], [0.4, c.glow], [1, c.warm]), 9) + p.line("M208 116L112 65", c.body, 2.5, 0.4) +
+    return p.sky(100, [0, c.top], [1, c.sky]) + p.at(16, 4, p.glow(74, 38, 88, c.warm, 0.85) + p.line("M212 116L88 50", c.ink, 13) + p.line("M211 112L88 47", p.lin(84, 46, 190, 104, [0, c.ink], [0.1, c.body], [0.22, c.warm], [0.4, c.glow], [1, c.warm]), 9) + p.line("M208 116L112 65", c.body, 2.5, 0.4) +
       p.burst(82, 44, -210, 40, 9, 46, c.glow, 0.5) + p.at(86, 54, p.flame(0, 0, 66), -24) + p.fill(oval(84, 46, 7), c.own) +
-      p.specks([[108, 14, 2.4], [122, 12, 1.6], [134, 17, 2.2], [146, 25, 1.6], [154, 36, 2], [159, 48, 1.3], [46, 74, 2], [58, 82, 1.5], [34, 60, 1.5], [30, 34, 1.7], [40, 14, 1.4]], c.glow);
+      p.specks([[108, 14, 2.4], [122, 12, 1.6], [134, 17, 2.2], [146, 25, 1.6], [154, 36, 2], [159, 48, 1.3], [46, 74, 2], [58, 82, 1.5], [34, 60, 1.5], [30, 34, 1.7], [40, 14, 1.4]], c.glow));
   },
   spark: (p) => {
     const { c } = p;
@@ -86,20 +86,20 @@ export const wick: Readonly<Record<string, Picture>> = {
     // It leans a little, so it is a candle and not a bench; the flames and the drips stand upright all the same.
     const end = (x: number, y: number, side: number) => p.glow(x, y - 16, 40, c.glow, 0.95) + p.line(`M${x - side * 6} ${y - 2}L${x + side * 2} ${y - 4}`, c.ink, 2.6) + p.at(x + side * 2, y + 1, p.flame(0, 0, 44), side * 5, side < 0 ? undefined : "-1 1");
     return p.sky(100, [0, c.sky], [0.6, c.low], [1, c.sky]) + p.glow(100, 52, 120, c.glow, 0.3) +
-      p.fill("M64 68H75C75 80 74 94 70 94S65 82 64 68ZM84 64H92C92 72 91 78 88 78S84 72 84 64ZM122 54H131C131 66 130 76 127 76S122 66 122 54ZM133 50H139C139 58 138 63 136 63S133 58 133 50Z", c.glow) +
-      p.at(100, 54, p.fill("M-42-9H42C49-7 52-3 52 0S49 7 42 9H-42C-49 7-52 3-52 0S-49-7-42-9Z", p.lin(-50, 0, 50, 0, [0, c.glow], [0.2, c.hot], [0.8, c.hot], [1, c.glow])) + p.fill("M-52 1C-30 5 30 5 52 1C52 4 48 8 42 9H-42C-48 8-52 4-52 1Z", c.warm, 0.75), -13) + end(49, 66, -1) + end(151, 42, 1);
+      p.at(20, 0, p.fill("M64 68H75C75 80 74 94 70 94S65 82 64 68ZM84 64H92C92 72 91 78 88 78S84 72 84 64ZM122 54H131C131 66 130 76 127 76S122 66 122 54ZM133 50H139C139 58 138 63 136 63S133 58 133 50Z", c.glow), 0, "0.8 1") +
+      p.at(100, 54, p.fill("M-42-9H42C49-7 52-3 52 0S49 7 42 9H-42C-49 7-52 3-52 0S-49-7-42-9Z", p.lin(-50, 0, 50, 0, [0, c.glow], [0.2, c.hot], [0.8, c.hot], [1, c.glow])) + p.fill("M-52 1C-30 5 30 5 52 1C52 4 48 8 42 9H-42C-48 8-52 4-52 1Z", c.warm, 0.75), -13, "0.8 1") + end(60, 64, -1) + end(140, 45, 1);
   },
   vigil: (p) => {
     const { c } = p;
     // The night turns round one star, and the moth stays where it is.
     let far = "", near = "";
     for (let i = 0; i < 18; i++) {
-      const r = 9 + i * 8, at = (a: number) => `${(124 + r * Math.cos(a)).toFixed(1)} ${(26 + r * Math.sin(a)).toFixed(1)}`;
+      const r = 9 + i * 8, at = (a: number) => `${(142 + r * Math.cos(a)).toFixed(1)} ${(26 + r * Math.sin(a)).toFixed(1)}`;
       for (let j = 0; j < 2; j++) { const a = i * 2.4 + j * 3.1, d = `M${at(a)}A${r} ${r} 0 0 1 ${at(a + 1.1 + ((i * 5) % 4) * 0.3)}`; if ((i + j) % 3 === 0) near += d; else far += d; }
     }
-    const watcher = p.line("M3-46C4-56 12-60 19-58M-2-47C-4-57 2-64 8-66", c.haze, 1.6) + p.fill("M-2-40C8-34 9-10 4 0H-4Z", c.warm) + p.solid("M-3-40C-20-30-27-10-24 3C-14 4-4 3 1 0C3-14 2-30-3-40Z", p.lin(-24, 0, 4, 0, [0, c.low], [1, c.haze]), { from: [1.4, 1], on: p.line("M-3-36C-10-24-15-10-17 2M-1-30C-4-18-7-8-8 2", c.sky, 1.3, 0.7) }) + p.fill(oval(1, -42, 7.500), c.haze) + p.fill(oval(4, -42.500, 2), c.ink);
-    return p.sky(100, [0, c.top], [0.7, c.sky], [1, c.low]) + p.line(far, c.haze, 1.3, 0.55) + p.line(near, c.hot, 1.7, 0.85) + p.fill(oval(124, 26, 2.8), c.hot) +
-      p.glow(88, 58, 44, c.warm, 0.95) + p.solid("M-4 62C16 60 34 70 58 71H100C108 75 106 84 120 89L132 104H-4Z", c.ink, { rim: c.low, from: [0, 1.6] }) + p.at(62, 71, watcher, 0, 1.05) + p.at(88, 60, lantern(p), 0, 0.26);
+    const watcher = p.line("M3-46C4-56 12-60 19-58M-2-47C-4-57 2-64 8-66", c.rim, 1.8) + p.fill("M-2-40C8-34 9-10 4 0H-4Z", c.warm) + p.solid("M-3-40C-20-30-27-10-24 3C-14 4-4 3 1 0C3-14 2-30-3-40Z", p.lin(-24, 0, 4, 0, [0, c.haze], [0.7, c.rim], [1, c.hot]), { from: [1.4, 1], on: p.line("M-3-36C-10-24-15-10-17 2M-1-30C-4-18-7-8-8 2", c.low, 1.5, 0.8) }) + p.fill(oval(1, -42, 7.500), c.rim) + p.fill(oval(4, -42.500, 2), c.ink);
+    return p.sky(100, [0, c.top], [0.7, c.sky], [1, c.low]) + p.line(far, c.haze, 1.4, 0.7) + p.line(near, c.hot, 2, 0.95) + p.fill(oval(142, 26, 2.8), c.hot) +
+      p.glow(103, 58, 44, c.warm, 0.95) + p.solid("M-4 60C24 58 44 70 70 71H114C122 75 120 84 134 89L146 104H-4Z", c.ink, { rim: c.low, from: [0, 1.6] }) + p.at(77, 71, watcher, 0, 1.05) + p.at(103, 60, lantern(p), 0, 0.26);
   },
   smoulder: (p) => {
     const { c } = p;

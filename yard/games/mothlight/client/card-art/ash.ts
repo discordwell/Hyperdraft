@@ -121,7 +121,7 @@ export const ash: Readonly<Record<string, Picture>> = {
     const prow = "M0 0C-8-14-20-34-38-52C-34-54-30-54-27-52C-8-30 20-22 62-20H130V0Z";
     const boat = (x: number, y: number, size: number) => p.at(x, y, p.solid(prow, c.ink, { rim: c.warm, from: [-0.6, 1.8], on: p.line("M-20-36C0-16 30-12 62-11H130M-9-18C8-6 34-4 60-4H130", c.body, 1.8) }) + p.line("M10-22V-34M22-20V-30", c.ink, 3), 0, size);
     return p.fill("M0 0H200V100H0Z", p.lin(0, 0, 0, 84, [0, c.warm], [1, c.glow])) + p.fill(oval(100, 84, 130, 70), p.rad(100, 80, 120, [0, c.hot], [0.6, c.glow, 0.7], [1, c.glow, 0])) + row(1, 88, c.glow, 0) + row(0.74, 88, c.haze, 6) + row(0.5, 88, c.hot, -5) +
-      p.fill("M0 82C40 78 140 78 200 82V100H0Z", c.ink) + boat(150, 86, 0.78) + boat(100, 88, 1) + boat(54, 90, 1.24) + p.fill("M0 91C40 88 90 94 130 91S180 90 200 92V100H0Z", c.warm) + p.line("M14 95H52M70 97H120M136 94H180M90 93H110", c.hot, 1.6, 0.9) + p.specks([[30, 10, 1.8], [84, 6, 1.5], [128, 12, 1.8], [170, 8, 1.5], [60, 18, 1.4], [186, 22, 1.4]], c.hot);
+      p.fill("M0 82C40 78 140 78 200 82V100H0Z", c.ink) + boat(168, 86, 0.76) + boat(130, 88, 0.96) + boat(88, 90, 1.2) + p.fill("M0 91C40 88 90 94 130 91S180 90 200 92V100H0Z", c.warm) + p.line("M14 95H52M70 97H120M136 94H180M90 93H110", c.hot, 1.6, 0.9) + p.specks([[30, 10, 1.8], [84, 6, 1.5], [128, 12, 1.8], [170, 8, 1.5], [60, 18, 1.4], [186, 22, 1.4]], c.hot);
   },
   bonfire: (p) => {
     const { c } = p;

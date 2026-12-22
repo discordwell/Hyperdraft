@@ -55,10 +55,10 @@ export const wall: Readonly<Record<string, Picture>> = {
   cupped: (p) => {
     const { c } = p;
     // The light is in the water, so the hands are bright where they hold it and dark at the finger ends.
-    const lit = p.lin(0, 8, 0, 58, [0, c.body], [0.5, c.low], [1, c.haze]);
+    const lit = p.lin(0, 8, 0, 54, [0, c.body], [0.35, c.low], [0.7, c.own], [1, c.rim]);
     const finger = (d: string, w: number) => p.line(d, c.ink, w + 3) + p.line(d, lit, w);
     const hand = finger("M-47 54C-52 44-50 34-45 28", 11) + finger("M-35 50C-39 36-37 24-31 17", 12) + finger("M-22 48C-25 32-22 20-17 13", 12.5) + finger("M-9 48C-10 34-8 26-5 20", 12);
-    const palm = p.solid("M-56 44C-60 66-46 82-34 104H0V60C-20 62-44 56-56 44Z", c.body, { rim: c.low, from: [2, 0], on: p.line("M-44 62C-36 72-22 78-8 80", c.ink, 2.2, 0.6) }) + p.line("M-50 64C-56 56-56 48-46 44L-37 43", c.ink, 14) + p.line("M-50 64C-56 56-56 48-46 44L-37 43", p.lin(-56, 56, -34, 44, [0, c.body], [1, c.haze]), 11.5);
+    const palm = p.solid("M-56 44C-60 66-46 82-34 104H0V60C-20 62-44 56-56 44Z", p.lin(0, 50, 0, 100, [0, c.low], [0.5, c.body], [1, c.ink]), { rim: c.own, from: [1.4, 0], on: p.line("M-44 62C-36 72-22 78-8 80", c.ink, 2.2, 0.6) }) + p.line("M-50 64C-56 56-56 48-46 44L-37 43", c.ink, 14) + p.line("M-50 64C-56 56-56 48-46 44L-37 43", p.lin(-56, 56, -34, 44, [0, c.body], [1, c.haze]), 11.5);
     return p.sky(100, [0, c.top], [1, c.sky]) + p.glow(100, 52, 84, c.own, 0.75) + p.at(100, 4, hand + `<g transform="scale(-1 1)">${hand}</g>`) +
       p.fill("M50 52C66 46 86 48 100 53C114 48 134 46 150 52C146 68 122 76 100 76S54 68 50 52Z", p.rad(100, 56, 50, [0, c.hot], [0.5, c.glow], [1, c.own])) + p.line("M66 60C74 65 82 67 90 68M112 66C120 65 128 63 134 60", c.own, 2) + p.fill(spark(100, 55, 17), c.hot) + p.fill(spark(100, 55, 13), c.own, 0.35) +
       p.at(100, 6, palm + `<g transform="scale(-1 1)">${palm}</g>`) + p.line("M100 70V104", c.ink, 2.6) + p.fill("M78 86C81 91 82 95 78 96C74 95 75 91 78 86ZM124 80C126 84 127 87 124 88C121 87 122 84 124 80Z", c.glow);
@@ -113,7 +113,7 @@ export const wall: Readonly<Record<string, Picture>> = {
     const star = (x: number, y: number, r: number) => { const ray = (l: number, w: number) => `M${x} ${y - l}L${x + w} ${y}L${x} ${y + l}L${x - w} ${y}ZM${x - l * 0.8} ${y}L${x} ${y - w}L${x + l * 0.8} ${y}L${x} ${y + w}Z`; return p.glow(x, y, r * 4.4, c.hot, 1) + p.fill(ray(r * 3.6, r * 0.3), c.hot, 0.9) + p.fill(oval(x, y, r), c.hot); };
     const veil = (d: string, o: number) => p.fill(d, p.lin(0, 0, 0, 88, [0, c.own, o * 0.3], [0.5, c.own, o], [0.8, c.haze, o * 0.8], [1, c.haze, 0]));
     return p.sky(100, [0, c.top], [0.7, c.sky], [1, c.low]) + veil("M-4 0H26C38 20 54 26 60 44C64 58 52 70 58 88H22C16 70 30 58 24 44C18 30 2 20-4 0Z", 0.9) + veil("M60 0H96C104 18 124 26 124 46C124 62 112 72 116 90H70C68 74 84 62 82 46C80 30 64 20 60 0Z", 0.6) + veil("M140 0H176C180 18 196 28 192 46C188 62 176 70 182 88H142C138 72 156 60 154 44C152 28 142 18 140 0Z", 0.9) + p.stars(12, 70) +
-      star(82, 38, 9) + star(118, 31, 11) + p.fill(pines([8, 98, 52], [30, 98, 38], [50, 98, 28], [150, 98, 30], [170, 98, 42], [193, 98, 56]), c.ink) + p.fill(pines([68, 98, 18], [86, 98, 23], [106, 98, 16], [126, 98, 21]), c.ink) + p.fill("M0 95C40 90 70 96 100 93S160 90 200 94V100H0Z", c.ink);
+      star(88, 40, 9) + star(124, 32, 11) + p.fill(pines([8, 98, 52], [30, 98, 38], [50, 98, 28], [150, 98, 30], [170, 98, 42], [193, 98, 56]), c.ink) + p.fill(pines([68, 98, 18], [86, 98, 23], [106, 98, 16], [126, 98, 21]), c.ink) + p.fill("M0 95C40 90 70 96 100 93S160 90 200 94V100H0Z", c.ink);
   },
   wall: (p) => {
     const { c } = p;
