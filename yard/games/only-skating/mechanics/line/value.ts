@@ -332,8 +332,20 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
 
 // ---- the parts ---------------------------------------------------------------------------------------------------------
 
+/**
+ * What a part saves her a fight for each point it takes from the foes, and for each card or energy it gives her, in health.
+ * Far under what a turn's search counts them at (`FOE_HP`, `CARD_HP`): that is a point now, and this is one of the
+ * hundred and fifty a fight of Acts 2 and 3 asks for, whose fights cost her about ten. At the search's prices the player
+ * took any part that adds points before the Block that kept her standing (players/again.ts `--ones`).
+ */
+const PART_FOE = 0.1;
+const PART_CARD = 1.2;
+/** Rides a fight, and the turns a landed line has ridden: this player's, who rides on far less than a player may. */
+const PART_RIDES = { rides: 0.5, ridden: 0.4 } as const;
+/** The run's weights (packages/sim) were set on parts that came to about twenty a fight; a part here comes to about five. */
+const PART_SCALE = 4;
 /** A fight of the probe pack as the parts price themselves by it (`parts.ts` `PartRow.worth`), everything in her health. */
-const usualFight = (t: LineTuning): UsualFight => ({ ...A_FIGHT, times: usualTimes(t), foe: FOE_HP, block: BLOCK_HP, card: CARD_HP, energy: CARD_HP, grip: gripHp(t), symbol: (k) => symbolWorth(t, k) * FOE_HP });
+const usualFight = (t: LineTuning): UsualFight => ({ ...A_FIGHT, ...PART_RIDES, times: usualTimes(t), foe: PART_FOE, block: BLOCK_HP, card: PART_CARD, energy: PART_CARD, grip: gripHp(t), symbol: (k) => symbolWorth(t, k) * PART_FOE });
 
 /**
  * What a part the line reads is worth a fight, in health (core `relicWorth`); 0 for any other relic. Its row says what it
@@ -346,7 +358,7 @@ export function lineRelicWorth(game: Game, relic: RelicId, deck?: readonly DeckC
   if (key === null) return 0;
   const row = PART_ROWS[key];
   const held = deck === undefined ? null : heldOf(deck);
-  const usual = row.worth(usualFight(t), t.parts, t, held);
+  const usual = PART_SCALE * row.worth(usualFight(t), t.parts, t, held);
   if (held === null || row.works === undefined || held.size === 0) return usual;
   const share = held.cards.filter((c) => row.works!(c, held)).length / held.size;
   return usual * Math.min(MOST_FIT, share / (row.wants ?? USUAL_FIT));
