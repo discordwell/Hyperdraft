@@ -20,8 +20,8 @@ import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, postOf, shelter, stations } from "./stand.ts";
 
-/** The fish in the hand: where it is and the order it would take there. `stuck`: carried by a click, not a press. */
-export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
+/** The fish in the hand: where it is and the order it would take there; `home`, the one it had when it was taken up. `stuck`: carried by a click, not a press. */
+export type Hand = { readonly id: number; readonly home: OrderChoice; x: number; y: number; order: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
 
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "sleep" | "doze" | "lie";
 type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
@@ -203,6 +203,8 @@ export class Scene {
       this.past.hunt = false;
       for (const s of [this.past.met, this.past.struck, this.past.fed, this.past.tended, this.past.dead, this.past.felled]) s.clear();
       this.timers = [];
+      // A blow the last turn left on its way is over with it.
+      for (const l of this.lanes.values()) l.surge = -1;
       for (const a of this.actors.values()) {
         a.play = null;
         a.tween = null;

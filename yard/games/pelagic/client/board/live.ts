@@ -156,7 +156,7 @@ class Live {
     if (s === null || s === undefined || f === undefined || a === undefined || !s.board.planning) return;
     const at = p ?? { x: a.x, y: a.y - 14 };
     this.word = null;
-    s.hand = { id, x: at.x, y: at.y, order: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, refused: null, since: s.clock, touch: o.touch, stuck: o.stuck };
+    s.hand = { id, home: f.order, x: at.x, y: at.y, order: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, refused: null, since: s.clock, touch: o.touch, stuck: o.stuck };
     s.hover = null;
     s.touched = s.clock;
     // The water says it all while a fish is in the hand: no card of words opens over it.
@@ -178,7 +178,7 @@ class Live {
     const was = h.order;
     h.refused = refusedAt(s, h, f);
     // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
-    const now = h.refused === null ? placeAt(s, h, f, was) : { order: f.order, side: h.side };
+    const now = h.refused === null ? placeAt(s, h, f, was) : { order: h.home, side: h.side };
     if (now !== null) {
       h.order = now.order;
       h.side = now.side;
