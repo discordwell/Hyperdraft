@@ -46,15 +46,12 @@ const tempo = (waited: number, falls: Falls): number => {
 };
 
 type Side = 'you' | 'foe';
-/** Whose each card on the board is: by where it stands, or as the card says. */
+/** Whose each card on the board is: as the card says (one that stands before your door may be theirs), else by where it stands. */
 function sides(board: Board, zones: Map<string, string>): (id: string) => Side | null {
+  const one = (v: unknown): v is Side => v === 'you' || v === 'foe';
   return (id) => {
-    const zone = zones.get(id)?.split('.');
-    if (zone?.includes('you')) return 'you';
-    if (zone?.includes('foe')) return 'foe';
     const card = board.cards[id];
-    const own = card?.owner ?? card?.side;
-    return own === 'you' || own === 'foe' ? own : null;
+    return [card?.owner, card?.side].find(one) ?? zones.get(id)?.split('.').find(one) ?? null;
   };
 }
 
