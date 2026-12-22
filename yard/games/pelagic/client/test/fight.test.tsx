@@ -274,7 +274,8 @@ describe("the fight page", () => {
         expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
         const t = obs.turn;
         if (t !== null) {
-          expect(v.get(VALUE.inks), at).toBe(ink === null ? undefined : String(ink.inks));
+          expect(v.get(VALUE.inkPrice), at).toBe(ink === null || ink.next.health === 0 ? undefined : String(ink.next.health));
+          if (ink !== null) expect(html.includes('data-words="ink-free"'), `${at}: a free ink says so`).toBe(!(t.spend?.open === true) && ink.next.health === 0);
           if (t.outcome !== null) {
             expect(v.get(VALUE.hunterLoses), at).toBe(String(t.outcome.hunter));
             expect(v.get(VALUE.marenTakes), at).toBe(String(t.outcome.maren.afterBlock));

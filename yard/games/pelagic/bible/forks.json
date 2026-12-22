@@ -24,7 +24,7 @@
       "id": "ink-bill",
       "from": "synthesis 5, 14.3 F2; the owner, 2026-12-21 (no ink given; a stronger ink); hd-scratch/pelagic-design/ink.md",
       "measure": "Inks a fight by the searching player, by turn and by the hit she faced; the share of fights with a second ink; health lost a fight; runs won with ink forbidden against allowed.",
-      "direction": "The standing ink (the hunt's next strikes do nothing to her or her followers; the nth ink of a fight costs 3 x (n - 1) health, so the first is free; no ink given) is kept while it is inked on some turns and not most, more often the bigger the hit faced, and forbidding it costs runs. A bill of draws alone was inked on nearly every turn with a hit of 3 or more, and is no choice.",
+      "direction": "The standing ink (the first ink of a fight stops the hunt's strikes on her and her followers and is free; each later one halves them, for 2 x (n - 1) health; no ink given) is kept while it is inked on some turns and not most, more often the bigger the hit faced, and forbidding it costs runs. An ink that always stops the strikes was a button (98 of 100 Hard runs won at any strike size), and a bill of draws alone was inked on nearly every turn with a hit of 3 or more.",
       "player": "the reference player: the engine's searching player (sim makeBot t2), whose leaf adds the fall's and the ink's value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
       "population": "whole runs of three acts x 200 dev seeds, the same seeds every arm",
       "arms": [
@@ -37,22 +37,20 @@
           "sets": {
             "tuning.mech.ink.form": "me",
             "tuning.mech.ink.bill": "drawAndHealth",
-            "tuning.mech.ink.step": 2,
             "tuning.mech.ink.first": "given"
           }
         },
         {
-          "name": "first-stops",
+          "name": "every-stop",
           "sets": {
-            "tuning.mech.ink.form": "firstStops",
-            "tuning.mech.ink.step": 2
+            "tuning.mech.ink.form": "stop",
+            "tuning.mech.ink.step": 3
           }
         },
         {
           "name": "health",
           "sets": {
-            "tuning.mech.ink.bill": "health",
-            "tuning.mech.ink.step": 2
+            "tuning.mech.ink.bill": "health"
           }
         },
         {
@@ -444,14 +442,14 @@
         "to": 200
       },
       {
-        "id": "ink-bill-first-stops",
+        "id": "ink-bill-every-stop",
         "cmd": [
           "node",
           "games/pelagic/players/forks.ts",
           "--fork",
           "ink-bill",
           "--arm",
-          "first-stops",
+          "every-stop",
           "--pool",
           "dev",
           "--from",

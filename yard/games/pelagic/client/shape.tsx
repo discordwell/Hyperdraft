@@ -151,18 +151,18 @@ export type After = {
   readonly followers: Readonly<Record<number, FollowerAfter>>;
   /** Each foe on the board now, by uid. */
   readonly foes: Readonly<Record<number, FoeAfter>>;
-  /** Maren's health as the hunt's turn leaves it (the ink's bill comes after, as her next turn starts). */
+  /** Maren's health as her next turn starts: after the hunt's turn, and with the ink's bill paid (never below 1 by the bill). 0: she falls. */
   readonly hp: number;
   /** The fall as the hunt's turn leaves it. */
   readonly fall: number;
   /** Each foe that strikes at Maren in the hunt's turn, in the order they act. */
   readonly hunt: readonly HuntStrike[];
   /**
-   * What cannot be known before the turn ends: `drew`, a card comes off the unseen pile in the turn (the copy draws one
-   * of its own), so what follows it may differ; `hidden`, a strike is dark or a newcomer's move not yet picked, so the
-   * hunt's turn may do more than it says.
+   * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to a follower free to be
+   * pulled in front of it (`FollowerAfter.doubt`), and to the fall. False where the ink stops every strike, dark or not.
+   * A card drawn in the turn changes no number here, so it is no doubt.
    */
-  readonly unknown: { readonly drew: boolean; readonly hidden: boolean };
+  readonly hidden: boolean;
 };
 
 export type FollowerAfter = {
@@ -174,6 +174,8 @@ export type FollowerAfter = {
   readonly takes: number;
   /** Where it dies: at the turn's end, in the hunt's turn, or not. */
   readonly dies: "end" | "hunt" | null;
+  /** A dark strike may pull it in front of itself (`After.hidden`; it stands untapped and guards nothing): what it takes is a guess. */
+  readonly doubt: boolean;
 };
 
 export type FoeAfter = {
@@ -457,7 +459,8 @@ export const VALUE = {
   putDown: "putDown",
   mana: (c: Colour) => `mana:${c}`,
   manaNow: "manaNow",
-  inks: "inks",
+  /** What the next ink costs, on its button before the press (the owner, 2026-12-21: abilities show their price). */
+  inkPrice: "ink:price",
   handLimit: "handLimit",
   power: (follower: number) => `f${follower}:power`,
   toughness: (follower: number) => `f${follower}:toughness`,

@@ -126,7 +126,7 @@ export const facts: FactsTable<Shape> = {
     const mech = mechOf(o);
     if (mech !== null) {
       const f = mech.fall;
-      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.inks]: mech.ink.inks });
+      Object.assign(t, { [VALUE.fall]: f.fall, [VALUE.putDown]: f.putDown, [VALUE.manaNow]: f.manaNow, [VALUE.handLimit]: f.handLimit, [VALUE.inkPrice]: mech.ink.next.health });
       // Each colour's mana in the pool, and how many laid sources give it.
       for (const c of COLOURS) Object.assign(t, { [VALUE.mana(c)]: f.mana[c], [VALUE.sources(c)]: f.sources.filter((s) => s.colours.includes(c)).length });
       for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.plate.power, [VALUE.toughness(x.id)]: x.plate.toughness });

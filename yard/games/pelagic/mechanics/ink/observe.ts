@@ -37,6 +37,12 @@ function cutRule(cut: InkCut): string {
 /** The inks of a fight a bill under `alternate` takes the draw on, in words: "first, third and fifth". */
 const alternateInks = (t: InkTuning): string => (t.first === "free" ? "second, fourth and sixth" : "first, third and fifth");
 
+/** A rising bill in words: "nothing for the first ink of a fight, 2 health for the second, 4 for the third, and 2 more each time after". */
+export const risingSaid = (t: InkTuning): string => {
+  const health = (n: number): number => billFor(t, n, false).health;
+  return `nothing for the first ink of a fight, ${health(2)} health for the second, ${health(3)} for the third, and ${t.step} more each time after`;
+};
+
 /** The ink's rules, one a sentence, as the tuning plays them (F2's arms say their own bill; the form says what an ink does). */
 export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
   // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
@@ -49,14 +55,16 @@ export function inkRules(t: InkTuning, one = false): readonly MechRule[] {
         : t.bill === "alternate"
           ? `An ink's bill comes as Maren's next turn starts: the ${alternateInks(t)} inks of a fight each take ${one ? "one card of her draw" : "her draw"}, and the others take nothing.`
           : t.bill === "rising"
-            ? `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink before it this fight, and she draws as before.`
-            : `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink this fight, that ink included, and she draws as before.`;
+            ? `An ink's bill comes as Maren's next turn starts: ${risingSaid(t)}.`
+            : `An ink's bill comes as Maren's next turn starts: she loses ${t.step} health for each ink this fight, that ink included.`;
   // A bill that takes health has a floor, meets no guard, and can be refused; a bill of draws alone has none of these.
   const health = t.bill === "drawAndHealth" || t.bill === "rising" ? t.step > 0 : t.bill === "health";
+  const first = cutFor(t, 1);
   const later = cutFor(t, 2);
   return [
-    { id: "ink", text: `Once a turn, as she ends it, Maren may ink: ${cutRule(later)}.` },
-    ...(cutFor(t, 1).stop !== later.stop ? [{ id: "first-stops", text: "The first ink of each fight stops the hunt's strikes instead: they do nothing to her or her followers." }] : []),
+    { id: "ink", text: `Once a turn, as she ends it, Maren may ink: ${cutRule(first)}.` },
+    // The owner, 2026-12-21: "the first ink should be completely invincible".
+    ...(first.stop !== later.stop ? [{ id: "later-inks", text: `After the first ink of a fight, each ink does less: ${cutRule(later)}.` }] : []),
     ...(t.first === "given" ? [{ id: "first", text: "The first ink of each fight is given as Maren's first turn ends." }] : []),
     ...(t.first === "free" ? [{ id: "first", text: "The first ink of each fight has no bill." }] : []),
     { id: "bill", text: bill },

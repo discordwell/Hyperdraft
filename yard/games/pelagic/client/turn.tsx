@@ -21,7 +21,7 @@ import { answerSentence, buttonAnswer, buttonLine, heldAsAnswered } from "../mec
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
 import { byJoined, keywordN, kinBlocks } from "../mechanics/fall/round.ts";
-import { inkGiven } from "../mechanics/ink/bill.ts";
+import { inkGiven, nextCut } from "../mechanics/ink/bill.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, StrikeRef } from "../mechanics/types.ts";
 import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
@@ -221,7 +221,11 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     return fc.bySource;
   });
   const fc = forecast! as TurnForecast;
-  const hidden = planOf(es, fc).unknown.length > 0;
+  // A dark strike is all the hunt can hide (mechanics/fall/foes.ts `fallIntentHidden`), and an ink that stops every
+  // strike stops it too: nothing is unknown then (the ink's check, 2026-12-21).
+  const ink = inkOf(es);
+  const stopped = ink !== null && (draft.ink || inkGiven(es, ink)) && nextCut(es.game, ink).stop;
+  const hidden = !stopped && planOf(es, fc).unknown.some((u) => u.why === "hiddenIntents");
   const fall = events.filter((e) => e.by === FALL);
   const of = (ev: string) => fall.filter((e) => e.ev === ev);
   const both = (ev: string) => [...events, ...later].filter((e) => e.by === FALL && e.ev === ev);
@@ -237,8 +241,15 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
     pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: hidden },
-    after: { ...read, unknown: { drew: fc.drew, hidden } },
+    after: withDoubt(read, hidden, draft),
   };
+}
+
+/** The figures' numbers with the dark strike's doubt on each it may change: a follower left standing that waits is free, so a Beckon may pull it. */
+function withDoubt(a: Omit<After, "hidden">, hidden: boolean, draft: FallPayload): After {
+  if (!hidden) return { ...a, hidden };
+  const free = (id: number): boolean => orderOf(draft, id).kind === "w";
+  return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { ...f, doubt: f.dies === null && free(Number(id)) }])) };
 }
 
 // ---- each figure's numbers after END TURN --------------------------------------------------------------------------
@@ -266,17 +277,19 @@ function heldAt(es: EncSim): Held {
  * state in the proof, test/after.test.tsx) and gives each foe's hits on Maren. What it reads:
  * - who stands and what each holds as each part ends, from the run's state then (`heldAt`): a follower or a foe gone
  *   from the board died there, a follower's damage is what it took, the fall what is left;
- * - Maren's health by her health's events (the forecast's copy holds her health so high no hit ends it);
+ * - Maren's health by her health's events (the forecast's copy holds her health so high no hit ends it), less the ink's
+ *   bill the turn leaves owed, which lands as her next turn starts and never takes her below 1 (mechanics/ink/fight.ts);
  * - a striker's strike as it lands, by the hits of the turn's end: a kin's block names its striker, and the next hit on
  *   that kin is the striker's; a striker's hit on the hunter comes just before the fall's `strike` event naming it;
  * - what each eats (the fall's `eat` and `gulp`; the hunt's `hunt-eats`), each guard and what it takes (`guard`), and
  *   the foes killed (core's `defeated`).
  */
-export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySource): Omit<After, "unknown"> {
+export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySource): Omit<After, "hidden"> {
   const start = heldAt(now);
   const hunter = theHunter(now) as number | null;
   let between: Held | null = null;
   let after: Held | null = null;
+  let owed = 0;
   const strike = new Map<number, { readonly n: number; readonly at: number | "h" }>();
   const eats = new Map<number, number>();
   const loses = new Map<number, number>();
@@ -315,7 +328,10 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
       }
     },
     between: (at) => (between = heldAt(at)),
-    after: (at) => (after = heldAt(at)),
+    after: (at) => {
+      after = heldAt(at);
+      owed = inkOf(at)?.owed?.health ?? 0;
+    },
   });
   const end: Held = between ?? after ?? start;
   const last: Held = after ?? end;
@@ -323,13 +339,14 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
   for (const [id, damage] of start.followers) {
     const dies = !end.followers.has(id) ? "end" : !last.followers.has(id) ? "hunt" : null;
     const took = last.followers.get(id) ?? end.followers.get(id) ?? damage;
-    followers[id] = { strike: strike.get(id) ?? null, eats: eats.get(id) ?? 0, takes: Math.max(0, took - damage), dies };
+    followers[id] = { strike: strike.get(id) ?? null, eats: eats.get(id) ?? 0, takes: Math.max(0, took - damage), dies, doubt: false };
   }
   const foes: Record<number, FoeAfter> = {};
   for (const uid of start.foes.keys()) foes[uid] = { loses: loses.get(uid) ?? 0, hp: last.foes.get(uid) ?? 0, dies: killed.get(uid) ?? null, eats: foeEats.get(uid) ?? 0 };
   const hunt: HuntStrike[] = bySource.flatMap((x) => (x.actor === null ? [] : [{ foe: x.actor as number, hits: x.hits, reaches: x.pastBlock, guards: guards.get(x.actor as number) ?? [] }]));
   for (const [foe, gs] of guards) if (!hunt.some((x) => x.foe === foe)) hunt.push({ foe, hits: 0, reaches: 0, guards: gs });
-  return { followers, foes, hp: Math.max(0, hpNow + hp), fall: last.fall, hunt };
+  const left = Math.max(0, hpNow + hp);
+  return { followers, foes, hp: left === 0 ? 0 : Math.max(1, left - owed), fall: last.fall, hunt };
 }
 
 /** The button's key: the fall's act between fights (mechanics/fall/gang.ts), offered while the deck's basics differ from its answer. */

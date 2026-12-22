@@ -25,6 +25,7 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { grownWords, mostSaid, numberWord, sourcesDealt, turnOneHand } from "../mechanics/fall/words.ts";
 import { cutFor } from "../mechanics/ink/bill.ts";
 import { billTakesOne } from "../mechanics/ink/fight.ts";
+import { risingSaid } from "../mechanics/ink/observe.ts";
 import { inkTuning } from "../mechanics/ink/tuning.ts";
 import type { Clause, FallAmount, FallCount, FallFace, FallTuning, KeepsakeRule, Keyword, Static, Trigger } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
@@ -376,11 +377,12 @@ export function termsOf(g: Game): GameTerms {
   // The ink's words from its tuning (the ink's designer, 2026-12-21): what an ink does (`form`), the first ink, the bill.
   const later = cutFor(it, 2);
   const firstStops = cutFor(it, 1).stop && !later.stop;
-  const cutSaid = !later.side
-    ? "every strike that reaches Maren in that hunt's turn is halved, rounded down"
-    : later.stop
-      ? "the hunt's strikes in its next turn do nothing to Maren or her followers"
-      : "the hunt's strikes in its next turn are halved, rounded down, on Maren and her followers";
+  const cutSaid = (cut: ReturnType<typeof cutFor>): string =>
+    !cut.side
+      ? "every strike that reaches Maren in that hunt's turn is halved, rounded down"
+      : cut.stop
+        ? "the hunt's strikes in its next turn do nothing to Maren or her followers"
+        : "the hunt's strikes in its next turn are halved, rounded down, on Maren and her followers";
   const billHealth = it.bill === "health" || ((it.bill === "drawAndHealth" || it.bill === "rising") && it.step > 0);
   const billDraw = it.bill !== "health" && it.bill !== "rising";
   // F15: where the turn draws more than one card, the bill takes one of them (2026-12-21, the draw).
@@ -393,8 +395,8 @@ export function termsOf(g: Game): GameTerms {
         : it.bill === "alternate"
           ? `After every other ink of a fight, the ${it.first === "free" ? "second" : "first"} included, Maren ${draws} at her next turn's start; it is not a hit.`
           : it.bill === "rising"
-            ? `At her next turn's start Maren loses ${it.step} health for each earlier ink this fight, so the first ink costs nothing; it is not a hit.`
-            : "At her next turn's start Maren loses health for the ink and draws as before; it is not a hit.";
+            ? `What an ink costs Maren as her next turn starts: ${risingSaid(it)}.`
+            : "At her next turn's start Maren loses health for the ink; it is not a hit.";
   const terms: GameTerm[] = [
     // ---- the fall and the orders -------------------------------------------------------------------------------------------
     row(TERM.fall, "The fall", "term", ["the fall"], "What died this fight, sunk to the floor as food for whoever eats first.", [
@@ -483,10 +485,11 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.stings, "stings", "keyword", ["stings", "sting"], "Any damage it deals a follower kills it.", ["A kin that stings kills a follower with any damage, however much toughness it has.", "A kin stings on the attack and on the block alike.", "A sting that does no damage, all of it stopped by Shell, kills nothing."], [f("stings")]),
     // ---- the ink (its own rules, whichever ids the ink gives them) ---------------------------------------------------------------
     row(TERM.inked, "Inked", "status", ["Inked"], it.bill === "draw" ? "How many times Maren has inked this fight: her own cards count it." : "How many times Maren has inked this fight: her own cards count it, and so does the next bill.", ["Inked counts Maren's inks this fight.", it.bill === "draw" ? "Inked is read by her cards that count inks." : "Inked is read by her cards that count inks, and by the next bill.", "Inked is gone when the fight ends."], inkFirst(TERM.inked)),
-    row(TERM.ink, "Ink", "term", ["ink", "inks", "inked", "inking"], `Maren's cloud: ${later.stop ? "the hunt's next strikes do nothing to her or her followers" : later.side ? "the hunt's next strikes are halved, on her and her followers" : "strikes that reach her this round are halved"}, and the bill comes at her next turn's start.${it.first === "given" ? " The first ink of a fight is given." : ""}`, [
+    row(TERM.ink, "Ink", "term", ["ink", "inks", "inked", "inking"], firstStops ? "Maren's cloud: the first ink of a fight stops the hunt's next strikes, on her and her followers, and costs nothing; after each later ink they are halved, and it costs health." : `Maren's cloud: ${later.stop ? "the hunt's next strikes do nothing to her or her followers" : later.side ? "the hunt's next strikes are halved, on her and her followers" : "strikes that reach her this round are halved"}, and the bill comes at her next turn's start.${it.first === "given" ? " The first ink of a fight is given." : ""}`, [
       "Maren may ink once a turn, as she ends it.",
-      `After an ink, ${cutSaid}.`,
-      ...(firstStops ? ["The first ink of each fight stops the hunt's strikes instead: they do nothing to Maren or her followers."] : []),
+      ...(firstStops ? [`After the first ink of a fight, ${cutSaid(cutFor(it, 1))}.`, `After each later ink, ${cutSaid(later)}.`] : [`After an ink, ${cutSaid(later)}.`]),
+      ...(later.side ? ["An ink meets a strike before your guards do.", "An ink takes nothing from what the hunt eats, Grows or Calls.", "A kin whose strike meets the ink has still struck: it is tapped, and a guard before it still strikes back."] : []),
+      ...(later.side && !later.stop ? ["Each hit of a Twice strike is halved by itself after a later ink."] : []),
       ...(it.first === "given" ? ["The first ink of each fight is given as her first turn ends."] : []),
       ...(it.first === "free" ? ["The first ink of each fight has no bill."] : []),
       "An ink's bill comes as her next turn starts.",
@@ -495,7 +498,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.bill, "The bill", "term", ["bill", "bills"], bill, [
       ...(billHealth ? ["The bill takes health from Maren as her next turn starts."] : []),
       ...(billDraw ? [billTakesOne(g) ? "The bill takes one card of Maren's draw as her next turn starts." : "The bill takes Maren's draw as her next turn starts."] : []),
-      ...(it.bill === "drawAndHealth" || it.bill === "rising" ? [`The bill takes ${it.step} health for each earlier ink this fight.`] : []),
+      ...(it.bill === "drawAndHealth" ? [`The bill takes ${it.step} health for each earlier ink this fight.`] : []),
+      ...(it.bill === "rising" ? [`The bill is ${risingSaid(it)}.`] : []),
       ...(billHealth ? ["The bill never takes Maren below 1 health."] : []),
       "The bill is no hit: no guard and no Away meets it.",
     ], inkFirst("bill")),

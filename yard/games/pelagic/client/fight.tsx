@@ -562,13 +562,20 @@ export function nextInkSaid(ink: InkView): string {
 }
 
 /** The ink's toggle: a control when the module takes the change, else its state alone with why in its tooltip. */
-function Toggle(props: { readonly control: string; readonly glyph: GlyphName; readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly title: string; readonly line: string; readonly n: number | null; readonly field: string; readonly thing: string }) {
+function Toggle(props: { readonly control: string; readonly glyph: GlyphName; readonly on: boolean; readonly actionKey: ActionKey | null; readonly why: string | null; readonly rect: Rect; readonly title: string; readonly line: string; readonly price: number | null; readonly field: string; readonly thing: string }) {
   const tip = useTip({ title: props.title, line: props.actionKey === null && props.why !== null ? `${props.line} ${props.why}` : props.line }, { page: props.thing });
   const style: CSSProperties = { ...at(props.rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: Math.max(PHONE.text, props.rect.h * 0.28), ...(props.on ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   const face = (
     <>
       <Glyph name={props.glyph} size={Math.round(props.rect.h * 0.48)} />
-      {props.n !== null && <span data-value-of={props.field}>{props.n}</span>}
+      {/* What a press costs her, seen before it (the owner, 2026-12-21: an ability of hers shows its price). */}
+      {props.price === 0 && <span data-words="ink-free">FREE</span>}
+      {props.price !== null && props.price > 0 && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+          −<span data-value-of={props.field}>{props.price}</span>
+          <Glyph name="health" size={Math.round(props.rect.h * 0.24)} />
+        </span>
+      )}
     </>
   );
   if (props.actionKey === null)
@@ -622,11 +629,11 @@ export function outcomeLine(t: TurnView, ink: InkView | null, names: (id: number
   // What stops the rest is named as it is: the guards, the ink's cloud (it halves what reaches her), or both. It said
   // "your guards" on an inked turn with no guard (looker-first-timer 5, 2026-12-20).
   const guards = t.draft.orders.some((x) => x.kind === "g");
-  const cloud = ink?.cut.stop === true ? "the ink's cloud stops it" : "the ink's cloud halves it";
-  const stop = t.ink.on ? (guards ? "your guards and the ink's cloud stop the rest" : cloud) : "your guards stop the rest";
+  const stop = t.ink.on ? (guards ? "your guards and the ink stop the rest" : "the ink stops the rest") : "your guards stop the rest";
   // The hunt's strikes as one sum: all of it reaches her, or a part (T7 r2's first-timer 14: "6 of the hunt's strikes
   // reaches you").
-  const reach = o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
+  // An ink that stops them all is said to stop them, with no word of guards that took nothing (the ink's check, 2026-12-21).
+  const reach = t.ink.on && ink?.cut.stop === true ? "The ink stops every strike of the hunt's." : o.maren.total === 0 ? "No strike of the hunt's reaches you." : o.maren.afterBlock === o.maren.total ? `All of the hunt's ${o.maren.total} reaches you.` : `${o.maren.afterBlock} of the hunt's ${o.maren.total} reaches you; ${stop}.`;
   const marks = outcomeMarks(t, ink);
   // A bill of no health still costs the next turn's card: said, with no mark.
   const card = t.ink.on && ink !== null && ink.next.health === 0 && ink.next.draw ? [`The ink's bill comes as your next turn starts: you draw ${ink.one ? "one card fewer" : "no card"}.`] : [];
@@ -1397,7 +1404,7 @@ export function Fight(props: Props) {
       <Sources fall={fall} rect={l.sources} size={phone ? 18 : 28} />
       {t !== null && !spending && (
         <>
-          <Toggle control={CONTROL.ink} glyph="ink" on={t.ink.on} actionKey={legalKey(t.ink.key)} why={t.ink.why} rect={l.ink} title="Ink" line={`${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink ${nextInkSaid(ink)}.`}`} n={ink?.inks ?? null} field={VALUE.inks} thing={THING.term(TERM.ink)} />
+          <Toggle control={CONTROL.ink} glyph="ink" on={t.ink.on} actionKey={legalKey(t.ink.key)} why={t.ink.why} rect={l.ink} title="Ink" line={`${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink ${nextInkSaid(ink)}.`}`} price={ink?.next.health ?? null} field={VALUE.inkPrice} thing={THING.term(TERM.ink)} />
         </>
       )}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />

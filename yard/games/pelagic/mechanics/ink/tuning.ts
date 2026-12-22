@@ -7,14 +7,15 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import type { InkTuning, PelagicTuning } from "../types.ts";
 
 export const INK_TUNING: InkTuning = {
-  // The owner, 2026-12-21: the game never uses a player's ability for her, so no ink is given; ink is stronger (the
-  // hunt's strikes do nothing to her or her followers) and costs no draw ("costs HP and your draw to save you some HP" is
-  // the fault). Measured against the other forms and bills in hd-scratch/pelagic-design/ink.md: the nth ink of a fight
-  // costs 3 x (n - 1) health, so the first is free and the strongest player inks when a hit is worth it.
+  // The owner, 2026-12-21: "IMO the first ink should be completely invincible"; "halving incoming damage to all of your
+  // units"; the game never uses a player's ability for her, so no ink is given; and no ink costs a draw ("costs HP and
+  // your draw to save you some HP" is the fault). The first ink of a fight stops the hunt's strikes and is free; each
+  // later one halves them for 2, then 4, then 6 health. An ink that always stopped them (step 3) won 98 of 100 Hard runs
+  // and no strike size brought that back, since what a full stop saves grows with the strike and its bill does not.
   bill: "rising",
-  step: 3,
+  step: 2,
   first: "chosen",
-  form: "stop",
+  form: "firstStops",
 };
 
 /**

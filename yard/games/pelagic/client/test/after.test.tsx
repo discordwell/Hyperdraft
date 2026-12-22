@@ -5,7 +5,7 @@
 // the hunt's turn with its guards and what reaches her) is held to the turn as the engine plays it: the same reader
 // (`afterOf`) on the engine's own end of the turn and hunt's turn on the real state, its piles and its seed, which is
 // held to the step's own events; and each death and each health against the step's result. Where the preview says a
-// part cannot be known (a card drawn in the turn, a dark strike, a newcomer's move), that part is not held to it.
+// part cannot be known (a dark strike), that part is not held to it.
 //
 // The positions: the sim's players over seeded runs, and a run for each keepsake of the pool holding it from the start
 // with a follower of each keyword in its deck, so every keyword and every keepsake is met. Every card, foe and number is
@@ -88,7 +88,7 @@ const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block
 const blocks = (log: readonly LogEntry[], names: readonly string[]): GameEvent[] => log.flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
 
 /** The turn as the engine plays it on the real state: its own end of the turn and hunt's turn, read by `afterOf`. */
-function played_(inner: GameState, d: FallPayload): { readonly after: Omit<After, "unknown">; readonly events: readonly GameEvent[] } {
+function played_(inner: GameState, d: FallPayload): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[] } {
   const events: GameEvent[] = [];
   const after = afterOf(quiet(inner), inner.run.hp, (ears) => {
     const state = cloneState(inner);
@@ -130,7 +130,7 @@ function played_(inner: GameState, d: FallPayload): { readonly after: Omit<After
 }
 
 /** What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. */
-function endOf(a: Omit<After, "unknown">): unknown {
+function endOf(a: Omit<After, "hidden">): unknown {
   return {
     followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { strike: f.strike, eats: f.eats, end: f.dies === "end" }])),
     foes: Object.fromEntries(Object.entries(a.foes).map(([uid, f]) => [uid, f.dies === "end"])),
@@ -161,7 +161,6 @@ describe("the numbers on the board before END TURN", () => {
   it("are what the engine's turn does, over the sim's positions, every keyword and keepsake met", () => {
     let held = 0;
     let unknown = 0;
-    let drewDiffers = 0;
     let falls = 0;
     const kwMet = new Set<string>();
     const keptMet = new Set<string>();
@@ -184,24 +183,23 @@ describe("the numbers on the board before END TURN", () => {
           const nfs = fallOf(quiet(next))?.followers ?? [];
           for (const [id, f] of Object.entries(truth.after.followers)) expect(f.dies !== null, `follower ${id} ${payloadText(d)}`).toBe(!nfs.some((x) => x.id === Number(id)));
           for (const [uid, f] of Object.entries(truth.after.foes)) if (f.dies !== null) expect(next.screen.screen === "encounter" && next.screen.enc.enemies.some((e) => (e.uid as number) === Number(uid))).toBe(false);
-          // Maren's health as the hunt's turn leaves it: her health after the step, less what her next turn's start did.
-          const atStart = blocks(st.events as unknown as LogEntry[], ["turnStart"]).reduce((m, e) => (e.e === "hp" && e.unit.unit === "player" ? m + e.delta : m), 0);
-          expect(truth.after.hp, payloadText(d)).toBe(next.run.hp - atStart);
+          // Maren's health as her next turn starts, the ink's bill in it. Regression (the undo check, 2026-12-21): the
+          // board said 75 beside an ink that billed 2, and she opened her next turn at 73.
+          expect(truth.after.hp, payloadText(d)).toBe(next.run.hp);
         }
         // The preview, held to the turn where it says it can be known.
-        if (shown.unknown.hidden) {
+        if (shown.hidden) {
           unknown++;
           // The turn's end is known all the same: each strike, meal and death there.
           expect(endOf(shown), payloadText(d)).toEqual(endOf(truth.after));
+          // A guess is never drawn as a fact (the undo check, 2026-12-21): whatever the dark strike changed wears its sign.
+          for (const [id, f] of Object.entries(shown.followers)) {
+            const did = truth.after.followers[Number(id)]!;
+            if (!f.doubt) expect({ takes: did.takes, dies: did.dies }, `${payloadText(d)}: follower ${id}`).toEqual({ takes: f.takes, dies: f.dies });
+          }
           continue;
         }
-        const { unknown: _, ...known } = shown;
-        if (shown.unknown.drew) {
-          // A card drawn in the turn is the copy's own: the page says what follows may differ. Counted, not held.
-          if (JSON.stringify(known) !== JSON.stringify(truth.after)) drewDiffers++;
-          unknown++;
-          continue;
-        }
+        const { hidden: _, ...known } = shown;
         if (truth.after.hp === 0 || known.hp === 0) {
           // She falls in the hunt's turn, and the run ends there: the page says she falls, and the turn's end as it is.
           expect(known.hp, payloadText(d)).toBe(0);
@@ -239,9 +237,8 @@ describe("the numbers on the board before END TURN", () => {
     for (const [what, n] of Object.entries(seen)) expect(n, what).toBeGreaterThan(20);
     expect([...KEYWORDS.keys()].filter((k) => !kwMet.has(k))).toEqual([]);
     expect(KEEPSAKES.filter((r) => !keptMet.has(r as string))).toEqual([]);
-    // A turn the preview cannot know whole is rare, and a drawn card has not yet changed what it says.
+    // A turn the preview cannot know whole is rare. One that draws a card is held whole: a card in the hand changes no number.
     expect(unknown).toBeLessThan(held / 5);
-    expect(drewDiffers).toBe(0);
   });
 
   it("are drawn on the board as the preview says them, each on its figure, at a desk's size and a phone's", () => {
@@ -272,7 +269,7 @@ describe("the numbers on the board before END TURN", () => {
             }
           }
           for (const h of a.hunt) if (h.hits > 0 && !ends) want.set(VALUE.reaches(h.foe), h.reaches > 0 ? `−${h.reaches}` : "0");
-          if (!ends && (a.hp !== at.inner.run.hp || a.unknown.hidden || a.unknown.drew)) want.set(VALUE.hpAfter, `→${a.hp}`);
+          if (!ends && (a.hp !== at.inner.run.hp || a.hidden)) want.set(VALUE.hpAfter, `→${a.hp}`);
           const fallNow = fallOf(quiet(at.inner))?.fall ?? 0;
           if (!ends && a.fall !== fallNow) want.set(VALUE.fallAfter, `→${a.fall}`);
           expect(drawn, `${payloadText(d)} at ${box.size.w}x${box.size.h}`).toEqual(want);

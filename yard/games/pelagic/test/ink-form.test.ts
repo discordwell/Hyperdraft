@@ -1,7 +1,7 @@
-// The standing ink (the ink's designer, 2026-12-21), from the owner's words of 2026-12-21: the game never uses a
-// player's ability for her, so no ink is given; and ink is stronger, the hunt's strikes in its next turn doing nothing
-// to Maren or her followers, billed in health alone: the nth ink of a fight costs 3 x (n - 1), so the first is free.
-// Measured against the other forms and bills in hd-scratch/pelagic-design/ink.md. Each other form stays a switch
+// The standing ink (the ink's designer, 2026-12-21; its form and its bill as the ink's check measured them, the join),
+// from the owner's words of 2026-12-21: the game never uses a player's ability for her, so no ink is given; the first ink
+// of a fight is free and the hunt's strikes in its next turn do nothing to Maren or her followers; each later one halves
+// them, billed in health alone: the nth ink of a fight costs 2 x (n - 1). Each other form stays a switch
 // (`tuning.mech.ink.form`, `.bill`, `.first`), and this file plays each where it says what an ink does.
 //
 // What it holds: the game never inks for her; an ink stops the strikes on her and on her followers (a guard takes
@@ -23,7 +23,7 @@ import { fallBeforeBlock } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
-import { billFor, cutFor } from "../mechanics/ink/bill.ts";
+import { billFor, cutFor, halvedShown } from "../mechanics/ink/bill.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
 import { inkCounts, inkRules } from "../mechanics/ink/observe.ts";
 import { INK_AS_BUILT, INK_TUNING, inkTuning } from "../mechanics/ink/tuning.ts";
@@ -84,8 +84,8 @@ function huntTurn(events: readonly EventBlock[]): { readonly dmg: number; readon
 // ---- the standing arm -------------------------------------------------------------------------------------------------
 
 describe("the standing ink", () => {
-  it("is the pack's: the strikes stopped, 3 health for each ink before it, none given", () => {
-    expect(INK_TUNING).toEqual({ bill: "rising", step: 3, first: "chosen", form: "stop" });
+  it("is the pack's: the first stops the strikes and is free, each later one halves them for 2 more health, none given", () => {
+    expect(INK_TUNING).toEqual({ bill: "rising", step: 2, first: "chosen", form: "firstStops" });
     expect(inkTuning(pack)).toEqual(INK_TUNING);
     expect(inkTuning(fixture)).toEqual(INK_TUNING);
   });
@@ -170,10 +170,10 @@ describe("an ink stops the hunt's strikes on her and on her followers", () => {
 
 // ---- the bill ---------------------------------------------------------------------------------------------------------
 
-describe("the bill: 3 health for each ink before it this fight, and no draw", () => {
-  it("promise 16: the first ink costs nothing; the second 3, the third 6, each as her next turn starts; she draws every turn", () => {
-    expect([1, 2, 3, 4].map((n) => billFor(INK_TUNING, n, false))).toEqual([0, 3, 6, 9].map((health) => ({ draw: false, health })));
-    expect([1, 2, 3, 4].map((n) => billFor(INK_TUNING, n, true).health)).toEqual([0, 1, 3, 4]);
+describe("the bill: 2 health for each ink before it this fight, and no draw", () => {
+  it("promise 16: the first ink costs nothing; the second 2, the third 4, each as her next turn starts; she draws every turn", () => {
+    expect([1, 2, 3, 4].map((n) => billFor(INK_TUNING, n, false))).toEqual([0, 2, 4, 6].map((health) => ({ draw: false, health })));
+    expect([1, 2, 3, 4].map((n) => billFor(INK_TUNING, n, true).health)).toEqual([0, 1, 2, 3]);
     const g = game;
     let s = deal(g, testKey("plain"), STARTER, { hp: 60 });
     const landed: number[] = [];
@@ -187,11 +187,12 @@ describe("the bill: 3 health for each ink before it this fight, and no draw", ()
       // The cards new to her hand: the next turn's draw (a card spent at the hand's limit leaves, and is not new).
       const had = new Set(before.enc.piles.hand.map((h) => h.uid));
       drew.push(read(g, r.state).enc.piles.hand.filter((h) => !had.has(h.uid)).length);
-      // The strikes did nothing: the health she lost is the bill alone.
-      expect(before.run.hp - hp(g, r.state)).toBe(landed[landed.length - 1]);
+      // The first ink's strikes did nothing; a later ink's landed halved, and the bill came after them.
+      expect(before.run.hp - hp(g, r.state)).toBe(landed[landed.length - 1]! + huntTurn(r.events).dmg);
+      if (turn === 1) expect(huntTurn(r.events).dmg).toBe(0);
       s = r.state;
     }
-    expect(landed).toEqual([0, 3, 6]);
+    expect(landed).toEqual([0, 2, 4]);
     expect(drew).toEqual([1, 1, 1]);
   });
 
@@ -199,15 +200,18 @@ describe("the bill: 3 health for each ink before it this fight, and no draw", ()
     let shell = deal(game, testKey("plain"), STARTER, { hp: 60, keepsakes: [idOf("old-shell")] });
     for (const _ of [1, 2]) shell = endTurn(game, shell, ";ink").state;
     const r = endTurn(game, shell, ";ink");
-    expect(inkEvents(r.events).filter((e) => e.ev === INK_EV.bill).map((e) => e.n)).toEqual([3]);
-    // Two inks made, the third's bill is 6: at 6 health she is refused, with the reason; at 7 she may.
+    expect(inkEvents(r.events).filter((e) => e.ev === INK_EV.bill).map((e) => e.n)).toEqual([2]);
+    // Two inks made, the third's bill is 4: she is refused where her health less the halved strike shown would not stay above it.
     let s = deal(game, testKey("plain"), STARTER, { hp: 60 });
     for (const _ of [1, 2]) s = endTurn(game, s, ";ink").state;
     const at = (n: number) => edit(game, s, (es) => void (es.run.hp = n));
-    expect(payloadsOf(game).problem(read(game, at(6)), ";ink")).toBe("No ink: its bill is 6 health, and you have 6.");
-    expect(viewOf(game, at(6)).refused).toBe("No ink: its bill is 6 health, and you have 6.");
-    expect(payloadsOf(game).problem(read(game, at(7)), ";ink")).toBeNull();
-    const low = endTurn(game, at(7), ";ink");
+    const halved = halvedShown(read(game, s), { side: true, stop: false });
+    expect(halved).toBeGreaterThan(0);
+    const why = `No ink: its bill is 4 health, and after the halved strikes (${halved}) you would have 4.`;
+    expect(payloadsOf(game).problem(read(game, at(4 + halved)), ";ink")).toBe(why);
+    expect(viewOf(game, at(4 + halved)).refused).toBe(why);
+    expect(payloadsOf(game).problem(read(game, at(5 + halved)), ";ink")).toBeNull();
+    const low = endTurn(game, at(5 + halved), ";ink");
     expect(hp(game, low.state)).toBe(1);
   });
 
@@ -233,17 +237,17 @@ function underForm(form: InkTuning["form"], inksBefore: number): { readonly dmg:
 }
 
 describe("the ink's words say what the engine does, under every form", () => {
-  it("the rule line and the term's page say the standing ink: the strikes do nothing to her or her followers, the bill 3 for each ink before it", () => {
+  it("the rule lines and the term's page say the standing ink: the first stops the strikes, free; each later one halves them for more", () => {
     const rules = inkRules(INK_TUNING);
-    expect(rules.map((r) => r.id)).toEqual(["ink", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
-    expect(rules.find((r) => r.id === "ink")!.text).toBe("Once a turn, as she ends it, Maren may ink: the hunt's strikes in its next turn do nothing to her or her followers.");
-    expect(rules.find((r) => r.id === "bill")!.text).toBe("An ink's bill comes as Maren's next turn starts: she loses 3 health for each ink before it this fight, and she draws as before.");
-    const terms = termsOf(pack).terms;
-    const term = (id: string) => terms.find((t) => t.id === id)!;
-    expect(term("ink").short).toContain("the hunt's next strikes do nothing to her or her followers");
-    expect(term("ink").page).toContain("After an ink, the hunt's strikes in its next turn do nothing to Maren or her followers.");
-    expect(term("ink").page.join(" ")).not.toMatch(/given|halved/);
-    expect(term("the-bill").short).toBe("At her next turn's start Maren loses 3 health for each earlier ink this fight, so the first ink costs nothing; it is not a hit.");
+    expect(rules.map((r) => r.id)).toEqual(["ink", "later-inks", "bill", "bill-floor", "bill-no-hit", "refused", "inked"]);
+    const rule = (id: string) => rules.find((r) => r.id === id)!.text;
+    expect(rule("ink")).toBe("Once a turn, as she ends it, Maren may ink: the hunt's strikes in its next turn do nothing to her or her followers.");
+    expect(rule("later-inks")).toBe("After the first ink of a fight, each ink does less: the hunt's strikes in its next turn are halved, rounded down, on her and her followers.");
+    expect(rule("bill")).toBe("An ink's bill comes as Maren's next turn starts: nothing for the first ink of a fight, 2 health for the second, 4 for the third, and 2 more each time after.");
+    const term = (id: string) => termsOf(pack).terms.find((t) => t.id === id)!;
+    expect(term("ink").page).toContain("After the first ink of a fight, the hunt's strikes in its next turn do nothing to Maren or her followers.");
+    expect(term("ink").page).toContain("After each later ink, the hunt's strikes in its next turn are halved, rounded down, on Maren and her followers.");
+    expect(term("ink").page.join(" ")).not.toMatch(/given/);
   });
 
   it("each form's rule says what a strike of 6 does to her and to a 2/2 guard, first ink and later", () => {
@@ -329,7 +333,7 @@ describe("the preview before End turn is the fight, under every form", () => {
 // ---- the searching player ---------------------------------------------------------------------------------------------
 
 describe("the searching player prices the ink and chooses it", () => {
-  it("its leaf charges an ink the health it owes and the rise it makes in the next: 3 after the first, 3 owed and 6 after the second", () => {
+  it("its leaf charges an ink the health it owes, the rise it makes in the next, and the stop once spent", () => {
     const s0 = deal(game, testKey("plain"), STARTER, { hp: 60 });
     const leaf = (s: GameState) => {
       const es = read(game, s);
@@ -341,21 +345,22 @@ describe("the searching player prices the ink and chooses it", () => {
       i.inks = 1;
       i.inked = true;
     });
-    expect(leaf(one)).toBe(-3);
+    // The next ink costs 2 more than the first did, and the spent stop half the hunter's printed strike (the fixture's 2).
+    expect(leaf(one)).toBe(-(2 + 1));
     const two = edit(game, s0, (es) => {
       const i = inkOf(es)!;
       i.inks = 2;
       i.inked = true;
       i.owed = billFor(INK_TUNING, 2, false);
     });
-    expect(leaf(two)).toBe(-(3 + 6));
-    // Under the first-stops form the spent stop is priced too: half the hunter's printed strike (the fixture's 2).
-    const fs = tuned(game, { form: "firstStops" });
-    const spent = edit(fs, deal(fs, testKey("plain"), STARTER, { hp: 60 }), (es) => {
+    expect(leaf(two)).toBe(-(2 + 4 + 1));
+    // An ink that always stops them spends no stop: the bill alone.
+    const every = tuned(game, { form: "stop", step: 3 });
+    const spent = edit(every, deal(every, testKey("plain"), STARTER, { hp: 60 }), (es) => {
       inkOf(es)!.inks = 1;
     });
-    const es = read(fs, spent);
-    expect(inkValue(es, inkOf(es)!)).toBe(-(3 + 1));
+    const es = read(every, spent);
+    expect(inkValue(es, inkOf(es)!)).toBe(-3);
   });
 
   it("plays a fight with the reference player: no ink given, and the inks it makes are its own", () => {
@@ -365,6 +370,36 @@ describe("the searching player prices the ink and chooses it", () => {
     expect(record.given).toBe(0);
     expect(record.won).toBe(true);
     expect(record.inks).toBeGreaterThan(0);
+  });
+});
+
+// ---- the ink meets the tap (the join, 2026-12-21) ------------------------------------------------------------------------
+
+describe("an ink and a creature that acts", () => {
+  /** Whether the forecast's blocks and the round's agree for a lone striker next turn. */
+  const kinOf = (s: GameState) => read(game, s).enc.enemies.filter((e) => e.uid !== theHunter(read(game, s))).map((e) => e.uid as number);
+
+  it("a kin whose strike the ink stops has still struck: it is tapped in her next turn and blocks nothing, as the page says", () => {
+    const s0 = withFloor(game, deal(game, HUNT.pack, STARTER, { hp: 80 }), ["rockfish"]);
+    const inked = endTurn(game, s0, ";ink");
+    expect(huntTurn(inked.events).dmg).toBe(0);
+    const f = fallOf(read(game, inked.state))!;
+    expect([...f.tapped].sort()).toEqual(kinOf(inked.state).sort());
+    const view = (observe(game, inked.state).screen as unknown as { readonly mech: { readonly fall: { readonly kin: readonly { readonly uid: number; readonly tapped: boolean; readonly canBlock: boolean }[] } } }).mech.fall;
+    for (const k of view.kin) expect([k.tapped, k.canBlock]).toEqual([true, false]);
+    // Her Rockfish strikes past both of them, and the hunter takes its 2.
+    const hunterHp = (s: GameState) => read(game, s).enc.enemies.find((e) => e.uid === theHunter(read(game, s)))!.hp;
+    expect(hunterHp(inked.state) - hunterHp(endTurn(game, inked.state, "1:s").state)).toBe(2);
+  });
+
+  it("a later ink halves a strike before the guard meets it: a guard that would die lives, and what a Through strike carries is the half's", () => {
+    // The fixture's Through hunter strikes for 4: halved it is 2, all of it a Grouper's (2/3), none past it.
+    const once = endTurn(game, deal(game, testKey("through"), STARTER, { hp: 80 }), ";ink").state;
+    const s = withFloor(game, once, ["grouper"]);
+    const whole = huntTurn(endTurn(game, s, "1:g>h").events);
+    const half = huntTurn(endTurn(game, s, "1:g>h;ink").events);
+    expect(whole).toEqual({ dmg: 1, died: [1] });
+    expect(half).toEqual({ dmg: 0, died: [] });
   });
 });
 
@@ -411,4 +446,3 @@ describe("the cards and keepsakes that read inks", () => {
     expect(fallOf(read(game, endTurn(game, s0, ";ink").state))!.fall).toBe(6);
   });
 });
-

@@ -75,7 +75,7 @@ describe("the outcome before END TURN", () => {
         const o = outcomeOf(s.inner, d);
         if (plan === null) throw new Error(`core refuses the draft ${payloadText(d)}`);
         expect(o!.events).toEqual(plan.mech ?? []);
-        expect(o!.maren).toEqual({ total: plan.total, afterBlock: plan.afterBlock, unknown: plan.unknown.length > 0 });
+        expect(o!.maren).toEqual({ total: plan.total, afterBlock: plan.afterBlock, unknown: plan.unknown.some((u) => u.why === "hiddenIntents") && !(d.ink && mechOf(engine.observe(s))!.ink.cut.stop) });
         n++;
       }
       expect(t.outcome).toEqual(outcomeOf(s.inner, t.draft));
