@@ -110,6 +110,28 @@ const centreOf = (page: Page, sel: string): Promise<Point | null> =>
   }, sel);
 
 /**
+ * `centreOf`, brought into the window first where its explanation scrolls, as a finger would bring it there: a held
+ * explanation taller than a phone keeps its foot under the window's edge. Regression (harness-words verify r4): the walk
+ * tapped the Wiki control where it stood, 391 to 598 px down a window of 390, and called 48 of delve's pages unreached.
+ */
+const reachIn = async (page: Page, sel: string): Promise<Point | null> => {
+  const moved = await page.evaluate((s) => {
+    const el = document.querySelector<HTMLElement>(s);
+    if (el === null) return false;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return false;
+    for (let at = el.parentElement; at !== null; at = at.parentElement) {
+      if (!["auto", "scroll"].includes(getComputedStyle(at).overflowY) || at.scrollHeight <= at.clientHeight) continue;
+      el.scrollIntoView({ block: "nearest" });
+      return true;
+    }
+    return false;
+  }, sel);
+  if (moved) await page.waitForTimeout(80);
+  return centreOf(page, sel);
+};
+
+/**
  * The spots of `kinds` in sight to take now: those `seen` has not had, at most `each` of a kind of thing (its page's
  * kind, `t:` `c:` `r:` `e:` `u:`, or none) counting the ones `taken` holds, at most `most` in all. What is past the sample
  * is counted in `out`, by kind.
@@ -295,8 +317,8 @@ export const upgradesDrawn = (page: Page): Promise<UpgradesDrawn | null> =>
     };
   });
 
-/** A card offered as it stands on the page: its title, page and whether it is drawn upgraded. */
-const pickFace = (page: Page, s: Spot): Promise<(FaceDrawn & { readonly upgraded: boolean }) | null> =>
+/** A card offered as it stands on the page: its title, page, whether it is drawn upgraded, and its tier where its face says it. */
+const pickFace = (page: Page, s: Spot): Promise<(FaceDrawn & { readonly upgraded: boolean; readonly tier?: number }) | null> =>
   page.evaluate((i) => {
     const el = document.querySelectorAll("[data-pick]")[i];
     if (el === undefined) return null;
@@ -306,6 +328,7 @@ const pickFace = (page: Page, s: Spot): Promise<(FaceDrawn & { readonly upgraded
       text: (el.querySelector("[data-words=rules]")?.textContent ?? "").replace(/\s+/g, " ").trim(),
       page: el.getAttribute("data-thing"),
       upgraded: el.getAttribute("data-upgraded") === "true",
+      ...(el.hasAttribute("data-tier") ? { tier: Number(el.getAttribute("data-tier")) } : {}),
     };
   }, s.i);
 
@@ -433,7 +456,7 @@ export async function wikiAndBack(page: Page, hand: Hand, spots: readonly Spot[]
       }
       if ((await wikiOpen(page)) === null && (await chain(page)).length > 0) {
         const lvl = inside && f !== null ? 2 : 1;
-        const ctl = await centreOf(page, `[data-explain="${lvl}"] [data-tip-wiki]`);
+        const ctl = await reachIn(page, `[data-explain="${lvl}"] [data-tip-wiki]`);
         if (ctl !== null && want !== null) {
           step += ", then its Wiki control";
           await go(ctl, "click");

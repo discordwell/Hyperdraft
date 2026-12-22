@@ -271,14 +271,17 @@ expert's choices (in the slow tier).
    facts to the live checks (words at rest, a control inside the window, the move-on control, an overlay over the
    hand) and fails on any difference, then lays three planted faults that must show. Cached by the frame, the build
    and the walker: about 4 minutes on 2 pages after a client change, seconds when nothing changed. On a game the shell
-   draws it then reads the pages as a phone does (`loops/phone-facts.ts`, `--no-phone` skips it) and walks what they
-   mark (`loops/explain-facts.ts`, `--no-explain` skips it): every frame's words, unmarked things and symbols, and the
-   frames at rest by the mouse and by a finger in Chromium and WebKit, each word and thing explained, held, gone into,
-   taken to its wiki page and back, and each card offered held for its upgrades, with ten planted faults that must
-   show. The index's `explain` feeds `screen.keyword-marked`, `screen.hover-tooltip-click-wiki`,
+   draws it then reads the pages as a phone does (`loops/phone-facts.ts`, `--no-phone` skips it).
+
+   `--explain` (`pnpm gfx:facts --game <id> --explain`) then walks what they mark (`loops/explain-facts.ts`): every
+   frame's words, unmarked things and symbols, and the frames at rest by the mouse and by a finger in Chromium and
+   WebKit, each word and thing explained, held, gone into, taken to its wiki page and back, and each card offered held
+   for its upgrades, with ten planted faults. It is asked for because it takes 6 to 25 minutes a game, and it feeds six
+   checks that advise: `screen.keyword-marked`, `screen.hover-tooltip-click-wiki`,
    `screen.right-click-holds-the-explanation`, `screen.nested-explanations-click-to-wiki`,
-   `screen.right-click-shows-upgrades` and `screen.one-symbol-a-kind-everywhere`. Cached whole by the build, the
-   walker and the frames.
+   `screen.right-click-shows-upgrades` and `screen.one-symbol-a-kind-everywhere`. Read their lists with `pnpm yard check
+   --game <id> --check <check>`. They hold no stage and open no fix round, and nothing that fails in the pass fails this
+   step. Cached whole by the build, the walker and the frames.
 
 ### How the frames pass works
 

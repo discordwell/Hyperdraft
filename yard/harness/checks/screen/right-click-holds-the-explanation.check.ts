@@ -31,7 +31,7 @@ const check: Check = {
   id: "screen.right-click-holds-the-explanation",
   rows: [ROW],
   level: "data",
-  cls: "gate",
+  cls: "advisory",
   holds: { stage: false, why: "an explanation that will not stay held; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.hold-lets-go", "screen.close-plays"],

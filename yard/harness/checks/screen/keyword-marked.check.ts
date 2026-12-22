@@ -127,7 +127,7 @@ const check: Check = {
   id: "screen.keyword-marked",
   rows: [ROW],
   level: "data",
-  cls: "gate",
+  cls: "advisory",
   holds: { stage: false, why: "a term drawn plain; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.keyword-plain", "screen.keyword-plain-inside", "screen.keyword-part-marked", "screen.keyword-plain-small-desk"],
@@ -145,7 +145,7 @@ const check: Check = {
     const atSizes = sizes.reduce((n, w) => n + w.frames.length, 0);
     const inside = reads.length - index.frames.length - atSizes;
     const said = [`${r.sentences} sentences on ${index.frames.length} frames at ${index.desk}${sizes.length === 0 ? "" : ` and again at ${sizes.map((w) => `${w.form} ${w.size}`).join(", ")}`} and inside ${inside} things the walks opened (explanations, wiki pages) read against ${t.terms.terms.length} terms (names first, the title whole): ${r.uses} uses of a term`, ...(r.faults.length === 0 ? [] : [`unmarked, by term: ${tally(r.faults.map((f) => /the term (.+?)\)/.exec(f.message)?.[1] ?? "?"))}`])];
-    const unread: Fault[] = index.frames.length === 0 ? [{ code: "screen.marks-unread", path: got.set.dir, message: "the explanation pass read no frame's words", row: ROW, fix: `run \`pnpm gfx --game ${ctx.gameId}\`` }] : [];
+    const unread: Fault[] = index.frames.length === 0 ? [{ code: "screen.marks-unread", path: got.set.dir, message: "the explanation pass read no frame's words", row: ROW, fix: `run \`pnpm gfx:facts --game ${ctx.gameId} --explain\`` }] : [];
     return explainVerdict(check, ctx, got.set, r.sentences, [...unread, ...r.faults], [], said, []);
   },
 };

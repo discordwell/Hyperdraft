@@ -8,7 +8,7 @@
 
 import { expect, test } from "@playwright/test";
 import { emptyPoint, faultLines, hoverShows, nestedToWiki, pointOf, rightClickHolds, spotsOf } from "../explain.ts";
-import { clearPoint } from "../explain-finger.ts";
+import { type Took, clearPoint, heldUpgrades, wikiAndBack } from "../explain-finger.ts";
 import { type MarksRead, collectMarks } from "../marks.ts";
 
 test.use({ viewport: { width: 1000, height: 700 } });
@@ -292,3 +292,126 @@ test("a level hidden as the one inside it opens beside it is a fault on a desk",
   expect(faultLines(await nestedToWiki(page))).toEqual([]);
 });
 
+// ---- what round 4 of the word checks' verifier found them saying of pages that were right (2026-12-22) ----------------
+
+// A cover draws where a part of it does (a panel of its own that lets the pointer by, its ::before), and a page put aside
+// under a layer of the shell's (`inert`) comes back as the layer goes: none of the three is a clear cover. Regression: a
+// scene over beast's fight left its trophies "in sight, and no pointer reaches them", and the mend it asked for would have
+// let a click through the scene.
+test("a spot under a layer whose part draws there, or on a page put aside, is not in sight and unreached", async ({ page }) => {
+  await page.setContent(`<!doctype html><head><style>[data-region=fold]::before { content: ""; position: absolute; inset: 0; background: #222; }</style></head><body style="margin:0">
+    <span data-thing="r:bell" style="position:absolute;left:40px;top:40px;width:90px;height:28px;background:#c93">Bell</span>
+    <span data-thing="r:horn" style="position:absolute;left:300px;top:40px;width:90px;height:28px;background:#c93">Horn</span>
+    <div inert><span data-thing="r:gong" style="position:absolute;left:560px;top:40px;width:90px;height:28px;background:#c93">Gong</span></div>
+    <div data-region="drawer" style="position:absolute;left:0;top:0;width:250px;height:120px"><div style="position:absolute;inset:0;background:#000;pointer-events:none"></div></div>
+    <div data-region="fold" style="position:absolute;left:260px;top:0;width:200px;height:120px"></div>
+    <div data-region="scene-over" style="position:absolute;left:520px;top:0;width:200px;height:120px"></div>
+  </body>`);
+  const spots = (await page.evaluate(collectMarks)).spots.filter((s) => s.kind === "thing");
+  expect(spots.map((s) => [s.key, s.hid === true, s.clear === true])).toEqual([
+    ["thing:r:bell", true, false],
+    ["thing:r:horn", true, false],
+    ["thing:r:gong", true, false],
+  ]);
+});
+
+// A chip whose title names a term whole has that term's page, with no mark of its own (ui/Tip.tsx `pageOfOpen`), and says
+// so once it is held. Regression: delve's Rise and beast's Used up opened their pages at a click, and were faulted for it.
+test("a chip whose explanation says its page may open it, and one with no page may not", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <span data-tip="Rise" style="position:absolute;left:40px;top:40px;width:90px;height:28px">Rise</span>
+    <span data-tip="Shaken" style="position:absolute;left:200px;top:40px;width:90px;height:28px">Shaken</span>
+    <script>
+      window.__yard = { revision: () => 0, settled: async () => {} };
+      window.fetch = async () => ({ ok: true, json: async () => ({ pages: [{ id: "t:rise" }] }) });
+      const close = () => document.querySelectorAll("[data-explain], [data-region=wiki]").forEach((e) => e.remove());
+      const show = (name, held) => {
+        close();
+        document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-tip-open="' + name + '"' + (held ? ' data-pinned="true"' : "") + (held && name === "Rise" ? ' data-explain-page="t:rise"' : "") + ' style="position:fixed;left:400px;top:300px;width:200px;height:80px">' + name + " explained.</div>");
+      };
+      for (const w of document.querySelectorAll("[data-tip]")) {
+        const name = w.getAttribute("data-tip");
+        w.addEventListener("pointerenter", () => show(name, false));
+        w.addEventListener("pointerleave", () => document.querySelector("[data-explain]")?.remove());
+        w.addEventListener("contextmenu", (e) => { e.preventDefault(); show(name, true); });
+        // Both open the wiki at a click: Rise its own page, Shaken one it has not.
+        w.addEventListener("click", () => { close(); document.body.insertAdjacentHTML("beforeend", '<div data-region="wiki"><div data-wiki-page="t:rise">Rise</div></div>'); });
+      }
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    </script>
+  </body>`);
+  expect(faultLines(await hoverShows(page, { kinds: ["tip"] }))).toEqual(['rule 6: tip "Shaken": a click on a thing with no page opened the wiki']);
+});
+
+// One of several symbols in a thing's anchor is a part of what it says, as in an anchor of words (marks.ts `anchorOf`).
+// Regression: delve's chip "This Work wakes something", a noise and an arrival on the way to Work's page, was read as two
+// more drawings of Work.
+test("two symbols in one thing's chip are parts of what it says, and one alone is the thing's", async ({ page }) => {
+  const glyph = (g: string, shape: string) => `<svg data-glyph="${g}" width="20" height="20">${shape}</svg>`;
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <span data-thing="t:work" data-tip="This Work wakes something" style="display:inline-flex">${glyph("noise", '<circle cx="10" cy="10" r="8"/>')}${glyph("arrive", '<rect width="16" height="16"/>')}2</span>
+    <span data-thing="t:work" data-tip="Work" style="display:inline-flex">${glyph("work", '<path d="M0 0L9 9"/>')}</span>
+  </body>`);
+  expect((await page.evaluate(collectMarks)).symbols.map((s) => [s.name, s.anchor])).toEqual([
+    ["noise", { by: "part", title: "This Work wakes something" }],
+    ["arrive", { by: "part", title: "This Work wakes something" }],
+    ["work", { by: "thing", page: "t:work" }],
+  ]);
+});
+
+// A line of the story marks no term (the kit, 2026-12-22): a caption's and a scene's sentences are not read for one.
+test("a caption's and a scene's lines are not read for terms, and a rule beside them is", async ({ page }) => {
+  await page.setContent(`<!doctype html><body style="margin:0">
+    <p data-words="line">A brand-new fire door.</p>
+    <p data-words="story">He was in his cell for eleven years.</p>
+    <p data-words="rules">Bolt the door.</p>
+  </body>`);
+  expect((await page.evaluate(collectMarks)).sentences.map((s) => s.text)).toEqual(["Bolt the door."]);
+});
+
+test.describe("on a phone, by a finger", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
+
+  // A held explanation taller than the phone scrolls, its Wiki control under the window's edge; a finger brings it into
+  // the window. Regression: the walk tapped the place it stood at, outside the window, and called 48 of delve's pages
+  // unreached. One whose foot no scroll brings back (it does not scroll) is still unreached.
+  const tall = (scrolls: boolean) => `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">
+    <span data-thing="r:adze" data-tip="Adze" style="position:absolute;left:40px;top:150px;width:90px;height:44px;background:#c93">Adze</span>
+    <script>
+      let rev = 0;
+      window.__yard = { revision: () => rev, here: () => "fight", settled: async () => {} };
+      const close = () => document.querySelectorAll("[data-explain], [data-region=wiki]").forEach((e) => e.remove());
+      document.querySelector("[data-thing]").addEventListener("click", () => {
+        close();
+        document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-pinned="true" data-tip-open="Adze" data-explain-page="r:adze" style="position:fixed;left:300px;top:12px;width:300px;${scrolls ? "max-height:366px;overflow-y:auto" : "height:515px"};background:#eee"><div style="height:470px">Adze.</div><button data-tip-wiki style="width:120px;height:44px">Wiki</button></div>');
+        document.querySelector("[data-tip-wiki]").addEventListener("click", () => {
+          close();
+          document.body.insertAdjacentHTML("beforeend", '<div data-region="wiki" style="position:fixed;inset:20px;background:#fff"><div data-wiki-page="r:adze">Adze</div><button data-wiki-close style="width:60px;height:44px">Close</button></div>');
+          document.querySelector("[data-wiki-close]").addEventListener("click", close);
+        });
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    </script>
+  </body>`;
+  for (const scrolls of [true, false])
+    test(`the Wiki control at the foot of a tall explanation is ${scrolls ? "reached where it scrolls" : "out of reach where it does not"}`, async ({ page, browserName }) => {
+      await page.setContent(tall(scrolls));
+      const took: Took[] = [];
+      await wikiAndBack(page, { kind: "finger", browser: browserName }, await spotsOf(page, "thing", 5), new Set(["r:adze"]), (t) => took.push(t));
+      expect(took.flatMap((t) => t.faults.map((f) => f.code))).toEqual(scrolls ? [] : ["screen.wiki-unreached"]);
+    });
+
+  // A card's tier is what its face says (`data-tier`). Regression: delve's cards start a tier up, and each of its 58 was
+  // held to its pack a tier too low.
+  test("a card offered is read with the tier its face says", async ({ page, browserName }) => {
+    await page.setContent(`<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">
+      <div data-card="Wall" data-pick="" data-thing="c:wall" data-tier="1" style="position:absolute;left:40px;top:40px;width:150px;height:210px;background:#ddd">Wall</div>
+      <script>
+        document.querySelector("[data-card]").addEventListener("pointerdown", () => setTimeout(() => document.body.insertAdjacentHTML("beforeend", '<div data-explain="1" data-pinned="true" data-tip-open="Wall" style="position:fixed;left:300px;top:12px;width:300px;height:200px"><div data-explain-card="Wall"></div><div data-upgrade><div data-card="Wall">Wall</div></div></div>'), 100));
+      </script>
+    </body>`);
+    const [card] = await spotsOf(page, "pick", 5);
+    const got = await heldUpgrades(page, { kind: "finger", browser: browserName }, card!);
+    expect([got.drawn?.card.tier, got.drawn?.faces.length]).toEqual([1, 1]);
+  });
+});

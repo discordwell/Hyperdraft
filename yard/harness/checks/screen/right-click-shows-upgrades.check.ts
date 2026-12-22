@@ -20,8 +20,9 @@
 // - the census: a page of the run that shows three or more card faces outside the hand on a reward, a service or a rest
 //   page, none marked as a pick, is `screen.pick-unmarked`.
 //
-// A card's tier is read from the face as drawn (upgraded or not): a game of several tiers is held from the first tier
-// above an unupgraded card. A run that offers no card passes with a plain finding (`screen.no-offer`); a card offered
+// A card's tier is what its face says (`data-tier`, CardFace `tier`), else read from it as drawn (upgraded: 1, or not: 0).
+// A face whose rules are a line of glyphs and numbers (no word of two letters: delve's "2 16 +8") is held by its number
+// of faces, its title and its cost, and not by its text: the pack's sentence says the same in words. A run that offers no card passes with a plain finding (`screen.no-offer`); a card offered
 // no frame at rest has in reach, so no way held it, is listed (`screen.mark-unwalked`, a plain finding).
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
@@ -79,7 +80,9 @@ export async function packFaults(game: Game, drawn: readonly { readonly where: s
       continue;
     }
     held++;
-    const from = d.up.card.upgraded ? 1 : 0;
+    // Regression (harness-words verify r4): every card of delve's starts a tier up, and each of its 58 held cards was
+    // held to the pack a tier too low, and its line of glyphs to the pack's sentence.
+    const from = d.up.card.tier ?? (d.up.card.upgraded ? 1 : 0);
     const want = def.type === "junk" ? [] : Array.from({ length: Math.max(0, top - from) }, (_, i) => from + 1 + i).map((tier) => ({ tier, title: def.name, cost: ((tier > 0 ? (def.upgraded ?? def.base) : def.base) as { readonly cost?: number | null } | undefined)?.cost ?? null, text: cardTextAt({ game, combat: null }, def, tier) }));
     const wrong: string[] = [];
     if (d.up.none && want.length > 0) wrong.push(`it says it has no further upgrade, and the pack has ${want.length}`);
@@ -89,7 +92,7 @@ export async function packFaults(game: Game, drawn: readonly { readonly where: s
       if (w === undefined) return;
       if (titleWords(f.title) !== words(w.title)) wrong.push(`face ${i + 1} is titled "${f.title}", the pack's tier ${w.tier} "${w.title}"`);
       if (f.cost !== null && typeof w.cost === "number" && words(f.cost) !== String(w.cost)) wrong.push(`face ${i + 1} costs "${f.cost}", the pack's tier ${w.tier} ${w.cost}`);
-      if (words(f.text) !== words(w.text)) wrong.push(`face ${i + 1} reads "${f.text}", the pack's tier ${w.tier} "${w.text}"`);
+      if (/\p{L}{2}/u.test(f.text) && words(f.text) !== words(w.text)) wrong.push(`face ${i + 1} reads "${f.text}", the pack's tier ${w.tier} "${w.text}"`);
     });
     if (wrong.length > 0) faults.push({ code: "screen.upgrades-differ", path: d.where, message: `${d.at}: ${wrong.join("; ")}`, row: ROW, fix: "draw each upgrade from the game's own pack (GameClient.upgradesOf reading CardDef and cardTextAt, as packages/shell/test/bench/upgrades.ts does), with the face's `id` and `tier`" });
   }
@@ -106,7 +109,7 @@ const check: Check = {
   id: "screen.right-click-shows-upgrades",
   rows: [ROW],
   level: "data",
-  cls: "gate",
+  cls: "advisory",
   holds: { stage: false, why: "a card's upgrades out of sight; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.offer-shows-nothing", "screen.upgrade-face-differs", "screen.hold-picks-card"],

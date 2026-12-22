@@ -11,7 +11,7 @@
 import type { ExplainFault, ExplainSpot } from "./explain.ts";
 
 /** Bumped when what `collectMarks` reads changes: a record read by another reads again. */
-export const MARKS_VERSION = 2;
+export const MARKS_VERSION = 3;
 
 /**
  * A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, `[data-thing="t:<id>"]`,
@@ -94,6 +94,9 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
   const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
   const MARK = "[data-term], [data-thing], [data-term-of]";
   const OFF = "[data-region=wiki], [data-explain]";
+  // A line of the story (a caption, a scene, an introduction, an event's telling) says no rule and marks no term, by the
+  // kit's rule of 2026-12-22: its words are its people's, "a brand-new fire door" is no Door. Its sentences are not read.
+  const STORY = '[data-words="line"], [data-words="story"]';
   const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TITLE", "TEXTAREA", "INPUT", "SELECT", "OPTION", "svg", "title", "desc"]);
   const app = document.querySelector("[data-region=app]") ?? document.body;
   const styles = new Map<Element, CSSStyleDeclaration>();
@@ -142,6 +145,7 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
     if (parent === null || data.trim() === "") continue;
     if (SKIP_TAGS.has(parent.tagName) || parent.closest("svg") !== null) continue;
     if (scope === "open" && parent.closest(OFF) === null) continue;
+    if (parent.closest(STORY) !== null) continue;
     let vis = seenShown.get(parent);
     if (vis === undefined) {
       vis = shown(parent);
@@ -182,7 +186,7 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
     said.add(key);
     sentences.push({ text: trimmed, marks: marks.map((m) => ({ from: Math.max(0, m.from - lead), to: Math.min(trimmed.length, m.to - lead), term: m.term })).filter((m) => m.to > m.from), within, region: regionOf(b), ...(open === null ? {} : { open, explains }) });
   }
-  if (scope === "open" || scope === "words") return { version: 2, sentences, unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: [], canvases: 0 };
+  if (scope === "open" || scope === "words") return { version: 3, sentences, unmarked: [], symbols: [], cards: { faces: 0, picks: 0 }, spots: [], canvases: 0 };
 
   // The census: what looks like it means something and carries no mark.
   const unmarked: Unmarked[] = [];
@@ -253,12 +257,15 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
     const term = a.getAttribute("data-term") ?? a.getAttribute("data-term-of");
     if (term !== null) return { by: "term", term };
     const thing = a.getAttribute("data-thing");
+    const kinds = new Set([...a.querySelectorAll("svg[data-glyph]")].map((g) => g.getAttribute("data-glyph") ?? ""));
+    // One of several symbols in a thing's anchor is a part of what it says too. Regression (harness-words verify r4):
+    // delve's chip "This Work wakes something" draws a noise and an arrival and opens Work's page, and each was called
+    // a second drawing of Work.
+    if (thing !== null && !(a.hasAttribute("data-card") && thing.startsWith("c:"))) return kinds.size > 1 ? { by: "part", title: a.getAttribute("data-tip") ?? thing } : { by: "thing", page: thing };
     // A glyph on a card face, in no word of its text, is the card's kind's.
-    if (thing !== null && !(a.hasAttribute("data-card") && thing.startsWith("c:"))) return { by: "thing", page: thing };
     if (a.hasAttribute("data-card")) return { by: "card", kind: a.getAttribute("data-card-kind") ?? "" };
     if (a.hasAttribute("data-chip-glyph")) return { by: "intent", title: a.getAttribute("data-tip") ?? a.getAttribute("data-chip-glyph") ?? "" };
     const title = a.getAttribute("data-tip") ?? "";
-    const kinds = new Set([...a.querySelectorAll("svg[data-glyph]")].map((g) => g.getAttribute("data-glyph") ?? ""));
     return kinds.size > 1 ? { by: "part", title } : { by: "tip", title };
   };
   const keep = (s: SymbolRead) => {
@@ -325,20 +332,33 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
     const p = /rgba?\(([^)]*)\)/.exec(c)?.[1]?.split(/[\s,/]+/).filter((x) => x !== "") ?? [];
     return p.length >= 4 ? parseFloat(p[3]!) : 1;
   };
+  const drawsBox = (s: CSSStyleDeclaration): boolean => {
+    if (alpha(s.backgroundColor) > 0.05 || s.backgroundImage !== "none" || s.boxShadow !== "none" || (s.backdropFilter ?? "none") !== "none") return true;
+    return (["Top", "Right", "Bottom", "Left"] as const).some((d) => parseFloat(s[`border${d}Width`]) > 0 && s[`border${d}Style`] !== "none" && alpha(s[`border${d}Color`]) > 0.05);
+  };
   const paints = (el: Element): boolean => {
     if ((el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) === false) return false;
     if (["IMG", "CANVAS", "VIDEO", "IFRAME", "svg", "PICTURE", "INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return true;
-    const s = style(el);
-    if (alpha(s.backgroundColor) > 0.05 || s.backgroundImage !== "none" || s.boxShadow !== "none" || (s.backdropFilter ?? "none") !== "none") return true;
-    if ((["Top", "Right", "Bottom", "Left"] as const).some((d) => parseFloat(s[`border${d}Width`]) > 0 && s[`border${d}Style`] !== "none" && alpha(s[`border${d}Color`]) > 0.05)) return true;
+    if (drawsBox(style(el))) return true;
+    // A panel drawn by the element's own ::before or ::after.
+    if ((["::before", "::after"] as const).some((p) => ((s) => !["none", "normal", ""].includes(s.content) && (s.content !== '""' || drawsBox(s)))(getComputedStyle(el, p)))) return true;
     return [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.nodeValue ?? "").trim() !== "");
   };
-  /** What stands on `el` at its centre, up to the first element round `el` too, and whether any of it draws there. */
-  const cover = (el: Element, top: Element): { under: string; clear: boolean } => {
+  /**
+   * What stands on `el` at its centre (`x`, `y`), up to the first element round `el` too, and whether any of it draws
+   * there: itself, or a part of it that lets the pointer by (a panel drawn by a child). A page put aside (`inert`) under a
+   * layer of the shell's is out of reach on purpose, and comes back as the layer goes: it is no clear cover. Regression
+   * (harness-words verify r4): beast's trophies under a scene, and the bench's under its open deck, were called in
+   * plain sight and never reached.
+   */
+  const cover = (el: Element, top: Element, x: number, y: number): { under: string; clear: boolean } => {
     // A part of its own at its centre (another mark inside it) is no cover: it is drawn, and a pointer reaches it round that.
     if (el.contains(top)) return { under: `its own ${named(top)}`, clear: false };
+    if (el.closest("[inert]") !== null) return { under: `${named(top)}, the page under it put aside (inert)`, clear: false };
+    const there = (p: Element): boolean => ((r) => r.left <= x && x <= r.right && r.top <= y && y <= r.bottom)(p.getBoundingClientRect());
     let clear = true;
     for (let at: Element | null = top; at !== null && !at.contains(el); at = at.parentElement) if (paints(at)) clear = false;
+    if (clear && [...top.querySelectorAll("*")].some((p) => there(p) && paints(p))) clear = false;
     return { under: named(top), clear };
   };
   for (const [kind, sel] of [["word", "[data-term]"], ["thing", "[data-thing]"], ["pick", "[data-pick]"], ["tip", "[data-tip]"]] as const)
@@ -356,7 +376,7 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
       const y = r.top + r.height / 2;
       const under = x < 0 || y < 0 || x > innerWidth || y > innerHeight ? null : document.elementFromPoint(x, y);
       const reached = under !== null && (kind === "pick" ? under.closest("[data-card]") === el.closest("[data-card]") : under.closest(sel) === el);
-      const why = reached ? null : under === null ? { under: "the window's edge", clear: false } : cover(el, under);
+      const why = reached ? null : under === null ? { under: "the window's edge", clear: false } : cover(el, under, x, y);
       const spot: SpotSeen = { key, kind, page, name, ...(why === null ? {} : { hid: true as const, under: why.under, ...(why.clear ? { clear: true as const } : {}) }) };
       const had = keys.get(key);
       if (had === undefined) {
@@ -365,7 +385,7 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
       } else if (reached && spots[had]!.hid === true) spots[had] = spot;
     }
 
-  return { version: 2, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
+  return { version: 3, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
 }
 
 // ---------------------------------------------------------------------------
@@ -386,8 +406,8 @@ export type Walk = "show" | "tip" | "wiki" | "hold" | "keys" | "nested" | "upgra
 /** An upgrade face drawn in a held explanation, as the pack is held to it. */
 export type FaceDrawn = { readonly title: string; readonly cost: string | null; readonly text: string; readonly page: string | null };
 
-/** What a held card's explanation drew: the card (its page, title, whether drawn upgraded) and its upgrade faces, or none said. */
-export type UpgradesDrawn = { readonly card: FaceDrawn & { readonly upgraded: boolean }; readonly faces: readonly FaceDrawn[]; readonly none: boolean };
+/** What a held card's explanation drew: the card (its page, title, whether drawn upgraded, its tier where the face says it) and its upgrade faces, or none said. */
+export type UpgradesDrawn = { readonly card: FaceDrawn & { readonly upgraded: boolean; readonly tier?: number }; readonly faces: readonly FaceDrawn[]; readonly none: boolean };
 
 /**
  * A spot one walk took, and what it found against its rules; `inner`: words inside its held explanation, where the walk

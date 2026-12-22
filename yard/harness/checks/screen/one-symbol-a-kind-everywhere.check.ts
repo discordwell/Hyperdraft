@@ -21,25 +21,15 @@
 // as a text character (it cannot be told from a word). A game whose pages draw no symbol with a meaning passes with one
 // plain finding, `screen.no-symbols`.
 
-import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import type { MarksFrame } from "../../../packages/shell/gfx/marks.ts";
 import { symbolClashes } from "../../../packages/shell/gfx/marks.ts";
 import type { Check, Fault } from "../types.ts";
 import { termsFor } from "../wiki/terms-read.ts";
 import { tally } from "./facts.ts";
-import { explainVerdict, noExplain, note, openExplain } from "./explain.ts";
+import { explainVerdict, noExplain, note, openExplain, termNamer } from "./explain.ts";
 
 const ROW = "LN617";
-
-/** The term a title names whole, any case, its count dropped ("Cracks 2" names Cracks), as the shell's `termNamed`. */
-export function termNamer(terms: CompiledTerms | null): (title: string) => string | null {
-  if (terms === null) return () => null;
-  return (title) => {
-    const w = title.replace(/\s+\d+$/, "").trim().toLowerCase();
-    return terms.terms.find((t) => t.name.toLowerCase() === w || (t.forms ?? []).some((f) => f.toLowerCase() === w))?.id ?? null;
-  };
-}
 
 const frames3 = (fs: readonly string[]): string => `${fs.slice(0, 3).join(", ")}${fs.length > 3 ? ` and ${fs.length - 3} more` : ""}`;
 
@@ -60,7 +50,7 @@ const check: Check = {
   id: "screen.one-symbol-a-kind-everywhere",
   rows: [ROW],
   level: "data",
-  cls: "gate",
+  cls: "advisory",
   holds: { stage: false, why: "a symbol that says two things; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.term-two-glyphs", "screen.glyph-two-meanings"],

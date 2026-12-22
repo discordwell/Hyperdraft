@@ -40,10 +40,11 @@
 import type { MarksFrame, WayRead } from "../../../packages/shell/gfx/marks.ts";
 import { spoilerFoe } from "../../../packages/wiki/src/ask.ts";
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Game } from "../types.ts";
 import { termsFor } from "../wiki/terms-read.ts";
 import { tally } from "./facts.ts";
-import { explainVerdict, noExplain, note, openExplain, spotsOf, unreachedMarks, unreachedNote, walkFaults, walkedSaid } from "./explain.ts";
+import { explainVerdict, noExplain, note, openExplain, spotsOf, termNamer, unreachedMarks, unreachedNote, walkFaults, walkedSaid } from "./explain.ts";
 
 const ROW = "LN496";
 
@@ -64,12 +65,16 @@ export function pageNamed(name: string, titles: Readonly<Record<string, string>>
  * with no mark explains itself (a hover shows it): it is a fault where its words name a page the wiki file holds, which
  * no click on it reaches, and else is listed in `alone` (no page to reach: the wiki holds none of it).
  */
-export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[], titles: Readonly<Record<string, string>> = {}): { readonly faults: Fault[]; readonly alone: readonly string[] } {
+export function unmarkedThings(frames: readonly Pick<MarksFrame, "frame" | "kind" | "marks">[], titles: Readonly<Record<string, string>> = {}, termNamed: (title: string) => string | null = () => null): { readonly faults: Fault[]; readonly alone: readonly string[] } {
   const found = new Map<string, { fault: Fault; n: number }>();
   const alone = new Set<string>();
   for (const f of frames)
     for (const u of f.marks.unmarked) {
       const page = u.what === "explained" || u.what === "image" ? pageNamed(u.name, titles) : null;
+      // An anchor of words whose title names a term whole is that term's (packages/shell/src/ui/Tip.tsx `pageOfOpen`):
+      // a click on it opens the term's page, with no mark. Regression (harness-words verify r4): delve's Rise, Guard and
+      // Rime were called out of their pages' reach here, and faulted for opening them by the click's walk.
+      if (u.what === "explained" && ((t) => t !== null && titles[`t:${t}`] !== undefined)(termNamed(u.name))) continue;
       if (u.what === "explained" && page === null) {
         alone.add(u.name.replace(/\d+/g, "#"));
         continue;
@@ -169,7 +174,7 @@ const check: Check = {
   id: "screen.hover-tooltip-click-wiki",
   rows: [ROW, "LN473"],
   level: "data",
-  cls: "gate",
+  cls: "advisory",
   holds: { stage: false, why: "an explanation or a wiki page out of reach; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked", "screen.page-missing", "screen.tip-dead", "screen.tip-flickers", "screen.mark-covered"],
@@ -182,7 +187,7 @@ const check: Check = {
     const t = await termsFor(ctx);
     const notes: Fault[] = t.terms === null ? [note("wiki.no-registry", t.file, `no registry: the game names no terms (no ${t.file}), so no word is marked or walked; its things are`, "LN473", "copy the scaffold's yard/harness/scaffold/wiki/terms.ts to yard/games/<game>/wiki/terms.ts and state each of the game's terms in it")] : [];
     const walked = walkFaults(index.ways, ["show", "wiki", "tip"], ROW);
-    const census = unmarkedThings(index.frames, index.titles ?? {});
+    const census = unmarkedThings(index.frames, index.titles ?? {}, termNamer(t.terms === null ? null : compileTerms(t.terms, t.title)));
     const spots = spotsOf(index.ways, ["show", "wiki", "tip"]);
     // An anchor's words as the census keeps them (marks.ts: its first 60 characters), so a long one walked is counted.
     const tipped = new Set(spotsOf(index.ways, ["tip"]).map((s) => s.spot.name.slice(0, 60).replace(/\d+/g, "#")));

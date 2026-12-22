@@ -17,10 +17,11 @@
 // A game the shell draws is then read as a phone reads it (loops/phone-facts.ts; the YARD kit, DESIGN 1.1): the form its
 // page draws at the first size of the phone grid in a touch context, and for a game drawn in the phone form every frame
 // at every phone size, the anchors of words a finger opens, and the turn upright and back; the index's `phone` holds it.
-// Then what its pages mark and what each mark does (loops/explain-facts.ts; the kit's GRAMMAR.md): every frame's words,
+// With `--explain`, then what its pages mark and what each mark does (loops/explain-facts.ts; the kit's GRAMMAR.md), which
+// feeds six checks that advise (6 to 25 minutes a game, so it runs when it is asked for): every frame's words,
 // unmarked things and symbols read at 1440 by 900, and the frames at rest walked by the mouse and by a finger in
 // Chromium and in WebKit, each word and thing explained, held, gone into, taken to its wiki page and back, and each card
-// offered held for its upgrades; the index's `explain` holds it.
+// offered held for its upgrades; the index's `explain` holds it. What fails in it is said and fails nothing.
 //
 // Then three planted faults, the ones the owner found by eye (BRIEF 5.12, 5.13; DESIGN 7.4): a move-on control pushed
 // half off the window must show a box outside it, an overlay laid over the cards a choice must leave in sight must show
@@ -33,7 +34,7 @@
 //
 //   node loops/facts.ts [--game ID] [--tag t]... [--id id]... [--frames file.jsonl] [--workers 2] [--size 1440x900]...
 //                       [--dist DIR] [--force] [--no-photo] [--no-live] [--no-plants] [--plants-only] [--no-phone]
-//                       [--no-explain]
+//                       [--explain]
 //   node loops/facts.ts --contract --out DIR      the shell walker over the contract page (packages/shell/gfx/test/page)
 //
 // The client must be built (`pnpm gfx --game <id>` builds it first). It serves the build (or --dist) on YARD_GFX_PORT
@@ -693,7 +694,7 @@ const V2_PLANTS: readonly V2Plant[] = [
 type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined; phone: boolean; explain: boolean };
 
 function args(argv: readonly string[]): Args {
-  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined, phone: true, explain: true };
+  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined, phone: true, explain: false };
   const dir = (v: string) => (v.endsWith("/") ? v : `${v}/`);
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i + 1];
@@ -712,7 +713,7 @@ function args(argv: readonly string[]): Args {
     else if (k === "--no-plants") a.plants = false;
     else if (k === "--plants-only") a.plantsOnly = true;
     else if (k === "--no-phone") a.phone = false;
-    else if (k === "--no-explain") a.explain = false;
+    else if (k === "--explain") a.explain = true;
     else if (k === "--variant" && v !== undefined) ((a.variant = v), i++);
     else throw new Error(`facts: unknown argument ${k}`);
   }
@@ -748,7 +749,7 @@ export type IndexFile = {
   readonly phone?: PhoneIndex;
   /**
    * A shell game's explanation pass (loops/explain-facts.ts): every frame's marks at 1440 by 900 and the walks of its
-   * frames at rest by the mouse and by a finger in two browsers. Absent where the phone pass is, and on `--no-explain`.
+   * frames at rest by the mouse and by a finger in two browsers, on `--explain`. Absent where the phone pass is.
    */
   readonly explain?: ExplainIndex;
 };
@@ -866,7 +867,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   let namesRead = 0;
   /** The phone pass, on a shell game's whole pass (`--no-phone` skips it). */
   let phone: PhonePass | null = null;
-  /** The explanation pass, on a shell game's whole pass (`--no-explain` skips it). */
+  /** The explanation pass, on a shell game's whole pass, when it is asked for (`--explain`). */
   let explain: ExplainPass | null = null;
   const filteredPass = a.ids.length > 0 || a.tags.length > 0 || named !== undefined;
   const build = buildId(t.dist);
@@ -1003,7 +1004,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           return { kind: p.kind ?? null, busy: p.busy === true, over: p.over ?? null };
         },
       });
-      failed.push(...explain.failed);
     }
     if (a.plants || a.plantsOnly) {
       const { server, browser } = await open();
@@ -1082,7 +1082,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   // A whole pass of the game's own facts files what made them (made.ts): a gate makes again facts other code made.
   if (!a.plantsOnly && !filteredPass && a.variant === undefined && !a.contract && a.out === undefined) stampMade(YARD, t.id, "facts", build);
   const missingFiles = (a.plantsOnly ? 0 : [...index.frames, ...(index.names ?? [])].reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0)) + (index.phone?.frames ?? []).reduce((n, f) => n + PHONE_NAMES.length - Object.keys(f.files).length, 0);
-  plants = [...plants, ...(phone?.plants ?? []), ...(explain?.plants ?? [])];
+  plants = [...plants, ...(phone?.plants ?? [])];
   const plantMismatches = plants.flatMap((p) => p.mismatches);
   const report = { game: t.id, version: index.version, build, walker, frames: frames.length, names: namesJobs.length, sizes: sizes.map(sizeName), computed: todo.length + namesRead, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ...(phone === null ? {} : { phone: { form: phone.index.form, frames: phone.index.frames.length, sizes: phone.index.sizes, read: phone.read, cached: phone.cached, tips: phone.index.tips.reduce((n, t) => n + t.tries.length, 0), turns: phone.index.turns.length, ms: phone.ms } }), ...(explain === null ? {} : { explain: { frames: explain.index.frames.length, walked: explain.index.ways.map((w) => `${w.way} ${w.frames.length} frames ${w.spots.length} spots${w.blind === null ? "" : ` (${w.blind})`}`), cached: explain.cached, notLaid: explain.notLaid, ms: explain.ms, phases: explain.phases } }), ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
   writeFileSync(`${t.dir}report.json`, `${JSON.stringify(report, null, 1)}\n`);
@@ -1093,7 +1093,10 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     for (const p of m.onlyLive.slice(0, 3)) console.log(`  live only:  ${p.slice(0, 200)}`);
   }
   for (const f of failed.slice(0, 10)) console.log(`FAIL ${f}`);
-  for (const n of explain?.notLaid ?? []) console.log(`plant not laid: ${n}`);
+  // The explanation pass advises: what fails in it is said here and counts in no verdict of this step.
+  for (const f of explain?.failed ?? []) console.log(`advice: explain: ${f}`);
+  for (const n of explain?.notLaid ?? []) console.log(`advice: explain: plant not laid: ${n}`);
+  for (const p of explain?.plants ?? []) console.log(`advice: explain: plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}): ${p.saw.join("; ")}`);
   for (const p of plants) console.log(`plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}${p.carried === undefined ? "" : ` on the fixture ${p.on}`}): ${p.saw.join("; ")}`);
   // Per game, which plants its own frames proved and which the fixture carried, and why (a plant is never skipped).
   const carried = [...new Set(plants.filter((p) => p.carried !== undefined).map((p) => `${p.plant} (${p.carried})`))];

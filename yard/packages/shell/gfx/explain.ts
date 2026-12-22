@@ -276,6 +276,18 @@ async function stays(page: Page, since: number, sel: string): Promise<boolean> {
 }
 
 /**
+ * The page the explanation at `p` says it has, held by a right click: an anchor of words with no mark has one where its
+ * title names a term whole ("Used up", "Loud 2"; ui/Tip.tsx `pageOfOpen`), and a click on it opens that. Regression
+ * (harness-words verify r4): delve's Rise and beast's Used up opened their own pages, and were faulted for it.
+ */
+async function heldPage(page: Page, p: Point, empty: Point | null): Promise<string | null> {
+  await rest(page, empty);
+  await page.mouse.click(p.x, p.y, { button: "right" });
+  await page.waitForTimeout(150);
+  return (await chain(page)).find((x) => x.depth === 1)?.page ?? null;
+}
+
+/**
  * Rules 1 and 6: resting the mouse on each word and thing (`opts.kinds`) shows its explanation; a click on one that does
  * nothing else opens its page where the build holds one, and else does nothing at all.
  */
@@ -301,9 +313,9 @@ export async function hoverShows(page: Page, opts: ExplainOpts = {}): Promise<Ex
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(250);
     const wiki = await wikiOpen(page);
-    if (s.page !== null && pages.has(s.page) && wiki === null) faults.push({ rule: 6, at: label(s), what: `a click opened no wiki page (its page ${s.page} is in the wiki file)` });
-    if ((s.page === null || !pages.has(s.page)) && wiki !== null) faults.push({ rule: 6, at: label(s), what: "a click on a thing with no page opened the wiki" });
     if ((await revision(page)) !== before) faults.push({ rule: 6, at: label(s), what: "a click on a thing that does nothing else acted" });
+    if (s.page !== null && pages.has(s.page) && wiki === null) faults.push({ rule: 6, at: label(s), what: `a click opened no wiki page (its page ${s.page} is in the wiki file)` });
+    if ((s.page === null || !pages.has(s.page)) && wiki !== null && (await heldPage(page, p, empty)) !== wiki) faults.push({ rule: 6, at: label(s), what: "a click on a thing with no page opened the wiki" });
   });
   await rest(page, empty);
   return faults;

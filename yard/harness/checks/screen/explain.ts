@@ -5,6 +5,12 @@
 // the mouse on the desk, and a finger in Chromium and in WebKit (packages/shell/gfx/explain.ts and explain-finger.ts):
 // the facts index's `explain`. Each check reads its walks' records and files each fault under a code.
 //
+// The six are advice (`cls: "advisory"`): the owner, 2026-12-21, "The gate should be advice ... advisory, nonblocking",
+// and the kit's word checks were still found accusing pages that were right (harness-words verify r4). What they find is
+// a list for a person to read, worst kind first: it holds no stage, opens no fix round, and nothing is mended only to
+// empty it. The pass that feeds them is made when it is asked for (`pnpm gfx:facts --game <id> --explain`: 6 to 25
+// minutes a game), and never fails the facts step.
+//
 // A game on the first game's own client is not the shell's, and draws none of its marks: each check is blind there.
 
 import { existsSync } from "node:fs";
@@ -14,6 +20,7 @@ import { spotKey } from "../../../packages/shell/gfx/explain.ts";
 import type { WalkFault } from "../../../packages/shell/gfx/explain-finger.ts";
 import type { ExplainIndex, Walk, WalkedSpot, WayRead } from "../../../packages/shell/gfx/marks.ts";
 import { MOMENT_TAG, NAMES_TAG, STAGING_TAG } from "../../../packages/shell/src/page.ts";
+import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Ctx, Fault, RowId, Verdict } from "../types.ts";
 import { MAX_FAULTS, clientOfGame, openFacts, tally, underYard } from "./facts.ts";
 
@@ -27,13 +34,13 @@ export async function openExplain(ctx: Pick<Ctx, "root" | "gameId">): Promise<Ex
   const { set } = got;
   if (set.index.version === 1) return { state: "blind", why: `${ctx.gameId} is drawn by the first game's own client, not the shell: its pages carry none of the shell's marks (data-term, data-thing, data-pick), so the explanation pass reads nothing there` };
   const index = set.index.explain;
-  if (index === undefined) return { state: "untrusted", why: `the facts hold no explanation read (an index from before the explanation pass, or a pass run with --no-explain): run \`pnpm gfx --game ${ctx.gameId}\`` };
+  if (index === undefined) return { state: "untrusted", why: `not read: the explanation pass runs when it is asked for: \`pnpm gfx:facts --game ${ctx.gameId} --explain\`` };
   // A read by another explanation walker is not trusted, where the client's build is here to say it is this tree's.
   const c = clientOfGame(ctx.gameId);
   if ("client" in c && existsSync(join(underYard(ctx.root, c.client.dist), "index.html"))) {
     // loops/explain-facts.ts imports the browser at its top: only here, inside a run.
     const { EXPLAIN_WALKER } = await import("../../../loops/explain-facts.ts");
-    if (index.walker !== EXPLAIN_WALKER) return { state: "untrusted", why: `the pages were walked by explanation walker ${index.walker}, the pass is now ${EXPLAIN_WALKER}: run \`pnpm gfx --game ${ctx.gameId}\`` };
+    if (index.walker !== EXPLAIN_WALKER) return { state: "untrusted", why: `the pages were walked by explanation walker ${index.walker}, the pass is now ${EXPLAIN_WALKER}: run \`pnpm gfx:facts --game ${ctx.gameId} --explain\`` };
   }
   return { set: { dir: set.dir, index } };
 }
@@ -46,10 +53,26 @@ export function noExplain(check: Check, ctx: Ctx, why: { readonly state: "blind"
 /** A plain finding: listed with the verdict, failing nothing (a game with no registry, no inner words, no offer). */
 export const note = (code: string, path: string, message: string, row: RowId | null, fix: string | null = null): Fault => ({ code, path, message, row, fix });
 
+/** The term a title names whole, any case, its count dropped ("Cracks 2" names Cracks), as the shell's `termNamed`. */
+export function termNamer(terms: CompiledTerms | null): (title: string) => string | null {
+  if (terms === null) return () => null;
+  return (title) => {
+    const w = title.replace(/\s+\d+$/, "").trim().toLowerCase();
+    return terms.terms.find((t) => t.name.toLowerCase() === w || (t.forms ?? []).some((f) => f.toLowerCase() === w))?.id ?? null;
+  };
+}
+
 /** What the pass read and walked, in a line: frames read for marks, and each way's walk. */
 export function readSaid(index: ExplainIndex): string {
   const ways = index.ways.map((w) => `${w.way} at ${w.size}: ${w.spots.length} spots on ${w.frames.length} frames${w.blind === null ? "" : ` (blind: ${w.blind})`}`);
   return `${index.frames.length} frames read for marks at ${index.desk}; the frames at rest walked ${ways.join("; ")}; a finger in the ${index.form} form; explanation walker ${index.walker}`;
+}
+
+/** What an advice's page lists of its faults: a line a code, the most first, with how many and the first of them. */
+export function adviceLines(faults: readonly Fault[]): { readonly path: string }[] {
+  const by = new Map<string, Fault[]>();
+  for (const f of faults) by.set(f.code, [...(by.get(f.code) ?? []), f]);
+  return [...by].sort(([, a], [, b]) => b.length - a.length).map(([code, fs]) => ({ path: `${code} (${fs.length}): ${fs[0]!.path}: ${fs[0]!.message}` }));
 }
 
 /**
@@ -57,14 +80,14 @@ export function readSaid(index: ExplainIndex): string {
  * plain findings alone. A way that could not walk (`blind`) fails it: what it did not walk is not known to hold.
  */
 export function explainVerdict(check: Check, ctx: Ctx, set: ExplainSet, examined: number, faults: readonly Fault[], notes: readonly Fault[], said: readonly string[], ways: readonly WayRead[] = set.index.ways): Verdict {
-  const blind = ways.filter((w) => w.blind !== null).map((w): Fault => ({ code: "screen.explain-way-blind", path: set.dir, message: `the ${w.way} way walked nothing: ${w.blind}`, row: null, fix: `run \`pnpm gfx --game ${ctx.gameId}\` on a machine where the browser starts` }));
+  const blind = ways.filter((w) => w.blind !== null).map((w): Fault => ({ code: "screen.explain-way-blind", path: set.dir, message: `the ${w.way} way walked nothing: ${w.blind}`, row: null, fix: `run \`pnpm gfx:facts --game ${ctx.gameId} --explain\` on a machine where the browser starts` }));
   const all = [...blind, ...faults];
   // What the list leaves out is said, by how many and of what. Regression (harness-words verify r3): beast's 758 keyword
   // faults showed as 150, with no word of the 608 past them.
   const left = all.slice(MAX_FAULTS);
   const unlisted: Fault[] = left.length === 0 ? [] : [note("screen.faults-unlisted", set.dir, `${left.length} more faults past the ${MAX_FAULTS} listed are not listed here: by code ${tally(left.map((f) => f.code))}; at ${new Set(left.map((f) => f.path)).size} of the places read`, null, "mend the listed ones and run the check again: the rest come into the list")];
   const evidence = [readSaid(set.index), all.length === 0 ? "no fault" : `${all.length} faults${all.length > MAX_FAULTS ? `, the first ${MAX_FAULTS} listed and ${left.length} not` : ""}`, ...said, ...notes.map((n) => n.message)].join("; ");
-  return { check: check.id, state: all.length === 0 ? "pass" : "fail", examined, stamp: ctx.stamp, faults: [...all.slice(0, MAX_FAULTS), ...unlisted, ...notes], evidence };
+  return { check: check.id, state: all.length === 0 ? "pass" : "fail", examined, stamp: ctx.stamp, faults: [...all.slice(0, MAX_FAULTS), ...unlisted, ...notes], entries: adviceLines(all), evidence };
 }
 
 /** The codes the mouse's walks' faults are filed under, by walk, by what each says (explain.ts names none). */
