@@ -9,8 +9,8 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, Condition, Effect, EnemyDef, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, standsAsClause, triggerText, withVoice } from "@yard/core";
+import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, enemiesOfCase, enemyMaxHp, opsIn, standsAsClause, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -187,7 +187,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
+  const hard = movesOf(pattern).flatMap((a) => hardMove(game, a, actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack: changed.swapsBack };
 }
@@ -260,11 +260,38 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   return { sentences, claims, swapsBack };
 }
 
+/** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
+export function movesOf(pattern: PatternDef): readonly ActionDef[] {
+  const same = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
+  return pattern.actions.filter((a, i, all) => all.findIndex((b) => same(a, b)) === i);
+}
+
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
 export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {
   if (def.hardEffect === undefined) return null;
   const intent = actionText(tcOf(game), { ...def, effect: def.hardEffect }, actor);
   return intent === actionText(tcOf(game), def, actor) ? null : { intent, name: def.name };
+}
+
+/** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
+export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {
+  const cases = Object.values(game.content.cases).filter((c) => enemiesOfCase(game.content, c).has(enemy.id));
+  const all = cases.flatMap((c) => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)));
+  if (all.length === 0) all.push(enemyMaxHp(game, { difficulty }, enemy));
+  return [Math.min(...all), Math.max(...all)];
+}
+
+/** Said after a health that is a range. */
+export const BY_DAY = "How much depends on the case and the day you go in.";
+
+/**
+ * A foe's health as its page gives it, Hard's where it is another: one number, or from the least to the most a fight
+ * gives it where the day changes it (content `CaseDef.grows`), and then `byDay`. Regression (2026-12-22): the page said
+ * "HP 22" of a Torpedo whose plate in the fight said 33, since Act 2's people have more each day.
+ */
+export function foeHealth(game: Game, enemy: EnemyDef): { readonly regular: string; readonly hard: string | null; readonly byDay: boolean } {
+  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(healthMet(game, enemy, difficulty))].join(" to ")) as [string, string];
+  return { regular, hard: hard === regular ? null : hard, byDay: regular.includes(" to ") };
 }
 
 /**

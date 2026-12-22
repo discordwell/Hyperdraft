@@ -75,7 +75,12 @@ export type GameTerms = {
    * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
    */
   readonly asks?: Readonly<Record<string, readonly string[]>>;
+  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
+  readonly pages?: readonly OwnPage[];
 };
+
+/** A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its answer. */
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[] };
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
@@ -187,6 +192,9 @@ export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${
  * ask ranks pages by their text's words; a page in the game takes the line off again (the shell's `parseAskFile`).
  */
 export const OTHER_WORDS = "Other words for it: ";
+
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
 
 /** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
 export type LaterPage = AskPage & { readonly act: number };

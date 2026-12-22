@@ -47,6 +47,16 @@ describe("a page the wiki holds back until its act", () => {
     expect(answerLocal("what does the drowned queen do", openPages(FILE), null).answer).toContain("Swing: 6 damage");
   });
 
+  // Regression (2026-12-22): "how much health does the drowned queen have" was told what health is, and "what does the
+  // drowned miner do" what the Miner does, whose name is a part of his.
+  it("is told to a question of its health, and to one whose name for it holds an open foe's", () => {
+    const health = { id: "t:health", kind: "term", title: "Health", short: "What a foe has left.", text: "What a foe has left.", links: [] };
+    const file = openPages(parseAskFile({ v: 1, game: "tiny", title: "Tiny", build: "y", pages: [health, foe("miner", "Miner")], later: [foe("drowned", "Drowned Miner", 3), { ...foe("wyrm", "Old Wyrm", 2), text: "Health 30.\nOther words for it: wyrm." }] })!);
+    const said = (q: string): string => answerLocal(q, file, null).held ?? answerLocal(q, file, null).pages[0]!;
+    expect(["how much health does the old wyrm have", "how much health does wyrm have", "how do i beat wyrm", "what does the drowned miner do", "how much health does the drowned miner have"].map(said)).toEqual(["e:wyrm", "e:wyrm", "e:wyrm", "e:drowned", "e:drowned"]);
+    expect(["what is health", "how much health does the miner have", "what does the miner do"].map(said)).toEqual(["t:health", "e:miner", "e:miner"]);
+  });
+
   it("gives way to an open page the question names too", () => {
     expect(answerLocal("does the crab come before the drowned queen", openPages(FILE), null)).toMatchObject({ pages: ["e:crab"] });
   });

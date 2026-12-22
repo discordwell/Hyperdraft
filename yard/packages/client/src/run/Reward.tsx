@@ -22,11 +22,13 @@ import { Art } from "../shared/ui/Art.tsx";
 import { catalogRow } from "../shared/assets/resolve.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -85,7 +87,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       {exhibits.length > 0 && (
         <div className="receipt-exhibits">
           {exhibits.map((f) => (
-            <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning }} data={{ "receipt-exhibit": f.id }}>
+            <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning, story: true }} data={{ "receipt-exhibit": f.id }}>
               <span className="receipt-exhibit-name">{f.name}</span>
             </Fact>
           ))}
@@ -126,7 +128,7 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
   return (
     <span className="receipt-find" data-receipt-find={f.refused.kind} data-find="refused">
       <PieceMark piece={findLook(f.refused)} size={34} act={props.act} crossed data={{ "find-refused": f.refused.kind }} />
-      <Fact sym="coin" n={`+${f.gold}`} tip={{ title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
+      <Fact sym="coin" n={`+${f.gold}`} tip={{ page: "t:gold", title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
     </span>
   );
 }
@@ -146,7 +148,7 @@ function OptionalPaid(props: { readonly name: string; readonly parts: readonly P
   return (
     <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")}>
       {marks.map((m, i) => (
-        <Fact key={i} sym={m.sym} n={m.n} tip={{ title: `${props.name} · optional`, line }} />
+        <Fact key={i} sym={m.sym} n={m.n} tip={{ page: "t:optional-step", title: `${props.name} · optional`, line }} />
       ))}
     </span>
   );
@@ -173,13 +175,12 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
-  // Every card taken goes into the deck, so the tooltip says nothing more (the words build's screen look, 2026-12-09).
-  const tip = useTip({ title: `Take ${props.face.name}`, line: "" });
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}` });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
+      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <Find rarity={props.face.rarity}>
-          <ScaledCard face={props.face} act={props.act} textFloor={props.textFloor} />
+          <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} />
         </Find>
       </ActionButton>
     </div>
@@ -188,7 +189,7 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
 
 /** A relic offered: emblem, name and text, the button that takes it. */
 function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
-  const tip = useTip({ title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
+  const tip = useTip({ page: `r:${props.relic}`, title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
   return (
     // Each relic as wide as its share of the row allows, up to its width: three at 300 overran the row at 1280 (the
     // owner, 2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped.").
@@ -200,7 +201,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
           </span>
           <span className="nm">{props.name}</span>
           <span className="tx" data-words="rules">
-            {props.text}
+            <Words text={props.text} />
           </span>
         </span>
       </ActionButton>
@@ -209,7 +210,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
 }
 
 function Skip(props: { readonly actionKey: string | null }) {
-  const tip = useTip({ title: "Skip", line: "Take none of these cards." });
+  const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
       SKIP

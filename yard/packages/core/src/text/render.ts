@@ -50,7 +50,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
     // The hard setting's junk says why it is in the deck, where the game words it (ask beast T7-junk-words); a junk card
     // the content says the purpose of says it after its rule (JunkCardDef.says).
     const w = wordsOf(tc.game);
-    const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : junkText(def.leaves, w);
+    const rule = def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : [w.unplayed, junkText(def.leaves, w)].filter((x) => x !== undefined).join(" ");
     const asks = def.lastBossAsks === undefined ? "" : ` At the last boss, his biggest step asks ${def.lastBossAsks} more.`;
     return `${rule}${asks}${def.says === undefined ? "" : ` ${def.says}`}`;
   }

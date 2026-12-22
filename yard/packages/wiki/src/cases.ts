@@ -13,6 +13,7 @@ import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
+import type { WikiOwn } from "./own.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -506,9 +507,19 @@ function finishing(game: Game): string {
   return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? `${v}${v.at(-1)}ing` : `${v}ing`;
 }
 
-export function flagFacts(game: Game): FlagFacts[] {
+/**
+ * The thing a flag says you hold, as a sentence names it: "the King's horn" of "You have the King's horn."; null for a
+ * flag that records no held thing. A move's words name it ("unless you have the King's horn"), so it links to the
+ * flags page with its tooltip (W1 r1 p1, looker-screen 6: the King's moves named his keepers' items as plain text).
+ */
+export function heldThing(meaning: string): string | null {
+  return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
+}
+
+export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFacts[] {
   const content = game.content;
   return Object.values(content.flags).map((f): FlagFacts => {
+    const held = heldThing(f.meaning);
     const setBy: string[] = [];
     const changes: string[] = [];
     const acts = new Set<ActNo>();
@@ -552,6 +563,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
       if (reads.length > 0) {
         changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
+      // A foe's own rule, which its game's module plays and no move's effect holds, that names the thing you hold
+      // (2026-12-22: the King's call for one more miner went from his move into his rule, and the horn changed nothing).
+      else if (held !== null && (own?.enemyParts?.(e.id) ?? []).some((p) => p.lines.some((l) => l.includes(held)))) {
+        changes.push(`what ${enemySaid(game, e.id)} does in a fight, as its page says`);
         for (const a of e.acts) acts.add(a);
       }
       for (const sw of e.pattern.swaps) {
