@@ -187,6 +187,8 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
+  beforeBlock: (es, s, hit) => ruleOf(es)?.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true },
+  afterHit: (es, s, hit) => ruleOf(es)?.afterHit?.(es, s, hit),
   afterFoeHit: (es, s, hit) => {
     ruleOf(es)?.afterFoeHit?.(es, s, hit);
     const who = es.enc.enemies.find((e) => e.uid === hit.foe);

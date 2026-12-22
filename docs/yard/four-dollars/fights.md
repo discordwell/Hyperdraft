@@ -1349,20 +1349,40 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 | Fight | Its line | The change |
 |---|---|---|
-| Night Court | *The lookout is up in the gallery.* | The Nightbird is out of reach until *June's story* fills. Today she goes down on T1, and the case is over |
-| Down in the Wine Cellar | *One candle.* | Four rats and a Goon, and nobody else. The candle goes out as T4 starts, and every rat bites twice from then on |
-| The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn he reaches for it, *answer: key*, or a Goon comes |
-| The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you don't pitch to it |
-| No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 |
-| Dips on the Trolley | *They're after your wallet.* | What you don't block comes out of your gold, and out of your health only when that is gone |
-| The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card |
-| The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer |
-| Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, and no timed arrivals |
-| A Truck Off Pier Nine | *The water's rising.* | 2, 4, 6, 8, on up. Smoke Over Tar Street keeps its smoke as it is |
+| Night Court | *The desk sergeant is watching.* | You can't lay a hand on the Nightbird until *June's story* fills. Before, she went down on T1, and the case was over. (Built, rule `under_his_eye`. She was to sit up in the gallery, and the courtroom has none) |
+| Down in the Wine Cellar | *The rats are eating your candle.* | Three rats, the drain's 1 or 2 a turn as he wrote them, and a Goon. The candle is 6: each rat standing as your turn ends eats 1. With it gone, every rat bites twice. (Built, rule `the_candle`, in place of a candle that went out as T4 started: that was a clock, and nothing you did moved it) |
+| The Ashworth Study | *The butler only wants the bell.* | He never swings. Every second turn, the first of them turn 2, he reaches for it, *answer: key*, or a Goon comes, two at most. *Search the study* asks 5 and brings the driver, the cabinet asks 3. (Built) |
+| The Packard on Pier Nine | *The tide's coming in.* | *The crates* loses 1 at the end of any turn you spend nothing on it. The padlock brings the driver, the crates one more. (Built, rule `the_tide`) |
+| No Name on the Tag | *What they took off him is in their sacks.* | Each Ragpicker you beat fills 1 on the open step. *Who he was* asks 5. (Built, rule `the_sacks`) |
+| Dips on the Trolley | *They're after your wallet.* | What you don't block costs 2 gold a point, and health only when the gold is gone. The number at your heart is then in gold. (Built, rule `the_wallet`. At 1 gold a point it cost a player 6 gold, and nobody would have looked up) |
+| The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |
+| The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer. The wagon cop starts with his club up, so that one of the two swings every turn. (Built: the Bull on the Take and the Wagon Cop) |
+| Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, a squatter from the start, and no timed arrivals. (Built) |
+| A Truck Off Pier Nine | *The water's rising.* | 6 on turn 2, 9, 12, on up, and Block stops it. Smoke Over Tar Street keeps its smoke as it is. (Built. At 4, 6, 8 it cost 1 health) |
 | The Numbers Man | *He's full of nickels.* | He has 90 health and does you little harm: 4 gold falls out of him for each 10 damage, up to 40, and he is out of the door as T4 ends. His muscle, the lookout and the beat cop are what hurts. (Built, rule `nickels`) |
 | The Bag Man | *Three men, three bags, and one has the money.* | Drop the wrong man, and the right one shows himself and leaves at the end of next turn. *Find the right bag* shows you which, and brings a Bouncer. With the money it pays 34 to 44 gold, without it 6 to 10. (Built, rule `bags`) |
 | Coffee on the Picket Line | *Five cups in the pot.* | One a turn, and it stays in your hand until you use it: drink it (heal 3), or spend it (5 Block). Three left at the close is a hot tip. (Built, rule `pot`. Six cups at 8 Block left a careful player 4 health better off than he came) |
 | The Dead Cart | *The League pays by the body.* | While the driver is up, whoever you put down goes on his cart: gone for good, and 10 gold to you. Putting the driver down is a step done, and the end of the money. (Built 2026-12-22, rule `cart`, in place of a cart that reached the gate on T6: that was a clock, and it punished whoever was slow) |
+
+**What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
+
+| Case | Blind | Careful | The owner's cards, played carefully |
+|---|---|---|---|
+| Down in the Wine Cellar | 2.9 (4.1) | 3.4 (2.1) | 5.5 (4.8) |
+| The Ashworth Study | 3.1 (2.7) | 2.0 | 5.1 (0.7) |
+| Chalk on the Water Tower | 8.4 (5.9) | 6.9 | 4.6 |
+| The Packard on Pier Nine | 7.5 (2.1) | 3.3 | 6.3 |
+| No Name on the Tag | 5.1 (5.8) | 1.9 | 3.3 |
+| Night Court | 4.3 (2.3) | 2.2 | 0.9 |
+| The Shell Game | 4.6 (3.7) | 3.5 (2.8) | 2.9 (2.1) |
+| Rats in the Coal Cellar | 6.2 (6.4) | 3.7 (1.2) | 2.7 (1.4) |
+| A Truck Off Pier Nine | 4.0 (4.1) | 4.3 (3.9) | 2.1 (2.0) |
+| The Paddy Wagon | 8.8 and 7 gold (1.6) | 3.1 and 12 gold (1.1) | 2.5 and 11 gold (2.6) |
+| Coffee in the Jungle | 11.1 (5.7) | 5.7 | 3.7 (4.0) |
+| Dips on the Trolley | 3.9 and 15 gold (12.2) | 0.1 and 10 gold | 0.1 and 9 gold (5.4) |
+| Big Sal | 17.9 | 6.9 | 7.6 |
+| The Peacoat | 19.6 | 13.8 | 2.8 |
+| The Professor | 20.6, one in eight lost | 13.0 | 18.1 |
 
 Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2's five cut cases are out of the deal too (2026-12-22): the beat with the board empty, and no other time. The three that stayed are in the act's pool. The Man in the Rain is the best fight in Act 3 today: touch nothing but the numbers above. The Ragman and Hale at Sluice Gate Nine keep their fights.
 
@@ -1372,9 +1392,9 @@ Glass Plates, cracked, also pays a favor (Emil Ostrow, section 8; built). Act 2'
 
 | Elite | The habit | The change |
 |---|---|---|
-| Big Sal | Stalling | He counts your money only on a turn you didn't hurt him: 10 Block and 4 Grit |
-| The Peacoat | Letting the small hits through | Each hit of his that draws blood gives him 1 Grit. He no longer gains it by laughing |
-| The Professor | Going straight for the big man | He takes half while one of his boys is standing |
+| Big Sal | Stalling | He counts your money only on a turn you didn't hit him: 10 Block and 4 Grit. Hit, he swings for 13. (Built, with the second move) |
+| The Peacoat | Letting the small hits through | Each hit of his that draws blood gives him 1 Grit. He no longer gains it by laughing. (Built, rule `draws_blood`) |
+| The Professor | Going straight for the big man | He takes half while one of his boys is standing. (Built, rule `behind_his_boys`) |
 | Leland Coyle | Fists first, reading later | On any turn you put nothing on *The pages*, one more burns: it asks 1 more, up to 3. Not on the turn they come into reach. (Built, rule `burning`) |
 | Gus the Bricklayer | Ignoring what isn't aimed at you | None: the pour does it |
 | Benny Lusk | Taking what is free | None: the Bourbon does it |
@@ -1814,7 +1834,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events (done; `actN/callers.ts` for Acts 2 and 3).
 9. **The Pot**, **Day Twenty**, **Taken for a Ride** (done; pay that counts is `PayWay.counts`).
 10. **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you (done).
-11. The old Act 1 cases, from section 6.
+11. The old Act 1 cases, from section 6 (done).
 
 ### Part two: Act 2, and the shared parts 8 to 14
 

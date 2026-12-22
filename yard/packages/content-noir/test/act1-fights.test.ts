@@ -785,3 +785,106 @@ describe("Mrs. Toth's Furniture", () => {
     expect(see(s).paying!.now.says).toBe("An empty flat");
   });
 });
+
+describe("the old cases, each with a line of its own (fights.md 6)", () => {
+  const LONG = Array<string>(24).fill("duck");
+  /** A lens and a key each. */
+  const GUMSHOES = Array<string>(24).fill("gumshoe");
+  const foes = (s: GameState) => enc(s).enemies.map((e) => e.cast ?? e.enemy);
+  /** The step `key` filled, by one of the cards in hand that shows what it asks for. */
+  const fill = (s: GameState, key: string): GameState =>
+    end(noir, edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === key) st.placed = st.def.goals.flatMap((g) => (g.goal === "symbols" ? [g.count - 1] : []))[0]!; }), [enc(s).piles.hand[0]!.uid]);
+
+  it("Down in the Wine Cellar: each rat standing as the turn ends eats 1 of the candle, and once it is gone every rat bites twice", () => {
+    const left = (s: GameState) => (see(s).mech as unknown as { case: { now: { left: { n: number } } } }).case.now.left.n;
+    const s = at("wine_cellar", LONG, 200);
+    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "goon"]);
+    const two = end(noir, s, []);
+    expect([left(s), left(two)]).toEqual([6, 3]);
+    const bites = (x: GameState) => see(x).enemies.filter((e) => e.enemy === "sewer_rat").map((e) => e.intent?.text);
+    expect(bites(two).every((t) => !/x2/.test(t ?? ""))).toBe(true);
+    const dark = end(noir, two, []);
+    expect(left(dark)).toBe(0);
+    expect(bites(dark).filter((t) => /Bite/.test(t ?? "")).every((t) => /x2/.test(t!))).toBe(true);
+  });
+
+  it("The Ashworth Study: the butler never swings, and a key keeps his hand off the bell; what Augie finds brings the driver", () => {
+    const two = end(noir, at("ashworth_study", GUMSHOES), []);
+    expect(foes(end(noir, two, []))).toEqual(["butler", "the footman", "goon"]);
+    expect(foes(fill(two, "search_the_study"))).toContain("the Ashworths' driver");
+  });
+
+  it("The Packard on Pier Nine: a turn that puts nothing on the crates takes 1 off them", () => {
+    const inside = fill(at("the_gray_homburg", GUMSHOES, 200), "the_new_padlock");
+    const some = edit(inside, (c) => { progressSteps(enc(c).progress).find((x) => x.key === "the_crates")!.placed = 2; });
+    const on = (x: GameState) => progressSteps(enc(x).progress).find((y) => y.key === "the_crates")!.placed;
+    // Put on it this turn it stays; left alone the next, it is 1 less.
+    const kept = end(noir, some, []);
+    expect([on(kept), on(end(noir, kept, []))]).toEqual([2, 1]);
+  });
+
+  it("No Name on the Tag: each Ragpicker put down fills 1 on the open step", () => {
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...LONG]), (c) => { enc(c).enemies[0]!.hp = 1; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(progressSteps(enc(down).progress).find((x) => x.key === "the_coat_lining")!.placed).toBe(1);
+  });
+
+  it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
+    const s = at("night_court", GUMSHOES);
+    const up = (x: GameState) => legalActions(noir, x).some((a) => a.t === "playCard" && a.target === enc(x).enemies[0]!.uid);
+    expect(up(s)).toBe(false);
+    expect(see(s).enemies[0]!.traits?.map((t) => t.name)).toEqual(["The sergeant is watching"]);
+    expect(see(fill(s, "junes_story")).enemies[0]!.traits ?? []).toEqual([]);
+  });
+
+  it("The Shell Game: his take is the pay, 6 less every turn", () => {
+    const s = at("shell_game_act1", LONG);
+    expect(foes(s)).toEqual(["the shell man", "the muscle", "the beat cop"]);
+    expect([see(s).paying?.now.gold, see(end(noir, s, [])).paying?.now.gold]).toEqual([36, 30]);
+  });
+
+  it("A Truck Off Pier Nine: the water costs 3 more every turn", () => {
+    const two = end(noir, at("a_truck_off_pier_nine_act1", LONG), []);
+    const three = end(noir, two, []);
+    expect([see(two).incoming.total, see(three).incoming.total, see(end(noir, three, [])).incoming.total]).toEqual([6, 9, 12]);
+  });
+
+  it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
+    const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
+    const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
+    expect(bull.intent).toMatchObject({ answer: { gold: 8 } });
+  });
+
+  it("Dips on the Trolley: what you don't block costs 2 gold a point, and health when that is gone", () => {
+    const two = end(noir, at("dips_on_the_trolley_act1", LONG), []);
+    const due = see(two).incoming.total;
+    expect(due).toBeGreaterThan(0);
+    const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
+    expect(purse(100)).toEqual([0, 2 * due]);
+    expect(purse(5)).toEqual([due - 3, 5]);
+  });
+
+  it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {
+    let s = at("twelve_dollars_and_a_watch", LONG, 300);
+    const he = () => enc(s).enemies.find((e) => e.enemy === "peacoat");
+    for (let t = 0; t < 6 && (he()?.statuses.grit ?? 0) === 0; t++) s = end(noir, s, []);
+    expect(he()!.statuses.grit).toBe(2);
+  });
+
+  it("The School on Cable Street: the Professor takes half while one of his boys is standing", () => {
+    let s = at("the_school_on_cable_street", Array<string>(24).fill("jab"), 300);
+    for (let t = 0; t < 4 && !foes(s).includes("professor"); t++) s = end(noir, s, []);
+    const he = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "professor")!;
+    const hit = (x: GameState) => { const bare = edit(x, (c) => { he(c).block = 0; }); return he(bare).hp - he(play(noir, bare, enc(bare).piles.hand[0]!.uid, he(bare).uid)).hp; };
+    const alone = edit(s, (c) => { const e = enc(c) as { enemies: { enemy: string }[] }; e.enemies = e.enemies.filter((x) => x.enemy === "professor"); });
+    expect(hit(s)).toBe(Math.ceil(hit(alone) / 2));
+  });
+
+  it("Big Sal: he counts his money only on a turn he is not hit", () => {
+    let s = at("big_sals_back_office", Array<string>(24).fill("jab"), 300);
+    const he = (x: GameState) => see(x).enemies.find((e) => e.enemy === "big_sal");
+    for (let t = 0; t < 8 && !/Count the Money/.test(he(s)?.intent?.text ?? ""); t++) s = end(noir, s, []);
+    expect(he(s)!.intent!.text).toMatch(/10 Block and 4 Grit/);
+    expect(he(play(noir, s, enc(s).piles.hand[0]!.uid, he(s)!.uid))!.intent!.text).toMatch(/Shakedown/);
+  });
+});

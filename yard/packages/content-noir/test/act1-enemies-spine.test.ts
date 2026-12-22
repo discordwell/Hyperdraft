@@ -228,12 +228,11 @@ describe("Act 1 elites (story section 10)", () => {
   // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", then resized to the expert's elite
   // (tune-fights, 2026-12-06): 48 HP, Two Swings 5 twice, Laugh It Off 1 Grit; extra loose (2026-12-06, BRIEF 5.11, the
   // one tuning since 2026-12-08): 70 HP and 3 Grit a laugh.
-  it("The Peacoat: 70 HP; Two Swings (6 twice), then Laugh It Off (12 Block, 2 Grit), repeating", () => {
+  it("The Peacoat: 70 HP; Two Swings (6 twice), then Laugh It Off (12 Block), repeating", () => {
     const { log, s } = watch(begin("t_peacoat"), 5);
-    expect(first(log)).toEqual(["Two Swings 6x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 8x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 10x2"]);
-    expect(col(log, "hp")).toEqual([70, 58, 58, 42, 42]);
+    expect(first(log)).toEqual(["Two Swings 6x2", "Laugh It Off: gains 12 Block", "Two Swings 6x2", "Laugh It Off: gains 12 Block", "Two Swings 6x2"]);
+    expect(col(log, "hp")).toEqual([70, 58, 58, 46, 46]);
     expect(enc(watch(begin("t_peacoat"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
     expect(enc(s).enemies[0]!.maxHp).toBe(70);
   });
 

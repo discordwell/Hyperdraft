@@ -6,13 +6,14 @@
 import type { EnemyDef } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { GOON, PICKPOCKET } from "./enemies.ts";
-import { action, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { action, apply, attack, cycle, gainBlock, player, self, summon, until } from "../dsl.ts";
 
 export const BIG_SAL = enemyId("big_sal");
 export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 
-const shakedown = action("shakedown", "Shakedown", [attack(10)], "fist");
+const shakedown = action("shakedown", "Shakedown", [attack(13)], "fist");
+const counts = until("hit", shakedown, action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 4, self)]));
 
 export const act1Elites: readonly EnemyDef[] = [
   {
@@ -32,13 +33,8 @@ export const act1Elites: readonly EnemyDef[] = [
     // only a long fight brings (each elite's Grit gain doubled), their hits as before: a deck that kills fast pays little
     // more and a deck that only outlasts them pays (notes/tune-extra-loose.notes.md).
     id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 72,
-    pattern: cycle([shakedown], [
-      action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]),
-      // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit a count (was 1), so a slow deck pays at his desk (the Ragman's comment);
-      // extra loose 4.
-      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 3, self)]),
-      shakedown,
-    ]),
+    // He counts only on a turn you didn't hit him: 10 Block and 4 Grit. Hit, he comes round the desk instead.
+    pattern: cycle([shakedown], [action("call_the_boys", "Call the Boys", [summon(GOON, 1, 1)]), counts, counts]),
     triggers: [],
   },
   {
@@ -55,7 +51,8 @@ export const act1Elites: readonly EnemyDef[] = [
     id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 70,
     pattern: cycle([], [
       action("two_swings", "Two Swings", [attack(6, 2)], "fist"),
-      action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 2, self)]),
+      // His Grit is the blood he draws (his case's rule, mechanics rooms/act1/draws-blood.ts).
+      action("laugh_it_off", "Laugh It Off", [gainBlock(12)]),
     ]),
     triggers: [],
   },

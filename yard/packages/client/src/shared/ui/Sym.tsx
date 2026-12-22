@@ -218,6 +218,10 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
     '<path d="M7.6 9.4 h2 v-1.2 h2 v0.7 h2 v0.7 h2 v1.4 l1 0.8 v2.6 c0 1.6-1.2 2.8-2.8 2.8 h-3.4 c-1.6 0-2.8-1.2-2.8-2.8 Z"/>' +
     '<path d="M4.6 17.6 L17.6 4.6 L19.4 6.4 L6.4 19.4 Z"/>',
   // A tumbler, half full.
+  under_his_eye: '<path d="M2.4 13.4 H21.6 V16 H20 V21.6 H17.8 V16 H13.1 V21.6 H10.9 V16 H6.2 V21.6 H4 V16 H2.4 Z"/><circle cx="12" cy="5" r="2.9"/><path d="M7 12.4 C7 9.8 9 8.6 12 8.6 C15 8.6 17 9.8 17 12.4 Z"/>',
+  behind_his_boys: '<g opacity="0.55"><circle cx="12" cy="5" r="3.2"/><path d="M6.4 14.6 C6.4 11 8.6 9.2 12 9.2 C15.4 9.2 17.6 11 17.6 14.6 Z"/></g><circle cx="6.4" cy="12.6" r="2.6"/><path d="M2 21.6 C2 17.8 3.6 16 6.4 16 C9.2 16 10.8 17.8 10.8 21.6 Z"/><circle cx="17.6" cy="12.6" r="2.6"/><path d="M13.2 21.6 C13.2 17.8 14.8 16 17.6 16 C20.4 16 22 17.8 22 21.6 Z"/>',
+  draws_blood: '<path d="M9 2.4 C12.6 7.6 14.8 10.8 14.8 14.2 C14.8 17.6 12.2 19.8 9 19.8 C5.8 19.8 3.2 17.6 3.2 14.2 C3.2 10.8 5.4 7.6 9 2.4 Z"/><path d="M18.4 3.4 L22.4 8.6 H19.9 V14 H16.9 V8.6 H14.4 Z"/>',
+  his_sack: '<path d="M8.6 2.4 H15.4 L14 6.2 H10 Z M9.6 7.4 H14.4 C18.8 10.4 21 14 21 17.2 C21 20.2 18.6 21.6 12 21.6 C5.4 21.6 3 20.2 3 17.2 C3 14 5.2 10.4 9.6 7.4 Z"/>',
   holds_the_glass: '<path fill-rule="evenodd" d="M4 2.4 H20 L17.8 21.8 H6.2 Z M6.8 4.8 L7.4 10 H16.6 L17.2 4.8 Z"/>',
   // The tumbler, and an arrow from it to you.
   hands_you_the_glass: '<path fill-rule="evenodd" d="M10 4.4 H22.4 L20.8 19.6 H11.6 Z M12.2 6.4 L12.6 10.4 H19.8 L20.2 6.4 Z"/><path d="M8.6 10.6 V13.4 H5.6 V16.4 L.8 12 L5.6 7.6 V10.6 Z"/>',
@@ -338,15 +342,26 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
  * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
-  const blocked = props.loss === 0 && !floor;
+  const gold = props.gold ?? 0;
+  const blocked = props.loss === 0 && gold === 0 && !floor;
   const pad = useTapPad(anchored(props.attrs));
   return (
     <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
-      <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
-      <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+      {(gold === 0 || props.loss > 0 || floor) && (
+        <>
+          <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+        </>
+      )}
+      {gold > 0 && (
+        <>
+          <Sym name="coin" size={17 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{`−${gold}`}</span>
+        </>
+      )}
       {floor && (
         <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           {props.causes}

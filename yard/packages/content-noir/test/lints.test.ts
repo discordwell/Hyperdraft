@@ -309,6 +309,12 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
 /** Lint 17's readings that are not faults: an elite or a boss who grows another way than every fourth action, each with how. */
 const GROWS_IN_HIS_OWN_TIME: Readonly<Record<string, string>> = {
   "lint 17: captain_royce: can show four actions in a row without gaining Grit": "asks nicely for five turns; from turn 6 every swing brings him 2 Grit",
+  "lint 17: peacoat: can show four actions in a row without gaining Grit": "every hit of his that draws blood brings him 1",
+};
+
+/** Lint 16's readings that are not faults: a harmless turn the player can change, each with how. */
+const HIS_TO_CHANGE: Readonly<Record<string, string>> = {
+  "lint 16: big_sal: can show two harmless actions in a row": "he counts his money only while nobody hits him; hit, he swings",
 };
 
 /** Every fault lints 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
@@ -323,7 +329,7 @@ function encounterFaults(): string[] {
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
     ...cases.flatMap((c) => beatLineFromTheFirstWave(content, c)).map((f) => `lint 26: ${f}`),
-  ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH) && !(f in GROWS_IN_HIS_OWN_TIME));
+  ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH) && !(f in GROWS_IN_HIS_OWN_TIME) && !(f in HIS_TO_CHANGE));
 }
 
 describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
@@ -521,8 +527,8 @@ const AUGIE_WIDTH = 0.041 + 0.056;
  * redraw's ruling strikes these.
  */
 const WAITING_FOR_THE_REDRAW: readonly string[] = [
-  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
-  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 4 (clear left of 0.383)",
+  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 5 (clear left of 0.383)",
+  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 5 (clear left of 0.383)",
 ];
 
 describe("lint 20, Augie's spots: left of the case's largest row of enemies by his width", () => {
@@ -535,8 +541,8 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
   // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
   // the fifth comes in.
   // tune-summons (2026-12-06): the cellar's drain keeps up to 4 rats, was 6.
-  it("reads the largest row a case can hold: the cellar's four rats, Big Sal's four, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([4, 3, 4, 0]);
+  it("reads the largest row a case can hold: the cellar's four rats and a Goon, Big Sal's three, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([5, 3, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {
