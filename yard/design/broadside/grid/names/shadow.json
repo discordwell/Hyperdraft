@@ -43,7 +43,7 @@
     "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
     "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each loaded bay on her other side.", "goes": "On an open bay", "piece": null },
     "longRoll": { "was": "new", "name": "Long Roll", "text": "Counts 3. Fires only in a full side.", "goes": "On an open bay", "piece": null },
-    "escort": { "was": "new", "name": "Escort", "text": "Counts 1 for each small ship you have out.", "goes": "On an open bay", "piece": null },
+    "escort": { "was": "new", "name": "Escort", "text": "Counts 1 for each small ship out: Tug, Torpedo, Fighters.", "goes": "On an open bay", "piece": null },
     "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow.", "goes": "On an open bay", "piece": null },
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
     "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },

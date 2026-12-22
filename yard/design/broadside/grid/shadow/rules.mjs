@@ -23,7 +23,7 @@ export const DECKS = {
 /** Three fights in a row: ../board/voyage.js. What can be offered has a home: none of it is good in every deck. */
 export const VOYAGE = {
   fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 4,
-  cards: ['double', 'breath', 'echo', 'gust', 'hook', 'hands', 'torpedo', 'shutter'],
+  cards: ['roll', 'breath', 'hands', 'echo', 'hook', 'gust', 'winch', 'torpedo', 'escort', 'tug'],
   parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'vent' }, { id: 'barrels' }],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
