@@ -85,11 +85,11 @@ function ahead(s, k) {
 }
 /** Nobody knows the draw pile. */
 const blind = (s) => { const c = clone(s); c.seed = (c.seed ^ (0x2a5f31 * 8)) >>> 0; c.deck = C.shuffle(c, c.deck.sort()); return c }
+/** Every plan is followed one turn, and the best twelve of those one turn more. With only the first few plans of each kind by how the board stands at once, whoever looks three turns ahead never looked at 9 plans of 10: a Hook laid with the wheel over stands there like a Charge (22 December). */
 const looks = (k) => (s, ways) => {
-  const first = plans(blind(s), value, 4, 4, ways), per = {}; if (!k || won(first[0].s) > 0) return first[0]
-  let best = null, high = -1e9
-  for (const p of first) { const way = `${p.w}/${p.h}`; per[way] = (per[way] ?? 0) + 1; if (per[way] > 3) continue; const v = p.v * 0.25 + 0.75 * ahead(p.s, k); if (v > high) { high = v; best = p } }
-  return best
+  const b = blind(s), wide = k ? 20 : 4; let list = plans(b, value, wide, wide, ways); if (won(list[0].s) > 0) return list[0]
+  for (let far = 1; far <= k; far++) list = list.slice(0, far > 1 ? 12 : undefined).map((p) => ({ ...p, v: 0.25 * (p.at ?? p.v) + 0.75 * ahead(p.s, far), at: p.at ?? p.v })).sort((x, y) => y.v - x.v)
+  return list[0]
 }
 const idle = (c) => { const q = { ...clone(c), hand: [] }, r = go(q, { cards: [], w: 0, h: 1 }) ?? go(q, { cards: [], w: 0, h: 0 }); return won(r) < 0 ? -100 : r.dealt - r.taken }
 const by = (score) => (s, ways) => plans(s, (c) => (c.over ? won(c) * 500 : score(c, s)), 3, 1, ways)[0]

@@ -55,7 +55,7 @@ function floes(t, [x, y]) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
-  t.root.classList.toggle('dark', !!(t.busy && was ? was.dark : (future?.seen ?? v).me.dark))
+  const hid = !!(t.busy && was ? was.dark : (future?.seen ?? v).me.dark); t.root.classList.toggle('dark', hid); t.scene.lamps(!hid) // her windows and the lamp at her bow go out too (the lead, 2026-12-22)
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.chips) bay(t, was.me, c, v) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
