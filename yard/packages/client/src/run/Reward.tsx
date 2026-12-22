@@ -282,12 +282,11 @@ function Skip(props: { readonly actionKey: string | null }) {
   );
 }
 
-/** The way out of a choice of relics: none of them, whatever they ask. */
-function Leave(props: { readonly actionKey: string; readonly of: number }) {
-  const tip = useTip({ page: "t:relic", title: "Leave", line: props.of === 1 ? "Leave this relic where it is." : "Take none of these relics." });
+function Leave(props: { readonly actionKey: string | null; readonly one: boolean }) {
+  const tip = useTip({ page: "t:relic", title: props.one ? "Leave it" : "Leave them", line: props.one ? "Go on without it." : "Go on with none of them." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      LEAVE {props.of === 1 ? "IT" : "THEM"}
+      {props.one ? "LEAVE IT" : "LEAVE THEM"}
     </ActionButton>
   );
 }
@@ -300,7 +299,6 @@ export function Reward(props: { readonly frame: Frame }) {
   const choice = obs.screen.choice;
   const r = snap.receipt;
   const act = obs.run.act;
-  const leave = keyOf(obs, "leaveRelic");
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
@@ -342,7 +340,7 @@ export function Reward(props: { readonly frame: Frame }) {
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
-          {leave !== null && <Leave actionKey={leave} of={choice.options.length} />}
+          {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>
     </RunScreen>

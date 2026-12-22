@@ -29,6 +29,13 @@ describe("the Shutter Crawler", () => {
     expect(cage(playIn(foeFight([crawler, "monitor"], ["hundred_days"], { bars: 40 }), 0)).cells).toHaveLength(1);
   });
 
+  // 2026-12-22, the Old Watchtower: with the Thing in the Old Wing beside it, bars too new to count are no gap either.
+  it("counts no bar to spare that does not count at the door", () => {
+    const f = foeFight([{ key: "old_wing", in: true }, crawler], ["put_up_bars"], { hard: true, bars: 12 });
+    const turn = asShown(playIn(f, 0));
+    expect([turn.heads, turn.signs.filter((s) => s.kind === "slips")]).toEqual([2, []]);
+  });
+
   it("gets out twice, and the third door keeps it: its line says so and asks nothing of the bars", () => {
     const f = foeFight([crawler, "monitor"], [], { bars: 40 });
     const uid = lineOf(f, 0).uid;

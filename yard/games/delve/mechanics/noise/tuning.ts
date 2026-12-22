@@ -36,7 +36,6 @@ export const NOISE_TUNING: NoiseTuningAll = {
   ring: 10,
   mark: 3,
   actStep: 12,
-  delay: [1, 2],
   hpPerLevel: 3000,
   hitPerLevel: 2,
   // LN28 (2026-12-09, the maintainer; synthesis 12.1): a plain fight's cell adds one noise to the act's count, a harder
@@ -44,13 +43,12 @@ export const NOISE_TUNING: NoiseTuningAll = {
   cell: 10,
   cellHarder: 20,
   // Fork won-fight (LN36 (3), 2026-12-09, the maintainer) stood at "cancels" until 2026-12-22 (dig on): the last Work's
-  // dig cost nothing, and most of what the noise told never came.
+  // dig cost nothing, and most of what the noise woke never came.
   wonFight: "waits",
   // The first turn is hers to read who waits with the boss (noise/waits.ts); he comes in on the next, while the boss
   // still stands: that fight ends as the boss falls.
   waitTurn: 2,
   drawsInAfter: 6,
-  mostAtOnce: 3,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
   loudGuard: 10,
   bellCracks: 5,

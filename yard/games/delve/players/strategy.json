@@ -755,13 +755,6 @@
    "seeds": 2
   },
   {
-   "card": "delve_foot",
-   "shell": -1.33,
-   "best": null,
-   "worth": -1.33,
-   "seeds": 2
-  },
-  {
    "card": "delve_landslide",
    "shell": -1.33,
    "best": null,
@@ -1418,14 +1411,6 @@
    ],
    "claim": "its upgrade changes nothing",
    "rule": "spend no upgrade on delve_guide"
-  },
-  {
-   "kind": "upgrade-null",
-   "subject": [
-    "delve_foot"
-   ],
-   "claim": "its upgrade changes nothing",
-   "rule": "spend no upgrade on delve_foot"
   },
   {
    "kind": "upgrade-null",

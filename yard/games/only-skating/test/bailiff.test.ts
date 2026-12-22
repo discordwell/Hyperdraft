@@ -14,7 +14,10 @@ import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { bailiffsYours } from "../mechanics/state.ts";
-import { DEBT, KINDS } from "../mechanics/types.ts";
+import { DEBT, KINDS, emptyBar } from "../mechanics/types.ts";
+import { landPrice } from "../mechanics/line/observe.ts";
+import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
 import { debtIn, endTurn, fightOf, flat, lineIn, nextFight, play, read, yoursDealt } from "./helpers/fight.ts";
 import { FOE, FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
 
@@ -117,13 +120,17 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
     expect(met.slice(1)).toEqual([["hands", "spin"], ["hands", "spin", "flip"], ["hands", "spin", "flip", "grind"], ["hands", "spin", "flip", "grind"]]);
   });
 
-  it("promise 44: a Bailiff comes in before the first intents and hits in their first turn", () => {
+  // Regression (2026-12-22): at Lord Alabaster he hit for 54 to 72 on turn 1, before a card was played.
+  it("promise 44: the Bailiff who opens a fight shows his first hit on turn 1 and waits, and lands it on turn 2", () => {
     const s = onlyBailiffs(quiet, fightOf(quiet, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing("grind") }));
     const b = bailiffOf(quiet, s, "grind")!;
-    expect(b.justIn).toBe(false);
+    expect(b.justIn).toBe(true);
     expect(b.intent).not.toBeNull();
-    const after = theirTurn(quiet, s, "ride");
-    expect(after.run.hp).toBe(s.run.hp - T.hit[0]!);
+    expect(hitOf(quiet, b)).toBe(T.hit[0]!);
+    expect(theirTurn(quiet, s, "ride").run.hp).toBe(s.run.hp);
+    const second = endTurn(quiet, s, "ride").state;
+    expect(hitOf(quiet, bailiffOf(quiet, second, "grind")!)).toBe(T.hit[0]!);
+    expect(theirTurn(quiet, second, "ride").run.hp).toBe(second.run.hp - T.hit[0]!);
   });
 
   it("promise 44: landing the feat led by his god's kind while he stands lets the debt go, and he leaves their side", () => {
@@ -160,10 +167,10 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
 // ---- promise 45: his size, his doubling hit, knocked out ------------------------------------------------------------------
 
 describe("a Bailiff's size (promise 45)", () => {
-  it("promise 45: his first hit is 35% larger for each blessing she held when she took his debt", () => {
+  it("promise 45: his first hit is larger by `perBlessing` for each blessing she held when she took his debt", () => {
     const s = fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind", "hands", "flip") });
     const sizes = debtIn(fixture, s).owed.map((d) => bailiffSize(fixture, read(fixture, s).run, d));
-    expect(sizes.map((x) => x.hit)).toEqual([1, 1.35, 1.7].map((x) => Math.round(T.hit[2]! * x)));
+    expect(sizes.map((x) => x.hit)).toEqual([0, 1, 2].map((n) => Math.round(T.hit[2]! * (1 + n * T.perBlessing))));
     expect(sizes.map((x) => x.hp)).toEqual([T.hp[2], T.hp[2], T.hp[2]]);
   });
 
@@ -175,7 +182,7 @@ describe("a Bailiff's size (promise 45)", () => {
     expect(bailiffOf(fixture, park, "grind")!.hp).toBe(debtTuning(fixture).bailiff.hp[3]);
   });
 
-  it("promise 45: his hit doubles each turn he stands", () => {
+  it("promise 45: his hit doubles each turn he stands, from the turn he first hits", () => {
     let s = onlyBailiffs(fixture, fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing("grind") }));
     s = structuredClone(s);
     read(fixture, s).enc.player.block = 999;
@@ -185,7 +192,7 @@ describe("a Bailiff's size (promise 45)", () => {
       s = endTurn(fixture, s, "ride").state;
       read(fixture, s).enc.player.block = 999;
     }
-    expect(seen).toEqual([1, 2, 4, 8].map((x) => x * T.hit[0]!));
+    expect(seen).toEqual([1, 1, 2, 4].map((x) => x * T.hit[0]!));
   });
 
   it("promise 45: knocked out, he is gone for that fight and the debt stands; he is back in the next", () => {
@@ -224,16 +231,18 @@ describe("a Bailiff's size (promise 45)", () => {
     const [first, second] = debtIn(fixture, s).owed;
     expect(bailiffSize(fixture, es.run, first!).hit).toBe(T.hit[0]);
     // The Carver's hits half again as hard (2.8).
-    expect(bailiffSize(fixture, es.run, second!).hit).toBe(Math.round(T.hit[0]! * 1.35 * 1.5));
+    expect(bailiffSize(fixture, es.run, second!).hit).toBe(Math.round(T.hit[0]! * (1 + T.perBlessing) * 1.5));
   });
 });
 
 // ---- promise 26: his god's coin ---------------------------------------------------------------------------------------------
 
 describe("a Bailiff collects in his god's coin (promise 26)", () => {
+  /** A fight in which he has waited his first turn out, so their next turn is his hit. */
   const fightFor = (god: Kind, block: number, grip = 0): GameState => {
     const s = onlyBailiffs(quiet, fightOf(quiet, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing(god) }));
     const c = structuredClone(s);
+    for (const e of read(quiet, c).enc.enemies) e.justIn = false;
     read(quiet, c).enc.player.block = block;
     lineIn(quiet, c).grip = grip;
     return c;
@@ -394,6 +403,27 @@ describe("a Bailiff whose debt is paid fights on her side", () => {
     const s = plantHand(quiet, fightOf(quiet, FX.boss, DECK, { debt: paid("hands") }), ["kickflip"], 9);
     expect(helps(playAndLand(quiet, s, ["kickflip"]))).toEqual([]);
     expect(helps(endTurn(quiet, s, "ride"))).toEqual([]);
+  });
+
+  it("hits nobody who came in as her landing cleared the room, and hits one who got back up from it; the Land button says which", () => {
+    const at = (key: string): GameState => {
+      const s = structuredClone(fightOf(game, fight(key) as string, DECK, { debt: paid("flip"), difficulty: "hard", act: 2 }));
+      debtIn(game, s).landed.flip = 2;
+      const line = lineIn(game, s);
+      line.cards = [{ uid: 1, key: "ollie", tier: 0, points: 90_000, plain: false, put: emptyBar() }];
+      line.trickPoints = 90_000;
+      return s;
+    };
+    const hits = debtTuning(game).yours.per[1]! * 2;
+    for (const [key, dealt] of [["a2-boss", []], ["a2-hunt", [hits]]] as const) {
+      const s = at(key);
+      const foe = read(game, s).enc.enemies[0]!.uid as number;
+      const says = landPrice(read(game, s), lineIn(game, s), foe).words;
+      const r = endTurn(game, s, `land:${foe}`);
+      expect([key, yoursDealt(events(r))]).toEqual([key, dealt]);
+      expect([key, says.includes(`Bailiff hits for ${hits} more.`)]).toEqual([key, dealt.length > 0]);
+      expect([key, read(game, r.state).enc.enemies.map((e) => e.maxHp - e.hp)[0]]).toEqual([key, dealt.length > 0 ? Math.floor(read(game, s).enc.enemies[0]!.maxHp / 2) + hits : 0]);
+    }
   });
 
   it("while his debt is owed he hits nobody for her", () => {

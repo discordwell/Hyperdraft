@@ -40,6 +40,8 @@ export const ease = (t: number, from: number, to: number): number => {
 export const swell = (t: number, from: number, top: number, to: number): number => ease(t, from, top) * (1 - ease(t, top, to));
 /** Out by `there`, held until `leaves`, back by `home`. */
 export const trip = (t: number, from: number, there: number, leaves: number, home: number): number => ease(t, from, there) * (1 - ease(t, leaves, home));
+/** What is packed too tight shoves all together: up to 1 and back, over and over, so the bars go with it (../door.tsx). */
+export const heave = (t: number): number => Math.max(0, Math.sin((t / 860) * 2 * Math.PI)) ** 2;
 /** A leap `high` between two moments, along the arc a thing thrown takes. */
 export const leap = (t: number, from: number, to: number, high: number): number => {
   const u = (t - from) / (to - from);
