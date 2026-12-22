@@ -186,7 +186,8 @@ class EatsNextDoor(Power):
     offers = ("Send them to their bowl", "Take them home")
 
     def asks(self, h, t):
-        return [PASS, 4 * t.best + BOWL]
+        home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
+        return [PASS, 4 * home[0]] if home else [PASS]
 
     def chose(self, h, t, move):
         for cat in (t.other, t.best):

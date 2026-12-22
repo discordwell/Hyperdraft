@@ -281,7 +281,7 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
     assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
-    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+    assert fed.choose("earl").scores == (0, -5) and fed.at(0, "couch") == set()
 
 
 def test_the_prima_donna_leads_again():
@@ -320,6 +320,16 @@ def test_the_books_agree_with_the_room(seed):
                       *(c for s in (0, 1) for c, _ in E.cats_at(h, s))]
         on_the_floor = [c for c in (h.trick.lead, h.trick.answer) if c is not None and c not in everywhere]
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
+
+
+@pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
+def test_the_earls_offer_can_be_taken(answer):
+    """It was refused every time, and the match broke when one of the two cats had run off."""
+    h = Table("earl", answer).trick("earl", "couch", answer).h
+    while h.phase == E.CHOOSE:
+        d = PORT.decision(h)
+        assert all(PORT.apply(h.copy(), a).ok for a in PORT.legal(h, d))
+        assert PORT.apply(h, PORT.legal(h, d)[-1]).ok
 
 
 def test_a_covered_lead_is_named_to_its_owner_only():

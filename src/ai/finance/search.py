@@ -26,6 +26,7 @@ class Level:
     worlds: int         # deals of the hidden cards the answers are read in
     finals: int = 0     # the best lines that are then played on to the end of the match (0: none) ...
     matches: int = 0    # ... and how often each of the last two is
+    turns: int = 24     # ... for so many turns
 
 
 STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun

@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from src.ai.core.fork import fork
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
 
@@ -151,6 +152,22 @@ def test_the_opponent_is_on_the_clock(game):
     match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
     for bot in match.bots.values():
         assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+
+
+@pytest.mark.parametrize("game", GAMES)
+@pytest.mark.parametrize("seed", [41, 42, 43])
+def test_every_move_offered_can_be_made(game, seed):
+    """In Cats one cat's offer was refused whenever it was taken."""
+    match, rng = begin(game, seed), random.Random(seed)
+    for _ in range(80):
+        if match.ended is not None:
+            break
+        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        port = match._port(match.mover)
+        for move in rng.sample(moves, min(4, len(moves))):
+            result = port.apply(fork(match.game), move)
+            assert result.ok, f"{game}: {move.label}: {result.reason}"
+        match.act(rng.choice(moves).id, match.mover)
 
 
 @pytest.mark.parametrize("game", GAMES)
