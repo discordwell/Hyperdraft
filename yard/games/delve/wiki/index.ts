@@ -27,6 +27,7 @@ import type { RunState } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
+import type { EventDef } from "../content/events.ts";
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
@@ -215,6 +216,17 @@ function tierSaid(act: number): string {
   return below === 5000 ? `in Act ${act} half at ${tierName(top)} and half at ${tierName(low)}` : `in Act ${act} at ${tierName(top)}, or ${tierName(low)} about ${pct(below)} of the time`;
 }
 
+/** An event with every choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`), at the numbers of an act; `when` stands after its name. */
+export function eventLine(e: EventDef, act: number, when = ""): string {
+  const choices = e.choices.filter((c) => !walksOn(c)).map((c) => {
+    const pays = c.pays.length === 0 ? "" : `pay ${priceWords(game, atAct(act), c)}`;
+    const gets = getsWords(game, atAct(act), c);
+    if (betOf(c) !== null) return `${c.label}: ${pays === "" ? "" : `${pays}, then `}a gamble: ${gets}`;
+    return `${c.label}: ${pays === "" ? gets : `${pays} for ${gets}`}`;
+  });
+  return `${e.name}${when}. ${choices.join(". ")}. Or walk on.`;
+}
+
 /**
  * The run between fights (W1 r1 p1, looker-rules F10, F11; L51, L54, L112): the map, the rests, the Trader, the rewards,
  * the offers' tiers, and every event with its choices, from the content's map, economy and events. A later act's events
@@ -224,17 +236,7 @@ function runParts(): OwnPart[] {
   const fence = ECO.fence;
   const odds = (o: Readonly<Record<string, number>>): string => listed(Object.entries(o).map(([r, n]) => `${r} ${pct(n)}`));
   const gold = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? String(g) : `${g.min} to ${g.max}`);
-  const eventLines = (act: number): string[] =>
-    EVENTS.filter((e) => e.acts[0] === act).map((e) => {
-      // Each choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`).
-      const choices = e.choices.filter((c) => !walksOn(c)).map((c) => {
-        const pays = c.pays.length === 0 ? "" : `pay ${priceWords(game, atAct(act), c)}`;
-        const gets = getsWords(game, atAct(act), c);
-        if (betOf(c) !== null) return `${c.label}: ${pays === "" ? "" : `${pays}, then `}a gamble: ${gets}`;
-        return `${c.label}: ${pays === "" ? gets : `${pays} for ${gets}`}`;
-      });
-      return `${e.name} (${ACTS_SAID(e.acts)}). ${choices.join(". ")}. Or walk on.`;
-    });
+  const eventLines = (act: number): string[] => EVENTS.filter((e) => e.acts[0] === act).map((e) => eventLine(e, act, ` (${ACTS_SAID(e.acts)})`));
   const acts = game.content.acts.map((a) => a.act);
   return [
     {

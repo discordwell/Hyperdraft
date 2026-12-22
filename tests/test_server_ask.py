@@ -822,7 +822,7 @@ THINGS = [
 
 def _things(tmp_path, q):
     _game(tmp_path, pages=THINGS)
-    return [p.id for p in ask.pick(ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json"), q)]
+    return [p.id for p in ask.pick(_wiki(tmp_path), q)]
 
 
 def test_a_question_of_getting_out_asks_nothing_got_and_a_monster_is_no_word_of_the_pages(tmp_path):
@@ -840,6 +840,26 @@ def test_a_page_is_found_by_the_words_a_player_brings_for_it(tmp_path):
     assert set(got[:2]) == {"t:cornered", "t:cage"}, got
     assert "t:block" in _things(tmp_path, "How do I get a shield?")[:2]
     assert _things(tmp_path, "What does armor do?")[0] == "t:block"
+
+
+# Pelagic's lead, 2026-12-22: a wiki holds a later act's foes back until the player's runs have come that far. The page
+# says how far with each question, so the model is sent the pages the player's own panel has open, and no other.
+def test_a_page_held_back_is_sent_once_the_player_has_come_to_its_act(tmp_path, model):
+    later = [{"id": f"e:{i}", "kind": "foe", "title": t, "text": f"Health {h}. {t} hits for 9.", "links": [], "act": a} for i, t, h, a in (("queen", "Drowned Queen", 40, 2), ("wyrm", "Old Wyrm", 90, 3))]
+    _game(tmp_path, ask_json=json.dumps({"v": 1, "game": GAME, "title": "The King Below", "build": "b1", "pages": PAGES, "later": [*later, {**later[0], "id": "e:lost", "title": "Lost One", "act": "2"}]}))
+    q = "how hard does the Drowned Queen hit, and the Old Wyrm, and the Lost One"
+    sent = lambda n: model.seen[n]["body"]["system"][0]["text"]  # noqa: E731
+    with _app(tmp_path, model) as client:
+        # A page from before it said an act, one of Act 1, and what is no act: the open pages alone, asked once.
+        for more in ({}, {"act": 1}, {"act": "2"}, {"act": True}, {"act": -3}, {"act": 10**9}, {"act": None}):
+            assert _post(client, q=q, **more).status_code == 200
+        assert len(model.seen) == 1 and "Drowned Queen hits" not in sent(0) and "Old Wyrm hits" not in sent(0)
+        assert _post(client, q=q, act=2).status_code == 200
+        assert len(model.seen) == 2 and "Drowned Queen hits" in sent(1) and "Old Wyrm hits" not in sent(1)
+        assert _post(client, q=q, act=3).status_code == 200
+        assert "Drowned Queen hits" in sent(2) and "Old Wyrm hits" in sent(2) and "Lost One hits" not in sent(2)
+        # As far as the file goes is as far as there is.
+        assert _post(client, q=q, act=7).status_code == 200 and len(model.seen) == 3
 
 
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.
