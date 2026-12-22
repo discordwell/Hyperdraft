@@ -47,7 +47,7 @@ describe("a deck's score", () => {
   });
 
   it("tells two decks apart by the health they ask where neither ever gets through", () => {
-    const game = withFoes(900);
+    const game = withFoes(1500);
     const s = board(game);
     const [plain, strong] = [score(game, s), score(game, raised(s))];
     expect([plain.through, strong.through]).toEqual([0, 0]);
