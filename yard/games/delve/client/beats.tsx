@@ -57,6 +57,8 @@ const HOLD = {
    * ask T5-loosed-beat).
    */
   loosed: 240,
+  /** A card puts ore in the pack beside what was dug (Ore Cart, Lucky Find; 2026-12-22): the run bar's ore rises. */
+  packed: 160,
   /** A spike rings. */
   ring: 160,
   /** Something stirs past the light. */
@@ -295,6 +297,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
       return [{ beat: "hold", ms: HOLD.loosed }];
+    case "packed":
+      return [{ beat: "hold", ms: HOLD.packed }];
     case "rang": {
       const prev = before(cue)[0];
       return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];

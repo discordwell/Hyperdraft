@@ -36,6 +36,13 @@ export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {
   return es.enc.enemies.find((e) => e.uid === uid) ?? null;
 }
 
+/** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`). */
+export function touchable(es: EncSim): EnemyState[] {
+  const all = es.enc.enemies;
+  const beyond = (e: EnemyState) => enemyDef(es.game.content, e.enemy).untouchable === true;
+  return all.some(beyond) ? all.filter((e) => !beyond(e)) : all;
+}
+
 /** Narrows a Sim to the encounter screen, or throws. */
 export function encSim(sim: Sim, stack: EncSim["stack"] = []): EncSim {
   const screen = sim.state.screen;

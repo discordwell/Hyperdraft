@@ -98,10 +98,10 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const got = shownAndFired(s, k);
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.words).toMatch(/for the rest of this fight/);
-    // Its peek is the card the forge would make, one tier up from its own, with no tier of this fight's in it.
+    // Its peek is the card the forge would make, one tier up from its own (the Heirloom two), with no tier of this fight's in it.
     const c = inHand(s, k);
     const up = nextFace(c, c.uid as number, observe(game, s));
-    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe("2");
+    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe(k === "heirloom" ? "3" : "2");
   });
 
   // 2026-12-22 (LN456: no lasting mark the player cannot see): what lasts, and what counts as an edge for one Work, is drawn.
@@ -169,6 +169,22 @@ describe("what a raise gives is shown before it is bought", () => {
     const up = nextFace(c, c.uid as number, observe(game, s))!;
     expect(up.face.text).toBe(raised.find((f) => f.tier === 2)!.text);
     expect(up.said.line).toContain(first);
+  });
+
+  // Regression (2026-12-22, a fresh player on Hard): Struck Lode's right-click showed three raised cards, each the card it
+  // was, and nothing said no forge raises it. Temper was the other. The Heirloom's right-click showed raises of one tier.
+  it("a right-click shows the raises the forge makes and no other, and a card with none says no forge raises it", () => {
+    const none: string[] = [];
+    for (const def of Object.values(game.content.cards)) {
+      if (def.type === "junk") continue;
+      const face = cardFace(def.id)!;
+      const shown = [face, ...upgradesOf(face, null)!];
+      expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
+      expect(cardText(game, def, 1, [])!.includes("No forge raises it."), def.name).toBe(shown.length === 1);
+      if (shown.length === 1) none.push(def.name);
+    }
+    expect(none).toContain("Struck Lode");
+    expect(upgradesOf(cardFace(kindId("heirloom"))!, null)!.map((f) => f.tier)).toEqual([3, 4]);
   });
 
   it("a Swing Through a Cairn lifts fires a tier up and still says what its own metal gives", () => {
