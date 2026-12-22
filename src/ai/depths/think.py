@@ -21,6 +21,7 @@ class Effort(NamedTuple):
     ends: int       # ends of the turn that are played on into the other side's
     worlds: int     # deals of what it cannot see
     steps: int      # moves in a turn
+    ahead: int = 1  # turns of shots played on after it: the other side's, one's own, ...
 
 
 # ------------------------------------------------------------------ judging
@@ -215,8 +216,10 @@ class Thinker:
         return [line + [Move("end")] for _, line in judged[:n]]
 
     def _played_on(self, sea: Sea) -> float:
-        """What the position is worth after the other side's shots back."""
-        if sea.winner is None:
+        """What the position is worth after the other side's shots back, and as many turns of shots as it looks ahead."""
+        for _ in range(self.effort.ahead):
+            if sea.winner is not None:
+                break
             do(sea, Move("end"))
             sea = shots_back(sea)
         return value(sea, self.seat)
