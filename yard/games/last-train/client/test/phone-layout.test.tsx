@@ -142,7 +142,7 @@ describe("the fight on a phone", () => {
         for (const chips of [1, 2]) {
           const l = phoneTrainLayout(box(size), input, aspectOf);
           const meant = l.foes.map((f) => (f.intent.w === undefined ? chipsAt(f.intent, chips, TAP) : chipsAt(f.intent, 1, f.intent.w)));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) if (sightOver(f.plate, meant, null)) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
         }
     expect(faults).toEqual([]);
   });

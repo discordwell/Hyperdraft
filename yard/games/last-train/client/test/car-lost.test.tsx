@@ -196,6 +196,39 @@ describe("a hit aimed at a carriage", () => {
   });
 });
 
+describe("what a foe has of its own", () => {
+  // Regression: a foe in the air took half of every card's damage, and one that pricks cost her health at each hit, with
+  // nothing on the fight's page to say so.
+  it("is a badge on its plate for every foe that has any, each with a sign of its own and its rule", async () => {
+    const { badgeOf } = await import("../table.tsx");
+    const signs = new Map<string, string>();
+    for (const [kind, d] of Object.entries(game.content.enemies)) {
+      const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
+      const badge = badgeOf(kind);
+      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
+      for (const s of badge?.signs ?? []) {
+        expect(Object.keys(glyphs), kind).toContain(s.glyph);
+        signs.set(s.glyph, s.title);
+      }
+    }
+    expect(new Set(signs.values()).size).toBe(signs.size);
+    expect(badgeOf("fence")!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
+    expect(badgeOf("ramrod")!.rules.join(" ")).toContain("call in a Fence Rider");
+  });
+});
+
+describe("a foe that came in this turn", () => {
+  // Regression: the Devil, felled by a card, came back showing a hit that did not come till the turn after.
+  it("says its move is for next turn", () => {
+    const [name, foe] = Object.entries(game.content.enemies)[0]!;
+    const e = { uid: 1, enemy: name, name: foe.name, hp: 10, maxHp: 10, block: 0, statuses: {}, justIn: true, intent: { action: (foe.pattern.actions[0] as { id: unknown }).id, name: "Snap", text: "Snap: 8 damage.", parts: [{ part: "hit", how: "bite", hits: 1, perHit: 8, byThen: [] }] } } as unknown as EnemyView;
+    const plate = enemyPlate(e, null, false);
+    expect(plate.tip).toContain("It came in this turn and does nothing yet. Next turn: Snap");
+    expect(plate.intent!.chips[0]!.tip).toBe("Next turn. Snap: 8 damage.");
+    expect(enemyPlate({ ...e, justIn: false }, null, false).intent!.chips[0]!.tip).toBe("Snap: 8 damage.");
+  });
+});
+
 describe("a foe's word to the train", () => {
   // Regression (played, 2026-12-22): one about to kick a carriage off showed the 48 it throws the brake for, which it does
   // only from the front carriage, and eight different words showed the one plain sign.

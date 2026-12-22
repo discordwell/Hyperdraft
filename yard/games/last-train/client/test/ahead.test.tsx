@@ -200,6 +200,9 @@ describe("the turn the page shows", () => {
     const store = storeOf(start("a1_rustlers", ["headbutt"]));
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [row], least: 90, row: 24, px: 16 })));
     expect(/<span data-comes-car="3"[^>]*border:[^>]*>3<\/span>6</.test(markup), markup).toBe(true);
+    // One that goes on through the train: each carriage by what it takes, not all of it by the first.
+    const through = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [{ ...row, cars: [{ flatcar: 1, n: 4 }, { flatcar: 2, n: 2 }] }], least: 90, row: 24, px: 16 })));
+    expect(/data-comes-car="1"[^>]*>1<\/span>4<.*data-comes-car="2"[^>]*>2<\/span>2</.test(through), through).toBe(true);
   });
 
   it("stands the sight on the foe the carriages hit first: the weakest, and from the moment the player sets it on another, that one", () => {
