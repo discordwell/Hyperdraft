@@ -544,7 +544,7 @@ Fulton Exchange, the night board · a room of its own, `case/the_night_exchange`
 - **Pays:** what you caught, and a card.
 - **Breaks:** taking the easy symbol now. Draw, and a third card spent, are worth more here than anywhere.
 - **Best:** two cards that show four symbols between them: their Hunch answers the third line. A Block for whatever still rings. **Wrong:** Rosa's gold every time, while Crown Hill rings, and nothing held up against the bells.
-- **Cost** what you missed, and 8 for each of them you did not block: @EX@ · Built (rule `lines`)
+- **Cost** what you missed, and 8 for each of them you did not block: 6 played carefully · Built (rule `lines`)
 - **Built** 2026-12-22. At one symbol a line, and nothing for one left ringing, it left everybody 4 health better off and asked nothing. Played by hand with the mouse, on a deck of day 1: 13 of the 15 and 9 health, against 39 health and one more man at the act's boss for the wrong line.
 
 ### Midpoint
@@ -576,7 +576,7 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 - **Pays:** by the strikers still standing, and a card. Dunne's line closes it, as at the Rally: "Sit down in Number Nine, then. Gate Nine's mine to open."
 - **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
 - **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 42 coming on T2.
-- **Cost** the pay of a striker, and @BS@ · Built (rule `two_sides`)
+- **Cost** the pay of a striker, and 10 or so played carefully · Built (rule `two_sides`)
 - **Built** 2026-12-22. A Habit in play that hits a Special provokes nobody: you cannot help what it does (that is so in every fight with a second move). So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
 
 ### Bosses (with Sluice Gate Nine)
@@ -708,7 +708,7 @@ Chambers, County Building · plate `case/ashworth_study`
 - **Pays:** 10 to 14 gold, and the judge owes you one. No card.
 - **Breaks:** drinking only on the last turn. Rewards the drinkers' deck.
 - **Best:** a nephew down while you are sober, then be at 5 or 6 by T3 and ask for the rest. **Wrong:** drink all of it at once with both of them on their feet, or stay sober and watch the bottle.
-- **Cost** @JB@ · its own pay · Built (rule `by_the_drunk`)
+- **Cost** 5 played carefully, and one in five goes home unsigned · its own pay · Built (rule `by_the_drunk`)
 - **Built** 2026-12-22. A head tomorrow was a second rule that the screen could not say in this fight, and is gone. With one nephew late and no end to the bottle it could be waited out: both down, he sat and poured for ever.
 
 #### 38. The Other Detective
@@ -736,7 +736,7 @@ The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
 - **Pays:** 16 to 24 gold, and a card one tier better.
 - **Breaks:** closing the case before anybody acts. Everywhere else the closing turn is free.
 - **Best:** fill the six fast, then name him in the turn you can Shake him and hold something up. **Wrong:** name him because you can, or wait so long that dinner comes.
-- **Cost** @SD@ · Comes as Walk-in, Quiet Job, Lesson · Built (rule `last_word`)
+- **Cost** 12 played carefully · Comes as Walk-in, Quiet Job, Lesson · Built (rule `last_word`)
 - **Built** 2026-12-22. Standing for good once one was hit cost a careful player 34 and one in three his life, most of them to a Habit he could not stop: a Habit or a relic wakes nobody now, and they stand for one turn. With nothing to end it a careful player waited for the perfect hand and paid nothing: so there is dinner.
 
 #### 40. The Breakwater Light
@@ -820,7 +820,7 @@ The last ferry out of the Cut · plate `district/cut`, the dock going away behin
 - **Pays:** 10 to 16 gold, and a card out of your deck for good. At 4 or less, Captain Toomey owes you one.
 - **Rewards:** Exhaust. The only place in Harrow where a Hangover is worth something, though it still comes home with you.
 - **Best:** throw two of your worst every turn. **Wrong:** keep everything, and block 20 a turn.
-- **Cost** @TH@ · its own pay · Built (rule `weight`)
+- **Cost** 11 played carefully · its own pay · Built (rule `weight`)
 - **Built** 2026-12-22. At 14 it cost 2, at 20 it cost 5. At 24 the wrong line pays 24 a turn from T3.
 
 #### 46. Dutch Albrecht's Funeral
@@ -834,7 +834,7 @@ A chapel on Lantern Row · plate `case/the_athenaeum_choir`
 - **Pays:** 18 to 26 gold, and a card one tier better out of the coffin.
 - **Rewards:** slow Habits, and the talker. Statuses start wars here.
 - **Best:** two turns of setting up, then a Shaken and an Exposed on one man, and walk out between them. **Wrong:** swing at four men on T1, or stay for the end of the service.
-- **Cost** @FU@ · its own pay · Built (rule `blame`)
+- **Cost** 7 played carefully · its own pay · Built (rule `blame`)
 - **Built** 2026-12-22. One who sat still and talked paid nothing, and a deck of Habits always sat still: so Otto came early, and the service got an end. A deck of day 11 with Bar Brawl can still take the whole chapel in two turns.
 
 #### 47. Air
@@ -849,7 +849,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 - **Pays** by how deep you went. The first deck: gold. The hold: a card as well. The trunk: a slab of black glass, which is an exhibit, and a common relic as well.
 - **Rewards:** heavy cards early and spending late. Anything that gives energy is air.
 - **Best:** put the big energy on the first diver, then go down on spent cards. **Wrong:** 3 a turn as always, and T4 with none.
-- **Cost** @AI@ · Comes as its own pay · Built (rule `tank`)
+- **Cost** 9 played carefully · Comes as its own pay · Built (rule `tank`)
 - **Built** 2026-12-22. While going up was free, whoever took the first deck and left paid nothing. Played by hand to the hold: 11 with the air kept for Block, 45 with it spent on the first diver.
 
 #### 48. One of Each
@@ -876,7 +876,7 @@ The picture house on Lantern Row, the late show · plate `case/union_hall_thursd
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** drawing every card you can, and being proud of a thin deck. The one case in Harrow that a fat deck loves.
 - **Best:** put down the man who can see you, or the next who will, and draw nothing you don't need. **Wrong:** Case File, for two more cards and one more pair of eyes.
-- **Cost** @RX@ · Comes as Walk-in, Quiet Job, Old File · Built (rule `reel`)
+- **Cost** 11 played carefully, and one life in twelve · Comes as Walk-in, Quiet Job, Old File · Built (rule `reel`)
 - **Built** 2026-12-22. At first only a man you hit could see you, until the pile was out. Played by hand it asked nothing: the pile outlasted the case, and a Habit wakes nobody. Now the picture runs whatever you do. By hand, on a deck of 22: nothing lost on T3 with a Block for every man who saw me, 36 on T2 alone without.
 
 ### Act 2's new people
