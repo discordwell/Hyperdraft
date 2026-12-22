@@ -58,7 +58,7 @@ class Pokemon(TableGame):
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Charizard", "Miraidon"
+        return "Charizard", "Dragapult"
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
