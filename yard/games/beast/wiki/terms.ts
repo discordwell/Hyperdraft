@@ -21,6 +21,7 @@ import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
 
@@ -475,7 +476,9 @@ const readMakes = game.content.economy.studyUpgrades;
 const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.cornered}`]: ["got out", "escaped", "broke out", "hit harder", "hits harder", "more damage", "stronger", "angrier"],
   [`t:${T.burst}`]: ["get out", "gets out", "getting out", "escape", "escapes", "cage breaks", "cage broke", "breach"],
-  [`t:${T.nerve}`]: ["health", "hit points", "HP"],
+  // "Break" is the marks' own word on a thing's line ("3 more Fright to break"), and what he says of it: "without terrifying it".
+  [`t:${T.nerve}`]: ["health", "hit points", "HP", "break a thing", "break an enemy", "break it", "to break", "exact break"],
+  [`t:${T.panic}`]: ["terrify", "terrified", "terrifying", "too scared", "too much Fright", "overkill"],
   "u:cage.nerve": ["kill", "killed", "die"],
   [`t:${T.cage}`]: ["catch", "trap", "capture", "contain"],
   [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
@@ -499,6 +502,7 @@ export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.fright,
@@ -522,7 +526,11 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["nerve"],
       short: "How much Fright a thing takes before it runs into the cage.",
-      page: ["A thing's nerve is how much Fright it takes before it runs.", "Nothing is killed: a thing whose Fright reaches its nerve runs into the cage."],
+      page: [
+        "A thing's nerve is how much Fright it takes before it runs.",
+        "Nothing is killed: a thing whose Fright reaches its nerve breaks, and runs into the cage.",
+        "Fright that lands exactly on its nerve breaks it with no panic, and past that each point is panic.",
+      ],
       rules: ["cage.nerve", "cage.run-in"],
     }),
     row({

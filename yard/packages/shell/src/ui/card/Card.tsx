@@ -592,7 +592,7 @@ export function Card(props: CardProps) {
           {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
           {props.kindWord !== false && (
-            <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind">
+            <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind" data-at={slots?.kind}>
               {f.kind}
             </span>
           )}

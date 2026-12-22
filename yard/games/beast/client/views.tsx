@@ -87,7 +87,8 @@ export const TAKE_OUT = "take-out";
 const BAR_H = 36;
 const PAD = 16;
 const GAP = 12;
-const CARD = { w: 152, h: 212 } as const;
+/** The widest a card of his deck is drawn on Ruth's page. */
+const DECK_CARD_W = 152;
 /** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
 const ASPECT = 170 / 120;
 
@@ -810,6 +811,20 @@ export function CellsPaid(props: { readonly paid: Paid }) {
   );
 }
 
+/** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
+const REWARD_W = 208;
+const REWARD_REST = 200;
+
+/**
+ * The cards a fight offers, in one row, as large as the page's room holds up to `REWARD_W`. Regression (seen on the
+ * pages, 2026-12-22): they stood 152 px wide on a page 1440 wide, their words at 11 to 13 px, with nothing else on it.
+ */
+export function rewardSize(n: number, room: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number; readonly perRow: number } {
+  const across = (room.w - (n - 1) * 8) / Math.max(1, n);
+  const w = Math.floor(Math.min(REWARD_W, across, (room.h - REWARD_REST) / ASPECT));
+  return { w, h: Math.round(w * ASPECT), perRow: n };
+}
+
 function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
   const o = pageObs(props.model);
@@ -828,7 +843,7 @@ function Reward(props: Dressed) {
           {opening && <NanPicture {...nanSize(room)} />}
           {head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
-          {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={{ ...CARD, perRow: parts.cards.length }} />}
+          {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={rewardSize(parts.cards.length, room)} />}
           {parts.trophies.length > 0 && (
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
               {parts.trophies.map((t) => (
@@ -884,6 +899,8 @@ export function shopParts(m: Model): { readonly cards: readonly ForSale[]; reado
  */
 export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
 const OWN_CAPTION_H = 22;
+/** The caption's room over the shelf, clear of the rarity tags pinned over its cards' tops. */
+const OWN_CAPTION_GAP = 14;
 
 function OwnCaption() {
   const tip = useTip(OWN_SHELF, { focusable: false });
@@ -912,12 +929,17 @@ function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonl
   );
 }
 
-/** The words over a card at her half price (LN538): a slip at its top. A picture, never a control. */
+/** The words over a card at her half price (LN538): a slip on its top edge. A picture, never a control. */
 export const HALF_PRICE = "Half price";
+/**
+ * How far the slip stands over its card's top edge, clear of the name under it. Regression (seen on the pages,
+ * 2026-12-22): it stood 10 px over, and hid the first line of a name of two lines ("CUT TO" of Cut to Black).
+ */
+const HALF_OVER = 18;
 
 function HalfMark() {
   return (
-    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -HALF_OVER, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", lineHeight: 1.25, borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
       {HALF_PRICE}
     </span>
   );
@@ -953,7 +975,7 @@ function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: Retu
   const t = props.t;
   const tip = props.tip;
   return (
-    <ActionButton actionKey={t.k} reason={props.reason} tip={tip} attrs={thingAttr(trophyPage(t.relic))} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={props.reason} tip={tip} attrs={thingAttr(trophyPage(t.relic))} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: TROPHY_W, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
         <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
       </span>
@@ -967,9 +989,13 @@ function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: Retu
   );
 }
 
-/** The goods' cards at most this wide, and the room under each for its price. */
-const GOODS_W = 128;
+/** The goods' cards at most this wide, the gap between two, and the room under each for its price. */
+const GOODS_W = 164;
+const GOODS_GAP = 10;
 const PRICE_H = 24;
+/** A trophy for sale's width, and the gap between a row's parts. */
+const TROPHY_W = 220;
+const ROW_GAP = 18;
 /** A trophy for sale's height, and its column's for `n` of them. */
 const TROPHY_H = 64;
 const trophiesH = (n: number): number => (n === 0 ? 0 : n * TROPHY_H + (n - 1) * 10);
@@ -994,11 +1020,14 @@ const HEADING_H = 34;
 
 /**
  * The goods' cards on the shop's page: as wide as `GOODS_W`, narrower where the room's height, less what else stands on
- * the page (`rest`), does not hold a row of them for each shelf.
+ * the page (`rest`), does not hold a row of them for each shelf, or where its width does not hold the longest row: `row`'s
+ * cards and what stands `beside` them. Regression (seen on the pages, 2026-12-22): at 1728 by 934 they stood 128 px wide
+ * with the page's lower third empty, their words at 11 px.
  */
-export function goodsSize(roomH: number, rest: number, shelves: number): { readonly w: number; readonly h: number } {
-  const each = (roomH - rest) / Math.max(1, shelves) - PRICE_H - 4;
-  const h = Math.max(60, Math.min(Math.round(GOODS_W * ASPECT), Math.floor(each)));
+export function goodsSize(room: { readonly w: number; readonly h: number }, rest: number, shelves: number, row: { readonly cards: number; readonly beside: number }): { readonly w: number; readonly h: number } {
+  const each = (room.h - rest) / Math.max(1, shelves) - PRICE_H - 4;
+  const across = (room.w - row.beside - (row.cards - 1) * GOODS_GAP) / Math.max(1, row.cards);
+  const h = Math.max(60, Math.min(Math.round(GOODS_W * ASPECT), Math.floor(across * ASPECT), Math.floor(each)));
   return { w: Math.round(h / ASPECT), h };
 }
 
@@ -1051,11 +1080,12 @@ function Shop(props: Dressed) {
         const own = parts.own.length > 0;
         // Two rows of wares (LN538, LN539): the five a fight could offer and the trophies; her own shelf, under its
         // caption, and her take-out's offer. His deck is drawn only once the offer is pressed, over her page.
-        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + GAP;
-        const even = goodsSize(room.h, fixed, 2);
+        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + OWN_CAPTION_GAP;
+        const row = { cards: parts.cards.length, beside: parts.trophies.length > 0 ? TROPHY_W + ROW_GAP : 0 };
+        const even = goodsSize(room, fixed, 2, row);
         // The first row is as tall as its trophies' column where that is taller than its cards (three trophies, LN541).
         const tall = trophiesH(parts.trophies.length);
-        const goods = tall > even.h + PRICE_H + 4 ? goodsSize(room.h - tall, fixed, 1) : even;
+        const goods = tall > even.h + PRICE_H + 4 ? goodsSize({ w: room.w, h: room.h - tall }, fixed, 1, row) : even;
         const offer = takeOutOffer(o.screen, parts, o.run.gold);
         const opened = props.model.removing === true && offer === "open";
         return (
@@ -1066,23 +1096,23 @@ function Shop(props: Dressed) {
                 {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
                 <Heading glyph="shop" words={SHOP_HEADING} />
               </div>
-              <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-                <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+              <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none", marginTop: HALF_OVER - GAP }}>
+                <div className="row" data-zone="shop" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
                   {parts.cards.map((c) => (
                     <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
                   ))}
                 </div>
                 {parts.trophies.length > 0 && (
                   <div data-region="options" className="col" style={{ gap: 10 }}>
-                    {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={TROPHY_H} what={t.name} /> : <TrophySale key={t.relic} t={t} gold={o.run.gold} />))}
+                    {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={TROPHY_W} h={TROPHY_H} what={t.name} /> : <TrophySale key={t.relic} t={t} gold={o.run.gold} />))}
                   </div>
                 )}
               </div>
-              <div className="row" style={{ gap: 18, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
+              <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
                 {own && (
-                  <div className="col" style={{ alignItems: "center", gap: GAP / 2, flex: "none" }}>
+                  <div className="col" style={{ alignItems: "center", gap: OWN_CAPTION_GAP, flex: "none" }}>
                     <OwnCaption />
-                    <div className="row" data-zone="own" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+                    <div className="row" data-zone="own" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
                       {parts.own.map((c) => (
                         <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
                       ))}
@@ -1403,7 +1433,7 @@ function Study(props: Dressed) {
     <Page {...props} region="study">
       {(room, o) => {
         const reading = ruthHeld(o) ? readingSize(room) : null;
-        const size = fitCards(parts.cards.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), CARD.w);
+        const size = fitCards(parts.cards.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}

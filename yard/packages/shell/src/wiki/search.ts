@@ -4,18 +4,20 @@
 // then how to make it the way the question asks (or the cards and trophies that make it), or for a question of what
 // reads it, those that read it, or for one of how it is lost, the sentences that say what takes it; any other page's is
 // its first line; the pages it rests on come with it.
+// A question the game's own pages answer in so many words (`questionAsked`) has that answer before any of this.
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf } from "../../../wiki/src/registry.ts";
+import { pageOf, questionLine } from "../../../wiki/src/registry.ts";
+import { questionAsked } from "./questions.ts";
 
 /**
  * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
- * only the meaning of (`meaningAsked`): it heads the answer, whose words are its page's own and all that was asked.
- * `named`: the question says its page's name, or a player's word for it, and does not only share words with its text.
+ * only the meaning of (`meaningAsked`), and `asked` the game's own question that it asks (`questionAsked`): either heads
+ * the answer, whose words are its page's own and all that was asked, so no model is asked for another. `named`: the question says its page's name, or a player's word for it, and does not only share words with its text.
  */
-export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly named?: boolean };
+export type Answer = { readonly answer: string; readonly pages: readonly string[]; readonly term?: string; readonly asked?: string; readonly named?: boolean };
 
 /**
  * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
@@ -42,6 +44,7 @@ export function termPages(terms: GameTerms): AskPage[] {
     makes: t.makes.filter((r) => r.kind !== "foe").map(pageOf),
     reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
     ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
+    ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
   }));
 }
 
@@ -111,7 +114,7 @@ export function scorePage(q: string, qTokens: readonly string[], p: AskPage, ter
   if (asked.phrases > 0) score += WORTH.term + WORTH.title + asked.phrases;
   if (asked.words > 0) score += WORTH.asked + asked.words;
   const title = new Set(tokensOf(p.title));
-  const text = new Set(tokensOf(p.text));
+  const text = new Set(tokensOf([p.text, ...(p.questions ?? []).map(questionLine)].join("\n")));
   for (const w of qTokens) {
     if (title.has(w)) score += WORTH.titleWord;
     if (text.has(w)) score += 1;
@@ -380,15 +383,23 @@ export function pagesNamed(text: string, pages: readonly AskPage[], terms: Compi
 /**
  * The pages an answer shows as links: those it gives (most useful first), then those its words name, so an answer from
  * the site's model that names the cards it rests on links them as the wiki's own answer does; each one the pages hold.
+ * A rule named as a word of the game is gives way to the word's page, which links the rule: two links of one name said
+ * nothing of which is which ("Panic" beside "panic").
  */
 export function answerLinks(answer: Answer, pages: readonly AskPage[], terms: CompiledTerms | null, title?: string): string[] {
-  const has = new Set(pages.map((p) => p.id));
-  return [...new Set([...answer.pages, ...pagesNamed(answer.answer, pages, terms, title)])].filter((id) => has.has(id)).slice(0, MOST_LINKS);
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  const links = [...new Set([...answer.pages, ...pagesNamed(answer.answer, pages, terms, title)])].map((id) => byId.get(id)).filter((p) => p !== undefined);
+  const named = new Set(links.filter((p) => p.kind === "term").map((p) => p.title.toLowerCase()));
+  return links.filter((p) => p.kind !== "rule" || !named.has(p.title.toLowerCase())).map((p) => p.id).slice(0, MOST_LINKS);
 }
 
 /** What the wiki says to a question, with no model: its best page's words and the pages they rest on. */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
   const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
+  if (meaningAsked(q, pages, terms) === null) {
+    const own = questionAsked(q, pages, terms);
+    if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
+  }
   const best = ranked(q, pages, terms)[0];
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   const said = answerOf(q, best.p, pages, terms);

@@ -46,7 +46,8 @@ export function castKind(key: string): string | null {
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
 
-export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
+/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
+export function makeCast(key: string, close = false): { root: THREE.Group; animate: Motion } {
   const kind = castKind(key) ?? 'stand_in';
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
@@ -157,9 +158,9 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
       for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
       const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
       motions.push((time, attack, hit) => {
-        arm.rotation.y = -side * (wave ? 1.21 * attack : .22 + .5 * attack);
+        arm.rotation.y = -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack);
         arm.rotation.z = side * (.07 * sin(time * 2) + hit * .52);
-        elbow.rotation.z = (wave ? .18 : -1.14) + (wave ? -1.77 : -.46) * attack;
+        elbow.rotation.z = (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack;
         elbow.rotation.x = .16 + .32 * attack;
         palm.rotation.z = (wave ? .33 * sin(time * 5) : .27) * (1 - attack);
         palm.rotation.x = .95 * attack;

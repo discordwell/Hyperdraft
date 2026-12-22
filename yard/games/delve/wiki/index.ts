@@ -284,7 +284,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
       `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose one more from ${said(FIRST.draw)}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
-      "Foes show what they will do before they act, unless the dark hides it. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
+      "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
       `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who sells cards and keepsakes for gold. Keepsakes are this game's relics.",

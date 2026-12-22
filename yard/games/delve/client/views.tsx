@@ -1211,20 +1211,17 @@ export const HOSTS = {
 } as const;
 export type Host = keyof typeof HOSTS;
 
-/** The size of a host's bust beside the row of cards they offer: a card's height. */
-const HOST = CARD.h;
-
 /**
- * A host's bust beside the row of cards they offer, left of it, outside the row's own box: a picture, never a control.
- * `size`: drawn at that size as the row's first thing, in its flow (the trader's, whose row of five fills the width).
+ * A host's bust as the first thing of the row they stand by, at that row's height: a picture, never a control.
+ * Regression (seen on the pages, 2026-12-22): it hung beside the event's picture, a card's height tall outside the row's
+ * box, and covered the first words of the story under them (Keld's Cottage, at 1728 by 934).
  */
-function HostBust(props: { readonly who: Host; readonly size?: number }) {
+function HostBust(props: { readonly who: Host; readonly size: number }) {
   const h = HOSTS[props.who];
   const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
-  const size = props.size ?? HOST;
-  const at: CSSProperties = props.size === undefined ? { position: "absolute", right: "calc(100% + 28px)", top: 0 } : { flex: "none", alignSelf: "flex-start" };
+  const { size } = props;
   return (
-    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ ...at, width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ flex: "none", alignSelf: "flex-start", width: size, height: size, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
       <Art artKey={`bust/${props.who}`} w={size} h={size} fit="contain" />
     </span>
   );
@@ -1564,24 +1561,27 @@ function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: num
  * take out (its `removeCard` actions) at the removal's price in the removal's ring, and Back, which shuts it with no card
  * taken out and no gold spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert. Its words are in
  * the ink for paper. Regression (ADDENDUM-15 item 1, the Mac's browser check of the hosted b5251c643): on its paper they
- * kept the page's paper ink, and its heading and prices read 1 to 1.
+ * kept the page's paper ink, and its heading and prices read 1 to 1. The paper is a sheet over her dimmed stall, not the
+ * whole page (seen on the pages, 2026-12-22: her place turned plain white).
  */
 function RemovalDeck(props: { readonly removable: readonly { readonly card: CardView; readonly key: ActionKey }[]; readonly price: number; readonly o: Observation; readonly send: Props["send"] }) {
   const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no gold is spent." });
   return (
-    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", background: "var(--paper)", color: "var(--on-paper)" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-        {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
-      </h2>
-      <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(props.removable.length), flex: "none", ...REMOVE_RING }}>
-        <RemoveMark price={props.price} />
-        {props.removable.map(({ card: c, key }) => (
-          <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={props.o} price={props.price} zone="remove" line={`Take it out of your deck for ${props.price} gold.`} small leaves />
-        ))}
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
+      <div className="col" style={{ alignItems: "center", gap: 24, padding: "20px 28px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius-card)" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+          {`Pick the card Tansy takes out of your deck, for ${props.price} gold.`}
+        </h2>
+        <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(props.removable.length), flex: "none", ...REMOVE_RING }}>
+          <RemoveMark price={props.price} />
+          {props.removable.map(({ card: c, key }) => (
+            <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={props.o} price={props.price} zone="remove" line={`Take it out of your deck for ${props.price} gold.`} small leaves />
+          ))}
+        </div>
+        <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })}>
+          Back
+        </UiButton>
       </div>
-      <UiButton control={CONTROL.removeBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_REMOVAL })}>
-        Back
-      </UiButton>
     </div>
   );
 }
@@ -1701,40 +1701,43 @@ function EventPage(props: Props) {
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
   return (
-    <Page {...props} region="event" body={{ gap: 14 }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
-        {ev.name}
-      </h2>
-      <div className="row" style={{ position: "relative", justifyContent: "center" }}>
-        {ev.host !== null && <HostBust who={ev.host} />}
-        <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
-          <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
-        </span>
+    <Page {...props} region="event">
+      <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
+      <div className="col" style={{ ...ON_SLAB, position: "relative", alignItems: "center", gap: 14, padding: "20px 32px 24px", width: "min(704px, 100%)", boxSizing: "border-box" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+          {ev.name}
+        </h2>
+        <div className="row" style={{ justifyContent: "center", gap: 14 }}>
+          {ev.host !== null && <HostBust who={ev.host} size={EVENT_ART.h} />}
+          <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+            <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
+          </span>
+        </div>
+        {ev.chose === null ? (
+          <>
+            <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+              {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
+            </p>
+            <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
+              {ev.choices.map((c) => (
+                <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
+                so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
+            <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+              {ev.said ?? ""}
+            </p>
+            <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
+              Go on
+            </ActionButton>
+          </>
+        )}
+        <Leftover legal={leftOver(legal, drawn)} />
       </div>
-      {ev.chose === null ? (
-        <>
-          <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
-          </p>
-          <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
-            {ev.choices.map((c) => (
-              <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
-              so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
-          <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-            {ev.said ?? ""}
-          </p>
-          <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
-            Go on
-          </ActionButton>
-        </>
-      )}
-      <Leftover legal={leftOver(legal, drawn)} />
     </Page>
   );
 }
