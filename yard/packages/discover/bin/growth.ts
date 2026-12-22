@@ -3,7 +3,7 @@
 //                      [--full] [--was <module>#<export>]
 //
 // Whether taking cards pays (ledger LN75, LN77; src/growth.ts): whole runs by the game's strongest player that take no
-// card, every first offer, one of each offer at random, and what the player itself judges best, each against taking none
+// card, every first offer, one from every offer at random, and what the player itself judges best, each against taking none
 // by the read act's boss; what the starter's next cards cost, dead and live; where the starter's engine meets, by act.
 // Writes FILE (default <runs>/<game>/lab/growth.json for a game id, packages/discover/out/<export>-growth.json
 // otherwise) and FILE with .md.
