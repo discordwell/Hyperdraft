@@ -16,6 +16,7 @@ import re
 import time
 import uuid
 from collections import OrderedDict
+from itertools import islice
 from pathlib import Path
 from typing import Any, Literal, Optional
 
@@ -76,9 +77,10 @@ def _keep_open(drafting: Drafting) -> None:
     drafting.asked = time.monotonic()
     _open[drafting.run.id] = drafting
     _open.move_to_end(drafting.run.id)
-    for old in list(_open)[:max(0, len(_open) - OPEN_MOST)]:
-        lock, there = _locks.get(old), _open.get(old)
-        if there and time.monotonic() - there.asked > table.QUIET_S and not (lock and lock.locked()):
+    for old, there in list(islice(_open.items(), max(0, len(_open) - OPEN_MOST))):
+        if time.monotonic() - there.asked <= table.QUIET_S:
+            break   # they lie in the order they were asked for: so was everything after it
+        if not ((lock := _locks.get(old)) and lock.locked()):
             _open.pop(old, None)
 
 
@@ -117,7 +119,7 @@ async def _page(drafting: Drafting) -> dict[str, Any]:
 def _guest_of(drafting: Drafting) -> Optional[Guest]:
     """The AI that drafts here, if one does, as the table remembers it."""
     if drafting.guest is None and drafting.run.guest is not None:
-        drafting.guest = Guest.of(drafting.run.guest)
+        drafting.guest = Guest.of(drafting.run.guest, played=bool(drafting.run.picks))
     return drafting.guest
 
 

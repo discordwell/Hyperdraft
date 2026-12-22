@@ -6,11 +6,15 @@ Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Lan
 
 In the middle, put Mirror Twin or Sky Dancer into play before you burn: the Dancer scatters 3 damage with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
 
+You need time: of the matches that end within seven turns each you win one in three, of the longer ones half and more.
+
 Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen costs 1 less for each Ember in your hearth and makes them all happen again, at random enemies: from about your sixth turn she is cheap. Falling Star, Moonbeam and Embers finish the hero.
 
 ## What to keep
 
-Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn first: Falling Star or Rising Tide. Do not burn The Moon Queen: she gets cheap in your hand.
+Rising Tide (23 more matches won in 100) and Star Charts (13 more). One giant for later is worth its place too: Red Sky Dragon or The Moon Queen.
+
+Burn Moonlit Warden first. Falling Star and Lantern Goblin are poor first burns: they do as much later, when it counts.
 
 ## Lines
 

@@ -1,6 +1,7 @@
 """A whole draft over HTTP: packs, deck, three matches, the record, with a restart of the server at every stage."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -223,6 +224,34 @@ def test_the_code_is_told_no_more_once_the_ai_plays_though_it_never_sat(visit):
     page = c.post("/api/table", json={"game": "hearthstone", "guest": "foe", "seed": 4}).json()
     call("look", code=page["guest"]["code"])
     assert page["guest"]["code"] not in c.get(f"/api/table/{page['id']}").text
+
+
+def test_a_record_of_an_older_build_tells_no_code_of_an_ai_that_has_played(visit, tmp_path):
+    """It kept no name for an AI that never said one; a finished match of a draft then told the code the draft goes on with."""
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 5, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    while (page := c.get(run).json())["phase"] == "pick":
+        call("play", code=code, moves=page["pack"][:page["take"]])
+    call("play", code=code, moves=["begin"])
+    drafted = f"/api/table/{c.get(run).json()['matches'][-1]['match']}"
+    codes, pages = [code], [run, drafted]
+    for plays in (True, False):
+        page = c.post("/api/table", json={"game": "hearthstone", "guest": "you", "seed": 4}).json()
+        codes.append(page["guest"]["code"])
+        pages.append(f"/api/table/{page['id']}")
+        if plays:
+            seat = c.portal.call(table._at, page["id"])
+            while not seat.guest.mine:
+                call("wait", code=codes[-1])
+            call("play", code=codes[-1], moves=[next(m.id for m in seat.match.legal() if not m.disabled_reason)])
+    for kept in [p for p in tmp_path.rglob("*.json") if '"guest"' in p.read_text()]:
+        record = json.loads(kept.read_text())
+        if isinstance(record.get("guest"), dict):
+            record["guest"]["name"] = None
+            kept.write_text(json.dumps(record))
+    restart()
+    assert [c.get(at).json()["guest"]["code"] for at in pages] == [None, None, None, codes[-1]]
 
 
 def test_the_page_hears_the_name_an_ai_sits_down_with(visit, monkeypatch):
