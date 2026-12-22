@@ -9,6 +9,7 @@ import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineDeckWorth } from "./deck.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard } from "./data.ts";
@@ -19,7 +20,7 @@ import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeeps
 import { lineScales } from "./scales.ts";
 import { initLine, keepBar } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState, LineRun | null> = {
@@ -49,7 +50,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
   relicWorth: lineRelicWorth,
-  cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,

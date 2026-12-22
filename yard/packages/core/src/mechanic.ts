@@ -356,6 +356,9 @@ export type MechFault = { readonly code: string; readonly path: string; readonly
  */
 export const LAST_WAVE_AGAIN = 40;
 
+/** A card of a deck read as a whole, and whether it is upgraded (`Mechanic.deckWorth`). */
+export type DeckCard = { readonly card: CardId; readonly upgraded: boolean };
+
 export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly id: MechanicId;
   readonly role: MechanicRole;
@@ -482,6 +485,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * it does not fire. Absent: none.
    */
   readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
+  /**
+   * What a whole deck is worth in a fight of the acts to come, in the leaf's unit a fight (less than nothing: what the
+   * fight costs it). A module that says it has a card priced by the deck it joins: the run policy takes the deck with the
+   * card less the deck without, in place of the card's face and `cardWorth`. Absent: a card is priced by itself.
+   */
+  readonly deckWorth?: (game: Game, deck: readonly DeckCard[]) => number;
   /**
    * What a Habit in hand is worth in play for the rest of the fight after this turn, in the leaf's unit, by what this
    * module makes it do. The search tries a Habit for one turn and counts turns by the case's steps, which sees nothing of
@@ -887,9 +896,16 @@ function definingJson(game: Game, run: RunState, enc: EncounterState | null): st
   return JSON.stringify([enc?.mech?.[id] ?? null, run.mech?.[id] ?? null]);
 }
 
+let comparing = true;
+
+/** Leaves the L62 comparison out, for a measure that plays thousands of fights of a pack the gates have read: it is an eighth of their time. On unless told. */
+export function compareRiskWrites(on: boolean): void {
+  comparing = on;
+}
+
 /** Runs a member of `m`; a risk module's runs under the L62 comparison and throws `riskWrote`'s error on a write. */
 function guardedAt<T>(game: Game, run: RunState, enc: EncounterState | null, m: Mechanic, hook: string, body: () => T): T {
-  if (m.role !== "risk") return body();
+  if (m.role !== "risk" || !comparing) return body();
   const before = definingJson(game, run, enc);
   const out = body();
   const after = definingJson(game, run, enc);

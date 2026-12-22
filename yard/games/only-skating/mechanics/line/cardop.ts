@@ -166,6 +166,8 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
   const chipped = s.plays === 1 && holds(es, "wood_chipper") && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
   if (chipped) {
+    const gone = es.run.deck[card]!;
+    s.chipped = { card: gone.card, upgraded: gone.tier > 0 };
     loseForRun(es, card);
     partDid(es, "wood_chipper", 1);
   }

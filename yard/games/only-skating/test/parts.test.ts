@@ -8,6 +8,8 @@ import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import { lineWonValue } from "../mechanics/line/value.ts";
+import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { fewestKind, kindOf } from "../mechanics/line/data.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
@@ -69,6 +71,18 @@ describe("the parts at work", () => {
     while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
     expect(Object.keys(s.run.deck).map(Number)).not.toContain(first);
     expect(Object.keys(s.run.deck).map(Number)).toContain(second);
+  });
+
+  it("Wood Chipper: the test player counts what it takes: a starter gone is a gain, a card that wins fights a loss", () => {
+    const after = (first: string): number => {
+      const s = at(["wood_chipper"], ["ollie", "smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]);
+      const won = play(game, s, one(s, first)).state;
+      const es = read(game, won);
+      return lineWonValue(es, lineOf(es)!);
+    };
+    expect(after("ollie")).toBeGreaterThan(0);
+    expect(after("smith")).toBeLessThan(0);
+    expect(after("white_knuckles")).toBeLessThan(0);
   });
 
   it("The Provost's Whistle: the foes lose their turn on the first ride, and only then", () => {
