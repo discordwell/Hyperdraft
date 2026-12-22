@@ -2,6 +2,8 @@
 
 The full reward set of the noir game: 100 reward cards, 3 Junk cards and 56 relics, as the content plan of `01-mechanics.md` §5 splits them. Where this file disagrees with part 1 on a rule, part 1 wins; where it disagrees on a card, relic or number in this set, this file wins. Names follow `02-story.md` §11 where it has one.
 
+This is the plan the set began as. The cards are changed by playing them: what one says today is in its file (`yard/packages/content-noir/src/cards`, `src/relics`) and on its wiki page, and no test holds these tables to it.
+
 Revised once, 2026-12-03, after three critics (`notes/04-critic-sameness.md`, `04-critic-balance.md`, `04-critic-buildable.md`). §15 lists what was declined and why. Revised again the same day for the maintainer's loop ruling (§0, last item), a third time for the bill, the owner's drinking direction, and a fourth for the bill's three critics (both in §16), and on 2026-12-04 for drinking's third design (§17).
 
 ## 0. How to read this file
