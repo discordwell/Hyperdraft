@@ -217,6 +217,22 @@ const CORNERS: Point[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 /** The four corners of a rectangle on the floor. */
 export const flat = (court: Court, b: Block, y = b.y): Point[] => CORNERS.map(([i, j]) => court.project(b.x + (i * b.w) / 2, y, b.z + (j * b.d) / 2));
 
+/** From where to where a block reaches down the page. */
+export const spanOf = (court: Court, b: Block): Point => {
+  const ys = [...flat(court, b, b.y + b.h), ...flat(court, b, Math.min(0, b.y))].map((p) => p[1]);
+  return [Math.min(...ys), Math.max(...ys)];
+};
+
+/** The tallest strip of the page, from its top to its foot, that none of these spans reaches into. */
+export function clearOf(H: number, spans: Point[]): Point {
+  let from = 0, best: Point = [0, 0];
+  for (const [top, foot] of [...spans, [H, H] as Point].sort((a, b) => a[0] - b[0])) {
+    if (top - from > best[1] - best[0]) best = [from, top];
+    from = Math.max(from, foot);
+  }
+  return best;
+}
+
 export function solid(court: Court, b: Block): Solid {
   const top = flat(court, b, b.y + b.h), foot = flat(court, b, Math.max(0, b.y));
   const left = Math.min(...top.map((p) => p[0])), up = Math.min(...top.map((p) => p[1]));

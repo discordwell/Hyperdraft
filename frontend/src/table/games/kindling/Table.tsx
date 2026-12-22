@@ -1,5 +1,5 @@
 /** The whole table. The two rows of creatures, the shadows one of them throws on the wall, the candles, the ghosts, and what lies by your hand. */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Controls, Hand, Pile, Place, usePlay } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
@@ -54,13 +54,28 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
   return { you: pick('you'), foe: pick('foe') };
 }
 
+const ON_ITS_WAY = 1200; // ms
+
+/** The creature pointed at. It stays so for a moment after the pointer has left it, which may be on its way to a shadow to read it. */
+function usePointed(): [string | null, (id: string | null) => void] {
+  const [pointed, set] = useState<string | null>(null);
+  const leaves = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const point = useCallback((id: string | null) => {
+    clearTimeout(leaves.current);
+    if (id) set(id);
+    else leaves.current = setTimeout(() => set(null), ON_ITS_WAY);
+  }, []);
+  useEffect(() => () => clearTimeout(leaves.current), []);
+  return [pointed, point];
+}
+
 function On({ board }: { board: KinBoard }) {
-  const [pointed, point] = useState<string | null>(null);
+  const [pointed, point] = usePointed();
   const shown = useShown(board, pointed);
   return (
     <>
       <Room board={board} />
-      {SIDES.map((who) => <Wall key={who} who={who} id={shown[who]} />)}
+      {SIDES.map((who) => <Wall key={who} who={who} id={shown[who]} onPoint={point} />)}
       <PlaceOnWall board={board} />
       {SIDES.map((who) => <Candles key={who} who={who} board={board} />)}
       {SIDES.map((who) => <Ghosts key={who} who={who} />)}

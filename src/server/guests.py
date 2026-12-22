@@ -156,17 +156,18 @@ async def _thought(chair: Seat, seconds: float, until: float, own: Sequence[Line
 
 async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], until: float) -> None:
     """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
-    weighed is weighed first: most of what a small model loses it loses by lines of its own."""
-    match = seated.match
+    weighed is weighed first: most of what a small model loses it loses by lines of its own. All of that has a few seconds,
+    however many others ask at once: then the line is played unweighed."""
+    match, until = seated.match, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S)
     if chair.warned == len(match.log) or not chair.worth_thinking():
         return
     try:
-        ids, _ = await _along(until - GLANCE_S, chair.meant, moves)
-        line = tuple((await _along(until - GLANCE_S, match.ahead, ids, chair.seat))["moves"]) if ids else ()
+        ids, _ = await _along(until, chair.meant, moves)
+        line = tuple((await _along(until, match.ahead, ids, chair.seat))["moves"]) if ids else ()
     except Late:
         return
     if line and known(chair, line) is None:
-        await _thought(chair, GLANCE_S, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S), [line])  # or played unweighed
+        await _thought(chair, GLANCE_S, until, [line])
     if line and (words := doubt(chair, line)):
         chair.warned = len(match.log)
         raise Asked(words)
@@ -188,16 +189,29 @@ async def _told(seated: At, chair: Place, until: float) -> str:
     return f"{said}\n\n{await _thought(chair, GLANCE_S, until)}"
 
 
+def _made(played: Sequence[str], stopped: Optional[str]) -> str:
+    return ("You: " + "; ".join(played) + "." if played else "Nothing was played.") + (f" Stopped: {stopped}." if stopped else "")
+
+
 async def _their_turn(seated: At, chair: Place, until: float) -> str:
-    """Hold until it is the guest's move, then tell it."""
+    """Hold until it is the guest's move, then tell it. A line that waited for their answer to one of its moves goes on
+    after it, as long as nothing came of that but what was foreseen."""
     if isinstance(chair, Chair):
         return await _told(seated, chair, until)
-    ready = lambda: seated.now.mover == chair.seat or seated.now.ended is not None
-    await seated.until(ready, min(WAIT_S, until - time.monotonic()))
-    chair.guest.heard_now()
-    if ready():
-        return await _told(seated, chair, until)
-    return "They are still at it. Call `wait` again."
+    said, ready = [], lambda: seated.now.mover == chair.seat or seated.now.ended is not None
+    while True:
+        await seated.until(ready, min(WAIT_S, until - time.monotonic()))
+        chair.guest.heard_now()
+        if not ready():
+            chair.rest = []
+            return "\n\n".join([*said, "They are still at it. Call `wait` again."])
+        if not chair.rest:
+            return "\n\n".join([*said, await _told(seated, chair, until)])
+        async with seated.lock:
+            played, stopped = await asyncio.to_thread(chair.answered)
+            await seated.save()
+            await seated.go_on()
+        said += [_made(played, stopped)] if played else [f"Stopped: {stopped}."] if stopped else []
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)
@@ -339,7 +353,7 @@ async def play(
         played, stopped = await asyncio.to_thread(chair.make, moves)
         await seated.save()
         await seated.go_on()
-        return ("You: " + "; ".join(played) + "." if played else "Nothing was played.") + (f" Stopped: {stopped}." if stopped else "")
+        return _made(played, stopped)
     return await _at_the_table(code, do, then=_their_turn)
 
 

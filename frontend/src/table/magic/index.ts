@@ -8,7 +8,7 @@ export { plain, type Dress } from './dress';
 export const MagicTable = magicTable(plain);
 export { Face as MagicFace } from './face';
 export { magic } from './rules';
-export { SignOf, meaning, signsOf } from './signs';
+export { Moon, SignOf, TERMS, meaning, signsOf } from './signs';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';
