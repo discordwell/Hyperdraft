@@ -50,13 +50,13 @@ export const FRY = "fry";
 
 // ---- keepsakes (8.3) -----------------------------------------------------------------------------------------------
 
-/** The twelve named keepsakes: ten of round 1's pool and the two bosses' own. The pool unit writes the slice's ten more. */
+/** The twelve named keepsakes: ten of round 1's pool and the two bosses' own. The slice's eleven more are content/keepsakes.ts `POOL_KEEPSAKES`. */
 export const KEEPSAKES = [
   "glass-bottle", "mussel-shell", "old-shell", "squirt", "comb-of-light", "shark-tooth", "hollow-stone", "warm-stone", "lantern-shard", "blot",
 ] as const;
 export const BOSS_KEEPSAKES = ["boss-1-keepsake", "boss-2-keepsake"] as const;
-/** The slice's keepsake pool beside the bosses' own (8.3, 16 #27). */
-export const KEEPSAKE_POOL = 20;
+/** The slice's keepsake pool beside the bosses' own (8.3, 16 #27; Gizzard Stone the owner's, 2026-12-21). */
+export const KEEPSAKE_POOL = 21;
 
 // ---- the hunts (10; 14.5; bible/story.ts `chart`) --------------------------------------------------------------------
 

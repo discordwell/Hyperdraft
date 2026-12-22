@@ -61,6 +61,15 @@ function stone(id: string) {
   }
   let a = body('M-41 7L-24 -25L14 -34L38 -12L41 6L18 31L-19 33Z')
   if (id === 'hollow_stone') return a + oval(0,1,18,19,p.paper) + oval(-2,4,17,17,p.plum)
+  // Gizzard Stone: three swallowed pebbles worn smooth, in the fold of flesh that grinds with them.
+  if (id === 'gizzard_stone') {
+    return body('M-31 -22Q-44 20 -14 36Q14 48 34 22Q46 -4 27 -27Q15 -15 -1 -16Q-19 -14 -31 -22Z') +
+      ridge('M-22 -11Q-29 14 -11 27M29 -14Q36 6 24 20',p.plum,4) +
+      oval(-7,2,13,10,p.ink) + oval(-7,1,11,8,p.paper) +
+      oval(14,-1,10,9,p.ink) + oval(14,-2,8,7,p.drift) +
+      oval(6,19,14,9,p.ink) + oval(6,18,12,7,p.cream) +
+      glint(-11,-2,2) + glint(11,-4,2) + glint(1,16,2)
+  }
   if (id === 'pumice') {
     for (let i=0; i<17; i++) {
       const x = Math.round(28*Math.sin(i*7)), y = Math.round(19*Math.cos(i*2))
@@ -114,7 +123,7 @@ function keepsake(id: string) {
 const colors: Record<string,string> = {
   squirt: p.pink, old_shell: p.cream, mussel_shell: p.plum, glass_bottle: p.glass,
   warm_stone: p.heat, bright_pebble: p.glow, lantern_shard: p.leaf, sea_glass: p.glass,
-  crab_claw: p.pink, sunken_log: p.grouper, pumice: p.lilac, shark_tooth: p.paper,
+  crab_claw: p.pink, gizzard_stone: p.pink, sunken_log: p.grouper, pumice: p.lilac, shark_tooth: p.paper,
 }
 export function treasure(id: string) {
   const tint = colors[id] ?? p.drift

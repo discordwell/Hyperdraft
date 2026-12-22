@@ -362,6 +362,7 @@ const KEEPSAKE_SAID: Readonly<Record<string, string>> = {
   "bright-pebble": "Each fight starts with a fry on your floor.",
   "pearl-shell": "At the start of your turn, if your sources give two or more colours, put 1 into the fall.",
   jawbone: "Gulp eats up to 1 more.",
+  "gizzard-stone": "Gulp also works when a follower guards, eats or tends. Strikers gulp first.",
   "sea-glass": "When you have three or more Shoal strikers, Vent 1.",
   "crab-claw": "What the hunt's dead put into the fall counts as put down by you.",
   cuttlebone: "When you ink, Vent 1.",
@@ -370,7 +371,7 @@ const KEEPSAKE_SAID: Readonly<Record<string, string>> = {
 };
 
 describe("the keepsakes (8.3)", () => {
-  it("the pool holds twenty beside the bosses' two, and the named twelve are the fixture's", () => {
+  it("the pool holds twenty-one beside the bosses' two, and the named twelve are the fixture's", () => {
     expect(Object.keys(NAMED_KEEPSAKES)).toEqual([...KEEPSAKES, ...BOSS_KEEPSAKES]);
     expect(KEEPSAKES.length + Object.keys(POOL_KEEPSAKES).length).toBe(KEEPSAKE_POOL);
     expect(Object.entries(NAMED_KEEPSAKES).map(([k, v]) => relicOf(k, v))).toEqual(KEEPSAKE_RELICS);
@@ -454,6 +455,30 @@ describe("each new keepsake at work", () => {
     const gulps = (held: readonly string[], kind = "basket-star"): number => fallIn(kept, roundAlone(holding(held, HUNT.alone, ["nip"], [kind], 6), "1:s")).followers[0]!.bites;
     expect([gulps([]), gulps(["jawbone"])]).toEqual([2, 3]);
     expect([gulps([], "rockfish"), gulps(["hollow-stone"], "rockfish"), gulps(["hollow-stone", "jawbone"], "rockfish")]).toEqual([0, 2, 3]);
+  });
+
+  // The owner, 2026-12-21: "Gulp triggers on any action, not only attacking (attackers eat first)".
+  it("Gizzard Stone: a Gulp follower gulps as it guards, eats or tends too, and not as it waits; strikers gulp first, the rest in the order they joined", () => {
+    // Basket Star has Gulp 2; Feather Star practised is no Gulp body, so Sea Lily under Hollow Stone tends with Gulp 2.
+    const bites = (held: readonly string[], kinds: readonly string[], payload: string, fall = 6): number[] => fallIn(kept, roundAlone(holding(held, HUNT.alone, ["nip"], kinds, fall), payload)).followers.map((f) => f.bites);
+    const star = (held: readonly string[], order: string) => bites(held, ["basket-star"], `1:${order}`)[0];
+    expect(["s", "g>h", "e", "w"].map((o) => star([], o))).toEqual([2, 0, 2, 0]);
+    expect(["s", "g>h", "e", "w"].map((o) => star(["gizzard-stone"], o))).toEqual([2, 2, 4, 0]);
+    expect(bites(["gizzard-stone", "hollow-stone"], ["sea-lily"], "1:t")).toEqual([2]);
+    // Three food: the striker, though it joined last, gulps its 2 first, and the first guard to join the 1 left.
+    expect(bites(["gizzard-stone"], ["basket-star", "basket-star", "basket-star"], "1:g>h,2:g>h,3:s", 3)).toEqual([1, 0, 2]);
+    // Jawbone's one more goes to these gulps as to any.
+    expect(bites(["gizzard-stone", "jawbone"], ["basket-star"], "1:g>h")).toEqual([3]);
+  });
+
+  it("Gizzard Stone: a follower that joined this turn guards with what it gulped, and lives through the strike it would have died to", () => {
+    const after = (held: readonly string[]) => {
+      const s = holding(held, HUNT.alone, ["nip"], ["rockfish"], 4);
+      const fresh = edit(kept, s, (es) => void (fallOf(es)!.followers[0]!.isNew = true));
+      return fallIn(kept, endTurn(kept, fresh, "1:g>h").state).followers.map((f) => f.bites);
+    };
+    // The fixture's hunter strikes for 3: a Rockfish is 2/2, and 4/4 with the two it gulps.
+    expect([after(["hollow-stone"]), after(["hollow-stone", "gizzard-stone"])]).toEqual([[], [2]]);
   });
 
   // Regression (2026-12-21): a card's eat was worded "gulps", and Jawbone ("Gulp eats up to 1 more") added nothing to it.

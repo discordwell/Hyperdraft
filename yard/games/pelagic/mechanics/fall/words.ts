@@ -352,6 +352,9 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
       return rule.n === 1 ? "Each fight starts with a fry on your floor." : `Each fight starts with ${numberWord(rule.n)} fry on your floor.`;
     case "twoColours":
       return `At the start of your turn, if your sources give two or more colours, put ${rule.n} into the fall.`;
+    case "gulpAny":
+      // The owner's words, 2026-12-21: "Gulp triggers on any action, not only attacking (attackers eat first)".
+      return "Gulp also works when a follower guards, eats or tends. Strikers gulp first.";
     case "gulpMore":
       return `Gulp eats up to ${rule.n} more.`;
     case "shoalVent":

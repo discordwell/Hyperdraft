@@ -230,6 +230,7 @@ function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
     case "fryAtStart":
       return [makes(TERM.fry)];
     case "gulpMore":
+    case "gulpAny":
       return [reads(TERM.gulp)];
     case "shoalVent":
       return [reads(TERM.shoal), reads(TERM.vent)];

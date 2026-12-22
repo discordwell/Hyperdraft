@@ -3,8 +3,8 @@
 //   the hand's spend step (`spendExtra`, fall-play), then
 //   6a eating, eaters in the order they joined (promise 7); each is tapped;
 //   6b a Vent Keeper with `ventFirst` vents here, before the strikes;
-//   6c the strikers' Gulp (Hollow Stone's too, floor.ts `gulpOf`) and their `strikes` triggers, then the kin's blocks
-//      (`blocksNow`), then the damage of every pair at once, read before any of it lands: Shoal's bonus (promise 23),
+//   6c the strikers' Gulp (Hollow Stone's too, floor.ts `gulpOf`) and their `strikes` triggers, then under Gizzard
+//      Stone the Gulp of every follower with another order, then the kin's blocks (`blocksNow`), then the damage of every pair at once, read before any of it lands: Shoal's bonus (promise 23),
 //      Lantern Shark's, Through, a kin's power back on its striker; every striker is tapped;
 //   6d tending, then each follower's end-of-turn triggers and Lantern Shark's `shoalStrike`.
 // Each step emits its event (types.ts `FALL_EV`) with its `about`, and `sinkTheDead` runs after every hit. The orders
@@ -281,7 +281,8 @@ const ventsFirst = (es: EncSim, f: Follower): boolean => staticsOfFollower(es.ga
 
 /**
  * 6a, 6b and the start of 6c, everything of hers that comes before a kin blocks: eaters in the order they joined, each
- * tapped; a Keeper that vents first; then each striker's Gulp and its `strikes` triggers.
+ * tapped; a Keeper that vents first; then each striker's Gulp and its `strikes` triggers, and the others' Gulp where a
+ * keepsake gives it.
  */
 function beforeBlocks(es: EncSim, s: FallState, orders: readonly Order[]): void {
   const eaters = new Set(orders.filter((o) => o.kind === "e").map((o) => o.follower));
@@ -294,11 +295,12 @@ function beforeBlocks(es: EncSim, s: FallState, orders: readonly Order[]): void 
   for (const f of byJoined(s.followers.filter((x) => ventsFirst(es, x)))) fireOwn(es, s, f, "turnEnd");
   if (es.enc.outcome !== null) return;
 
-  const strikers = strikersOf(es, s, orders);
-  for (const f of strikers) {
+  const gulps = (f: Follower): void => {
     const gulp = gulpOf(es, f);
     if (gulp > 0) eatNow(es, s, f, gulp + gulpMore(es), FALL_EV.gulp);
-  }
+  };
+  const strikers = strikersOf(es, s, orders);
+  for (const f of strikers) gulps(f);
   const shoal = strikers.filter((f) => hasKeyword(es.game, f, "shoal"));
   for (const f of strikers) {
     for (const t of triggersOf(es, f, "strikes")) {
@@ -307,6 +309,11 @@ function beforeBlocks(es: EncSim, s: FallState, orders: readonly Order[]): void 
       if (t.strikesWith === undefined || others >= t.strikesWith) fire(es, s, f, t.does);
     }
   }
+  // Gizzard Stone (the owner, 2026-12-21: "Gulp triggers on any action, not only attacking (attackers eat first)"): once
+  // the strikers are done, each follower with another order gulps too, in the order they joined; one that waits does not.
+  if (keepsake(es, "gulpAny") === undefined) return;
+  const acts = new Set(orders.filter((o) => o.kind !== "s" && o.kind !== "w").map((o) => o.follower));
+  for (const f of byJoined(s.followers)) if (acts.has(f.id) && es.enc.outcome === null) gulps(f);
 }
 
 /** The rest of 6c: the kin block (`blocksNow`), every pair's damage at once, read before any lands; the strikers are tapped and the dead sink. */

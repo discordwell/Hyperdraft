@@ -1,5 +1,6 @@
 // The slice's keepsakes (T4 unit pool, round 1, 2026-12-19; docs/yard/pelagic/mechanic/synthesis.md 8.3; LN2063a,
-// LN2079): the twelve named ones (ten of the pool and the two bosses' own) and the ten more 8.3 asks, each naming one
+// LN2079): the twelve named ones (ten of the pool and the two bosses' own), the ten more 8.3 asks and Gizzard Stone,
+// each naming one
 // rule of the fall, Shoal, Vent, ink or a colour. A keepsake is a relic whose `mech` is its rule (mechanics/types.ts
 // `KeepsakeData`); the pack builds each relic as the fixture does, with no passives.
 //
@@ -19,6 +20,7 @@
 // | Cuttlebone    | `inkedVent`     | round.ts `fallTurnEnd`, after the floor's own: a turn she inks (flag taken, or given), Vent n |
 // | Sunken Log    | `eatMore`       | round.ts, an eater: the tuning's `eat` and n more (payload.ts's forecast too) |
 // | Pumice        | `ventKin`       | cardop.ts `vent`: when a Vent takes any food, each kin takes n                |
+// | Gizzard Stone | `gulpAny`       | round.ts `beforeBlocks`: Gulp on a guard, an eat and a tend too, after the strikers' |
 //
 // Their words go in words.ts `keepsakeText` and their roles in terms.ts `keepsakeRoles`, beside the named twelve's: the
 // result of this unit names each. The file imports no value but types.ts's two module ids, so mechanics (data.ts's list
@@ -28,7 +30,7 @@ import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
 import type { KeepsakeData, KeepsakeRule } from "../mechanics/types.ts";
 import { FALL, INK } from "../mechanics/types.ts";
 
-/** The ten rules the pool adds to the contract's `KeepsakeRule` (8.3). Every field beside `k` is a whole number (data.ts). */
+/** The eleven rules the pool adds to the contract's `KeepsakeRule` (8.3). Every field beside `k` is a whole number (data.ts). */
 export type PoolKeepsakeRule =
   | { readonly k: "tendMore"; readonly n: number } // Cracked Jar
   | { readonly k: "deathsFeed"; readonly n: number } // Picked Bones
@@ -39,15 +41,16 @@ export type PoolKeepsakeRule =
   | { readonly k: "theirDeadMine" } // Crab Claw
   | { readonly k: "inkedVent"; readonly n: number } // Cuttlebone
   | { readonly k: "eatMore"; readonly n: number } // Sunken Log
-  | { readonly k: "ventKin"; readonly n: number }; // Pumice
+  | { readonly k: "ventKin"; readonly n: number } // Pumice
+  | { readonly k: "gulpAny" }; // Gizzard Stone
 
 /** The contract's rule with the ten joined (types.ts `KeepsakeRule` holds both). */
 export type SliceKeepsakeRule = KeepsakeRule | PoolKeepsakeRule;
 /** A keepsake's data once the ten are joined: the fall reads every new rule. */
 export type SliceKeepsakeData = KeepsakeData | { readonly [FALL]: PoolKeepsakeRule };
 
-/** The ten kinds, for data.ts `KEEPSAKES_FALL`. */
-export const POOL_KEEPSAKE_KINDS: readonly PoolKeepsakeRule["k"][] = ["tendMore", "deathsFeed", "fryAtStart", "twoColours", "gulpMore", "shoalVent", "theirDeadMine", "inkedVent", "eatMore", "ventKin"];
+/** Their kinds, for data.ts `KEEPSAKES_FALL`. */
+export const POOL_KEEPSAKE_KINDS: readonly PoolKeepsakeRule["k"][] = ["tendMore", "deathsFeed", "fryAtStart", "twoColours", "gulpMore", "gulpAny", "shoalVent", "theirDeadMine", "inkedVent", "eatMore", "ventKin"];
 
 /**
  * A keepsake as the pack keys it, as cards.ts `NamedCard` is a card: its name, rarity and rule; a boss's own names the act
@@ -86,7 +89,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "boss-2-keepsake": { name: "Scrap of Glim's Light", rarity: "boss", data: fallRule({ k: "alwaysGlow" }), act: 2 },
 };
 
-/** The ten more (8.3): four common, four uncommon, two rare, so the pool of twenty is 6, 8 and 6. */
+/** The ten more (8.3): four common, four uncommon, two rare; and Gizzard Stone, uncommon: the pool of twenty-one is 6, 9 and 6. */
 export const POOL_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // The fall: Tend pays more (Heat's waiters).
   "cracked-jar": { name: "Cracked Jar", rarity: "common", data: fallRule({ k: "tendMore", n: 1 }) },
@@ -98,6 +101,10 @@ export const POOL_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "pearl-shell": { name: "Pearl Shell", rarity: "common", data: fallRule({ k: "twoColours", n: 1 }) },
   // The fall: Gulp's partner (the Pelican Eel, Basket Star).
   jawbone: { name: "Jawbone", rarity: "uncommon", data: fallRule({ k: "gulpMore", n: 1 }) },
+  // The owner, 2026-12-21: "split it into two artifacts "All followers gain Gulp 2" and "Gulp triggers on any action, not
+  // only attacking (attackers eat first)"". Hollow Stone is the first; this is the second, a gizzard's own stone. A Wait is
+  // no action, so a follower that waits gulps nothing.
+  "gizzard-stone": { name: "Gizzard Stone", rarity: "uncommon", data: fallRule({ k: "gulpAny" }) },
   // Shoal meets Vent (the Glow and Heat bridge).
   "sea-glass": { name: "Sea Glass", rarity: "uncommon", data: fallRule({ k: "shoalVent", least: 3, n: 1 }) },
   // The fall: what she kills counts toward what she put down (the Vent Keeper's count).
@@ -110,5 +117,5 @@ export const POOL_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   pumice: { name: "Pumice", rarity: "rare", data: fallRule({ k: "ventKin", n: 1 }) },
 };
 
-/** The slice's keepsakes whole: the pool's twenty and the bosses' two. */
+/** The slice's keepsakes whole: the pool's twenty-one and the bosses' two. */
 export const SLICE_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = { ...NAMED_KEEPSAKES, ...POOL_KEEPSAKES };

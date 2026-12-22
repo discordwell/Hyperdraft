@@ -343,6 +343,8 @@ function ruleWorth(game: Game, k: KeepsakeRule): number {
       return k.n * TURNS * FOOD * FALL_MINE;
     case "gulpMore":
       return k.n * STRIKES * GULP;
+    case "gulpAny":
+      return STRIKES * FOOD;
     case "shoalVent":
       return k.n * t.vent * TURNS * 0.1;
     case "theirDeadMine":
