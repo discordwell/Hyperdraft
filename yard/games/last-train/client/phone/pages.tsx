@@ -368,12 +368,12 @@ export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, g
 /** A line of the introduction: its words, and who says them (null: the telling's own). */
 export type IntroSaid = { readonly by: string | null; readonly text: string };
 
-/** The height the shell gives `lines` in a column `w` wide, their words at `px` and each speaker's name at `namePx` over its line. */
+/** The height the shell gives `lines` in a column `w` wide, their words at `px` and a speaker's name at `namePx` over the first of the lines they say one after another. */
 export function introNeed(lines: readonly IntroSaid[], w: number, px: number, namePx: number): number {
   const s = PHONE_INTRO;
   return lines.reduce((t, l, i) => {
     const rows = wrap(l.text, px, w);
-    return t + (i > 0 ? s.lineGap : 0) + (l.by === null ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
+    return t + (i > 0 ? s.lineGap : 0) + (l.by === null || l.by === lines[i - 1]?.by ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
   }, 0);
 }
 
