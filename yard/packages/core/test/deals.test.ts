@@ -40,8 +40,9 @@ describe("the three laid out", () => {
 
   it("leave out what he has won with, and turn through them all once every one is won", () => {
     let book = after(NO_DEALS, null, true);
+    // One new one a win, and the two he passed over still there.
     book = after(book, "b", true);
-    expect(laid(book)).toBe("cde");
+    expect(laid(book)).toBe("acd");
     for (const id of ["a", "c", "d"]) book = after(book, id, true);
     expect(laid(book)).toBe("e");
     book = after(book, "e", true);

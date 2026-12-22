@@ -111,14 +111,16 @@ export function parseDealBook(raw: unknown): DealBook {
 export const winsWith = (book: DealBook, id: DealId): number => book.runs[id]?.won ?? 0;
 
 /**
- * The deals laid out now: the first three in the game's order that the player has not won with, moved on by one for each
- * run with a deal that has ended, so a player who never wins with one still meets them all; once every deal is won, any
+ * The deals laid out now: the first three in the game's order that the player has not won with, moved on by one by each
+ * run with a deal that ends, so a player who never wins with one still meets them all; once every deal is won, any
  * three by the same turning. Fewer than three where fewer are left.
  */
 export function dealsOffered(deals: readonly Deal[], book: DealBook): readonly Deal[] {
   const unwon = deals.filter((d) => winsWith(book, d.id) === 0);
   const from = unwon.length > 0 ? unwon : deals;
-  return Array.from({ length: Math.min(DEALS_OFFERED, from.length) }, (_, i) => from[(book.ended + i) % from.length]!);
+  // A deal's first win moves them on by leaving the list, so that run is not counted again here.
+  const turn = Math.max(0, book.ended - (deals.length - unwon.length));
+  return Array.from({ length: Math.min(DEALS_OFFERED, from.length) }, (_, i) => from[(turn + i) % from.length]!);
 }
 
 /** The book with the three on the table noted as seen. */
