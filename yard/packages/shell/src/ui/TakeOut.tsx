@@ -6,7 +6,7 @@
 // removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDesignBox, useForm } from "../app/box.ts";
 import type { ActionKey, CardFace, Size } from "../game.ts";
 import { WAY_BACK } from "../page.ts";
@@ -49,7 +49,7 @@ export type TakeOutWords = {
 /**
  * Where a card is drawn: its size, its zone, `large` for the one picked standing beside the deck, `selected` for it in the
  * deck; `inSight`, how much of its width shows from its left edge: all of it, or a strip where the next copy of its pile
- * lies over it (the shell's Card draws that as its `spine`).
+ * lies over it (the shell's Card draws that as its `spine`), which the page marks itself once it is picked.
  */
 export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean; readonly inSight: number };
 
@@ -108,15 +108,20 @@ export function TakeOut(props: {
   const [picked, setPicked] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
+  const shutBy = useRef(onBack);
+  useLayoutEffect(() => void (shutBy.current = onBack));
+  // One listener for as long as the deck is open. Regression (a shop's deck, chromium 1440x900, 2026-12-22): added
+  // anew at each draw of a page that gives a new `onBack`, it was taken off in the middle of an Escape, by the draw the
+  // page's own keys make (app/keys.ts), and the deck stayed open (gfx/input/take-out.spec.ts).
   useEffect(() => {
     const shut = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
-      onBack();
+      shutBy.current();
     };
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
-  }, [onBack]);
+  }, []);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
   useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
@@ -130,16 +135,17 @@ export function TakeOut(props: {
   const tip = useTip({ title: "Back", line: "Nothing is taken out and nothing is paid." });
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips={at.inSight === at.w} spine={at.inSight < at.w} inSight={at.inSight} kindWord={false} />);
   const inDeck = (c: TakeOutCard, inSight: number) => {
-    const card = draw(c, { ...at.small, zone: props.zone, large: false, selected: picked === c.uid, inSight });
+    const strip = inSight < at.small.w;
+    const card = draw(c, { ...at.small, zone: props.zone, large: false, selected: picked === c.uid && !strip, inSight });
     if (c.key === null)
       return (
         <Stays key={c.uid} card={c}>
           {card}
         </Stays>
       );
-    // A copy under the next is pressed on what shows of it: the rest of it lies under that one.
+    // A copy under the next is pressed on what shows of it, and picked, its mark goes round that and no further.
     return (
-      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={inSight < at.small.w ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left" } : BARE}>
+      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={strip ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left", ...(picked === c.uid ? { position: "relative", zIndex: 1, overflow: "hidden" } : {}) } : BARE}>
         {card}
       </UiButton>
     );
