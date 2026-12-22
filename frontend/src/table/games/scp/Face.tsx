@@ -47,7 +47,7 @@ export function Face({ card, size }: FaceProps<Card>) {
   return (
     <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side}><div className="scp-card-in">
       <Painting className="scp-card-art" art={card.art} width={large ? 320 : 160} focus={focusOf(card)} alt="" />
-      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
+      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && !card.shut && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">
         <b>{card.name}</b>
         <span className="scp-card-n">{numbers}</span>

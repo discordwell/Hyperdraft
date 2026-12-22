@@ -10,6 +10,7 @@ import { bakedHall, hallLights, POWER } from './lamps';
 import { Life, Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
+import { SAYS } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 
@@ -109,13 +110,13 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
 
         <p className="scp-said">{said}{shut && door!.text && <small>{door!.text}</small>}</p>
         <div className="scp-ours scp-chalk">
-          <span className="scp-money"><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" />{run.purse > 0 && <small>+{run.purse} for this break-in</small>}</span>
-          <span className="scp-count"><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /></span>
+          <span className="scp-money" data-say={SAYS.money("The thieves'")}><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" />{run.purse > 0 && <small data-say={SAYS.purse}>+{run.purse} for this break-in</small>}</span>
+          <span className="scp-count" data-say={SAYS.thievesCards}><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /></span>
         </div>
         <div className="scp-guards">
           <span className="scp-place">{placeName(placeNumber(run.place))}</span>
-          <span className="scp-money scp-cut"><Sign is="coin" /><Stat of={`${guards}.money`} floats={false} label="The guards' money" /></span>
-          {!last && known(door) && <span className="scp-strength scp-cut"><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Its strength" /></span>}
+          <span className="scp-money scp-cut" data-say={SAYS.money("The guards'")}><Sign is="coin" /><Stat of={`${guards}.money`} floats={false} label="The guards' money" /></span>
+          {!last && known(door) && <span className="scp-strength scp-cut" data-say={SAYS.strength}><Sign is={door.door!} /><Stat of={`${run.door}.strength`} floats={false} label="Its strength" /></span>}
           <span className="scp-ahead">
             {ahead.map((id) => {
               const d = board.cards[id];
@@ -123,10 +124,10 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
             })}
             {!last && (run.office ? <span className="scp-ahead-cell"><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={known(behind) ? cell!.card! : undefined}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
-            {!run.office && <span className="scp-red scp-ahead-heat"><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
+            {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat()}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
           </span>
           {burns > 0 && !(known(behind) && behind.kind === 'monster') && (
-            <span className="scp-risk"><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Life cards={life} burning={Math.min(burns, life)} /><b>−{burns}{burns > life && <em>{mine ? 'you win' : 'you lose'}</em>}</b></span>
+            <span className="scp-risk" data-say={SAYS.risk(burns)}><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Life cards={life} burning={Math.min(burns, life)} /><b>−{burns}{burns > life && <em>{mine ? 'you win' : 'you lose'}</em>}</b></span>
           )}
         </div>
         <div className="scp-ways">

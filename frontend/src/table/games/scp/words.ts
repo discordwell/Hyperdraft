@@ -3,7 +3,7 @@ import type { About } from '../../module';
 import type { Beat, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { placeName, placeNumber, sideOf, type Card, type Scp } from './types';
+import { known, placeName, placeNumber, sideOf, type Card, type Scp } from './types';
 
 export const TERMS: Record<string, string> = {
   heat: 'Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.',
@@ -16,17 +16,41 @@ export const TERMS: Record<string, string> = {
   'locked up': 'It leaves its cell and scores for the guards.',
   'lock it up': 'It leaves its cell and scores for the guards.',
   laid: 'Face down in a cell, behind a curtain.',
-  closed: 'The guards paid for this door once, when somebody stood before it. It stays closed.',
+  closed: 'A closed door stays closed. The guards pay for it once, when somebody stands before it; the front desk is closed from the start.',
   wrecked: 'Gone for good.',
   office: "The guards' hand. Whoever gets in sees one card of it: a monster is stolen, anything else stays.",
 };
 
+/** What the numbers and signs on the wall are, for whoever points at one. */
+export const SAYS = {
+  money: (whose: string) => `${whose} money. It pays for cards and for doors.`,
+  actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
+  thievesCards: "The thieves' cards. When one must burn and there is none, the guards win.",
+  heat: (need?: number) => `${TERMS.heat}${need ? ` This one needs ${need}.` : ''}`,
+  office: TERMS.office,
+  empty: 'An empty cell. Any card can be laid here, face down.',
+  lie: (n: number) => `A lie. Whoever opens it burns ${n}.`,
+  nights: (n: number) => `Nights it has been in this cell: ${n}.`,
+  lockedUp: (n: number) => `Monsters locked up. At ${n} points the guards win.`,
+  stolen: (n: number) => `Monsters stolen. At ${n} points the thieves win.`,
+  deck: (whose: string) => `${whose} deck.`,
+  gone: 'Thrown away. When the deck is empty, these are shuffled into a new one.',
+  strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
+  risk: (n: number) => `What a lie would burn now: ${n}.`,
+  purse: 'Money for the doors of this break-in only.',
+};
+
+/** A card you do not know: what it can be is all there is to say. */
+const unknown = (card: Card): About => (card.laid ? { line: 'Behind a curtain', text: 'A monster, or a lie.', terms: ['heat'] }
+  : { line: 'An open door', text: 'When somebody stands before it, the guards may pay and close it.' });
+
 export function aboutCard(card: Card): About {
-  const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => DOOR_WORD[b].toLowerCase()).join(' and ')}` : KIND_WORD[card.kind];
+  if (!known(card)) return unknown(card);
+  const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. Locked up at ${card.need} heat.`);
   if (card.door) {
-    lines.push(`Strength ${card.strength}, ${card.cost} to close.`);
+    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}, ${card.cost} to close.`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
