@@ -293,7 +293,10 @@ function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat
       const nth = before.filter(isBurnUp).length;
       const last = !after.some(isBurnUp);
       const blast = heard("hit.attack", last ? { rate: 0.38, gain: 2, dip: 7 } : { rate: 0.5 + 0.03 * nth, gain: 0, dip: 4 });
-      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), blast, heard("card.slide", { rate: last ? 0.26 : 0.36, gain: last ? 3 : 0, after: 50 })];
+      // Its cows leap for the carriage the rules send them to as it goes under them.
+      const cows = after.slice(0, end < 0 ? after.length : end).find((x) => isTrain(x) && x.ev === "cows") as Mech | undefined;
+      const next = cows === undefined ? null : flatcarOf(cows);
+      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), blast, heard("card.slide", { rate: last ? 0.26 : 0.36, gain: last ? 3 : 0, after: 50 })];
     }
     // Cows thrown from a carriage that burned up are in the air already.
     case "cows":

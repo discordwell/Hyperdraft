@@ -228,7 +228,7 @@ export function spread(wishes: readonly { readonly centre: number; readonly w: n
 /** A flatcar's picture on the desk's train: a bare one short, any other its card's car. */
 const deskArt = (art: string): string => (art === ART.empty ? ART.flat : art);
 
-/** A train by its flatcars' art: each one's length, and the whole row's with its couplings, as shares of the engine and tender's. */
+/** A train by its flatcars' art: each one's length (`car_empty` alone is short), and the whole row's with its couplings, as shares of the engine and tender's. */
 export function trainUnits(arts: readonly string[]): { readonly lens: readonly number[]; readonly units: number } {
   const lens = arts.map((art) => CAR * (art === ART.empty ? BARE : 1));
   return { lens, units: 1 + CAR + COUPLING + lens.reduce((sum, len) => sum + len + COUPLING, 0) };
@@ -291,7 +291,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // At most AHEAD_MOST of the width, and never less than the widest of them takes and a share of its own for each other,
   // unless that leaves the train too short for its cars' chips to stand apart: then they stand closer.
   const arts = Array.from({ length: flatcars }, (_, i) => input.cars[String(i + 1)] ?? ART.empty);
-  const { lens, units } = trainUnits(arts);
+  const held = new Set(input.held ?? []);
+  const { lens, units } = trainUnits(arts.map((art, i) => (held.has(i + 1) ? ART.flat : art)));
   const trainLeast = (units * CHIP.least) / (CAR + COUPLING);
   const aheadRoom = Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), HI - LO - AHEAD_GAP - trainLeast);
   // Too many to stand apart: each stands nearer the one before, the first at the edge and the last at the room's end.
@@ -319,7 +320,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   let at = x0 + El + gap;
   const carSpots = lens.map((share, i) => {
     const n = i + 1;
-    const spot = vehicle(FIG.car(n), deskArt(arts[i]!), at, share * El);
+    const spot = vehicle(FIG.car(n), held.has(n) ? ART.empty : deskArt(arts[i]!), at, share * El);
     at += share * El + gap;
     return { n, spot };
   });

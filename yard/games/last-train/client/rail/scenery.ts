@@ -179,6 +179,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ride.kick(b.who, place(b.who) ?? 0, 4);
       } else if (b.cue === "burnUp" && b.who !== undefined) {
         fires.burnUp(b.who, travel.clock);
+        cows.leap(b.n === undefined ? null : FIG.car(b.n), travel.clock);
         ride.kick(b.who, place(b.who) ?? 0, 9);
         ride.jolt(9, place(b.who) ?? 0);
       } else if (b.cue === "won") {

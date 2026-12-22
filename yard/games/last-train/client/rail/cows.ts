@@ -4,8 +4,9 @@
 //
 // Where a cow should be is read from the train as it is placed; how she gets there is hers: she leaps up from beside the
 // line, and when her carriage goes she is thrown up and comes down on the next one, or bounds along the train to the cab.
-// The rules tell a carriage's going before they tell where its cows went, so a cow with nowhere to land hangs in the air,
-// her legs going, for as long as that takes. A frame that is not moving draws every cow where she stands.
+// The rules tell a carriage's going before they tell where its cows went, so they are told where to leap as it goes
+// (`leap`): when a whole train burns up they bound down it a carriage ahead of the fire. One with nowhere to land hangs in
+// the air, her legs going, for as long as that takes. A frame that is not moving draws every cow where she stands.
 
 import { Container, Geometry, GlProgram, Mesh, Shader, UniformGroup } from "pixi.js";
 import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts";
@@ -58,6 +59,8 @@ const LEAST_PX = 25;
 const LEAP_MS = 520;
 const THROWN_MS = 430;
 const BOUND_MS = 170;
+/** And one from a carriage that goes to the next: as long as that one has left, if it goes too (beats.tsx `BURN_UP_MS`). */
+const FLEE_MS = 270;
 /** Several come up one after another. */
 const AFTER_MS = 80;
 /** How long one with nowhere to land hangs in the air before she falls behind. */
@@ -245,6 +248,8 @@ export class Cows {
   private readonly herds = new Map<number, Herd>();
   /** Thrown up, and told of no place to land yet. */
   private adrift: Cow[] = [];
+  /** The carriage the ones adrift leap for, and since when. */
+  private heading: { readonly who: FigureId; readonly at: number } | null = null;
   private sheet: CowSheet | null = null;
   private gone = false;
   private readonly behind: Drove;
@@ -293,6 +298,12 @@ export class Cows {
     }
     this.adrift = now ? [] : loose;
     for (const c of this.adrift) if (c.air === null || c.air.bounds >= 0) c.air = { since: clock, ms: HANG_MS, x: c.x, y: c.y, bounds: -1, high: 1.1 + 0.5 * c.own, rolls: 0 };
+  }
+
+  /** A carriage goes: whoever is on it leaps for `who`'s, or straight up with none to go to. Told before the train without it is placed. */
+  leap(who: FigureId | null, clock: number): void {
+    this.heading = who === null ? null : { who, at: clock };
+    for (const c of this.adrift) c.air = { since: clock, ms: HANG_MS, x: c.x, y: c.y, bounds: -1, high: 0.9 + 0.5 * c.own, rolls: 0 };
   }
 
   private calve(): Cow {
@@ -428,7 +439,9 @@ export class Cows {
       // She hangs a little at the top.
       const w = u + (a.bounds === 1 ? 0.09 * Math.sin(u * TURN) : 0);
       cow.x = a.x + (x - a.x) * w;
-      cow.y = a.y + (y - a.y) * w - a.high * size * Math.abs(Math.sin(w * Math.PI * a.bounds)) - Math.max(0, a.y - y) * 0.32 * Math.sin(w * Math.PI);
+      // One going along the train is down on its decks by her first bound.
+      const down = a.bounds > 1 ? 1 - (1 - w) ** 5 : w;
+      cow.y = a.y + (y - a.y) * down - a.high * size * Math.abs(Math.sin(w * Math.PI * a.bounds)) - Math.max(0, a.y - y) * 0.32 * Math.sin(w * Math.PI);
     }
     const p = this.inAir(cow, g);
     const v = clamp(u);
@@ -451,12 +464,28 @@ export class Cows {
 
   /** Those with nowhere to land yet: up, hanging there at a run, and at last down and left behind. */
   private hang(g: Going, tall: number): void {
+    const to = this.heading === null ? undefined : g.standing.find((s) => s.id === this.heading!.who);
+    const o = to === undefined ? null : this.outlines.of(to.art);
     for (let i = this.adrift.length - 1; i >= 0; i--) {
       const cow = this.adrift[i]!;
       const a = cow.air!;
       const t = g.clock - a.since;
       if (!g.moving || t > HANG_MS + FALL_MS) {
         this.adrift.splice(i, 1);
+        continue;
+      }
+      if (to !== undefined && o !== null) {
+        // Down on its load and at a run there, spread along it.
+        const u = clamp(t / FLEE_MS);
+        const seat = 0.12 + 0.76 * cow.own;
+        const k = to.h / (o.art.bottom - o.art.top);
+        cow.x = a.x + (to.x + k * (o.left + seat * o.long) - a.x) * u;
+        cow.y = a.y + (to.y - k * standAt(o, seat) - a.y) * u - a.high * tall * Math.sin(u * Math.PI) - (u < 1 ? 0 : 0.18 * tall * Math.abs(Math.sin(g.clock / 70 + cow.own * TURN)));
+        const p = this.inAir(cow, g);
+        p.run = 1;
+        p.tuck = 0.2 + 0.8 * Math.sin(u * Math.PI);
+        p.turn = u < 1 ? 24 * Math.cos(u * Math.PI) : 0;
+        this.above.cow(cow.kind, cow.x, cow.y, tall, p);
         continue;
       }
       const fall = Math.max(0, t - HANG_MS) / FALL_MS;
@@ -473,12 +502,14 @@ export class Cows {
   /** Whoever was in the air is where she was going, now. */
   settle(): void {
     this.adrift = [];
+    this.heading = null;
     for (const h of this.herds.values()) for (const c of h.cows) c.air = null;
   }
 
   /** Nobody is aboard: the fight is over. */
   clear(): void {
     this.adrift = [];
+    this.heading = null;
     for (const h of this.herds.values()) h.before.destroy();
     this.herds.clear();
   }

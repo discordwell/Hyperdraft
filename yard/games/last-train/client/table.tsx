@@ -119,7 +119,10 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
     return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
   });
-  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }) };
+  // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
+  // would have the rest, and the cards over them, on the move the whole time.
+  const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
+  return { flatcars: n, cars, foes, ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */

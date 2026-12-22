@@ -498,6 +498,8 @@ export type LayoutInput = {
   readonly foes: readonly { readonly uid: number; readonly kind: string; readonly place: FoePlace; readonly gone?: true }[];
   /** The flatcars whose card has no car painted yet, so its picture stands on the deck as a crate (fight.tsx `CarLoad`). */
   readonly laden?: readonly number[];
+  /** The bare flatcars that keep a loaded one's place: a carriage burned up on each in the step still playing. */
+  readonly held?: readonly number[];
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */
