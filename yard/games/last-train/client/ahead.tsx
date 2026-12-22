@@ -176,11 +176,11 @@ export function CarriageWork(props: { readonly chips: readonly WorkChip[]; reado
   );
 }
 
-/** Lines from carriages to the foes they hit this turn, an arrowhead at each foe. */
+/** Lines from carriages to the foes they hit this turn, an arrowhead at each foe: under the intents, whose numbers they would cross out. */
 export function WorkLines(props: { readonly lines: readonly { readonly from: Point; readonly to: Point }[]; readonly w: number; readonly h: number }) {
   if (props.lines.length === 0) return null;
   return (
-    <svg data-work-lines={props.lines.length} aria-hidden="true" width={props.w} height={props.h} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-live)", overflow: "visible" }}>
+    <svg data-work-lines={props.lines.length} aria-hidden="true" width={props.w} height={props.h} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) - 1)", overflow: "visible" }}>
       {props.lines.map(({ from, to }, i) => {
         const a = Math.atan2(to.y - from.y, to.x - from.x);
         const tip = (d: number): string => `${to.x - Math.cos(a + d) * 14} ${to.y - Math.sin(a + d) * 14}`;

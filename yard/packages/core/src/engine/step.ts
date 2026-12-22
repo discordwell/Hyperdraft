@@ -249,9 +249,9 @@ export function legalAction(game: Game, state: GameState, key: string): LegalAct
     const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
     return payloadLegal(game, state, action) ? legal(action) : null;
   }
-  const mech = state.screen.screen === "encounter" ? /^mech:([^:]+):(.*)$/.exec(key) : null;
-  if (mech !== null) {
-    const action: Action = { t: "mech", id: mech[1]!, payload: mech[2]! };
+  if (state.screen.screen === "encounter" && key.startsWith("mech:")) {
+    const [, id = "", ...payload] = key.split(":");
+    const action: Action = { t: "mech", id, payload: payload.join(":") };
     return payloadLegal(game, state, action) ? legal(action) : null;
   }
   const prefix = "scryPlace:";
