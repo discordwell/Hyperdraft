@@ -36,6 +36,7 @@ import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { andList } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -338,11 +339,16 @@ function frightStands(x: CageThing): string {
 
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
-  const own = x.push - x.panic;
+  const past = x.pushed ?? [];
+  const own = x.push - x.panic - past.reduce((a, p) => a + p.n, 0);
+  // Each part of the sum by its name. Regression (a first-time player, 2026-12-22): under Found Footage a Lab Rat's own 5
+  // and the trophy's 2 were said as "7 of its own", beside a page that says it pushes 5.
+  const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} for its panic`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`]))];
+  const less = past.flatMap((p) => (p.n >= 0 ? [] : [` ${p.by} takes ${-p.n} off.`])).join("");
   // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
   const half = x.marks.find((m) => m.id === "halved");
-  const why = half !== undefined ? ` ${half.tip}` : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
-  const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
+  const why = half !== undefined ? ` ${half.tip}` : parts.length > 1 || less !== "" ? ` That is ${andList(parts)}.${less}` : "";
+  const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.${why}`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
   // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a

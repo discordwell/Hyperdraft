@@ -405,7 +405,11 @@ const at: Points = {
     if (p.ctx.r.glow_stick) give(p, p.th.uid, DREAD_TROPHY.glow, NONE, "glow");
   },
   // Found Footage's price: a Creeped Out thing pushes more in the cage.
-  push: ({ s, ctx, th, push }) => (ctx.r.found_footage && creepOf(s, th.uid) > 0 ? push + DREAD_TROPHY.footagePush : push),
+  push: ({ s, ctx, th, push, told }) => {
+    if (!ctx.r.found_footage || creepOf(s, th.uid) <= 0) return push;
+    told?.("found_footage", DREAD_TROPHY.footagePush);
+    return push + DREAD_TROPHY.footagePush;
+  },
 };
 
 // ---- the words -------------------------------------------------------------------------------------------------------------
