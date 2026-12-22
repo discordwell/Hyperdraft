@@ -38,7 +38,7 @@ export const road: MapRules = {
   width: [2, 4],
   spacing: {
     first: ["fight"],
-    beforeLast: ["cove", "shop", "dark"],
+    beforeLast: ["cove", "shop", "dark", "ambush"],
     lastFork: "cove",
     from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
