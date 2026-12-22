@@ -88,3 +88,8 @@ Souvenirs that change how you drive (twelve), and the sea names
 - A Parking Sensor does not work right before a ship: she stood there for ever, wedged between two wrecks.
 - The same 60 runs with and without these twelve came out the same (39 and 36 through Act 1, 7 and 6 through Act 2).
 - The souvenirs and odd things of the old sea game have names from this road now; their ids stay.
+
+The old helm stops here (2026-12-22: the fight moves to a grid)
+- What a boss needs is in the rules and no driver uses it yet: `next` (it is something else at a share of its hull), `crushes`, `sheds`, `heavy`, `away`, `boss`, and a way that goes off the rim (`bounce`). They were made for Wide Load.
+- Wide Load as it was meant, for any board: first the house on its truck fills the road and flattens what stands in its way; then its furniture falls off and stays, so the road closes; then the house slides off the truck, which drives on without noticing, and the house goes on by itself, off the rim. Three questions: where is there room, what way is left, where will it go.
+- The Coast Road as it was meant, a question each: Chauffeur (it moves to stand between you and its client), Valet (it changes your place for another's), Photographer (the side it sees cannot honk), Stunt Driver (it leaps over ships and lands hard), Pace Car (whoever goes slower than its number is hit). Gloria honks with the cards you left behind (`RunState.left`), shown on her sides; at a third of her hull they fall into your hand.

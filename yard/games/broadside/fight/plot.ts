@@ -107,6 +107,10 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
       done.set(f.id, { x: f.x, y: f.y });
       continue;
     }
+    if (k.wish === "slide") {
+      f.plan = { len: k.run[1], turn: 0, bounce: 1 };
+      continue;
+    }
     if (answers(k)) {
       f.plan = answer(f, k, g, s.plan);
       continue;
@@ -175,7 +179,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - g.x, b.y[i]! - g.y) < Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y)) m = i;
     v += (b.n - m) * b.ds * 0.6 - Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y) * 1.5;
   } else if (k.wish === "curl") v += -Math.abs(d - want) * 0.8 - (d < 1.8 ? 6 : 0);
-  if (d < k.r + K.BODY + 0.3 && !k.plow) v -= 8;
+  if (d < k.r + K.BODY + 0.3 && k.wish !== "plow") v -= 8;
   for (const o of s.foes) {
     if (o === f) continue;
     const ok = kinds[o.kind] as Kind;
@@ -192,7 +196,7 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
-  if (!k.plow) for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
+  if (k.wish !== "plow") for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
   return v;
 }
 
