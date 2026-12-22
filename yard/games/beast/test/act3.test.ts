@@ -561,7 +561,7 @@ describe("A Hundred Days at the gate (LN746)", () => {
     }
     const rule = CAGE_RULES.find((r) => r.id === "cage.win")!.text;
     expect(rule).toContain(`whether the door or ${card} shut it`);
-    expect(rule).toContain("Only a thing that says so on it gets out of a cell");
+    expect(rule).toContain("Nothing gets out of a cell unless a thing says so on it");
   });
 
   // What his first form's trait says: a hundred-day cell is a cell, and he unlocks it the same as one the door shut.
