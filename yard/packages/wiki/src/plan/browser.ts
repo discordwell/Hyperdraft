@@ -86,6 +86,10 @@ function start(root: HTMLElement): void {
     const name = one(".pl-picked");
     const row = root.querySelector<HTMLElement>(`.pl-row[data-id="${CSS.escape(pick)}"]`);
     if (name !== null) name.textContent = row?.dataset["name"] ?? "";
+    // One that is only sold is never his to take, so its number is how often he sees it, and the strip says so.
+    const sale = row?.dataset["sale"] !== undefined;
+    const only = one(".pl-only");
+    if (only !== null) only.hidden = !sale;
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
     row?.setAttribute("aria-current", "true");
     if (strip === null || p === null) return;
@@ -100,10 +104,12 @@ function start(root: HTMLElement): void {
         const head = document.createElement("p");
         head.className = "pl-bar-head";
         const b = document.createElement("b");
-        b.textContent = said(seen ? end.seen : end.free);
+        b.textContent = said(seen || sale ? end.seen : end.free);
         const name = document.createElement("span");
-        // A short act's column has room for its number alone.
-        name.textContent = w.length < 4 ? plan.acts[act]!.name.split(":")[0]! : plan.acts[act]!.name;
+        // "Act 1", then its own name where the line has room for all of it, never a part (look.ts `.pl-bar-head`). Regression
+        // (2026-12-22): on a phone each act read "Act 1: T…".
+        const parts = plan.acts[act]!.name.split(/(?=: )/);
+        name.append(...[parts[0]!, parts.slice(1).join("")].map((text) => Object.assign(document.createElement("i"), { textContent: text })));
         head.title = plan.acts[act]!.name;
         head.append(name, b);
         const ol = document.createElement("ol");
@@ -165,11 +171,13 @@ function start(root: HTMLElement): void {
       let i = from;
       for (; i < rows.length && performance.now() < until; i++) {
         const p = points(rows[i]!.dataset["id"]!)!;
+        const sale = rows[i]!.dataset["sale"] !== undefined;
         rows[i]!.querySelectorAll<HTMLElement>("[data-end]").forEach((cell) => {
           const at = p[ends[Number(cell.dataset["end"])]!]!;
-          cell.textContent = said(seen ? at.seen : at.free);
+          cell.textContent = said(seen || sale ? at.seen : at.free);
         });
-        rows[i]!.dataset["odds"] = String(seen ? p.at(-1)!.seen : p.at(-1)!.free);
+        // Likeliest first, those only sold stand after all he may be given, by how often he sees them.
+        rows[i]!.dataset["odds"] = String(seen ? p.at(-1)!.seen : sale ? p.at(-1)!.seen - 1 : p.at(-1)!.free);
       }
       if (i < rows.length) setTimeout(some, 0, i);
       else sort();
@@ -298,23 +306,28 @@ function start(root: HTMLElement): void {
     paintLists();
   }
   if (new URLSearchParams(location.search).has("in")) inside();
-  // The address says what to open: a view by its name, or a thing by its id, on its own list with where it comes from.
+  // The address says what to open: a view by its name, a part of one by its own, or a thing by its id, on its own list
+  // with where it comes from.
   const views = all<HTMLElement>(".pl-view").map((v) => v.dataset["view"]!);
   function open(asked: string): void {
     const thing = plan.things.find((t) => t.id === asked);
-    show(thing?.kind ?? (views.includes(asked) ? asked : views[0]!));
+    const part = thing !== undefined || asked === "" ? null : one(`.pl-view #${CSS.escape(asked)}`);
+    show(thing?.kind ?? part?.closest<HTMLElement>(".pl-view")!.dataset["view"] ?? (views.includes(asked) ? asked : views[0]!));
+    part?.scrollIntoView();
     const row = root.querySelector<HTMLElement>(`.pl-row[data-id="${CSS.escape(asked)}"]`);
     if (thing === undefined || row === null) return;
     row.removeAttribute("data-open");
     choose(asked);
     row.scrollIntoView({ block: "center" });
   }
+  // How much of the window the tabs and the strip hold, for what sticks under them and what is scrolled to.
+  const top = one(".pl-top");
+  const topped = (): void => root.style.setProperty("--pl-top", `${top!.offsetHeight}px`);
+  if (top !== null && "ResizeObserver" in window) new ResizeObserver(topped).observe(top);
+  paint();
+  if (top !== null) topped();
   window.addEventListener("hashchange", () => open(decodeURIComponent(location.hash.slice(1))));
   open(decodeURIComponent(location.hash.slice(1)));
-  // How much of the window the tabs and the strip hold, for what sticks under them.
-  const top = one(".pl-top");
-  if (top !== null && "ResizeObserver" in window) new ResizeObserver(() => root.style.setProperty("--pl-top", `${top.offsetHeight}px`)).observe(top);
-  paint();
 }
 let grouped: Map<string, readonly string[]> | null = null;
 

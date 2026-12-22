@@ -41,7 +41,9 @@ import type { GameArt } from "../art.ts";
 import { foldsFrom } from "../ask.ts";
 import type { WikiGame } from "../build.ts";
 import type { Source } from "../game.ts";
+import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
 import { healsBetween } from "../heals.ts";
+import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
 import { layAct, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
@@ -62,6 +64,8 @@ export type { OwnDeal } from "./core-deal.ts";
 export type PlanSource = Pick<Source, "game" | "lastAct" | "foldsFrom"> & {
   readonly wiki: { readonly title: string };
   readonly art: Pick<GameArt, "card" | "relic">;
+  /** What the game says of its foes itself, where it says what Hard changes of one (hard.ts). */
+  readonly own?: Pick<WikiOwn, "enemyParts">;
   /** The address a picture has on the wiki, by its art key (`planPicture`). Absent, no thing shows one. */
   readonly picture?: (key: string) => string | undefined;
 };
@@ -104,6 +108,8 @@ export type OwnPlan = {
   readonly late?: (run: RunState) => RunState;
   /** What the odds take for granted beside the page's own line. */
   readonly taken?: string;
+  /** What Hard changes of the module's own part of a run, a line each, after what core's tables say of it (hard.ts `onHard`). */
+  readonly hard?: readonly string[];
   /** How the test plays the module's part of a run (core-deal.ts). */
   readonly deal?: OwnDeal;
 };
@@ -120,8 +126,9 @@ const manyOf = (one: string): string => (one.endsWith("y") && !/[aeiou]y$/.test(
 const cardId = (id: string): string => `c:${id}`;
 const relicId = (id: string): string => `r:${id}`;
 
-/** A relic only the shop sells, by the player's word for the shop's own. */
-const relicRarity = (r: RelicDef["rarity"]): Rarity => (r === "fence" ? "shop" : r);
+/** A relic only the shop sells, in words that say so wherever the page names its rarity: beside its name, over the list and before its price ("shop 150" was said nowhere to be what it is: a reader, 2026-12-22). */
+const SHOP_ONLY: Rarity = "shop only";
+const relicRarity = (r: RelicDef["rarity"]): Rarity => (r === "fence" ? SHOP_ONLY : r);
 
 /** A card's words and figures at each tier it can have, from the one it is found at. */
 function cardForms(game: Game, def: PlayableCardDef, figures: OwnPlan["figures"]): Form[] {
@@ -464,7 +471,7 @@ function shopOffers(r: Reader): Offer[] {
     const up = (n: number): number => (second.price?.byRarity === undefined ? n + mulBps(n, second.price?.markup ?? 0) : n);
     out.push({ how: "buy", draws: [{ pool: POOL.second, odds: oddsIn(r, POOL.second, eco.offerOdds.normal), times: second.cards }], price: prices(by, r.pools[POOL.second]!, r.rarity, up), note: `Sold here only${trays ? ", each beside a card of another kind" : ""}.${eco.offerTierByAct === undefined ? "" : ` ${comes(r.game, []).note!}`}` });
   }
-  if (fence.relics > 0) out.push({ how: "buy", draws: r.pools[POOL.soldOwn] === undefined ? [relicDraw(POOL.sold, fence.relics)] : relicDraws(r, POOL.soldOwn, fence.ownRelics!, POOL.found, fence.relics), price: prices({ ...eco.relicPrice, shop: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity), ...(trays ? { note: "Each has a card beside it on its tray." } : {}) });
+  if (fence.relics > 0) out.push({ how: "buy", draws: r.pools[POOL.soldOwn] === undefined ? [relicDraw(POOL.sold, fence.relics)] : relicDraws(r, POOL.soldOwn, fence.ownRelics!, POOL.found, fence.relics), price: prices({ ...eco.relicPrice, [SHOP_ONLY]: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity), ...(trays ? { note: "Each has a card beside it on its tray." } : {}) });
   return out;
 }
 
@@ -530,6 +537,9 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
 
 type Fights = ReadonlyMap<StopId, ReadonlyMap<number, readonly CaseId[]>>;
 
+/** Whether a boss gives back all he has lost, whichever act it opens: the little that every fight heals is then no news of it. */
+const healsAll = (game: Game): boolean => healsBetween(game).every((h) => h.share.regular >= ALL);
+
 /** What a fight of a tier pays and heals, in lines; `stop`: what its kind of stop pays in the tier's place. `bossless`: the last act's boss pays nothing, so its line stands apart. */
 function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, stop?: StopPay): Required<Pick<Stop, "gives">> & Pick<Stop, "hidden"> {
   // A boss that heals all there is to heal needs no line for the little every fight does.
@@ -551,8 +561,8 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
     return each.length > 0 && each[0] !== "" && each.every((e) => e === each[0]) ? [{ act, says: each[0]! }] : [];
   });
   if (pays.length > 0) out.push(new Set(pays.map((p) => p.says)).size === 1 ? `Pays ${pays[0]!.says}.` : `Pays ${pays.map((p) => `${p.says} in Act ${p.act}`).join(", ")}.`);
-  const heals = tier === "boss" && healsBetween(game).every((h) => h.share.regular >= ALL) ? 0 : eco.healAfterCase.regular;
-  if (heals > 0) out.push(`Heals ${heals} health.`);
+  const { regular, hard } = tier === "boss" && healsAll(game) ? { regular: 0, hard: 0 } : eco.healAfterCase;
+  if (regular > 0) out.push(`Heals ${regular} health${hard === regular ? "" : ` (${hard === 0 ? "none" : hard} on Hard)`}.`);
   // What one fight alone does is said by its name, but in an act whose foes a wiki holds back: that act's own are shut.
   const named = [...cases].flatMap(([act, ids]) =>
     ids.flatMap((id) => {
@@ -636,18 +646,19 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   }
 }
 
-/** What a boss gives back of the health he has lost, in a line: the same after each, or by the act it opens where those say different shares. */
+/** What a boss gives back of the health he has lost, in a line: the same after each, or by the act it opens where those say different shares. Hard's share stands beside Regular's. */
 function bossHeals(game: Game): string[] {
-  const between = healsBetween(game);
-  const by = new Map<number, ActNo[]>();
-  for (const { into, share } of between) if (share.regular > 0) by.set(share.regular, [...(by.get(share.regular) ?? []), into]);
-  const [first] = [...by];
+  const groups = healGroups(game);
+  const [first] = groups;
   if (first === undefined) return [];
-  if (first[1].length === between.length) return [first[0] >= ALL ? "Heals all the health you have lost." : `Then you heal ${shareWords(first[0])} of the health you have lost.`];
-  const lines = [...by].map(([share, into], i) => {
-    const part = share >= ALL ? "all" : shareWords(share);
-    return `before ${into.length === 1 ? "Act" : "Acts"} ${andList(into.map(String))} ${i === 0 ? `you heal ${part} of the health you have lost` : `${part} of it`}`;
-  });
+  const hard = (g: typeof first, of = ""): string => (g.hard === g.regular ? "" : ` (${lostShare(g.hard)}${of} on Hard)`);
+  if (first.into.length === healsBetween(game).length) {
+    if (!healsAll(game)) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
+    // The little that every fight heals is said nowhere here (`fightGives`), and where the boss does not heal all of it that is news.
+    const little = game.content.economy.healAfterCase.hard;
+    return [`Heals all the health you have lost${little > 0 && first.hard < ALL ? `. On Hard it heals ${little}, then ${lostShare(first.hard)} of the rest` : hard(first, " of it")}.`];
+  }
+  const lines = groups.map((g, i) => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
   return [`${capitalize(lines.join(", "))}.`];
 }
 
@@ -740,12 +751,13 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
     // The foes of an act the wiki holds back are folded away there until he asks for them. One that brings things of its
     // own is named all the same: the odds of those are its own.
     const shut = act >= r.folds && all.every((w) => w.offers === undefined);
-    if (g === undefined && last) hidden.push({ title: "The last boss", lines: names });
+    const behind = (title: string, first: readonly string[] = []): number => hidden.push({ title, lines: [...first, ...names], who: all });
+    if (g === undefined && last) behind("The last boss");
     else if (g?.def.hidden === true) {
       const over = groups.find((x) => x.behind?.includes(g) === true);
-      hidden.push(over === undefined ? { title: `What stands behind ${g.word}`, lines: names } : { title: `What stands behind ${over.word}`, lines: [`${r.own.stops?.[stop]?.name ?? g.word}: ${names.join(", ")}.`] });
-    }
-    else if (shut) hidden.push({ title: g === undefined ? "Its boss" : `Who stands at a ${lower(g.word)}`, lines: names });
+      if (over === undefined) behind(`What stands behind ${g.word}`);
+      else behind(`What stands behind ${over.word}`, [`${r.own.stops?.[stop]?.name ?? g.word}, one of these:`]);
+    } else if (shut) behind(g === undefined ? "Its boss" : `Who stands at a ${lower(g.word)}`);
     else who[stop] = all;
   }
   hidden.push(...(r.own.hidden?.[act] ?? []));
@@ -823,7 +835,9 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     ...(luck === null && own.luck === undefined ? {} : { luck: { ...(luck === null ? {} : { [LUCK]: luck }), ...own.luck } }),
     stops,
     acts: plans,
+    starts: [`You start with ${startsWith(game)}`],
     ...(opens.length > 0 ? { opens } : {}),
+    hard: [...onHard(game, [...new Set([...cases.values()].flatMap((at) => [...at.values()].flat()))], source.own), ...(own.hard ?? [])],
     ...(taken === "" ? {} : { taken }),
   };
 }
