@@ -1,25 +1,23 @@
 // What a part offered would do for the deck she holds (mechanics/line/fit.ts), under its words where she chooses one: her
-// deck as a strip of small cards, those it works with lit in their kind's colour and counted, and for a part that goes by
-// her coin, her debts or how few cards she has, what it would do as she stands.
+// deck as a strip of small cards, those its words name lit in their kind's colour and counted, and for a part that goes by
+// something else of her run (her coin, her gods, how few cards she has, how big she lands), what it would do as she stands.
 
 import type { ReactNode } from "react";
 import { game } from "../content/index.ts";
 import type { Fit } from "../mechanics/line/fit.ts";
-import { fitOf, heldOf } from "../mechanics/line/fit.ts";
+import { fitOf } from "../mechanics/line/fit.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SkateObs } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
 /** What each part would do for her run as a page shows it. */
-export function fitsOf(o: Pick<SkateObs, "run" | "gods">): (relic: string) => Fit | null {
-  const blessings = o.gods.places.filter((p) => p.blessing !== null).length;
-  const held = heldOf(o.run.deck, { coin: o.run.gold, debts: o.gods.owed.length, blessings });
+export function fitsOf(o: Pick<SkateObs, "held">): (relic: string) => Fit | null {
   const t = lineTuning(game);
-  return (relic) => fitOf(relic, held, t);
+  return (relic) => fitOf(relic, o.held, t);
 }
 
 /** The words a reader who sees no strip is given. */
-export const fitSaid = (f: Fit): string => [f.each.length === 0 ? "" : `${f.lit} of your ${f.each.length} cards.`, f.now === null ? "" : `Now: ${f.now}.`].filter((s) => s !== "").join(" ");
+export const fitSaid = (f: Fit): string => [f.each.length === 0 ? "" : `${f.lit} of your ${f.each.length} cards.`, f.now === null ? "" : `${f.now}.`].filter((s) => s !== "").join(" ");
 
 const PIP = { desk: { w: 9, h: 13, gap: 3 }, phone: { w: 5, h: 8, gap: 2 } } as const;
 
@@ -45,7 +43,7 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
       )}
       {fit.now !== null && (
         <span className="display" style={{ fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
-          Now: {fit.now}
+          {fit.now}
         </span>
       )}
     </span>

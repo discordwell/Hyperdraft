@@ -4,7 +4,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
@@ -63,7 +63,7 @@ export const mayorsSpecial: Fight = {
           at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
           line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
         }),
-        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
+        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }], onFill: [heHesitates(HALE), exposes(HALE, 3)] }),
         step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
       ),
     ],

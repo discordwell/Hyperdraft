@@ -46,7 +46,7 @@ const flame = (state: GameState) => {
   return s.statuses["grit"] ?? 0;
 };
 
-it("a fight won on exactly one energy keeps the lantern lit, two Flame more each time, and any other win puts it out", () => {
+it("a fight won on exactly one energy keeps the lantern lit, two Flame and one more each time after, and any other win puts it out", () => {
   // Three energy: two plays leave one, one play leaves two, three leave none.
   const lit = play(start(fresh("1_shore"), "1_shore", 5), "play:4", "play:1:e1");
   expect(lanternOf(lit.run)).toMatchObject({ lit: 1, last: "lit" });
@@ -54,7 +54,7 @@ it("a fight won on exactly one energy keeps the lantern lit, two Flame more each
   expect(flame(second)).toBe(2);
   const twice = play(second, "play:4", "play:1:e1");
   expect(lanternOf(twice.run)).toMatchObject({ lit: 2, last: "lit" });
-  expect(flame(start(structuredClone(twice), "1_deep"))).toBe(4);
+  expect(flame(start(structuredClone(twice), "1_deep"))).toBe(3);
   for (const plays of [["play:1:e1"], ["play:4", "play:5", "play:1:e1"]]) {
     const out = play(start(structuredClone(twice), "1_deep", 5), ...plays);
     expect(lanternOf(out.run)).toMatchObject({ lit: 0, last: "out" });

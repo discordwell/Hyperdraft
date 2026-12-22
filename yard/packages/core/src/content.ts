@@ -763,6 +763,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
+  readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -1382,13 +1384,15 @@ export type MapRules = {
    */
   readonly follows?: Readonly<Record<CaseId, CaseId>>;
   /**
-   * A kind some of whose stops hold a room from a list of their own (the Beast, 2026-12-22: about half its Unknown rooms
-   * are one hand long). A stop of it dealt as the player enters holds one of `rooms` with the chance `bps`, by the run's
-   * own roll for that stop, and else a case of the rest of the kind's pool. Each room is a list, one case for each act
-   * it may stand in, and a run meets a room at most once, whichever act's; with none left to meet, the rest of the pool.
-   * Every case of a room stands in the kind's pool too. Absent: the pool alone.
+   * A kind some of whose stops hold a room from a list of their own (the Beast, 2026-12-22: most of its Unknown rooms are
+   * one hand long). A stop of it dealt as the player enters holds one of `rooms` with the chance `bps`, by the run's own
+   * roll for that stop, and else a case of the rest of the kind's pool. Each room is a list, one case for each act it may
+   * stand in: a run meets each room once before any comes again in a later act, and each case once at most; with none left
+   * to meet in the act, the rest of the pool. `apart`: no two stops of the kind in a row hold a case of the rest while a
+   * listed room is left, across the acts too, and the run's first holds a listed one. Every case of a room stands in the
+   * kind's pool too. Absent: the pool alone.
    */
-  readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[] }>>;
+  readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[]; readonly apart?: true }>>;
   /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
@@ -1628,6 +1632,13 @@ export type Content = {
    * is cleared (engine/encounter.ts `settle`). Absent: the room is cleared as in any fight.
    */
   readonly bossFallEnds?: true;
+  /**
+   * A case ends with its man: once the elite or the boss a step of its last beat asks you to beat is down for good, the
+   * others run, whatever that beat still asked is over, and the case closes (query.ts `endsWith`). Before he falls the
+   * other steps are help against him. One who gets up again gets up once, and not at all with the other steps done
+   * (engine/down.ts). `CaseDef.goesOn` leaves a case out. Absent: every step has to fill.
+   */
+  readonly fallEndsCase?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

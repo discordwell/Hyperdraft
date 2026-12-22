@@ -18,18 +18,21 @@ function inline(style: CSSProperties): string {
 }
 
 const WORDS = "Read the Grain";
+/** Pixels from one step's title to the next. */
+const APART = 76;
 const FACES = ["Rockwell, serif", "Georgia, serif", '"Gill Sans", sans-serif', "Helvetica, sans-serif"];
 
 /** One title per face and step, each in a bar as the card draws it (a centred row of line height 1), `box` its style. */
 function titles(box: (step: { readonly px: number; readonly wrap: boolean }) => CSSProperties): string {
   const steps = nameSteps(true, true);
   return FACES.flatMap((face, i) =>
-    steps.map((step, j) => `<div style="position:absolute;left:${10 + j * 76}px;top:${10 + i * 60}px;width:${step.wrap ? 64 : 400}px;display:flex;align-items:center;font:${step.px}px ${face.replace(/"/g, "&quot;")};line-height:1"><span style="${inline(box(step))}">${WORDS}</span></div>`),
+    steps.map((step, j) => `<div style="position:absolute;left:${10 + j * APART}px;top:${10 + i * 60}px;width:${step.wrap ? 64 : 400}px;display:flex;align-items:center;font:${step.px}px ${face.replace(/"/g, "&quot;")};line-height:1"><span style="${inline(box(step))}">${WORDS}</span></div>`),
   ).join("");
 }
 
 async function read(page: import("@playwright/test").Page, html: string): Promise<PageRead> {
-  await page.setViewportSize({ width: 1400, height: 400 });
+  // Wide enough for a title at every step: one beyond the edge is not read.
+  await page.setViewportSize({ width: Math.max(1400, 20 + nameSteps(true, true).length * APART), height: 400 });
   await page.setContent(`<!doctype html><html><body style="margin:0">${html}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   return page.evaluate(collectFacts, { png: null });

@@ -51,11 +51,22 @@ describe("the page a run is planned from", () => {
   it("draws a plan with nothing wrong in it", () => expect(planFaults(plan)).toEqual([]));
 
   it("shows a thing's steps side by side, with what changed picked out", () => {
-    const row = /<li class="pl-row" data-id="c:heave"[\s\S]*?<\/li>/.exec(html)![0];
+    const row = /<li class="pl-row"[^>]* data-id="c:heave"[\s\S]*?<\/li>/.exec(html)![0];
     expect(row.match(/class="pl-form"/g)).toHaveLength(2);
     expect(row).toContain('<span class="pl-new">Cost <b>1</b></span>');
     expect(words(row.slice(row.indexOf('data-step="1"')))).toContain("Deal 12 damage twice.");
     expect(row).toMatch(/<mark>[^<]*twice[^<]*<\/mark>/);
+  });
+
+  // Regression (2026-12-22): the cards stood in the content's order until the script had worked every chance out, and then
+  // went into another before his eyes; a page opened at one card was left at a different one.
+  it("writes a list in the order its script keeps it in, from the plainest rarity", () => {
+    const rows = [...html.matchAll(/<li class="pl-row"[^>]*>/g)].map((r) => r[0]).filter((r) => r.includes('data-id="c:'));
+    const rank = (r: string): number => Number(/data-rank="(\d+)"/.exec(r)![1]);
+    const name = (r: string): string => /data-name="([^"]*)"/.exec(r)![1]!;
+    expect(rows.map(name)).toEqual(["Bare Hands", "Push", "Heave"]);
+    expect([...rows].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    expect([...html.matchAll(/<option value="([a-z]+)">(?:Starter|Common|Rare)<\/option>/g)].map((o) => o[1]).slice(0, 3)).toEqual(["starter", "common", "rare"]);
   });
 
   it("says of each stop whether he chooses, and how often each rarity comes", () => {
@@ -85,6 +96,44 @@ describe("the page a run is planned from", () => {
     expect(JSON.stringify(data)).not.toMatch(/Drowned|bridge|king/);
     // Its place in the pool stays, for the chances of the others that hang on it.
     expect(data.things.find((t) => t.id === "r:crown")).toMatchObject({ name: "", rarity: "common" });
+  });
+
+  // Regression (2026-12-22, a reader who planned a run from the page): "What stands behind Unknown" was nine names alone,
+  // where every fight he could see had its chance and led to its page.
+  it("gives those behind a press their chances and pages as it gives those in the open, each name once", () => {
+    const [act] = plan.acts;
+    const who = [{ name: "The Ferryman", chance: 0.25, page: "k:ferry" }, { name: "The Drowned King", chance: 0.75, page: "k:king" }];
+    const shut = (all: typeof who): string => {
+      const page = planPage({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: ["One of these:", ...all.map((w) => w.name)], who: all }] }] }, { href: (id) => (id === "k:king" ? "cases/king.html" : null) });
+      expect(JSON.stringify(JSON.parse(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]!))).not.toMatch(/Ferryman|Drowned/);
+      return /<details class="pl-shut"><summary>Who stands at the end[\s\S]*?<\/details>/.exec(page)![0];
+    };
+    const both = shut(who);
+    expect(words(both)).toBe(" Who stands at the end One of these: The Drowned King 75% The Ferryman 25% ");
+    expect(both).toContain('<a href="cases/king.html">The Drowned King</a>');
+    // One alone stands there every time.
+    expect(words(shut([{ ...who[1]!, chance: 1 }]))).toBe(" Who stands at the end One of these: The Drowned King ");
+    // A chance left out is a fault of the plan, behind a press as before it.
+    expect(planFaults({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: [], who: [who[0]!] }] }] })).toEqual([expect.stringContaining('the chances of "Who stands at the end" of Act 1 add up to 0.250, not 1')]);
+  });
+
+  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a
+  // list seventeen screens long.
+  it("gives what is only ever sold by how often he sees it, and says so; and what its chances hang on before them", () => {
+    const wares = { cards: { holds: [{ id: "c:push" }] }, extra: { holds: [{ id: "c:heave" }] } };
+    const fights = plan.stops.map((s) => (s.id === "fight" ? { ...s, offers: [{ how: "choose" as const, draws: [{ pool: "cards" }] }] } : s.id === "event" ? { ...s, name: "Shop", as: "shop" as const, hidden: [], offers: [{ how: "buy" as const, draws: [{ pool: "cards" }, { pool: "extra" }] }] } : s));
+    const [act] = plan.acts;
+    const sold: RunPlan = { ...plan, pools: { ...plan.pools, ...wares }, stops: fights, acts: [{ ...act!, rows: [{ event: 1 }, { event: 1 }, { hard: 1 }], ways: [{ name: "The usual way", stops: ["event", "event", "hard"] }], hidden: [] }] };
+    expect(planFaults(sold)).toEqual([]);
+    const page = planPage(sold);
+    const row = (id: string): string => new RegExp(`<li class="pl-row"[^>]* data-id="${id}"[\\s\\S]*?</li>`).exec(page)![0];
+    expect(row("c:heave")).toMatch(/^<li[^>]* data-sale/);
+    expect(words(row("c:heave"))).toContain("For sale only. Seen: End 100%");
+    // One a fight gives too is no such thing, though this way passes no fight.
+    expect(row("c:push")).not.toMatch(/data-sale|For sale only/);
+    expect(words(row("c:push"))).toContain("End 0%");
+    expect(page.indexOf("and buy nothing")).toBeGreaterThan(0);
+    expect(page.indexOf("and buy nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));

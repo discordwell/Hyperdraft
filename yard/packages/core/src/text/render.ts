@@ -435,7 +435,9 @@ export function passivesText(tc: TextCtx, passives: Passives): string {
 }
 
 /** A trigger in words. What it does only on a condition is a sentence of its own: "..., gain 3 Block for each enemy about to attack. If no enemy is about to attack, draw 1 card." */
-export function triggerText(tc: TextCtx, trigger: Trigger): string {
+export function triggerText(now: TextCtx, trigger: Trigger): string {
+  // It counts the hand and the room of a turn to come, never the ones you are looking at.
+  const tc: TextCtx = trigger.on === "turnStart" && now.combat !== null ? { ...now, combat: { ...now.combat, countsUnknown: true } } : now;
   const at = trigger.effect.findIndex((op, i) => i > 0 && op.op === "if");
   if (at === -1) return triggerSentence(tc, trigger);
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";

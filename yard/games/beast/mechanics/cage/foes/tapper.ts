@@ -5,7 +5,7 @@ import type { Foe } from "./foe.ts";
 export const tapper: Foe = {
   says: () => "End a turn without one sound, and it walks into the cage by itself.",
   more: [
-    "It walks in before your bars are counted, with the Fright it has and no panic, so have the bars up for its push.",
+    "It walks in before your bars are counted, with the Fright it has and no panic, and its push counts at the door.",
     "A Loud card made a sound even if it frightened nobody. One whose noise something took away made none.",
     "A turn you play no cards in is silent too.",
   ],
