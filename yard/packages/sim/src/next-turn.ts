@@ -16,6 +16,11 @@ import { restKey } from "./rest-key.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
 import { resolvePending, searchTurn, topPayloads } from "./turn-search.ts";
 
+/**
+ * 4 lines, 4 samples and 600 steps were measured to win more runs (players/strongest.json). On ordinary fights 12 lines, or
+ * 2,400 steps, showed no gain over that, and 200 steps showed none over no look at all. In a deck built on one card whose
+ * worth the leaf does not see, 12 lines ended fights sooner and 2,400 steps did not.
+ */
 export type Ahead = {
   /** Lines of this turn that are played on. */
   readonly lines: number;

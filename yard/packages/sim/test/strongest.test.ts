@@ -17,7 +17,8 @@ describe("the strongest players", () => {
   it.each(all)("%s: takes up only what won more, laid on the very player it is laid on now", (id, s) => {
     expect(s.wins.won).toBeLessThanOrEqual(s.wins.of);
     const flags = flagsTakenUp(YARD, id);
-    if (flags.length > 0) expect(s.tried!.filter((t) => t.laid === s.flags && t.on === "strongest" && wonMore(t)), `${s.flags} was measured to win more`).not.toEqual([]);
+    // The player with its flags is one that won a trial, however the trial shared them between the player and what was laid on it.
+    if (flags.length > 0) expect(s.tried!.filter((t) => `${t.on} ${t.laid}` === `strongest ${s.flags}` && wonMore(t)), `${s.flags} was measured to win more`).not.toEqual([]);
     // The game may be hosted from a branch of its own and not be in this tree, so its flags are read for another.
     expect(() => parseFlags(["--game", "stub-map", ...flags])).not.toThrow();
     for (const t of s.tried ?? []) {
