@@ -14,6 +14,10 @@
 // and any other letter is one of the site's own finds (`finds`).
 //
 // How a site is played is mechanics/course/digsite.ts's. Every number here is a draft, set by runs of the test players.
+//
+// The stakes go up with the act: what lies at the end of it, and what wakes. 2026-12-22, counted at twenty doors of whole
+// Hard runs an act: a careful hand walks on from a site of Acts 2 and 3 about once in three times, most often on the
+// act's first rows, where each noise is heard by every fight still ahead.
 
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import type { Amount, Change } from "./events.ts";
@@ -26,11 +30,11 @@ export type Find = { readonly is: "lamp" | "chest" | "star" | "bread" | "goblet"
 export type GoldAt = (deep: number, act: number) => readonly [number, number];
 
 /**
- * What a sleeper does awake. `waits`: he goes ahead through the rock and stands in the next room (noise/waits.ts), and
- * each after him makes him `grows` levels heavier instead.
+ * What a sleeper does awake. `waits`: he goes ahead through the rock and stands in the next room (noise/waits.ts), `level`
+ * levels heavy, and each after him makes him `grows` levels heavier instead.
  * `bites`: he takes that much health as she climbs out past him, by the act.
  */
-export type Woken = { readonly k: "waits"; readonly foe: FoeKey; readonly grows: number } | { readonly k: "bites"; readonly hp: readonly [number, number, number] };
+export type Woken = { readonly k: "waits"; readonly foe: FoeKey; readonly level: number; readonly grows: number } | { readonly k: "bites"; readonly hp: readonly [number, number, number] };
 
 /**
  * Which swings a sleeper hears: those on the blocks that touch his own, those below him in a shaft, or every one. `turns`:
@@ -82,7 +86,7 @@ const SEAM: DigDef = {
   finds: { "*": { is: "lamp", gives: { k: "card", kind: "lamp" } } },
   hears: "touching",
   wakes: 2,
-  woken: { k: "waits", foe: "pebble", grows: 2 },
+  woken: { k: "waits", foe: "pebble", level: 1, grows: 2 },
   climb: false,
 };
 
@@ -96,17 +100,17 @@ const WELL: DigDef = {
     ["#_#", "Sg#", "#g#", "#gS", "Sg#", "#g#", "#*#"],
     ["#_#", "#g#", "#gS", "Sg#", "#gS", "#g#", "#*#"],
   ],
-  gold: (deep, act) => (act === 1 ? [7 + 2 * deep, 10 + 3 * deep] : [9 + 3 * deep, 13 + 4 * deep]),
+  gold: (deep, act) => (act === 1 ? [7 + 2 * deep, 10 + 3 * deep] : [12 + 5 * deep, 16 + 6 * deep]),
   finds: { "*": { is: "chest", gives: { k: "keepsake" } } },
   hears: "below",
   wakes: 2,
-  woken: { k: "bites", hp: [5, 8, 8] },
+  woken: { k: "bites", hp: [5, 10, 10] },
   climb: true,
 };
 
 /**
  * Marl's Chalk (Act 2): do you believe the arrow? It points down. As likely as not Marl drew it, and lake-iron lies under
- * it; or something with claws did. Two of the four blocks round her hide a mark that says who, and each costs a swing to
+ * it; or something with claws did. One of the four blocks round her hides a mark that says who, and each costs a swing to
  * look in. A den she knows of is still a den with something in it.
  */
 const CHALK: DigDef = {
@@ -114,9 +118,9 @@ const CHALK: DigDef = {
   finds: {},
   hears: "all",
   wakes: 1,
-  woken: { k: "waits", foe: "crawler", grows: 2 },
+  woken: { k: "waits", foe: "crawler", level: 3, grows: 2 },
   climb: false,
-  arrow: { gives: { k: "ore", n: 4 }, bites: 10, hoard: { is: "chest", gives: { k: "keepsake" } }, marks: 2 },
+  arrow: { gives: { k: "ore", n: 6 }, bites: 12, hoard: { is: "chest", gives: { k: "keepsake" } }, marks: 1 },
 };
 
 /**
@@ -130,34 +134,39 @@ const TABLE: DigDef = {
     ["SSSSS", "dbkso", "_____"],
   ],
   finds: {
-    b: { is: "bread", gives: { k: "hp", n: 12 } },
-    o: { is: "goblet", gives: { k: "ore", n: 4 } },
-    s: { is: "silver", gives: { k: "gold", n: 50 } },
+    b: { is: "bread", gives: { k: "hp", n: 15 } },
+    o: { is: "goblet", gives: { k: "ore", n: 6 } },
+    s: { is: "silver", gives: { k: "gold", n: 75 } },
     d: { is: "dish", gives: { k: "keepsake" } },
     k: { is: "knife", gives: { k: "raise", n: 1 } },
   },
   hears: "turns",
   wakes: 1,
-  woken: { k: "waits", foe: "hound", grows: 2 },
+  woken: { k: "waits", foe: "hound", level: 1, grows: 3 },
   climb: false,
 };
 
 /**
  * The Low Sky (Act 3): pay in noise or in health? A star struck out from under loose stones brings them down on her. A
- * way up beside them, a swing a block, lets her knock them out first; at the sixth swing the King's lookout hears.
+ * way up beside them, a swing a block, lets her knock them out first; at the fifth swing the King's lookout hears. The
+ * smallest star (`a`) holds up one stone, and the two richer ones (`b`, `c`) two each.
  */
 const SKY: DigDef = {
   faces: [
-    ["...,S,.", ".,.,.,.", ".*.*.*.", "_______"],
-    [".,S,...", ".,.,.,.", ".*.*.*.", "_______"],
-    [",...S.,", ",.,...,", "*.*...*", "_______"],
+    ["...,S,.", ".,.,.,.", ".a.b.c.", "_______"],
+    [".,S,...", ".,.,.,.", ".b.c.a.", "_______"],
+    [",...S.,", ",.,...,", "b.a...c", "_______"],
   ],
-  finds: { "*": { is: "star", gives: { k: "ore", n: 4 } } },
+  finds: {
+    a: { is: "star", gives: { k: "ore", n: 4 } },
+    b: { is: "star", gives: { k: "ore", n: 5 } },
+    c: { is: "star", gives: { k: "ore", n: 7 } },
+  },
   hears: "all",
-  wakes: 6,
-  woken: { k: "waits", foe: "hornblower", grows: 2 },
+  wakes: 5,
+  woken: { k: "waits", foe: "hornblower", level: 2, grows: 2 },
   climb: false,
-  falls: 4,
+  falls: 7,
 };
 
 export const DIGS = { seam: SEAM, well: WELL, chalk: CHALK, table: TABLE, sky: SKY } as const satisfies Readonly<Record<string, DigDef>>;

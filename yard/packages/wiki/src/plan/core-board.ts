@@ -124,7 +124,7 @@ function played(game: Game, n: number, choose: Choose): ReadonlyMap<ActNo, Playe
       }
       case "reward": {
         const head = screen.queue[0]!;
-        rewardAction(sim, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : { t: "takeRelic", relic: head.options[0]! });
+        rewardAction(sim, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : head.choice === "thing" ? { t: "takeThing", at: 0 } : { t: "takeRelic", relic: head.options[0]! });
         break;
       }
       case "fence":

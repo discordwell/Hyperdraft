@@ -122,14 +122,14 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
       .map(([id]) => id)
       .sort();
     expect(makes).toEqual(kinds((t) => t !== "attack"));
-  }, 120_000);
+  });
 
   // The cairn takes the foes' hits on every turn's end, whatever is laid: taken away, the hero is hit harder after a
   // strike as after a turn that lays nothing. That is the turn's, so a strike, which never reads the cairn, pays nothing.
   it("reads a laid card against the turn's end that lays nothing: a strike neither makes nor pays the cairn", () => {
     const share = read();
     for (const id of kinds((t) => t === "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toEqual([]);
-  }, 120_000);
+  });
 
   // A count the turn's end raises whatever is laid (as the second game's standing things dig and ring on every Work) is
   // the turn's: read against the turn that lays nothing, a strike laid on it does not make it.
@@ -158,7 +158,7 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
     const share = readShare(settling, makeBot(settling, { bot: "greedy" }), { seeds: seedsOf("dev", 2), difficulty: "hard", probes: 8, relicFights: 0 });
     for (const id of kinds((t) => t === "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).not.toContain("makes");
     for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
-  }, 120_000);
+  });
 
   // The probe's card joins at the tier a card found in the run does (core foundTier, the starter's tier). It joined at
   // tier 0, which the second game's runs never hold (its starter is stone, tier 1), and a Pick a tier below the seam's
@@ -185,7 +185,7 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
     };
     const share = readShare(dressed, makeBot(dressed, { bot: "greedy" }), { seeds: seedsOf("dev", 2), difficulty: "hard", probes: 8, relicFights: 0 });
     for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
-  }, 120_000);
+  });
 
   // Where a laid card goes is what it does there: the second game digs only on its last block, the seam's face, and a
   // probe that laid each card in its first place only read lode and noise at about half (7 and 8 of 106 against 13 and
@@ -194,7 +194,7 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
     const share = readOf(faced(false));
     expect(share.unplayed).toEqual([]);
     for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
-  }, 120_000);
+  });
 
   // A module that lists one row for two copies of a card at one tier lists the first in the hand, never the probe's
   // card put in after it: a card of its kind and tier is laid for it, or a kind whose copy is always in hand (a starter's)
@@ -206,5 +206,5 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
     const share = readOf(guards);
     expect(share.unplayed).toEqual([]);
     for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
-  }, 120_000);
+  });
 });

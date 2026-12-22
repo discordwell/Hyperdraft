@@ -79,7 +79,7 @@ export function makePace() {
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
   const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
-  let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER;
+  let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER, given = false;
   return {
     mood: () => mood,
     set(t: number, next: Mood, still: boolean) {
@@ -99,7 +99,7 @@ function makeWeather(first: Mood) {
       if (pose === say.kept) keptAt = t;
       if (pose === say.spent || pose === say.lost) alive.send(t + (still ? 0 : 160), 0, still ? 0 : 420);
       if (pose === say.lost) dark.send(t, 1, still ? 0 : 900);
-      if (pose === say.beacon) beaconFrom = still ? t - 9999 : t;
+      if (pose === say.beacon || pose === say.given) { beaconFrom = still ? t - 9999 : t; given = pose === say.given; }
       if (pose.startsWith("later:")) come = true;
     },
     lights(t: number, time: number): Lights {
@@ -107,7 +107,7 @@ function makeWeather(first: Mood) {
       const gutter = alive.still(t) ? 1 : 0.55 + 0.45 * Math.sin(t * 0.09) * Math.sin(t * 0.031);
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
-        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), waiting: come ? 0 : mood.waiting,
+        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
         cover: eclipseOf(mood.act, mood.tier) * (1 - beacon.beam), beacon, dark: dark.at(t),
       };
     },

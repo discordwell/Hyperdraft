@@ -45,6 +45,7 @@ export const roadStyle = `
 @keyframes road-lamp{40%{opacity:.72}60%{opacity:.95}}
 @keyframes road-bob{50%{transform:translateY(-6px) rotate(1.2deg)}}
 @keyframes road-in{from{opacity:0}}
+@keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
 `;

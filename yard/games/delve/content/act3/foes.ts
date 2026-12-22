@@ -8,9 +8,12 @@
 // Names are this world's (story section 12; LN48): none is on research.md's list "Belongs to one game".
 //
 // The King (asks T5-king-idles; LN45, LN54, LN74, B5.24-boss-acts). With the whole kit his opener and his call did
-// nothing and his first hit was his fourth move. Now every one of his turns hits, and Rise each cycle ramps him:
-// - he starts at once: the opener strikes twice, unless the shield-bearer's shield takes it ("his first blow lands on
-//   it", story 7.4), and puts Rise on him;
+// nothing and his first hit was his fourth move. Now each of his turns does something, and Rise each cycle ramps him:
+// - he starts at once, and his blows climb (2026-12-22, as asked: "He can give you time to get set up and then he just
+//   starts ramping up the damage"): he calls the rows, rises and takes a card, and only his front Miner strikes; then one
+//   blow in the dark, which the shield-bearer's shield takes ("his first blow lands on it", story 7.4), then two, then the
+//   Great Blow. He struck twice on turn one and with the Great Blow on turn two, 54 and 58 of Wren's 70 health on Hard with
+//   his Miner's, and 14 of the 23 decks he ended were dead by turn four with no row yet;
 // - each turn he takes the card that hurt most and its block, and a Hall Miner carries them off (2026-12-22, the foes'
 //   design; mechanics/course/foes/stowe.ts). One more comes when none has empty arms;
 // - half of the Great Blow passes walls, so a wall laid on the first turn never holds him for good. It was one hit of 48
@@ -36,6 +39,8 @@ import type { Num } from "../hard.ts";
 import { hardBase, onEither } from "../hard.ts";
 import { holds } from "../kit.ts";
 import { RISE } from "../statuses.ts";
+import type { TurnOne } from "../turn-one.ts";
+import { slotOn } from "../turn-one.ts";
 
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
@@ -74,14 +79,14 @@ type Foe = {
   readonly hp: Num;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
-  /** Moves its own rule makes (mechanics/course/foes), never in its order. */
+  /** Moves its own rule makes (mechanics/course/foes) or a fight opens it on (`turnOne`), never in its order. */
   readonly asides?: readonly Move[];
   /** Of its kind who come in together, each opens one move further on in its order. */
   readonly opensApart?: true;
   /** Odds for a foe that picks at random, one a move; absent: it cycles. */
   readonly weights?: readonly number[];
-  /** A move made once, before the cycle starts. */
-  readonly opener?: Move;
+  /** Moves made once each, in order, before the cycle starts. */
+  readonly opener?: readonly Move[];
   /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4). */
   readonly mends?: number;
   /** The acts it is met in, where it is not the Old Country alone. */
@@ -103,6 +108,7 @@ export const KING = {
 } as const;
 
 const CALL_THE_ROWS = "Call the Rows";
+const IN_THE_DARK = "Stand in the Dark";
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
 export const THIEF = { opens: 3, snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
@@ -142,12 +148,14 @@ const FOES = {
   hound: {
     name: "Stone Hound", hp: [48, 54], role: "regular",
     moves: [move("Bite", "bite", hit([11, 16])), move("Worry", "bite", hit([6, 8], 2)), move("Bay", "bite", hit([6, 8]), rise(2))],
+    asides: [move("Growl", null, rise(2))],
   },
   // New (2026-12-22, the foes' critic: nobody asked about the hand). He takes the best card she leaves in it each turn
   // (mechanics/course/foes/toll.ts), so he strikes hard enough at every move to be felled first or feared.
   toll: {
     name: "Toll-taker", hp: [135, 150], role: "regular",
     moves: [move("Cudgel", "club", hit([17, 24])), move("Two Knocks", "club", hit([9, 13], 2)), move("Boot", "fist", hit([14, 20]))],
+    asides: [move("Raise the Cudgel", null, guard(12))],
   },
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
@@ -179,12 +187,13 @@ const FOES = {
   // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).
   stowe: {
     name: "The King", hp: KING.hp, role: "boss", mends: KING.mends,
-    opener: move(CALL_THE_ROWS, "fist", unless("warmth", hit([12, 17], 2)), rise([3, 5])),
+    // 2026-12-22, as asked: never a blow of his on turn one. If he gets too easy his blows climb faster from turn five.
+    opener: [move(CALL_THE_ROWS, null, rise([3, 5])), move(IN_THE_DARK, "reach", unless("warmth", reach([10, 14])), guard(30), rise([3, 4]))],
     moves: [
-      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
-      move("Stand in the Dark", "reach", reach([10, 14]), guard(30), rise([3, 4])),
       move("Blow", "fist", batter([13, 19], 2)),
+      move("The Great Blow", "reach", reach([19, 20]), hit([19, 28])),
       move(CALL_THE_ROWS, "fist", hit([12, 17], 2), rise([3, 5])),
+      move(IN_THE_DARK, "reach", reach([10, 14]), guard(30), rise([3, 4])),
     ],
   },
 } as const satisfies Record<Act3Key, Foe>;
@@ -194,11 +203,11 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
 /** The foes of one wave, front first, each on the move it opens on. */
-export function act3Slots(keys: readonly Act3Key[]): readonly EnemySlot[] {
+export function act3Slots(keys: readonly Act3Key[], turnOne: TurnOne = {}): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: Foe = FOES[key];
     const nth = keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
-    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }) };
+    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }), ...slotOn(turnOne[i]) };
   });
 }
 
@@ -237,7 +246,8 @@ function defOf(key: Act3Key): EnemyDef {
   const f: Foe = FOES[key];
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1));
   const asides = (f.asides ?? []).map((m, i) => actionOf(key, m, f.moves.length + i + 1));
-  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0)];
+  // The first is `<key>_0`, as when there was one; the rest are numbered after everything else.
+  const opener = (f.opener ?? []).map((m, i) => actionOf(key, m, i === 0 ? 0 : actions.length + asides.length + i));
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
   const then =
     f.weights === undefined

@@ -7,7 +7,10 @@ import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
 
-/** A figure of the stage. */
+/**
+ * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
+ * materials: their `color`, or, on a shader of the game's, a uniform by the name of `light`, 1 as it is drawn.
+ */
 export interface Cast {
   root:THREE.Object3D;
   /**
@@ -24,6 +27,11 @@ export interface Cast {
    * and the shell leaves its own step out, lunge and lean out while it runs.
    */
   plays?(name:string): boolean | "goes";
+  /**
+   * Goes on as another key where that is the same figure standing another way, and answers whether it did. Without it, or
+   * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
+   */
+  becomes?(key:string): boolean;
 }
 
 export interface Cinema {
@@ -136,6 +144,22 @@ export function mover(model: Cast) {
   return { bob, body, animate, plays: (name:string) => model.plays?.(name) ?? false };
 }
 
+/** Sets how much light a figure stands in, 1 as it was built (`Cast`). */
+export function dimmer(root: THREE.Object3D): (light:number) => void {
+  const colours = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
+  const uniforms = new Set<THREE.IUniform<number>>();
+  root.traverse(node => {
+    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
+      if (material.color instanceof THREE.Color) colours.set(material,material.color.clone());
+      if (material instanceof THREE.ShaderMaterial && material.uniforms["light"]) uniforms.add(material.uniforms["light"]);
+    }
+  });
+  return light => {
+    for (const [surface,colour] of colours) surface.color.copy(colour).multiplyScalar(light);
+    for (const uniform of uniforms) uniform.value = light;
+  };
+}
+
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
@@ -167,17 +191,12 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
-  const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
-  model.root.traverse(node => {
-    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
-      if (material.color instanceof THREE.Color) surfaces.set(material,material.color.clone());
-    }
-  });
+  const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number) {
     if (light !== lastLight) {
-      for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
+      darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
@@ -215,7 +234,8 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, root: model.root, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -275,6 +295,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0) {
     seen.add(id);
     let figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
     if (figure?.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);
@@ -294,6 +315,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
     }
     return group;
+  }
+  /** The figure standing as `was` stands as `id` from here. */
+  function rename(was:string, id:string) {
+    const figure = cast.get(was);
+    if (!figure || cast.has(id)) return;
+    cast.delete(was);
+    cast.set(id,figure);
   }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
@@ -325,7 +353,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,plays,stands,body,draw,camera,
+  return {size,place,rename,plays,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

@@ -222,13 +222,15 @@ function tierSaid(act: number): string {
 /** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
 function digLine(d: DigDef, act: number): string {
   const site = siteOf(d, d.faces[0]!);
-  const foe = d.woken.k === "waits" ? game.content.enemies[foeId(d.woken.foe)]!.name : "";
+  const { woken } = d;
+  const foe = woken.k === "waits" ? game.content.enemies[foeId(woken.foe)]!.name : "";
   const swings = `${SWING_NOISE} noise a swing`;
-  const next = `comes into your next fight on turn ${NOISE.waitTurn}`;
+  const next = "stands in your next fight from its first turn";
+  const sleeper = woken.k === "waits" && woken.level > 1 ? `${oneOf(foe)} at noise level ${woken.level}` : oneOf(foe);
   const gives = (c: Change): string => (c.k === "card" ? oneOf(game.content.cards[kindId(c.kind)]!.name) : getWord(game, atAct(act), c));
   if (d.arrow !== undefined) {
     const looks = site.kinds.filter((k) => k === "mark").length;
-    return `You dig, at ${swings}. The arrow is as likely true as not. If it is, ${gives(d.arrow.gives)} lies under it. If it is not, it is a den: it bites for ${d.arrow.bites} health, ${oneOf(foe)} ${next}, and ${gives(d.arrow.hoard.gives)} lies past it. ${cap(said(d.arrow.marks))} of the ${said(looks)} blocks round you hide a mark that says which. Walk on whenever you like.`;
+    return `You dig, at ${swings}. The arrow is as likely true as not. If it is, ${gives(d.arrow.gives)} lies under it. If it is not, it is a den: it bites for ${d.arrow.bites} health, ${sleeper} ${next}, and ${gives(d.arrow.hoard.gives)} lies past it. ${cap(said(d.arrow.marks))} of the ${said(looks)} blocks round you ${d.arrow.marks === 1 ? "hides" : "hide"} a mark that says which. Walk on whenever you like.`;
   }
   const rows = site.kinds.flatMap((k, at) => (k === "gold" ? [Math.floor(at / site.w)] : []));
   const range = (row: number): string => { const [from, to] = d.gold!(row, act); return `${from} to ${to}`; };
@@ -237,14 +239,12 @@ function digLine(d: DigDef, act: number): string {
   const finds = [...site.finds.values()].map((f) => gives(f.gives));
   const all =
     finds.length === 1 ? `${cap(finds[0]!)} lies at the ${d.climb ? "bottom" : "far end"}`
-    : new Set(finds).size === 1 ? `${cap(said(finds.length))} blocks hold ${finds[0]} each`
-    : `A swing takes any one of ${said(finds.length)} things: ${finds.slice(0, -1).join(", ")}, or ${finds.at(-1)}`;
+    : `${cap(said(finds.length))} blocks hold one thing each: ${finds.slice(0, -1).join(", ")} and ${finds.at(-1)}`;
   const n = (k: number): string => (k === 1 ? "the first swing" : `swing ${k}`);
-  const woken = d.woken;
   const wakes =
     woken.k === "bites" ? `What sleeps in the walls wakes at ${n(d.wakes)} below it, and bites for ${woken.hp[act - 1]} health as you climb past`
     : d.hears === "turns" ? `Each swing wakes one more ${foe}. The first ${next}, and each after it makes that one ${levels(woken.grows)} heavier`
-    : d.hears === "all" ? `${cap(oneOf(foe))} hears every swing, and at ${n(d.wakes)} it wakes and ${next}`
+    : d.hears === "all" ? `${cap(sleeper)} hears every swing, and at ${n(d.wakes)} it wakes and ${next}`
     : `Each ${foe} asleep in the rock wakes at ${n(d.wakes)} on a block that touches it, and ${next}. A second makes that one ${levels(woken.grows)} heavier instead`;
   return `You dig, at ${swings}${d.climb ? ", and as much for each block of the climb out" : ""}. ${[...gold, all, ...(d.falls === undefined ? [] : [`A loose stone falls once the block under it is gone, and takes ${d.falls} health`]), wakes].join(". ")}. Walk on whenever you like.`;
 }
@@ -367,7 +367,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig gives it more health, the third after a fight the most.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before.`,
         rules: rules("course.dig-on"),
       },
       {

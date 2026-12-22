@@ -5,7 +5,7 @@
 // - each debt owed, at what its life ahead is likely to cost (its Bailiff's hits and the cut in the fights after this
 //   one), less what its blessing is likely to give once it wakes; and, in the session arm, the cut this fight takes if
 //   it is won with the debt unpaid (promise 46);
-// - each blessing that works (awake in the session arm, held in the codex arm), at its share of every fight ahead.
+// - each blessing she holds, at its share of every fight ahead.
 // So a landing that lets a debt go raises the value by the debt's cost and its blessing's worth, and a card or a foe
 // that opens one lowers it. Every term is carried into the run, so the whole is multiplied by `runWorth`; the Bailiff
 // standing in this fight is a foe the leaf already counts. Sized by behaviour, never by a win rate.
@@ -15,7 +15,7 @@
 
 import type { CardId, EncSim, Game, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import type { BarRead, DebtState, DebtTuning } from "../types.ts";
-import { DEBT } from "../types.ts";
+import { bailiffsCalled } from "../state.ts";
 import { debtTuning } from "./tuning.ts";
 import type { FightsAhead } from "./weigh.ts";
 import { bailiffHit, fightCostOf, linePerTurn, onceOf, roadAhead, sessionLife, shareOf } from "./weigh.ts";
@@ -52,9 +52,7 @@ export function debtValue(es: EncSim, s: DebtState, runWorth = 1): number {
       const heldBefore = s.blessings.filter((b) => b.debt < d.id).length;
       const ahead = s.owed.filter((x) => x.god === d.god && x.id < d.id).length;
       const life = sessionLife(es.game, es.run, s, { god: d.god, heldBefore, ahead }, terms.road, terms.mu);
-      const blessing = s.blessings.find((b) => b.debt === d.id && !b.awake) ?? null;
-      const worth = blessing === null ? 0 : shareOf(arm, blessing.id, t) * life.awake + onceOf(arm, blessing.id, t) * life.paid;
-      v += worth - life.cost - cutNow(t, es.run);
+      v -= life.cost + cutNow(t, es.run);
     }
   }
   return runWorth * v;
@@ -70,7 +68,7 @@ export function debtCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   const def = game.content.cards[card];
   if (def === undefined || def.type === "junk") return 0;
   const face = upgraded ? def.upgraded : def.base;
-  const calls = face.effect.filter((o) => o.op === "mech" && o.id === DEBT && o.ev === "call").length;
+  const calls = bailiffsCalled(face);
   if (calls === 0) return 0;
   const t = debtTuning(game);
   const h = bailiffHit(t, 1, 0, "grind");

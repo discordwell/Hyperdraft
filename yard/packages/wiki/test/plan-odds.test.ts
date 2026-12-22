@@ -311,6 +311,21 @@ describe("the chance of having met a thing, against runs rolled out of the same 
     expect(alike(p, "card").map((g) => g.ids)).toEqual([["card:rare0"], ["card:rare1", "card:rare2"]]);
   });
 
+  // Regression (2026-12-22): after the last fight that pays, Delve! offers no keepsake that needs another one, and the
+  // plan told twice their chance of being his by the end of the run.
+  it("in the last act a thing that waits for a stop comes only while one is still ahead", () => {
+    const cards = things("relic", "common", 2);
+    const some: Pool = { holds: [{ id: "relic:common0", atLast: [["fight"], ["shop", "event"]] }, { id: "relic:common1" }] };
+    const none = (id: string, as: "fight" | "shop" | "event" | "boss") => ({ id, name: id, as });
+    const stops = [{ id: "hard", name: "Hard fight", as: "hard" as const, offers: [{ how: "choose" as const, draws: [{ pool: "all" }] }] }, none("fight", "fight"), none("shop", "shop"), none("event", "event"), none("boss", "boss")];
+    const p = (last: readonly string[]) => plan({ things: cards, pools: { all: some }, stops, acts: [act(["hard", "boss"]), act(last)] });
+    near(along(p(["hard", "fight", "hard", "boss"]), "relic:common0").free, [1 / 2, 1 / 2, 3 / 4, 3 / 4, 3 / 4, 3 / 4]);
+    near(along(p(["hard", "fight", "hard", "boss"]), "relic:common1").free, [1 / 2, 1 / 2, 3 / 4, 3 / 4, 1, 1]);
+    near(along(p(["hard", "shop", "event", "boss"]), "relic:common0").free, [1 / 2, 1 / 2, 3 / 4, 3 / 4, 3 / 4, 3 / 4]);
+    near(along(p(["hard", "event", "shop", "boss"]), "relic:common0").free, [1 / 2, 1 / 2, 1 / 2, 1 / 2, 1 / 2, 1 / 2]);
+    expect(alike(p(["boss"]), "relic").map((g) => g.ids)).toEqual([["relic:common0"], ["relic:common1"]]);
+  });
+
   it("holds things together that no draw tells apart", () => {
     const groups = alike(full, "relic").map((g) => `${g.rarity} ${g.ids.length}`);
     expect(groups).toEqual(["common 7", "uncommon 5", "rare 3", "shop 3"]);
