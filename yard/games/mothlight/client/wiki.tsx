@@ -72,8 +72,8 @@ const TITLED: Readonly<Record<string, TermId>> = {
   You: "health",
   "End turn": "end-of-turn",
   Burned: "burn",
-  // What the tag on a Power's card says.
-  habit: "power",
+  // The tag on a Power's card, which has no capital: the term is found by its own.
+  power: "power",
   "Next turn": "next-turn",
   "The map": "chart",
   "Burn a card": "shop",
