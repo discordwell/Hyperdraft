@@ -812,7 +812,9 @@ export function Fight(props: Props) {
         />
       )}
       {phone === null && (
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0 }}>
+        {/* The band's ground, out to the window's sides under the land (StageTable.bleeds). */}
+        <div aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: -(props.box.bleed?.left ?? 0), right: -(props.box.bleed?.right ?? 0), background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <Gauge n={energy} full={enc.energyPerTurn} />
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>

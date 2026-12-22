@@ -32,7 +32,7 @@ import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD,
 import { castName, closingOf } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
-import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties } from "../title.tsx";
+import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
@@ -82,14 +82,19 @@ function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; r
   const { w, h } = L.size;
   const part = (name: string) => L.parts.find((p) => p.name === name)!.r;
   const engine = part("engine");
+  const staged = useStaged();
   return (
     <>
-      <Abs r={{ x: 0, y: 0, w, h }}>
-        <Art artKey={TITLE_PLACE} w={w} h={h} fit="cover" style={{ objectPosition: "50% 0%" }} />
-      </Abs>
-      <Abs r={engine}>
-        <Art artKey={TITLE_ENGINE} w={engine.w} h={engine.h} fit="contain" />
-      </Abs>
+      {!staged && (
+        <>
+          <Abs r={{ x: 0, y: 0, w, h }}>
+            <Art artKey={TITLE_PLACE} w={w} h={h} fit="cover" style={{ objectPosition: "50% 0%" }} />
+          </Abs>
+          <Abs r={engine}>
+            <Art artKey={TITLE_ENGINE} w={engine.w} h={engine.h} fit="contain" />
+          </Abs>
+        </>
+      )}
       <h1 data-logo="title" style={{ ...at(L.logo), margin: 0 }}>
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>

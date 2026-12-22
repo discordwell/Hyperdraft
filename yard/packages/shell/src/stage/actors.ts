@@ -234,6 +234,8 @@ export class ActorView {
    */
   private keyline: Container | null = null;
   private rim: Container | null = null;
+  /** What the game's scenery draws on the drawing (stage/scenery.ts `dress`), over it and moving with it, or null. */
+  private over: Container | null = null;
   /** The split defeat's two tinted copies. */
   private split: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
@@ -556,6 +558,23 @@ export class ActorView {
       sp.alpha = 0.8 * (1 - split * 0.5);
       sp.position.set(i === 0 ? -off : off, -off * 0.15);
     });
+  }
+
+  /**
+   * The layer the game's scenery draws on this figure's drawing (stage/scenery.ts `dress`), laid over the drawing as it
+   * is drawn this frame, in the drawing's own px from its corner, in its tint and its flash; and what is drawn under it.
+   * Null until the drawing has loaded.
+   */
+  dress(): { readonly pose: PoseArt; readonly layer: Container } | null {
+    const art = this.shown;
+    if (art === null || !this.body.visible) return null;
+    this.over ??= this.fig.addChild(new Container());
+    this.over.pivot.set(art.feetX, art.bottom);
+    this.over.scale.copyFrom(this.body.scale);
+    this.over.tint = this.body.tint;
+    const filters = this.body.filters ?? [];
+    if ((this.over.filters ?? []).length !== filters.length || (this.over.filters ?? [])[0] !== filters[0]) this.over.filters = [...filters];
+    return { pose: art, layer: this.over };
   }
 
   /** Whether a fallen figure is drawn draining now: its body masked to the part still standing. */

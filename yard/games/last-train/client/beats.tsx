@@ -10,6 +10,8 @@
 // - The whistle: the light on the engine. A card marked flies from the hand onto its flatcar and back when lifted; it
 //   couples from there onto its car; a car knocked loose, uncoupled or pulled off is struck and its card flies to where
 //   it goes. Drag stamps the caboose, Heat the engine. A foe felled is left behind: it falls away, the train never stops.
+// - The train's own motion (rail/scenery.ts) hears three cues: `pass` as the turn ends and the cars run, `highball` in
+//   its place when the whistle is blown, held a moment while the train gathers speed, and `car` as each car's turn comes.
 // - Block, statuses, healing and arrivals are the template's; the page cuts where a fight starts or ends, the day turns
 //   or the run ends.
 //
@@ -120,14 +122,25 @@ function carBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const card = fire?.about?.card as number | undefined;
   const pose: Beat = { beat: "pose", who, pose: (card === undefined ? null : kindOf(card, at)) ?? "fire" };
   const shot = shotAt(who, foesHit(flat(b)));
-  return [pose, shot ?? { beat: "hold", ms: 200 }];
+  return [{ beat: "scenery", cue: "car", who, n: flatcar }, pose, shot ?? { beat: "hold", ms: 200 }];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const card = playedCard(b);
   const kind = card === null ? null : kindOf(card, at);
   const shot = shotAt(FIG.hero, foesHit(flat(b, BLOCK.car)));
+  // A card that runs the train from the hand (Open Her Up): the whistle blows as it is played.
+  if (b.children.some((x) => isBlock(x) && x.block === BLOCK.car)) return [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS }, ...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
   return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...(shot === null ? [] : [shot])];
+}
+
+/** How long the train gathers speed at a highball before its first car fires. */
+export const WHISTLE_MS = 480;
+
+/** The turn's end: the light on the engine, and the train told to run, or to run hard where the whistle was blown. */
+function endBeats(b: Block<LtEvent>): readonly Beat[] {
+  const hard = flat(b).some((e) => isTrain(e) && e.ev === "highball");
+  return [{ beat: "turn", who: FIG.engine }, hard ? { beat: "scenery", cue: "highball", ms: WHISTLE_MS } : { beat: "scenery", cue: "pass" }];
 }
 
 /** A foe's act: the light on it, then its blow at the cars its act takes off (loose, hook, pull), else at Daisy. */
@@ -204,7 +217,7 @@ function eventBeats(e: LtEvent, at: At): readonly Beat[] {
       return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: "right" }];
     case "defeated":
       // Left behind: it falls away to the right, and the train never stops.
-      return [{ beat: "defeat", who: FIG.foe(g.enemy as number), how: "flee", weight: foeWeight(g.enemy as number, at) }];
+      return [{ beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
@@ -235,7 +248,7 @@ export const cues: CueTable<Shape> = {
       case "enemyAct":
         return actBeats(b, cue.within, at);
       case "endTurn":
-        return [{ beat: "turn", who: FIG.engine }];
+        return endBeats(b);
       default:
         return [];
     }

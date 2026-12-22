@@ -200,8 +200,40 @@ export function spread(wishes: readonly { readonly centre: number; readonly w: n
   return out;
 }
 
+/** A vehicle `len` long standing at `x` on the rail, as its picture's shape makes it tall. */
+function vehicleAt(id: string, art: string, x: number, len: number, rail: number, aspect: Aspect): Spot {
+  const a = aspect(art);
+  const h = len / (Number.isFinite(a) && a > 0 ? a : 1);
+  return { id, art, feet: { x: x + len / 2, y: rail }, height: h, box: { x, y: rail - h, w: len, h } };
+}
+
+/**
+ * A train with no fight round it (the title's, the map's): the engine `engine` px long from `x`, its cars by their art,
+ * the caboose, and Daisy on her footplate, on one rail.
+ */
+export function bareTrain(t: { readonly cars: readonly string[]; readonly rail: number; readonly engine: number; readonly x: number }, aspect: Aspect): { readonly engine: Spot; readonly cars: readonly Spot[]; readonly caboose: Spot; readonly hero: Spot } {
+  const El = t.engine;
+  const gap = COUPLING * El;
+  const Cl = CAR * El;
+  const at = (i: number): number => t.x + El + gap + i * (Cl + gap);
+  const engine = vehicleAt(FIG.engine, ART.engine, t.x, El, t.rail, aspect);
+  const Eh = engine.height;
+  const heroH = COW * Eh;
+  const feet = { x: t.x + ((DECK.left + DECK.right) / 2) * El, y: t.rail - Eh + DECK.floor * Eh };
+  return {
+    engine,
+    cars: t.cars.map((art, i) => vehicleAt(FIG.car(i + 1), art, at(i), Cl, t.rail, aspect)),
+    caboose: vehicleAt(FIG.caboose, ART.caboose, at(t.cars.length), Cl, t.rail, aspect),
+    hero: { id: FIG.hero, art: ART.hero, feet, height: heroH, box: standing(feet, heroH * aspect(ART.hero), heroH) },
+  };
+}
+
 export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, aspect: Aspect): TrainLayout => {
   const { w: W, h: H } = box.size;
+  // The line's two ends: the window's sides where it is wider than the box, so a long train takes the whole window
+  // before any car is drawn smaller. The bar, the band and the hand keep to the box.
+  const LO = EDGE - (box.bleed?.left ?? 0);
+  const HI = W - EDGE + (box.bleed?.right ?? 0);
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
   const bandTop = H - BAND;
   const rail = Math.round(RAIL * H);
@@ -225,31 +257,28 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // unless that leaves the train too short for its cars' chips to stand apart: then they stand closer.
   const units = 1 + (flatcars + 1) * (CAR + COUPLING);
   const trainLeast = (units * CHIP.least) / (CAR + COUPLING);
-  const aheadRoom = Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), W - 2 * EDGE - AHEAD_GAP - trainLeast);
+  const aheadRoom = Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), HI - LO - AHEAD_GAP - trainLeast);
   // Too many to stand apart: each stands nearer the one before, the first at the edge and the last at the room's end.
   const squeeze = aheadTotal > aheadRoom && ahead.length > 1 ? (aheadRoom - aheadW.at(-1)!) / (aheadTotal - aheadW.at(-1)!) : 1;
   let cum = 0;
   const aheadLeft = aheadW.map((w) => {
-    const x = EDGE + cum * squeeze;
+    const x = LO + cum * squeeze;
     cum += w + AHEAD_GAP;
     return x;
   });
-  const trainFrom = ahead.length === 0 ? EDGE : EDGE + aheadRoom + AHEAD_GAP;
+  const trainFrom = ahead.length === 0 ? LO : LO + aheadRoom + AHEAD_GAP;
 
   // ---- the train: its largest size, then every vehicle shrunk by one share until the row fits
   const engineAspect = wide(ART.engine);
   const most = ENGINE_MOST * H * engineAspect;
-  const room = W - EDGE - trainFrom;
+  const room = HI - trainFrom;
   const El = Math.max(1, Math.min(most, room / units));
   const scale = El / most;
   const Eh = El / engineAspect;
   const Cl = CAR * El;
   const gap = COUPLING * El;
   const x0 = trainFrom + (room - El * units) / 2;
-  const vehicle = (id: string, art: string, x: number, len: number): Spot => {
-    const h = len / wide(art);
-    return { id, art, feet: { x: x + len / 2, y: rail }, height: h, box: { x, y: rail - h, w: len, h } };
-  };
+  const vehicle = (id: string, art: string, x: number, len: number): Spot => vehicleAt(id, art, x, len, rail, aspect);
   const engine = vehicle(FIG.engine, ART.engine, x0, El);
   const carSpots = Array.from({ length: flatcars }, (_, i) => {
     const n = i + 1;
@@ -276,12 +305,12 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const rowFoes = foes.filter((f) => f.place.at !== "alongside");
   // Foes alongside share the ground right of Daisy's plate. Where two or more want more of it than the engine's end
   // leaves them, her plate stands left, still under her, as far as HERO_HOLD past her feet.
-  const to = W - EDGE;
+  const to = HI;
   const alongW = alongside.map((f) => f.h * wide(f.art));
   const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
   const crowded = alongside.length >= 2 && to - (engine.box.x + engine.box.w + PLATE_GAP) < alongWant;
   const hero = plateWish(engine.feet.x, El * 0.8);
-  const heroWish = crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(EDGE + hero.w / 2, heroFeet.x + HERO_HOLD - hero.w / 2)) } : hero;
+  const heroWish = crowded ? { ...hero, centre: Math.min(hero.centre, Math.max(LO + hero.w / 2, heroFeet.x + HERO_HOLD - hero.w / 2)) } : hero;
   // A boarder's plate and its car's chip share the car's length where they can, so the chip stands under its own car.
   // Regression (early slice, verifier r1 finding 7): the plate took the car's whole length, which pushed the chip of car
   // 1 out under the tender, beside Daisy's plate, where it read as hers.
@@ -298,8 +327,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
-    EDGE,
-    W - EDGE,
+    LO,
+    HI,
     PLATE_GAP,
   );
   const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE.h };
@@ -335,7 +364,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
   const intentAt = (x: number, bottom: number): Rect => ({ x: x - INTENT.w / 2, y: bottom - INTENT.h, w: INTENT.w, h: INTENT.h });
   /** A middle `x` for a thing `w` wide, moved in as little as keeps it inside the box's edges. */
-  const inside = (x: number, w: number): number => Math.max(EDGE + w / 2, Math.min(W - EDGE - w / 2, x));
+  const inside = (x: number, w: number): number => Math.max(LO + w / 2, Math.min(HI - w / 2, x));
   const meets = (a: Rect, b: Rect): boolean => a.x < rightOf(b) && b.x < rightOf(a) && a.y < bottomOf(b) && b.y < bottomOf(a);
   const rowPlates = [heroPlate, ...rowPlate.values(), ...[...rowChip.values()].map(chipBox)];
   const foeSpots: FoeSpot[] = foes.map((f) => {
@@ -417,7 +446,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     hero: { id: FIG.hero, art: ART.hero, feet: heroFeet, height: heroH, box: heroBox, plate: heroPlate },
     foes: gone.size === 0 ? foeSpots : foeSpots.filter((f) => !gone.has(f.uid)),
     heat: { x: heatAt.x - COUNT.w / 2, y: heatAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
-    drag: { x: Math.min(W - EDGE - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
+    drag: { x: Math.min(HI - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     hand,
     slots: (n: number): readonly HandSlot[] => handRow(n, hand.w, SLOT, SLOT.gap, SLOTS),
     counters: { x: 0, y: bandTop, w: HAND_X, h: BAND },

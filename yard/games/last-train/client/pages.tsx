@@ -25,6 +25,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
+import { STRIP } from "./strip.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, RunBody, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
@@ -308,6 +309,20 @@ function Haul(props: { readonly won: Won }) {
 }
 
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
+/**
+ * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
+ * Berth's cards or its card set under it.
+ */
+export function rewardStrip(m: Props["model"]): number {
+  return berthOf(m).length > 0 || m.berthed !== undefined ? 0 : STRIP.high;
+}
+
+/** The page's own ground under the strip, out to the window's sides. */
+function UnderStrip(props: { readonly box: Props["box"]; readonly top: number }) {
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  return <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: props.top, bottom: 0, background: "var(--ground)" }} />;
+}
+
 export function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -320,9 +335,11 @@ export function Reward(props: Props) {
   const room = berth.length > 0 ? berthLayout(berth.length).h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
+  const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
   return (
     <>
-    <Page {...props} region="reward" style={{ bottom: room }}>
+    {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
+    <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
       {won !== null && <Haul won={won} />}
       {choice.choice === "card" ? (
         <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>

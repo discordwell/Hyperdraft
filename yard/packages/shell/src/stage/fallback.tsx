@@ -12,6 +12,12 @@ import type { StageTokens } from "./effects.ts";
 import { DARK_K, POOL_ALPHA, SHADOW_ALPHA } from "./effects.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 
+/** Where a cropped backdrop stands on the stage, as `object-position` says it (backdrop.ts `coverRect`): on its foot, or with the row it holds on the stage's same row. */
+function holdsAt(table: Pick<StageTable, "backdrop">, key: string): string {
+  const b = table.backdrop(key);
+  return "holds" in b && b.holds !== undefined ? `${b.holds * 100}%` : "bottom";
+}
+
 /** A figure's outline as drop shadows: four offsets in one ink. */
 const outline = (color: string): string => [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([dx, dy]) => `drop-shadow(${dx}px ${dy}px 0 ${color})`).join(" ");
 
@@ -64,21 +70,32 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
  * drawing as markup, a picture as an image), and with `figures` (motion off, where nothing walks in) the figures at
  * rest in their places.
  */
-export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean }) {
+export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean; readonly left?: number; readonly right?: number }) {
   const s = props.scene;
-  const src = backdropSource(props.table, props.art, s.backdrop, { w: Math.round(s.rect.w), h: Math.round(s.rect.h) });
-  const fill = { position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h } as const;
+  // The stage as drawn, past the scene's sides (StageProps.bleed); the figures stand in the scene.
+  const left = props.left ?? 0;
+  const wide = left + s.rect.w + (props.right ?? 0);
+  const src = backdropSource(props.table, props.art, s.backdrop, { w: Math.round(wide), h: Math.round(s.rect.h) });
+  const fill = { position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h } as const;
   return (
     <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {src.kind === "picture" ? <img src={src.url} alt="" draggable={false} decoding="sync" style={{ ...fill, objectFit: "cover", objectPosition: "center bottom" }} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
-      {props.figures && [...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />)}
+      {src.kind === "picture" ? <img src={src.url} alt="" draggable={false} decoding="sync" style={{ ...fill, objectFit: "cover", objectPosition: `center ${holdsAt(props.table, s.backdrop)}` }} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {props.figures && (
+        <div style={{ position: "absolute", left, top: 0 }}>
+          {[...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => (
+            <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function StageFallback(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens }) {
+export function StageFallback(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly left?: number; readonly right?: number }) {
   const s = props.scene;
-  const w = Math.round(s.rect.w);
+  const left = props.left ?? 0;
+  const wide = left + s.rect.w + (props.right ?? 0);
+  const w = Math.round(wide);
   const h = Math.round(s.rect.h);
   const src = backdropSource(props.table, props.art, s.backdrop, { w, h });
   const bg = src.kind === "picture" ? src.url : svgUrl(src.svg);
@@ -89,11 +106,13 @@ export function StageFallback(props: { readonly scene: StageScene; readonly tabl
   return (
     <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.tokens.shade }}>
       {/* A picture covers the stage, centred across and standing on its bottom (backdrop.ts `coverRect`); a drawing was made for its size. */}
-      <img src={bg} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h, objectFit: src.kind === "picture" ? "cover" : "fill", objectPosition: "center bottom" }} />
-      {figures.map((f) => (
-        <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} />
-      ))}
-      {st !== null && <div style={{ position: "absolute", left: 0, top: st.top, width: s.rect.w, height: s.rect.h - st.top, background: `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map(shade).join(", ")})` }} />}
+      <img src={bg} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h, objectFit: src.kind === "picture" ? "cover" : "fill", objectPosition: `center ${holdsAt(props.table, s.backdrop)}` }} />
+      <div style={{ position: "absolute", left, top: 0 }}>
+        {figures.map((f) => (
+          <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} />
+        ))}
+      </div>
+      {st !== null && <div style={{ position: "absolute", left: 0, top: st.top, width: wide, height: s.rect.h - st.top, background: `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map(shade).join(", ")})` }} />}
     </div>
   );
 }

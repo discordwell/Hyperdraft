@@ -115,6 +115,9 @@ export function figureMask(key: string, box: { readonly w: number; readonly h: n
   return { maskImage: image, WebkitMaskImage: image, maskSize: size, WebkitMaskSize: size, maskPosition: at, WebkitMaskPosition: at, maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
 }
 
+/** The rail's row in every act's painted place, as a share of its height (packet section 3). */
+export const RAIL_ROW = 0.39;
+
 /** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact). */
 const POSES = ["idle", "attack", "hit", "contact"] as const;
 
@@ -470,10 +473,17 @@ export const stage: StageTable = {
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
-  // A struck figure flashes toward white fire, never red (packet section 7); a beaten foe fades as it is left behind.
-  looks: () => ({ hit: "flash", defeat: "fade" }),
-  // The act's place, read through the art table by its key (its stand-in included).
-  backdrop: (key) => ({ picture: key }),
+  // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
+  // never walks; a foe draws up beside it, and beaten it is left behind (the owner's pitch, BRIEF 5.37).
+  looks: (key) => ({ hit: "flash", defeat: "slides", enters: key.startsWith("enemy/") ? "slides" : "stands" }),
+  // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
+  backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
+  // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
+  // on one stage across the title, the run and its fights: "tearing through the underworld ... connecting rods pumping"
+  // (the owner, 2026-12-13, BRIEF 5.37; built 2026-12-21).
+  scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
+  bleeds: true,
+  pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
   pool: "glow",
 };
 

@@ -76,14 +76,15 @@ export class Backdrops {
 /**
  * Where a backdrop of `size` is drawn on a stage `w` by `h`: a drawing fills it (it was made for it); a picture covers
  * it at its own shape, centred across and standing on the stage's bottom, so the ground stays under the figures when
- * the stage's shape changes.
+ * the stage's shape changes; or with the row `holds` (a share of its height, `StageTable.backdrop`) on the stage's same
+ * row.
  */
-export function coverRect(size: Size, stage: Size, drawn: boolean): Rect {
+export function coverRect(size: Size, stage: Size, drawn: boolean, holds = 1): Rect {
   if (drawn) return { x: 0, y: 0, w: stage.w, h: stage.h };
   const k = Math.max(stage.w / Math.max(1, size.w), stage.h / Math.max(1, size.h));
   const w = size.w * k;
   const h = size.h * k;
-  return { x: (stage.w - w) / 2, y: stage.h - h, w, h };
+  return { x: (stage.w - w) / 2, y: (stage.h - h) * holds, w, h };
 }
 
 const shades = new Map<string, Texture>();

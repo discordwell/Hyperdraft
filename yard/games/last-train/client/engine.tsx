@@ -40,7 +40,8 @@ import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../p
 import { game } from "../content/index.ts";
 import { highballCost, layCost, parsePayload, payloadOf, whistleEnds } from "../mechanics/train/payload.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
-import { berthCards } from "../mechanics/train/runstate.ts";
+import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
@@ -414,8 +415,10 @@ export const engine: Engine<Shape> = {
     const g = played(s.inner);
     const inner = observe(g, s.inner);
     const legal = legalOf(g, s, inner);
-    const berths = berthCards(s.inner.run, (s.inner.run.mech?.[TRAIN] ?? null) as TrainRun | null);
-    return { inner, lays: s.lays, seam: s.seam, fight: fightOf(g, s, inner, legal), legal, ...(berths.length === 0 ? {} : { berths }) };
+    const train = (s.inner.run.mech?.[TRAIN] ?? null) as TrainRun | null;
+    const berths = berthCards(s.inner.run, train);
+    const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, new Set(s.inner.run.relics.map(String)));
+    return { inner, lays: s.lays, seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(berths.length === 0 ? {} : { berths }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

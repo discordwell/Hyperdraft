@@ -117,6 +117,8 @@ export type LtObs = {
    * `berthCards`), so the run bar can say which card rides it. Absent: none.
    */
   readonly berths?: readonly Berthed[];
+  /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
+  readonly flatcars?: number;
 };
 
 /** A Berth's card: the flatcar it rides and the card's uid in the deck. */
