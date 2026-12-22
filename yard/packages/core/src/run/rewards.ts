@@ -329,12 +329,16 @@ export function closeCase(es: EncSim): void {
     winRun(es);
     return;
   }
+  if (enc.lostDay !== undefined) healRun(es, enc.lostDay.heals);
   if (enc.unpaid === true) {
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
     const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false };
     es.state.screen = nothing;
-    return nextChoice(es, nothing);
+    nextChoice(es, nothing);
+    // The day he slept through: it brings what a day brings, and goes; never the act's last case's own day.
+    if (enc.lostDay !== undefined && onBoard(es.state) && run.day < game.content.economy.daysPerAct) endDay(es);
+    return;
   }
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
@@ -373,7 +377,7 @@ export function closeCase(es: EncSim): void {
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
-  if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), ...(more("relics") > 0 ? { more: more("relics") } : {}) });
+  if (def.tier === "elite" && enc.noRelic !== true) choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), ...(more("relics") > 0 ? { more: more("relics") } : {}) });
   // Rule 101: the boss relic; the heal after a boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   if (!soured && !joined && way?.card !== false) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
@@ -492,6 +496,8 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   sim.state.screen = screen;
   nextChoice(sim, screen);
 }
+
+const onBoard = (s: GameState): boolean => s.screen.screen === "board";
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
 function finishRewards(sim: Sim): void {

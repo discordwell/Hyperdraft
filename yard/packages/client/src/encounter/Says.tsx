@@ -13,7 +13,7 @@ function saysOf(m: EncounterModel): Says | null {
   return view?.says ?? null;
 }
 
-/** The line, a caption as a comic page sets one: it takes no press, and the hand's cards rise over it. */
+/** The line, a caption at the foot of the picture as a comic page sets one: over the shoes, clear of the health and the tags under it. It takes no press. */
 export function SaysLine(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const says = saysOf(m);
@@ -21,7 +21,7 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
   const l = m.layout;
   const across = l.phone === true ? l.backdrop : l.hand;
   return (
-    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.phone === true ? l.stage.y + l.stage.h * 0.52 : l.bottom.y - 4 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.phone === true ? l.stage.y + l.stage.h * 0.52 : l.playerPlate.y - 6 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
       <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
         {says.line}
       </span>
@@ -50,7 +50,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
   const size = Math.max(16, 20 * m.layout.u);
   return (
     <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays">
-      <span>{paying.now.says}:</span>
+      <span>{paying.now.goldRange === undefined && paying.now.gold === 0 && !paying.now.card ? paying.now.says : `${paying.now.says}:`}</span>
       <PayCoin pay={paying.now} size={size} focusable={false} />
       {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
     </span>

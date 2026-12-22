@@ -27,6 +27,7 @@ import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { caseSlots, progressSteps } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
+import { grantText } from "./ops/reward.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
@@ -59,6 +60,8 @@ export type PartView =
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
+  /** The case closes and pays nothing. */
+  | { readonly part: "getOut" }
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
@@ -82,6 +85,8 @@ export type PartView =
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
   | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
+  /** A cuff he closes on you as the turn ends (ops.ts CuffOp): which it is, the first or the second. */
+  | { readonly part: "cuff"; readonly n: number }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
   | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
   /** Rules 138, 176: the next wave comes in now. */
@@ -91,7 +96,7 @@ export type PartView =
   /** The hot tip: the act's next elite lead tomorrow, for one day (`gold` null); or, with none left, `gold` at once. */
   | { readonly part: "tip"; readonly gold: number | null }
   /** Rule 43: a reward. */
-  | { readonly part: "reward"; readonly grant: RewardGrant }
+  | { readonly part: "reward"; readonly grant: RewardGrant; readonly says: string }
   | { readonly part: "heal"; readonly amount: number }
   /** An enemy's word to a game's module (X4b; ops.ts MechOp): the module's own, as it words it. */
   | { readonly part: "mech"; readonly by: string; readonly ev: string; readonly n: number; readonly text: string };
@@ -196,6 +201,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       const stacks = selectUnits(es, op.target, ctx).length === 0 ? 0 : Math.max(0, evalAmount(es, op.stacks, ctx));
       return { part: "status", status: op.status, stacks, on };
     }
+    case "cuff":
+      return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
       return { part: "arrives", arrivals: [arrival(es, op.enemy, arriving(es, op))] };
     case "flee": {
@@ -230,11 +237,13 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
-      return { part: "reward", grant: op.grant };
+      return { part: "reward", grant: op.grant, says: grantText(es.game.content, op.grant) };
     case "changeIntent":
       return { part: "hesitate" };
     case "tip":
       return { part: "tip", gold: tipPays(es.game, es.run) === null ? TIP_GOLD : null };
+    case "getOut":
+      return { part: "getOut" };
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":

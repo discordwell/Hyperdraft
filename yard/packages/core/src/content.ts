@@ -6,6 +6,7 @@ import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
 /** An act's number. A game has as many of them as its content's `acts` lists; most have three. */
@@ -177,7 +178,15 @@ export type ActionDef = {
   readonly hardEffect?: Effect;
   /** How its hits are done; every action that hits you has one, and no other (content lint). */
   readonly how?: HowDone;
+  /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
+  readonly answer?: Answer;
 };
+
+/**
+ * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
+ * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
+ */
+export type Answer = { readonly symbol: Sym } | { readonly gold: number; readonly more: number };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -212,8 +221,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
 };
 
-/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string };
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -235,6 +244,12 @@ export type EnemyDef = {
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
   readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
+  readonly shares?: true;
+  /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
+  readonly untouchable?: true;
+  /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
+  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -294,9 +309,17 @@ export type StepDef = {
   readonly onFill: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
+  /**
+   * The step pays people off, one after another: each `each` symbols on it send one of these home for good, first whoever
+   * of them lies beaten. While one lies there a symbol counts as `down` of them. Absent: a plain step.
+   */
+  readonly payroll?: Payroll;
   /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
   readonly startFrom?: readonly StartFrom[];
 };
+
+/** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
+export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
 
 /**
  * Rules 44 and 142, a Rewrite told by what it does to the step it aims at, so one enemy type can aim at a different step
@@ -587,6 +610,8 @@ export type CaseDef = {
   readonly pays?: NonEmpty<PayWay>;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
   readonly onClose: Effect;
+  /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
+  readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
   readonly followUps: readonly LeadId[];
   /**
@@ -680,6 +705,8 @@ export type ActDef = {
    * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
    */
   readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
+  /** Who stands in every ordinary case of the act once a flag is set, beside its own people (Strand put down: the whole precinct is after you). */
+  readonly joins?: { readonly flag: FlagId; readonly enemy: EnemyId };
   /**
    * Rule 186: the act's closing cutscene, played after its boss case's rewards and before the heal between acts; each
    * slot shows its first choice whose conditions hold (rule 105). The last act has none: its `ending` plays instead.

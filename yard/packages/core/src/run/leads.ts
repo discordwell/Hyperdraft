@@ -52,8 +52,9 @@ function joinDays(game: Game): number[] {
 
 /**
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
- * the optional step as nothing); ties go to the symbol named earliest along
- * the case, then rule 1's order. A step counts a symbol once, even when its
+ * the optional step as nothing); ties go to a symbol a step asks for over
+ * the boot of a Defeat step, then to the symbol named earliest along the
+ * case, then rule 1's order. A step counts a symbol once, even when its
  * Defeat way and its symbol way both name boot. Boot for a case that names none (`caseHint` says so).
  */
 export function hintSymbol(def: CaseDef): Sym {
@@ -67,11 +68,12 @@ export function hintSymbol(def: CaseDef): Sym {
 export function caseHint(def: CaseDef): Sym | null {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
+  const asked = new Set<Sym>();
   caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
       if (goal.goal === "defeat") named.add("boot");
-      if (goal.goal === "symbols") for (const s of goal.accepts) named.add(s);
+      if (goal.goal === "symbols") for (const s of goal.accepts) asked.add(s), named.add(s);
     }
     for (const s of named) {
       count[s] += 1;
@@ -81,7 +83,8 @@ export function caseHint(def: CaseDef): Sym | null {
   let best: Sym = SYMBOLS[0];
   for (const s of SYMBOLS) {
     if (count[s] === 0) continue;
-    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && first[s] < first[best]);
+    const tie = asked.has(s) === asked.has(best) ? first[s] < first[best] : asked.has(s);
+    const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && tie);
     if (better) best = s;
   }
   return count[best] === 0 ? null : best;

@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, fill, ifPaired, player, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, ifAttacking, ifPaired, player, scry } from "../dsl.ts";
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4; the window's size is 2 on extra
 // loose (the file's head).
@@ -30,8 +30,8 @@ const doubleEntry: Passives = { triggers: [{ on: "cardSpent", when: { cond: "pai
 export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("telegraphed"), name: "Telegraphed", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
-    base: face(2, [damage(5, { times: 2 }), { op: "if", cond: windowAtLeast2, then: [damage(5, { times: 2 })], else: [] }]),
-    upgraded: face(2, [damage(6, { times: 2 }), { op: "if", cond: windowAtLeast2, then: [damage(6, { times: 2 })], else: [] }]),
+    base: face(2, [damage(12), ifAttacking([block(12)])]),
+    upgraded: face(2, [damage(16), ifAttacking([block(16)])]),
   },
   {
     id: cardId("bar_brawl"), name: "Bar Brawl", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "lips"],
