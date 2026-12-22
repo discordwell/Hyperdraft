@@ -4,6 +4,7 @@ import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS } from './signs';
 import type { MagicBoard } from './shape';
+import { blowOf } from './strikes';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
@@ -30,13 +31,14 @@ function tell(step: Step<MagicBoard>): string {
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'about' | 'signs' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
   terms: TERMS,
+  signs: withSigns,
   about: (card) => ({
     text: card.text.replace(/ ?\([^)]*\)/g, ''), line: card.line,
     terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())),
   }),
-  signs: withSigns,
+  beat: blowOf,
   tell,
   turnName: (board) => `Turn ${Math.ceil(board.turn / 2)}`,
   endMove,

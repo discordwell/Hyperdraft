@@ -19,7 +19,9 @@ import { NOT_OPENED, useOpening } from '../table/opening';
 import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
 import { begin, useLeft } from './matches';
+import { opened, unseen, type News } from './news';
 import { Picture } from './Picture';
+import { useReturns } from './returns';
 import './shelf.css';
 
 export function ShelfPage() {
@@ -44,6 +46,12 @@ function Page({ children, back = false }: { children: ReactNode; back?: boolean 
   );
 }
 
+/** One line of what is new, over the picture, until the game is opened. */
+function Fresh({ id, news }: { id: string; news: News | null | undefined }) {
+  const said = unseen(id, news);
+  return said && <p className="shelf-new"><b>New</b> {said}</p>;
+}
+
 /* ─── The roguelikes ─── */
 
 const NONE: readonly Roguelike[] = [];
@@ -56,6 +64,7 @@ function Roguelikes() {
   const games = shelf.state === 'ready' ? shelf.games : NONE;
   const running = useRunsInProgress(games);
   const large = halves(games.length);
+  useReturns(); // back from a game, what was new in it has been seen
   return (
     <section aria-labelledby="roguelikes">
       <div className="shelf-head"><h1 id="roguelikes">Roguelike deckbuilders</h1></div>
@@ -63,13 +72,14 @@ function Roguelikes() {
       <div className="shelf-big" aria-busy={shelf.state === 'loading'}>
         {games.map((g, i) => (
           <article key={g.id} className={i < large ? 'shelf-box shelf-half' : 'shelf-box'} data-testid={`shelf-${g.id}`}>
-            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true"><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 2} /></a>
+            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true" onClick={() => opened(g.id)}><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 2} /></a>
+            <Fresh id={g.id} news={g.news} />
             <div className="shelf-words">
               <h2>{g.title}</h2>
               {g.hook !== null && <p>{emphasised(g.hook)}</p>}
             </div>
             <div className="shelf-ways">
-              <a className="shelf-play" href={g.href} data-again={running.has(g.id) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
+              <a className="shelf-play" href={g.href} onClick={() => opened(g.id)} data-again={running.has(g.id) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
               {g.wiki && <a className="shelf-wiki" href={`${g.href}wiki/index.html`} aria-label={`${g.title} wiki`}>Wiki</a>}
             </div>
           </article>
@@ -105,14 +115,18 @@ function CardGames({ linked = false }: { linked?: boolean }) {
         {boxes.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
             <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /><YourRecord game={g.id} few /></Link>
+            <Fresh id={g.id} news={g.news} />
             <div className="shelf-words">
               <h3>{g.name}</h3>
               <p>{failed === g.id ? <span role="alert">{NOT_OPENED}</span> : g.line}</p>
             </div>
             <div className="shelf-ways">
               {left[g.id]
-                ? <Link className="shelf-play" data-again to={left[g.id]} aria-label={`Continue ${g.name}`}>Continue</Link>
-                : <button type="button" className="shelf-play" disabled={busy === g.id} aria-busy={busy === g.id} aria-label={`Play ${g.name}`} onClick={() => open(g.id, () => begin(g.id))}>Play</button>}
+                ? <Link className="shelf-play" data-again to={left[g.id]} onClick={() => opened(g.id)} aria-label={`Continue ${g.name}`}>Continue</Link>
+                : <button type="button" className="shelf-play" disabled={busy === g.id} aria-busy={busy === g.id} aria-label={`Play ${g.name}`} onClick={() => {
+                  opened(g.id);
+                  open(g.id, () => begin(g.id));
+                }}>Play</button>}
             </div>
           </article>
         ))}

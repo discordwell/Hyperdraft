@@ -85,6 +85,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
+        {game.credit && <small className="t-credit">{game.credit}</small>}
         <div className="t-door-record"><YourRecord game={game.id} level={level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (

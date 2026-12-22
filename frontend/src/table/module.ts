@@ -54,6 +54,8 @@ export interface GameModule<B extends Board = Board> {
   line: string;
   /** The game it grew out of, told in small letters on its door. */
   grewFrom?: string;
+  /** Whose work it builds on and under what licence: told in small letters on its door and at the foot of its wiki. */
+  credit?: ReactNode;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
@@ -74,7 +76,7 @@ export interface GameModule<B extends Board = Board> {
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
-  /** Draws the signs a card's words hold (Magic: "{2}{G}" as mana). Default: the words as they stand. */
+  /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;

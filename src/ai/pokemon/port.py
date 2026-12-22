@@ -176,6 +176,11 @@ class Port:
         me = SEATS.index(d.seat)
         return [self.action(game, me, move) for move in self.moves(game)]
 
+    def named(self, game: Game, move_id: str) -> Optional[Action]:
+        """The move of this id, for one that ``moves`` leaves out: a set of cards picked in another order."""
+        move, me = tuple(move_id.split("|")), C.mover(game)
+        return self.action(game, me, move) if me is not None and move in C.moves(game) else None
+
     def action(self, game: Game, me: int, move: Move) -> Action:
         return _action(game, me, move, chance=may_show(game, me, move))
 
@@ -331,6 +336,7 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
         i = next(i for i, c in enumerate(foe.deck) if _basic(g, c))  # a hand without a Basic was dealt again
         foe.hand[0], foe.deck[i] = foe.deck[i], foe.hand[0]
     g.rng = rng.getrandbits(64)
+    g.order = {c: rng.random() for c in g.cards}
     g.quiet = True
 
 
