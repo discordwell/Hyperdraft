@@ -4,9 +4,9 @@
 // be rid of.
 //
 // The price is what the deck loses, in health, over the fights to come. Where a module of the game says what a whole deck
-// is worth (core `Mechanic.deckWorth`), it is that worth after the fight less before it. Everywhere else a draw of the
-// lost card becomes a draw of another card of the deck, so a card counts by how far its worth stands above the mean of
-// the cards there; the worth is the run policy's own, the one it takes, buys and removes cards by. Either way a starter
+// is worth in a fight (core `Mechanic.deckWorth`), it is that worth after the fight less before it. Everywhere else a draw
+// of the lost card becomes a draw of another card of the deck, so a card counts by how far its worth stands above the mean
+// of the cards there; the worth is the run policy's own, the one it takes, buys and removes cards by. Either way a starter
 // that drags the deck down is a gain to lose and a chosen card a loss, and a card that came in for good is the same sum
 // the other way round.
 
@@ -44,8 +44,12 @@ function actsToCome(es: EncSim): number {
   return after + (es.enc.tier === "boss" ? 0 : Math.max(0, 1 - es.run.day / Math.max(1, economy.daysPerAct)));
 }
 
-/** Fights in an act, about: two days in three of an act's ten. */
-const FIGHTS = 7;
+/**
+ * The fights of an act a card of today's deck stands for, where the whole deck is priced. An act has about seven, but the
+ * deck is read as it is now, and every card that joins it later takes some of this one's draws. Two an act comes to about
+ * seven at the start of a run of four acts.
+ */
+const FIGHTS = 2;
 
 /** What a deck is worth, in health a fight, as the game's modules say it; undefined where none does. A build from before core had the name says none. */
 const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
