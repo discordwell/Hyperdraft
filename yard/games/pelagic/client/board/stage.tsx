@@ -113,6 +113,7 @@ export function WaterStage(props: StageProps) {
       }
       const list = order(s);
       animals.draw(list.filter((a) => !inInk(a)).map((a) => figureOfActor(a, s)), s.m);
+      s.tip = animals.tip();
       live.ride();
       renders++;
       facts = {

@@ -16,6 +16,8 @@ import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, S
 import { FIG, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
+import type { Own, Tail } from "./own.ts";
+import { leavesBy, ownOf, rests, tailOf } from "./own.ts";
 
 /**
  * A guest on the back of the one that carries it: a creature of its own, with no place of its own. `pale`: the card in the
@@ -64,6 +66,8 @@ export type Fish = {
   /** Its guests, in the order they came aboard. */
   readonly riders: readonly Rider[];
   readonly stings: Stings | null;
+  /** It sinks as her next turn starts: the hunter's ring leaves no place for it. */
+  readonly crowded: boolean;
 };
 
 /** What a foe has said it will do. A kin that is Dazzled does nothing. */
@@ -90,7 +94,7 @@ export type Kin = {
   readonly stings: Stings | null;
 };
 
-export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; readonly does: Does; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null };
+export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; /** The plan ends with it gone alive, by its own rule, and the hunt won. */ readonly leaves: boolean; readonly does: Does; /** It has a quiet turn: nothing of it strikes. */ readonly rests: boolean; readonly tail: Tail | null; /** What its own rule comes to; null for one with none. */ readonly own: Own | null; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null };
 
 /** One that would come with the key in the hand: a pale shape where it would stand. `goes`: it sinks, or leaves, by that key too. `late`: no key brings it, it joins by itself once the turn is ended. */
 export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean; readonly late: boolean; /** It cannot be sent the turn it comes: it sleeps in its bubble, as it will then. One with Quick is awake. */ readonly sleeps: boolean };
@@ -113,6 +117,8 @@ export type Board = {
   readonly hunter: Hunter | null;
   readonly lanes: readonly Lane[];
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number };
+  /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
+  readonly floor: { readonly now: number; readonly all: number; readonly next: number };
   readonly maren: { readonly hp: number; readonly max: number; readonly after: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
@@ -251,6 +257,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       pulled: pulled.get(f.id) ?? null,
       riders: ridersOf(f),
       stings: stings(f, a?.dies ?? null),
+      crowded: out?.ring?.sinks.includes(f.id) === true,
     };
   });
 
@@ -288,7 +295,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   });
   const h = foes.find(isHunter);
   const ha = h === undefined ? undefined : after?.foes[h.uid as number];
-  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null), does: doesOf(h, false), ate: ha?.eats ?? 0, eats: out?.eats.find((x) => x.foe === (h.uid as number)) ?? null, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt"), view: fall.hunter };
+  const leaves = leavesBy(out);
+  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: doesOf(h, false), rests: rests(h), tail: tailOf(h, out), own: ownOf(fall.hunter, h, key, out), ate: ha?.eats ?? 0, eats: out?.eats.find((x) => x.foe === (h.uid as number)) ?? null, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, guards: [] }));
@@ -306,7 +314,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const ghosts = [...cast, ...(playing ? [] : (out?.joins ?? [])).map((f): Ghost => ({ id: f.id, name: f.name, art: figureOf("follower", f.kind), plate: f.plate, goes: false, late: true, sleeps: false }))];
 
   const acting = m.local?.act ?? null;
-  const wins = after !== null && hunter !== null && hunter.dies && after.hp > 0;
+  const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;
   return {
     key: `${o.run.act}:${o.run.map?.at ?? ""}:${hunter?.uid ?? 0}`,
     turn: enc.turn,
@@ -317,6 +325,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hunter,
     lanes,
     food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
+    floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,

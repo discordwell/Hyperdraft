@@ -386,6 +386,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     }),
     strikers,
     stings: a.stings,
+    ring: a.ring,
     eats: end?.eats ?? [],
     reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
@@ -454,8 +455,10 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   const foes: Record<number, FoeAfter> = {};
   for (const x of now.enc.enemies) {
     const uid = x.uid as number;
-    const hp = then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0;
     const its = (t: Told): boolean => foeOf(t.who) === uid;
+    // One that swims away by its own rule goes with the health it has left, and stands on that state no more.
+    const away = run.told.some((t) => t.ev === FALL_EV.away && its(t));
+    const hp = away ? Math.max(1, x.hp - sum((t) => foeOf(t.foe) === uid || its(t), FALL_EV.strike, FALL_EV.stung)) : (then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0);
     const rises = run.told.some((t) => t.ev === FALL_EV.second && its(t));
     const dies = uid === hunter ? (won ? (run.hunt === null ? "end" : "hunt") : null) : (sinks(its)?.at ?? null);
     foes[uid] = { loses: rises ? x.hp : Math.max(0, x.hp - hp), hp, dies, eats: sum(its, FALL_EV.huntEats) };

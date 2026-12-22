@@ -17,8 +17,8 @@ import { fallTuning } from "./tuning.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
-/** What the rule counts, as the plate shows it: 5 of 7 food. */
-export type OwnCount = { readonly n: number; readonly of: number; readonly what: "strikes" | "food" | "places" };
+/** What the rule counts, as the plate shows it: 5 of 7 food. `each`: how much health one of them is, where they are of its health. */
+export type OwnCount = { readonly n: number; readonly of: number; readonly what: "strikes" | "food" | "places"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -52,7 +52,7 @@ export const strikesLeft = (hp: number, each: number): number => Math.max(1, Mat
 
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
-    count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes" }),
+    count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes", each: own.each }),
     // At full health too: on Regular it has fewer to begin with than its turn as written.
     form: ({ e, own }) => `x${strikesLeft(e.hp, own.each)}`,
     forms: (e, own) => Array.from({ length: strikesLeft(e.hardBaseHp ?? e.hp, own.each) }, (_, i) => `x${i + 1}`),
@@ -119,6 +119,8 @@ export function ownTakes(es: EncSim, s: FallState, n: number): number {
   const r = ownNow(es, s);
   return r?.word.takes?.(r.at, n) ?? n;
 }
+/** Whether the rule does something at that moment. */
+export const ownWaits = (es: EncSim, s: FallState, moment: keyof Moments): boolean => ownNow(es, s)?.word[moment] !== undefined;
 /** One of the rule's moments is here. */
 export function ownHears<M extends keyof Moments>(es: EncSim, s: FallState, moment: M, ...x: Moments[M]): void {
   const r = ownNow(es, s);
