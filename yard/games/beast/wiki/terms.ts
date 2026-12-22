@@ -915,7 +915,6 @@ export const terms: GameTerms = {
         `As a fight closes, each cell pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${n === 1 ? "one thing" : numberWord(n)}`).join(", ")}.`,
         `A Hard fight pays ${hardPays} more, and the boss of each floor but the last ${bossPays} more.`,
         "A won dare pays it too, and so do a few rooms' bonuses.",
-        ...((game.content.economy.passPays?.gold ?? 0) > 0 ? [`Skipping the cards a fight offers pays ${game.content.economy.passPays!.gold}.`] : []),
       ],
       rules: ["cage.win", "dare.won"],
     }),
