@@ -110,12 +110,12 @@ const SCENES: Readonly<Record<string, () => Promise<void>>> = {
       await page.waitForTimeout(400);
       const held = await page.locator('[data-region="rise-slot"]').boundingBox();
       const hand = await page.locator('[data-zone="hand"]').boundingBox();
-      const cards = await page.locator('[data-zone="hand"] [data-slot]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
+      const cards = await page.locator('[data-hand-card]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
       const covers = (x: number): boolean => x > held!.x + 1;
       wants(`with ${n} in the hand the coming card lies clear of them, inside it`, [cards.some(covers), held!.x + held!.width <= hand!.x + hand!.width + 1], [false, true]);
       await see(`room-${n}-held`);
       await letGo();
-      const lies = await page.locator('[data-zone="hand"] [data-slot]').last().boundingBox();
+      const lies = await page.locator('[data-hand-card]').last().boundingBox();
       wants(`and lies there once she lets go`, Math.abs(lies!.x - held!.x) <= 1, true);
       await see(`room-${n}-up`);
     }
