@@ -71,7 +71,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
       {/* With one way for it to end there is no way to name, only what it pays. */}
       {(nothing || paying.ways.length > 1) && <span>{nothing ? paying.now.says : `${paying.now.says}:`}</span>}
       <PayCoin pay={paying.now} size={size} focusable={false} />
-      {paying.now.owes !== undefined && <span className="pay-owes">{paying.now.owes} owes you</span>}
+      {paying.now.owes !== undefined && <span className="pay-owes">{paying.now.goldRange === undefined && paying.now.gold === 0 ? "" : "and "}a favor</span>}
       {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
     </span>
   );

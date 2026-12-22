@@ -34,11 +34,11 @@ export const wireChief: Fight = {
     enemies: [slot(PRECINCT_DICK), slot(TORPEDO), slot(VOSS)],
     waves: rung as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
     // The longer you are on the line, the more of them know where you are.
-    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet, quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
+    scene: { name: "The Cable Vault", pattern: cycle([quiet, quiet, quiet], [action("they_all_know", "They All Know Where You Are", [apply("grit", 1, allEnemies)])]) },
     beats: [
       together(
-        step("your_own_line", "Your own line", [symbols(5, "lens", "key"), defeat(VOSS)], { at: 0.16, pose: "key" }),
-        step("tell_him_something_new", "Tell him something new", [symbols(6, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
+        step("your_own_line", "Your own line", [symbols(6, "lens", "key"), defeat(VOSS)], { at: 0.16, pose: "key" }),
+        step("tell_him_something_new", "Tell him something new", [symbols(7, "lips", "book", "boot"), defeat(VOSS)], { at: 0.3, pose: "lips", names: VOSS }),
       ),
     ],
     optional: null, rival: null, onClose: [eliteTake], followUps: [],
