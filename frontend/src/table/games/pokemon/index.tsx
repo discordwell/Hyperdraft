@@ -17,6 +17,7 @@ import './pokemon.css';
 
 const PRIZES = 6;
 const BENCH = 5;
+const LOW = 5; // cards left in a deck: who cannot draw loses
 
 function Face({ card, size }: FaceProps<Card>) {
   if (!card?.name) return <Back />;
@@ -71,11 +72,11 @@ function Front({ who, side }: { who: Who; side: Side }) {
     : <div className="pk-front" data-who={who}>{inside}</div>;
 }
 
-function Piles({ who }: { who: Who }) {
+function Piles({ who, side }: { who: Who; side: Side }) {
   const whose = who === 'you' ? 'Your' : 'Their';
   return (
     <div className="pk-piles" data-who={who}>
-      <Pile of={`${who}.deck`} label={`${whose} deck`}><Back /></Pile>
+      <Pile of={`${who}.deck`} label={`${whose} deck`} className={side.deck <= LOW ? 'pk-low' : ''}><Back /></Pile>
       <Pile of={`${who}.discard`} label={`${whose} discard pile`} />
     </div>
   );
@@ -142,8 +143,8 @@ function Table({ board }: BoardProps<PokemonBoard>) {
         <Bench who="you" side={board.you} />
         <Front who="foe" side={board.foe} />
         <Front who="you" side={board.you} />
-        <Piles who="foe" />
-        <Piles who="you" />
+        <Piles who="foe" side={board.foe} />
+        <Piles who="you" side={board.you} />
       </div>
       <PokemonHand />
       <div className="pk-end"><Once side={board.you} /><Controls /></div>
@@ -208,6 +209,7 @@ export default defineGame<PokemonBoard>({
   Face,
   terms: TERMS,
   wiki: true,
+  emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
   about: (card) => ({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
     text: [

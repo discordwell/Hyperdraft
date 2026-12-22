@@ -190,6 +190,7 @@
 .pk-piles[data-who=foe] { right: calc(30 * var(--u)); }
 .pk-piles .t-pile[data-empty] > :first-child { opacity: 0; }
 .pk-piles .t-pile[data-empty] { box-shadow: inset 0 0 0 calc(3 * var(--u)) rgb(255 255 255 / .55); }
+.pk-piles .pk-low .t-pile-count { background: var(--t-bad); scale: 1.35; }
 .pk-piles .t-pile-count { background: var(--edge); color: #fff; font-size: calc(16 * var(--u)); }
 
 .pk-their-hand { top: calc(-26 * var(--u)); right: calc(452 * var(--u)); width: var(--A); display: flex; justify-content: center; }

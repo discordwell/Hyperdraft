@@ -645,7 +645,7 @@ def new_game(cards: dict[str, Card], decks: tuple[list[str], list[str]], seed: i
         g.shuffle(s.deck)
     caller = g.rand(2)
     g.beat("flip", heads=True, why="who chooses", seat=caller)
-    g.ask(caller, "first", "You won the coin flip.", ("first", "second"), _deal, where="words",
+    g.ask(caller, "first", "You won the coin flip. Who goes first can neither attack nor play a Supporter on that turn.", ("first", "second"), _deal, where="words",
           words=("Go first", "Go second"))
     return g
 

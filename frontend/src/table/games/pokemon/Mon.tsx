@@ -1,6 +1,7 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { Painting, Thing, usePlay } from '../../kit';
+import { Arrow, Painting, Thing, usePlay } from '../../kit';
 import type { Move, Who } from '../../types';
 import { Bead, COLOURS, CONDITIONS, ConditionSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
@@ -117,18 +118,20 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
 }
 
 /**
- * One attack of the Active, on its card. Resting on it shows what it does; pressing it does it; pulled, it flies with the
- * pointer and strikes where it is let go. A finger's first tap shows and its second does. Pulled to the own Bench it is the
- * Pokémon that goes there, not its attack.
+ * One attack of the Active, on its card. Resting on it shows what it does. A click or a tap aims it, and a second one, on it
+ * or on whom it is to hit, does it; pulled, it flies with the pointer and strikes where it is let go. Pulled to the own Bench
+ * it is the Pokémon that goes there, not its attack.
  */
 function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?: Strike; target: string | null; by: string }) {
   const play = usePlay<PokemonBoard>();
   const { rest, make, bind, aimed, el, note } = play;
   const own = useRef<HTMLDivElement | null>(null);
+  const [set, setSet] = useState(false); // aimed by a click: it stays so when the pointer leaves
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<{ x: number; y: number; touch: boolean } | null>(null);
   const off = move.why_not !== null;
   useEffect(() => () => rest(null), [rest]);
+  useEffect(() => { if (aimed !== move) setSet(false); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
     return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
@@ -153,7 +156,7 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
       data-aimed={aimed === move ? '' : undefined} data-pulled={pulled ? '' : undefined} data-over={pulled?.over ? '' : undefined}
       style={pulled ? { transform: `translate(${pulled.x}px, ${pulled.y}px)` } : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && !off && rest(move)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && rest(null)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && !from.current && !set && rest(null)}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
@@ -177,8 +180,11 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
           if (over(e)) make(move);
           else rest(null);
         } else if (off) refuse();
-        else if (f.touch && aimed !== move) rest(move);
-        else make(move);
+        else if (set) make(move);
+        else {
+          rest(move);
+          setSet(true);
+        }
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
@@ -193,6 +199,7 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
     >
       <StrikeFace a={a} was={was} />
       {a.text && <p>{a.text}</p>}
+      {set && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }
