@@ -49,6 +49,7 @@ function barred(s: State, id: string): { readonly grab: boolean; readonly hit: b
   const e = new Engine(door.known, s), x = e.foe(id), a = s.arms[0], by = (h: "canGrab" | "canHit"): boolean => x !== undefined && s.foes.some((g) => { const k = e.kind(g); return (h === "canHit" ? k.hooks.canHit?.(e, g, k.n, x) : a === undefined ? undefined : k.hooks.canGrab?.(e, g, k.n, x, a)) === false; });
   return { grab: by("canGrab"), hit: by("canHit") };
 }
+const drawn = new WeakMap<Fight, Map<string, number>>();
 const reached = new WeakMap<Fight, Map<string, Reach | null>>();
 /** Whom it waits for is found by trying: the ship that, once it is caught or gone, leaves this one in reach (player six, 2026-12-22, planned a turn on a Tagalong that looked like all others). */
 function reach(f: Fight, id: string): Reach | null {
@@ -176,6 +177,18 @@ export const rules: Rules = {
     if (!known.has(foe.id)) known.set(foe.id, reach(f, foe.id));
     return known.get(foe.id) ?? null;
   },
+  aims(f, foe, a) {
+    if (typeof a.rib !== "number" || (a.t !== "shot" && a.t !== "lob") || (a.in ?? 0) > 0) return a.rib;
+    let known = drawn.get(f);
+    if (known === undefined) drawn.set(f, (known = new Map()));
+    const key = `${foe.id} ${a.rib}`;
+    if (!known.has(key)) { const e = new Engine(door.known, state(f)), x = e.foe(foe.id); const to = x === undefined ? a.rib : e.aimedAt(a.rib, x);
+      // What a shot before it breaks may be the thing it was drawn to: the end of the turn knows.
+      const hit = f.over !== null || a.t !== "shot" ? [] : [...new Set(rules.ends(f).events.flatMap((q) => (q.by === foe.id && ["wound", "block", "blank"].includes(q.t) && typeof q.rib === "number" ? [q.rib] : [])))];
+      known.set(key, hit.length === 0 || hit.includes(to) ? to : hit.includes(a.rib) ? a.rib : (hit[0] as number));
+    }
+    return known.get(key);
+  },
   goesOn: (kind) => /even caught|caught or not/i.test(KINDS[kind]?.text ?? ""),
   front: (f, rib) => ask(f).front(rib),
   keeps: (f) => ask(f).keeps(),
@@ -221,7 +234,7 @@ export const rules: Rules = {
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
-    if (id === "city") return { title: "Viviston", words: `From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: [(f.city ?? 0) > 0 ? `It fires ${f.city} with us as the turn ends, at the ship with the most hull.` : "", f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : ""].filter((q) => q !== "").join(" ") };
+    if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It fires ${f.city} with us as each turn ends, at the ship with the most hull. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
       const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);

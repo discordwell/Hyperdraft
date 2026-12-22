@@ -1116,3 +1116,77 @@ test("the picture of the city says what its light waits for, and only while it i
     stage.dispose();
   }
 });
+
+test("under a Reading Lamp every line, number and lit rib is where the shots come", async () => {
+  // Player five (2026-12-22): the ring at the lamp's rib said +27, and the three lines still went to the first, the fourth and the fifth.
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const shoots = (rib: number, n: number) => ({ kind: "picket", hull: 90, acts: [{ t: "shot", n, rib }] as readonly Act[] });
+    const s = board({ hand: ["readingLamp", "palm", "palm"], foes: [shoots(0, 10), shoots(3, 10), shoots(4, 7)], wounds: { 3: 6 }, crates: 2, turn: 3 }), stage = up(w, h, phone);
+    const seen = stage as unknown as { p(id: string): Spot; k: number; incoming: ReadonlyMap<string, Spot>; about(v: Fight, id: string | null): ReadonlySet<string> | null; landings(v: Fight): ReadonlyMap<string, Spot> }, on = (id: string): number => { const at = seen.landings(stage.next).get(id) as Spot; return [0, 1, 2, 3, 4].find((r) => Math.abs(stage.rib(r).x - at.x) < 60 * seen.k * (phone ? 1.42 : 1)) ?? -1; };
+    await lies(stage, s);
+    expect(["xf1.0", "xf2.0", "xf3.0"].map(on)).toEqual([0, 3, 4]);
+    // While the lamp is only held over the wound, and once it holds it.
+    const from = { ...seen.p("a0") }, to = { ...seen.p("w3") };
+    stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
+    frame?.(500); frame?.(516);
+    expect(["xf1.0", "xf2.0", "xf3.0"].map(on), "held over it").toEqual([3, 3, 3]);
+    stage.cancel();
+    const it = step(K, s, "grab:a0:w3").state, v = it as unknown as Fight;
+    await lies(stage, it);
+    expect(["xf1.0", "xf2.0", "xf3.0"].map(on), "held").toEqual([3, 3, 3]);
+    expect(rules.ends(v).events.filter((e) => e.t === "wound").map((e) => e.rib)).toEqual([3, 3, 3]);
+    for (const id of ["f1", "f2", "f3"]) { expect(seen.about(v, id)?.has("w3"), id).toBe(true); expect([0, 1, 2, 4].some((r) => seen.about(v, id)?.has(`w${r}`)), id).toBe(false); }
+    expect(["xf1.0", "xf2.0", "xf3.0"].every((id) => seen.about(v, "w3")?.has(id))).toBe(true);
+    // Each number stands by its line's end.
+    for (const id of ["xf1.0", "xf2.0", "xf3.0"]) expect(Math.abs((seen.incoming.get(id) as Spot).x - stage.rib(3).x), id).toBeLessThan(130 * seen.k * (phone ? 1.42 : 1));
+    expect(clashes()).toEqual([]);
+    stage.dispose();
+  }
+});
+
+test("where the board says a shot goes is where it goes, whatever her hands hold", () => {
+  let turned = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    const rib = (i: number): number => (seed * 7 + i * 3) % 5, holds = ["w1", "c0", "w3", "f1"][seed % 4]!, s = board({ hand: [seed % 3 === 0 ? "readingLamp+own" : "readingLamp", "palm:9", "palm"], foes: [0, 1, 2].map((i) => ({ kind: "picket", hull: 90, pull: 5, acts: [{ t: "shot", n: 5 + i, rib: rib(i) }] })), wounds: { 1: 4, 3: 5 }, crates: 3, on: { a0: holds, ...(seed % 5 === 0 ? { a1: "f2" } : {}) }, turn: 3, seed }), v = s as unknown as Fight, end = rules.ends(v);
+    for (const f of v.foes) f.acts.forEach((a) => {
+      const to = rules.aims(v, f, a), hit = end.events.filter((e) => e.by === f.id && ["wound", "block", "blank"].includes(e.t)).map((e) => e.rib);
+      if (to !== a.rib) turned++;
+      for (const r of hit) expect(r, `seed ${seed}, ${f.id}`).toBe(to);
+    });
+  }
+  expect(turned).toBeGreaterThan(20);
+});
+
+test("an act taken back before its first picture leaves the board free in the same moment", async () => {
+  // On a slow machine a second and more goes by between two pictures (2026-12-22: 12 seconds of a board that took nothing).
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), v = s as unknown as Fight, stage = up(), it = step(K, s, "end"), legal = new Set(keys(K, s));
+  await lies(stage, s);
+  stage.show({ see: v, next: it.state as unknown as Fight, played: { n: 1, key: "end", events: it.events as readonly Ev[] }, clock: () => null, legal: new Set() });
+  expect(stage.busy).toBe(true);
+  stage.show({ see: v, next: v, played: null, clock: () => null, legal });
+  expect(stage.busy).toBe(false);
+  stage.down({ ...(stage as unknown as { p(id: string): Spot }).p("a1") });
+  expect(stage.holding).toBe(true);
+  stage.dispose();
+});
+
+test("a line of hers has one row, and nothing lies on it", async () => {
+  // Players six and seven (2026-12-22): its second row lay under the little wreck that was hers.
+  for (const [w, h, phone] of [[1728, 934, false], [1280, 720, false], [844, 390, true]] as const) {
+    const before = board({ hand: ["palm", "palm", "palm"], foes: ["greaser", "picket"], things: [{ kind: "wreck", n: 6, in: "a0" }, { kind: "wreck", n: 5, in: "a1" }], wounds: { 2: 4 }, turn: 3 }), it = step(K, before, "grab:a2:w2"), stage = up(w, h, phone), says = "That's gone right in. Somebody get a hand on it.", v = it.state as unknown as Fight;
+    speak = () => ({ who: "her", says, at: 0 });
+    await lies(stage, before);
+    stage.show({ see: v, next: v, played: { n: 1, key: "grab:a2:w2", events: it.events as readonly Ev[] }, clock: () => null, legal: new Set(keys(K, it.state)) });
+    speak = () => null;
+    for (let i = 1; i < 5; i++) frame?.(1000 + 100 * i);
+    expect(clashes(), `${w}`).toEqual([]);
+    // A finger's board has the room of one row only where no ship's number stands beside it.
+    if (phone) { stage.dispose(); continue; }
+    const row = written.find((q) => q.s.replaceAll("\u00a0", " ") === says);
+    expect(row, `${w}`).toBeDefined();
+    const by = 154 * stage.unit, wreck = { x: by - 50 * stage.unit, y: (stage as unknown as { bar: number }).bar + (66 - 24) * stage.unit };
+    expect((row as Written).y + (row as Written).h, `${w}`).toBeLessThanOrEqual(wreck.y + 4 * stage.unit);
+    expect(clashes()).toEqual([]);
+    stage.dispose();
+  }
+});

@@ -37,6 +37,8 @@ export interface Rules {
   caught(f: Fight, foe: Foe): boolean;
   /** Whether its own line names something it goes on with though it is caught. */
   goesOn(kind: string): boolean;
+  /** The rib an act comes to as things are: the one it is meant for, unless something of hers draws it to another. null: nobody knows. */
+  aims(f: Fight, foe: Foe, a: Act): number | null | undefined;
   /** Why no hand can take hold of a ship as things lie; null: one can, or has it. */
   reach(f: Fight, foe: Foe): Reach | null;
   /** What stands in front of a rib. */

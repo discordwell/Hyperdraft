@@ -224,9 +224,11 @@ export class Stage {
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
     } else {
+      // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (player two, 2026-12-22).
+      const undone = (s.played?.n ?? 0) < this.played;
       this.played = s.played?.n ?? 0;
       this.unsay(this.played);
-      if (s.see !== was.see && (this.playing === null || s.clock() === null)) this.settle(s);
+      if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s);
     }
     if (this.grab !== null && this.legalFor(this.grab.by).length === 0) this.grab = null;
     // What is pressed before the next frame is already where it belongs.
@@ -413,10 +415,12 @@ export class Stage {
   }
   at = () => (id: string): Spot => this.pos.get(id) ?? this.home.get(id) ?? { x: this.w / 2, y: this.h / 2 };
   private p(id: string): Spot { return this.pos.get(id) ?? this.home.get(id) ?? (id === "d" || id === "o" ? this.pile(id === "d") : id === "city" ? this.window : id[0] === "q" ? this.o.her.place(`person:${id.slice(1)}`) : null) ?? { x: -999, y: -999 }; }
+  /** Where a shot of a ship goes now, with what is dragged let go of. Whatever draws a line, lights a rib or takes a drop asks this, and never the act itself: under a Reading Lamp all of them come to its rib (player five, 2026-12-22: the ring there said +27, and the lines went to three others). */
+  private aim(f: Foe, a: Act): number | null | undefined { const { then } = this.outlook ?? {}, v = this.view as Fight; return this.o.rules.aims(!this.busy && then !== undefined && foeOf(then, f.id) !== undefined ? then : v, f, a); }
   /** Shots and shells that come down on a rib, in the order they are drawn from its left: each has its own place there. */
   private landings(v: Fight): Map<string, Spot> {
     const all: { readonly id: string; readonly rib: number; readonly from: number }[] = [];
-    for (const f of v.foes) f.acts.forEach((a, i) => { if (a.rib !== undefined && a.rib !== null && a.n !== undefined && a.t !== "lob") all.push({ id: `x${f.id}.${i}`, rib: a.rib, from: this.p(f.id).x }); });
+    for (const f of v.foes) f.acts.forEach((a, i) => { const rib = this.aim(f, a); if (rib !== undefined && rib !== null && a.n !== undefined && a.t !== "lob") all.push({ id: `x${f.id}.${i}`, rib, from: this.p(f.id).x }); });
     for (const q of v.things) if (typeof q.land === "number") all.push({ id: q.id, rib: q.land, from: this.p(q.id).x });
     const out = new Map<string, Spot>();
     for (let r = 0; r < RIBS; r++) {
@@ -483,7 +487,7 @@ export class Stage {
     // Over another hand it is not let go of: that one takes it, or says why not.
     const met = this.beneath(), other = met !== null && handOf(this.view as Fight, met) !== undefined;
     // The number of a shot may stand aside of its rib: what is brought to it is meant for that rib all the same.
-    const shot = met !== null && met[0] === "x" && (top === null || top.verb === "put" || top.verb === "drop") ? /^x(.+)\.(\d+)$/.exec(met) : null, hit = shot === null ? undefined : foeOf(this.view as Fight, shot[1])?.acts[Number(shot[2])]?.rib;
+    const shot = met !== null && met[0] === "x" && (top === null || top.verb === "put" || top.verb === "drop") ? /^x(.+)\.(\d+)$/.exec(met) : null, from = shot === null ? undefined : foeOf(this.view as Fight, shot[1]), act = shot === null ? undefined : from?.acts[Number(shot[2])], hit = from === undefined || act === undefined ? undefined : this.aim(from, act);
     if (hit != null) { const put = this.laid(grab.by, hit); if (put !== undefined) return put; }
     // All of a rib takes what can stand before it: the end of the shot, the mark on her belly, the rib, and the place above (asked for so, 2026-12-22).
     if (top === null || top.verb === "drop") { const rib = this.column(this.mouse), put = rib === null ? undefined : this.laid(grab.by, rib); if (put !== undefined) return put; }
@@ -919,9 +923,10 @@ export class Stage {
             numbers.push({ id, text: `${a.n}`, note: when(a.in ?? 1), at, to: { x: at.x, y: at.y + 9 }, color: C.bone, alpha: dimmed(f.id) ? 0.35 : 0.85, px: 25 });
             return;
           }
-          if (a.rib === undefined || a.n === undefined) return;
+          const rib = this.aim(f, a);
+          if (rib === undefined || a.n === undefined) return;
           const waits = (a.in ?? 0) > 0;
-          if (a.rib === null) {
+          if (rib === null) {
             // One mark for each shot nobody knows the place of, side by side.
             const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
             numbers.push({ id, text: `${a.n}?`, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
@@ -930,8 +935,8 @@ export class Stage {
           const gun = DRAWN.has(f.kind) && f.kind !== "station" ? null : (this.hulls?.gun(f.id) ?? null);
           const muzzle = gun ?? { x: from.x + (i - (f.acts.length - 1) / 2) * r * 0.5, y: from.y + r * 0.72 };
           // One that a ship before the rib takes ends at that ship's ring, not among its numbers.
-          const shield = a.t === "lob" ? undefined : foeOf(then, rules.front(then, a.rib));
-          const to = a.t === "lob" ? { x: this.rib(a.rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : (lands.get(id) ?? { x: this.rib(a.rib).x, y: this.rib(a.rib).y - 52 * k });
+          const shield = a.t === "lob" ? undefined : foeOf(then, rules.front(then, rib));
+          const to = a.t === "lob" ? { x: this.rib(rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : (lands.get(id) ?? { x: this.rib(rib).x, y: this.rib(rib).y - 52 * k });
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           // One that will not be fired is only shown paling while it is being stopped; a pale number that stays has no meaning.
           if (off && !waits && (come === null || !does(f, a, come, held))) return;
@@ -1013,13 +1018,13 @@ export class Stage {
     const out = new Set<string>([id]), foe = foeOf(v, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
     const lands = (key: string, rib: number): void => { out.add(key); out.add(`w${rib}`); const f = this.o.rules.front(v, rib); if (f !== null) out.add(f); };
     const acts = (f: Foe, a: Act): boolean => (a.in ?? 0) > 0 || this.runs(f, a);
-    if (foe !== undefined) { out.add(foe.id); foe.acts.forEach((a, i) => { if (acts(foe, a) && a.rib !== undefined && a.rib !== null && (id === foe.id || id === `x${foe.id}.${i}`)) lands(`x${foe.id}.${i}`, a.rib); }); }
+    if (foe !== undefined) { out.add(foe.id); foe.acts.forEach((a, i) => { const to = this.aim(foe, a); if (acts(foe, a) && to !== undefined && to !== null && (id === foe.id || id === `x${foe.id}.${i}`)) lands(`x${foe.id}.${i}`, to); }); }
     // Whom it is going for, by its own words: "the hand that's held on longest" (asked for so by the lead, 2026-12-22).
     if (foe !== undefined && id === foe.id) for (const a of foe.acts) if (a.id !== undefined && acts(foe, a)) out.add(a.id);
     for (const q of this.guns()) if (q.key === id || q.from === id || q.to === id) { out.add(q.from); out.add(q.to); out.add(q.key); }
     const thing = thingOf(v, id), rib = isWound(id) ? +id.slice(1) : (thing?.rib ?? null);
     if (typeof thing?.land === "number") lands(id, thing.land);
-    if (rib !== null) { for (const f of v.foes) f.acts.forEach((a, i) => { if (a.rib === rib && acts(f, a)) { out.add(f.id); lands(`x${f.id}.${i}`, rib); } }); for (const q of v.things) if (q.land === rib) out.add(q.id); }
+    if (rib !== null) { for (const f of v.foes) f.acts.forEach((a, i) => { if (this.aim(f, a) === rib && acts(f, a)) { out.add(f.id); lands(`x${f.id}.${i}`, rib); } }); for (const q of v.things) if (q.land === rib) out.add(q.id); }
     const on = handOf(v, id)?.on;
     if (on !== undefined && on !== null) out.add(on);
     for (const a of handsOn(v, id)) out.add(a.id);
@@ -1107,7 +1112,7 @@ export class Stage {
     const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => this.p(a.id)) }; };
     for (const f of foes) {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(v, f);
-      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: hooked({ z, rib: (n) => this.rib(n) }), left: f.hull, of: f.max } } : f.kind === "station" ? { glow: lit(f) ? 1 : next(f) ? 0.3 : 0 } : {}), id: f.id, kind: f.kind, wreck: false, r, number: this.mark(f), hurt: 1 - Math.max(0, f.hull) / Math.max(1, f.max), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(v, f.id) / pull), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(f.acts[i]!.rib as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
+      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: hooked({ z, rib: (n) => this.rib(n) }), left: f.hull, of: f.max } } : f.kind === "station" ? { glow: lit(f) ? 1 : next(f) ? 0.3 : 0 } : {}), id: f.id, kind: f.kind, wreck: false, r, number: this.mark(f), hurt: 1 - Math.max(0, f.hull) / Math.max(1, f.max), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(v, f.id) / pull), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
     }
     for (const q of v.things) if (q.kind === "wreck") {
       const c = common(q.id), held = c.hands.length > 0, fades = !held && q.left !== null && q.land == null ? [0.55, 0.75, 0.95][Math.min(2, q.left)]! : 1;

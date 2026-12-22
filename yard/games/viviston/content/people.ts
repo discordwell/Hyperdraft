@@ -302,7 +302,7 @@ export const PEOPLE = {
   wiebke: {
     tier: "plain", looks: "claw",
     fight: rule({
-      n: { hands: 2, share: 2 }, text: "A foe that breaks with {hands:word} hands on it leaves {hands:word} wrecks.",
+      n: { hands: 2, share: 2 }, text: "A foe that breaks while {hands:word} hands hold it leaves {hands:word} wrecks.",
       on: {
         // Told of each hand that was on it, the strongest first: that one has the wreck.
         broke: (c, a, _n, what) => {

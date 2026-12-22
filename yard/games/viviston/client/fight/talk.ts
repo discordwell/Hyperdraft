@@ -34,8 +34,8 @@ export function stand(t: CanvasRenderingContext2D, v: Fight, line: Line, e: Eye,
     return out === 0 && on === 0;
   };
   if (line.who === HERS) {
-    // Where the page's own line of hers stands (board.css.ts).
-    for (const wide of page.phone ? [190, 120] : [330 * z, 190 * z]) { const it = speech(t, line.says, wide, px), x = page.phone ? 90 : 150 * z, y = page.top + (page.phone ? 6 : 12 * z); if (clear(x, y, it)) return { x, y, px, ...it }; }
+    // Where the page's own line of hers stands (board.css.ts): in one line, for a second one lies on the wrecks that are hers (players six and seven, 2026-12-22).
+    for (const wide of page.phone ? [330, 190, 120] : [640 * z, 330 * z, 190 * z]) { const it = speech(t, line.says, wide, px), x = page.phone ? 90 : 150 * z, y = page.top + (page.phone ? 6 : 12 * z); if (clear(x, y, it)) return { x, y, px, ...it }; }
     return poor;
   }
   const f = foeOf(v, line.who);

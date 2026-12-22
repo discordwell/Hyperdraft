@@ -105,7 +105,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   warden: ["A shell that comes down there is a shot."],
   sunny: ["What she got back in the fight is taken off: what counts is the difference."],
   junho: ["If no hand is empty the thing drifts, and the next one in that turn may still be his."],
-  wiebke: ["Three hands on it, still two wrecks."],
+  wiebke: ["Three hands on it, still two wrecks.", "A ship we throw is in no hand any more when it breaks: one wreck."],
   bernadette: ["A ship that is caught as it is grabbed without her is the first one too, and then the next turn has all its places.", "A ship that nothing can catch does not count as the first."],
   usher: ["Whatever the reason. A hand that holds something again by the end of the turn just holds it."],
   wilf: ["A thing, not a ship. If the first thing thrown comes back by itself, that was the one. Something with the number 1 does not come back."],

@@ -172,7 +172,7 @@ export const THEY_SAY = {
   privateer: ["It's not personal. It's so much a ton.", "Nothing against you. We've a boat to pay off."],
   /** The last ship, before it breaks open: one line for each station that fires. All one voice. */
   departments: [
-    "Gunnery sends its compliments.",
+    "Gunnery again. The compliments still stand.",
     "Damage Control regrets the noise.",
     "The Galley would like its door back.",
     "Signals is out of breath. One moment.",

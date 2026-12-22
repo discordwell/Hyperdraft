@@ -57,7 +57,7 @@ export const SIGNALS = {
   knocking: {
     acts: [1],
     picture: "One of our containers. Somebody's knocking on the inside of it.",
-    says: ["It's been going since the last port. Two knocks, and then a wait, in case it's a bad time."],
+    says: ["It's been going since breakfast. Two knocks, and then a wait, in case it's a bad time."],
     choices: [
       { id: "open", label: "Open it", price: [{ v: "pay", n: 1 }], gain: [{ v: "person" }], then: "We can't deliver it now. Somebody's been living in it." },
       { id: "supper", label: "Push some supper under the door", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
