@@ -177,7 +177,9 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
   const { table: t, rect, phone, size } = props;
   const f = t.held?.run != null && t.held.way?.hint !== true ? t.held.run.f : t.playing?.key === "end" ? t.playing.from : t.fight;
   const now = COLOURS.reduce((n, c) => n + f.mana[c], 0);
-  const cupH = phone ? 36 : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
+  // With no source laid the cup has the corner to itself, and is as a desk's.
+  const low = phone && f.sources.length > 0;
+  const cupH = phone ? (low ? 36 : 50) : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
   const cupW = Math.min(rect.w, Math.round(cupH * 1.4));
   const mark = (c: string, n: number): ReactNode => <Glyph key={c} name={c} size={n} />;
   return (
@@ -190,7 +192,7 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
       <div style={{ position: "relative", width: cupW, height: cupH, flex: "none" }}>
         <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={cupW} height={cupH} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP }} />
         <span className="display" style={{ position: "absolute", right: "17%", top: "12%", fontSize: Math.round(Math.min(cupH * 0.42, 30)), lineHeight: 1, color: "var(--game-glow)" }}>{now}</span>
-        <span className="display" style={{ position: "absolute", left: phone ? "14%" : "10%", right: phone ? "46%" : "10%", top: phone ? "34%" : "54%", display: "flex", justifyContent: "center", gap: phone ? 2 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13, lineHeight: 1 }}>
+        <span className="display" style={{ position: "absolute", left: low ? "14%" : "10%", right: low ? "46%" : "10%", top: low ? "34%" : phone ? "58%" : "54%", display: "flex", justifyContent: "center", gap: phone ? 2 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13, lineHeight: 1 }}>
           {COLOURS.filter((c) => f.mana[c] > 0).map((c) => <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>{mark(c, phone ? 11 : 15)}{!phone && f.mana[c]}</span>)}
         </span>
       </div>
