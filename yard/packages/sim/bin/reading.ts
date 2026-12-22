@@ -227,6 +227,9 @@ const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - beg
 /** This build's sim cannot set a player's cards: only the plain runs are played. */
 let plainOnly = false;
 
+/** Once the quick player is chosen, a run of the slow one that is still out has nothing left to tell, and holds a slot for as long as the longest take. */
+const moot = (c: Chunk): boolean => pilot?.quick === true && !c.arm.quick;
+
 /** Chunks a stopped reading left unfinished are finished first, so no run is dropped for having been a long one. */
 const left = given.filter((c) => !whole(c));
 /**
@@ -239,6 +242,7 @@ type Job = { readonly chunk: Chunk; /** The seed of the one run of it that is pl
 function longOnes(): Job | null {
   if (limit - spent() < Math.min(SHORTEST * 60_000, limit / 2)) return null;
   for (const chunk of given) {
+    if (moot(chunk)) continue;
     const long = results.get(chunk.file)?.failed.find((f) => gaveUp(f) && !again.has(`${chunk.file} ${f.seed}`));
     if (long === undefined) continue;
     again.add(`${chunk.file} ${long.seed}`);
@@ -260,6 +264,7 @@ function sameAsBefore(): Ask["alike"] {
 /** The kinds of deck left to play where that page stands: none, if it has them. */
 const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
 function take(): Job | null {
+  while (left.length > 0 && moot(left[0]!)) left.shift();
   if (left.length > 0) {
     const c = left.shift()!;
     const had = results.get(c.file)!;
@@ -278,6 +283,7 @@ function take(): Job | null {
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
     writeWhole(file("pilot.json"), JSON.stringify(pilot));
+    children.forEach((its, child) => moot(its) && child.kill("SIGTERM"));
     c = ask();
   }
   if (c === "design") {
@@ -304,8 +310,8 @@ function patience(c: Chunk): number {
   return s.length < 5 ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
 }
 
-const children = new Set<ReturnType<typeof spawn>>();
-atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
+const children = new Map<ReturnType<typeof spawn>, Chunk>();
+atEnd(() => children.forEach((_, c) => c.kill("SIGTERM")));
 /** How long each run took by the clock, by the player's form. A machine that is shared takes many times what a run is worth. */
 const took = new Map(readJson<Spent>("spent.json")?.took ?? [true, false].map((quick): [boolean, number[]] => [quick, []]));
 /** How many of a chunk's runs still fit; by a guess, until one is done. */
@@ -330,7 +336,7 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
     stdio: ["ignore", "ignore", "pipe"],
     env: { ...process.env, ...slots.env },
   });
-  children.add(child);
+  children.set(child, c);
   let said = "";
   child.stderr.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-4000)));
   return new Promise((done, fail) => {
@@ -342,8 +348,8 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
       if (half()) process.send?.("half");
       if (signal === null && code !== null) timed(c, had, Date.now() - from);
       writeWhole(file("spent.json"), JSON.stringify({ ms: spent(), took: [...took] } satisfies Spent));
-      // A second try that comes to nothing leaves the run as it was: given up.
-      if (bounded !== undefined) return done();
+      // A second try that comes to nothing leaves the run as it was: given up. And one of the slow player is let go of once the quick one is chosen.
+      if (bounded !== undefined || moot(c)) return done();
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
       if (c.arm.arm === "before" && !stopping && !whole(c)) {
         beforeCannot = cannot ?? said.trim().split("\n").at(-1) ?? "";
@@ -387,7 +393,7 @@ async function play(): Promise<void> {
   const running = new Set<Promise<void>>();
   const clock = setTimeout(() => {
     stopping = true;
-    children.forEach((c) => c.kill("SIGTERM"));
+    children.forEach((_, c) => c.kill("SIGTERM"));
     wake();
   }, Math.max(0, limit - spent()));
   const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);

@@ -83,6 +83,16 @@ describe.skipIf(!COMMITTED)("reading", () => {
     expect(facts.seeds!.flatMap((s) => s.runs.map((r) => r[0]))).toEqual(expect.arrayContaining(gone));
   });
 
+  it("once the quick player is chosen, no slot goes to a run of the slow one that was left unfinished", async () => {
+    mkdirSync(join(dir, "f"));
+    writeFileSync(join(dir, "f/given.jsonl"), `${JSON.stringify({ file: "plain-strongest-0", arm: { arm: "plain", who: "strongest", quick: false }, seeds: "confirm", from: 0, runs: 1 })}\n`);
+    writeFileSync(join(dir, "f/pilot.json"), JSON.stringify({ quick: true, runs: 3, strongestAlone: 0, quickAlone: 0, times: 12 }));
+    expect(await reading("f", 0.25)).toMatchObject({ code: 0 });
+    const its = readdirSync(join(dir, "f"));
+    expect(its).not.toContain("plain-strongest-0.jsonl");
+    expect(its.filter((f) => f.startsWith("plain-strongest-quick-"))).not.toEqual([]);
+  });
+
   it("writes no page where no run was played, and says so", async () => {
     const r = await reading("b", 0);
     expect(r.code).toBe(1);
