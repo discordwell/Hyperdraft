@@ -84,7 +84,7 @@ export function makeRoad(table, toy, words) {
       const carries = q.kind === 'fight' ? T.trades[q.trade] : q.kind === 'hail' ? card(T.ships[STOPS[q.hail].ship]).name : q.part ? part(q.part).name : q.way ? part(q.way).name : ''
       stops.push(`<button class="stop ${cls}" data-stop="${k}"${may ? ` data-road="${isNext ? 'next' : 'after'}:${l}"` : ''} style="left:${x}px;top:${y}px">${mark({ ...q, pic: picOf(q) })}<span>${{ fight: 'Fight', hard: 'Hard fight', hail: 'A hail', wreck: 'Wreck', quiet: 'Quiet water', works: 'The Works' }[q.kind]}</span>${carries ? `<em class="${q.kind === 'fight' ? `t${q.trade}` : ''}">${esc(carries)}</em>` : ''}</button>`)
     }))
-    const [cx, cy] = W.px(rows + 1, 1, CHAIN).map(Math.round), [lx, ly] = spot(rows + 2)
+    const [cx, cy] = W.px(rows + 1, 1, CHAIN).map(Math.round), [lx, ly] = W.px(rows + 2, 1, 160).map(Math.round)
     stops.push(`<button class="stop chain${s.at === rows + 1 ? ' here' : ''}" data-stop="${rows + 1}.1" style="left:${cx}px;top:${cy}px"><span>${esc(R.HARBOR.end)}</span></button>`, `<button class="stop wall" data-stop="${rows + 2}.1" style="left:${lx}px;top:${ly}px"><span>The first wall</span></button>`)
     W.paint(lanes, Array.from({ length: s.at + 1 }, (_, at) => [at, laneOf(at)])); W.lies(...here, to ?? (s.at === rows ? [rows + 1, 1] : null))
     return `<div class="chart"><svg>${lines}</svg>${stops.join('')}<div class="tip" hidden></div></div>`
@@ -127,7 +127,7 @@ export function makeRoad(table, toy, words) {
     },
     works: (v) => {
       const { stock, way, strike } = s.here, buys = s.want.buys ?? [], cost = (n) => `<b class="cost">${n}</b>`
-      return [said('works'), `<div class="two"><div><h3>Parts</h3><div class="picks">${stock.map((q) => pick(`buy:${q.id}`, partFace(q.id, cost(q.price)), buys.includes(q.id))).join('') || none('Nothing left', 'You have what there was.')}</div></div>${way ? `<div><h3>A new way to move</h3><div class="picks">${pick('way', partFace(way.id, [...s.ways, ...s.parts].includes(way.id) ? 'yours already' : cost(way.price)), s.want.way)}</div></div>` : ''}<div class="strike"><h3>Strike a card ${cost(strike)}</h3>${chips('strike', [...new Set(s.deck)], (id) => s.want.strike === id, (id) => ` <i>${s.deck.filter((c) => c === id).length}</i>`)}</div></div>${crowd(v)}`]
+      return [`${said('works')}<div class="strike"><h3>Strike a card ${cost(strike)}</h3>${chips('strike', [...new Set(s.deck)], (id) => s.want.strike === id, (id) => ` <i>${s.deck.filter((c) => c === id).length}</i>`)}</div>`, `<div class="two"><div><h3>Parts</h3><div class="picks">${stock.map((q) => pick(`buy:${q.id}`, partFace(q.id, cost(q.price)), buys.includes(q.id))).join('') || none('Nothing left', 'You have what there was.')}</div></div>${way ? `<div><h3>A new way to move</h3><div class="picks">${pick('way', partFace(way.id, [...s.ways, ...s.parts].includes(way.id) ? 'yours already' : cost(way.price)), s.want.way)}</div></div>` : ''}</div>${crowd(v)}`]
     },
   }
   function answered(v) {
