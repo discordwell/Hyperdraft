@@ -4,7 +4,7 @@
 // each mechanic happens, so a counter stuck at zero points at dead code or
 // dead content.
 
-import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
+import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, RunState, LegalAction, LogEntry, RelicId } from "@yard/core";
 import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -269,21 +269,22 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back. Counts the
- * board from `before` through the step's events up to the enemy turn's block.
+ * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
+ * engine/down.ts) with it.
  */
 function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry[]): string | null {
   if (before.screen.screen !== "encounter") return null;
   const enc = before.screen.enc;
   const def = game.content.cases[enc.caseId];
   if (def === undefined || (def.enemies.length === 0 && def.waves.length === 0)) return null;
-  let board = enc.enemies.length;
+  let board = enc.enemies.length + (enc.down?.length ?? 0);
   const walk = (entries: readonly LogEntry[]): boolean => {
     for (const entry of entries) {
       if ("block" in entry) {
         if (entry.block === "enemyTurn") return true;
         if (walk(entry.children)) return true;
       } else if (entry.e === "arrived") board += 1;
-      else if (entry.e === "defeated") board -= 1;
+      else if (entry.e === "defeated" && entry.up === undefined) board -= 1;
     }
     return false;
   };
@@ -398,6 +399,8 @@ export type EncounterSetup = {
   readonly hp: number;
   /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
   readonly kit?: readonly FindDef[];
+  /** Who owes the player one as it starts. */
+  readonly favors?: RunState["favors"];
 };
 
 /** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
@@ -442,6 +445,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
     relics: setup.relics,
     flags: setup.flags,
   });
+  if (setup.favors !== undefined) run.favors = setup.favors;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;

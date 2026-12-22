@@ -5,8 +5,8 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import type { CardId, EnemyDef } from "@yard/core";
-import { andList, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
+import type { CardId, EnemyDef, FavorDef } from "@yard/core";
+import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -808,6 +808,20 @@ function inCases(model: Model, from: string, p: PersonFacts, cases: readonly Cas
   return andList([...open, ...later]);
 }
 
+/** What each favor does, act by act where the acts differ. */
+function favorText(model: Model, f: FavorDef): string {
+  const says = f.cards.map((c) => cardTextAt({ game: model.game, combat: null }, cardDef(model.game.content, c), 0));
+  return new Set(says).size === 1 ? says[0]! : says.map((t, i) => `Act ${i + 1}: ${t}`).join(" ");
+}
+
+/** Who may come to owe you one, and what each does when you ask. */
+function owedList(model: Model, from: string): string {
+  const all = Object.values(model.game.content.favors ?? {});
+  if (all.length === 0) return "";
+  const rows = all.map((f) => `<li id="owes-${esc(slugOf(f.id))}"><b>${esc(f.name)}</b> ${rich(favorText(model, f), ro(model, from))}</li>`).join("");
+  return `<h2>Who may owe you one</h2><p>Up to ${RACK} people can owe you at once. In a fight, on your turn, each does this once, for no energy.</p><ul class="owed">${rows}</ul>`;
+}
+
 function peoplePage(model: Model): string {
   const from = "people.html";
   const acts = [...new Set(model.people.map((p) => p.act))].sort();
@@ -829,7 +843,7 @@ function peoplePage(model: Model): string {
       return act === SPOILER_ACT ? spoiler(`Met first in Act ${act}: ${list.length} ${list.length === 1 ? "person" : "people"}.`, inner) : `<h2>Met in Act ${act}</h2>${inner}`;
     })
     .join("\n");
-  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: groups });
+  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: `${owedList(model, from)}${groups}` });
 }
 
 // ---------------------------------------------------------------------------
@@ -1064,6 +1078,7 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   for (const c of model.cases) add(casePath(c), casePage(model, c));
   if (model.flags.length > 0) add(flagsPath(), flagsPage(model));
   if (model.people.length > 0) add("people.html", peoplePage(model));
+  for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
   if ((model.own.runParts ?? []).length > 0) {
     add(RUN_PATH, runPage(model));
     search.push({ t: runTitle(model), k: "The run", u: RUN_PATH, x: "", m: (model.own.runParts ?? []).map((p) => p.title).join(" ") });

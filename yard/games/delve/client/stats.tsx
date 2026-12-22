@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -153,10 +154,13 @@ export function Stats(props: ViewProps<Shape>): ReactNode {
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   return (
-    <div data-stats="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px", marginTop: 16, paddingLeft: 4 }}>
-      {statLines(o).map((l) => (
-        <StatLine key={l.id} line={l} />
-      ))}
+    <div data-stats="" style={{ marginTop: 16, paddingLeft: 4 }}>
+      <RunDeal />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px" }}>
+        {statLines(o).map((l) => (
+          <StatLine key={l.id} line={l} />
+        ))}
+      </div>
     </div>
   );
 }

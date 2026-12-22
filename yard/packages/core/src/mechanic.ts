@@ -66,7 +66,7 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
 export type FoeRules<S = Json> = {
   /** It came in once the fight had opened (a wave, a summon, a module's arrival), before it shows a move. */
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
-  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `standUp`. */
+  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
   /** The move it shows for the turn to come, given the one its pattern chose. The pattern has moved on either way. */
   readonly move?: (es: EncSim, s: S, foe: EnemyUid, picked: ActionId) => ActionId;

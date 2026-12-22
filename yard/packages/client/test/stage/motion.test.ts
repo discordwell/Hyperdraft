@@ -284,7 +284,7 @@ describe("the mesh", () => {
     inner.arts.set("idle", art);
     inner.idle = art;
     const r = { who: 1, kind: "fighter", height: 200, clip: null } as unknown as Rig;
-    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
+    const at = (body: Body | null): Sample => ({ x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body, sx: 1, sy: 1, pose: "idle", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, lie: 0 });
     v.draw(r, at(null), { flash: null, ink: null }, 0);
     expect(v.body.renderable).toBe(true);
     expect(inner.mesh).toBeNull();

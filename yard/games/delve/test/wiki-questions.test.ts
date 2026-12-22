@@ -281,14 +281,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-move": {
     says: "fact",
-    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; the front Miner uses his pick instead, and the one behind him makes his in order; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
+    shows: "every foe of the pack at the front: one that repeats its moves makes them in its order twice round in two runs, cards laid or not; the front Miner uses his pick instead, and the one behind him makes his in order; a Crawler over block 1 Drops in the place of one; one that picks makes only the moves it lists, in another order in another run; a night thing that shies from a light makes the move after the one it lost",
     play: () => {
       const foes = Object.values(game.content.enemies) as EnemyDef[];
       const named = (d: EnemyDef, id: string): string => d.pattern.actions.find((a) => a.id === id)!.name;
       const orderOf = (d: EnemyDef): string[] => (d.pattern.then.kind === "cycle" ? [...d.pattern.opener, ...d.pattern.then.order, ...d.pattern.then.order] : []).map((id) => named(d, id));
       const TURNS = 9;
       const moves = (d: EnemyDef, seed: number, rows: readonly string[] = [""]): (string | null)[] => {
-        const f = fight(["wedge", "pick"], { foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
+        // In the caves every foe's move shows, one's that hangs over the course too.
+        const f = fight(["wedge", "pick"], { place: "salt", foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
         return Array.from({ length: TURNS }, (_, turn) => {
           const shown = f.next();
           // Some foes take a card or a block: the row is laid on the turns it may be.

@@ -10,7 +10,7 @@
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
-import type { ActionDef, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, Economy, EnemyDef, Op } from "../../../packages/core/src/index.ts";
 import type { FoeKey } from "./foes.ts";
 import { RISE } from "./statuses.ts";
 
@@ -27,6 +27,13 @@ export const ELITE_BOSS_HP = 11000;
 
 /** A foe's `hardBaseHp` for the health `met` a player meets on Hard: an elite's and a boss's before `ELITE_BOSS_HP`. */
 export const hardBase = (role: EnemyDef["role"], met: number): number => (role === "elite" || role === "boss" ? Math.floor((met * 10000) / ELITE_BOSS_HP) : met);
+
+/**
+ * What Hard changes in the run (`economy.hard`): an elite's and a boss's health over its own (`ELITE_BOSS_HP`), and the
+ * lead board's parts. Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts
+ * firstEliteBy): on day 5 both were due, and the midpoint was dropped unfought (T5 r1).
+ */
+export const HARD: Economy["hard"] = { leadLifespan: 0, eliteBossHp: ELITE_BOSS_HP, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 };
 
 /** What a move gains on Hard beyond its size, in words the game has. */
 export type MoveGain = {
@@ -68,8 +75,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
   // Shake Loose dug ore for as long as a slow foe let them).
-  shell: { hits: 1.6, health: 1.15, moves: { "Close Up": { rise: 3 } } },
-  crawler: { hits: 1.6, health: 1.15 },
   hod: { hits: 1.6, health: 1.15 },
   climber: { hits: 1.6, health: 1.15 },
   serpent: { hits: 1.6, health: 1.2, rise: 3 },
@@ -86,9 +91,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
   // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
   hornblower: { hits: 1.5, health: 1.12 },
-  hallminer: { hits: 1.5, health: 1.12 },
-  thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
-  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {

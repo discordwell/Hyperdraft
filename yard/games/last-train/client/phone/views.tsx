@@ -18,6 +18,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/Credits.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
+import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { DIFFICULTIES, givesUpLine, streakLine } from "../../../../packages/shell/src/session/past.ts";
@@ -131,7 +132,7 @@ export function PhoneTitle(props: Props) {
   const save = props.model.shell.save;
   const credits = (words.credits ?? []).length > 0;
   const row = [...(save.kind === "ok" ? ["CONTINUE"] : []), "NEW RUN", "SETTINGS", ...(credits ? ["CREDITS"] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [`Save not loaded: ${save.why}.`] : [], marks: Math.min(MARKS, store.past.last.length) });
+  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length) });
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PhonePoster L={L} alt={words.title} />
@@ -141,11 +142,7 @@ export function PhoneTitle(props: Props) {
             {TITLE_LINE}
           </p>
         )}
-        {save.kind === "stale" && (
-          <p className="small" data-save-stale="true" style={{ margin: 0, fontSize: 12 }}>
-            Save not loaded: {save.why}.
-          </p>
-        )}
+        {save.kind === "stale" && <SaveRefused save={save} />}
         <div style={BUTTONS}>
           {save.kind === "ok" && (
             <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={BUTTON}>

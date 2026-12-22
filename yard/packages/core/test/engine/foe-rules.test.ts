@@ -6,7 +6,7 @@ import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
 import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, standUp } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef, showAction } from "../../src/engine/intents.ts";
@@ -90,7 +90,7 @@ describe("a module's rules for its foes", () => {
         acts: (sim, _s, foe) => {
           if (!raise || foe !== sim.enc.enemies.at(-1)!.uid) return false;
           raise = false;
-          standUp(sim, fell[0]!);
+          raiseFallen(sim, fell[0]!);
           return true;
         },
       },

@@ -1,0 +1,75 @@
+// What the King takes and a Hall Miner carries (the foes' rule 3, 2026-12-22): a card, and a block of the course. Until
+// the one who carries them falls they are out of the fight. Then the card is in her hand and the block at the right end
+// of the course as her next turn starts. A held card waits in the exhausted pile, as a thing that stands does.
+
+import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
+import { emitMech, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
+import type { CourseState, FoeState } from "../../types.ts";
+import { COURSE } from "../../types.ts";
+import { letGo, rowPort } from "../ops/row.ts";
+import type { FoeCtx } from "./foe.ts";
+
+/** The course never goes below this many blocks: he takes the card and leaves the block. */
+const LEAST = 3;
+
+/** Whether a Hall Miner carries nothing: `holds` is the card in his arms, `n` the blocks. */
+export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
+
+/**
+ * Takes a card or a standing thing, and the block `at` (from 0) it lay on: the course closes up over it. A used-up card
+ * has left the fight, so its block goes alone. Returns what there is to carry; null for nothing.
+ */
+export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "holds" | "n"> | null {
+  const { es, c } = x;
+  const stood = c.built.find((b) => b.uid === uid);
+  const used = stood === undefined && zoneOf(es.enc, uid as CardUid) === "exhausted";
+  const block = c.len > LEAST;
+  if (used && !block) return null;
+  if (!used) {
+    if (stood !== undefined) c.built.splice(c.built.indexOf(stood), 1);
+    else {
+      letGo(es, uid);
+      toExhausted(es, uid as CardUid);
+    }
+    x.sign("takes", { card: uid });
+  }
+  if (block) {
+    x.sign("takes", { block: at });
+    closeUp(c, at);
+  }
+  return { holds: used ? [] : [uid], n: block ? 1 : 0 };
+}
+
+/** The course is a block shorter: everything right of `at` moves one to the left, with what lies on the blocks. */
+function closeUp(c: CourseState, at: number): void {
+  const shut = <T>(on: { [block: string]: T }): { [block: string]: T } => Object.fromEntries(Object.entries(on).flatMap(([b, v]) => (Number(b) === at ? [] : [[Number(b) > at ? Number(b) - 1 : b, v]])));
+  c.len -= 1;
+  for (const b of c.built) if (b.at > at) b.at -= 1;
+  if (c.sand !== undefined) c.sand = shut(c.sand);
+  if (c.stones !== undefined) c.stones = shut(c.stones);
+}
+
+/** What he carried is hers again as her next turn starts: the card beside that turn's whole draw, the block by `blocksBack`. */
+export function giveBack({ es, c, me, foe, sign }: FoeCtx): void {
+  for (const uid of me.holds ?? []) {
+    toDiscard(es, uid as CardUid);
+    rowPort(es).backNext(uid);
+    sign("gives", { card: uid });
+  }
+  const n = me.n ?? 0;
+  if (n === 0) return;
+  c.back = (c.back ?? 0) + n;
+  sign("gives", { foe });
+}
+
+/** The blocks owed join the course at its right end as Wren's turn starts (`CourseState.back`). */
+export function blocksBack(es: EncSim, c: CourseState): void {
+  const n = c.back ?? 0;
+  delete c.back;
+  if (n === 0) return;
+  c.len += n;
+  emitMech(es, COURSE, "widened", n);
+}
+
+/** The cards the foes hold: they wait in the exhausted pile and are not used up. */
+export const heldCards = (c: CourseState): readonly number[] => Object.values(c.foes ?? {}).flatMap((me) => me.holds ?? []);
