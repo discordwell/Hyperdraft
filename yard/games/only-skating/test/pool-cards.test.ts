@@ -436,6 +436,9 @@ describe("the slam", () => {
     const hit = edit(game, played(["slam_section", "ollie"], "bite"), (es) => void ((es.enc.mech!["line"] as unknown as LineState).grip = 0));
     const next = ride(hit);
     expect([hand(next), energy(next)]).toEqual([5 + 2, 3 - 1 + 1]);
+    // A fall as she rides on is after her last play: what it pays waits for her next turn too.
+    const rode = ride(edit(game, played(["slam_section", "disaster"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).grip = 1)));
+    expect([hand(rode), energy(rode)]).toEqual([5 + 2, 3 - 1 + 1]);
     const soft = at(["slam_section", "drop_in"], "dummy", ["slam_section"]);
     expect(hp(soft) - hp(playAll(soft, ["slam_section", "drop_in"]))).toBe(0);
   });

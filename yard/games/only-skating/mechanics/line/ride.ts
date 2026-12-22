@@ -135,10 +135,11 @@ export const fallTakes = (es: EncSim, s: LineState): number => (standing(es, s, 
 
 /**
  * A wipe-out (promise 8): 4 more health and one energy less; the line is kept. From a ride it settles as her turn starts,
- * and the energy is that turn's (`afterDraw` reads `wipedOut`); from a card in the middle of her turn (`now`) it is her
- * next one's. Death Grip's first costs nothing. What waits for a wipe-out hears it either way.
+ * and the energy is that turn's (`afterDraw` reads `wipedOut`); from a card in the middle of her turn it is her next one's,
+ * and so it is as she rides on. Death Grip's first costs nothing. What waits for a wipe-out hears it either way, and what
+ * it draws or gives comes at once only in the middle of her turn.
  */
-export function wipeOut(es: EncSim, s: LineState, now = false): void {
+export function wipeOut(es: EncSim, s: LineState, at: "turnStart" | "herTurn" | "ridingOn"): void {
   if (!canFall(es, s)) return stood(es, s, "noFall");
   if (holds(es, "training_wheels")) return partDid(es, "training_wheels", 1);
   if (s.deathGrip.armed && !s.deathGrip.spent) {
@@ -146,13 +147,13 @@ export function wipeOut(es: EncSim, s: LineState, now = false): void {
     emitMech(es, LINE, LINE_EV.wipedOut, 0);
   } else {
     const takes = fallTakes(es, s);
-    if (now) s.next.energy -= lineTuning(es.game).wipeOut.energy;
+    if (at !== "turnStart") s.next.energy -= lineTuning(es.game).wipeOut.energy;
     else s.wipedOut = true;
     emitMech(es, LINE, LINE_EV.wipedOut, takes);
     if (takes > 0) loseHealth(es, s, takes);
     else stood(es, s, "softFall");
   }
-  fire(es, s, "wipeOut", { now });
+  fire(es, s, "wipeOut", { now: at === "herTurn" });
 }
 
 /** The foe who has her grabbed while he stands, or null. */
@@ -169,7 +170,7 @@ function tearLoose(es: EncSim, s: LineState): void {
   if (pays) {
     spendGrip(es, s, grip, true);
     emitMech(es, LINE, LINE_EV.grip, s.grip);
-  } else wipeOut(es, s, true);
+  } else wipeOut(es, s, "ridingOn");
 }
 
 /** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */
@@ -185,7 +186,7 @@ function fightOpens(es: EncSim, s: LineState): void {
     s.grip += grip;
     partDid(es, "slate_tape", grip);
   }
-  if (holds(es, "loose_trucks")) wipeOut(es, s);
+  if (holds(es, "loose_trucks")) wipeOut(es, s, "turnStart");
 }
 
 /** Whether all her Block stays as her turn starts: under Last Rail or Scab Over (promise 13). */
@@ -206,7 +207,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
       if (takes === "grip") {
         spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
-      } else wipeOut(es, s);
+      } else wipeOut(es, s, "turnStart");
     }
     if (es.enc.outcome !== null) return;
     const size = barSize(s.bar);

@@ -592,7 +592,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   }),
   // She falls in the middle of her turn: what the fall takes of her energy, it takes next turn.
   wipe: {
-    apply: (at) => (wipeOut(at.es, at.s, true), true),
+    apply: (at) => (wipeOut(at.es, at.s, at.now ? "herTurn" : "ridingOn"), true),
     say: () => "wipe out",
     worth: (_n, p) => -2 * p.wipeOut,
     terms: ["wipe-out"],
