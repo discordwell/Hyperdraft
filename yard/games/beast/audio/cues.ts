@@ -145,6 +145,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   found: "thing.found",
   prized: "thing.prized",
   panicked: "fright.panic",
+  // The cards he drew past the deal give the cage panic: the same jolt as a thing's.
+  dug: "fright.panic",
   barsUp: "bars.up",
   barsDown: "bars.down",
   hypeUp: "hype.up",

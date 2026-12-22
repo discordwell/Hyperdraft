@@ -25,7 +25,7 @@ import { makersOf } from "../../content/statuses.ts";
 import { trophiesOf } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
-import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
+import { cagePush, corneredStacks, frightOf, ownPanic, spookedOn } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
@@ -35,7 +35,7 @@ export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
-export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
+export const CAGE_COUNT_IDS = ["fright", "panic", "own", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
@@ -81,10 +81,17 @@ function setPanic(s: CageState, e: EnemyState, n: number): void {
   s.panic[key(e.uid)] = to;
 }
 
+/** The cage's own panic set to n; the cards that gave it stay counted. */
+function setOwn(s: CageState, n: number): void {
+  const cards = s.dug?.cards ?? 0;
+  if (whole(n) === 0 && cards === 0) delete s.dug;
+  else s.dug = { cards, panic: whole(n) };
+}
+
 /**
  * The push in the cage set to n, through its panic: the last thing in takes what is added, and what is taken comes off
- * the last thing in first. The things' own push stays, so the push falls no lower than it; with panic "off" nothing
- * moves it.
+ * the last thing in first, then off the cage's own. The things' own push stays, so the push falls no lower than it; with
+ * panic "off" nothing moves it.
  */
 function setPush(es: EncSim, s: CageState, n: number): void {
   const ctx = ctxOf(es);
@@ -103,6 +110,7 @@ function setPush(es: EncSim, s: CageState, n: number): void {
     else s.panic[key(uid)] = has - off;
     change += off;
   }
+  if (change < 0) setOwn(s, ownPanic(s) + change);
 }
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
@@ -159,6 +167,17 @@ export function cageCounts(): readonly CountDef[] {
       // Only a thing in the cage holds panic (a loose thing at its nerve runs in), and every turn's end empties the cage:
       // the door forgets it, a burst lets it out with none (LN354).
       empties: "turn-end",
+    },
+    {
+      id: "own",
+      name: "the cage's own panic",
+      on: "fight",
+      read: (_es, s) => ownPanic(stateOf(s)),
+      set: (_es, s, n) => setOwn(stateOf(s), n),
+      says: "The cards I draw after my five add to it, and it pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
+      // Raised by a card that draws; lowered by a calm and by the turn's end. Taken away, a short cage holds.
+      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
+      mechanic: "the cage",
     },
     {
       id: "push",

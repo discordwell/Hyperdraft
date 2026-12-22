@@ -38,8 +38,8 @@ import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
-import { frightOf, inCage, pushOf } from "./rules.ts";
-import { CAGE_POOL, cageTuning } from "./tuning.ts";
+import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
+import { CAGE_POOL, cageTuning, digPrice } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
@@ -193,8 +193,8 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   v += BAR * barsHeld(s.bars, loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
   // The cage's own panic, kept into the next turn: a bar at the next door for each point, less what a Duck in hand takes
-  // off it, and never more than a burst costs, which takes it all.
-  v -= Math.min(KEPT_MOST, BAR * KEPT * (s.dug?.panic ?? 0));
+  // off it, and never more than a burst costs, where a burst takes it all.
+  v -= Math.min(ctx.t.digKeeps === 2 ? Infinity : KEPT_MOST, BAR * KEPT * ownPanic(s));
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
@@ -250,6 +250,8 @@ const A_FIGHT = {
   hit: 5,
   card: 5,
   loudInCage: 2,
+  /** The cards a turn has drawn after its deal when a card that draws lands. */
+  dug: 1,
   /** The share of a hand a card of the deck is drawn in, and the share of decks that hold a Hype reader. */
   drawn: 0.5,
   reader: 0.5,
@@ -405,7 +407,12 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
   const fright = (x: number): number => FOE_HP * Math.min(x, k.nerve);
   const bars = (x: number): number => BAR * Math.min(x, 2 * k.push);
   const block = (x: number): number => Math.min(x, f.hit * f.loose);
-  const cards = (x: number): number => x * f.card * FOE_HP;
+  // A card drawn is the starter's Surprise!, less the panic it gives the cage, a bar a point, after one card drawn before it.
+  const cards = (x: number): number => {
+    let v = x * f.card * FOE_HP;
+    for (let i = 1; i <= Math.round(x); i++) v -= BAR * digPrice(f.dug + i, t);
+    return v;
+  };
   const hype = (x: number): number => x * f.perHype * FOE_HP * f.drawn * f.reader;
   const share = (x: number): number => (x * n) / 100;
   switch (o.ev) {

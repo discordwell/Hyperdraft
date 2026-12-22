@@ -519,6 +519,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   cut: numberHold(HOLD.cage),
   barsUp: numberHold(HOLD.cage),
   barsDown: numberHold(HOLD.cage),
+  // The panic a draw gave the cage: a moment for the plate's push and its own panic to climb.
+  dug: numberHold(HOLD.cage),
   hypeUp: numberHold(HOLD.cage),
   hypeSpent: numberHold(HOLD.cage),
   power: (e, _cue, at) => [hold(HOLD.power, at, e.n === 0 ? null : e.n)],

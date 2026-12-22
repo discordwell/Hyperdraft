@@ -107,6 +107,8 @@ export type EndOffer = {
 export type PlayPreview = {
   readonly bars: number;
   readonly push: number;
+  /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
+  readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
   /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
@@ -418,6 +420,9 @@ export const VALUE = {
   bars: "bars",
   push: "push",
   short: "short",
+  /** The cage's own panic, a part of its push, and the panic the next card drawn gives it. */
+  own: "cage-panic",
+  nextDraw: "next-draw",
   hype: "hype",
   noise: "noise",
   chalk: "chalk",

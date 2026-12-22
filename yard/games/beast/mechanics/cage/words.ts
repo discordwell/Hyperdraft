@@ -36,8 +36,8 @@ import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
-import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, ownPanic, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
+import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, digPrice, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
 
@@ -525,7 +525,8 @@ export const CAGE_RULES: readonly MechRule[] = [
  * The words for one of the cage's events, naming the things it is about where `names` gives them, else "a thing". What
  * `n` is, by event, as the rules emit it (rules.ts): `shut` the head count; `held` the health paid; `burst` the things let
  * out; `locked` the heads (1), or the days on the cell's door where they are more; `cut`, `barsUp`, `barsDown` the bars;
- * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve; `calmed` the panic a calm took off.
+ * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve; `calmed` the panic a calm took off;
+ * `dug` the panic the cards of one draw gave the cage.
  * Every other event's `n` is not said.
  * Null for an event the cage does not have.
  */
@@ -569,6 +570,8 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       // Told as the Fright lands, which may be before the thing runs in (T5 r7, looker-first-timer F11: "pushes harder in
       // the cage" came before "runs into the cage"); the cage's line says what it pushes with once it is in.
       return `${it} ${verb("takes", "take")} ${n} Fright past ${verb("its", "their")} nerve: ${n} panic.`;
+    case "dug":
+      return `The cards you drew give the cage ${n} panic.`;
     case "barsUp":
       return `You put up ${n} ${barsNoun(n)}.`;
     case "barsDown":
@@ -692,7 +695,7 @@ export function thingName(es: EncSim, uid: number): string {
 /**
  * An event's words with the thing it is about named ("Hall Moth 1 runs into the cage."), for the port's `say` (core
  * `emitMech`), which can read the board where `tell` cannot. A count a card raised is told with its new total, as
- * Block is ("You put up 6 bars, to 12.").
+ * Block is ("You put up 6 bars, to 12.", "The cards you drew give the cage 3 panic, to 5.").
  */
 export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: number): string | null {
   const line = cageLine(ev, n, foe === undefined ? [] : [thingName(es, foe)]);
@@ -701,7 +704,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // looker-first-timer F7: "takes 1 Fright past its nerve: 1 panic." twice for one card).
   if (ev === "panicked" && foe !== undefined) return line.replace(/: \d+ panic\.$/, `: panic ${s.panic[key(foe)] ?? n}.`);
   // A calm that leaves some (Duck's) says how much still pushes (LN743).
-  const stays = ev === "calmed" ? s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), 0) : 0;
+  const stays = ev === "calmed" ? s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), ownPanic(s)) : 0;
   if (stays > 0) return `${line.slice(0, -1)}, and ${stays} stays.`;
   const hype = HYPE_GAINS.has(ev);
   // Hype is on the screen only while a card in the deck reads it (`cageView`): with none, the line says so and tells no
@@ -709,7 +712,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // once: with no reader nothing spends it, so Hype never falls back to none (T5 r8, looker-screen S11: one step said it
   // twice).
   if (hype && !hypeShown(deckWords(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
-  const total = ev === "barsUp" ? s.bars : hype && ev !== "tinHype" ? s.hype : null;
+  const total = ev === "barsUp" ? s.bars : ev === "dug" ? ownPanic(s) : hype && ev !== "tinHype" ? s.hype : null;
   return total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
 }
 
@@ -852,8 +855,12 @@ export type CageThing = {
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
 export type CageView = {
   readonly bars: number;
-  /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". */
+  /** What everything in the cage pushes with, summed, its own panic with it: the plate's "bars 6 / push 7". */
   readonly push: number;
+  /** The cage's own panic, on no thing: what the cards he drew after the turn's deal gave it (rules.ts `dig`). */
+  readonly own: number;
+  /** The panic the next card he draws gives the cage, once he has drawn one after the turn's deal; null before. */
+  readonly nextDraw: number | null;
   readonly door: DoorForecast;
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Megaphone or Go Viral); null
@@ -1001,6 +1008,8 @@ export function cageView(
   return {
     bars: s.bars,
     push: cagePush(s, port, ctx),
+    own: ownPanic(s),
+    nextDraw: s.dug === undefined || s.dug.cards === 0 ? null : digPrice(s.dug.cards + 1, ctx.t),
     door: doorForecast(s, port, ctx),
     hype: hypeShown(deck) ? s.hype : null,
     noise: noiseUsable(s, things, port, ctx, hand) ? s.noise : null,
@@ -1117,6 +1126,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const held = `hold the door (take ${v.door.hold}${key})${v.bars === 0 ? "" : ", and the cell takes every bar"}`;
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
+  if (v.own > 0) lines.push(`  The cage's own panic: ${v.own}, from the cards you drew after your five.`);
+  if (v.nextDraw !== null) lines.push(`  The next card you draw this turn gives the cage ${v.nextDraw} panic.`);
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
   // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);

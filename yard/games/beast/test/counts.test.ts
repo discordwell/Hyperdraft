@@ -65,6 +65,8 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
   // The same moth 2 past its nerve: the cage bursts.
   panic: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
   push: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
+  // The moth at its nerve, and 2 panic of the cage's own from the cards he drew.
+  own: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = THING.moth.push), (c.dug = { cards: 3, panic: 2 }))), action: "endTurn:press" }),
   // The Unboxing on the eyes at Hype 5.
   hype: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "unboxing"]), ["unboxing"]), (_es, c) => void (c.hype = 5));

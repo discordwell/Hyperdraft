@@ -103,12 +103,13 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The cage's own panic, as it pushes: what digging gave it, with something in the cage to push (none with panic "off"). */
-export const ownPush = (s: CageState, ctx: RuleCtx): number => (ctx.t.panic === "on" && s.inCage.length > 0 ? (s.dug?.panic ?? 0) : 0);
+/** The cage's own panic, on no thing: what the cards drawn after the turn's deal gave it (`dig`). */
+export const ownPanic = (s: CageState): number => s.dug?.panic ?? 0;
 
-/** The push of everything in the cage and of its own panic, summed (2.4: the plate's "bars 6 / push 7"). */
+/** The push of everything in the cage and of its own panic, summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0) + ownPush(s, ctx);
+  if (s.inCage.length === 0) return 0;
+  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0) + (ctx.t.panic === "on" ? ownPanic(s) : 0);
 }
 
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
@@ -392,7 +393,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
     if (acts("burst")) at.burst({ ...pointCtx(s, port, ctx), th });
   }
   s.inCage = [];
-  delete s.dug;
+  if (ctx.t.digKeeps < 2) delete s.dug;
   port.emit("burst", out.length);
   return mark;
 }
@@ -449,7 +450,7 @@ function addHype(s: CageState, port: CagePort, n: number): void {
 
 /** A turn is over with nothing in the cage: the cards dug are counted from none again, and its panic stays or goes with them. */
 function settle(s: CageState, ctx: RuleCtx): void {
-  const panic = ctx.t.digKeeps > 0 ? (s.dug?.panic ?? 0) : 0;
+  const panic = ctx.t.digKeeps > 0 ? ownPanic(s) : 0;
   if (panic > 0) s.dug = { cards: 0, panic };
   else delete s.dug;
 }
@@ -457,10 +458,15 @@ function settle(s: CageState, ctx: RuleCtx): void {
 /** Draw n cards after the turn's deal, a card's draw or a trophy's: each gives the cage its price in panic. */
 function dig(s: CageState, port: CagePort, ctx: RuleCtx, n: number): number {
   const got = n > 0 ? port.draw(n) : 0;
+  let gave = 0;
   for (let k = 0; k < got && ctx.t.dig > 0; k++) {
     s.dug ??= { cards: 0, panic: 0 };
     s.dug.cards += 1;
-    s.dug.panic += digPrice(s.dug.cards, ctx.t);
+    gave += digPrice(s.dug.cards, ctx.t);
+  }
+  if (gave > 0) {
+    s.dug!.panic += gave;
+    port.emit("dug", gave);
   }
   return got;
 }
@@ -507,10 +513,10 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
     else delete s.panic[key(uid)];
   }
   // The cage's own panic is calmed like any other, with nothing in the cage too.
-  const own = s.dug?.panic ?? 0;
+  const own = ownPanic(s);
   if (own > 0) {
     s.dug!.panic = shareFloor(own, keep);
-    taken += own - s.dug!.panic;
+    taken += own - ownPanic(s);
   }
   if (taken > 0) calming(s).taken += taken;
   const met = s.inCage.length > 0 || own > 0;

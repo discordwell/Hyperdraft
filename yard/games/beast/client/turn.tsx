@@ -137,6 +137,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     out[l.key as string] = {
       bars: cage.bars,
       push: cage.push,
+      own: cage.own,
       door: cage.door,
       block: r.state.screen.enc.player.block,
       hype: cageStateOf(r.state)?.hype ?? null,

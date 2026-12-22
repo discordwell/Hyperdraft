@@ -666,6 +666,8 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
+  // The panic the cards of one draw after the turn's deal gave the cage (rules.ts `dig`).
+  | "dug"
   | "taken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
@@ -687,7 +689,7 @@ export type CageEvent =
 export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
-  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
+  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder", "dug",
   "taken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
@@ -776,7 +778,7 @@ export type CageTuning = {
   readonly panic: "on" | "off";
   /** What a card drawn after the turn's deal costs, by arm (tuning.ts `digPrice`). */
   readonly dig: number;
-  /** Whether an empty cage keeps the panic digging gave it into the next turn, as it keeps its bars (1), or not (0). */
+  /** Whether an empty cage keeps the panic digging gave it into the next turn, as it keeps its bars (1), a cage that bursts too, so that only a door or a calm takes it (2), or not (0). */
   readonly digKeeps: number;
   /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
   readonly bigLoud: number;
