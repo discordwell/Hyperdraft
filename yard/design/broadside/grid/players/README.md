@@ -57,4 +57,8 @@ in the state**, so that `now` is one line; and `step` at 10,000 a second or fast
 - **NOW** picks the best plan as if orders took effect at once, and then has to live with when they do.
 
 Choices of a card or part are the same for all: what there is most of already, and never nothing. Every player gets the same fights.
-`tiny/` is a made-up fight that proves the tool, and `tiny/hide.mjs` the same fight made bad on purpose; `node test.mjs` checks that the table tells them apart.
+All plans of a turn are weighed over the same number of ends, or whatever takes time would look worse than doing nothing.
+
+`tiny/` holds made-up fights that prove the tool, and are no toys: `huge.mjs`, 3 by 7 cells and a wheel that answers two turns later, which THREE wins about half
+the time and the dull ones seldom; `rules.mjs`, the same rules at 1 by 3 on ten by ten squares, which hiding wins too often; `hide.mjs`, where she answers at once and is always
+loaded, which everybody wins. `node test.mjs` checks that the table tells them apart, and that each dull player does what its name says.

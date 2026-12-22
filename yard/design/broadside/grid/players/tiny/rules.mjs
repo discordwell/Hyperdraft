@@ -1,5 +1,5 @@
 // A tiny made-up fight, only to prove the players: a ship of three cells on ten by ten squares that must go two ahead, and two foes.
-// It is no toy and nobody should play it. What is measured on it are the players; `K` is what the tests of the tool turn.
+// Hiding wins it about three times in four, and the table has to say so. It is no toy and nobody should play it. What is measured on it are the players; `K` is what the tests of the tool turn.
 
 export const GRID = 'square';
 export const LINEUPS = [{ id: 'lancers', name: 'Two that kill along the line ahead' }, { id: 'rams', name: 'Two that ram' }, { id: 'mixed', name: 'One of each' }];

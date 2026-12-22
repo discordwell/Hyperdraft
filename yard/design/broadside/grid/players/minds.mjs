@@ -68,11 +68,24 @@ export function worth(rules, state, theirs) {
 
 const best = (list, score) => { let top = null, most = -Infinity; for (const p of list) { const v = score(p); if (v > most) { most = v; top = p; } } return top; };
 
-/** Three turns of her own ahead, and then as long as her last orders need. Keeps the most promising few at each. */
+/** How many ends pass before an order to the helm given now has happened; when none can be given, before what is under way has. */
+function reach(rules, state) {
+  const under = new Set((rules.see(state).me.orders ?? []).map((o) => o.text));
+  const helms = rules.legal(state).filter((a) => a.kind === 'helm');
+  if (helms.length === 0) return lag(rules.see(state));
+  const ins = helms.flatMap((a) => (rules.see(rules.step(state, a.key).state).me.orders ?? []).filter((o) => !under.has(o.text)).map((o) => o.in));
+  return Math.min(SIGHT, Math.max(0, ...ins));
+}
+
+/**
+ * Three turns of her own ahead, and then as long as her last orders need. Keeps the most promising few at each. All plans of
+ * a turn are weighed after the same number of ends, or whatever takes time would look worse than doing nothing.
+ */
 function three(rules, state, theirs, rnd) {
   const real = plans(rules, state, 30, rnd);
-  let beam = real.map((root) => { const s = comes(rules, root.state, 1).state; return { root, s, v: worth(rules, s, theirs) }; });
-  for (const p of beam) { p.root.plain = p.root.value = worth(rules, comes(rules, p.root.state, lag(rules.see(p.root.state)) + 1).state, theirs); p.root.next = p.s; p.v = Math.max(p.v, p.root.value); }
+  const wait = Math.max(...real.map((p) => lag(rules.see(p.state))));
+  const then = (s) => worth(rules, comes(rules, s, wait).state, theirs);
+  let beam = real.map((root) => { root.next = comes(rules, root.state, 1).state; root.value = root.plain = then(root.next); return { root, s: root.next, v: root.value }; });
   for (let deep = 1; deep < 3; deep++) {
     // Of every order to the helm the best goes on, so that a slow turn is not dropped before it has come round.
     const kept = [], seen = new Set();
@@ -81,15 +94,13 @@ function three(rules, state, theirs, rnd) {
     for (const p of beam) if (kept.length < 7 && !kept.includes(p)) kept.push(p);
     beam = kept.slice(0, 7).flatMap((p) => {
       if (rules.over(p.s) !== null) return [p];
-      return plans(rules, p.s, 10, rnd).map((q) => {
-        const after = comes(rules, q.state, 1).state;
-        const v = worth(rules, comes(rules, after, lag(rules.see(q.state))).state, theirs);
-        p.root.value = Math.max(p.root.value, v);
-        return { root: p.root, s: after, v };
-      });
+      return plans(rules, p.s, 10, rnd).map((q) => { const s = comes(rules, q.state, 1).state; return { root: p.root, s, v: then(s) }; });
     });
+    const last = new Map();
+    for (const p of beam) last.set(p.root, Math.max(last.get(p.root) ?? -Infinity, p.v));
+    for (const [root, v] of last) root.value = v;
   }
-  return { real, top: best(beam, (p) => p.v).root };
+  return { real, wait, top: best(beam, (p) => p.v).root };
 }
 
 /** The same plan without what it would be better without: a side fired at nothing, a shield raised for nobody. The helm stays as it is. */
@@ -148,13 +159,14 @@ export function plan(rules, who, state, { theirs, rnd }) {
   const choose = (from, n, score) => tidy(rules, from, best(plans(rules, from, n, rnd), (p) => score(p.state)).keys, score);
   const after = (ends) => (s) => worth(rules, comes(rules, s, ends).state, theirs);
   if (who === 'THREE') {
-    const { real, top } = three(rules, known, theirs, rnd);
-    return { keys: tidy(rules, known, top.keys, after(lag(rules.see(top.state)) + 1)), looked: real };
+    const { real, wait, top } = three(rules, known, theirs, rnd);
+    return { keys: tidy(rules, known, top.keys, after(wait + 1)), looked: real };
   }
   // Eight plans, and what each has done by the end of the next turn.
   if (who === 'HIM') return { keys: choose(known, 8, after(2)) };
   if (who === 'NOW') return { keys: choose(rules.now(known), 24, after(1)) };
   const start = middle(grid, rules.see(known).me.cells), afloat = hulls(rules, known);
+  const slow = reach(rules, known), ends = Math.max(1, who === 'HIDE' && slow > 0 ? slow + 1 : slow);
   const score = {
     // The square that takes least, and of those the one that hits most. It waits one end more, to see what her new place takes.
     HIDE: ({ dealt, taken }) => dealt - 3 * taken,
@@ -167,8 +179,7 @@ export function plan(rules, who, state, { theirs, rnd }) {
   }[who];
   return {
     keys: choose(known, 24, (s) => {
-      const seen = rules.see(s);
-      const r = comes(rules, s, lag(seen) + (who === 'HIDE' && (seen.me.orders ?? []).length > 0 ? 1 : 0));
+      const r = comes(rules, s, ends);
       const over = rules.over(r.state), last = rules.see(r.state);
       // A loaded side is worth keeping for a shot that hits.
       return over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score({ taken: r.taken, dealt: afloat - hulls(rules, r.state), seen: last }) + total(last.me.ready) / 2;

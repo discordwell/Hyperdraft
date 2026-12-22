@@ -70,7 +70,7 @@ function table(rules, logs, how) {
   for (const [k, n] of at.slice(0, 6)) out.push(`  ${k.padEnd(24)}${pct(n / ends.length).padStart(5)}`);
   if (at[0]) mark(at[0][1] / ends.length <= 0.36, `the winner's commonest place is ${at[0][0]}, ${pct(at[0][1] / ends.length)} of its turns (no place more than about a third)`);
   const shows = most(count(ends.map((e) => e.shows)));
-  out.push(`  and the foe then lies ${shows.map(([k, n]) => `${k} of her ${pct(n / ends.length)}`).join(', ')}`);
+  out.push(`  and the foe then lies ${shows.filter(([, n]) => n >= ends.length / 200).map(([k, n]) => `${k} of her ${pct(n / ends.length)}`).join(', ')}`);
 
   out.push('', 'DOES THE PLAN CHANGE WITH THE FOE');
   const kinds = {}, deeds = {};
