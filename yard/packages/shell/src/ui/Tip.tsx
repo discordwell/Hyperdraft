@@ -1083,8 +1083,6 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const open = (rows: readonly number[], cols: readonly number[]): readonly At[] => rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter(free);
   const away = (at: At): number => Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
   const fits = (y: number): boolean => inY(y) === y;
-  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
-  if (near !== undefined) return near;
   // Beside the anchor, where a side has the room, before the other of above and below, which would stand over what is
   // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
   // Where the other is taken too, a side comes after the places past what is kept clear: beside a card of the hand or a
@@ -1093,6 +1091,11 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
     .filter((x) => x >= GAP && x + tip.w <= room.w - GAP)
     .flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })))
     .find(free);
+  // A thing taller than its words, with no room over it, has them at its side before they lean out under it. Regression (a
+  // first-time player, 2026-12-22): the Grey Man's lay over three cards of the hand while the stage beside him was empty.
+  if (above < GAP && anchor.h >= tip.h && side !== undefined && !free(first)) return side;
+  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
+  if (near !== undefined) return near;
   const other = open(ys.slice(1).filter(fits), xs)[0];
   if (other !== undefined) return side ?? other;
   // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
