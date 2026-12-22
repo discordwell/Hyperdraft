@@ -37,14 +37,14 @@ function foldWho(c: CourseState, data: (card: string) => CourseCardData): Who | 
   return null;
 }
 
-/** A card gives a standing wall `amount` health now: said, struck for while a Fold stands, and guarded for by a Rampart. */
+/** A card gives a standing wall `amount` health now: said, struck for while a Fold stands (at every foe where the wall is the card after a Cast the Light), and guarded for by a Rampart. */
 export function gain(x: WorkCtx, w: Built, amount: number): void {
   if (amount <= 0) return;
   w.health += amount;
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
   if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
   const who = foldWho(x.c, x.r.data);
-  if (who !== null) x.strike(w.uid, x.foes(who, w), () => amount, { block: w.at });
+  if (who !== null) x.strike(w.uid, x.foes(x.w.spread[w.at] === true ? "every" : who, w), () => amount, { block: w.at });
 }
 
 /** HP a mend of `amount` on each of `walls` yields at the leaf: health against the coming hit, and the Fold's strike. */

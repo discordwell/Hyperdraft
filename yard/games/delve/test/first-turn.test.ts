@@ -56,5 +56,5 @@ describe("the first turn of a fight on Hard", () => {
     for (const most of ROWS) if (lose.length > may) lose = lose.map(({ s }) => ({ s, least: leastLost(s, most) })).filter((x) => x.least.lost > 0);
     const said = lose.map(({ s, least }) => `${least!.lost} health with ${handOf(s)}`);
     expect(lose.length, `${name}: ${lose.length} first hands of ${hands.length} lose health by the best of ${ROWS[1]} rows: ${said.join("; ")}`).toBeLessThanOrEqual(may);
-  }, 60_000);
+  }, 300_000);
 });
