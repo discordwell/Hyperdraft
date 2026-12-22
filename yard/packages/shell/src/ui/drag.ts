@@ -165,7 +165,7 @@ const live = new Set<() => void>();
 
 /**
  * Takes every drag under way away, as a lost pointer does: a card lifted springs back and nothing is dropped. A layer
- * opened over the page mid-drag calls it (the in-game wiki, wiki/Panel.tsx), so no drop lands on the page under it.
+ * opened over the page mid-drag calls it (the in-game wiki, wiki/Layer.tsx), so no drop lands on the page under it.
  */
 export function cancelDrags(): void {
   for (const c of [...live]) c();

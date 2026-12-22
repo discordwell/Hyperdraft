@@ -12,6 +12,7 @@ import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapF
 import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { Later } from "./app/later.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
@@ -607,6 +608,11 @@ export type SoundAsk = {
   readonly after?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
+  /**
+   * The page's tunes (`GameAudio.bed`) stop as it is asked for, and none begins for this long after it starts, ms: a
+   * fanfare the next tune waits for. The page's ground plays on.
+   */
+  readonly alone?: number;
 };
 
 export type BeatKind = Beat["beat"];
@@ -717,9 +723,9 @@ export type Drawn = (size: Size) => string;
  * figure only by a beat, so a replay draws the same twice; it keeps the page's hooks (controls, numbers and piles stay
  * the page's, over its canvas, which takes no input). The shell draws it only where WebGL2 is there and the page was not
  * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
- * checks read that stage.
+ * checks read that stage. `part`: what draws it, where that comes behind the title (cinema/later.tsx `laterTheatre`).
  */
-export type Theatre = ComponentType<StageProps>;
+export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknown> };
 
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
@@ -1075,7 +1081,8 @@ export type GameWords = {
    * the names of its things (`GameTerms.names`, registry.ts `thingNames`) so a term's word inside a name is not marked.
    * Given, every sentence the shell draws marks its terms by them (ui/Words.tsx: `[data-term]`, a popout of the term's
    * name and `short`, a page of its own in the game's wiki panel), and the wiki panel, its Rules control and its ask box
-   * are drawn. Absent: `keywords` mark card text as before, and nothing else changes.
+   * are drawn. Absent: `keywords` mark card text as before, and nothing else changes. A built client has the terms' words
+   * alone (node/terms.ts): what a page says of a term is read from the wiki file.
    */
   readonly terms?: GameTerms;
   /**
@@ -1206,13 +1213,15 @@ export type AudioSound = {
 
 /**
  * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
- * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept. With `tail`, it is drawn that much longer
- * and what runs past its end is laid over its start, so a note let go at the end rings on into the next round and the
- * loop has no join. `rate`: the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less.
+ * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept; a `draw` with much to lay may do it over
+ * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
+ * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
+ * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
+ * one, that it is a layer of: it joins that one in step, wherever it stands.
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; draw(ctx: BaseAudioContext): void };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1226,6 +1235,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
+  readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
   readonly ringOn?: boolean;
 };
@@ -1244,11 +1255,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
   event?(e: EventOf<G>): string | null;
   /** The sound a beat plays; null for none. */
   beat?(b: Beat): string | null;
-  /** Where the run stands, read off the newest observation; absent, no act and no boss. */
+  /** Where the run stands, read off the observation the page is drawn from; absent, no act and no boss. */
   at?(obs: ObsOf<G>): BedAt;
   /**
-   * The bed under a page; null for none; a list plays together, each fading in and out on its own (the sea, and the
-   * music over it). A drawn loop as long as one already playing joins it in step.
+   * The bed under a page; null for none; a list plays together (the sea, and the music over it). The first is the page's
+   * ground: the last page's plays on until it is there, so no page falls silent. The others are its tunes: they leave
+   * with their page, and a drawn one begins at its beginning, once those before it are gone.
    */
   bed(page: PageKind, at: BedAt): string | readonly string[] | null;
   /**
@@ -1258,6 +1270,16 @@ export type GameAudio<G extends GameShape = GameShape> = {
   soon?(page: PageKind, at: BedAt): readonly string[];
   /** The sound the page makes as it turns from one kind to another; null for none. */
   page?(from: PageKind, to: PageKind): SoundAsk | null;
+  /**
+   * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
+   * null for nothing over it.
+   */
+  over?(from: string | null, to: string | null): SoundAsk | null;
+  /**
+   * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
+   * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
+   */
+  readonly early?: boolean;
   /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a

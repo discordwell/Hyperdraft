@@ -10,7 +10,8 @@
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf, questionLine } from "../../../wiki/src/registry.ts";
+import { questionLine } from "../../../wiki/src/registry.ts";
+import { termPages } from "./pages.ts";
 import { questionAsked } from "./questions.ts";
 
 /**
@@ -31,23 +32,6 @@ const STOP = new Set(
 const tokensOf = (s: string): string[] => [...new Set((s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w)))];
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (s: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escape(s)}(?![\\p{L}\\p{N}])`, "iu");
-
-/** The pages the panel can draw from the game's terms alone (no wiki file beside the page): one per term. */
-export function termPages(terms: GameTerms): AskPage[] {
-  return terms.terms.map((t) => ({
-    id: `t:${t.id}`,
-    kind: "term" as const,
-    title: t.name,
-    short: t.short,
-    text: [t.short, ...t.page].join("\n"),
-    links: t.rules.map((r) => `u:${r}`),
-    // A foe a term names is left out with no file: the file's writer leaves out the foes a player has not met yet.
-    makes: t.makes.filter((r) => r.kind !== "foe").map(pageOf),
-    reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
-    ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
-    ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
-  }));
-}
 
 /** Whether a question says a page's whole title, in any case; a foe's without its "The" too, one or several ("the heelers"). */
 const saysTitle = (q: string, p: AskPage): boolean =>

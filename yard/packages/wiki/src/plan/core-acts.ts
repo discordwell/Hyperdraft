@@ -3,13 +3,19 @@
 // passes, which fights are met and real ways to plan by are counted from those.
 
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
-import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, nextStops, seed, spacingOf } from "@yard/core";
+import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, stopGroups, stopOfKind } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
 const MAPS = 2000;
+/**
+ * The maps of an act that broke one of the game's own rules, after which no more are made: core tries such a map 120 times
+ * over, and in a game whose rules hardly any map can meet (Pelagic keeps its three plain fights of an act apart) 2,000 of
+ * them would take a minute.
+ */
+const BROKEN = 300;
 
 /** One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at. */
 export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>> };
@@ -70,25 +76,19 @@ function walk(game: Game, run: RunState, map: MapState, below: (n: number) => nu
   return { way, cases };
 }
 
-/** Where each kind may stand and how many hard fights a map lets him choose, a line for each: the stops by the game's own words. */
+/**
+ * What the table of an act cannot show, a line for each: which kinds never stand twice in a row, and how many hard fights
+ * a map lets him choose. Which stop a kind may stand at, and which one always, the table says.
+ */
 function where(game: Game, act: ActNo, groups: readonly StopGroup[], rows: readonly Tally[], hard: readonly number[]): string[] {
-  const boss = rows.length - 1;
   const here = groups.filter((g) => rows.some((r) => (r[g.id] ?? 0) > 0));
-  const first = new Map(here.map((g) => [g, rows.findIndex((r) => (r[g.id] ?? 0) > 0)]));
-  const always = alwaysThere(here, rows);
-  const late = [...new Set(first.values())].filter((i) => i > 0 && i < boss - 1).sort((a, b) => a - b);
   const apart = new Set(spacingOf(actRulesOf(game, act)!, act).notTwice);
   const twice = here.filter((g) => g.kinds.every((k) => apart.has(k)));
   return [
-    ...always,
-    ...late.map((i) => `From stop ${i + 1} on: ${here.filter((g) => first.get(g) === i).map((g) => g.word).join(", ")}.`),
     ...(twice.length === 0 ? [] : [`Never twice in a row: ${twice.map((g) => g.word).join(", ")}.`]),
     ...hardShares(hard, "maps", "fight"),
   ];
 }
-
-/** The stops where one kind always stands, a line each; the boss's says itself. */
-export const alwaysThere = (groups: readonly StopGroup[], rows: readonly Tally[]): string[] => rows.flatMap((r, i) => groups.flatMap((g) => (i < rows.length - 1 && r[g.id] === 1 ? [`Stop ${i + 1}: always ${g.word}.`] : [])));
 
 /** How many of the maps let him pass so many hard fights, in a line; what every one allows is no news. */
 export function hardShares(hard: readonly number[], of: string, fight: string): string[] {
@@ -148,9 +148,12 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const met = new Map<StopId, Map<CaseId, number>>();
   const most: Way[] = [];
   const fewest: Way[] = [];
-  runs.forEach((from, i) => {
+  let broken = 0;
+  for (const [i, from] of runs.entries()) {
+    if (broken === BROKEN) break;
     const run: RunState = { ...from, act, closed: [] };
     const map = makeMap(game, run, act);
+    if (mapFaults(game, map).length > 0) broken++;
     run.map = map;
     for (const s of map.stops) {
       const row = (rows[s.row] ??= {});
@@ -169,7 +172,7 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
       at.set(cases[k]!, (at.get(cases[k]!) ?? 0) + 1);
       met.set(id(s), at);
     });
-  });
+  }
   met.set(BOSS, new Map([[bossCase(game, { ...runs[0]!, act }), 1]]));
   return countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) });
 }

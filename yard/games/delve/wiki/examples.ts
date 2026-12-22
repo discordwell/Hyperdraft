@@ -220,6 +220,7 @@ function actSaid(a: ModuleAct, m: ExampleMoment): string | null {
     const row = rowSaid(a.payload, m);
     return row.length === 0 ? "End the turn with no card laid." : `End the turn with ${listed(row)}.`;
   }
+  if (!("payload" in a)) return null;
   const raise = /^raise:\{([^}]+)\}$/.exec(a.payload);
   return raise === null ? null : `At the forge, raise ${m.card(raise[1]!)}.`;
 }
