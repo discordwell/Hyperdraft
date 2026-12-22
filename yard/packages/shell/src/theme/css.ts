@@ -169,9 +169,12 @@ button:disabled:not(:has([data-card])) { opacity: 0.45; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
+/* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */
+[data-region="page-rules"] { display: flex; gap: 8px; }
 /* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
-   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls. So it does on a title page
-   with a Rules control of its own. */
+   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
+   once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
+   its own. */
 body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
 body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
@@ -198,15 +201,18 @@ html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { t
 `;
 }
 
+/** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */
+export const SKIN_STYLE = "yard-skin";
+
 /** Installs the stylesheet once (again for another skin). */
 export function installSkin(skin: Skin, doc: Document = document): void {
-  const id = "yard-skin";
-  let el = doc.getElementById(id);
+  let el = doc.getElementById(SKIN_STYLE);
   if (el === null) {
     el = doc.createElement("style");
-    el.id = id;
+    el.id = SKIN_STYLE;
     doc.head.appendChild(el);
   }
-  el.textContent = skinCss(skin);
+  const css = skinCss(skin);
+  if (el.textContent !== css) el.textContent = css;
   doc.documentElement.dataset["skin"] = skin.id;
 }

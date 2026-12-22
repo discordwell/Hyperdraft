@@ -6,7 +6,8 @@ import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { NO_INSETS } from "../../../../packages/shell/src/layout/screens.ts";
 
 /** The whole window, in the box's px: it begins left of the box and above it where there is a notch. */
-export function windowIn({ size, bleed: past = NO_INSETS }: DesignBox): Rect {
+export function windowIn({ size, bleed }: DesignBox): Rect {
+  const past = { ...NO_INSETS, ...bleed };
   return { x: 0 - past.left, y: 0 - past.top, w: size.w + past.left + past.right, h: size.h + past.top + past.bottom };
 }
 

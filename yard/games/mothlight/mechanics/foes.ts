@@ -353,7 +353,7 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       show(es, s);
     },
-    cardPlayed(es, s, card, target) {
+    cardDone(es, s, card, target) {
       s.plays += 1;
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;

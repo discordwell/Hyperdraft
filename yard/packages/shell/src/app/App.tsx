@@ -69,6 +69,16 @@ function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxRes
   return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
 
+/**
+ * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
+ * it on each, in design px.
+ */
+export function withBleed(box: DesignBox, window: number): DesignBox {
+  const left = Math.max(0, box.offset.x / box.scale);
+  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
+  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
+}
+
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
 export type Ask = Extract<BoxResult, { readonly ok: false }>["reason"];
 
@@ -185,7 +195,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   if (Stage === null) return null;
   const skin = store.skin;
   return (
-    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)", ...(props.frame === null ? {} : { clipPath: windowClip(props.frame, props.box.size) }) }}>
+    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)", ...(props.scene.hidden === true ? { visibility: "hidden" } : {}), ...(props.frame === null ? {} : { clipPath: windowClip(props.frame, props.box.size) }) }}>
       <Stage
         scene={props.scene}
         table={store.game.stage}
@@ -197,6 +207,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
         form={props.box.form ?? "desk"}
+        {...(props.box.bleed === undefined || store.game.stage.bleeds !== true ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         onApi={(api) => {
@@ -239,6 +250,16 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press).
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
+
+/** The page a stage stands on where its game names none (StageTable.pages). */
+const FIGHT_ALONE: readonly PageKind[] = ["fight"];
+
+/**
+ * The page the stage stands on: under the run's introduction still the title's, for a game whose stage stands there, so
+ * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
+ * introduction's pictures and were standing there when it closed.
+ */
+export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
 
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
@@ -325,11 +346,14 @@ export function inertUnder(over: { readonly intro: boolean; readonly panel: bool
 export function App() {
   const store = useStore();
   const snap = useSnap();
-  const { Stage } = useParts();
+  const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
-  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
+  const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
+  const bleeds = store.game.stage.bleeds === true;
+  const { w: windowW } = useViewport();
+  const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
@@ -361,6 +385,7 @@ export function App() {
     if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held);
   }, [ask !== null]);
   const { views } = store.game;
+  store.hasStage = Stage !== null;
   const s = snap.shell;
   const route = routeOf(views, snap);
   const kind = pageKindOf(s, route);
@@ -398,6 +423,12 @@ export function App() {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
   }, [variant?.name, store.commit]);
 
+  // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
+  const soon = s.screen === "game" ? (views.soon?.(snap.model) ?? []) : [];
+  useEffect(() => {
+    if (soon.length > 0) load?.(store.game, soon);
+  }, [soon.join("|")]);
+
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
@@ -410,7 +441,9 @@ export function App() {
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
-  const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
+  const staged = store.game.stage.pages ?? FIGHT_ALONE;
+  const on = stagePage(kind, intro !== null, staged);
+  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
@@ -469,7 +502,7 @@ export function App() {
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
-      <LiveRegion lines={s.announce} status={s.status} />
+      <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
     </BoxContext.Provider>
   );
   // The ask is drawn over the page, never in its place (AskLayer; `lastBox`).

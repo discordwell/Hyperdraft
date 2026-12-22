@@ -10,12 +10,14 @@
 
 import type { Rarity } from "@yard/core";
 import { andList, hasEnergyPool, healthWord, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
-import { plainSentence } from "./behaviour.ts";
+import { besides, plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
 import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
 import { RARITY_ORDER, relicRarity } from "./model.ts";
+import type { OwnPart } from "./own.ts";
+import { placed } from "./own.ts";
 import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
@@ -65,8 +67,10 @@ function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
   const hp = mechFoeBody(model.game, e.def.id) ?? (hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`);
   // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
-  const own = (model.own.enemyParts?.(e.def.id) ?? []).flatMap((p) => p.lines);
-  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...e.behaviour.sentences.map(plainSentence), ...own].join(" ")];
+  const { first, moves, after } = placed(model.own.enemyParts?.(e.def.id) ?? []);
+  const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
+  const kit = moves.length > 0 ? [...lines(moves), ...besides(model.game, e.def).map(plainSentence)] : e.behaviour.sentences.map(plainSentence);
+  return [e.def.name, roleSaid(model.game, e.def.role), hp, [...lines(first), ...kit, ...lines(after)].join(" ")];
 }
 
 /** The manual, from the model: the game's own (`WikiOwn.manual`). */

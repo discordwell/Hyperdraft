@@ -4,7 +4,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 import { PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../flags.ts";
@@ -19,6 +19,8 @@ const BOOK = stepKey("into_his_own_microphone");
 
 /** What one person clapping is worth to him. */
 const MENDS = 8;
+/** What each other person in the room puts on his speech. */
+const EACH = 7;
 /** How many well-wishers the halts bring aboard at once. */
 const WISHERS = 2;
 
@@ -30,10 +32,10 @@ const people: readonly EnemyDef[] = [
   {
     // 250 on Hard.
     id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
-    pattern: cycle([action("waves", "Waves", [])], [
-      // 12, and 7 for each other person in the room.
-      action("speech_to_the_folks", "Speech", [attack({ base: 5, per: 7, of: { count: "enemies" } })], "club"),
-      action("cuts_the_ribbon", "Cuts the Ribbon", [attack(15, 2)], "knife"),
+    pattern: cycle([], [
+      // 12, and EACH for each other person in the room.
+      action("speech_to_the_folks", "Speech", [attack({ base: 5, per: EACH, of: { count: "enemies" } })], "club"),
+      action("cuts_the_ribbon", "Cuts the Ribbon", [attack(18, 2)], "knife"),
     ]),
   },
   clapper(BANDSMAN, "Bandsman", 14),
@@ -47,6 +49,7 @@ const halt = action("a_halt", "A Halt", [summon(WISHER, 1, WISHERS)]);
 export const mayorsSpecial: Fight = {
   kase: {
     id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
+    mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
     place: { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
     people: [],

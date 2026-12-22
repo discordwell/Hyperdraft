@@ -61,6 +61,11 @@ export type ExampleSetup = {
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
   /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
   readonly kit?: readonly FindDef[];
+  /**
+   * The enemies the case opens with have been in the room a turn, so they act from turn 1 (Tuning.firstInWait aside):
+   * an example that is about a blow need not wait a turn for it. Absent: as the game starts a fight.
+   */
+  readonly acting?: true;
   /** The act the run is in as the encounter starts (a module keys its run state by `run.act`). Absent: the first. */
   readonly act?: ActNo;
   /** Each module's run state as the encounter starts (`run.mech[id]`), by module. Absent: the module's `run.init`. */
@@ -281,7 +286,7 @@ export type RunStart =
    */
   | { readonly at: "morning"; readonly day: number }
   /** Playing `case` on `day`, as if its lead had just been followed (rule 119); soured if the lead had soured (rule 148). */
-  | { readonly at: "case"; readonly day: number; readonly case: CaseId; readonly soured: boolean };
+  | { readonly at: "case"; readonly day: number; readonly case: CaseId; readonly soured: boolean; /** As ExampleSetup's. */ readonly acting?: true };
 
 /** A lead on the board: the last day it is open (rule 112) and whether it has soured (rule 118). */
 export type BoardLead = { readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean };

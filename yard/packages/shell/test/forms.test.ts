@@ -213,7 +213,7 @@ describe("the box a game gets", () => {
     expect(now(844, 390)?.bleed).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
     // Drawn smaller than it is laid out, in the box's own px: the box and what lies past it are the window whole.
     const se = now(667, 375)!;
-    expect((se.size.h + se.bleed!.top + se.bleed!.bottom) * se.scale).toBeCloseTo(375, 6);
+    expect((se.size.h + se.bleed!.top! + se.bleed!.bottom!) * se.scale).toBeCloseTo(375, 6);
     expect(se.bleed!.top).toBeGreaterThan(10);
     expect(now(1440, 900)?.bleed).toBeUndefined();
     const { bleed: _, ...rest } = now(844, 390, insets)!;
