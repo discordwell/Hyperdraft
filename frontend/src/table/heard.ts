@@ -40,7 +40,9 @@ export function heardFirst(step: Step, before: Board): Sound | null {
 /** What the change from one board to the next sounds like. `beat` made it, or the step's landing did; `begun`: beats of the step were shown before that. */
 export function heardIn(before: Board, after: Board, step: Step, beat: Beat | null, begun: boolean, dies = diesByDefault): Heard[] {
   if (beat?.sound !== undefined) return beat.sound ? [{ sound: beat.sound, after: 0 }] : [];
-  const kinds = beat ? [beat.kind] : begun ? [] : [step.kind, ...step.beats.map((b) => b.kind)];
+  const kinds = beat ? [beat.kind] : begun ? [] : [step.kind, ...step.beats.map(named)];
+  // Where a beat of its own says who is hurt, the hit is heard there and not twice.
+  const clash = kinds.some((k) => CLASHES.test(k)) && !step.beats.some((b) => /^(hurt|hit)$/.test(named(b)));
   let hurt = false;
   let stopped = !GUARDS.test(step.kind) && [...kinds, beat?.words ?? ''].some((w) => STOPPED.test(w));
   let armoured = false;
@@ -62,7 +64,7 @@ export function heardIn(before: Board, after: Board, step: Step, beat: Beat | nu
     || ['you.hand', 'foe.hand', 'you.hand_size', 'foe.hand_size'].some((path) => (changeAt(before, after, path)?.by ?? 0) > 0);
 
   const blow = kinds.some((k) => LUNGES.test(k)) ? BLOW : 0;
-  const hit = hurt || (!stopped && kinds.some((k) => CLASHES.test(k))) || (falls && blow > 0);
+  const hit = hurt || (!stopped && clash) || (falls && blow > 0);
   const heard: Heard[] = [];
   if (hit) heard.push({ sound: 'hit', after: blow });
   else if (stopped) heard.push({ sound: 'blocked', after: blow });
@@ -72,4 +74,6 @@ export function heardIn(before: Board, after: Board, step: Step, beat: Beat | nu
   return heard;
 }
 
+/** A beat as the server sent it: some games call its kind something else and give it that name in their module's `beat`. */
+const named = (b: Beat): string => String(b.kind ?? b.what ?? b.is ?? '');
 const shielded = (card: Record<string, unknown>): boolean => Object.values(card).some((v) => Array.isArray(v) && v.includes('Shield'));

@@ -36,6 +36,12 @@ it('the numbers say the rest: a hit, a blow stopped, a guard put up, a fall, a c
   expect(heard(board(), board(), 'fight')).toEqual(['hit']);
 });
 
+it('one blow is one hit, though a beat for the clash and one for the hurt both show it', () => {
+  const beats = [{ what: 'clash' }, { what: 'hurt' }] as unknown as Beat[];
+  const seen = (after: Board, beat: Beat) => heardIn(board(), after, step('attack', { beats }), beat, false).map((h) => h.sound);
+  expect([...seen(board(), { kind: 'clash' }), ...seen(board({}, { life: 17 }), { kind: 'hurt' })]).toEqual(['hit']);
+});
+
 it('a beat may name its own sound, or none', () => {
   const hurts = board({}, { life: 17 });
   expect(heard(board(), hurts, 'play', { kind: 'x', sound: 'win' })).toEqual(['win']);
