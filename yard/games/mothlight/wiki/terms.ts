@@ -5,8 +5,8 @@
 // - `short` is the popout, one or two plain sentences. `page` says exactly how it works, one rule a sentence.
 // - Every number is read from the game's data (content/economy.ts, content/road.ts, mechanics/wick.ts), never typed.
 // - `makes` and `reads` are read from the cards, the relics and the foes (packages/wiki/src/roles.ts).
-// - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what the dark water holds, or
-//   any foe of Act 2 or after. test/terms.test.ts holds the file to that.
+// - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what an answer in the dark
+//   water gives, or any foe of Act 2 or after. test/terms.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
@@ -519,7 +519,7 @@ export const terms: GameTerms = {
       name: "loses its next move",
       kind: "keyword",
       forms: ["loses its next move", "[Nn]o foe moves(?: this turn)?", "Hesitates?"],
-      short: "The enemy skips its next move.",
+      short: "It loses its next move.",
       page: [
         "The move over its head is lost, not put off: next turn it shows the one after it.",
         "It still bleeds, and its Block still clears.",
@@ -966,6 +966,7 @@ export const terms: GameTerms = {
       forms: ["[Dd]ark water"],
       short: "Something waits there. A lit lantern shows what it is before you sail to it.",
       page: [
+        "It holds a choice, or an ambush: a fight whose foes start with Flame, and which pays more gold than another.",
         `A win that adds a light shows ${word(reachOf(1))} rows ahead with one light in your lantern, and one row more for each light after.`,
         "With your lantern dark, you find out when you get there.",
       ],

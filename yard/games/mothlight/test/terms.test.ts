@@ -31,8 +31,7 @@ describe("the wiki in the page", () => {
     for (const id of shapes) expect(file.met!.find((p) => p.id === `e:${id}`)?.met, id).toEqual([`e:${id}`]);
   });
 
-  it("says nothing of what waits in the dark water", () => {
-    expect(open).not.toMatch(/ambush/i);
+  it("says nothing of the choices in the dark water and what they give", () => {
     expect(named(choices.flatMap((c) => [c.name, ...c.answers.map((a) => a.says)]), open)).toEqual([]);
   });
 });

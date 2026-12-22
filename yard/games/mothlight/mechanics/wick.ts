@@ -34,6 +34,8 @@ export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "o
 export type WickView = {
   readonly lit: number; readonly next: number; readonly played: number; readonly caught: number; readonly ones: readonly number[]; readonly candle: number;
   readonly twice: number; readonly wave: number; readonly raft: number; readonly waves: number;
+  /** The Flame a turn ended on such an energy gives. */
+  readonly spark: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
   readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number } | null;
 };
@@ -426,7 +428,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
-    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), candle: rules(es, "candle")[0] ?? 0, twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es),
+    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), candle: rules(es, "candle")[0] ?? 0, twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), spark: tuned(es.game).spark,
     won: holds(es, "neverLit") ? null : lightsAfter(es, s, es.enc.player.energy),
   }),
   canPlay: (es, _s, card) => {
@@ -575,7 +577,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   endTurn: {
     none: () => "", menu: options, cards: () => [], search: { seeds: options },
     problem: (_, payload) => (payload === "" ? null : "The wick lights automatically."),
-    name: () => "end turn (keep exactly 1 energy for +2 Flame)",
+    name: () => `end turn (keep exactly 1 energy for +${WICK_TUNING.spark} Flame)`,
   },
 };
 
