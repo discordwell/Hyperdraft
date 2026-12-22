@@ -196,8 +196,8 @@ export type Local = {
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
   readonly berthed?: BerthSet;
   /**
-   * A Pick-up the last step made off a fight (a Pick-up stop, a row's scene): the flatcars the train has now, 0 where the
-   * riders paid their fare at the cap. Said under the map until the next step (absent elsewhere; a fight's own is `won`).
+   * The carriage the last step brought off a fight (a rider's, a stop's, a row's scene): the flatcars the train has now, 0 where
+   * money came in its place at the cap. Said under the map until the next step (absent elsewhere; a fight's own is `won`).
    */
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */

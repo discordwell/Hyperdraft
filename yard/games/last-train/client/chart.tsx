@@ -453,7 +453,7 @@ function PlainRow(props: { readonly keys: readonly ActionKey[]; readonly style: 
 
 /** A Pick-up the last step made, said in its place under the map until the next step (shape.tsx `Local.picked`). */
 export function pickedWords(flatcars: number): TipWords {
-  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "She climbed aboard and brought it with her. Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so she brought money instead." };
+  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
 }
 
 function PickedNote(props: { readonly flatcars: number; readonly style: CSSProperties }) {
