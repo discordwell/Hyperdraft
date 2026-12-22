@@ -51,6 +51,15 @@ describe("who came up with her", () => {
     expect(lineIn(game, third).bar).toEqual({ spin: 3, grind: 1, hands: 0, flip: 0 });
   });
 
+  it("the Can of Worms eats a copy out of the Wood Chipper like any first card, and the deck loses the one card that was fed", () => {
+    // Found 2026-12-22 in the rows: a copy played first left the worms hungry, so a player with both parts lost what each is for.
+    const s = at(["can_of_worms", "wood_chipper"], ["five_forty", "ollie"]);
+    const fed = one(s, "five_forty");
+    const won = wins(act(game, s, `mech:line:feed:${fed}`).state, ["five_forty", "ollie"]);
+    expect(Object.keys(won.run.deck).map(Number)).toEqual(Object.keys(s.run.deck).map(Number).filter((uid) => uid !== fed));
+    expect(lineIn(game, goesOn(won)).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
+  });
+
   it("Finders Keepers holds the dearest card left in her hand, over the fight's end too, and it goes off once more for each turn it waited, free", () => {
     let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty", "kickflip"]), (es) => void (es.enc.enemies[0]!.hp = 900));
     const dear = one(s, "five_forty");

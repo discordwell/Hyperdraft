@@ -475,7 +475,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Flat Bar** sets the printed cost to 1, free cards included. What makes a card cheaper still counts after that.
 - **Razor Tail** and **Locals Only** together make plain cards free tricks that Snap.
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
-- **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A skipped card still pays nothing. The key is a part you chose.
+- **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
 - **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
 - **The Provost's Whistle** puts a foe's move off, and the foe still shows it until she rides: she may land instead, and then he makes it.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
