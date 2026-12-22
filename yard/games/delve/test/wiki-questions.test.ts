@@ -188,6 +188,9 @@ class Fight {
   get gold(): number {
     return this.s.run.gold;
   }
+  get deckSize(): number {
+    return Object.keys(this.s.run.deck).length;
+  }
 }
 
 const fight = (deck: readonly Card[], setup?: Setup): Fight => new Fight(deck, setup);
@@ -208,15 +211,13 @@ type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; rea
 const PROOFS: Readonly<Record<string, Proof>> = {
   "give-cracks": {
     says: "fact",
-    shows: "a Wedge cracks a bare foe; a Feather and Plug and a Quarryman's Bar with a Pick give a bare foe none, and each adds to what a Wedge gave",
+    shows: "a Wedge cracks a bare foe; a Brittle Ground with a Pick gives a bare foe none, and adds to what a Wedge gave",
     play: () => {
-      const deck: Card[] = ["wedge", "featherplug", "bar", "pick"];
+      const deck: Card[] = ["wedge", "brittle", "pick"];
       const wedge = fight(deck).work("wedge@1").stacks(CRACKS);
       expect(wedge).toBeGreaterThan(0);
-      expect(fight(deck).work("featherplug@1").stacks(CRACKS)).toBe(0);
-      expect(fight(deck).work("bar@1 pick@2").stacks(CRACKS)).toBe(0);
-      expect(fight(deck).work("wedge@1 featherplug@2").stacks(CRACKS)).toBe(2 * wedge);
-      expect(fight(deck).work("wedge@1 bar@2 pick@3").stacks(CRACKS)).toBeGreaterThan(wedge);
+      expect(fight(deck).work("brittle@1 pick@2").stacks(CRACKS)).toBe(0);
+      expect(fight(deck).work("wedge@1 brittle@2 pick@3").stacks(CRACKS)).toBeGreaterThan(wedge);
     },
   },
   "cracks-snap": {
@@ -334,7 +335,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "guard-reach": {
     says: "yes",
-    shows: "a hit that reaches passes a wall and stops at a Brace from the front; from the meadow's dark it passes both, and with a Lampstone the Brace takes it",
+    shows: "a hit that reaches passes a wall and stops at a Brace from the front; from the meadow's dark it passes both, and with a Lampstone the Brace takes it; with a Get Behind the Wall laid, or a Gatepost to its left, the wall takes it",
     play: () => {
       const deck: Card[] = ["brace", "wall", "lamp"];
       const reach: Foe = { hit: 2, flags: ["reach"] };
@@ -342,6 +343,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(lost("wall@1", deck, { foes: [{ hit: 2 }] })).toBe(0);
       const dark: Setup = { foes: [IDLE, reach] };
       expect([lost("wall@1 brace@2", deck, dark), lost("wall@1 brace@2 lamp@3", deck, dark)]).toEqual([2, 0]);
+      // 2026-12-22: a hit past what Get Behind the Wall itself guards for, so the wall has to take it.
+      const more: Card[] = ["wall", "getbehind", "gatepost"];
+      const far: Setup = { foes: [{ hit: 9, flags: ["reach"] }] };
+      expect([lost("wall@1", more, far), lost("wall@1 getbehind@2", more, far), lost("gatepost@1 wall@2", more, far)]).toEqual([9, 0, 0]);
     },
   },
   "wall-breaks": {
@@ -360,7 +365,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "wall-again": {
     says: "no",
-    shows: "a Drystone Wall stands two Works and gains, breaks, and laid again stands as it first did; a Turf Wall laid flat stands again with one gain",
+    shows: "a Drystone Wall stands two Works and gains, breaks, and laid again stands as it first did; a Turf Wall laid flat stands again with one gain; with a Rebuild standing the broken wall is laid again as a wall a tier higher is first laid",
     play: () => {
       const first = wallHealth(["wall"], "wall@1", 1);
       const grown = fight(["wall"]).work("wall@1").work().on(1)!.health;
@@ -373,6 +378,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(f.events(COURSE)).toEqual(expect.arrayContaining(["mended", "broke"]));
       // Laid again it meets the same hit as the first time, and is left the same 1.
       expect(f.work("wall@1").on(1)!.health).toBe(1);
+
+      // 2026-12-22: Rebuild's gift is the metal, and none of the health the wall had.
+      const r = fight(["rebuild", "wall"], { foes: [{ hit: grown }] }).work("rebuild@1 wall@2");
+      expect(r.on(2)).toBeNull();
+      expect(r.work("wall@2").on(2)?.health ?? 0).toBe(Math.max(0, wallHealth([["wall", 2]], "wall@1", 1) - grown));
 
       const turf = wallHealth(["turf"], "turf@1", 1);
       const gain = fight(["turf"]).work("turf@1").work().on(1)!.health - turf;
@@ -451,6 +461,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(dug("cairn@1 pick@4", 3)).toBeGreaterThan(0);
     },
   },
+  "next-card-digs": {
+    says: "no",
+    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    play: () => {
+      const deck: Card[] = ["brace", "pick", "chisel"];
+      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
+      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
+      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
+      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
+    },
+  },
+  "burst-this-work": {
+    says: "yes",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    play: () => {
+      const deck: Card[] = ["burst", "pick"];
+      const rich: Setup = { seam: seam(90) };
+      const f = fight(deck, rich).work("burst@1 pick@4");
+      expect(f.course.dug).toBeGreaterThan(0);
+      expect(f.hurt()).toBeGreaterThan(0);
+      expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
+      const once = f.hurt();
+      expect(f.work("burst@1").hurt()).toBe(once);
+    },
+  },
   "edge-on-the-face": {
     says: "no",
     shows: "a Pick on the face digs and hits nothing; a Chisel there hits as from block 1, and so does a stone Pick on a lake-iron seam",
@@ -484,6 +520,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(rings(f.work())).toBe(0);
     },
   },
+  "drawn-edge": {
+    says: "yes",
+    shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
+    play: () => {
+      const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
+      expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
+      expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
+      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
+      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
+    },
+  },
+  "honed-twice": {
+    says: "yes",
+    shows: "a Pick after Hone and Swing Through hits as it is and then a tier higher, and fires two tiers higher at the next Work; after two Hones it climbs two tiers each time",
+    play: () => {
+      const deck: Card[] = ["hone", "hone", "swing", "pick"];
+      const at = (tier: number): number => dealt("pick@1", [["pick", tier]]);
+      const f = fight(deck).work("hone@1 pick@2").work("swing@1 pick@2");
+      expect(f.hurt()).toBe(at(1) + at(2) + at(3));
+      expect(f.work("pick@1").hurt()).toBe(at(1) + at(2) + at(3) + at(4));
+      expect(fight(deck).work("hone@1 pick@2").work("hone2@1 pick@2").work("pick@1").hurt()).toBe(at(1) + at(2) + at(4));
+    },
+  },
   "dig-past-the-seam": {
     says: "no",
     shows: "a Mattock that digs more than 1 ore takes the 1 a seam holds, and 1 noise is heard; laid there again, it hits, and nothing more is heard",
@@ -515,7 +575,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "stop-what-comes": {
     says: "yes",
-    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it never came",
+    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it never came; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
     play: () => {
       const told = (foe: Foe): Fight => {
         const f = fight(["mattock", "hush", "pick"], { foes: [foe], seam: seam(4) }).work("mattock@3");
@@ -525,6 +585,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const hushed = told(IDLE).work("hush@1");
       if (hushed.standing === 1) hushed.work("hush@1");
       expect([hushed.standing, hushed.noise.told]).toEqual([2, []]);
+      const turnsTo = (row: string): number => {
+        const f = fight(["mattock", "door"], { seam: seam(4) }).work("mattock@3");
+        for (let n = 1; ; n++) if (f.work(row).standing === 2) return n;
+      };
+      expect(turnsTo("door@1")).toBe(turnsTo("") + 1);
       const cleared = told(FRAIL).work("pick@1");
       expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["neverCame"]]);
     },
@@ -553,14 +618,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "skip-pays": {
     says: "fact",
-    shows: "a fight won with Wren hurt: Skip says some health and some gold, and pays that; with Wren whole it says the gold alone, and pays that",
+    shows: "a fight won with Wren hurt, and with her whole: Skip says no pay, and after it the health, the gold and the deck are what they were",
     play: () => {
       for (const hp of [HP - 40, HP]) {
         const f = fight(["pick"], { foes: [FRAIL], hp }).work("pick@1");
-        const [health, gold, says] = [f.hp, f.gold, f.skipSays!];
-        expect([says.health > 0, says.gold > 0]).toEqual([hp < HP, true]);
+        const before = [f.hp, f.gold, f.deckSize];
+        expect(f.skipSays).toBeNull();
         f.skip();
-        expect([f.hp - health, f.gold - gold]).toEqual([says.health, says.gold]);
+        expect([f.hp, f.gold, f.deckSize]).toEqual(before);
       }
     },
   },

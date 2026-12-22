@@ -32,6 +32,8 @@ import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
 import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
+import { ahead, plainOrder, sparing } from "../art/ahead.ts";
+import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { BoxContext } from "./box.ts";
@@ -234,6 +236,15 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
 
+/** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+  const { game } = store;
+  useEffect(() => {
+    if (!sparing()) ahead.next(() => game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pagesNow().ids));
+  }, [game, obs]);
+  useEffect(() => () => ahead.stop(), []);
+}
+
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
@@ -309,6 +320,8 @@ export function App() {
   useGlide(box, motionOn);
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
+
+  useNextPictures(store, snap.obs);
 
   // The page's title names a variant other than the default and the build's commit (BUILD.md V1).
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;

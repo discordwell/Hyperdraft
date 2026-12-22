@@ -6,8 +6,8 @@ import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
-type ObjectName = Tool | BuiltLook | "monolith" | "ore" | "frost" | "forge" | "timber" | "chest" | "lantern";
-type Item = [Place, ObjectName, string?, ObjectName?];
+type ObjectName = Tool | BuiltLook | "monolith" | "ore" | "frost" | "forge" | "timber" | "chest" | "lantern" | "bunk" | "fire";
+type Item = [Place, ObjectName | null, string?, ObjectName?];
 
 // An illustration always carries the actual object. Leave abstract actions
 // with their existing window mark, including the arrow for a far hit.
@@ -61,7 +61,10 @@ const EVENT_ITEMS: Readonly<Record<string, Item>> = {
   table: ["hall","timber",I.wood,"lamp"], sky: ["hall","ore",I.rootsMetal,"lode"],
 };
 
-const recipe = (key: string) => (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
+/** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, the forge with room at its left for Keld, and the fire a card burns on. */
+const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/sit": ["fell",null,I.iron,"forge"], "night/burn": ["fell","fire"] };
+
+const recipe = (key: string) => NIGHT_ITEMS[key] ?? (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
 export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
 
 export function monolith(metal: string) {
@@ -90,6 +93,25 @@ function object(name: ObjectName, place: Place, metal: string) {
       m.add(I.peat,0,7,0,18,2,8);
       for (const x of [2,14]) m.add(I.slate,x,0,0,2,13,9,"steel");
       m.add(I.gold,7,4,-1,4,5,2,"steel");
+      return m.project();
+    }
+    case "bunk": {
+      const m = new Model();
+      for (const x of [0,20]) m.add(I.wood,x,0,0,2,9,8,"grain");
+      m.add(I.oak,2,3,0,18,2,8,"grain");
+      m.add(I.mist,2,5,0,18,2,8,"weave");
+      m.add(I.mantle,7,6,-1,13,2,10,"weave");
+      m.add(I.paper,2,7,1,5,2,6,"weave");
+      return m.project();
+    }
+    case "fire": {
+      const m = new Model();
+      m.add(I.stone,-3,0,2,20,13,4,"bed");
+      m.add(I.coal,0,0,1,14,10,1);
+      for (const x of [1,7]) m.add(I.wood,x,0,0,6,2,2,"grain");
+      m.add(I.amber,2,2,0,10,5,1,"glass");
+      m.add(I.flame,4,2,-1,6,4,1,"glass");
+      m.add(I.amber,6,7,0,3,2,1,"glass");
       return m.project();
     }
     case "forge": return forge();
@@ -134,6 +156,6 @@ export const vignette = cached(64, key => {
   r.fill(0,0,r.w,5,tone(g.course,-4));
   r.fill(0,0,r.w,2,g.lip);
   if (second) stamp(r,object(second,place,metal),37);
-  stamp(r,object(name,place,metal),second ? 15 : 26);
+  if (name !== null) stamp(r,object(name,place,metal),second ? 15 : 26);
   return r;
 });

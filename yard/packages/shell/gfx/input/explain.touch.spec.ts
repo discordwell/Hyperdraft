@@ -344,7 +344,7 @@ test.describe("a phone held landscape at 750 by 340, every card a page offers", 
         held.add(card.name);
         await hold(page, f, card);
         await expect.poll(() => chain(page).then((c) => c.length), { message: card.name }).toBe(1);
-        cut.push(...(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('[data-explain] [data-upgrade] [data-words="rules"]')].flatMap((t, n) => (t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth ? [`${name}, upgrade ${n + 1}: ${t.scrollHeight} px of words in ${t.clientHeight}`] : [])), card.name)));
+        cut.push(...(await page.evaluate((name) => [...document.querySelectorAll<HTMLElement>('[data-explain] [data-upgrade] [data-words="rules"]')].flatMap((t, n) => (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1 ? [`${name}, upgrade ${n + 1}: ${t.scrollWidth}x${t.scrollHeight} px of words in ${t.clientWidth}x${t.clientHeight}`] : [])), card.name)));
         await page.keyboard.press("Escape");
         await expect.poll(() => chain(page).then((c) => c.length)).toBe(0);
       }

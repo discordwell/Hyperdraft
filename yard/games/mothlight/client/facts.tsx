@@ -1,19 +1,21 @@
 
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardUid, createLog, encounterKey, gameForRun, legalAction, newRun, observe, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { flameOf } from "../mechanics/wick.ts";
+import { cardKey } from "../content/cards.ts";
 import type { Shape } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { HERO, enemyId } from "./table.tsx";
 
 const SCENE_TAG = "scene";
 
-function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+function heldChip(p: PartView, stopped: boolean): { readonly glyph: string; readonly n: number | null; readonly times: number } {
   switch (p.part) {
     case "hit":
       return { glyph: "hit", n: p.perHit, times: p.hits };
@@ -23,13 +25,15 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: p.status, n: p.stacks, times: 1 };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+      return { glyph: "arrive", n: p.arrivals.reduce((n, a) => n + a.count, 0), times: 1 };
     case "flees":
       return { glyph: "flee", n: null, times: 1 };
     case "heal":
       return { glyph: "act", n: p.amount, times: 1 };
     case "mend":
       return { glyph: "health", n: p.amount, times: 1 };
+    case "junk":
+      return { glyph: "junk", n: stopped ? 0 : 1, times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
@@ -47,13 +51,17 @@ export const facts: FactsTable<Shape> = {
     return 0;
   },
   truth: (o) => {
-    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length, lantern: flameOf(o.lantern.lit) };
     const behind = behindCount(game, o);
     if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
-      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      Object.assign(t, {
+        [valueField.block(HERO)]: e.block, energy: e.energy,
+        draw: e.unseenCount + e.window.length, discard: e.discard.length, exhausted: e.exhausted.length,
+        habits: e.habits.length, "next-turn": e.nextTurn.length,
+      });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
     }
@@ -65,6 +73,8 @@ export const facts: FactsTable<Shape> = {
     const standing = new Set<number>((e.standing ?? []) as readonly number[]);
     const at: Record<string, string> = {};
     for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.window) at[`card:${c.uid}`] = "draw";
+    for (const c of e.habits) at[`card:${c.uid}`] = "habits";
     for (const c of e.discard) at[`card:${c.uid}`] = "discard";
     for (const c of e.exhausted) at[`card:${c.uid}`] = standing.has(c.uid as number) ? "board" : "exhausted";
     return at;
@@ -79,7 +89,10 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
         statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : {
+          unread: false,
+          chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),
+        },
       })),
     ];
   },
@@ -148,6 +161,34 @@ function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
 }
 
+/** Exercise both mid-play choices through real cards, including the resumed play. */
+function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
+  const cards = ["anchor", "dusk", "moult", "hush", "soundings", "locket", "soot", "fold", "wake", "dust", "beam"];
+  const shuffle = rngKeys.shuffle(encounterKey(g.content.acts[0].coldOpens[0]!, null), 1);
+  const run = newRun(g, {
+    seed: seed(1), difficulty: "hard",
+    deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
+    forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
+  });
+  const play = (s: GameState, key: string) => {
+    const entry = legalAction(g, s, key);
+    const result = entry && after(g, s, entry.action);
+    if (!result) throw new Error(`Mothlight frame could not take ${key}`);
+    return result;
+  };
+  const fight = play(run, "takeRelic:moth_flint");
+  const choose = play(fight, "play:3");
+  push("fight-choice", choose);
+  push("fight-exhausted", play(play(choose, "chooseCard:7"), "doneChoosing"));
+  const top = play(fight, "play:5");
+  push("fight-topdeck", top);
+  push("fight-draw", play(top, "chooseCard:6"));
+  push("fight-effects", play(play(fight, "play:1"), "play:2"));
+  const anchored = play(play(play(fight, "play:1"), "play:5"), "chooseCard:7");
+  push("fight-wick", play(anchored, "play:9:e1"));
+  push("fight-hesitate", play(fight, "play:4:e1"));
+}
+
 function scripted(variant: string | null = null): readonly FrameRecord[] {
   const g = under(variant);
   const out: FrameRecord[] = [
@@ -194,7 +235,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
             enc.player.statuses = { ...enc.player.statuses, grit: 2 };
             enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, exposed: 2 + k, bleeding: k === 0 ? 3 : 0, shaken: k === 1 ? 1 : 0 }));
           }));
-          push("fight-choice", withEncounter(s, (enc) => void (enc.pending = { choice: { choice: "exhaustFromHand", remaining: 1 }, stack: [] })));
         }
       } else if (!seen.has("fight-played") && o.screen.hand.length < 5) {
         seen.add("fight-played");
@@ -233,6 +273,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  choiceFrames(g, push);
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {
     const at = atEncounter(variant, c);

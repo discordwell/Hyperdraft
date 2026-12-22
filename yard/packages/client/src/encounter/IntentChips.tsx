@@ -32,6 +32,7 @@ import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
+import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
@@ -71,7 +72,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
   const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   if (chips.length === 0) return null;
-  const aimKey = props.aim.keys.get(uid);
+  const aimed = props.aim.keys.has(uid);
+  const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);
   const said = m.enc.intentsHidden ? (justIn ? `${who} is just in and waits; intent hidden` : "Intent hidden") : justIn ? `${who} is just in and waits; next turn: ${intent?.text ?? ""}` : `${who} intends: ${intent?.text ?? ""}`;
   return (
@@ -89,9 +91,9 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
           ev.preventDefault();
           store.inspect({ kind: "enemy", uid });
         },
-        // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
+        // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the
         // one button with the key. Otherwise a press opens its panel, as its plate's does.
-        onPointerEnter: () => aimKey !== undefined && store.setAimAt(uid),
+        onPointerEnter: () => aimed && store.setAimAt(uid),
         onClick: () => (aimKey !== undefined ? store.press(aimKey) : store.inspect({ kind: "enemy", uid })),
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}

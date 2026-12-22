@@ -9,8 +9,8 @@
 // record its checks name (`Check.reads`) to that build, to the tree's facts module and to the code that made it (each
 // step stamps its record with a hash of its own code and what it imports: loops/made.ts; the screens with their
 // tool's), and makes again each one that is not this tree's, saying so in its log. A step that fails is run once more, as a test timed out under load is. A
-// record it still cannot make leaves the checks that read it with nothing examined, which is the harness's to mend and
-// never the stage's defect (state.ts `afterGate`). A client that does not build is the stage's: its code, with the
+// record it still cannot make leaves the checks that read it with nothing examined: not read, and never the stage's defect
+// (reading.ts `seenIn`). A client that does not build is the stage's: its code, with the
 // trunk merged, does not build. Its browser serves on a port of its own, free when the gate starts, unless the gate is
 // given one (YARD_GFX_PORT): the loops' fixed port is often another lane's (the first try of this unit's own proof
 // failed both makes on a port another worker's graphics loop held).

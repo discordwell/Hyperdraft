@@ -1,0 +1,24 @@
+// What one act tells the screen about its own fights and people. Each act keeps its own file here (act1.ts, act2.ts,
+// act3.ts), index.ts lists the three, and the tables that draw read that list: settings.ts, cast.ts and the catalog. The
+// bodies its people fight in are beside the stage's (stage/noir-cast-act1.ts to -act3.ts).
+
+import type { PersonId } from "../cast.ts";
+import type { DistrictId, Dress, Place, Setting } from "../settings.ts";
+
+export type ActLook = {
+  /** By case id, the room it is played in. */
+  readonly settings: Readonly<Record<string, Setting>>;
+  /** By the name a case gives an enemy, the person whose portrait it shows, or null for a name with none. */
+  readonly names: Readonly<Record<string, PersonId | null>>;
+  /** By enemy id, the enemy whose paintings it wears: one with none of its own borrows a man's here. */
+  readonly paintedAs: Readonly<Record<string, string>>;
+  /** By person id, the enemy whose painting a bystander stands in where he has none of his own. */
+  readonly standsAs: Readonly<Record<string, string>>;
+  /** By person id, the painted portrait shown beside his words, where he has none of his own (`bust.<name>`). */
+  readonly facesAs: Readonly<Record<string, string>>;
+  /** The people who only speak and stand in no picture, by person id. */
+  readonly voices: readonly string[];
+};
+
+/** A room: its district, the kind of place, the one thing in it that says which room it is, and where it is in words. */
+export const s = (district: DistrictId, place: Place, dress: Dress | null, where: string): Setting => ({ district, place, dress, where });

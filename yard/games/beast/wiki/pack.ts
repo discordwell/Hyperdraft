@@ -77,8 +77,6 @@ export const hardNerve = share(eco.hard.eliteBossHp - 10000);
 /** The card a deck starts with on Hard. */
 export const hardCard = content.cards[content.hardJunk]!.name;
 export const removal = eco.removal;
-/** What skipping the cards a fight offers pays: the money, and as much health as this. */
-export const skipPays = eco.passPays ?? { health: 0, gold: 0 };
 /** The trophy that heals as a fight is won. */
 export const healsAFight: string = Object.values(content.relics).find((r) => r.passives.triggers.some((t) => t.on === "caseClosed" && t.effect.some((o) => o.op === "heal")))!.name;
 /** What a Hard fight and an act's boss pay on top of the cells. */

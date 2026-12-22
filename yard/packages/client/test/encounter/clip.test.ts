@@ -80,13 +80,15 @@ describe("the spend clip", () => {
 
 // The slots come from one call for the layout and the clip: the spend limit's, and one more a card would open.
 describe("the spend slots", () => {
-  it("stand in one row of up to three from the clip's top left, a fourth on the next row", () => {
-    const clip = { x: 1088, y: 666, w: 336, h: 226 };
-    const slot = { w: 62, h: 78 };
-    const r = spendSlotRects(clip, slot, 4);
-    expect(r.slice(0, 3).map((x) => x.y)).toEqual([674, 674, 674]);
-    expect(r[3]!.y).toBe(674 + 78 + 8);
-    expect(r.every((x) => x.x >= clip.x && x.x + x.w <= clip.x + clip.w)).toBe(true);
+  it("stand in one row from the clip's top left, all smaller together when there are more than fit", () => {
+    const clip = { x: 1192, y: 666, w: 236, h: 226 };
+    const slot = { w: 68, h: 90 };
+    for (const n of [1, 2, 3, 4, 5]) {
+      const r = spendSlotRects(clip, slot, n);
+      expect(new Set(r.map((x) => x.y))).toEqual(new Set([674]));
+      expect(r[0]!.w).toBeCloseTo(n <= 3 ? 68 : 228 / n - 8, 6);
+      expect(r.every((x, i) => x.x >= clip.x && x.x + x.w <= clip.x + clip.w - 8 + 1e-6 && (i === 0 || x.x >= r[i - 1]!.x + r[i - 1]!.w + 8 - 1e-6))).toBe(true);
+    }
   });
 });
 
