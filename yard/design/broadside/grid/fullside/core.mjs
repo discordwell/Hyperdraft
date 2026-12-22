@@ -81,9 +81,9 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
   plans(s); draw(s, RULES.hand); fly(s)
   return s
 }
-/** Flight Deck: every fourth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
- *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 4 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
+/** Flight Deck: every fifth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+ *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20, every fourth 67 against 18, every fifth 46. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))

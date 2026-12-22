@@ -35,7 +35,7 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
 - A hit on Held Breath costs lights too. Held Breath grows by 2 a turn and ends at 7. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
-- With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fourth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
+- With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
 - Fighters cannot be sent at a Freighter. It does not shoot, so they would be lost for nothing.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
@@ -55,7 +55,7 @@ Whole voyages, a card of one plan after each fight:
 | THREE, and takes any card and part | 40 (96) | 84, 9.5 left | 85, 8.1 left | 55, 5.0 left | |
 | THREE, and takes no card and no part | 15 (96) | 84, 9.5 left | 88, 7.5 left | 20, 4.6 left | |
 | TWO | 2 (96) | 55 | 30 | 13 | |
-| NEXT | 1 (96) | 48 | 52 | 4 | 33 (48) |
+| NEXT | 1 (96) | 48 | 52 | 4 | 19 (48) |
 | PLAIN | 0 (96) | 29 | 21 | 0 | 40 (48) |
 
 - The second and third fights are counted of those who came to them.
@@ -90,15 +90,20 @@ Before, only one of eleven cards was worth taking. The table gives how often a c
 - Part of it was the counted player: it laid a Grit that counted nothing, and a Hard Over whether she was about to swing or not. It looks at that now (`nextTurn` in `minds.mjs`). Grit went from -7 to +18 by that alone.
 - Tried and left: Grit with 1 more (+26 to +29, the best card of all), Fighters for two orders (+5), a Held Breath that grows by 1.
 
-The parts are counted in the last fight. "Won" is that fight won of 100, less the same fights with no part.
+The parts are counted in the last fight. "Won" is that fight won of 100, less the same fights with no part: 35 before (79 fights), 18 now (130).
 
 | Part | Used, before | Won, before | What was changed | Used now | Won now |
 |---|---|---|---|---|---|
-@@PARTS@@
+| Bellows | 1.2 (81) | +18 | nothing; the counted player | 1.1 (71) | +34 |
+| Flight Deck | 0.0 (0) | -12 | Fighters of its own every fifth turn; it closes no guns | 1.2 (75) | +29 |
+| Cross Passage | 1.3 (77) | +21 | nothing | 1.6 (82) | +24 |
+| Anchor | 0.0 (1) | +0 | every time, not once a fight; costs no order; shakes no card | 5.1 (100) | +22 |
+| Second Engine | 0.2 (11) | +7 | at once, not after the shots | 2.7 (72) | +12 |
+| End Guns | 1.3 (66) | +6 | fire sideways too when somebody is there | 1.4 (68) | +12 |
 
 - **What is still under one use.** A Shutter stops a hit in every second fight for each copy, but there are three of them then. Roll Call can be used once a fight, and in half of the fights it calls nobody. A Held Breath waits in two of three fights for each copy, and there are two then. Grit counts 2 or more in every second fight; it pays in the last one.
 - The use of a part or a card says that it happens, not that it helps. That is why both are counted.
-- The Boats, the built deck, is won by PLAIN in 83 of 100 fights with a Flight Deck and in 40 without. It is no deck one can have on a voyage.
+- The Boats, the built deck, is won by PLAIN in 40 of 100 fights without a Flight Deck, and in 83 with one that sent out Fighters every third turn. It is no deck one can have on a voyage.
 
 ## The last one alone
 
