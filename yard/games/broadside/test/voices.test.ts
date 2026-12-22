@@ -4,18 +4,19 @@ import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
 import { ALWAYS, LINES } from "../content/voices.ts";
 import type { RunEvent, RunState } from "../rules/types.ts";
-import { fightAct } from "../players/run.ts";
+import { pilot } from "../players/run.ts";
 
 type Step = { readonly from: RunState; readonly to: RunState; readonly key: string; readonly events: readonly RunEvent[] };
 
-/** A run with a hand that fights as well as it can see one play ahead, and takes the first thing it is offered elsewhere. */
+/** A run with a hand that fights like a person, and takes any of the things it is offered elsewhere. */
 function drive(seed: number, fights: number): Step[] {
   const steps: Step[] = [];
+  const wheel = pilot(undefined, seed);
   let s = run.newRun({ seed, difficulty: "regular" });
   while (run.ended(s) === null && (s.story?.fights ?? 0) <= fights) {
     const acts = run.legal(s);
     const inFight = s.place.at === "fight" && s.asks.length === 0;
-    const key = inFight ? `f:${fightAct((s.place as { fight: unknown }).fight).key}` : (acts[(seed + steps.length) % acts.length] as { key: string }).key;
+    const key = inFight ? wheel(s) : (acts[(seed + steps.length) % acts.length] as { key: string }).key;
     const r = run.step(s, key);
     if (!r.ok) throw new Error(r.why);
     steps.push({ from: s, to: r.state, key, events: r.events });

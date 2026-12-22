@@ -127,7 +127,7 @@ const fromCar = (b: Band) => (to: AudioNode): AudioNode => b.filter("highpass", 
 export const STREETS_SECS = 48 * BAR;
 export function streets(on: Stage, boss: boolean): void {
   const { ctx } = on;
-  const b = new Band(on, 11, STREETS_SECS, 0.5, { kind: "hall", wet: 0.5 });
+  const b = new Band(on, 11, STREETS_SECS, boss ? 0.5 : 0.52, { kind: "hall", wet: 0.5 });
   const radio = fromCar(b);
   const tune = b.sway(b.seat(0.12, 0.8, 0.75, radio), 720, 0.12);
   streetsBand(b, { tune, chord: b.sway(b.seat(-0.22, 0.8, 0.75, radio), 640, 0.12), bass: b.seat(0, 0.5, 0.1) }, 48);
@@ -231,7 +231,7 @@ function traffic(b: Band, much: number): void {
 
 export function freeway(on: Stage, boss: boolean): void {
   const { ctx } = on;
-  const b = new Band(on, 23, FREEWAY_SECS, 0.68, { kind: "hall", wet: 0.32 });
+  const b = new Band(on, 23, FREEWAY_SECS, boss ? 0.6 : 0.66, { kind: "hall", wet: 0.32 });
   freewayBand(b, (to) => b.filter("lowpass", 5200, 0.5, to));
   traffic(b, 1);
   if (boss) {
@@ -274,9 +274,9 @@ const AGAIN: Line = [
   [12, 0, 82, 1.5], [12, 1.5, 81, 1.5], [13, 0, 77, 1.5], [13, 1.5, 74, 1.5], [14, 0, 72, 2], [14, 2, 69, 1], [15, 0, 67, 2], [15, 2, 64, 1], [16, 0, 65, 6],
 ];
 const SEA = [F, F, Bb, Bb, Gm, Gm, C, C, F, Dm, Eb, Eb, Bb, Gm, FA, C] as const;
-/** Sixteen bars, eight bars, by turns: the chords of the whole evening. */
 const HUM = [Dm, Dm, Bb, Bb, Gm, FA, Eb, C] as const;
 const RISE = [F, Dm, Bb, F, Bb, Gm, Eb, C, FA, Dm, Bb, Eb, Bb, Gm, FA, C] as const;
+/** The chords of the whole evening. The last two of its bars have none: they are the sea's. */
 const EVENING: readonly Chord[] = [F, Eb, F, Eb, ...SEA, F, F, ...HUM, Dm, Bb, Eb, Eb, Gm, C, ...RISE, F, F, Dm, Dm, Eb, Eb, Bb, FA, Gm, Gm, C, C, F, Eb, F, Eb, F, C];
 
 function hers(b: Band, tune: Line, bar: number, seat: Seat, loud: number, off = 0, only?: (bar: number) => boolean): void {
@@ -351,7 +351,7 @@ function sea(b: Band, much: number): void {
 
 export function coast(on: Stage, boss: boolean): void {
   const { ctx } = on;
-  const b = new Band(on, 37, COAST_SECS, 0.42, { kind: "hall", wet: 0.55 });
+  const b = new Band(on, 37, COAST_SECS, boss ? 0.44 : 0.48, { kind: "hall", wet: 0.55 });
   coastBand(b, (to) => b.filter("lowpass", 6000, 0.5, to));
   sea(b, 1);
   if (boss) {
@@ -362,7 +362,7 @@ export function coast(on: Stage, boss: boolean): void {
     const brass = [b.seat(-0.4, 0.7, 0.5), b.seat(0.4, 0.7, 0.5)] as const;
     const TRIP = 1 / 3;
     for (let bar = 0; bar < 72; bar++) {
-      const c = EVENING[bar]!;
+      const c = EVENING[bar] ?? F;
       const t0 = bar * WALTZ;
       const l = 0.16 + 0.16 * window(bar, [[0, 0.1], [20, 0.5], [36, 0.3], [40, 0.7], [56, 1], [62, 0.4], [72, 0.1]]);
       const taps = bar % 2 === 0 ? [0, 0.5, 0.5 + TRIP / 2, 0.5 + TRIP, 1, 1.5, 1.5 + TRIP / 2, 1.5 + TRIP, 2, 2.5] : [0, 0.5, 0.5 + TRIP / 2, 0.5 + TRIP, 1, 1.5, 1.5 + TRIP / 2, 1.5 + TRIP, 2, 2 + TRIP / 2, 2 + TRIP, 2.5, 2.5 + TRIP / 2, 2.5 + TRIP];
@@ -392,8 +392,8 @@ export function map(on: Stage): void {
   roads.forEach((c, k) => {
     const t = k * 2 * SLOW;
     c.up.forEach((n, i) => b.hold(held(ctx, n, "string"), [[t - 1 + i * 0.4, 0], [t + 2.5 + i * 0.5, 0.17], [t + 6, 0.13], [t + 9 + i * 0.3, 0]], pad[i % 2]!));
-    b.note(upright(ctx, c.bass), t + b.between(0, 0.03), 0.7, low);
-    if (b.chance(0.5)) b.note(upright(ctx, c.bass + (c.bass > 40 ? -5 : 7)), t + SLOW * 1.5, 0.4, low);
+    b.note(upright(ctx, c.bass), t + b.between(0, 0.03), 0.5, low);
+    if (b.chance(0.5)) b.note(upright(ctx, c.bass + (c.bass > 40 ? -5 : 7)), t + SLOW * 1.5, 0.3, low);
     // Three to five notes that go up by whatever steps the chord has, at a walk.
     const steps = [...c.up, ...c.up.map((n) => n + 12)];
     let at = t + b.between(0.4, 2.2);
@@ -430,7 +430,7 @@ export const gasSecs = (act: 1 | 2 | 3): number => (act === 1 ? 32 * BAR : act =
 export function gas(on: Stage, act: 1 | 2 | 3): void {
   const { ctx } = on;
   const secs = gasSecs(act);
-  const b = new Band(on, 90 + act, secs, 0.5, { kind: "tiles", wet: 0.35 });
+  const b = new Band(on, 90 + act, secs, act === 2 ? 0.62 : 0.38, { kind: "tiles", wet: 0.35 });
   const cone = b.ctx.createWaveShaper();
   cone.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh((i / 256 - 1) * 2.4 + 0.15) - Math.tanh(0.15));
   const after = b.filter("bandpass", 1150, 0.55, b.filter("highpass", 380, 0.7, b.filter("lowpass", 3000, 0.9, b.gain(0.62, b.out, b.hall))));
@@ -448,6 +448,7 @@ export function gas(on: Stage, act: 1 | 2 | 3): void {
     b.note(beat(ctx, "hull"), t + long - 0.05, 0.12, fridge, 1.6);
   }
   b.hold(held(ctx, 82, "lamp"), [[0, 0.012], [secs / 2, 0.016], [secs, 0.012]], b.seat(0.5, 1, 0));
+  b.hold(wash(ctx, "air", secs / 12), [[0, 0.05], [secs, 0.05]], b.seat(0, 1, 0.3));
   const door = b.seat(0.6, 0.4, 0.9);
   for (const at of [0.17, 0.58]) for (const [x, n] of [[0, 81], [0.42, 77]] as const) b.note(celesta(ctx, n), at * secs + x, 0.32, door);
   b.go();

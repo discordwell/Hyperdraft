@@ -456,7 +456,7 @@ export class Band {
           s.connect(to);
           // Where the record has got to by now, so that the two halves of a held note are one note.
           s.start(Math.max(0, start), (skip + Math.max(0, -start) * rate) % buf.duration);
-          s.stop(until + by + 0.05);
+          s.stop(until + by);
         },
       });
     }

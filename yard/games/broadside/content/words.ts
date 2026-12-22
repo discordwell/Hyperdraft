@@ -76,6 +76,12 @@ export const FIGHT_WORDS: FightWords = {
   again: (always) => (always ? "Always honks twice" : "Honks again if both sides honked"),
   push: (n) => `Shoves it ${n}`,
   crash: (by) => `If it crashes, that hits ${harder(by)}`,
+  pile: (n) => `Each crash it makes adds ${n} for each space to every later crash this fight`,
+  spin: (all) => (all ? "Turns every ship you pass right round, and its course too" : "Turns the first ship you pass right round, and its course too"),
+  burst: (n) => `Where your drive ends, it shoves every ship within ${K.NEAR} away by ${n}`,
+  heavy: (n) => `Stays. Everything you shove goes ${n} farther`,
+  save: (by) => `Stays. What your bumpers stop is added to your next honk${by === 1 ? "" : `, ${times(by)}`}`,
+  stare: (n) => `Draw ${many(n, "card")} for each driver that aims at you`,
   bumper: (n) => `Bumper ${n}`,
   grow: (n) => `Grows by ${n} each turn`,
   burn: (n) => `Burn ${n}`,
@@ -131,11 +137,11 @@ export const DRIVER_WORDS: DriverWords = {
   everyOther: () => "Its sides are open every other turn",
   stands: (reach, hit) => `Drives one turn. The next it is parked, and hits every ship within ${reach} for ${hit}`,
   touch: (hit) => `Hits every ship it touches for ${hit}`,
-  follows: (hit) => `Follows you wherever you go, and crashes into you for ${hit}. Brake, and it hurts itself: ${K.SLAM} for each space it had left`,
+  follows: (hit) => `Follows you wherever you go, and crashes into you for ${hit}. Brake, and it hurts itself: ${K.CRASH} for each space it had left`,
   drops: (hit) => `Drops bottles. One hits any ship that touches it for ${hit}`,
   cover: () => "Takes every honk meant for a ship behind it",
   straight: () => "Never turns",
-  heavy: () => "Nothing shoves it",
+  heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
 };
 
@@ -339,16 +345,19 @@ export const FIGHT_PAGE = {
   gone: { title: "Discarded", line: "Cards you have played or let go." },
 } as const;
 
-/** The board that stands in for the fight. It goes when that goes. */
-export const STAND_IN_WORDS = {
+/** What the fight's board says beside its pictures and numbers. */
+export const BOARD_WORDS = {
+  side: { port: "Left side", starboard: "Right side", bow: "Front", stern: "Back", helm: "Wheel" },
   turn: (n: number) => `Turn ${n}`,
-  coming: (n: number) => (n > 0 ? `You lose ${n} hull` : "You lose nothing"),
-  energy: { title: "Energy", line: "Cards cost it. It comes back each turn." },
-  steps: { title: "Steps", line: "Each moves you a lane." },
-  guard: { title: "Guard", line: "Takes hits before the hull does. Gone at your next turn." },
-  aim: { title: "Aim", line: "Added to every hit you make this fight." },
-  choose: "Choose a foe",
-  poor: "Not enough energy",
+  /** From a turn on, drivers hit harder each turn. */
+  louder: (n: number) => `They hit +${n}`,
+  /** Why a hit counts for more, after its "×2". */
+  close: "door to door",
+  aims: "aims at you",
+  tar: "stopped",
+  burn: (n: number) => `Takes ${n} when it sets off, then 1 less each turn`,
+  /** Hits that no card made. */
+  from: { small: "Your small horns", ram: "Crash", crash: "Crash", mine: "Cones and bottles", fire: "Fire", spark: "Fire" },
 } as const;
 
 export const END_PAGE = {
@@ -390,7 +399,7 @@ export const TERM_WORDS = {
   wheel: { name: "The wheel", forms: ["the wheel"], short: "Any card can go to the wheel instead of a side. It buys a sharper turn or more speed, for this turn." },
   bumper: { name: "Bumper", forms: ["[Bb]umper"], short: "Stops that much harm to its side of the ship. It stays until it is used up." },
   burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },
-  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: "Ships that are shoved into each other take 6 each. If you drive into one, it takes as much as you have driven, and you take 6 and stop." },
+  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: `A ship that is shoved and cannot go on takes ${K.CRASH} for each space that was left, and so does the ship it hit, which is shoved on by the rest. If you drive into one, it takes as much as you have driven, and you take ${K.RECOIL} and stop.` },
   shove: { name: "Shove", forms: ["[Ss]hoves?"], short: "Moves a ship away from you, and the course it had planned moves with it." },
   aims: { name: "Aims at you", forms: ["[Aa]ims? at you"], short: "Its honk would hit you where your drive ends. Until then you hit it double." },
   "door-to-door": { name: "Door to door", forms: ["[Dd]oor to door"], short: "So near that a honk hits double. If it has a gun on that side, it honks back." },

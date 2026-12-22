@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
 import { loose, pick } from "../rules/dice.ts";
 import type { CardOffer, RunState } from "../rules/types.ts";
-import { choose, play } from "../players/run.ts";
+import { pilot, play } from "../players/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -20,7 +20,7 @@ function freeze<T>(x: T): T {
 describe("a run", () => {
   test("is the same for the same seed and presses, through a save, and no step changes the state it was given", () => {
     for (const seed of seeds(3)) {
-      const { end, keys } = play(seed, "hard", (s) => choose(s));
+      const { end, keys } = play(seed, "hard", pilot());
       let s = run.newRun({ seed, difficulty: "hard" });
       for (const key of keys) {
         const r = run.step(freeze(JSON.parse(JSON.stringify(s)) as RunState), key);
@@ -193,7 +193,8 @@ describe("a shop", () => {
       expect(page.odd).toHaveLength(1);
       const wares = [...page.cards, ...page.artifacts, ...page.odd];
       expect(wares.filter((w) => w.sale)).toHaveLength(1);
-      for (const w of wares) expect(w.open).toBe(w.price <= s.gold);
+      // What only mends is of no use to a whole ship, whatever is in the purse.
+      for (const w of wares) expect(w.open).toBe(w.price <= s.gold && !("id" in w && w.id === "patching" && s.hull === s.hullMax));
       if (wares.reduce((sum, w) => sum + w.price, 0) > 2 * s.gold) more++;
     }
     expect(more).toBeGreaterThan(27);
@@ -239,6 +240,7 @@ describe("a dock", () => {
     const page = pageOf(s) as { berths: readonly { id: string; mends: number }[] };
     const mended = press(s, "dock:repair");
     expect(mended.hull - s.hull).toBe(page.berths.find((b) => b.id === "repair")?.mends);
+    expect(quick.legal({ ...s, hull: s.hullMax }).map((a) => a.key)).not.toContain("dock:repair");
     expect(pageOf(mended)).toEqual({ at: "chart" });
 
     const card = s.deck.find((c) => c.level === 0 && c.id === "gun") as { uid: string };
@@ -279,8 +281,10 @@ describe("roadside stops", () => {
         }
         const won = fought ? s.tally.goldEarned - before.tally.goldEarned - n(/Get (\d+) coins/) : 0;
         expect(s.gold - before.gold, said).toBe(n(/Get (\d+) coins/) - n(/Pay (\d+) coins/) + won);
-        expect(s.hullMax - before.hullMax, said).toBe(0 - n(/Lose (\d+) max hull/));
-        expect(s.hull - before.hull, said).toBe(/Repair all/.test(said) ? 30 : Math.min(30, n(/Repair (\d+)/)) - n(/Lose (\d+) hull/));
+        // A hard fight's own artifact may be the one that strengthens the hull.
+        const keel = s.artifacts.some((a) => a.id === "keel") ? 10 : 0;
+        expect(s.hullMax - before.hullMax, said).toBe(keel - n(/Lose (\d+) max hull/));
+        expect(s.hull - before.hull, said).toBe(keel + (/Repair all/.test(said) ? 30 : Math.min(30, n(/Repair (\d+)/))) - n(/Lose (\d+) hull/));
         expect(s.begins.length > 0, said).toBe(/in the (next|last) fight/i.test(said));
         expect(s.promises.length > 0, said).toBe(/You'll/.test(said));
         const deck = (x: RunState): number => x.deck.length;

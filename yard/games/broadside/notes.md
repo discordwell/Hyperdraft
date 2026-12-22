@@ -17,7 +17,7 @@
 - One card of every offer after a fight is of a build the deck holds least of (`docs/yard/broadside/cards.md`, rule 2).
 - The door has four calls more than a toy: `read` (an act by its key, so a freely dragged course can be recorded), `see` (what the player may see), `result`, and `reveals` on a step (undo stops there). An adapter for the chosen toy is those four and `start`.
 - To put the real fight in: its verb table takes the stand-in's place in `content/verbs.ts`, its door in `content/game.ts`, its sentences in `content/words.ts`, its foes in `content/foes.ts`; then `rules/stand-in.ts` goes.
-- Run everything from `yard/`: `node_modules/.bin/vitest run --project game --maxWorkers 2 games/broadside`, `node_modules/.bin/tsc -p games/broadside`, `node games/broadside/players/run.ts --runs 200 [--risk none|some|all]`.
+- Run everything from `yard/`: `node_modules/.bin/vitest run --project game --maxWorkers 2 games/broadside`, `node_modules/.bin/tsc -p games/broadside`, `node games/broadside/players/run.ts [--wheel strong] [--habits careful]` (the table, in a minute).
 
 # Broadside: decisions on the page around the fight, one line each
 
@@ -31,3 +31,9 @@
 - The chart's places are moved apart until no two touch (`client/chart.tsx` `placesOf`), so any chart the rules draw fits both screens.
 - On the title a run that ended on this page is neither offered to go on with nor asked to be given up.
 - Three type projects: `tsc -p games/broadside`, `-p games/broadside/client`, `-p games/broadside/test`. To see it: `pnpm shelf:build --game broadside --out <dir>`, then `node tools/play-server/serve.ts --dir <dir> --game broadside`.
+- A card's picture is what is special about it, drawn large, and its horn small beside it; the mark in the picture's corner is what the card gives at the wheel (`client/card.tsx` `Scene`, `client/pictures.tsx` `OF_VERB`: a new verb needs a line there).
+- What a price or an artifact names (a ticket, the Smith) can be looked at before saying yes: `namedIn` in `client/card.tsx`.
+- A thing sold leaves its place on the shelf empty, so that nothing moves under the pointer.
+- The two halves of a boss's page say that each is a choice of its own.
+- Mending that would mend nothing cannot be chosen or bought.
+- What every way meets (a dock, a shop, an unknown) stands in at least two rows of the chart, so that ways differ in when they meet it.

@@ -4,13 +4,13 @@
 import { parseArgs } from "node:util";
 import { run } from "../content/index.ts";
 import { LINES } from "../content/voices.ts";
-import { choose, play } from "./run.ts";
+import { pilot, play } from "./run.ts";
 
 const { values } = parseArgs({ options: { seed: { type: "string", default: "1" }, runs: { type: "string", default: "1" }, count: { type: "boolean", default: false } } });
 const count: Record<string, number> = {};
 const perFight: Record<number, number> = {};
 for (let seed = Number(values.seed); seed < Number(values.seed) + Number(values.runs); seed++) {
-  const { keys } = play(seed, "regular", (s) => choose(s, "some"));
+  const { keys } = play(seed, "regular", pilot(undefined, seed));
   let s = run.newRun({ seed, difficulty: "regular" });
   const out = [`${s.story?.now.lines.map((l) => `${l.who}: ${l.says}`)}`];
   let voices = 0;

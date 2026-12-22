@@ -234,7 +234,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false }) {
       if (e.t === 'burn') cue(e.z + 0.1, () => { const q = r(); if (q) { q.burn = e.burn; on.burn(e.to, e.burn) } })
       if (e.t === 'dies') cue(e.z, () => { const q = r(); if (!q || q.gone) return; q.gone = true; on.sound('die', { kind: q.kind }); on.hp(e.to, 0); show(now(), 3.6, (z) => { dying(world.fx, q.ship, z, { side: q.hurt.left > q.hurt.right ? 'left' : 'right' }); q.sink = z > 1.3 ? (z - 1.3) ** 2 * 5 : 0; if (z > 3.2) q.ship.visible = false }) })
       if (e.t === 'yields') cue(e.z + 0.3, () => { const q = r(); if (q) q.gaveUp = true; on.flag(e.to) })
-      if (e.t === 'mute') cue(e.z, () => { const q = r(); if (q) q.hush = (q.hush ?? 0) | (e.side === 'all' ? 15 : BIT[LR[e.side]] ?? 0) })
+      if (e.t === 'mute') cue(e.z, () => { const q = r(); if (q) for (const g of q.ship.guns) if (e.side === 'all' || LR[e.side] === g.side) q.ship.setGun(g, 0, 0, (q.out[g.side] = 0)) })
       if (e.t === 'ram') cue(e.z, () => { const q = r(); if (q) bang(e, between(me, q, 0.6), me.h * RAD, 1.25) })
       if (e.t === 'crash') cue(e.z, () => bang(e, V(e.x * F, 0.9, e.y * F), (recs[e.from]?.h ?? 0) * RAD, e.to === 'me' ? 1.4 : 1.1))
       if (e.t === 'hurt' && e.touch) cue(e.z, () => { const q = recs[e.from]; if (q && !ev.some((c) => c.t === 'crash' && c.from === e.from)) bang(e, between(me, q, 0.5), q.h * RAD, 1.4) })

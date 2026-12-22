@@ -101,9 +101,9 @@ function Gold({ purse }: { readonly purse: Purse }) {
 /** What an artifact has counted, when it waits for more than one of something. */
 export const countOf = (held: Held): number | undefined => Object.values(held.counts)[0];
 
-function Owned({ held }: { readonly held: Held }) {
+function Owned({ held, size }: { readonly held: Held; readonly size: number }) {
   const tip = useArtifactTip(held.id);
-  return <span {...tip}><Badge id={held.id} size={38} count={countOf(held)} /></span>;
+  return <span {...tip}><Badge id={held.id} size={size} count={countOf(held)} /></span>;
 }
 
 function Opener(props: { readonly look: Look; readonly picture: PictureName; readonly words: { readonly title: string; readonly line: string }; readonly n?: number; readonly send: Send<Shape>; readonly hint?: string }) {
@@ -126,7 +126,7 @@ function Bar({ box, model, send }: Props) {
     <header className="bs-bar" data-region="run-bar" style={{ height: barOf(box) }}>
       <Hull purse={model.purse} />
       <Gold purse={model.purse} />
-      <span className="bs-owned">{!phone && obs.artifacts.slice(0, 14).map((held) => <Owned key={held.id} held={held} />)}</span>
+      <span className="bs-owned">{!phone && obs.artifacts.map((held) => <Owned key={held.id} held={held} size={Math.min(38, 760 / obs.artifacts.length - 6)} />)}</span>
       <span className="bs-act">{actName(obs.act)}</span>
       {phone && <Opener look="artifacts" picture="find" words={BAR_WORDS.artifacts} n={obs.artifacts.length} send={send} />}
       <Opener look="chart" picture="chart" words={BAR_WORDS.chart} send={send} hint="M" />
