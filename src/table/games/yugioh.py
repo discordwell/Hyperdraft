@@ -13,6 +13,7 @@ from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
+from src.engine.yugioh_strike import strike
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -133,7 +134,8 @@ class Yugioh(TableGame):
         def side(s: int) -> dict[str, Any]:
             row = [back(b, s) for b in d.back[s]]
             known = d.hand[s] if s == me else [c for c in d.hand[s] if c in d.known]
-            return {"life": d.lp[s], "hand": [face(c) for c in known], "hand_size": len(d.hand[s]), "deck": len(d.deck[s]),
+            return {"life": d.lp[s], "can_lose": strike(d, 1 - s, me) if s == me or d.active == me else 0,
+                    "next": {"monsters": Y.next_places(d.field[s]), "backs": Y.next_places(d.back[s][:Y.SLOTS], True)}, "hand": [face(c) for c in known], "hand_size": len(d.hand[s]), "deck": len(d.deck[s]),
                     "grave": [face(c) for c in d.grave[s]], "banished": [face(c) for c in d.gone[s]],
                     "extra": [face(c) for c in d.extra[s]] if s == me else len(d.extra[s]),
                     "monsters": [monster(m, s) for m in d.field[s]], "backs": row[:Y.SLOTS], "field": row[Y.FIELD_SPELL],
@@ -274,9 +276,10 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
     return ", ".join(said)
 
 
-def _side_told(title: str, side: dict[str, Any], cards: dict[str, Any]) -> list[str]:
+def _side_told(title: str, side: dict[str, Any], cards: dict[str, Any], when: str) -> list[str]:
     say = telling.value
     out = [f"{title}: {say(side['life'])} life points, {say(side['hand_size'])} in hand, {say(side['deck'])} in deck"
+           + (f", can lose {say(side['can_lose'])} in battle {when} to what stands there now" if side.get("can_lose") else "")
            + (", has summoned this turn" if side.get("summoned") is True else "")
            + (", has guessed this turn" if side.get("guessed") is True else "")
            + (", cannot be hurt in battle this turn" if side.get("unhurt") is True else "")]
@@ -308,7 +311,8 @@ def _told(b: dict[str, Any]) -> str:
     say, cards = telling.value, _known(b.get("cards"), dict)
     phase = {"main": "before the battle", "battle": "in battle", "after": "after the battle"}.get(say(b["phase"]), "")
     out = [f"{'Your' if b['active'] == 'you' else 'Their'} turn {say(b['own_turn'])}, {phase}"]
-    out += _side_told("You", b["you"], cards) + _side_told("They", b["foe"], cards)
+    out += _side_told("You", b["you"], cards, "on their next turn" if b["active"] == "you" else "this turn") + _side_told(
+        "They", b["foe"], cards, "this turn")
     moment = _known(b.get("moment"), dict)
     if moment.get("asked") == "you":
         what = ", ".join(_card_told(cards, c) for c in _known(moment.get("cards"), list))

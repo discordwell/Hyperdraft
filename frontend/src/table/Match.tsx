@@ -159,7 +159,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
 }) {
   const { page, step, steps, coming, board } = table;
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.watching || table.lookingBack ? step : null);
+  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {

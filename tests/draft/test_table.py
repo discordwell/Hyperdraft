@@ -132,3 +132,10 @@ def test_a_block_that_is_told_says_what_the_fight_will_come_to():
     D.apply(s.g, ("block", ((s.id("Wall of Omens"), s.id("Vorstclaw")),)))
     assert boards["block"]["stage"] == "blocked" and boards["block"]["result"]["foe"] == 18
     assert sorted(lane["through"] for lane in boards["block"]["lanes"]) == [0, 2]
+
+
+def test_a_creature_is_not_offered_as_the_target_of_its_own_damage():
+    """A second click on Mogg Fanatic, after combat, gave it up to shoot itself."""
+    t = Table(Scene(mine=("Mogg Fanatic", "Attended Knight"), theirs=("Vorstclaw",), colours="RW"))
+    aims = [a.label for a in t.moves().values() if a.label.startswith("Mogg Fanatic: Sacrifice")]
+    assert len(aims) == 4 and not any(label.endswith("your Mogg Fanatic") for label in aims)

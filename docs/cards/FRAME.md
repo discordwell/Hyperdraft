@@ -100,7 +100,7 @@ Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'sourc
 
 ## Watching, and an AI in a seat
 
-The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): two and a half seconds the first time that card is seen in the match, one after that. A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
+The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): two and a half seconds the first time that card is seen in the match, one after that (and where `reads(step)` says no: it only burns, or pays for something). A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
 
 ## Rules
 

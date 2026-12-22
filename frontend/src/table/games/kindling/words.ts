@@ -46,7 +46,8 @@ const VERBS: Record<string, string> = { Lay: 'lays', Feed: 'feeds', Play: 'plays
 export function tell(step: Step<KinBoard>, before: KinBoard): string {
   const name = (id: string | null) => (id ? before.cards[id]?.name ?? step.board.cards[id]?.name ?? 'a card' : 'a card');
   // A move is worded for the side that makes it: "their" is whoever it plays against.
-  const label = step.by === 'foe' ? step.label.replace(/\btheir (ghost of )?/g, (_, ghost) => (ghost ? 'an enemy ghost of ' : 'the enemy ')) : step.label;
+  const said = step.label.replace(/ \(copy \d+\)/g, '');
+  const label = step.by === 'foe' ? said.replace(/\btheir (ghost of )?/g, (_, ghost) => (ghost ? 'an enemy ghost of ' : 'the enemy ')) : said;
   if (step.kind === 'end_turn') return 'ends the turn';
   if (step.kind === 'grow') {
     const form = step.placement?.replace(/^form_/, '') ?? '';

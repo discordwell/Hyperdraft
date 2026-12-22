@@ -28,6 +28,6 @@ Maximum Carnage runs everybody else off the couch he lands on: send him to their
 
 - Couch Empire: only eating loses. Contest the couch in the first rounds and lead Princess Mayhem the Fourth for it: that is the best trick you have in any match.
 - Naptime Tyrants: she does the same for their sunbeam.
-- Shadow Cats: they see what you hold, so lead what they cannot answer, not what you hope they lack.
+- Shadow Cats: your best match. They see what you hold, but their numbers are small and your bowl does not mind them: keep leading for it.
 - Greg's Diary: he is glad to lose to you. Lead for the sunbeam too.
 - Naptime Denial: your sunbeam pays 1, so the bowl and the couch.

@@ -29,7 +29,7 @@ export function Cord() {
   const { board, table } = usePlay<MagicBoard>();
   const stops = new Map(table.moves.filter((m) => m.kind === 'stop').map((m) => [m.placement, m]));
   const flag = (who: Who, bead: Bead, move: Move | undefined) => {
-    const up = (board.stops as Record<Who, string[]> | null)?.[who]?.includes(bead.step);
+    const up = board.stops?.[who].includes(bead.step);
     const words = `${up ? 'You stop here' : 'Stop here'} in ${who === 'you' ? 'your' : 'their'} turn`;
     if (!move) return up ? <i className="mg-flag" data-who={who} data-up="" title={words} /> : null;
     return <MoveButton key={who} move={move} className="mg-flag"><span title={words} data-who={who} data-up={up ? '' : undefined} aria-label={words} /></MoveButton>;

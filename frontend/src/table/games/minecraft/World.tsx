@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
-import { Controls, Hand, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign } from './art';
 import { meets } from './beats';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard, type Side } from './board';
@@ -355,7 +355,7 @@ const digs = (label: string): Mats => Object.fromEntries([...label.matchAll(/(\d
 
 /** What letting go here does, beside the place it is about. */
 function Says() {
-  const { sent, aim, aimed, el } = usePlay<McBoard>();
+  const { sent, aim, aimed, hold, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
   const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : comesTo(aimed.label);
   useLayoutEffect(() => {
@@ -367,21 +367,23 @@ function Says() {
     if (!at || !home) return;
     const w = box.offsetWidth;
     const x = at.left + at.width / 2 - home.left;
+    const from = hold && el(`thing:${hold.source}`)?.getBoundingClientRect();
+    const under = !!from && from.bottom < at.top + at.height / 2; // the line to it comes from above
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
-    box.style.top = `${Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
+    box.style.top = `${under ? at.bottom - home.top + 34 : Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
   });
   return says.length ? <div ref={own} className="mc-says" key={aimed?.id}>{says.map((s, i) => <span key={i}>{s}</span>)}</div> : null;
 }
 
 /** The marks on the ground for what is held, and under who may still act. */
 function useMarks(board: McBoard, places: Places): Mark[] {
-  const { hold, asked, sent, aim, aimed, standing, table } = usePlay<McBoard>();
+  const { hold, by, asked, sent, aim, aimed, standing, table } = usePlay<McBoard>();
   const spots = sent ? '' : [...asked.spots.keys()].join();
   const free = !hold && table.yours ? [board.you.id, ...LANES.flatMap((n) => board.lanes[n].you.mobs), ...SQUARES.flatMap((q) => board.foe.base[q].piece ?? [])].filter((id) => standing(id) === 'use').join() : '';
   return useMemo(() => {
     const out: Mark[] = [];
     const { L } = places;
-    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8) => out.push({ kind: 2, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
+    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8, kind: 2 | 5 = 2) => out.push({ kind, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
     const where = (id: string): P3 | null => {
       for (const who of SIDES) {
         const side = board[who];
@@ -397,7 +399,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       return null;
     };
     const tile = L.tile / 32;
-    for (const id of free.split(',')) {
+    for (const id of hold && by === 'tap' ? [hold.source] : free.split(',')) { // who may act, or whom you have picked
       const at = id && where(id);
       if (at) corners(at, places.phone ? 0.4 : 0.46, places.phone ? 0.4 : 0.42, GOLD, 0.95);
     }
@@ -423,7 +425,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       else if (/^place:torch/.test(spot)) corners(places.torch(n), 0.34 * grown, 0.34 * grown, RED, a);
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
-      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 24 : 36) / L.lane, 0.52), (places.phone ? 0.75 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.2 : 0.55);
+      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
     }
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {
@@ -452,7 +454,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     }
     return out;
     // `spots` and `free` stand for the question and the standings they were read from
-  }, [board, places, hold, spots, free, aim, aimed]);
+  }, [board, places, hold, by, spots, free, aim, aimed]);
 }
 
 /** What the question on the table wants touched. */
@@ -528,6 +530,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
+  const world = useCanvasKey(canvas);
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -544,9 +547,9 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => made.close();
+    return () => { setReady(false); made.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [world]);
 
   const { seen, light, ghosts } = useScene(board);
   const { decks } = table.page ?? {};
@@ -583,11 +586,11 @@ export function World({ board }: BoardProps<McBoard>) {
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
-      <canvas ref={canvas} className="mc-world" aria-hidden />
+      <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
