@@ -538,6 +538,8 @@ export type CardSheet = {
   /** The card made better (the desk's raised face; `was` on Ruth's page): a tap puts its words in `words`, a tap on `face` puts them back. */
   readonly peek: Rect;
   readonly close: Rect;
+  /** The way to the card's wiki page, under the close mark. */
+  readonly page: Rect;
   /** The page's action on the card (TAKE, BUY, MAKE BETTER), under its words; null where the sheet only reads. */
   readonly act: Rect | null;
 };
@@ -551,13 +553,14 @@ export function phoneCardSheet(room: Rect, act = false): CardSheet {
   const face = readFace(room);
   const top = room.y + SHEET_PAD;
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: top, w: TAP, h: TAP };
+  const page: Rect = { ...close, y: close.y + TAP + GAP };
   const peek: Rect = { x: close.x - GAP - face.w, y: top, w: face.w, h: face.h };
   const f: Rect = { x: room.x + SIDE, y: top, w: face.w, h: face.h };
   const wx = f.x + f.w + 2 * GAP;
   const ww = peek.x - 2 * GAP - wx;
   const a: Rect | null = act ? { x: wx + ww - Math.min(ACT_W, ww), y: top + face.h - TAP, w: Math.min(ACT_W, ww), h: TAP } : null;
   const words: Rect = { x: wx, y: top, w: ww, h: face.h - (a === null ? 0 : TAP + GAP) };
-  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, act: a };
+  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, page, act: a };
 }
 
 /** The px a sheet's words set a card's words at, or null where they do not stand whole at 12: its name at 16, its kind's line at 11. */
