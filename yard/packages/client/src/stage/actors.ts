@@ -13,7 +13,8 @@
 // upper left in screen space).
 
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
-import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
+import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset, undrawn } from "../shared/assets/resolve.ts";
+import { DRAWINGS } from "../shared/app/parts.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
@@ -89,21 +90,23 @@ function measure(c: HTMLCanvasElement): Shape & { readonly mask: PoseArt["mask"]
  * (`person`) has one figure, `person/<id>`, placed by the manifest's `people` (rule 184).
  */
 export function loadPose(id: string, pose: string, act: number, kind: "char" | "person" = "char"): Promise<PoseArt | null> {
-  const from = poseFile(id, pose, act, kind);
-  let p = cache.get(from.key);
+  const { key, undrawn: waits } = poseFile(id, pose, act, kind);
+  let p = cache.get(key);
   if (p === undefined) {
-    p =
-      from.url === null
-        ? Promise.resolve(null)
-        : raster(from.url)
-            .then((c) => artOf(from, measure(c), Texture.from(c), id, kind))
-            .catch(() => null);
-    cache.set(from.key, p);
+    const load = async (): Promise<PoseArt | null> => {
+      if (waits) await DRAWINGS.load();
+      const from = poseFile(id, pose, act, kind);
+      if (from.url === null) return null;
+      const c = await raster(from.url);
+      return artOf(from, measure(c), Texture.from(c), id, kind);
+    };
+    p = load().catch(() => null);
+    cache.set(key, p);
   }
   return p;
 }
 
-type PoseFile = { readonly key: string; readonly url: string | null; readonly status: PoseArt["status"]; readonly poseScale: number; readonly left: boolean };
+type PoseFile = { readonly key: string; readonly url: string | null; readonly status: PoseArt["status"]; readonly poseScale: number; readonly left: boolean; readonly undrawn: boolean };
 
 /** The picture a figure's pose is drawn from (its own, its parent's, a stand-in, a drawing), and the key it is kept by. */
 function poseFile(id: string, pose: string, act: number, kind: "char" | "person"): PoseFile {
@@ -115,8 +118,9 @@ function poseFile(id: string, pose: string, act: number, kind: "char" | "person"
   // Augie's pose painted facing left (resolve.ts leftFacing): real art with no catalog row, its feet measured.
   const left = id === "augie" && pose.endsWith(".left") ? leftFacing(pose.slice(0, -".left".length)) : null;
   const own = left ?? more;
-  const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : pose.endsWith(".left") ? null : resolveAsset(key, act);
-  return { key: `${key}@${act}`, url: r?.url ?? null, status: r?.status ?? "drawn", poseScale: r?.status === "standin" ? r.row.poseScale : 1, left: left !== null };
+  const listed = own !== null || pose.endsWith(".left") ? null : resolveAsset(key, act);
+  const r = own !== null ? { status: "real" as const, url: own, row: { poseScale: 1 } } : listed;
+  return { key: `${key}@${act}`, url: r?.url ?? null, status: r?.status ?? "drawn", poseScale: r?.status === "standin" ? r.row.poseScale : 1, left: left !== null, undrawn: undrawn(listed) };
 }
 
 /** A pose's art from its measures and its texture, placed by the finals' manifest where the painting is the manifest's. */

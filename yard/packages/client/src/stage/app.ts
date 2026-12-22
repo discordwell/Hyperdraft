@@ -39,6 +39,7 @@ import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
+import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
 import { bodyState, hasBody, loadBody } from "./body.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
@@ -565,12 +566,12 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
-      // waits shows one painting and its relief. Regression (the owner's line, 2026-12-22): the first scene stood empty for
+      // waits shows one painting, and the relief that lights it once everybody stands. Regression (the owner's line, 2026-12-22): the first scene stood empty for
       // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
       const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
-      if (loads.length > 0 && needs === "one") void this.track(loadRelief(paintingFile(r.id, r.role, "idle")));
+      if (loads.length > 0 && needs === "one") void this.track(ahead.settled().then(() => loadRelief(paintingFile(r.id, r.role, "idle"))));
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }

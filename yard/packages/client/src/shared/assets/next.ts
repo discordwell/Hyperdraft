@@ -12,6 +12,7 @@ import { artIdOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { catalogRow, isReal, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
 /** What of the page's state decides what comes next (shared/app/store.ts `Snapshot`). */
@@ -28,10 +29,10 @@ export type Here = {
 /** Catalog keys: `now` is who stands in the scene on screen, `near` the next scene itself, `far` what comes after it. */
 export type Next = { readonly now: readonly string[]; readonly near: readonly string[]; readonly far: readonly string[] };
 
-/** The painting a person's face is shown from: their bust, else the figure it is cut from. */
+/** The painting a person's face is shown from: their bust's small copy, else the figure it is cut from. */
 function face(who: string): string[] {
   const bust = `bust/${who}`;
-  if (catalogRow(bust) !== null && isReal(bust)) return [bust];
+  if (catalogRow(bust) !== null && isReal(bust)) return [`small/${bust}`];
   const from = faceFigure(who);
   return from === null ? [] : [from.key];
 }
@@ -49,17 +50,21 @@ function bodies(id: string, idle: boolean): string[] {
   return MADE.filter((f) => f.startsWith(`char.${of}.`) && f.endsWith(".idle") === idle).flatMap((f) => [`bodies/${f}.bin`, `bodies/${f}.webp`, `relief/${f}`]);
 }
 
-/** Who stands in a scene as it is drawn: the bystanders, Augie and the foes in their own bodies, whoever waits to come in, and the faces. */
-function whoStands(enc: EncounterView): string[] {
+/**
+ * Who stands in a scene as it is drawn (`who`): the bystanders, Augie and the foes in their own bodies, whoever waits to
+ * come in, and the faces. `light`: the reliefs a painting is lit by, which come once everybody stands.
+ */
+function whoStands(enc: EncounterView): { readonly who: readonly string[]; readonly light: readonly string[] } {
   const { people, waiting } = enc.stage;
-  return [
+  const painted = [
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
-    ...bodies("augie", true),
-    ...enc.enemies.flatMap((e) => bodies(e.enemy, true)),
     ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
-    ...people.flatMap((p) => face(p.who)),
-    ...enc.enemies.flatMap((e) => face(e.enemy)),
   ];
+  const isLight = (k: string) => k.startsWith("relief/");
+  return {
+    who: [...painted.filter((k) => !isLight(k)), ...bodies("augie", true), ...enc.enemies.flatMap((e) => bodies(e.enemy, true)), ...people.flatMap((p) => face(p.who)), ...enc.enemies.flatMap((e) => face(e.enemy))],
+    light: painted.filter(isLight),
+  };
 }
 
 /** A case's scene from the content alone, before it is dealt: its place and who stands in it; then what its later beats and waves bring. */
@@ -76,6 +81,8 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
 }
 
 const cards = (ids: readonly string[]): string[] => [...new Set(ids)].map((c) => `card/${c}`);
+/** The same at the size the hand draws them (small-copy.ts). */
+const inHand = (ids: readonly string[]): string[] => cards(ids).map((k) => `small/${k}`);
 
 /** Home between cases: the office and its window, then the map and its lights. */
 const home = (act: ActNo): string[] => [noirCity.office.picture, noirCity.acts[act].office.window, noirCity.map, noirCity.acts[act].lights];
@@ -95,18 +102,20 @@ export function nextFrom(game: Game, here: Here): Next {
   if (here.screen === "title" || here.screen === "newRun" || here.screen === "over" || here.screen === "room9") {
     // The first scene as the rules will deal it: a new run's cold open is the profile's, whatever its seed.
     const { screen } = observe(game, newRun(game, { seed: 0 as Seed, difficulty: "regular", profile: here.profile }));
-    const first = screen.view === "encounter" ? [screen.stage.place.plate, ...whoStands(screen)] : [];
+    const first = screen.view === "encounter" ? whoStands(screen) : { who: [], light: [] };
+    const place = screen.view === "encounter" ? [screen.stage.place.plate] : [];
     const later = screen.view === "encounter" ? sceneKeys(content, screen.case.id).later : [];
     return {
       now: [],
-      near: [...first, "bust/augie", ...cards([...content.starterDeck, content.hardJunk])],
+      near: [...place, ...first.who, "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...first.light],
       far: [...noirStory.intro.flatMap((p) => [p.panel, ...(p.by?.startsWith("bust/") === true ? [p.by] : [])]), ...later, ...home(1)],
     };
   }
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
     const intro = here.prologue === null ? [] : noirStory.intro.flatMap((p) => [p.panel, ...(p.by?.startsWith("bust/") === true ? [p.by] : [])]);
-    return { now: whoStands(here.encounter), near: cards(here.deck), far: [...intro, ...scene.later, ...home(here.act)] };
+    const { who, light } = whoStands(here.encounter);
+    return { now: who, near: [...inHand(here.deck), ...light], far: [...intro, ...scene.later, ...home(here.act), ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => leadKeys(content, l));
   const scenes = leads.flatMap((l) => l.cases.map((c) => sceneKeys(content, c)));
@@ -114,14 +123,16 @@ export function nextFrom(game: Game, here: Here): Next {
   return {
     now: [],
     near: [...home(here.act), ...leads.flatMap((l) => l.card)],
-    far: [...scenes.flatMap((s) => s.opens), ...shop, "duty/study", ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
+    far: [...scenes.flatMap((s) => s.opens), ...shop, "duty/study", ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
   };
 }
 
 /** The painted files of some keys, each once, in order; a key drawn in code or not in the catalog has none. */
 export function filesOf(keys: readonly string[], act: number): string[] {
   const out = new Set<string>();
-  for (const k of keys) {
+  for (const at of keys) {
+    const small = at.startsWith("small/");
+    const k = small ? at.slice("small/".length) : at;
     if (k.startsWith("relief/") || k.startsWith("bodies/")) {
       const file = k.startsWith("relief/") ? `${k}.webp` : k;
       if (carries(file)) out.add(fileAt(file));
@@ -131,7 +142,7 @@ export function filesOf(keys: readonly string[], act: number): string[] {
     const key = catalogRow(k) !== null ? k : k.startsWith("bg/case/") ? plateKeyOf(k.slice("bg/case/".length), act) : null;
     if (key === null || catalogRow(key) === null) continue;
     const r = resolveAsset(key, act);
-    if (r !== null && r.status !== "drawn" && r.url !== null) out.add(r.url);
+    if (r !== null && r.status !== "drawn" && r.url !== null) out.add((small ? smallCopyOf(r.url) : null) ?? r.url);
   }
   return [...out];
 }

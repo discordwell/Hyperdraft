@@ -49,3 +49,6 @@ export const CASE_SETTINGS: Readonly<Record<string, Setting>> = Object.assign({}
 export function settingOf(caseId: string, act: number): Setting {
   return CASE_SETTINGS[caseId] ?? s(ACT_DISTRICT[act] ?? "flats", "district", null, "");
 }
+
+/** Where the characters' feet stand on a place drawn in code (plates.ts, 424 high), as a share of its height: the stage needs it without the drawings. */
+export const PLATE_FEET = 344 / 424;

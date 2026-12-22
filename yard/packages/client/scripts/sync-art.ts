@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
 import { buildCatalog, catalogSource, parseManifest } from "../src/shared/assets/catalog.ts";
+import { SMALL_NAME } from "../src/shared/assets/carried.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import type { Named, Paintings } from "./paintings.ts";
 import { artCache, paintingsByContent, pointerOf, readPaintings, sha } from "./paintings.ts";
@@ -146,7 +147,7 @@ for (const f of readdirSync(join(out, "standin"))) if (!keepStandin.has(f)) rmSy
 
 const status: ArtStatus = { style, source: got === null ? null : finals === null ? list!.folder : relative(repo, finals), real, standins, made };
 writeFileSync(join(out, "status.json"), `${JSON.stringify(status, null, 1)}\n`);
-const counts = { real: Object.keys(real).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
+const counts = { real: Object.keys(real).filter((f) => !f.endsWith(`.${SMALL_NAME}`)).length, standin: rows.filter((r) => real[r.file] === undefined && r.standin !== null && standins[r.standin] !== undefined).length };
 console.log(
   `art ${style}: ${rows.length} keys, ${counts.real} real from ${status.source ?? "nowhere"}${manifestOk ? " with its manifest" : ", no manifest"}, ${counts.standin} on stand-ins, ${rows.length - counts.real - counts.standin} drawn${wroteGen ? "; catalog.gen.ts updated" : ""}${pictures}`,
 );

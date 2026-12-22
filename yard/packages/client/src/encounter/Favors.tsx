@@ -95,7 +95,7 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   const aiming = snap.aiming === face.uid;
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
-      <Card face={face} act={m.act} w={card.w} h={card.h} uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
       <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4 }}>
         {control.kind === "play" && (
           <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>

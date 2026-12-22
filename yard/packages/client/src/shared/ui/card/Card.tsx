@@ -58,6 +58,8 @@ export type CardProps = {
    */
   readonly typeWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
+  /** The card is drawn as large as `w` and `h` say and no larger, so the small copy of its picture may do. */
+  readonly trueSize?: boolean | undefined;
   /**
    * The least rules text size, in pixels: the phone form's 12 (DESIGN 1.1 sizes). Past it the art strip gives the text
    * its height instead. Absent, the text steps down to 11 as SPEC 5.6 says. The type tag's least size follows it, as
@@ -456,7 +458,7 @@ export function Card(props: CardProps) {
         <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }}>
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
             <div style={{ position: "absolute", inset: 0 }}>
-              <Art assetKey={`card/${f.card}`} act={props.act} />
+              <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: artH } : undefined} />
             </div>
           </div>
           {marks?.miss === "misses" ? (

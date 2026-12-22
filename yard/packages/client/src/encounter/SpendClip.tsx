@@ -170,7 +170,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
       <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
-        <Art assetKey={`card/${face.card}`} act={m.act} />
+        <Art assetKey={`card/${face.card}`} act={m.act} within={{ w: r.w - 6, h: r.h - band }} />
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
         {face.symbols.map((s, k) => (
