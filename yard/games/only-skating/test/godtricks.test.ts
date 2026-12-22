@@ -254,11 +254,11 @@ describe("the example fight", () => {
     // "Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all."
     const rode = endTurn(G, t2, "ride");
     expect([hpOf(t2) - hpOf(rode.state), lineIn(G, rode.state).grip, lineIn(G, rode.state).held]).toEqual([15 - 4, 4, t.closing.first * 3]);
-    // "Land: 26, signature line a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you."
+    // "Land: 26. The sergeant stands at 44. The 2 hanging lands on you."
     const [sergeant] = foesOn(G, t2) as [number];
-    expect(landingOf(read(G, t2), lineIn(G, t2), sergeant).deals).toBe(31);
+    expect(landingOf(read(G, t2), lineIn(G, t2), sergeant).deals).toBe(26);
     const landed = endTurn(G, t2, `land:${sergeant}`);
-    expect(read(G, landed.state).enc.enemies.find((e) => e.uid === sergeant)!.hp).toBe(39);
+    expect(read(G, landed.state).enc.enemies.find((e) => e.uid === sergeant)!.hp).toBe(44);
     expect(evs(landed.events, "heldLanded")).toEqual([t.closing.first]);
   });
 });

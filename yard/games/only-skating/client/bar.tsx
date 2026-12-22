@@ -24,7 +24,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
 import { debtBoard } from "./skin/ui.ts";
 import { BehindItem } from "./grid.tsx";
-import { GODS_SAY_INK, debtMeans, godName } from "./offer.tsx";
+import { GODS_SAY_INK, debtMeans, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
 import { ART, CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, kindGlyph, mechOf, pageObs } from "./shape.tsx";
 import { KIND_FOR } from "./line.tsx";
@@ -217,8 +217,7 @@ export function Gods(props: { readonly gods: GodsView }) {
   const n = owed.length;
   const held = g.places.filter((p) => p.blessing !== null).length;
   const room = g.places.filter((p) => p.blessing === null && !p.dark).length;
-  const list = owed.map((d) => `${godName(d.god)}${d.bailiff === "standing" ? ", whose Bailiff stands" : ""}`);
-  const debts = useTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${list.join("; ")}. ${debtMeans(g.arm)}` });
+  const debts = useTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(g)} ${debtMeans(g.arm)}` });
   if (n === 0 && held === 0) return null;
   return (
     <span data-region="debts" className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>

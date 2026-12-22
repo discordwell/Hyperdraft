@@ -348,7 +348,7 @@ export type Population = {
   readonly units: (c: PopCtx, seeds: readonly Seed[]) => Unit[];
 };
 
-/** Each fork's population, as forks.json words it, beside the arm's base runs and the starter-alone level. */
+/** Each fork's population, as forks.json words it, beside the arm's base runs and the starter-alone level; and `decks`, no fork's. */
 export const POPULATIONS: Readonly<Record<string, Population>> = {
   bargain: {
     about:
@@ -364,11 +364,10 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).filter((a) => has(c, BOSS_OF[a])).map((a): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: BOSS_OF[a] })))),
     ],
   },
-  // T5 r7: god-tricks closed on `lead` and spin-on on `tricks` (run/results/T5/r7/p1/triage.md). Their waiters and their
-  // 540 census are still read, beside signature's deck plans.
-  signature: {
+  // No fork: which kind of deck wins, read on the game as it stands, with the waiters and the 540 census beside it.
+  decks: {
     about:
-      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, kept from the forks T5 r7 closed, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place, two 540s, and in the codex arm Long Rail in its place, each taking no card after (LN512, LN646)",
+      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place, two 540s, and in the codex arm Long Rail in its place, each taking no card after (LN512, LN646)",
     units: (c, seeds) => [...base(seeds), ...plans(seeds), ...waits(seeds), ...census540(c, seeds)],
   },
 };

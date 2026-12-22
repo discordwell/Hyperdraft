@@ -15,7 +15,7 @@ import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/u
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { DebtBoard, actPlace, blessingSays, blessingsByGod } from "../bar.tsx";
 import { BehindItem } from "../grid.tsx";
-import { GODS_INK, debtMeans, godName } from "../offer.tsx";
+import { GODS_INK, debtMeans, godName, owedWords } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
 import { ART, CONTROL, FIG, TERM, VALUE, godGlyph, pageObs } from "../shape.tsx";
 import { usePhoneTermTip } from "./line.tsx";
@@ -68,8 +68,7 @@ function Parts(props: { readonly parts: readonly { readonly relic: string; reado
 function Debts(props: { readonly gods: Gods }) {
   const g = props.gods;
   const n = g.owed.length;
-  const list = g.owed.map((d) => `${godName(d.god)}${d.bailiff === "standing" ? ", whose Bailiff stands" : ""}`);
-  const tip = usePhoneTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${list.join("; ")}. ${debtMeans(g.arm)}` });
+  const tip = usePhoneTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(g)} ${debtMeans(g.arm)}` });
   if (n === 0) return null;
   return (
     <span {...tip} data-region="debts" role="img" aria-label={`Debts ${n}`} style={TAP}>

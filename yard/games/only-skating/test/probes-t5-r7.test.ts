@@ -181,10 +181,10 @@ describe("finding 6 (ask T7-feat-rule): a debt rule names the feat each act asks
 
 // ---- finding 7: the closed forks leave the forks file -------------------------------------------------------------------
 
-describe("finding 7: the forks file lists only the two forks left open", () => {
-  it("bargain (the owner's, LN636) and signature (after LN669 and the levelling) stay; god-tricks and spin-on are closed", () => {
+describe("finding 7: the forks file lists only the fork left open", () => {
+  it("bargain (the owner's, LN636) stays; god-tricks and spin-on are closed, and the signature line is gone", () => {
     const open = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8"))).map((f) => f.id);
-    expect([...open].sort()).toEqual(["bargain", "signature"]);
+    expect(open).toEqual(["bargain"]);
   });
 });
 

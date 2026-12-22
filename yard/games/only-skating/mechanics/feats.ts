@@ -107,6 +107,22 @@ export function seenOf(f: FeatFound): Seen | null {
   return f.feat === "hatTrick" ? "hatTrick" : null;
 }
 
+/**
+ * One way to pay a debt to a god in an act, as the offer and the debt's own words say it: the feat, the symbols it names
+ * by kind, how many more it takes from other kinds, one each (a Hat Trick's two), and whether the gods have seen it, so
+ * it pays nothing.
+ */
+export type Way = { readonly feat: Feat; readonly needs: BarRead; readonly others: number; readonly seen: boolean };
+
+/** The ways a debt to this god is paid in an act, led by his own kind, from the same forms `settle` packs. */
+export function waysToPay(god: Kind, act: number, seen: readonly Seen[] = []): readonly Way[] {
+  return featsOf(act).map((feat) => {
+    const his = FORMS[feat].filter((f) => takes(f, god, "session"));
+    const needs = usesOf((k) => Math.min(...his.map((f) => f.uses[k])));
+    return { feat, needs, others: barSize(his[0]!.uses) - barSize(needs), seen: his.every((f) => seen.includes(seenOf(f)!)) };
+  });
+}
+
 // ---- the packer ------------------------------------------------------------------------------------------------------
 
 /** One place to fill: the feats it takes, and a key equal for two places that take the same feats. */
@@ -266,4 +282,20 @@ export function counterWords(s: Settlement, owed: number): string | null {
   const symbols = s.kind !== null ? `${s.short} more ${KIND_WORD[s.kind][s.short === 1 ? 0 : 1]}` : `${s.short} more`;
   const debts = clears === 1 ? (owed === 1 ? "the debt" : "a debt") : clears < owed ? `${numberWord(clears)} debts` : owed === 2 ? "both debts" : `all ${numberWord(owed)} debts`;
   return `Land ${symbols} to clear ${debts}`;
+}
+
+const wayWords = (w: Way, god: Kind): string => {
+  const [one, more] = KIND_WORD[god];
+  if (w.feat === "ultimate") return `${w.needs[god]} ${more}`;
+  if (w.feat === "hatTrick") return `a ${one} and ${numberWord(w.others)} other kinds`;
+  return w.feat === "fourByFour" ? `${w.needs[god]} ${more} and one of each other kind` : `${w.needs[god]} of every kind`;
+};
+
+/** What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds." */
+export function askWords(god: Kind, act: number, seen: readonly Seen[] = []): string {
+  const ways = waysToPay(god, act, seen);
+  const open = ways.filter((w) => !w.seen);
+  if (open.length === 0) return `Nothing you land in Act ${act} pays it: the gods have seen it all.`;
+  const [first, ...rest] = open.map((w) => wayWords(w, god));
+  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.${open.length < ways.length ? " They've seen the other one." : ""}`;
 }

@@ -148,15 +148,15 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 
-  it("promise 3: a 720 and the signature line, item by item: 14 × 4 = 56, a 720. Signature line, a fifth more: 67", () => {
+  it("promise 3: a 720, item by item: 14 × 4 = 56, a 720", () => {
     // 7.1's second turn on a fresh fight: Frontside 180, the 540 and the Boardslide, owing nothing.
     const s = lined(fixture, FX.hard, [...DECK_71], ["frontside_180", "five_forty", "boardslide"], { energy: 3 });
     expect(lineState(fixture, s).bar).toEqual({ spin: 4, grind: 1, hands: 0, flip: 0 });
-    expect(viewOf(fixture, s).lands[0]!.words).toMatch(/^14 × 4 = 56, a 720\. Signature line, a fifth more: 67\./);
+    expect(viewOf(fixture, s).lands[0]!.words).toMatch(/^14 × 4 = 56, a 720\./);
     landsAsShown(fixture, s);
     // At a spin spot spin's step is a third: the same line at the bowl.
     const bowl = lined(fixture, FX.boss, [...DECK_71], ["frontside_180", "five_forty", "boardslide"], { energy: 3 });
-    expect(viewOf(fixture, bowl).lands[0]!.words).toMatch(/^14 × 4\.67 = 65, a 720\. Signature line, a fifth more: 78\./);
+    expect(viewOf(fixture, bowl).lands[0]!.words).toMatch(/^14 × 4\.67 = 65, a 720\./);
     landsAsShown(fixture, bowl);
   });
 
@@ -167,10 +167,10 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     expect(landsAsShown(fixture, s)).toBe(2);
   });
 
-  it("promise 3: 7.3's bill: 26. Signature line, a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you.", () => {
+  it("promise 3: 7.3's bill: 26. The sergeant stands at 44. The 2 hanging lands on you.", () => {
     const s = floor73b();
     const [sergeant] = viewOf(fixture, s).lands;
-    expect(sergeant!.words).toBe("26. Signature line, a fifth more: 31. Fixture Sergeant stands at 39. The 2 hanging lands on you.");
+    expect(sergeant!.words).toBe("26. Fixture Sergeant stands at 44. The 2 hanging lands on you.");
     landsAsShown(fixture, s);
   });
 

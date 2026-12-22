@@ -38,7 +38,7 @@ export const PROMISES = [
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
   "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
-  "A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the bar: the signature line.",
+  "A card added to the line never makes the landing smaller.",
   "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter holds one weak trick of each kind and nothing else that prints a symbol (LN661).",
   "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big enough trick lets her skip what the gods' power would cost (LN263).",
   "A debt asks the feat of the act she is in when she pays.",
@@ -111,8 +111,8 @@ export const plan: Plan = {
     scalers: 10,
     growth: 5,
     promises: PROMISES.length,
-    // 11.3: bargain and signature (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`.
-    forks: 2,
+    // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.
+    forks: 1,
     // The probe pack (content/keys.ts): 6.3's 58 cards and 14 parts; the foes of four acts and the Bailiffs; the story's
     // page of fights, its three bosses and the Last Park.
     cards: CARD_KEYS.length,

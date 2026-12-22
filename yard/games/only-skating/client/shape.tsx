@@ -433,8 +433,8 @@ export const VALUE = {
 export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
-  // the line: the four kinds and a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "spin", "grind", "hands", "flip", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
+  // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
+  "line", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
@@ -640,7 +640,7 @@ export type LayoutOf = (box: DesignBox, foes: readonly { readonly uid: number; r
 export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
-export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly rect: Rect };
+export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };
 
 /** A drawing made in code for an art key with no final (standins.tsx); null when the key is not one it draws. */
 export type StandIn = (art: string, pose: string) => string | null;

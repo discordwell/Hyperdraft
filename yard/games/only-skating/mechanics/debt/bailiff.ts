@@ -69,7 +69,12 @@ function firstHit(game: Game, act: number, held: number, god: Kind): number {
 
 /** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
 export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
-  return { hp: debtTuning(game).bailiff.hp[actAt(run.act)]!, hit: firstHit(game, run.act, heldWhenTaken(run, debt), debt.god) };
+  return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
+}
+
+/** The Bailiff a debt to this god would send in an act, taken with `held` blessings held: his health and his first hit (the offer's price). */
+export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number } {
+  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god) };
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */

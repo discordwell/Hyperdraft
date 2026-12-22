@@ -11,7 +11,9 @@ import { legalActions, newRun, observe, seed, step } from "../../../../packages/
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
-import { BLESSINGS_OF } from "../../mechanics/types.ts";
+import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
+import { askWords, waysToPay } from "../../mechanics/feats.ts";
+import { BLESSINGS_OF, KINDS } from "../../mechanics/types.ts";
 import client from "../index.tsx";
 import { blessingOf, godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
@@ -121,9 +123,9 @@ describe("the gods' offer", () => {
   });
 
   // LN577 (the owner, 2026-12-19: "It needs to be a bit more sinister"; packet-vigil.md section 7): each blessing is held
-  // out of the dark under its god's mark and name, and its price is a picture, her board with one crack more; no word at
-  // rest names a price. The words are its tooltip's.
-  it("holds each blessing out of the dark under its god's name, its price her board with one crack more and no word", () => {
+  // out of the dark under its god's mark and name. A blessing is usually a trap, and its price is written on it: the feat
+  // its god asks now and in the next act, in the kinds' symbols, and the Bailiff who comes until it is landed.
+  it("holds each blessing out of the dark under its god's name, with the feat it asks now and next act on it", () => {
     const o = observe(game, reward);
     const owed = (client.engine.observe(reward) as SkateObs).gods.owed.map((d) => d.god);
     const html = renderState(client, reward, [1440, 900]);
@@ -137,13 +139,16 @@ describe("the gods' offer", () => {
       expect(inner, r.id).toContain("data-gift");
       expect(inner, r.id).toContain(`data-glyph="god-${def.god}"`);
       expect(unescape(inner), r.id).toContain(godName(def.god));
-      expect(inner, r.id).toContain(`data-board="${[...owed, def.god].join(" ")}"`);
-      // The price is a picture with no word: the "+1 debt" the tile said, and nothing else, gone from it.
-      const atRest = unescape(inner.replace(/<[^>]*>/g, " "));
-      expect(atRest, r.id).not.toMatch(/\+1|debt\s*$/i);
-      const price = inner.slice(inner.indexOf('data-price=""'));
-      expect(price.slice(price.indexOf(">") + 1, price.indexOf("</span>")).replace(/<[^>]*>/g, "").trim(), r.id).toBe("");
-      expect(unescape(tag), r.id).toContain("You owe a debt for it");
+      const act = observe(game, reward).run.act;
+      for (const a of [act, act + 1]) {
+        const line = inner.slice(inner.indexOf(`data-price-act="${a}"`)).split("data-price-act")[1]!;
+        const way = waysToPay(def.god, a, [])[0]!;
+        const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
+        for (const k of KINDS) expect(drawn.split("data-price-bailiff")[0]!.split(`data-glyph="${k}"`).length - 1, `${r.id} act ${a} ${k}`).toBe(way.needs[k]);
+        const him = bailiffFor(game, def.god, a, 0);
+        expect(line.replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${him.hp}\\s+${him.hit}`));
+      }
+      expect(unescape(tag), r.id).toContain(askWords(def.god, act));
     }
   });
 });

@@ -10,8 +10,8 @@ import { dealHit, enemyByUid } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { applyDecay, decayOf } from "../mechanics/line/bar.ts";
 import { LINE_SOURCE, carryOrder, deal, landingOf, landingShares } from "../mechanics/line/landing.ts";
-import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
-import { barOf, emptyBar } from "../mechanics/types.ts";
+import type { Bar, BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { KINDS, barOf, emptyBar } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
@@ -143,15 +143,15 @@ describe("the landing", () => {
     expect(landingOf(...at(codex, { trickPoints: 20, bar: barOf({ spin: 4 }) })).times).toBe(2);
   });
 
-  it("promise 17: the signature line on a landing, 7.1's turn 2: 14 × 4 = 56, a fifth more for the grind beside four spins: 67", () => {
-    const l = landingOf(...at(fixture, { trickPoints: 14, bar: barOf({ spin: 4, grind: 1 }) }, FX.stair));
-    expect(l).toMatchObject({ deals: 67, signature: 1 });
-    expect(l.items.map((x) => x.what)).toEqual(["tricks", "spin", "seven20", "signature"]);
-    expect(landingOf(...at(fixture, { trickPoints: 16, bar: barOf({ spin: 4, grind: 4, hands: 4, flip: 4 }) }, FX.stair)).signature, "an even mix").toBe(0);
-  });
-
-  it("7.3's floor: 26 with five Hands and a grind lands a fifth more, 31", () => {
-    expect(landingOf(...at(fixture, { trickPoints: 26, bar: barOf({ hands: 5, grind: 1 }) }, FX.floor)).deals).toBe(31);
+  it("promise 17: a card added to the line never makes the landing smaller: every symbol and every point, on any bar", () => {
+    // Four of a kind once paid a share that a third symbol of another kind switched off: Casper on 411 landed 379.
+    const f = lineOf(FX.stair, {}, {}, packFixture);
+    const foe = foesOn(packFixture, f.st)[0]!;
+    const deals = (bar: Bar, trickPoints: number) => landingOf(f.es, { ...f.s, bar, trickPoints }, foe).deals;
+    for (let n = 0; n < 512; n++) {
+      const bar = barOf({ spin: n % 8, grind: Math.floor(n / 8) % 4, hands: Math.floor(n / 32) % 4, flip: Math.floor(n / 128) });
+      for (const k of KINDS) expect(deals({ ...bar, [k]: bar[k] + 1 }, 20), `${JSON.stringify(bar)} and a ${k}`).toBeGreaterThan(deals(bar, 20));
+    }
   });
 
   it("7.2 on the fixture (the session arm): a 540 and a Kick Turn at a bowl land 60; after a ride, a Wind Up and a 360 make seven spins and 21, which land 140", () => {

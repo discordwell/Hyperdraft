@@ -28,10 +28,12 @@
 // that moves the game on swallows its presses), and a recorder that drops an action (one action left out of the lines
 // the page sends, the later ones numbered on, as a recorder that skipped it would number them).
 //
-//   node loops/whole.ts --game ID [--stage ID] [--seed N] [--no-plants] [--plants-only] [--dist DIR] [--only regular:1440x900]
+//   node loops/whole.ts --game ID [--stage ID] [--seed N] [--no-plants] [--plants-only] [--dist DIR] [--only regular:1440x900] [--flat] [--acts N]
 //
 // --only plays one of the four runs with no plants and writes no record, so the four can go side by side in processes of
-// their own (YARD_GFX_PORT gives each a port).
+// their own (YARD_GFX_PORT gives each a port). --flat plays without the 3D stage (?nowebgl), for a machine with no
+// graphics card, where drawing it takes seconds a frame: the rules and every control are played, the 3D is not. --acts,
+// with --only, ends the run on entering the act after act N: the quick check before a landing.
 //
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
 // Output, not in git: loops/.cache/<id>/full/record.json, which the check `screen.recording-replays` reads (J1, F6).
@@ -71,6 +73,8 @@ type Page = Awaited<ReturnType<Browser["newPage"]>>;
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 /** The most actions a run is played for; a run longer than this reached no ending. */
 const CAP = 3000;
+const FLAT = process.argv.includes("--flat");
+const UNTIL = process.argv.includes("--acts") && process.argv.includes("--only") ? Number(process.argv[process.argv.indexOf("--acts") + 1]) : Infinity;
 /** Seeds tried for each difficulty's run. */
 const SEEDS = 40;
 /** How long the page is given to send its record's last line after the ending. */
@@ -217,7 +221,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
   let replay: Replay | null = null;
   const gestures: Record<string, number> = {};
   try {
-    await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}`);
+    await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}`);
     await page.waitForFunction(() => "__yard" in window);
     await page.evaluate(() => (window as unknown as Win).__yard.ready());
     await sawPage();
@@ -247,6 +251,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         s = r.state;
         n++;
         act = Math.max(act, player.packState(s).run.act as number);
+        if (act > UNTIL) break run;
         await still(page);
         await pastPanels(page);
         await sawPage();
@@ -354,7 +359,7 @@ async function main(argv: readonly string[]): Promise<number> {
       for (const { difficulty, size } of picked) {
         const r = await playRun(browser, server.url, client, pack, newPlayer, { difficulty, size, seed: seeds.get(difficulty)!, plant: null });
         runs.push(r);
-        const faults = runFaults(r, held.acts).map((f) => f.text);
+        const faults = r.acts.reached > UNTIL ? [] : runFaults(r, held.acts).map((f) => f.text);
         console.log(`pnpm full: ${difficulty} at ${size}: ${r.result ?? "no ending"} in ${r.actions} actions (${Object.entries(r.gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}), act ${r.acts.reached} of ${r.acts.of} (${heldText(r, held.acts)}), pages ${r.pages.join(" ")}, ${r.replay === null ? "not replayed" : r.replay.refused === null && r.replay.hash === r.replay.want ? `its record (${r.replay.lines} lines) replays to its final state` : "its record does not replay"} (${(r.ms / 1000).toFixed(1)} s)${faults.length === 0 ? "" : `\n  ${faults.join("\n  ")}`}`);
       }
     for (const plant of plants) {
@@ -370,9 +375,9 @@ async function main(argv: readonly string[]): Promise<number> {
   }
 
   if (only !== null) {
-    const faults = runs.flatMap((r) => runFaults(r, held.acts).map((f) => f.text));
+    const faults = runs.flatMap((r) => (r.acts.reached > UNTIL && r.error === null && r.diverged === null ? [] : runFaults(r, held.acts).map((f) => f.text)));
     for (const f of faults) console.log(`  FAIL ${f}`);
-    console.log(`pnpm full: ${m.id} ${only}: ${faults.length === 0 ? "green" : `${faults.length} faults`} in ${((performance.now() - t0) / 1000).toFixed(1)} s (no record: one run of four)`);
+    console.log(`pnpm full: ${m.id} ${only}${UNTIL < Infinity ? `, acts 1 to ${UNTIL}` : ""}: ${faults.length === 0 ? "green" : `${faults.length} faults`} in ${((performance.now() - t0) / 1000).toFixed(1)} s (no record: one run of four)`);
     return faults.length === 0 ? 0 : 1;
   }
 
