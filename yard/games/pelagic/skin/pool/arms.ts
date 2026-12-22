@@ -133,7 +133,7 @@ function flapjack({ body: j, moves }: Rig) {
 
 // ---- humboldt squid --------------------------------------------------------------------------------------------------------
 
-const devil = { coat: mix(p.red, p.cloak, .35), dark: mix(p.red, p.wine, .7), belly: p.pink, flash: p.foam, scar: p.pink }
+const devil = { coat: mix(p.red, p.cloak, .35), dark: mix(p.red, p.wine, .7), belly: p.pink, flash: p.foam, blush: mix(p.red, p.foam, .5), scar: p.pink }
 
 // Heavy in front and finned like a spade; it runs white and red by turns, and throws two clubs.
 function humboldt({ body: j, moves }: Rig) {
@@ -142,12 +142,16 @@ function humboldt({ body: j, moves }: Rig) {
   // The white it flashes lies under its skin and swells through it.
   const flash = j.joint()
   flash.tube(devil.flash, trunk.slice(3, 17).map(([x, y, z, r]): Knot => [x, y, z, r * .97]), 0, undefined, 1)
+  // Its red bands stay on the white as a blush, each a hoop that stands a little out of it.
+  for (const k of [6, 9, 12]) {
+    flash.tube(devil.blush, trunk.slice(k, k + 3).map(([x, y, z, r], i): Knot => [x, y, z, r * (i === 1 ? 1 : .96)]), 0, undefined, 2)
+  }
   for (const s of [-1, 1]) {
     const fin = j.joint(-44)
     fin.fin(devil.coat, soft(fin, [[24, 9 * s], [10, 29 * s], [-2, 43 * s], [-17, 25 * s], [-28, 2 * s], [-4, -4 * s]]), 0, 2.6)
     for (let i = 0; i < 3; i++) fin.tube(devil.belly, [[10 - 9 * i, 12 * s, 1.6, .9], [4 - 7 * i, (28 - 5 * i) * s, 1.6, .6]], 0, undefined, 2)
     moves.push(({ t, strike, recoil, coil }) => {
-      fin.rotation.x = s * (.34 + .34 * sin(t * 2.6) + .6 * strike - .5 * coil + .5 * recoil)
+      fin.rotation.x = s * (.34 + .34 * sin(t * 2.6) * (1 - strike) + .1 * strike - .5 * coil + .4 * recoil)
     })
   }
   j.oval(devil.coat, 15, 0, 0, 13, 14, 14, 0, 0, devil.belly)
@@ -276,7 +280,9 @@ function octopusSquid({ body: j, moves }: Rig) {
     wing.fin(lantern.fin, soft(wing, [[24, 6 * s], [17, 24 * s], [0, 39 * s], [-17, 33 * s], [-29, 13 * s], [-31, 0], [0, -3 * s]]), 0, 2.4)
     for (let i = 0; i < 5; i++) wing.tube(lantern.dark, [[12 - 8 * i, 8 * s, 2.3, .9], [10 - 7.4 * i, (17 + 6 * sin(.5 + i * .62)) * s, 2.3, .6]], 0, undefined, 2)
     moves.push(({ t, coil, strike, recoil, sink }) => {
-      wing.rotation.x = s * (.3 + .5 * sin(t * 2.2) * (1 - sink) + .75 * strike - .3 * coil + .8 * recoil)
+      // A blow is one stroke of both fins: they sweep back along it, and stay broad.
+      const flap = .5 * sin(t * 2.2) * (1 - sink) * (1 - strike) * (1 - recoil)
+      wing.rotation.set(s * (.3 + flap + .1 * strike - .3 * coil + .35 * recoil), 0, s * (.62 * strike + .3 * recoil))
     })
   }
   j.oval(lantern.coat, 13, 0, 0, 12, 12, 12.5, 0, 3, lantern.belly)
@@ -287,15 +293,16 @@ function octopusSquid({ body: j, moves }: Rig) {
     const arm = j.joint(20, y * 7, z * 7)
     arm.tube(i % 2 ? lantern.coat : lantern.dark, [[0, 0, 0, 4.4], [13, y * 11, z * 7, 3.6], [28 * len, y * 23, z * 11, 2.7], [41 * len, y * 25, z * 11, 2.1]], 0, lantern.belly)
     const end = arm.joint(41 * len, y * 25, z * 11)
-    end.tube(i % 2 ? lantern.coat : lantern.dark, [[-1, 0, 0, 2.2], [5, -y * 1.5, 0, 2]], 0, lantern.belly)
+    end.tube(i % 2 ? lantern.coat : lantern.dark, [[-3, -y * .4, 0, 2.2], [1, 0, 0, 2.2], [5, -y * 1.5, 0, 2]], 0, lantern.belly)
     end.oval(lantern.tip, 9, -y * 3, 0, 5.4, 4, 4, -y * .4, 1)
     end.oval(p.foam, 9.5, -y * 3 + .6, 2.6, 2.2, 1.7, 2, -y * .4, 1)
     moves.push(({ t, coil, strike, recoil, sink }) => {
-      arm.rotation.z = .1 * sin(t * 1.8 + i * 1.9) - y * (.42 * coil + .3 * strike - .55 * recoil) - .35 * sink * (1 - y)
-      arm.scale.x = 1 + (near ? .42 : .06) * strike - .28 * recoil - .16 * coil
+      arm.rotation.z = .1 * sin(t * 1.8 + i * 1.9) - y * (.42 * coil + .1 * strike - .55 * recoil) - .35 * sink * (1 - y)
+      arm.scale.x = 1 + (near ? .3 : .06) * strike - .28 * recoil - .16 * coil
       const lost = near ? max(strike, recoil) : 0
-      end.position.set(41 * len + 20 * lost, y * 25 + 7 * lost, z * 11)
+      end.position.set(41 * len + 9 * lost, y * 25 + 5 * lost + (near ? 9 * recoil : 0), z * 11)
       end.rotation.z = lost * (2.2 * recoil - .3)
+      end.scale.setScalar(1 + .3 * lost)
     })
   }
   moves.push(({ breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
