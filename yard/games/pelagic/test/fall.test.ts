@@ -75,6 +75,11 @@ describe("one thing after another", () => {
     const both = at({ floor: ["spring", "echo"], hand: ["spill"] }).cast("spill");
     expect([both.dealt, both.food]).toEqual([99, 2 + 99 + 99]);
   });
+  it("two that make each other join again stop at ninety-nine each, a twin with no card like the other", () => {
+    const w = at({ hand: ["beaked-whale"], keepsakes: ["twin-pearl"] }).cast("beaked-whale");
+    expect(w.floor).toEqual(["beaked-whale 5/5", "beaked-whale 5/5"]);
+    expect(Object.entries(w.s.ledger.used).filter(([k]) => k.startsWith("beaked")).map(([, n]) => n)).toEqual([99, 99]);
+  });
   it("a foe that hits one is who it answers, and a kin sinks of the answer", () => {
     expect(at({ floor: ["spiny"], kin: ["kin-squid-1"] }).end([["spiny", "g>kin-squid-1"]]).kin).toEqual([]);
     expect(at({ floor: ["spiny"] }).end([["spiny", "g>h"]]).dealt).toBe(2);
