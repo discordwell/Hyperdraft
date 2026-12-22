@@ -50,6 +50,11 @@ export class Ahead {
     this.pump();
   }
 
+  /** Whether an errand of this name has been sent: its file is here, or on its way. */
+  has(name: string): boolean {
+    return this.asked.has(name);
+  }
+
   /** A load the page itself asks for (the stage's): nothing new is fetched ahead until it ends. */
   hold<T>(p: Promise<T>): Promise<T> {
     this.own++;

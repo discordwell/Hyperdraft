@@ -20,7 +20,8 @@ import { SmallCard, smallLayout } from "./views.tsx";
 
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
-  trader: { ask: "Pick the card Tansy takes out.", gone: "It's out of your deck for good.", take: "Take it out" },
+  // The button stands with a price of three figures in a phone's column, or the deck beside it moves as a card is picked.
+  trader: { ask: "Pick the card Tansy takes out.", gone: "It's out of your deck for good.", take: "Take out" },
   burn: { ask: "Pick the card you burn.", gone: "It's out of your deck for good.", take: "Burn it" },
 } as const satisfies Readonly<Record<string, TakeOutWords>>;
 
@@ -36,9 +37,6 @@ export function staysWhy(c: Pick<CardView, "card" | "name">, g: Game): string {
 export type Going = { readonly card: CardView; readonly key: ActionKey | null; readonly alike?: number };
 
 const uidOf = (c: CardView): number => c.uid as unknown as number;
-
-/** The whole deck for her removal, in its own order: each card with the key that takes it out, or none. */
-export const wholeDeck = (o: DelveObs, out: readonly { readonly card: CardView; readonly key: ActionKey }[]): readonly Going[] => o.inner.run.deck.map((card) => ({ card, key: out.find((r) => r.card.uid === card.uid)?.key ?? null }));
 
 /** One of each card for the fire, as the bunk lists them, then one of each it does not take. */
 export function eachForFire(o: DelveObs, out: readonly (Going & { readonly key: ActionKey })[]): readonly Going[] {
@@ -85,7 +83,8 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   const layout = names && at.w < HAND_WIDEST ? smallLayout(true) : at;
   const leaves = key === null || at.large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] });
   return (
-    <span {...(key === null ? {} : tip)} style={{ position: "relative", display: "block", ...cardFrame(card.tier) }} {...leaves}>
+    // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
+    <span {...(key === null ? {} : tip)} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
       <SmallCard layout={layout} size={at}>
         <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
