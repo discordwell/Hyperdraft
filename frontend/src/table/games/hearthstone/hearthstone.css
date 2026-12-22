@@ -87,8 +87,8 @@
 .hs-tab[data-tab=trap] { background: #4a2d7a; }
 .hs-held:not([data-lit]) .hs-gem-body { filter: brightness(.72) saturate(.7); }
 .hs-held[data-far] .hs-cost .hs-gem-body::before { background: linear-gradient(155deg, #d5c4c4, #a08a90); }
-.hs-held[data-wakes] { animation: hs-wake 1s infinite alternate ease-in-out; }
-@keyframes hs-wake { from { filter: brightness(1); } to { filter: brightness(1.25) drop-shadow(0 0 calc(12 * var(--u)) #ffd873); } }
+.hs-held[data-wakes]::before { content: ''; position: absolute; inset: 3% 2%; border-radius: 12%; box-shadow: 0 0 calc(14 * var(--u)) calc(7 * var(--u)) #ffd873; animation: hs-wake 1s infinite alternate ease-in-out; }
+@keyframes hs-wake { from { opacity: .2; } to { opacity: 1; } }
 
 .hs-back { display: block; position: relative; width: 100%; aspect-ratio: 44 / 58; --day: .8; }
 
@@ -176,7 +176,7 @@
 .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 214 120 / .8)); }
 .hs-trough[data-who=foe] .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(6 * var(--u)) rgb(170 214 255 / .8)); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }
-@keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); filter: brightness(1.35); } }
+@keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); } }
 .hs-stone[data-dim] > .hs-glass, .hs-stone[data-falls] > .hs-glass { filter: grayscale(.75) brightness(.55); }
 .hs-stone::after { inset: 0 !important; clip-path: none; border-radius: 0 !important; }
 .hs-stone:is([data-can=use], [data-can=spot], [data-aimed], [data-struck])::after { box-shadow: none; inset: -6% !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 7% 50%, 50% 93%, 93% 50%, 50% 7%, 7% 50%, 0 50%); background: var(--t-can); }
@@ -192,6 +192,7 @@
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }
 .hs-fire { position: absolute; left: 0; bottom: 0; width: 100%; height: 88%; transform-origin: 50% 100%; transition: transform .4s cubic-bezier(.2, 1.2, .3, 1); overflow: visible; }
 .hs-fire path { animation: hs-lick 1.2s infinite alternate ease-in-out; }
+.t-play[data-holding] .hs-kiln:not([data-fire=roars]) .hs-fire path { animation-play-state: paused; } /* one thing moves at a time */
 @keyframes hs-lick { from { transform: scale(1, .82) skewX(-4deg); } to { transform: scale(.94, 1.08) skewX(5deg); } }
 [data-fire=glows] .hs-fire { transform: scale(.9, .2); }
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
@@ -312,8 +313,9 @@
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
 .hs[data-phone] .hs-ask { top: calc(80 * var(--u)); font-size: 17px; width: max-content; }
-.hs[data-phone] .hs-opening { top: calc(160 * var(--u)); gap: calc(8 * var(--u)); width: 96%; }
-.hs[data-phone] .hs-dealt { flex: 0 1 calc(120 * var(--u)); width: auto; min-width: 0; }
+.hs[data-phone] .hs-opening { top: calc(112 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); width: calc(374 * var(--u)); flex-wrap: wrap; }
+.hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
+.hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
 .hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.5px; padding: 6px 5px; line-height: 1.2; }
 
 /* ---- the introduction, the door */

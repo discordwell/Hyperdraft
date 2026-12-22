@@ -72,6 +72,12 @@ function End({ board, l }: { board: Hearthstone; l: Layout }) {
   );
 }
 
+const isOpen = (v: unknown): boolean => v !== null && typeof v === 'object' && ('unsure' in v || Object.values(v).some(isOpen));
+/** Whether something hidden decides more of what a move does than which cards you draw. */
+function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now: Hearthstone): boolean {
+  return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
+}
+
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
@@ -108,7 +114,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <Ask board={board} />
       <Shards />
       <Blows l={l} />
-      {preview && !preview.sure && <span className="hs-unsure">Something hidden could change this</span>}
+      {preview && !preview.sure && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
     </Scale.Provider>
   );
 }
