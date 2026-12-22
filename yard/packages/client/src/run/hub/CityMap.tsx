@@ -27,7 +27,7 @@ import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn } from "./way-on.ts";
-import { Fact } from "../parts.tsx";
+import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
@@ -78,7 +78,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         ))}
       </span>
       {l.tip === true && <TipMark size={14} />}
-      {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+      {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
       {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}

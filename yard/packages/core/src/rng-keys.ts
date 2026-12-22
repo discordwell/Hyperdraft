@@ -65,6 +65,8 @@ export const rngKeys = {
   lead: (act: ActNo, day: number) => key(`lead/a${act}/${day}`),
   /** Rule 121: which days the act's elite leads arrive. */
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
+  /** The order the act's elites are dealt in, where it has more than a run meets (run/leads.ts actElites). */
+  eliteOrder: (act: ActNo) => key(`eliteOrder/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
   /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */

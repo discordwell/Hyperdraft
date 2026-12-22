@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -94,6 +94,11 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
 /** A case's own picture (the catalog's `bg/case/<id>`), not mirrored, with no ways in: the mechanical conversion's place. */
 export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
+}
+
+/** A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN (mechanics case/rooms/rule.ts `Says`). */
+export function says(line: string, short: string): MechData {
+  return { case: { says: { line, short } } };
 }
 
 /** Rule 183: steps open together, in one beat. */

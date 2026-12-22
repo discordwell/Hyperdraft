@@ -138,7 +138,7 @@ export const noirArt: GameArt = {
       // Rule 60's water, as the screen draws it (client symbols.ts partSymbol): the Scene's harm to a kind as the water's
       // hit, a drain as the advance glyph.
       case "harm":
-        return "water";
+        return p.how === null ? "water" : HOW_SYMBOL[p.how];
       case "drain":
         return "advance";
       default:

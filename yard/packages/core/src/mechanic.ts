@@ -472,7 +472,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * T7-pen-source): "the pen", so a loss it causes is said "loses 1 to the pen". Absent: its effects name no source.
    */
   readonly cause?: string;
-  /** What a player sees of its state, in the observation's `mech[id]`. */
+  /** What a player sees of its state, in the observation's `mech[id]`; null for nothing to see, and then it has no entry. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
   readonly narrate?: (view: Json, words: Words) => readonly string[];
@@ -1043,8 +1043,10 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
   for (const m of modulesOf(es.game)) {
     const observe = m.observe;
     if (observe === undefined) continue;
+    const view = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
+    if (view === null) continue;
     out ??= {};
-    out[m.id] = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
+    out[m.id] = view;
   }
   return out;
 }

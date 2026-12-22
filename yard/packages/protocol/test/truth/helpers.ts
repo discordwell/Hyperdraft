@@ -29,6 +29,7 @@ import { actionId, buildExampleState, cardUid, caseDef, caseId, contentHash, cre
 import { noir, noirStatuses, noirWords } from "@yard/content-noir";
 
 export { noir };
+const { firstInWait: _waits, ...tuning } = noir.content.tuning;
 
 /** An enemy that never acts, with lots of HP. */
 export const POST = enemyId("truth_post");
@@ -83,6 +84,8 @@ function withExtra<K extends string, T extends { readonly id: K }>(table: Readon
 export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards?: CardDef[]; relics?: RelicDef[] }): Game {
   const content: Content = {
     ...noir.content,
+    // These enemies act from turn 1, so a test reads its one promise on its first enemy turn.
+    tuning,
     cards: withExtra(noir.content.cards, extra.cards ?? []),
     relics: withExtra(noir.content.relics, extra.relics ?? []),
     enemies: withExtra(noir.content.enemies, [...testEnemies, ...(extra.enemies ?? [])]),

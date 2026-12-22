@@ -34,6 +34,8 @@ export const act1Look: ActLook = {
     the_paddy_wagon_act1: s("flats", "street", "wagon", "a Flats street beside a police paddy wagon"),
     the_ragmans_cart_act1: s("narrows", "pier", "cart", "Pier Nine, beside the Ragman's cart"),
     coffee_in_the_jungle_act1: s("flats", "street", null, "the hobo jungle under the Kessler Viaduct"),
+    two_undertakers: s("narrows", "room", "slab", "the back door of the county morgue in the Narrows"),
+    three_minutes_with_victor: s("narrows", "pier", "cart", "the carnival's winter quarters, down by the river"),
     dips_on_the_trolley_act1: s("flats", "street", "trolley", "a crowded trolley stop in the Flats"),
   },
   names: {
@@ -65,8 +67,8 @@ export const act1Look: ActLook = {
     "the lifter": null,
     "the motorman's friend": null,
   },
-  paintedAs: {},
-  standsAs: {},
-  facesAs: {},
+  paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon" },
+  standsAs: { colonel_bixby: "debtor" },
+  facesAs: { colonel_bixby: "motorman" },
   voices: [],
 };
