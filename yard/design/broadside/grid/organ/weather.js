@@ -3,7 +3,7 @@
 // Whatever is painted on the cells and whoever stands there wins over it: the clouds stay inside her own outline, and steam is as far away as the ice behind it and is drawn before anything painted.
 import * as T from 'three'
 import { DECK, DOMES, STREET } from './body.js'
-import { clamp, GLSL, ICE, lerp, rng, smooth, U } from './look.js'
+import { clamp, GLSL, HALF, ICE, lerp, rng, smooth, U } from './look.js'
 import { without } from '../board/without.js'
 
 const WIND = [-0.30, -0.13] // units a second: six meters
@@ -15,11 +15,12 @@ function bank(sheets) {
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, defines: { SHEETS: sheets.toFixed(1) }, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide,
     vertexShader: 'attribute float k; varying float vK; varying vec3 vL, vW; void main(){ vK = k; vL = vec3(position.x, mix(15.0, 46.0, k), position.z); vec4 w = modelMatrix*vec4(vL, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: /* glsl */`varying float vK; varying vec3 vL, vW; ${GLSL}
-      void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/83.0 + vK*0.13).g - 0.5;
-        float edge = smoothstep(1.0, 20.0, wide(vL.x) - abs(vL.z)), stays = 0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0)), n = cloud(at) + stays + fine*0.26, d = smoothstep(0.0, 0.24, n - mix(0.44, 0.74, vK) - 0.55*torn)*edge; if(d < 0.004) discard;
-        float lee = cloud(at + normalize(uSun.xz)*16.0) + stays, sunlit = clamp(0.40 + (n - lee)*2.6, 0.0, 1.0)*mix(0.45, 1.0, vK);
-        vec3 c = mix(vec3(0.17, 0.21, 0.40), vec3(1.0, 0.72, 0.58)*0.92, sunlit) + vec3(1.0, 0.56, 0.24)*0.34*(1.0 - vK)*house(vL.xz); // the evening on its back, her streets under its belly
-        gl_FragColor = vec4(finish(c), 1.0 - pow(1.0 - 0.72*d, 3.0/SHEETS)); }` }))
+      float thick(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/560.0 + 0.21).r*0.58 + texture2D(uSoft, p/230.0 + 0.6).g*0.42; } // finer than what throws the shadows: she is among them
+      void main(){ vec2 at = vW.xz + vK*vec2(7.0, 10.0); float torn = mix(uTorn.y, uTorn.x, smoothstep(-34.0, 34.0, vL.z)), fine = texture2D(uSoft, (vW.xz - uDrift.xy*1.7)/64.0 + vK*0.07).g - 0.5;
+        float edge = smoothstep(1.0, 20.0, wide(vL.x) - abs(vL.z)), stays = 0.17*exp(-pow((vL.x + 112.0)/50.0, 2.0)), n = thick(at) + stays + fine*0.24, d = smoothstep(0.0, 0.20, n - mix(0.56, 0.82, vK) - 0.55*torn)*edge; if(d < 0.004) discard;
+        float lee = thick(at + normalize(uSun.xz)*13.0) + stays, sunlit = clamp(0.34 + (n - lee)*2.4, 0.0, 1.0)*mix(0.35, 1.0, vK);
+        vec3 c = mix(vec3(0.19, 0.25, 0.50), vec3(0.98, 0.80, 0.76), sunlit) + vec3(1.0, 0.56, 0.24)*0.16*(1.0 - vK)*house(vL.xz); // the evening on its back, her streets under its belly
+        gl_FragColor = vec4(finish(c), 1.0 - pow(1.0 - 0.80*d, 3.0/SHEETS)); }` }))
   m.renderOrder = 1.5; m.frustumCulled = false; return m
 }
 
@@ -59,21 +60,25 @@ export function weather({ phone = false } = {}) {
   const steam = without('breath') ? null : new Steam(phone ? 24 : 190), over = without('weather') ? null : bank(phone ? 2 : 8), noise = rng(77); let t = 400, last = null, due = [], roll = 0 // the evening is under way already
   U.uDrift.value.z = phone || !over ? 0 : 1; U.uWind.value.set(...WIND)
   const V = new T.Vector3(), at = (p, x, y, z) => { p.sway.localToWorld(V.set(x, y, z)); return [V.x, V.y, V.z] }
-  /** the mouths that steam: the tallest pipes of each swell on the far side, and one of the near side */
-  const mouths = (p) => p.chimneys ??= [-138, -30, 60, 112].map((x) => p.body.pipes.filter((q) => q.main && q.s === -1 && Math.abs(q.x - x) < 26).sort((a, b) => b.H - a.H)[0]).filter(Boolean)
-  const breathe = (p, q, when, k = 1) => steam.puff(at(p, q.x, DECK + q.H, q.z), [(noise() - 0.5) * 0.10, 0.75 + noise() * 0.15, (noise() - 0.5) * 0.10], 80, 1.0, 9 + noise() * 4, 0.30 * k, when)
+  /** the mouths that steam: three tall pipes on her port side, none like another */
+  const THICK = [1, 0.62, 0.40], mouths = (p) => p.chimneys ??= [-138, -14, 92].map((x) => p.body.pipes.filter((q) => q.main && q.s === -1 && Math.abs(q.x - x) < 26).sort((a, b) => b.H - a.H)[0]).filter(Boolean)
+  const breathe = (p, q, when, k = 1) => steam.puff(at(p, q.x, DECK + q.H, q.z), [(noise() - 0.5) * 0.10, 0.75 + noise() * 0.15, (noise() - 0.5) * 0.10], 80, 1.0, 9 + noise() * 4, 0.27 * k, when)
   return { steam, over,
+    /** s seconds later, for whoever looks at it */
+    later(s) { t += s; U.uTorn.value.multiplyScalar(Math.exp(-s / 13)) },
     /** one picture of her, dt seconds after the last. hush: how far the evening holds its breath */
     tick(p, dt, light, hush) {
       if (over && over.parent !== p.sway) p.sway.add(over)
-      const every = phone ? 14 : 1.9; if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, 1 - 0.12 * i) }); due = m.map(() => t + every * noise()) }
+      const every = phone ? 14 : 1.9; if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, THICK[i]) }); due = m.map(() => t + every * noise()) }
       if (!calm) t += dt; U.uAir1.value = t; U.uDrift.value.x = WIND[0] * t; U.uDrift.value.y = WIND[1] * t
-      const torn = U.uTorn.value, new1 = p.fired.filter((e) => e?.t0 && !e.hung && (e.hung = true)); if (!calm) for (const e of new1) { const s = e.s || Math.sign(e.x) || 1; if (steam && !phone) for (let i = 0; i < 3; i++) steam.puff(at(p, e.x + (i - 1) * 15 + noise() * 6, 6, e.s * (70 + noise() * 10)), [(noise() - 0.5) * 0.8, 0.5, 0].map((v, j) => v + [-(p.sway.localToWorld(V.set(0, 0, 0)).x - at(p, 0, 0, e.s)[0]), 0, at(p, 0, 0, e.s)[2] - p.sway.localToWorld(V.set(0, 0, 0)).z][j] * (3 + noise() * 3)), 34 + noise() * 16, 7, 24 + noise() * 10, 0.40, t + noise() * 1.2); if (s > 0) roll |= 1; else roll |= 2 }
+      const torn = U.uTorn.value, new1 = p.fired.filter((e) => e?.t0 && !e.hung && (e.hung = true)); if (!calm) for (const e of new1) { const s = e.s || Math.sign(e.x) || 1, o = at(p, 0, 0, 0), q = e.end ? at(p, e.end, 0, 0) : at(p, 0, 0, s), out = [q[0] - o[0], q[2] - o[2]] /* the way the gun looks */
+        if (steam && !phone) for (let i = 0; i < 4; i++) { const v = 2.5 + noise() * 6.5, u = (i - 1.5) * 12 + (noise() - 0.5) * 9, r = 4 + noise() * 12; steam.puff(e.end ? at(p, e.end * (HALF + r), 2, u) : at(p, e.x + u, 2, s * (64 + r)), [out[0] * v, 0.4 + noise() * 0.5, out[1] * v], 75 + noise() * 35, 9, 30 + noise() * 14, 0.60, t + noise() * 1.6) }
+        if (s > 0) roll |= 1; else roll |= 2 }
       for (const [i, bit] of [['x', 1], ['y', 2]]) { const on = roll & bit; torn[i] = on ? Math.min(1, torn[i] + dt * 1.1) : torn[i] * Math.exp(-dt / 13); if (on && torn[i] >= 1) roll &= ~bit } // a side tears the cloud over it, and it closes again in its own time
-      if (steam && !calm) mouths(p).forEach((q, i) => { if (t < due[i]) return; due[i] = t + every * (0.85 + noise() * 0.3); breathe(p, q, t, (1 - 0.12 * i) * (1 - 0.7 * hush)) })
+      if (steam && !calm) mouths(p).forEach((q, i) => { while (due[i] <= t) { breathe(p, q, due[i], THICK[i] * (1 - 0.7 * hush)); due[i] += every * (0.85 + noise() * 0.3) } })
       if (without('train') || p.dawn || p.close) return
       const round = LINE.all + 24, lamp = (1 - 0.72 * hush), show = (s, off) => { const q = calm ? LINE.T0[1].t + 0.5 : (t + off) % round; if (q > LINE.all) return; const h = head(q), k0 = p.house[s > 0 ? 0 : 1] * lamp; if (k0 < 0.02) return
-        for (let i = 0; i < CARS; i++) { const u = h - i * LONG / CARS, w = u - LONG / CARS * 0.80; if (w < 0) break; const f = s > 0 ? u : LINE.long - u, g = s > 0 ? w : LINE.long - w, [x0, z0] = rail(f), [x1, z1] = rail(g); light.streak(V3(p, x1, z1 * s), V3(p, x0, z0 * s), i ? 0.62 : 0.8, '#d8fff0', 0.95 * k0, 1); if (!i) { light.glow(V3(p, x0, z0 * s), 3.4, '#eafff6', 0.8 * k0, { halo: 0.8, core: 0.7 }) } } }
+        for (let i = 0; i < CARS; i++) { const u = h - i * LONG / CARS, w = u - LONG / CARS * 0.80; if (w < 0) break; const f = s > 0 ? u : LINE.long - u, g = s > 0 ? w : LINE.long - w, [x0, z0] = rail(f), [x1, z1] = rail(g); light.streak(V3(p, x1, z1 * s), V3(p, x0, z0 * s), i ? 0.95 : 1.15, '#c8ffee', 1.0 * k0, 1); if (!i) { light.glow(V3(p, x0, z0 * s), 5.5, '#d8fff4', 0.9 * k0, { halo: 0.9, core: 0.6 }) } } }
       const V3 = (p, x, z) => p.sway.localToWorld(new T.Vector3(x, STREET + 2.7, z)); show(1, 0); if (!phone) show(-1, round * 0.46)
     } }
 }
