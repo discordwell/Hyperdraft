@@ -25,7 +25,7 @@ import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
+import { getsUpWith, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
@@ -134,6 +134,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
+  words.push(...fallenWords(es, s, landing));
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push(`What's in her comes out${mechKeptBlock(es) > 0 ? ", and takes the Block you keep" : ""}.`);
@@ -148,6 +149,18 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
+}
+
+/** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
+function fallenWords(es: EncSim, s: LineState, landing: Landing): string[] {
+  return es.enc.enemies.flatMap((e) => {
+    const back = getsUpWith(es, s, e);
+    if (back === 0 || !landing.fells.includes(e.uid)) return [];
+    const name = capitalize(foeName(es, e));
+    if (!landing.up.includes(e.uid)) return [`${name} stays down.`];
+    const spits = spitsBack(es, e.uid, e.hp);
+    return [`${name} gets back up with ${back}.`, ...(spits > 0 ? [`Hot fat hits you for ${spits}.`] : [])];
+  });
 }
 
 /** What a landing of `deals` leaves of the foe it is on, one it does not fell: what the foe makes of it, and what comes back. */

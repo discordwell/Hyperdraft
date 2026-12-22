@@ -85,6 +85,8 @@ export const HOLD = {
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
   hang: 700,
+  /** A boss who fell stands again: long enough to be taken in, and what he stands with to be read. */
+  up: 700,
   /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
   receiver: 1400,
 } as const;
@@ -201,9 +203,15 @@ function ofHit(uid: number, cue: EventCue): boolean {
   return last !== undefined && !isBlock(last) && last.e === "hit" && last.target.unit === "enemy" && last.target.uid === uid;
 }
 
-/** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. */
-function comesIn(e: Of<"arrived">, at: At): readonly Beat[] {
+/** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
+function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
+  if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }];
   return risen(e, at) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+}
+/** Whether foe `uid` was defeated earlier among the events beside this one. */
+function fellBefore(uid: number, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  return list.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === uid);
 }
 const risen = (e: Of<"arrived">, at: At): boolean => (e.def as string) === "handful" && at.level !== "off";
 /** The Handful that came in just before this event, getting up. */
@@ -358,7 +366,11 @@ function actorOf(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at:
   const gone: number[] = [];
   for (const x of entries) {
     if (isBlock(x) && x.block === "enemyAct") goneBy.push([...gone]);
-    for (const e of flat(x)) if (e.e === "defeated") gone.push(e.enemy);
+    for (const e of flat(x)) {
+      if (e.e === "defeated") gone.push(e.enemy);
+      // One that got back up acts in its turn.
+      else if (e.e === "arrived" && gone.includes(e.enemy)) gone.splice(gone.indexOf(e.enemy), 1);
+    }
   }
   // Standing as the turn began: on the board now, or gone in this turn before this act.
   const began = new Set([...row, ...(goneBy[k] ?? [])]);
@@ -518,6 +530,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.aimBroken:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "aim")];
+    case FOE_EV.gotUp:
+      // On his feet, with what he has left said over him before anything else goes on.
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "gets_up", e.n), hold(HOLD.up, at.level)];
     case FOE_EV.ate:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
     case FOE_EV.signed: {
@@ -602,7 +617,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.unit.unit === "enemy" && e.delta < 0 && !ofHit(e.unit.uid, cue)) return endOf(e.unit.uid, cue, at);
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return comesIn(e, at);
+      return comesIn(e, cue, at);
     case "intent":
       return getsUp(cue, at);
     case "defeated":

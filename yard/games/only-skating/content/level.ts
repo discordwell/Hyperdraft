@@ -18,17 +18,14 @@ export type Rank = "plain" | "elite" | "boss";
  * By act and by who it is: a foe's health and its hits times these.
  *
  * On Hard a strong deck should pay for an ordinary fight of Acts 2 and 3 (8 to 10 health in Act 2) and stand in it three
- * or four turns; the hard fights and bosses ask their question by what they do ("half", "aim", "fat", "seen" in
- * mechanics/line/habits.ts), so their hits stay near a plain fight's: the player who takes every one, and every gift,
+ * or four turns; the hard fights and bosses ask their question by what they do ("getsUp", "aim", "fat", "seen" in
+ * mechanics/line), so their hits stay near a plain fight's: the player who takes every one, and every gift,
  * comes to them hurt. Read a change with `players/rows.ts`: chosen cards win 35 to 50 runs of 100 and that player 15 to 25.
- *
- * Acts 2 and 3 stand low since 2026-12-22, when a run's parts went from fifteen to nine: at the numbers before it the
- * careful player won 1 run of 8. Each part is to get bigger, and then these are read again.
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
-  2: { plain: { hp: 2.6, hit: 1.45 }, elite: { hp: 3, hit: 1.15 }, boss: { hp: 2.8, hit: 1 } },
-  3: { plain: { hp: 3.8, hit: 1.8 }, elite: { hp: 4.6, hit: 1.7 }, boss: { hp: 4.6, hit: 2.1 } },
+  2: { plain: { hp: 3, hit: 1.6 }, elite: { hp: 3.6, hit: 1.3 }, boss: { hp: 4.2, hit: 1.15 } },
+  3: { plain: { hp: 4.6, hit: 1.75 }, elite: { hp: 6, hit: 1.75 }, boss: { hp: 6.8, hit: 2.3 } },
 };
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 

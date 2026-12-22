@@ -19,7 +19,7 @@ import { CLASS } from "./classes.ts";
 import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
-import { MOVE_MS } from "./timing.ts";
+import { GETS_UP_MS, MOVE_MS } from "./timing.ts";
 import { ACT_LEAD, FORCE_PAUSE, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
@@ -530,7 +530,7 @@ export class Director {
    */
   dips = true;
   /** Arrivals whose beat landed before the scene placed the figure (the beat lands before React renders). */
-  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" }>();
+  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor" }>();
   /** Who stands in the light now, and who the scene says stands in it at rest. */
   private light: FigureId | null = null;
   private acting: FigureId | null = null;
@@ -673,7 +673,13 @@ export class Director {
       const arrival = this.arrivals.get(f.id);
       if (arrival !== undefined) {
         this.arrivals.delete(f.id);
-        this.walkIn(r, x, arrival.t, arrival.from);
+        if (arrival.from === "floor") {
+          // Its going was over before it got up: it is drawn again as it lay.
+          if (this.reduced) return;
+          this.lieDown(r);
+          r.alpha.place(0);
+          this.getUp(r, arrival.t);
+        } else this.walkIn(r, x, arrival.t, arrival.from);
       } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
         // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
         this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
@@ -1925,12 +1931,17 @@ export class Director {
 
   /**
    * A figure walks in from the stage's edge on its `from` side. The beat lands before the scene places it, or after: a
-   * figure already walking in (a fight's start) goes on walking, never sent back to the edge.
+   * figure already walking in (a fight's start) goes on walking, never sent back to the edge. From the floor, one that
+   * fell gets up where it lies.
    */
-  arrive(who: FigureId, from: "left" | "right", t: number): void {
+  arrive(who: FigureId, from: "left" | "right" | "floor", t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined) {
       this.arrivals.set(who, { t, from });
+      return;
+    }
+    if (from === "floor") {
+      this.getUp(r, t);
       return;
     }
     if (!r.slot.still(t)) return;
@@ -2107,6 +2118,35 @@ export class Director {
         break;
     }
     r.leaveAt = t0 + fall.gone;
+  }
+
+  /** One that fell gets up where it lies: what its fall did to it runs back, whatever of its going is left, and it stands lit. */
+  private getUp(r: Rig, t: number): void {
+    r.leaveAt = null;
+    r.kind = "fighter";
+    r.fall = null;
+    r.took = null;
+    r.ink.cut(t, false);
+    r.stone.cut(t, false);
+    const lit = r.who === this.light ? 1 : POOL_REST;
+    if (this.reduced) {
+      for (const c of [r.drain, r.split, r.squash, r.tilt, r.spin, r.lift, r.lunge, r.knock]) c.place(0);
+      r.alpha.place(1);
+      r.pool.place(lit);
+      r.pose.cut(t, r.rest);
+      return;
+    }
+    const ms = GETS_UP_MS;
+    r.alpha.to(t, ms * 0.3, 1, ease.out);
+    r.drain.to(t, ms * 0.5, 0, ease.out);
+    r.split.to(t, ms * 0.5, 0, ease.out);
+    // It heaves itself up slowly, and is on its feet with a stamp.
+    for (const c of [r.squash, r.tilt, r.spin, r.lift, r.lunge, r.knock]) c.to(t, ms, 0, ease.inOut);
+    r.pose.cut(t + ms * 0.4, r.rest, ms * 0.6);
+    r.pool.to(t, beat.lightOn, lit, ease.out);
+    this.dust(r, t + ms, 1);
+    const px = CLASS[r.weight].punch;
+    this.punch(t + ms, r.side, px * 0.3, px);
   }
 
   /** How long a figure left behind takes to go off the stage's right edge from where it stands. */
