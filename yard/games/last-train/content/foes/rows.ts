@@ -44,6 +44,8 @@ export type FoeRow = {
   readonly first?: Move;
   readonly cycle: NonEmpty<Move>;
   readonly apart?: number;
+  /** The foe whose pictures it has: for one of two that are one kind to a player and differ by what they go for. */
+  readonly drawnAs?: string;
 };
 export type FoeRows = Readonly<Record<string, FoeRow>>;
 

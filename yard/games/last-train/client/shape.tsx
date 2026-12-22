@@ -30,7 +30,7 @@ import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts"
 import { TRAIN } from "../mechanics/types.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
-import { BERTHS } from "../content/keys.ts";
+import { BERTHS, drawnAs } from "../content/keys.ts";
 import type { StartId } from "../content/starts.ts";
 
 export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
@@ -347,7 +347,7 @@ export const flatcarOfFigure = (id: FigureId): number | null => (/^car:([1-9][0-
 
 /**
  * Art keys a figure is drawn by (the art table's `figure(art, pose)`): Daisy `player`, the engine and tender `engine`,
- * a car `car_<card kind>` or `car_empty`, the caboose `car_caboose`, a foe `enemy/<foe kind>` (shell art/names.ts).
+ * a car `car_<card kind>` or `car_empty`, the caboose `car_caboose`, a foe `enemy/<foe kind>` (shell art/names.ts), or its twin's.
  */
 export const ART = {
   hero: "player",
@@ -357,7 +357,7 @@ export const ART = {
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
   car: (kind: string): string => `car_${kind}`,
-  foe: (kind: string): string => `enemy/${kind}`,
+  foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;
 
 /** Card zones (`data-zone` on a pile's element, `data-card-zone` on a card drawn in it). */
