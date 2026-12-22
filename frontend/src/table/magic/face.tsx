@@ -11,7 +11,7 @@ export const known = (card: Card | undefined): card is Card => typeof card?.name
 
 export function Face({ card, size }: FaceProps<Card>) {
   if (!known(card)) return <CardBack className="mx-back" />;
-  if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
+  if (size === 'tiny') return <div className="mx-tiny" data-frame={frameOf(card)} data-won={card.prize ? '' : undefined}><Painting art={drawn(card.art)} width={WIDTH.tiny} /></div>;
   const land = size === 'large' ? null : landColour(card.name);
   if (land) {
     return (
@@ -25,6 +25,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <span className="mx-blank" aria-hidden><b>{card.name}</b><Cost of={card.cost} /><small>{card.line}</small><p>{withSigns(card.text)}</p>{card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}</span>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name} />
       {size === 'hand' && card.cost && <Cost of={card.cost} className={`mx-face-cost ${card.printed ? 'mx-changed' : ''}`} />}
+      {size === 'hand' && card.prize && <span className="mx-won">Won</span>}
     </div>
   );
 }
