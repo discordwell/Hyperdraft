@@ -30,7 +30,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { payloadsOf, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, ON_BOARD, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -951,7 +951,7 @@ function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly str
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
-  return { uid, ...faceViewOf(tc, def, tier, symbols) };
+  return { uid, ...faceViewOf(tc.now === undefined ? tc : { ...tc, now: { ...tc.now, card: uid } }, def, tier, symbols) };
 }
 
 /** A card on a page of the run's, not in the hand: what a count of the run's reads (rules.ts `CardNow`), with the fight under way where there is one. */

@@ -14,7 +14,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
+import { economyValue, goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { dealtAct, midpointsOf } from "./deal.ts";
@@ -680,6 +680,8 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
 
 /** What this act's fights of a tier pay: one number, or a range (content `goldRange`). `stop`: the map stop's own gold, in their place. */
 export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1, stop?: Gold): GoldRange {
+  // A relic that ends the fights' own pay (`Economy` "noFightGold").
+  if (economyValue(game, run, "noFightGold") > 0) return { min: 0, max: 0 };
   const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act), stop);
   return { min: lo, max: hi };
 }

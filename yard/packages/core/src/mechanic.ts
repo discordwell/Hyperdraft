@@ -100,8 +100,11 @@ export type FoeRules<S = Json> = {
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
-/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
-export type HitAnswer = { readonly pass: number; readonly block: boolean };
+/**
+ * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
+ * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ */
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid };
 
 /** One hit on a foe before its Block, `amount` as the statuses leave it (`Mechanic.foeHit`). */
 export type FoeHit = { readonly foe: EnemyUid; readonly amount: number; readonly attack: boolean; readonly source: EffectSource };
@@ -481,6 +484,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number) => void;
+    /** Block the hero is about to gain, and how much of it becomes Block: a module that turns it into something else keeps the rest, and nothing hears what never came. Absent: all of it. */
+    readonly blockComing?: (es: EncSim, s: S, n: number) => number;
     /**
      * As a card is played, once it has left the hand and is paid for, before what it says happens: `next` is the card that
      * stood on its right in the hand, or null (a room rule: the card beside the one you play is pitched with it).
@@ -1148,6 +1153,17 @@ export function runShuffled(es: EncSim): void {
   }
 }
 
+/** How much of the Block coming to the hero becomes hers (`hooks.blockComing`), each module's in turn. */
+export function blockComing(es: EncSim, n: number): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return n;
+  let left = n;
+  for (const m of modulesOf(es.game)) {
+    const hook = m.hooks.blockComing;
+    if (hook !== undefined && left > 0) left = guarded(es, m, "blockComing", () => hook(es, mechState(es, m), left));
+  }
+  return left;
+}
+
 /** As the hero gains Block (`hooks.blockGained`): each module's, defining then risk, the risk module's under the L62 comparison. */
 export function runBlockGained(es: EncSim, n: number): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight may give Block before its modules' state is made.
@@ -1283,6 +1299,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
+    if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
   }
