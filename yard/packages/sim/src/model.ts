@@ -209,7 +209,7 @@ const statusIds = new WeakMap<Game, readonly string[]>();
  * they always did, and a game's own ids and a fifth status count too (wave 4b: keyed by the classic four alone, two
  * states that differed only in a game's own status shared a key, and the search took one for the other).
  */
-function statusKey(game: Game, s: Statuses): string {
+export function statusKey(game: Game, s: Statuses): string {
   let ids = statusIds.get(game);
   if (ids === undefined) {
     ids = statusTableOf(game).map((d) => d.id);

@@ -27,6 +27,7 @@ import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 import { canMake, listsMoves, sameMove, turnMoves } from "./moves.ts";
+import type { Ahead } from "./next-turn.ts";
 import { quickTake, searchWide } from "./wide-search.ts";
 
 export type T2Params = {
@@ -76,6 +77,11 @@ export type T2Params = {
    * worst took 624 s, every leaf growing its end-of-turn payloads round after round.
    */
   readonly maxSteps?: number;
+  /**
+   * The player's best few lines played one turn on before one is chosen (next-turn.ts). Read by the player at its own
+   * decisions (bots.ts), never inside a search. Absent: the search's best line is played.
+   */
+  readonly ahead?: Ahead | undefined;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
