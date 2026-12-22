@@ -927,7 +927,9 @@ export function cageTell(ev: MechEvent, words: Words): string | null {
 
 /**
  * A thing by its name as the Enemies list names it: with its number beside another of its name ("Hall Moth 2"), and
- * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board.
+ * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board. The
+ * number is its place among those of its name, from 1. Regression (a first-time player, 2026-12-22): it was its place
+ * among all that came, so two moths beside SCP-173 were Hall Moth 2 and Hall Moth 3, and there was no Hall Moth 1.
  */
 export function thingName(es: EncSim, uid: number): string {
   // Those on the board and those shut in this fight, as core's `foeName` counts twins (T5 r7, looker-screen S5 and
@@ -940,8 +942,11 @@ export function thingName(es: EncSim, uid: number): string {
   ];
   const e = all.find((x) => x.uid === uid);
   if (e === undefined) return `thing ${uid}`;
-  const twin = all.some((x) => x.uid !== e.uid && x.name === e.name);
-  return wordsOf(es.game).foeNumbers === "twins" && !twin ? e.name : `${e.name} ${uid}`;
+  if (wordsOf(es.game).foeNumbers !== "twins") return `${e.name} ${uid}`;
+  if (!all.some((x) => x.uid !== e.uid && x.name === e.name)) return e.name;
+  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it.
+  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length;
+  return `${e.name} ${1 + gone + all.filter((x) => x.name === e.name && x.uid < e.uid).length}`;
 }
 
 /**

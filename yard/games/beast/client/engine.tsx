@@ -38,15 +38,18 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 
 /**
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
- * pile or into `revealed`, no shuffle, no intent, no arrival, no new turn, no end of the fight or the run.
+ * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
+ * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
+ * move each time, could be taken back, "because it showed you something you hadn't seen".
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
-    case "shuffled":
     case "intent":
+      return !e.hesitate;
+    case "shuffled":
     case "arrived":
     case "turnStarted":
     case "encounterEnded":
@@ -64,6 +67,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
 const played = gameOf;
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
+
+/** A thing's name for the log, as the cage's own lines and signs give it (words.ts `thingName`): the page of the step on which it has its number, where a twin came or went in between. */
+function calledIn(pages: readonly BeastObs[], uid: number): string | null {
+  const things = (o: BeastObs): CageView["things"] => (o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as CageView | undefined)?.things : undefined) ?? [];
+  const names = pages.flatMap((o) => things(o).filter((t) => t.uid === uid).map((t) => t.name));
+  return names.sort((a, b) => b.length - a.length)[0] ?? null;
+}
 
 // ---- the client's reads beside the observation ---------------------------------------------------------------------
 
@@ -214,7 +224,7 @@ export const engine: Engine<Shape> = {
   // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
   name: (obs, key) => spokenName(obs, key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
-  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
+  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
   undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
   ended: (log) => {
