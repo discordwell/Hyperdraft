@@ -176,10 +176,15 @@ export async function startRun(page: Page, url: string, o: { readonly seed: numb
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   await saw();
-  await page.locator('[data-control="new-run"]').click();
-  await saw();
-  await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
-  await page.locator('[data-control="start"]').click();
+  // A title of the game's own begins a run at one press (Student Driver's).
+  const own = page.locator(`[data-control="new-${o.difficulty}"]`);
+  if ((await own.count()) > 0) await own.first().click();
+  else {
+    await page.locator('[data-control="new-run"]').click();
+    await saw();
+    await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
+    await page.locator('[data-control="start"]').click();
+  }
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
   await still(page);
   await pastPanels(page);
