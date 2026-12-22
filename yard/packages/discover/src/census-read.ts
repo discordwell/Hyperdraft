@@ -623,8 +623,9 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
 /**
  * The census as the selective drafter reads it (the sim's `LiftTable`): for the starter as dealt, each offered card's
  * lift (the starter with it less the starter) and pay (less the starter with a card never played), by the first player.
+ * `maxHp`: the game's most health, whose share the score counts, so a point of health is one part in it.
  */
-export function liftTable(m: CensusMeasured): LiftTable {
+export function liftTable(m: CensusMeasured, maxHp: number): LiftTable {
   const first = m.players[0]!.name;
   const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
   const base = byId.get(armId(first, "base"))!;
@@ -651,7 +652,7 @@ export function liftTable(m: CensusMeasured): LiftTable {
     }
     return Object.keys(read).length === 0 ? [] : [{ deck: [...m.deck, ...r.cards], route: r.id, cards: read }];
   });
-  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", contexts: [{ deck: m.deck, cards }, ...routes] };
+  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", health: 1 / maxHp, contexts: [{ deck: m.deck, cards }, ...routes] };
 }
 
 /** Runs of an arm lost, won and capped. */

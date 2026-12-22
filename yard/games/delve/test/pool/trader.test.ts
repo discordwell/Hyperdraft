@@ -156,7 +156,7 @@ describe("P-trader: sold on her second shelf alone", () => {
       expect(game.content.starterDeck).not.toContain(id);
       expect(game.content.firstChoice?.cards ?? []).not.toContain(id);
     }
-    for (const k of [...STARTER_DECK, ...RUN_POOL.seeds, ...RUN_POOL.bench]) expect(KEYS as readonly string[]).not.toContain(k);
+    for (const k of [...STARTER_DECK, ...RUN_POOL.seeds, ...Object.values(RUN_POOL.partners).flat(), ...RUN_POOL.bench]) expect(KEYS as readonly string[]).not.toContain(k);
     // An event makes a card by its kind (content/events.ts `card`): none of hers.
     for (const ev of EVENTS)
       for (const ch of ev.choices) {

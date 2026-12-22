@@ -571,12 +571,18 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
-  // what a raise takes here was missing.
-  it("draws the opening reward's forge, its line of what a raise takes, under the opening's lines on every phone", () => {
-    const s = frame(FRAME.opening);
+  // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
+  // opening leaves out a forge that can raise nothing, as the desk's opening does.
+  it("draws the forge, its line of what a raise takes, under the opening's lines on every phone where the opening's cards come alone", () => {
+    const paired = frame(FRAME.opening);
+    const s = structuredClone(paired);
+    const choice = s.inner.screen.screen === "reward" ? s.inner.screen.queue[0] : undefined;
+    if (choice?.choice !== "card") throw new Error("the opening offers no cards");
+    for (const offer of choice.options) delete (offer as { partner?: unknown }).partner;
     const short = forgeShort(client.engine.observe(s));
     expect(short).not.toBeNull();
     for (const size of PHONES) {
+      expect(tagsWith(onPhone(paired, size).markup, { "data-phone-forge": null }).length, `${at(size)}, pairs`).toBe(0);
       const { markup } = onPhone(s, size);
       expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
       expect(textOf(markup), at(size)).toContain(html(short!));

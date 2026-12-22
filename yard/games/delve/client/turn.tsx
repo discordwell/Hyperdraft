@@ -22,6 +22,8 @@ import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import type { Ground, Put } from "./rearrange.ts";
+import { putInto } from "./rearrange.ts";
 import { KEY } from "./shape.tsx";
 import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
 
@@ -62,13 +64,49 @@ export function wholeSentence(clause: string): string {
   return /[.!?]$/.test(capital) ? capital : `${capital}.`;
 }
 
-/** Where `uid` may be laid on each block, with the row as laid: the lay's key, or the course's words for why not. */
-function spotsOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, len: number): Spot[] {
-  return Array.from({ length: len }, (_, at): Spot => {
-    const next = withCard(row, { uid, at });
-    if (takes(game, inner, next)) return { key: KEY.lay(uid, at) };
-    const r = step(game, inner, { t: "endTurn", payload: payloadOf(next) });
-    return { why: wholeSentence((!r.ok && r.rejected.reason === "illegal" && r.rejected.why) || NO_ROOM) };
+/** Why the pack refuses a row, as the page says it. */
+function refusalOf(game: Game, inner: GameState, row: readonly Laid[]): Spot {
+  const r = step(game, inner, { t: "endTurn", payload: payloadOf(row) });
+  return { why: wholeSentence((!r.ok && r.rejected.reason === "illegal" && r.rejected.why) || NO_ROOM) };
+}
+
+/** The course under a hand (rearrange.ts): a block with frost or a standing thing on it is closed, but where a card is laid over it. */
+export function groundOf(game: Game, inner: GameState, row: readonly Laid[]): Ground {
+  const es = encSim({ game, state: inner, log: createLog(false) });
+  const c = courseOf(es);
+  const view = rowView(es, c);
+  const width = (uid: number): number => view.hand.find((h) => h.uid === uid)?.width ?? 1;
+  const under = new Set(row.flatMap((l) => Array.from({ length: width(l.uid) }, (_, i) => l.at + i)));
+  const stands = (x: number): boolean => c.built.some((b) => b.at >= 0 && b.at <= x && x < b.at + b.width);
+  return { len: view.len, width, closed: (x) => !under.has(x) && (view.free[x] !== true || stands(x)) };
+}
+
+/** The row with `uid` put on block `at` by hand, the others making room (rearrange.ts `putInto`), or null where none is made. */
+export const putOf = (game: Game, inner: GameState, row: readonly Laid[], uid: number, at: number, ground: Ground = groundOf(game, inner, row)): Put | null =>
+  putInto(row, uid, at, ground, (next) => takes(game, inner, next));
+
+/**
+ * Where the hand's card `uid` goes on each block, with the row as laid: the lay's key where it fits; where a laid card
+ * is in its way, the key of the move that makes room (none where the block is a wide card's second and it fits from the
+ * one before: table.tsx `layFor`); or the course's words for why not.
+ */
+function spotsOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, ground: Ground): Spot[] {
+  const fits = Array.from({ length: ground.len }, (_, at) => takes(game, inner, withCard(row, { uid, at })));
+  return fits.map((fit, at): Spot => {
+    if (fit) return { key: KEY.lay(uid, at) };
+    const covered = fits.slice(Math.max(0, at - ground.width(uid) + 1), at).some((f) => f);
+    const put = covered || row.length === 0 ? null : putOf(game, inner, row, uid, at, ground);
+    return put === null ? refusalOf(game, inner, withCard(row, { uid, at })) : { key: KEY.move(uid, at), back: put.back };
+  });
+}
+
+/** Where the laid card `uid` goes from each block its first may stand on: the move's key, null where it lies now, or why not. */
+function movesOf(game: Game, inner: GameState, row: readonly Laid[], uid: number, ground: Ground): (Spot | null)[] {
+  const now = payloadOf(row);
+  return Array.from({ length: Math.max(0, ground.len - ground.width(uid) + 1) }, (_, at): Spot | null => {
+    const put = putOf(game, inner, row, uid, at, ground);
+    if (put === null) return refusalOf(game, inner, withCard(row.filter((l) => l.uid !== uid), { uid, at }));
+    return payloadOf(put.row) === now ? null : { key: KEY.move(uid, at), back: put.back };
   });
 }
 
@@ -369,7 +407,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   return out;
 }
 
-export const turnOf: TurnOf = (game, inner, row) => {
+export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
   if (!waits(inner)) return null;
   const o = observe(game, inner);
   if (o.screen.view !== "encounter") return null;
@@ -378,7 +416,12 @@ export const turnOf: TurnOf = (game, inner, row) => {
   const laid = new Set(row.map((l) => l.uid));
   const hand = o.screen.hand.map((h) => h.uid as number);
   const spots: Record<number, readonly Spot[]> = {};
-  for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, course.len);
+  const moves: Record<number, readonly (Spot | null)[]> = {};
+  if (reads === "all") {
+    const ground = groundOf(game, inner, row);
+    for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, ground);
+    for (const l of row) moves[l.uid] = movesOf(game, inner, row, l.uid, ground);
+  }
   const payload = payloadOf(row);
   // A4 r2 (LN446, LN457): one run of the step's own turn end gives the fires, what is said, each hit and the fight
   // after (course/forecast.ts `preview`), so no number the page previews of the Work comes from a run of its own.
@@ -388,6 +431,7 @@ export const turnOf: TurnOf = (game, inner, row) => {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
     spots,
+    moves,
     widths: widthsOf(game, inner, hand),
     fires,
     idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],

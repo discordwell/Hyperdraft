@@ -12,7 +12,7 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, passPaid, passSaid, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, wordsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -30,7 +30,8 @@ import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
-import { takes, turnOf, waits, withCard } from "./turn.tsx";
+import type { Put } from "./rearrange.ts";
+import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
@@ -60,15 +61,19 @@ const rowEvents = (log: Log<DelveEvent>): RowEvent[] => blocksOf(log).flatMap((b
 const innerLegal = (o: Observation, turn: boolean): Legal<Shape>[] =>
   o.legal.flatMap((l) => (turn && l.action.t === "endTurn" ? [] : [{ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } as DelveAction }]));
 
-/** In a fight's turn: each lay the course takes, a lift for each laid card, the Work; then any other action of the pack's. */
+/** In a fight's turn: each lay the course takes, a lift for each laid card, each move that makes laid cards give way, the Work; then any other action of the pack's. */
 function legalOf(o: Observation, row: readonly Laid[], turn: CourseTurn | null): Legal<Shape>[] {
   if (turn === null) return innerLegal(o, false);
   const out: Legal<Shape>[] = [];
   for (const [uid, spots] of Object.entries(turn.spots))
     spots.forEach((spot, at) => {
-      if ("key" in spot) out.push({ key: spot.key, action: { t: "lay", card: Number(uid), at } });
+      if ("key" in spot && spot.back === undefined) out.push({ key: spot.key, action: { t: "lay", card: Number(uid), at } });
     });
   for (const l of row) out.push({ key: KEY.lift(l.uid), action: { t: "lift", card: l.uid } });
+  for (const [uid, spots] of [...Object.entries(turn.spots), ...Object.entries(turn.moves)])
+    spots.forEach((spot, at) => {
+      if (spot !== null && "key" in spot && spot.back !== undefined) out.push({ key: spot.key, action: { t: "move", card: Number(uid), at } });
+    });
   out.push({ key: KEY.work, action: { t: "work" } });
   return [...out, ...innerLegal(o, true)];
 }
@@ -77,6 +82,15 @@ function legalOf(o: Observation, row: readonly Laid[], turn: CourseTurn | null):
 const LAY = /^lay:([1-9][0-9]*)@(0|[1-9][0-9]*)$/;
 /** A lift's key (`KEY.lift`): the card's uid. */
 const LIFT = /^lift:([1-9][0-9]*)$/;
+/** A move's key (`KEY.move`): the card's uid and the block it is put on. */
+const MOVE = /^move:([1-9][0-9]*)@(0|[1-9][0-9]*)$/;
+
+/** The row a move leaves in this state (rearrange.ts), or null where it moves nothing: a card neither in the hand nor laid, or no room. */
+function putBy(s: DelveState, card: number, at: number): Put | null {
+  if (!waits(s.inner) || s.inner.screen.screen !== "encounter" || !s.inner.screen.enc.piles.hand.some((h) => h.uid === card)) return null;
+  const put = putOf(gameOf(s), s.inner, s.row, card, at);
+  return put === null || payloadOf(put.row) === payloadOf(s.row) ? null : put;
+}
 
 /** The action a key names in this state, or null. A lay and the Work are read against the pack; an inner key as the template reads one. */
 function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
@@ -91,6 +105,8 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
   }
   const lift = LIFT.exec(key);
   if (lift !== null) return turn && s.row.some((l) => l.uid === Number(lift[1])) ? { t: "lift", card: Number(lift[1]) } : null;
+  const move = MOVE.exec(key);
+  if (move !== null) return putBy(s, Number(move[1]), Number(move[2])) === null ? null : { t: "move", card: Number(move[1]), at: Number(move[2]) };
   if (key === KEY.work) return turn && takes(g, s.inner, s.row) ? { t: "work" } : null;
   if (turn && key.startsWith("endTurn:")) return null;
   const l = legalAction(g, s.inner, key);
@@ -143,6 +159,14 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
       const row = s.row.filter((l) => l.uid !== a.card);
       return { ok: true, state: relaid(s, row), action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
     }
+    case "move": {
+      const put = putBy(s, a.card, a.at);
+      if (put === null) return { ok: false, reason: REFUSED };
+      const from = s.row.find((l) => l.uid === a.card);
+      const to = put.row.find((l) => l.uid === a.card)!.at;
+      const back = s.row.filter((l) => put.back.includes(l.uid));
+      return { ok: true, state: relaid(s, put.row), action: a, log: [rowBlock({ e: "row", row: put.row, card: a.card, from: from === undefined ? "hand" : `block:${from.at}`, to: `block:${to}`, back })] };
+    }
     case "work": {
       const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
@@ -167,6 +191,8 @@ const handName = (o: DelveObs, uid: number): string =>
 function nameOf(o: DelveObs, key: ActionKey): string {
   const lay = LAY.exec(key);
   if (lay !== null) return `Lay ${handName(o, Number(lay[1]))} on block ${Number(lay[2]) + 1}`;
+  const move = MOVE.exec(key);
+  if (move !== null) return `${o.row.some((l) => l.uid === Number(move[1])) ? "Move" : "Lay"} ${handName(o, Number(move[1]))} ${o.row.some((l) => l.uid === Number(move[1])) ? "to" : "on"} block ${Number(move[2]) + 1}`;
   const lift = LIFT.exec(key);
   if (lift !== null) return `Lift ${handName(o, Number(lift[1]))} off block ${(o.row.find((l) => l.uid === Number(lift[1]))?.at ?? 0) + 1}`;
   if (key === KEY.work) return o.turn?.work.name ?? "Work";
@@ -186,10 +212,12 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}`;
+      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
     }
-    case "skipCard":
-      return "Skip the card";
+    case "skipCard": {
+      const pay = passPaid(o, a);
+      return pay === null ? "Skip the card" : `Skip the card for ${passSaid(pay, wordsOf(game))}`;
+    }
     case "travel": {
       // A stop of the act's map by its kind's word and what it holds and pays, as its tooltip says it (shell RunMap):
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
@@ -212,10 +240,14 @@ const plain = (name: string): string => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-/** A lay's or a lift's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
+/** A lay's, a lift's or a move's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
 function rowLine(e: RowEvent, o: DelveObs): string | null {
   if (e.card === null) return null;
   const block = (z: string | null) => Number((z ?? "").slice("block:".length)) + 1;
+  if (e.back !== undefined) {
+    const went = e.back.map((l) => ` ${handName(o, l.uid)} goes back to your hand.`).join("");
+    return e.from === "hand" ? `You lay ${handName(o, e.card)} on block ${block(e.to)}.${went}` : `You move ${handName(o, e.card)} from block ${block(e.from)} to block ${block(e.to)}.${went}`;
+  }
   return e.from === "hand" ? `You lay ${handName(o, e.card)} on block ${block(e.to)}.` : `You lift ${handName(o, e.card)} off block ${block(e.from)}.`;
 }
 
@@ -252,7 +284,10 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  */
 function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
-  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
+  // The take first: a card taken changes no health, so what its step gives back is the way's own. A skip's heals too
+  // (core `passPay`), and says that on its control.
+  const skip = o.legal.find((l) => l.action.t === "skipCard");
+  const choice = o.legal.find((l) => l.action.t === "takeCard") ?? skip;
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
   // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
@@ -265,15 +300,20 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+  const back = (a: Action, s: GameState) => Math.max(0, s.run.hp - state.run.hp - (passPaid(o, a)?.health ?? 0));
+  const heal = back(choice.action, r.state);
+  // A skip that heals first can leave less to give back (health stops at its most): the tooltip says so.
+  const passed = skip === undefined || skip === choice || passPaid(o, skip.action) === null ? null : step(g, state, skip.action);
+  const skipHeal = passed !== null && passed.ok ? back(skip!.action, passed.state) : heal;
+  const heals = { ...(heal > 0 ? { heal } : {}), ...(skipHeal !== heal ? { skipHeal } : {}) };
   if (r.state.run.act === state.run.act) {
     // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
-    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
-    const heal = Math.max(0, r.state.run.hp - state.run.hp);
+    // 2026-12-12, LN162).
     // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    return { name: next.case.name, boss, act: null, ...heals, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
   }
-  // A card taken changes no health, so what the step gives back is the heal between the acts.
-  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+  // The heal between the acts.
+  return { name: next.case.name, boss, act: r.state.run.act, ...heals, heal };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
@@ -390,10 +430,12 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-3f5abb6cb.
  * The hosted pack whose King's Great Blow is cut in two on Hard alone (0a5c…, e2f4…): its saves are
  * test/fixtures/hosted-9f7b3f97c.
+ * The hosted 7b2af148c (4458…, and 2982… its ring-and-a-half), before passing a card paid: its saves are
+ * test/fixtures/hosted-7b2af148c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969"]],
 ];
 
 /**
@@ -472,6 +514,27 @@ export function stoodCarried(inner: GameState): void {
   course.built = course.built.map((b) => (b.at >= 0 ? (STOOD[b.card]?.(b) ?? b) : b));
 }
 
+/** The state each observation was made from, and the what-ifs read off it: a hand comes back to a place it was over. */
+const seen = new WeakMap<DelveObs, { readonly state: DelveState; readonly ifs: Map<ActionKey, DelveObs | null> }>();
+
+/**
+ * What the fight would show with a lay, a lift or a move made, which is not made: the page reads it while a hand holds
+ * the card there (the owner, 2026-12-22: "the numbers show what would happen while you still hold it"). The forecast is
+ * the one an observation makes (turn.tsx `turnOf`), on the row that step would leave; nothing is stepped, saved or
+ * recorded. Null for any other key, and for one this state does not take.
+ */
+export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
+  const at = seen.get(o);
+  if (at === undefined) return null;
+  const known = at.ifs.get(key);
+  if (known !== undefined) return known;
+  const a = actionOf(at.state, key);
+  const r = a === null || (a.t !== "lay" && a.t !== "lift" && a.t !== "move") ? null : stepOf(at.state, a);
+  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: turnOf(gameOf(at.state), r.state.inner, r.state.row, "forecast") };
+  at.ifs.set(key, made);
+  return made;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -495,7 +558,9 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
+    if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
+    return o;
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -525,9 +590,9 @@ export const engine: Engine<Shape> = {
     ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
-  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
-  // A lay and a lift show nothing hidden; the Work deals the next hand, so it is never taken back.
-  undoable: (a) => a.t === "lay" || a.t === "lift",
+  own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
+  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back.
+  undoable: (a) => a.t === "lay" || a.t === "lift" || a.t === "move",
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

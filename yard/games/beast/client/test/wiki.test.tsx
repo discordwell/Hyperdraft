@@ -154,7 +154,7 @@ describe("the beast's cards in the wiki", () => {
 describe("the ask box, asked in a player's own words", () => {
   // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
   it("gives each question of the wiki's own its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))));
+    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))))!;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });
@@ -384,6 +384,20 @@ describe("the first fight's guide", () => {
     expect(frighten!.done(seen("touch", "play"))).toBe(true);
     expect(door!.done(seen("mouse", "play"))).toBe(false);
     expect(door!.done(seen("mouse", "endTurn"))).toBe(true);
+  });
+
+  // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they
+  // speak about is drawn under the name they keep clear of; where they then stand: test/wide.test.tsx.
+  it("keeps clear of every thing, every plate and the cage's count, by the names the page draws them under", () => {
+    const drawn = page(moths(), DESK);
+    const names = (attr: string): string[] => [...drawn.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1]!);
+    for (const fig of ["e1", "e2", "e3"]) for (const attr of ["data-figure-tip", "data-plate-of", "data-intent-of"]) expect(names(attr), attr).toContain(fig);
+    expect(names("data-plate-of")).toContain("hero");
+    expect(names("data-region")).toContain("cage");
+    expect(names("data-open-cage")).toHaveLength(1);
+    expect(names("data-pile-count")).toHaveLength(3);
+    for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
+    expect(tutorial[1]!.clear).toContain("[data-open-cage]");
   });
 
   it("says each step by the input in use", () => {

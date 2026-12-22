@@ -13,7 +13,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { besideWords, idleWords, laidFaced } from "../course.tsx";
+import { besideWords, idleWords, rowFace } from "../course.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
 import { besideOf, marksOf } from "../table.tsx";
 import { payloadOf } from "../../mechanics/course/row.ts";
@@ -35,7 +35,7 @@ function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => u
     return { uid, at };
   });
   const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
-  const text = (i: number): string => laidFaced(o.inner.run.deck.find((c) => (c.uid as unknown as number) === lays[i]!.uid)!, lays[i]!.uid, o).face.text;
+  const text = (i: number): string => rowFace(o, lays[i]!.uid)!.face.text;
   return { o, s, row: lays, text };
 }
 
