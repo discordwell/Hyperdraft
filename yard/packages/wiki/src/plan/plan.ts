@@ -170,6 +170,25 @@ export type Who = {
   readonly page?: string;
   /** What this one gives beside what its kind of stop does: the parts this foe carries. */
   readonly offers?: readonly Offer[];
+  /** Who is in the fight and how much each can take: those it opens with, then those who come in later. */
+  readonly foes?: readonly Foes[];
+};
+
+/** Some foes who come at once. `when`: for those who come in later, the opening words of a line: "Once the room is clear". */
+export type Foes = { readonly when?: string; readonly foes: readonly Foe[] };
+
+/** One kind of foe in a fight. */
+export type Foe = {
+  readonly name: string;
+  /** Its page in the wiki: `e:<id>`. */
+  readonly page?: string;
+  /** How many of it come (absent, 1). */
+  readonly n?: number;
+  /** Its health in this fight as the game shows it, and on Hard where that is another. */
+  readonly health: string;
+  readonly hard?: string;
+  /** What must be so for it to be there: "only if you have the King's horn". */
+  readonly only?: string;
 };
 
 export type Act = {
@@ -209,6 +228,8 @@ export type Kind = {
 export type RunPlan = {
   readonly game: string;
   readonly title: string;
+  /** What the game calls a foe's health (`Foe.health`); absent, "health". */
+  readonly health?: string;
   /** The lists of things, in the page's order. */
   readonly kinds: readonly Kind[];
   readonly things: readonly Thing[];
