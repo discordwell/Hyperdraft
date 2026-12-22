@@ -127,6 +127,7 @@ const TITLED: Readonly<Record<string, string>> = {
   Hidden: "t:smoke",
   Hit: "t:intent",
   "Hits a carriage": "u:train.car-hit",
+  "Rides on carriage": "t:berth",
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   Arrives: "t:intent",
