@@ -85,3 +85,21 @@ def test_a_line_is_played_on_in_a_deal_and_leaves_the_match_alone():
         chance = RULES.try_line(game, seat, lines[0], n)
         assert 0 <= chance <= 1 and chance == RULES.try_line(game, seat, lines[0], n)
         assert HAND.facts(game) == before
+
+
+def test_what_changed_is_told_in_a_few_lines_and_never_what_lies_in_a_cell():
+    said = 0
+    for seed in (1, 4):
+        last = {}
+        for game in places(seed):
+            for seat, me in (("guards", GUARDS), ("thieves", THIEVES)):
+                board = RULES.board(game, seat)
+                told = RULES.changes(last.get(me, board), board)
+                last[me] = board
+                assert len(told) <= 7
+                s = game.site
+                hidden = {s.cards[c].name for x in s.cells for c in (x.card, *x.doors) if c >= 0 and s.hidden_from(me, c)}
+                seen = {s.cards[c].name for c in range(len(s.cards)) if not s.hidden_from(me, c)}
+                assert not [name for name in hidden - seen if name in "; ".join(told)]
+                said += len(told)
+    assert said

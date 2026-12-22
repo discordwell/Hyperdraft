@@ -28,6 +28,7 @@ REPLIES = 3  # deals in which the other side's answer is looked at
 MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
+SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
 
 Line = tuple[Action, ...]
@@ -74,7 +75,7 @@ class _Clock:
 def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: int, *, until: float = 0.0, tries: int = 0,
           keep: Sequence[Line] = ()) -> list[Weighed]:
     """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all; by
-    ``until`` it stops early after ``rules.enough`` of them.
+    ``until`` it stops early after ``rules.enough`` of them, or once one line is clearly ahead of the next.
     Those in ``keep`` never drop out. ``until`` holds whatever a play-out costs: where one is slow only the first lines
     are tried, and with no time even for that they come back as they came, as they do from a game that cannot play itself
     out."""
@@ -100,6 +101,12 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
             fared[i].add(result)
         return True
 
+    def clear() -> bool:
+        """Whether more deals would only say again which line is best."""
+        first, *rest = sorted((fared[i] for i in alive), key=lambda w: -w.mean)
+        return not rest or first.mean - first.margin > max(w.mean + w.margin for w in rest)
+
+    settled = False
     going = bool(lines) and (bool(tries) or played_on(0) is not None)
     if going and not tries:
         room = int((until - time.monotonic()) / max(clock.longest, 1e-6)) // FEWEST
@@ -113,8 +120,11 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
         while going and (n < most if tries else n < FEWEST or time.monotonic() < ends and (not wanted or n < most)):
             going = dealt()
             deals, n = deals + 1, n + 1
+            if rules.enough and not tries and deals % SURE == 0 and clear():
+                settled = True
+                break
         alive.sort(key=lambda i: -fared[i].mean)
-        if not going:
+        if not going or settled:
             break
         if round_ < rounds:
             half = alive[:(len(alive) + 1) // 2]
