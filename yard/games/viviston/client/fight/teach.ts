@@ -1,6 +1,7 @@
 // The first fight teaches by touch. A hand shows a movement once when nobody has moved for a while, and one short line
 // stands by a thing that is new. Each is said once, ever.
 
+import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
 import { handsOn } from "./seam.ts";
 
@@ -20,8 +21,14 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.findIndex((w, i) => w.n > 0 && !held(`w${i}`));
   if (dragging !== null) return null;
   say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
+  say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Hands on it haul it in.");
+  say("window", f.foes.find((x) => x.kind === "station" && lit(x)), "It fires from the lit window.");
+  say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
   say("caught", f.foes.find((x: Foe) => rules.caught(f, x)), "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
+  const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
+  say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
+  say("box", box?.rib == null ? undefined : box, "It stops shots at this rib.");
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
   say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "It slips when the turn ends.");

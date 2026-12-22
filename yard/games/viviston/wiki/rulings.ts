@@ -6,7 +6,7 @@ export type Ruled = { readonly as?: readonly string[]; readonly own?: readonly s
 /** True of every part. */
 export const RULED_ALL: readonly string[] = [
   "A hand that takes something out of another hand has grabbed it too: words that begin with \"Grabs:\" happen.",
-  "A throw belongs to every hand on the thing, whichever of them throws.",
+  "A throw belongs to every hand on what is thrown, whichever of them throws.",
   "When a hand lets go, a hand that was holding it lets go first, and counts as one more.",
 ];
 

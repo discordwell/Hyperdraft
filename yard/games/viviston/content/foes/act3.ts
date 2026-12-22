@@ -36,7 +36,7 @@ export const hospital = foe({
 /** Do you shift it or work round it? */
 export const blockship = foe({
   act: 3, hull: 80, pull: 99, wreck: 10, parts: CARRIES.blockship, n: { hands: 3 }, meek: true, bars: 1,
-  text: "No hand gets past it. A throw does. It takes {hands:word} hands at once to haul it away, and we needn't.",
+  text: "No hand gets past it, but a throw does. It takes {hands:word} hands at once to haul it away, or we can leave it.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     canGrab: (_c, f, _n, g) => (g.id !== f.id && g.kind !== f.kind ? false : undefined),

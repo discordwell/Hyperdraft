@@ -1,6 +1,7 @@
 // The wiki as a page beside the game: `node games/viviston/wiki/build.ts [--out DIR]` writes DIR/index.html with its
 // pictures in DIR/pictures, by default into the wiki folder of the client's last build, where the shell's build has put
-// ask.json. Everything but the pictures is in the one file, and it opens from a disk as well as from a server.
+// ask.json. Everything else is in the one file, the painted ships too: their outlines are cut from them, which a browser
+// does not do with a picture beside a page that was opened from a disk.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,7 +26,7 @@ export async function buildHandbook(out: string): Promise<string> {
     resolve: { dedupe: ["react", "react-dom"] },
     define: { "process.env.NODE_ENV": '"production"' },
     build: {
-      write: false, target: "es2023", copyPublicDir: false, assetsInlineLimit: (file: string) => !file.endsWith(".webp"),
+      write: false, target: "es2023", copyPublicDir: false, assetsInlineLimit: (file: string) => !file.endsWith(".webp") || file.includes("/art/foe/"),
       rollupOptions: { input: join(GAME, "client/handbook/site.tsx"), output: { format: "iife", entryFileNames: "wiki.js", assetFileNames: "pictures/[name]-[hash][extname]" } },
     },
   });

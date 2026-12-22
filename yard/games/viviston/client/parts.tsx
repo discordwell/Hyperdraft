@@ -142,7 +142,9 @@ type Over = { readonly maybe?: Maybe | undefined; readonly will?: Will | undefin
  * with its first tap and takes with its second.
  */
 export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** The reason is said by the page already. */ readonly quiet?: boolean }) {
-  const { maybe, will, lit, can, card, send } = props;
+  const { lit, can, card, send } = props;
+  // What cannot be had promises nothing: it only shows what it is.
+  const { maybe, will } = can?.open === false ? {} : (props as Over);
   const touch = useInputKind() === "touch";
   const el = useRef<HTMLSpanElement>(null);
   const peek = props.peek === true && card !== undefined;
@@ -159,7 +161,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
       <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={null}>{props.children}</ActionButton>
-      {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
+      {why !== undefined && props.quiet !== true && <small className="hf-why" data-done={can?.why === "done"}>{why}</small>}
     </span>
   );
 }

@@ -24,7 +24,7 @@ export function thud(b: Bench, at: number, from: number, to: number, secs: numbe
   const o = b.osc("sine", from, at, at + secs + 0.01, g);
   fall(o.frequency, at, from, to, secs * 0.16);
   // The octave, the fifth over it, and the octave again: what is left of it where nothing under 150 is played.
-  for (const [r, l, long, end] of [[2, 0.42, 0.8, 2.1], [3, 0.4, 0.7, 3.1], [4, 0.2, 0.5, 4.2]] as const) {
+  for (const [r, l, long, end] of [[2, 0.4, 0.8, 2.1], [3, 0.5, 0.8, 3.2], [4, 0.36, 0.65, 4.3], [6, 0.16, 0.5, 6.4]] as const) {
     const h = b.gain(0, out);
     line(h.gain, [[at, 0], [at + 0.005, loud * l], [at + secs * long * 0.4, loud * l * 0.45], [at + secs * long, 0]]);
     fall(b.osc("sine", from * r, at, at + secs * long + 0.01, h).frequency, at, from * r, to * end, secs * 0.16);
@@ -138,7 +138,7 @@ export const FLESH = {
   },
   /** One beat, from inside. `blood` asks for it, sooner and louder the less she has. */
   heart: {
-    bus: "effects", takes: 2, ms: 1100, level: -8,
+    bus: "effects", takes: 2, ms: 1100, level: -6,
     draw: (b, take, out) => {
       for (const [at, f, l] of [[0.01, 58, 1], [take === 0 ? 0.3 : 0.285, 72, 0.62]] as const) {
         thud(b, at, f * 1.7, f * 0.72, 0.34, l * 0.9, out);

@@ -26,6 +26,10 @@ const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 4; return d 
 
 const model = (p: Part) => MODELS[p.kind] ?? MODELS['gland']!;
 const isCrate = (p: Part) => p.kind === 'container' && p.what === undefined;
+/** A container that has been taken out of the hold: it is still hers, but not there. */
+export const lifted = (p: Part): boolean => isCrate(p) && (p.hurt ?? 0) >= 0.95;
+const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'] as const;
+export const paintOf = (c: Pick<Crate, 'paint'>): string => PAINTS[(c.paint < 1 ? Math.floor(c.paint * PAINTS.length) : Math.round(c.paint)) % PAINTS.length]!;
 /** the drawing of this one card, person or arm, if it has one */
 const thing = (p: Part): Thing | undefined => (p.what === undefined ? undefined : THINGS[p.what] ?? FOLK[p.what]);
 /** A part that says where along her it is and not which way round has joined her: it has one of the sixteen bays. */
@@ -64,15 +68,15 @@ export function settle(parts: readonly Part[], memory: Map<string, readonly [num
 
 const PAINT = [0, 1, 2, 3, 4, 5, 3, 0, 1, 2, 4, 3, 5, 0, 2, 1];
 /** Who has which rack: each the one its place along her names, or the nearest free one. */
-function racksOf(parts: readonly Part[], bare: boolean, tone: number): Rack[] {
+function racksOf(parts: readonly Part[], bare: boolean, tone: number, N: Map<string, number>): Rack[] {
   const free = new Set(Array.from({ length: BAYS * 2 }, (_, i) => i)), out: Rack[] = [];
-  parts.forEach((p, i) => {
+  parts.forEach((p) => {
     if (!racked(p)) return;
     const want = Math.round((((p.at ?? 0.5) - 0.17) / 0.66) * 16 - 0.5);
     let best = -1;
     for (const f of free) if (best < 0 || Math.abs(f - want) < Math.abs(best - want)) best = f;
     if (best < 0) return;
-    free.delete(best); out.push({ slot: best, part: i + 1 + ARMS, paint: PAINT[best]!, crate: isCrate(p) });
+    free.delete(best); out.push({ slot: best, part: N.get(p.id)!, paint: PAINT[best]!, crate: isCrate(p) });
   });
   if (!bare && !parts.some(isCrate)) { const n = Math.round(16 - 7 * Math.min(1, tone * 1.15)); let k = 0; for (let s = 15; s >= 0 && k < n; s--) if (free.has(s)) { out.push({ slot: s, part: 0, paint: PAINT[s]!, crate: true }); k++; } }
   return out;
@@ -120,14 +124,25 @@ function organ(S: Sculpt, B: Body, c: V3, kind: string, metal: boolean, out: 'up
 const shown = (cloud: V3[], L: Look, c: V3): V3[] => (L.cut ? round(c, L.r) : cloud.filter((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < L.r));
 const round = (c: V3, r: number): V3[] => Array.from({ length: 14 }, (_, i): V3 => { const a = (i / 14) * Math.PI * 2; return [c[0] + Math.cos(a) * r * 0.84, c[1] + Math.sin(a) * r * 0.62, c[2]]; });
 
+/** Each part keeps one number for as long as it is on her: a new number on its skin would mean a new skin. */
+const numbers = new WeakMap<object, Map<string, number>>();
+function numberOf(parts: readonly Part[], memory: object): Map<string, number> {
+  const N = numbers.get(memory) ?? new Map<string, number>(), here = new Set(parts.map((p) => p.id));
+  numbers.set(memory, N);
+  for (const id of [...N.keys()]) if (!here.has(id)) N.delete(id);
+  const used = new Set(N.values()); let next = 1 + ARMS;
+  for (const p of parts) if (!N.has(p.id)) { while (used.has(next)) next++; used.add(next); N.set(p.id, next); }
+  return N;
+}
+
 export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
-  const S = new Sculpt(), tone = toneOf(parts), g = step ?? stepOf(tone), racks = racksOf(parts, bare, g), places = settle(parts, memory), taken: Taken[] = [];
+  const S = new Sculpt(), tone = toneOf(parts), g = step ?? stepOf(tone), N = numberOf(parts, memory), racks = racksOf(parts, bare, g, N), places = settle(parts, memory), taken: Taken[] = [];
   parts.forEach((p, i) => { const [at, around] = places[i]!; if (!racked(p)) taken.push({ x: alongX(at), phi: (around * Math.PI) / 2, size: p.size ?? 1, mass: model(p).mass * (p.size ?? 1) }); });
   const shape = smooth(0.34, 1, g), body = new Body(shape, taken, racks), crates: Crate[] = [];
   const arms = growBody(S, body, crates, racks, !bare && !parts.some((p) => p.id.startsWith('arm')), String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {
-    const m = model(part), own = thing(part), out = own ? (own.up ? 'up' as const : undefined) : m.out, [at, around] = places[i]!, gone = (part.hurt ?? 0) >= 0.98, index = i + 1 + ARMS;
+    const m = model(part), own = thing(part), out = own ? (own.up ? 'up' as const : undefined) : m.out, [at, around] = places[i]!, gone = (part.hurt ?? 0) >= 0.98, index = N.get(part.id)!;
     const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0));
     const slot = racked(part) ? racks.find((k) => k.part === index)?.slot : undefined, r = rng(part.id), bay = slot === undefined ? null : bayOf(body, slot);
     const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, out, bay, slot! & 1, z);

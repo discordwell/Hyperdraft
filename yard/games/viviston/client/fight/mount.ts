@@ -18,10 +18,11 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let phone = false, said: Told | null = null;
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null) card.style.visibility = "hidden"; said = null; return; }
-    const { told, at } = what;
+    const { told, at, art } = what;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now) {
+      const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
       const line = (name: string, text: string | undefined): readonly HTMLElement[] => (text === undefined || text === "" ? [] : [Object.assign(document.createElement("p"), { className: name, textContent: text })]);
-      card.replaceChildren(Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
+      card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
     }
     said = told;
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight);

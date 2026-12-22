@@ -62,7 +62,7 @@ export function WrecksPage(props: Props) {
   const gap = phone || cards > 6 ? 8 : 16;
   const room = w - (phone ? 24 : 96) - (cols - left.length) * (phone ? 74 : 150) - left.length * (phone ? 14 : 44) - gap * cards;
   const cardW = Math.min(phone ? 196 : 206, room / cards);
-  const cardH = h - top - (phone ? 98 : 276);
+  const cardH = h - top - (phone ? 98 : 304);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
       <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(cols)}</Head>
@@ -70,7 +70,7 @@ export function WrecksPage(props: Props) {
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
           <section key={i} className="hf-wreck" data-fate={x.fate ?? "held"}>
-            <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} w={phone ? 92 : 214} /></span>
+            <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} n={i + 1} w={phone ? 92 : 214} h={phone ? 50 : 122} /></span>
             <h2 className="hf-order">{nameOf(x.foe)}</h2>
             {x.fate !== null ? <p className="hf-fate">{WRECKS.fate[x.fate]}</p> : (
               <>
@@ -136,7 +136,7 @@ export function ArmPage(props: Props) {
   return (
     <Page {...props} at="arm">
       <Head>{ARM.title}</Head>
-      <div className="hf-row hf-offer">{page.kinds.map((kind) => <Choice key={kind} k={`arm:${kind}`} className="hf-take" control="arm" maybe={{ is: "arm", kind }}><ArmCard kind={kind} w={phone ? 226 : 300} h={phone ? 176 : 330} /></Choice>)}</div>
+      <div className="hf-row hf-offer">{page.kinds.map((kind) => <Choice key={kind} k={`arm:${kind}`} className="hf-take" control="arm" maybe={{ is: "arm", kind }}><ArmCard kind={kind} w={phone ? 226 : 300} h={phone ? 186 : 380} /></Choice>)}</div>
     </Page>
   );
 }
@@ -144,8 +144,8 @@ function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; re
   const url = painted(`arm/${kind}`);
   return (
     <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12.5 : 17 }}>
-      <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * 0.58 }} />
-      <span className="hf-words" style={{ top: h * 0.54 }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
+      <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * 0.64 }} />
+      <span className="hf-words" style={{ top: h * 0.62 }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
 }
@@ -287,7 +287,7 @@ export function PortPage(props: Props) {
   const gap = phone ? 6 : 18;
   const slipW = Math.floor((w - (phone ? 20 : 96) - gap * (cols - 1)) / cols);
   const rest = phone ? 92 : h * 0.285;
-  const slipH = Math.floor((h - rest - (phone ? 46 : 84) - gap) / 2);
+  const slipH = Math.floor((h - rest - (phone ? 46 : 116) - gap) / 2);
   // A slip: who wants how much on its first line, and under it the price beside what it buys.
   const [priceW, head, pad] = phone ? [32, 24, 5] : [76, 56, 12];
   const cardW = slipW - priceW - pad * 2 - (phone ? 3 : 8);

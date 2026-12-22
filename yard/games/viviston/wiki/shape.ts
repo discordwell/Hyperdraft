@@ -26,8 +26,6 @@ export type Sheet = {
   readonly rounds: readonly Round[];
   /** What else is true of it all the time. */
   readonly always: readonly string[];
-  /** What the story says of what it does. */
-  readonly told: readonly string[];
   /** All of that gives the last fight away, and is shut until it is asked for. */
   readonly last: boolean;
 };

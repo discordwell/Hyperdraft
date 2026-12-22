@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hands, painter } from './hands.mjs';
-import { SHIPS, ball, forge } from './stand.mjs';
+import { KITS, PIECES, ball, forge } from './stand.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), art = join(here, '../art'), from = process.argv[2], only = process.argv.slice(3);
 if (from === undefined) throw new Error('say where the pictures are');
 const im = (args, input) => execFileSync('convert', ['-limit', 'thread', '2', ...args], { input, maxBuffer: 1 << 29 });
@@ -163,7 +163,7 @@ function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under
 const cut = (file, crop, dark, ring) => { const [w, h] = crop.split(/[x+]/).map(Number), S = Math.max(w, h), p = cutOut({ ...load(join(from, file), 512, 512, undefined) , ...(() => { const d = new Uint8ClampedArray(im([join(from, file), '-crop', crop, '+repage', '-background', '#04080c', '-gravity', 'center', '-extent', `${S}x${S}`, '-resize', '512x512!', '-depth', '8', 'rgba:-'])); return { d }; })() }, dark);
   if (ring) for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / 512, Y = y / 512; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * 512 + x) * 4 + 3] = 0; }
   return p; };
-const copy = (p) => ({ w: p.w, h: p.h, d: p.d.slice() });
+const copy = (p) => ({ ...p, d: p.d.slice() });
 // ---- hands: as painted; closed from the open painting where there is no closed one; and the few looks nobody has painted, on the plain hand's palm.
 const S = 768, P = painter({ smooth, clamp, S }), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return copy(kept.get(k)); };
 const painting = (name) => once(name, () => load(found('hand', name), S, S)), arm = (n) => once(n, () => armOf(n));
@@ -179,23 +179,27 @@ for (const n of HANDS) for (const how of ['open', 'shut']) {
 }
 // ---- the Orders' ships: cut to their outline, hard things with flat faces and an edge
 const bordered = (p) => { const m = Math.round(Math.max(p.w, p.h) * 0.03) * 2, w = p.w + m * 2, h = p.h + m * 2, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < p.h; y++) d.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((y + m) * w + m) * 4); return { w, h, d }; };
+/** A painting without the empty room round it. */
+const trimmed = (file) => im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim();
 /** Where a painted ship fires from, in shares of the painting, when it isn't the point of its bow: that is always down on the left. */
 const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60] };
 const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
 const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
 for (const name of foes) {
   const file = found('foe', name); if (!wanted(name) || file === null) continue;
-  const [w, h] = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%w %h', 'info:']).toString().trim().split(' ').map(Number), at = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
+  const at = trimmed(file), [w, h] = at.split(/[x+]/).map(Number), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
   const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); /* they are small on a dark board */ for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; finish('foe', name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
 }
-for (const [name, [w, h, layers, gun]] of Object.entries(SHIPS)) if (wanted(name) && !foes.includes(name)) finish('foe', name, bordered(lit({ w, h, d: new Uint8ClampedArray(w * h * 4) }, layers)), { slab: 0.05, fine: 1.2, say: { stand: true, gun: gun.map((x, i) => { const m = Math.round(Math.max(w, h) * 0.03) * 2; return +((x + m) / ([w, h][i] + m * 2)).toFixed(4); }) } });
-if (has('concept/ship-2-changed.png') && has('concept/ship-3-horror.png') && (only.length === 0 || only.some((o) => 'stand-hull'.includes(o)))) {
-  // Until they are painted: her two paintings' black guns, mirrored into ships of nobody's.
-  const piece = (file, crop, ring) => grade(cut(file, crop, -300, ring), 'steel', 0.8, 0.8, 1.75), two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png';
-  const turret = piece(two, '180x90+1040+320', [[0.05, 0.45], [0.1, 0.33], [0.3, 0.3], [0.52, 0.34], [0.93, 0.28], [0.94, 0.42], [0.55, 0.53], [0.5, 0.66], [0.12, 0.66]]), turret2 = piece(two, '180x90+610+322', [[0.08, 0.42], [0.16, 0.32], [0.45, 0.32], [0.88, 0.27], [0.88, 0.40], [0.52, 0.55], [0.5, 0.66], [0.14, 0.64]]), long = piece(three, '230x80+868+182', [[0.02, 0.62], [0.1, 0.5], [0.3, 0.46], [0.93, 0.38], [0.94, 0.46], [0.42, 0.62], [0.2, 0.72], [0.02, 0.72]]);
-  const make = (n, H, lays) => { const p = { w: 640, h: H, d: new Uint8ClampedArray(640 * H * 4) }; for (const [q, x, y, z, t, flip] of lays) for (const side of [1, -1]) lay(p, q, 0.5 + side * x, y, z, side * t, { rx: 0.3, ry: 0.5, flip: side * flip }); finish('foe', n, bordered(p), { slab: 0.05, fine: 1.4, say: { stand: true } }); };
-  make('stand-hull-0', 640, [[long, 0.02, 0.62, 0.8, 1.25, 1], [turret2, 0.06, 0.42, 0.95, 0.5, 1], [turret, 0.03, 0.30, 0.8, -0.35, 1], [turret, 0.0, 0.5, 0.7, 1.35, 1]]);
-  make('stand-hull-1', 640, [[long, 0.1, 0.45, 0.9, 0.9, 1], [turret, 0.12, 0.42, 1.0, 0.1, 1], [turret2, 0.04, 0.38, 0.9, 1.5, 1], [turret, 0.0, 0.34, 0.8, -0.8, 1]]);
-  make('stand-hull-2', 640, [[turret2, 0.16, 0.5, 1.1, 1.3, 1], [turret, 0.06, 0.44, 1.0, 0.35, 1], [long, 0.0, 0.3, 0.8, -1.2, 1], [turret2, 0.0, 0.52, 0.8, 0.9, 1]]);
+const Q = 640, whole = (name) => once(`ship ${name}`, () => { const at = trimmed(found('foe', name)), [w, h] = at.split(/[x+]/).map(Number), H = Math.round((Q * h) / w), p = load(found('foe', name), Q, H, at), d = new Uint8ClampedArray(Q * Q * 4); d.set(p.d.subarray(0, Q * Math.min(H, Q) * 4)); return { w: Q, h: Q, d, tall: H / Q }; });
+const pieceOf = (name) => { const [ship, ...ring] = PIECES[name], p = whole(ship); if (ring.length === 0) return { p, mx: 0.5, my: p.tall / 2, wide: 1 }; const tall = p.tall;
+  for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / Q, Y = y / Q; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * Q + x) * 4 + 3] = 0; }
+  const xs = ring.map((r) => r[0]), ys = ring.map((r) => r[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.min(tall, Math.max(...ys)); return { p, mx: (x0 + x1) / 2, my: (y0 + y1) / 2, wide: x1 - x0 }; };
+if (Object.values(PIECES).every(([ship]) => found('foe', ship) !== null)) for (const [name, { parts, gun, pale = 0 }] of Object.entries(KITS)) {
+  if (!wanted(name) || foes.includes(name)) continue;
+  const p = { w: Q, h: Q, d: new Uint8ClampedArray(Q * Q * 4) }; for (const part of parts) if (Array.isArray(part)) { const [piece, x, y, wide, turn = 0, flip = 1] = part, c = pieceOf(piece); lay(p, c.p, x, y, wide / c.wide, turn, { rx: c.mx, ry: c.my, flip }); } else lit(p, [part]);
+  for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; if (pale) grade(p, 'bone', pale, 0.62, 1.25);
+  let x0 = Q, y0 = Q, x1 = 0, y1 = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) if (p.d[(y * Q + x) * 4 + 3] > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  const w = (x1 - x0) & ~1, h = (y1 - y0) & ~1, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) d.set(p.d.subarray(((y + y0) * Q + x0) * 4, ((y + y0) * Q + x0 + w) * 4), y * w * 4);
+  const out = bordered({ w, h, d }), m = (out.w - w) / 2; finish('foe', name, out, { slab: 0.05, fine: 1.2, say: { stand: true, gun: (gun ? [(gun[0] * Q - x0 + m) / out.w, (gun[1] * Q - y0 + m) / out.h] : bow(out)).map((v) => +v.toFixed(4)) } });
 }
 writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);

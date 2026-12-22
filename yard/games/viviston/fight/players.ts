@@ -45,8 +45,8 @@ export const WORTH = {
   hurry: 0.05,
   /** A thing or a caught foe that stands before a rib. */
   cover: 1.09,
-  /** A hand that could have acted this turn and did not: that act is gone, whatever the hand is worth tomorrow. */
-  idle: 0,
+  /** A turn let go by, with nothing done and nobody on a foe though a hand was free: the board after it looks as good as before, turn after turn. */
+  idle: 6,
 } as const;
 
 /** How good this is for her, in points of blood, best asked of a turn that has ended (`forecast`). */
@@ -122,7 +122,8 @@ function dusk(k: Known, s: State): number {
   f.peek = true;
   f.night();
   if (f.s.over === null) f.late();
-  return value(k, f.s) - (f.s.over === null ? WORTH.idle * s.arms.filter((a) => a.on === null && !a.acted && !a.limp && a.stuck === null && a.out <= 0).length : 0);
+  const slept = f.s.over === null && !s.arms.some((a) => a.acted || s.foes.some((x) => holds(a, x.id))) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0);
+  return value(k, f.s) - (slept ? WORTH.idle : 0);
 }
 /** Whether some hand has words for letting go: then a drop may be the best thing to do. */
 const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));

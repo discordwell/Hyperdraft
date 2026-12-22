@@ -20,11 +20,12 @@ const hash = (s: string): number => { let h = 7; for (const c of s) h = Math.imu
 const hullOf = (kind: string): P => NAMED[kind] ?? HULLS[hash(kind) % HULLS.length]!;
 
 const images = new Map<string, HTMLImageElement>();
-function picture(kind: string): HTMLImageElement | null {
-  const url = painted(`foe:${kind}`);
+/** A picture by its place in `art`, as `foe/picket`; null: there is none, or it is not here yet. */
+export function picture(slot: string): HTMLImageElement | null {
+  const url = painted(slot);
   if (url === null) return null;
-  let im = images.get(kind);
-  if (im === undefined) { im = new Image(); im.src = url; images.set(kind, im); }
+  let im = images.get(slot);
+  if (im === undefined) { im = new Image(); im.src = url; images.set(slot, im); }
   return im.complete && im.naturalWidth > 0 ? im : null;
 }
 
@@ -32,7 +33,7 @@ const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginP
 
 /** A ship of the Orders, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
 export function ship(g: CanvasRenderingContext2D, kind: string, r: number, lit = 0): void {
-  const im = picture(kind);
+  const im = picture(`foe/${kind}`);
   if (im !== null) {
     const k = (2.3 * r) / Math.max(im.naturalWidth, im.naturalHeight);
     g.drawImage(im, (-im.naturalWidth * k) / 2, (-im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);

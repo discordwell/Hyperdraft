@@ -80,7 +80,7 @@ export function PartsShelf() {
         <fieldset className="hb-views">{(["faces", "list"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
         <p>{PARTS_SAY.count(list.length, ALL.length)}{sifted && <button type="button" onClick={() => set({ ...OPEN, sort: sift.sort, view: sift.view })}>{PARTS_SAY.clear}</button>}</p>
       </div>
-      {list.length === 0 ? <p className="hb-nothing">{PARTS_SAY.none}</p> : sift.view === "faces" ? <div className="hb-leaves">{list.map((id) => <To key={id} to={`c:${id}`} className="hb-lift"><Leaf id={id} w={172} /></To>)}</div> : <Side list={list} />}
+      {list.length === 0 ? <p className="hb-nothing">{PARTS_SAY.none}</p> : sift.view === "faces" ? <div className="hb-leaves">{list.map((id) => <To key={id} to={`c:${id}`} className="hb-lift"><Leaf id={id} w={172} foot={book.starter.includes(id) ? PARTS_SAY.has(book.starter.filter((x) => x === id).length) : undefined} /></To>)}</div> : <Side list={list} />}
     </div>
   );
 }

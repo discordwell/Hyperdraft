@@ -12,7 +12,7 @@ import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
-import { FoeShape, Mark, STOP_MARK } from "./marks.tsx";
+import { FoePicture, FoeShape, Mark, STOP_MARK } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import { point } from "./point.ts";
@@ -237,7 +237,7 @@ function StopPaper({ stop, obs, phone, touch, left, send }: { readonly stop: See
       </section>
       {stop.group !== null && (
         <>
-          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoeShape id={f.id} w={phone ? 46 : 96} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
+          <section className="hf-who" style={phone ? undefined : { flexBasis: who }}>{stop.foes.map((f, i) => <span key={i}><FoePicture id={f.id} w={phone ? 46 : 104} /><b className="hf-order">{nameOf(f.id)}</b></span>)}</section>
           {pays !== null && (
             <section className="hf-may">
               <h3>{CHART.carries}</h3>

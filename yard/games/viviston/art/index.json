@@ -624,5 +624,335 @@
    0.1265
   ],
   "made": true
+ },
+ "foe/boom": {
+  "w": 694,
+  "h": 386,
+  "top": 0.0362,
+  "stand": true,
+  "gun": [
+   0.084,
+   0.7807
+  ]
+ },
+ "foe/bosun": {
+  "w": 612,
+  "h": 548,
+  "top": 0.0484,
+  "stand": true,
+  "gun": [
+   0.1065,
+   0.365
+  ]
+ },
+ "foe/cutter": {
+  "w": 700,
+  "h": 628,
+  "top": 0.0473,
+  "stand": true,
+  "gun": [
+   0.1,
+   0.8102
+  ]
+ },
+ "foe/kettle": {
+  "w": 644,
+  "h": 580,
+  "top": 0.0496,
+  "stand": true,
+  "gun": [
+   0.0826,
+   0.2928
+  ]
+ },
+ "foe/loft": {
+  "w": 450,
+  "h": 682,
+  "top": 0.0499,
+  "stand": true,
+  "gun": [
+   0.3653,
+   0.4123
+  ]
+ },
+ "foe/pigeon": {
+  "w": 610,
+  "h": 468,
+  "top": 0.0443,
+  "stand": true,
+  "gun": [
+   0.1022,
+   0.2487
+  ]
+ },
+ "foe/bouncer": {
+  "w": 630,
+  "h": 634,
+  "top": 0.0498,
+  "stand": true,
+  "gun": [
+   0.373,
+   0.7199
+  ]
+ },
+ "foe/tick": {
+  "w": 708,
+  "h": 504,
+  "top": 0.0484,
+  "stand": true,
+  "gun": [
+   0.0898,
+   0.6246
+  ]
+ },
+ "foe/pressBoat": {
+  "w": 682,
+  "h": 486,
+  "top": 0.0477,
+  "stand": true,
+  "gun": [
+   0.1117,
+   0.9036
+  ]
+ },
+ "foe/monitor": {
+  "w": 660,
+  "h": 502,
+  "top": 0.0441,
+  "stand": true,
+  "gun": [
+   0.1409,
+   0.1677
+  ]
+ },
+ "foe/oyster": {
+  "w": 660,
+  "h": 688,
+  "top": 0.0498,
+  "stand": true,
+  "gun": [
+   0.1121,
+   0.5006
+  ]
+ },
+ "foe/hospital": {
+  "w": 686,
+  "h": 494,
+  "top": 0.0478,
+  "stand": true,
+  "gun": [
+   0.0732,
+   0.9131
+  ]
+ },
+ "foe/relief": {
+  "w": 686,
+  "h": 524,
+  "top": 0.0458,
+  "stand": true,
+  "gun": [
+   0.0645,
+   0.4556
+  ]
+ },
+ "foe/blockship": {
+  "w": 618,
+  "h": 522,
+  "top": 0.0499,
+  "stand": true,
+  "gun": [
+   0.3307,
+   0.6954
+  ]
+ },
+ "foe/ram": {
+  "w": 698,
+  "h": 696,
+  "top": 0.0484,
+  "stand": true,
+  "gun": [
+   0.0679,
+   0.9262
+  ]
+ },
+ "foe/duellist": {
+  "w": 204,
+  "h": 716,
+  "top": 0.0492,
+  "stand": true,
+  "gun": [
+   -0.0941,
+   0.4553
+  ]
+ },
+ "foe/lighter": {
+  "w": 686,
+  "h": 670,
+  "top": 0.0453,
+  "stand": true,
+  "gun": [
+   0.0674,
+   0.9328
+  ]
+ },
+ "foe/clerk": {
+  "w": 606,
+  "h": 576,
+  "top": 0.0499,
+  "stand": true,
+  "gun": [
+   0.4406,
+   0.4306
+  ]
+ },
+ "foe/porter": {
+  "w": 542,
+  "h": 716,
+  "top": 0.0489,
+  "stand": true,
+  "gun": [
+   0.1006,
+   0.9335
+  ]
+ },
+ "foe/properDistance": {
+  "w": 682,
+  "h": 428,
+  "top": 0.033,
+  "stand": true,
+  "gun": [
+   0.0757,
+   0.8486
+  ]
+ },
+ "foe/cable": {
+  "w": 682,
+  "h": 506,
+  "top": 0.0198,
+  "stand": true,
+  "gun": [
+   0.0677,
+   0.8971
+  ]
+ },
+ "foe/everythingInItsPlace": {
+  "w": 716,
+  "h": 288,
+  "top": 0.0416,
+  "stand": true,
+  "gun": [
+   0.3659,
+   0.4924
+  ]
+ },
+ "foe/station": {
+  "w": 558,
+  "h": 462,
+  "top": 0.0498,
+  "stand": true,
+  "gun": [
+   0.1093,
+   0.6641
+  ]
+ },
+ "foe/turretA": {
+  "w": 452,
+  "h": 292,
+  "top": 0.0479,
+  "stand": true,
+  "gun": [
+   0.0951,
+   0.1644
+  ]
+ },
+ "foe/turretB": {
+  "w": 452,
+  "h": 354,
+  "top": 0.0476,
+  "stand": true,
+  "gun": [
+   0.0951,
+   0.1356
+  ]
+ },
+ "foe/turretC": {
+  "w": 452,
+  "h": 416,
+  "top": 0.0477,
+  "stand": true,
+  "gun": [
+   0.0951,
+   0.1154
+  ]
+ },
+ "foe/turretD": {
+  "w": 456,
+  "h": 482,
+  "top": 0.0475,
+  "stand": true,
+  "gun": [
+   0.0987,
+   0.1037
+  ]
+ },
+ "foe/knowYourStation": {
+  "w": 472,
+  "h": 622,
+  "top": 0.0473,
+  "stand": true,
+  "gun": [
+   0.1123,
+   0.0932
+  ]
+ },
+ "foe/thankYouForWaiting": {
+  "w": 708,
+  "h": 656,
+  "top": 0.0496,
+  "stand": true,
+  "gun": [
+   0.1698,
+   0.1354
+  ]
+ },
+ "foe/leastSaid": {
+  "w": 696,
+  "h": 626,
+  "top": 0.0215,
+  "stand": true,
+  "gun": [
+   0.0666,
+   0.8874
+  ]
+ },
+ "foe/lightsOutAtNine": {
+  "w": 662,
+  "h": 630,
+  "top": 0.0419,
+  "stand": true,
+  "gun": [
+   0.1902,
+   0.9277
+  ]
+ },
+ "foe/wipeYourFeet": {
+  "w": 702,
+  "h": 478,
+  "top": 0.049,
+  "stand": true,
+  "gun": [
+   0.0676,
+   0.9022
+  ]
+ },
+ "foe/weDontDoThatHere": {
+  "w": 652,
+  "h": 672,
+  "top": 0.0498,
+  "stand": true,
+  "gun": [
+   0.5,
+   0.7369
+  ]
  }
 }

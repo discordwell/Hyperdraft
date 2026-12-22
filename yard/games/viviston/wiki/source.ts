@@ -16,7 +16,7 @@ export { ACT_NAMES, STOP_NAMES, TITLE, book, tongue };
 export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, string>>)[id] ?? id;
 
 /** What the story says of things by the ids it gives them. */
-type ShipTold = { readonly looks: string; readonly does: string; readonly half?: string };
+type ShipTold = { readonly looks: string };
 const shipTold = (id: string): ShipTold | undefined => ({ ...SHIPS, ...HARD, ...BOSSES } as Readonly<Record<string, ShipTold>>)[id];
 const personTold = (id: string): { readonly was: string; readonly habit: string; readonly onHer: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly onHer: string }>>)[id];
 type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string }[] };
@@ -31,7 +31,7 @@ export function sheetOf(id: string): Sheet {
   if (had !== undefined) return had;
   const kind = KINDS[id], told = shipTold(id);
   if (kind === undefined) throw new Error(`no foe "${id}"`);
-  const sheet: Sheet = { ...readSheet(id, kind, book.numbers.foeHits, nameOf), looks: told?.looks ?? null, told: told === undefined ? [] : [told.does, ...(told.half === undefined ? [] : [told.half])], last: isLast(id) };
+  const sheet: Sheet = { ...readSheet(id, kind, book.numbers.foeHits, nameOf), looks: told?.looks ?? null, last: isLast(id) };
   sheets.set(id, sheet);
   return sheet;
 }

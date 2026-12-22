@@ -79,7 +79,7 @@ function roundOf(turns: readonly Asked[], hangs: string | null): Round {
   return { if: hangs, moves: turns.slice(0, ROUND).map((t, i) => ({ words: t.words, when: FOE_SAYS.turn(i + 1) })), picks: `${FOE_SAYS.noRound}${aims}` };
 }
 
-export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Omit<Sheet, "looks" | "told" | "last"> {
+export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Omit<Sheet, "looks" | "last"> {
   const turnsOf = (slot: number, hull: number): Asked[] => Array.from({ length: TURNS }, (_, i) => asked(kind, k, slot, hull, i + 1, shares, name));
   const keyOf = (t: readonly Asked[]): string => t.map((x) => x.key).join("/");
   const rounds = new Map<string, { turns: Asked[]; slots: number[] }>();

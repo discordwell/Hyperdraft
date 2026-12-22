@@ -54,3 +54,16 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.bezierCurveTo(x - r, y - r * 0.05, x - r * 0.55, y - r * 0.55, x, y - r * 1.5);
   g.fill();
 }
+
+/**
+ * A text for a small place, never cut inside a sentence: in the first of these sizes in which it has room, else only its first whole
+ * sentences and a mark that there is more. `most`: so many lines there may be at a size.
+ */
+export function whole(text: string, sizes: readonly { readonly px: number; readonly most: number }[], lines: (text: string, px: number) => readonly string[]): { readonly lines: readonly string[]; readonly px: number } {
+  for (const { px, most } of sizes) { const all = lines(text, px); if (all.length <= most) return { lines: all, px }; }
+  const { px, most } = sizes.at(-1) as { px: number; most: number }, sentences = text.split(/(?<=[.!?])\s+/);
+  for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} \u2026`, px); if (some.length <= most) return { lines: some, px }; }
+  return { lines: ["\u2026"], px };
+}
+/** The words under a hand, in sizes for a window 934 high. */
+export const UNDER = [{ px: 14.5, most: 3 }, { px: 13, most: 4 }, { px: 12, most: 5 }] as const;

@@ -1,0 +1,74 @@
+// What stands about the ships: their names, what they scrape off her, and the three that are no ship and have no
+// painting. The cable is hauled in length by length; the last ship is as long as she is, with one lit window that moves.
+
+import type { Spot } from "./arms-types.ts";
+import { C, drop, write } from "./ink.ts";
+import type { Fight, Foe } from "./seam.ts";
+
+/** Where the board has things, and how large. */
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; r(id: string): number; rib(n: number): Spot };
+/** Drawn here, and not by the painted ships. */
+export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
+
+export const lit = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in ?? 0) <= 0);
+const next = (f: Foe): boolean => !lit(f) && f.acts.some((a) => a.t === "load" || a.t === "shot");
+/** What a ship scrapes off her each turn, whoever holds it. */
+export const grazes = (f: Foe): number => f.acts.reduce((n, a) => n + (a.t === "graze" ? (a.n ?? 0) : 0), 0);
+/** How near a ship on a cable has been brought: 0 as far off as it began, 1 there is no cable. */
+export const near = (v: Fight): number => { const c = v.foes.find((f) => f.kind === "cable"); return c === undefined ? 1 : 1 - c.hull / Math.max(1, c.max); };
+
+/** Under the ships: the cable, and the long hull with its windows. */
+export function behind(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number): void {
+  const rope = v.foes.find((f) => f.kind === "cable"), far = v.foes.find((f) => f.kind === "properDistance"), long = v.foes.find((f) => f.kind === "everythingInItsPlace"), windows = v.foes.filter((f) => f.kind === "station");
+  if (rope !== undefined) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e); g.restore(); }
+  if (long !== undefined) hull(g, long, windows, e);
+  for (const w of windows) { g.save(); g.globalAlpha = alpha(w.id); port(g, w, e); g.restore(); }
+}
+
+function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): void {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), her = e.rib(1), end = { x: her.x + 60 * z, y: her.y - 176 * z };
+  const at = (a: Spot, b: Spot, sag: number, q: number): Spot => ({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q + sag * 4 * q * (1 - q) });
+  const way: Spot[] = [];
+  if (ship !== null) for (let i = 0; i < 24; i++) way.push(at(ship, p, 34 * z, i / 24));
+  for (let i = 0; i <= 16; i++) way.push(at(p, end, 22 * z, i / 16));
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (const [w, c] of [[13, "#07090c"], [8, "#4a5664"], [2.5, "rgba(214,234,255,.55)"]] as const) { g.lineWidth = w * z; g.strokeStyle = c; g.beginPath(); way.forEach((q, i) => (i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y))); g.stroke(); }
+  // One band for each length that is still out.
+  for (let i = 0; i < f.max; i++) {
+    const q = way[Math.round(((i + 0.8) / (f.max + 0.6)) * (way.length - 1))] as Spot, out = i < f.hull;
+    g.fillStyle = out ? C.flesh : "rgba(235,228,216,.18)"; g.beginPath(); g.arc(q.x, q.y, (out ? 7.5 : 4) * z, 0, 7); g.fill();
+  }
+  g.fillStyle = "#0b0d11"; g.beginPath(); g.arc(p.x, p.y, r * 0.92, 0, 7); g.fill();
+  for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#2a323b" : "#6a7887"; g.lineWidth = r * 0.13; g.beginPath(); g.arc(p.x, p.y, r * (0.9 - i * 0.15), 0, 7); g.stroke(); }
+}
+
+function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: Eye): void {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), right = windows.reduce((x, w) => Math.max(x, e.p(w.id).x + e.r(w.id)), p.x + r) + 74 * z, left = p.x - r - 40 * z, top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
+  g.save();
+  g.beginPath(); g.moveTo(left, p.y - 12 * z); g.lineTo(left + 70 * z, top); g.lineTo(right - 30 * z, top); g.lineTo(right, top + 26 * z); g.lineTo(right, low - 20 * z); g.lineTo(right - 40 * z, low); g.lineTo(left + 110 * z, low); g.lineTo(left, p.y + 24 * z); g.closePath();
+  const c = g.createLinearGradient(0, top, 0, low); c.addColorStop(0, "#394450"); c.addColorStop(0.2, "#171b21"); c.addColorStop(0.7, "#0b0d11"); c.addColorStop(1, "#1d242d");
+  g.fillStyle = c; g.fill(); g.lineWidth = 2 * z; g.strokeStyle = "rgba(141,160,179,.7)"; g.stroke();
+  // Ninety guns in rows, every window dark.
+  g.clip(); g.fillStyle = "rgba(141,160,179,.2)";
+  for (let i = 0; i < 45; i++) for (const y of [top + row, low - row * 1.8]) g.fillRect(left + 86 * z + ((right - left - 140 * z) * i) / 45, y, 7 * z, 9 * z);
+  g.restore();
+}
+
+function port(g: CanvasRenderingContext2D, f: Foe, e: Eye): void {
+  const p = e.p(f.id), r = e.r(f.id), on = lit(f), soon = next(f), w = r * 1.36, h = r * 1.1;
+  if (on) { const c = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4); c.addColorStop(0, "rgba(255,214,128,.75)"); c.addColorStop(0.4, "rgba(255,180,84,.28)"); c.addColorStop(1, "rgba(255,170,70,0)"); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, r * 2.4, 0, 7); g.fill(); }
+  const frame = (): void => { g.beginPath(); g.rect(p.x - w / 2, p.y - h / 2, w, h); };
+  g.fillStyle = on ? "#ffcf7a" : soon ? "#33281a" : "#050709"; frame(); g.fill();
+  g.lineWidth = r * 0.09; g.strokeStyle = on ? "#fff0cf" : soon ? C.lamp : "#56636f"; if (soon) g.setLineDash([r * 0.2, r * 0.16]); frame(); g.stroke(); g.setLineDash([]);
+  g.lineWidth = r * 0.05; g.strokeStyle = "#0b0d11"; g.beginPath(); g.moveTo(p.x, p.y - h / 2); g.lineTo(p.x, p.y + h / 2); g.stroke();
+}
+
+/** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
+export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, held: boolean, phone: boolean, e: Eye): void {
+  const { z } = e, p = e.p(f.id), r = e.r(f.id), n = grazes(f);
+  if (n > 0) { const x = p.x - r * 0.92, y = p.y + r * 0.74; drop(t, x, y, 7.5 * z, C.hurt); write(t, `−${n}`, x + 11 * z, y + z, 21 * z, "#ff9384", "left"); }
+  // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
+  if (held || (phone && !DRAWN.has(f.kind))) return;
+  const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : f.kind === "cable" ? `${name}: ${f.hull} to haul in` : name;
+  write(t, says, p.x, p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), (phone ? 11 : 16 * z), f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
+}

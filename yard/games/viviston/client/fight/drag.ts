@@ -1,0 +1,53 @@
+// What a drag means. For whoever plays, a hand and what it holds are one: pulling at either does whatever either can do
+// where it is brought. A hand lets go only at its own place under her, or by the other button.
+
+import type { Ev, Fight, Move, Rules, Tried } from "./seam.ts";
+import { foeOf, handOf, handsOn, isWound, thingOf } from "./seam.ts";
+
+/** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
+export type Taken = { readonly id: string; readonly hand: string | null; readonly load: string | null; readonly moves: readonly Move[] };
+/** What is taken up by a press on this, and all that can be done with it. */
+export function taken(f: Fight, all: readonly Move[], id: string): Taken {
+  const pressed = handOf(f, id), by = pressed ?? (handsOn(f, id).length === 1 ? handsOn(f, id)[0] : undefined);
+  const load = pressed === undefined ? [id] : [pressed.on, ...(pressed.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
+  // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
+  const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || handOf(f, x) === undefined)));
+  const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use"));
+  const moves: Move[] = [];
+  for (const m of [...theirs, ...own]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
+  const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x)));
+  return { id: pressed === undefined ? id : (comes ?? id), hand: by?.id ?? null, load: pressed === undefined ? id : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
+}
+
+/** Two things that can be done at one place, each named by what it does: "Hold", "Throw the Palm" (asked for so, 2026-12-22). */
+export function called(m: Move, f: Fight, rules: Rules): string {
+  const a = handOf(f, m.who);
+  switch (m.verb) {
+    case "throw": return a === undefined ? "Throw" : `Throw the ${rules.name(a)}`;
+    case "strike": return "Hit";
+    case "use": return a === undefined ? "Use" : `Use ${rules.name(a)}`;
+    case "pass": return "Hand it over";
+    default: return "Hold";
+  }
+}
+
+/** What letting go here will do, in a word or two at the pointer: "Throw: 36 to 28", "Lets go", "Holds" (asked for so, 2026-12-22). */
+export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules): string {
+  if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
+  const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
+  const loses = (word: string): string => (was === undefined ? word : is === undefined ? `${word}: breaks it` : is.hull === was.hull ? word : `${word}: ${was.hull} to ${is.hull}`);
+  switch (m.verb) {
+    case "throw": return loses("Throw");
+    case "strike": return loses("Hit");
+    case "use": return loses("Use");
+    case "drop": return "Lets go";
+    case "put": return "Stands here";
+    case "sit": return "Sits here";
+    case "pass": return "Takes it over";
+    default: {
+      if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
+      if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
+      return "Holds";
+    }
+  }
+}

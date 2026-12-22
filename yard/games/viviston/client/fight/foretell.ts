@@ -42,8 +42,9 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {
-    const stops = sum(of("block", (e) => e.id === id)), after = thingOf(end.state, id);
-    return stops > 0 ? `Stops ${stops} this turn. ${after === undefined ? "It breaks." : `${after.n} is left of it.`}` : "";
+    const stops = sum(of("block", (e) => e.id === id)), used = -sum(of("grow", (e) => e.id === id && (e.n ?? 0) < 0)), after = thingOf(end.state, id);
+    if (stops <= 0 && used <= 0) return "";
+    return said([stops > 0 ? `Stops ${stops} this turn.` : "", used > 0 ? `The hand uses up ${used} of it.` : "", after === undefined ? "Then it is gone." : `${after.n} is left of it.`]);
   }
   const hand = handOf(f, id);
   if (hand !== undefined && hand.on !== null) {

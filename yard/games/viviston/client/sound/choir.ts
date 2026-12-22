@@ -292,9 +292,9 @@ export function mass(note: number, how: Mass, seed: number): Float32Array {
   }
   let all = 0;
   for (const x of d) all += x * x;
-  const g = 0.18 / Math.sqrt(all / TURN);
+  const g = 0.19 / Math.sqrt(all / TURN);
   const far = crowd(note, how, rng);
-  for (let i = 0; i < TURN; i++) d[i] = d[i]! * g + far[i % FAR]! * 0.42;
+  for (let i = 0; i < TURN; i++) d[i] = d[i]! * g + far[i % FAR]! * 0.28;
   return d;
 }
 /** An ear nobody listens with. */
@@ -358,7 +358,8 @@ export function hum(seed: number, line: Sung, how: Hum): readonly [Float32Array,
     const late = alone ? 0 : bell(rng) * loose + rng() ** 4 * 2.2 * loose + (wrong === "late" ? 0.14 + 0.16 * rng() : 0);
     const rate = 4.3 + rng() * 1.7;
     const shake = rng() < 0.25 ? 0.02 : 0.07 + rng() * 0.17;
-    const loud = (0.5 + rng() * 0.5) * (down === 5 ? 0.62 : 1) * (wrong === null ? 1 : 0.8);
+    // Three or four of them stand nearer than the rest.
+    const loud = (s === 0 ? 1 : 0.34 + 0.8 * rng() ** 2) * (down === 5 ? 0.62 : 1) * (wrong === null ? 1 : 0.8);
     const pan = (rng() * 2 - 1) * (how.wide ?? 0.8);
     const rough = down === 12 ? (how.rough ?? 0) * (0.3 + 0.4 * rng()) : 0;
     const roughAt = 23 + rng() * 14;
@@ -444,7 +445,7 @@ export function hum(seed: number, line: Sung, how: Hum): readonly [Float32Array,
 
 /** What `grown` does to her voice, 0 to 1: how many near by, how many low, how big, how rough. */
 export const voiceOf = (grown: number) => ({
-  singers: Math.round(mix(16, 40, grown)),
+  singers: Math.round(mix(10, 27, grown)),
   low: mix(0.22, 0.56, grown),
   fourth: grown < 0.3 ? 0 : mix(0.06, 0.2, grown),
   size: mix(1, 1.26, grown),

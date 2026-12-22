@@ -61,7 +61,6 @@ function Does({ id }: { readonly id: string }) {
       </div>
     ))}
     <p><Say text={SHIPS_SAY.siege(STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>
-    {sheet.told.map((t) => <p key={t} className="hb-told-by">{t}</p>)}
   </>;
   return (
     <section>

@@ -70,6 +70,12 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 - The Bailiff leaves the turn after he has taken something, so a container buys him off: that is meant. So is breaking a Fireship by squeezing it, for its wreck.
 - The first boss counts her grabs, passes and throws of this turn in `s.did`, less those done late as the turn began (`f.memo.late`, set in its `turn` hook). A new verb that uses a hand's act has to be added to `asked` in `bosses.ts`.
 - 08:52 Hands to Yourself pricks nobody while it is caught: the second way round it, for a deck that has nothing left to throw.
+- `graze` (`foes/common.ts`): a small loss every turn that no hand, no container and no catching stops, said in the ship's own words. It is there because a perfect turn made whole fights free: raising the shots moved the worst tenth of fights and left the middle one at 0. Raise it by 1 at a time: it comes every turn of every fight.
+- A boss calls somebody every second turn. Every third left two turns with nobody new, and a hand that holds everything still won by the fourth.
+- By the Roads each group takes away one thing a grown deck relies on (the line above it in `groups.ts`), and there is a way round it. Harder shots alone made those fights a coin toss.
+- The dreadnought's Windows plan a shot every turn, and its own `turn` and `look` darken all but the lit one. A part that shows the turn after next therefore sees every Window fire.
+- Relief takes over what the broken ship does on its turn (`JOBS`), not how it is built. A new act 3 ship that brings an act of its own needs its line in `JOBS` and in Relief's `does`.
+- A ship that need not be broken (`meek`) has to say so in its text: the fight page does not.
 
 # Her arms and the Orders' ships (ship-painted/)
 
@@ -81,11 +87,12 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 
 # The wiki (`wiki/`, `client/handbook/`)
 
-- One book in two places: `<Handbook>` in the game (`over.tsx`), and one file of its own from `node games/viviston/wiki/build.ts [--out DIR]`. Every page is made from `content/` and `rules/`; `wiki/source.ts` is the one file that reads them.
+- One book in two places: `<Handbook>` in the game (`over.tsx`), and a page of its own from `node games/viviston/wiki/build.ts [--out DIR]`: `index.html`, and its pictures in `pictures/` beside it. Every page is made from `content/` and `rules/`; `wiki/source.ts` is the one file that reads them.
 - It says what is, never what is good: no advice, no "goes well with", no ranks. A surprise stands behind a press (`Shut`) that says what kind of thing it will show: how the last ship fights and who stands beside it, who is locked up where, what comes of a signal later, the endings.
 - **A new or changed part, person or arm needs its lines looked at**: `wiki/exact.ts` (the rule in full, for each way) and `wiki/rulings.ts` (the smaller questions). A new word of the fight goes into `WORDS` in `wiki/fight.ts`, with the forms sentences use; a new rule of the run into `RULES` in `wiki/words.ts`.
 - `QUESTIONS` in `wiki/words.ts`: each answer is played by the rules in `test/wiki.test.ts`. A question without a proof fails there.
 - A foe's sheet is read off its record: `wiki/sheet.ts` asks its plan for 24 turns with nobody's hand on it. An act that is `always` is listed as one that being caught does not stop.
+- Pictures come from `art/` by id (`part/`, `person/`, `arm/`, `foe/`): one that is missing leaves a mark, so bake it with the part. Under 140 px a ship is drawn as its outline, which is also what stands on the chart.
 - The odds (`wiki/odds.ts`) are worked out, not rolled. The test deals the test players' way with the rules' own functions and holds the sums against it. The long check is `WIKI_RUNS=40000` before the same command (5 minutes, one core); it prints the widest gap. The page quotes it from `CHECKED` in `wiki/usual.ts`: write there what the last long check said.
 - Measured, so to be measured again: `USUAL` in `wiki/usual.ts` (the test players' way) when they go another way, and `BESIDE` in `wiki/odds.ts` (how many fights lie beside the way in) when the lanes change. The test says when `BESIDE` is far off.
 - `.hb-body` has a layer of its own (`will-change`) because Chrome leaves a band unpainted when a tall page gives way to a short one.

@@ -7,7 +7,7 @@ import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
-import { plan } from "../ship/plan.ts";
+import { lifted, paintOf, plan } from "../ship/plan.ts";
 import { THINGS } from "../ship/things.ts";
 
 type Looks = Readonly<Record<string, { readonly looks: string }>>;
@@ -28,6 +28,25 @@ describe("the ship", () => {
       if (![...p.prims, ...p.sculpt.threads.pos, ...p.sculpt.sheets.pos].every(Number.isFinite) || p.placed[0]!.cloud.length < 4) wrong.push(`${what} ${way ?? ""}`);
     }
     expect(wrong).toEqual([]);
+  });
+  it("has no container in the hold that was taken out of it, and says what colour each is", () => {
+    const box = (i: number, hurt?: number) => ({ id: `box:${i}`, kind: "container", at: 0.8 - i * 0.041, ...(hurt === undefined ? {} : { hurt }) });
+    expect([box(0), box(1, 0.5), box(2, 0.97)].map(lifted)).toEqual([false, false, true]);
+    expect(lifted({ id: "one", kind: "gland", what: "palm", hurt: 0.97 })).toBe(false);
+    const p = plan([box(0), box(1), box(2, 0.97)], 1, new Map(), true);
+    expect(p.crates.map((c) => paintOf(c)).every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
+    expect(p.placed.every((q) => p.crates.some((c) => c.part === q.index))).toBe(true);
+  });
+  // the game is built by loading its modules where there is no page: one that asked for the window as it loaded stopped every build
+  it("loads where there is no page", async () => {
+    expect("document" in globalThis).toBe(false);
+    expect((await import("../ship/watch.ts")).pace.step).toBe(0);
+  });
+  // when a part joined, every part after it in the list was once built again
+  it("keeps the number of every part when one joins before it", () => {
+    const seen = new Map<string, readonly [number, number]>(), arm = { id: "arm:0", kind: "arm", at: 0.4, around: 1.45 }, a = { id: "a", kind: "gland", what: "palm", at: 0.47 }, b = { id: "b", kind: "gland", what: "nip", at: 0.6 };
+    const before = plan([a, arm], 1, seen, true).placed.find((q) => q.part.id === "arm:0")!.index;
+    expect(plan([a, b, arm], 1, seen, true).placed.find((q) => q.part.id === "arm:0")!.index).toBe(before);
   });
   // a uniform and a function of one name once kept every wound from being drawn
   it("has no shader in which one name is two things", () => {

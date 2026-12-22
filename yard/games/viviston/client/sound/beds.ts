@@ -14,7 +14,7 @@ import { mix } from "./kit.ts";
 export { TAIL };
 
 /** Each bed's own gain, so that all of them are heard as equally loud: measured, 20 LUFS under full scale; the quiet places 2 less. */
-const LEVEL = { title: 1, lanes: 1.08, ring: 0.87, roads: 1.16, hard: 1.01, boss1: 0.95, boss2: 0.87, boss3: 0.78, quiet: 0.69, port: 1.41, won: 1, lost: 0.86, fight1: 0.88, fight2: 0.86, fight3: 0.83 } as const;
+const LEVEL = { title: 1, lanes: 1.08, ring: 0.87, roads: 1.16, hard: 1.01, boss1: 0.95, boss2: 0.87, boss3: 0.78, quiet: 0.69, port: 1.41, won: 1, lost: 0.72, fight1: 0.88, fight2: 0.86, fight3: 0.83 } as const;
 
 // ---------------------------------------------------------------------------
 // The song. Six eighths to a bar; a line starts one eighth before its first bar.
@@ -769,7 +769,7 @@ export function quiet(ctx: BaseAudioContext, grown: number): void {
 const PU = 0.29;
 export const PORT = 112 * 6 * PU;
 export function port(ctx: BaseAudioContext, grown: number): void {
-  const b = new Band(ctx, "port", PORT, LEVEL.port, "quay", 0.5);
+  const b = new Band(ctx, "port", PORT, LEVEL.port * mix(1, 0.76, grown), "quay", 0.5);
   const across = (to: AudioNode): AudioNode => b.filter("lowpass", 2300, 0.5, b.filter("highpass", 150, 0.5, to));
   const right = b.seat(0.3, 0.75, 0.6, across);
   const left = b.seat(0.12, 0.7, 0.55, across);

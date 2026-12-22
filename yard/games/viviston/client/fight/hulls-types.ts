@@ -38,6 +38,8 @@ export type Hulls = {
   fires(id: string, at: Spot, n: number): void;
   /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
   breaks(id: string, wreck: string | null): void;
+  /** Where its gun was in the last picture; null: it has not been drawn. */
+  gun(id: string): Spot | null;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

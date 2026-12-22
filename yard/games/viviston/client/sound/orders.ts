@@ -160,7 +160,7 @@ export const ORDERS = {
     draw: (b, _take, out) => {
       const g = b.gain(0, out);
       line(g.gain, [[0, 0], [1.1, 1], [5, 1], [6.9, 0]]);
-      for (const [r, l] of [[1, 1], [2, 0.7], [3, 0.62], [4, 0.34], [6, 0.2], [5, 0.08], [8, 0.05]] as const) b.osc("sine", 55 * r, 0, 7, b.gain(l * 0.5, g));
+      for (const [r, l] of [[1, 1], [2, 0.7], [3, 0.62], [4, 0.5], [6, 0.34], [5, 0.08], [8, 0.1]] as const) b.osc("sine", 55 * r, 0, 7, b.gain(l * 0.5, g));
       gust(b, [[0, 0], [1.1, 0.04], [5, 0.04], [6.9, 0]], "lowpass", 160, 0.6, out);
     },
   },

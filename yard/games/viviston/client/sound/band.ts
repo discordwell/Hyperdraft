@@ -195,8 +195,9 @@ export class Band {
   hum(song: Sung, at: number, loud: number, seats: Pair, how: Hum): void {
     const rec = this.record({ of: "hum", song, how, take: Math.floor(this.rng() * 1e6) });
     const t = at + song[0]![0] * how.unit - BEFORE;
-    // The near ones stand out of the crowd by a little, not by a solo.
-    seats.forEach((seat, ear) => this.note(rec, t, loud * 0.64, seat, 1, ear));
+    // The near ones stand out of the crowd by a little, and one alone does not need to.
+    const near = how.singers === 1 ? 0.45 : 0.8;
+    seats.forEach((seat, ear) => this.note(rec, t, loud * near, seat, 1, ear));
   }
 
   /** The organ and the squeeze-box, held. */

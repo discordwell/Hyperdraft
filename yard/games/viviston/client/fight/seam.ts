@@ -1,18 +1,18 @@
 // What the board knows of the fight's rules. The board tries things on what it was shown and draws what would come of it;
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
-export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null };
+export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. */
 export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; acts: readonly Act[] };
 export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** Lights of Viviston that still burn. */ lights?: number };
+export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** So much the city fires with her each turn. */ readonly city?: number; /** Lights of Viviston that still burn. */ lights?: number };
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
-  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string;
+  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string;
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 
@@ -36,11 +36,19 @@ export interface Rules {
   /** How a hand looks: a name in the ship's `KINDS`, and whether it is taken metal. */
   looks(hand: Hand): { readonly looks: string; readonly metal: boolean };
   name(hand: Hand): string;
+  /** What the way it has grown is called; null: it has not grown further. */
+  grown(hand: Hand): string | null;
+  /** Where a hand's own picture is, as `part/palm`: the one on its card. */
+  slot(hand: Hand): string;
+  /** Who a foe is. */
+  who(kind: string): string;
   /** A hand's words, short enough to stand under it. */
   words(f: Fight, hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;
+  /** Whether this hand is one that throws other hands. */
+  tosses(hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing: null when there is nothing to say. */
   refuses(f: Fight, who: string, to: string): string | null;
   /** The act that does the most for her now, for whoever has to be shown one; null: there is none but to end the turn. */

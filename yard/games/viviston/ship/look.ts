@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
 uniform float time, tone, slot, spot; uniform vec3 keyDir, rimDir, eye, up;
-uniform sampler2D shadowMap; uniform mat4 shadowMat; uniform float shadowOn;
+uniform sampler2D shadowMap; uniform mat4 shadowMat; uniform float shadowOn, grain; uniform int reads;
 #define C(r,g,b) pow(vec3(r,g,b), vec3(2.2))
 float sat(float v){ return clamp(v,0.,1.); }
 float shade(vec3 w, vec3 n){
@@ -13,8 +13,8 @@ float shade(vec3 w, vec3 n){
   vec4 s = shadowMat*vec4(w + n*.05,1.); vec3 p = s.xyz/s.w*.5+.5;
   if (p.x<.0||p.x>1.||p.y<0.||p.y>1.) return 1.;
   float o=0., a = 6.283*fract(52.9829*fract(dot(floor(gl_FragCoord.xy), vec2(.06711,.00584))));
-  for (int i=0;i<10;i++){ float r = sqrt((float(i)+.5)/10.)*.0032, t = a + float(i)*2.4; o += step(p.z-.0016, texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r); }
-  return o*.1;
+  for (int i=0;i<10;i++){ if (i >= reads) break; float r = sqrt((float(i)+.5)/float(reads))*.0032, t = a + float(i)*2.4; o += step(p.z-.0016, texture(shadowMap, p.xy+vec2(cos(t),sin(t))*r).r); }
+  return o/float(reads);
 }
 // a dark room with four long tubes of light in it: one over her, one behind, one low before her, and a sea-green one under
 vec3 room(vec3 r, float rough){
@@ -144,12 +144,13 @@ void main(){
   dh = vec2(0.);
   float ink = smoothstep(.35,.65,vAnimZ);
   float po = g(pores, vPos*.62, .0022*skin + .012*wet);
-  float po2 = g(pores, vPos*2.3, .0020*skin + .0014*bone);
+  bool fineGrain = grain > .5;
+  float po2 = fineGrain ? g(pores, vPos*2.3, .0020*skin + .0014*bone) : .45;
   float wr = g(cloud, vec3(vPos.x*1.35, vPos.yz*.14), .030*skin*(.35+.65*dark));       // wrinkles that go round her as the ribs do
-  float w2 = g(cloud, vec3(vPos.x*3.6, vPos.yz*.5), .0075*skin);
+  if (fineGrain) g(cloud, vec3(vPos.x*3.6, vPos.yz*.5), .0075*skin);
   float fi = g(cloud, vec3(vQ.x*.16, vQ.yz*1.5), .020*ten + .010*bone + .006*wet + .015*skin);             // cords along a limb
   float ve = g(cords, vPos*.17 + vec3(.1,.4,.2), .012*skin*sat(thin+.35) + .02*wet);
-  float sc = g(cloud, vec3(vQ.x*2.3, vQ.y*.35, vQ.z*2.1), .0035*metal);
+  float sc = fineGrain ? g(cloud, vec3(vQ.x*2.3, vQ.y*.35, vQ.z*2.1), .0035*metal) : fine;
   vec3 seams = abs(fract(vQ*vec3(3.1,2.6,2.6)+.5)-.5)/vec3(3.1,2.6,2.6);
   float seam = 0.;
   { float s1 = smoothstep(.012,.004, seams.x); seam = s1*metal; dh += vec2(dFdx(s1),dFdy(s1))*-.006*metal; }
@@ -425,7 +426,6 @@ export function crateShape(): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv2', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('face', new THREE.Float32BufferAttribute(face, 1)); g.setIndex(idx);
   return g;
 }
-export const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'];
 
 /** The dishes of ten wounds, five on each side, in one shape: the way round, how far out, which. */
 export function dishes(): THREE.BufferGeometry {

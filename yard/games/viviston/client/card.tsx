@@ -2,7 +2,7 @@
 // plate cut off a ship; what she set out with is a paper from the locker. The picture is large, the grip is the one number.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useId, useMemo } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CardOffer, Family } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
 import type { PartFace } from "./face.ts";
@@ -35,7 +35,8 @@ export function Hide({ family, id, w, h, pic }: { readonly family: Family; reado
             <linearGradient id={`${key}g`} x2={aside ? 1 : 0} y2={aside ? 0 : 1}><stop offset=".78" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
             <mask id={`${key}m`}><rect width={pic.w} height={pic.h} fill={`url(#${key}g)`} /></mask>
           </defs>
-          <g clipPath={`url(#${key}c)`} className="hf-pic" data-ready={pic.url !== null}>{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" mask={`url(#${key}m)`} />}</g>
+          {/* The dark that is behind every picture stands there until the picture does. */}
+          <g clipPath={`url(#${key}c)`} className="hf-pic"><g mask={`url(#${key}m)`}><rect width={pic.w} height={pic.h} fill="#22383f" />{pic.url !== null && <image href={pic.url} width={pic.w} height={pic.h} preserveAspectRatio="xMidYMid slice" />}</g></g>
         </>
       )}
       <path className="rim" d={d} />
@@ -62,6 +63,17 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
   const url = partPicture(card);
   const h = Math.round(w * tall);
   const long = face.text.length;
+  // The words take what they need and the picture has the rest. They are measured before the card is seen, and again when
+  // the letters have come.
+  const at = useRef<HTMLSpanElement>(null);
+  const [words, setWords] = useState(h * 0.4);
+  useLayoutEffect(() => {
+    let live = true;
+    const measure = (): void => { const last = at.current?.lastElementChild; if (live && last instanceof HTMLElement) setWords(last.offsetTop + last.offsetHeight); };
+    measure();
+    void document.fonts.ready.then(measure);
+    return () => { live = false; };
+  }, [card.id, card.way, w, h]);
   if (wide) {
     const size = Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16));
     return (
@@ -72,16 +84,13 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
       </span>
     );
   }
-  // The words take what they need and the picture has the rest: so many lines of about so many letters.
   const size = Math.max(w < 170 ? 9 : 14, w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084));
-  const lines = (of: string, em: number): number => Math.ceil((of.length * em * 0.56) / (w * 0.8));
-  const words = lines(face.text, size) * size * 1.26 + (lines(face.name, size * 1.35) + (face.way === null ? 0 : 0.8)) * size * 1.4 + size * 1.6;
-  const pic = Math.max(0.24, Math.min(0.62, 1 - words / h - 0.075));
+  const pic = Math.max(0.24, Math.min(0.62, 1 - (words + size * 0.7) / h - 0.1));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Hide family={face.family} id={card.id} w={w} h={h} pic={{ url, w, h: h * (pic + 0.05) }} />
       <Grip face={face} size={w * 0.23} />
-      <span className="hf-words" style={{ top: h * (pic + 0.045) }}>
+      <span ref={at} className="hf-words" style={{ top: h * (pic + 0.045) }}>
         <Name face={face} />
         <Grain rarity={face.rarity} />
         <span><Does face={face} /></span>

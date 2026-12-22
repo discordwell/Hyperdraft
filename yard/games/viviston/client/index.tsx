@@ -2,6 +2,7 @@
 
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { fetchAhead } from "./art.ts";
 import { ChartPage, DAY_MS } from "./chart.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
@@ -28,9 +29,11 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
   return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
-/** The game's own style sheet, put in once. */
+/** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
-  if (document.getElementById("hf-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  if (document.getElementById("hf-css") !== null) return;
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  setTimeout(fetchAhead, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);

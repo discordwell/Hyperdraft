@@ -1,4 +1,5 @@
 // The bench: she alone on a page, to look at and to time. ?n= parts, ?still, ?from=, ?kind= for one part alone, ?part= to look at one.
+import { pace } from './watch.ts';
 import type { Part, Ship, View } from './index.ts';
 import { FOLK } from './folk.ts';
 import { KINDS, createShip } from './index.ts';
@@ -42,8 +43,8 @@ ship.view(v);
 if (q.has('wound')) q.get('wound')!.split(',').forEach((w, i) => ship.wound(i, Number(w)));
 if (q.has('fold')) ship.arms(false);
 if (q.has('hold')) ship.reach(q.get('hold')!.split(',').map((h) => h.split(':').map(Number)).map(([arm, x, y]) => ({ arm: arm!, x: x!, y: y! })));
-const done = ship.set(parts).then(() => { if (q.has('age')) for (const a of q.get('age')!.split(',')) { const [id, k] = a.split('@'); ship.age(id!, Number(k)); } });
-Object.assign(window, { ship, deck, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: done.then(() => true) });
+const done = ship.set(parts).then(() => { if (q.has('lift')) void ship.set(parts.map((p) => (q.get('lift')!.split(',').includes(p.id) ? { ...p, hurt: 0.97 } : p))); if (q.has('age')) for (const a of q.get('age')!.split(',')) { const [id, k] = a.split('@'); ship.age(id!, Number(k)); } });
+Object.assign(window, { ship, pace, deck, KINDS, THINGS, FOLK, ARMS_OF_HER: Object.keys(ARM), journey, run, start: partsOf(STARTER_BODY), ready: done.then(() => true) });
 
 const far = $<HTMLInputElement>('far'); far.value = String(parts.length); $('n').textContent = far.value;
 far.oninput = () => { $('n').textContent = far.value; };

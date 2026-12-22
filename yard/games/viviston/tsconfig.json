@@ -14,6 +14,8 @@
   ],
   "exclude": [
     "test/ship.test.ts",
+    "test/drag.test.ts",
+    "test/pace.test.ts",
     "test/stage.test.ts",
     "test/foretell.test.ts"
   ]

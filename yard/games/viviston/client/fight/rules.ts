@@ -9,7 +9,7 @@ import { Fight as Engine, RULES, forecast, step } from "../../fight/engine.ts";
 import type { Arm, Did, State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { foretell } from "./foretell.ts";
-import type { Act, Ev, Fight, Foe, Rules, Tried } from "./seam.ts";
+import type { Act, Ev, Fight, Foe, Hand, Rules, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, thingOf } from "./seam.ts";
 
 const door = book.door as Door;
@@ -27,7 +27,12 @@ function hidden(before: State, after: State): State {
   const drawn = new Set(before.deck.map((c) => c.id)), blind = new Set(before.foes.filter((x) => x.acts.some((a) => a.rib === null)).map((x) => x.id));
   return { ...after, arms: after.arms.filter((a) => !drawn.has(a.id)), foes: after.foes.map((x) => (blind.has(x.id) ? { ...x, acts: x.acts.map((a) => (a.rib === undefined ? a : { ...a, rib: null })) } : x)) };
 }
-const faces = ({ card, way }: Arm): readonly string[] => (way === "both" ? [tongue.card(card, "own").text, tongue.card(card, "metal").text] : [tongue.card(card, way).text]);
+const faces = ({ card, way }: Arm): readonly string[] => {
+  if (way !== "both") return [tongue.card(card, way).text];
+  // Grown both ways it still says once what it said before it grew.
+  const one = tongue.card(card, "own").text, said = new Set(one.split(/(?<=[.!?])\s+/));
+  return [one, tongue.card(card, "metal").text.split(/(?<=[.!?])\s+/).filter((q) => !said.has(q)).join(" ")].filter((q) => q !== "");
+};
 
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
@@ -42,6 +47,10 @@ export const rules: Rules = {
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => tongue.name(a.card),
+  grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
+  tosses: (a) => { const { card, way } = a as unknown as Arm, kit = door.known.parts.get(card); return kit !== undefined && kit[way ?? "base"].on.tosses !== undefined; },
+  slot: (a) => { const { card, way } = a as unknown as Arm; return `part/${card}${way === null ? "" : way === "metal" ? "-metal" : "-own"}`; },
+  who: (kind) => tongue.name(kind),
   words: (_f, a) => faces(a as unknown as Arm).join(" "),
   bulk: (kind) => Math.max(0.7, Math.min(1.8, 0.5 + (KINDS[kind]?.hull ?? 30) / 62)),
   tell(f, id) {
@@ -51,7 +60,7 @@ export const rules: Rules = {
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: will, ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
-      if (hand !== undefined) return { title: `${it.title}, grip ${rules.power(f, hand)}`, words: it.words, now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : hand.acted && hand.on === null ? "It has had its act." : "", will].filter((q) => q !== "").join(" ") };
+      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: it.words, now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : hand.acted && hand.on === null ? "It has had its act." : "", will].filter((q) => q !== "").join(" ") };
       return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();
@@ -72,6 +81,7 @@ export const rules: Rules = {
       const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
       if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return said(g.kind);
     }
+    if (a !== undefined && handOf(f, to) !== undefined) return rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "It can't hold a hand.";
     const flies = e.foe(who), under = e.thing(to);
     if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? "Only a ship that is caught can be thrown." : flies.tame ? null : "Caught this turn. It can be thrown the next.";
     if (under !== undefined && under.home !== null && a !== undefined) return "Another container lies on it.";

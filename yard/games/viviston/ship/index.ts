@@ -2,7 +2,7 @@
 // (field.ts, mesh.ts, worker.ts), block by block, so that a new part costs only the blocks it touches; look.ts gives the skin its light.
 import * as THREE from 'three';
 import type { Block, Placed, Plan } from './plan.ts';
-import { blocks, plan, stepOf, toneOf } from './plan.ts';
+import { blocks, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
 import { MODELS } from './kinds.ts';
 import type { Patch } from './mesh.ts';
 import { Mesher } from './mesh.ts';
@@ -11,9 +11,11 @@ import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains } from './grain.ts';
-import { PAINTS, crateShape, dishes, drops, letters, looks } from './look.ts';
+import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
+import { STEPS } from './pace.ts';
+import { pace } from './watch.ts';
 export type { Origin, Part } from './part.ts';
 export type View = { from?: 'side' | 'bow' | 'stern' | 'above' | 'close'; part?: string; zoom?: number; x?: number; y?: number; turn?: number };
 export type Ship = {
@@ -22,6 +24,8 @@ export type Ship = {
   act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
   hit(at: { part?: string; x?: number; y?: number }, how: number): void;
   place(part: string): { x: number; y: number; r: number };
+  /** The colour a container is painted, as CSS has it; null for what is none, or is not built yet. */
+  paint(part: string): string | null;
   pick(x: number, y: number): string | null;
   still(parts: Part[], v: object, w: number, h: number): Promise<string>;
   /** A wound at one of the five ribs (0 by the bow .. 4), 0 shut .. 1 wide open. `place('rib:2')` says where it is. */
@@ -153,6 +157,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
   renderer.info.autoReset = false;
   yard.users++;
+  pace.start();
 
   const SH = high ? 2048 : 1024;
   const shadow = new THREE.WebGLRenderTarget(SH, SH, { depthTexture: new THREE.DepthTexture(SH, SH, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -162,7 +167,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const common: Shared = {
     time: { value: 0 }, tone: { value: 0 }, slot: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
-    shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
+    shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 10 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
   const shape = crateShape();
   const facts = { triangles: 0, build: 0, blocks: 0, rebuilt: 0, frame: 0, crates: 0 };
@@ -235,7 +240,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
         const z: V3 = [c.x[1] * c.y[2] - c.x[2] * c.y[1], c.x[2] * c.y[0] - c.x[0] * c.y[2], c.x[0] * c.y[1] - c.x[1] * c.y[0]];
         M.set(c.x[0] * c.a, c.y[0] * c.b, z[0] * c.d, c.c[0], c.x[1] * c.a, c.y[1] * c.b, z[1] * c.d, c.c[1], c.x[2] * c.a, c.y[2] * c.b, z[2] * c.d, c.c[2], 0, 0, 0, 1);
         a.setMatrixAt(i, M); d.setMatrixAt(i, M);
-        col.set(PAINTS[(c.paint < 1 ? Math.floor(c.paint * PAINTS.length) : Math.round(c.paint)) % PAINTS.length]!); tint.set([col.r, col.g, col.b], i * 3); tag.set([0, c.part, c.seed, (c.seed * 7.31) % 1], i * 4);
+        col.set(paintOf(c)); tint.set([col.r, col.g, col.b], i * 3); tag.set([0, c.part, c.seed, (c.seed * 7.31) % 1], i * 4);
       });
       crateGeo.setAttribute('tint', new THREE.InstancedBufferAttribute(tint, 3)); crateGeo.setAttribute('tag', new THREE.InstancedBufferAttribute(tag, 4));
       a.frustumCulled = d.frustumCulled = false; a.renderOrder = 1; group.add(a); shade.add(d);
@@ -258,7 +263,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
-      const s = stage(l); d.set([s.grow * (armed(p.part) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
       { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, p.long], o + MOST * 4); d.set([s.age, s.fly, l?.flies ? 1 : 0, 0], o + MOST * 20); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x + l.hold.x, l.push.y + l.hold.y, l.push.z + l.hold.z, l.whole] : [0, 0, 0, 0], o + MOST * 8); d.set([...p.tip, l && !still ? l.shut : 0], o + MOST * 16);
     }
@@ -351,13 +356,17 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   }
   const goal = new THREE.Vector3();
   const size = { w: 0, h: 0 };
+  /** A still is always drawn as well as can be: nobody waits for its next picture. */
+  const fine = () => (opts.still ? STEPS[0] : pace);
+  let dots = 0;
   function fit(): void {
     const w = own ? host.clientWidth : canvas.clientWidth || canvas.width, h = own ? host.clientHeight : canvas.clientHeight || canvas.height;
-    if (w === size.w && h === size.h) return;
-    size.w = w; size.h = h; renderer.setPixelRatio(Math.min(high ? 1.5 : 1, window.devicePixelRatio || 1)); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
+    const d = Math.min(high ? 1.5 : 1, opts.still ? window.devicePixelRatio || 1 : pace.ratio());
+    if (w === size.w && h === size.h && d === dots) return;
+    size.w = w; size.h = h; dots = d; renderer.setPixelRatio(d); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
     if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }
   }
-  function draw(): void {
+  function draw(show = true): void {
     if (gone || !hull) return;
     fit();
     const t = performance.now() / 1000, dt = Math.min(0.1, t - last); last = t; now += dt;
@@ -366,9 +375,11 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
     point(eyeNow, size.w / Math.max(1, size.h), cam);
     frame(now, dt);
+    common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
     common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
     common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
     write(hull.plan, states, false);
+    if (!show) return;
     renderer.info.reset();
     if (++shadowAge > (high ? 3 : 6)) { shades(hull); shadowAge = 0; }
     let n = 0; const M = new THREE.Matrix4();
@@ -385,16 +396,21 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     facts.frame = performance.now() - start;
   }
   let raf = 0;
-  const loop = () => { if (gone) return; raf = requestAnimationFrame(loop); if (!opts.still || dirty) { dirty = false; draw(); } };
+  /** On a page she is not on she goes on moving, but there is nothing to draw. */
+  const seen = () => canvas.checkVisibility?.({ visibilityProperty: true }) ?? true;
+  const loop = () => {
+    if (gone) return; raf = requestAnimationFrame(loop); if (!hull || (opts.still && !dirty)) return;
+    const show = opts.still || seen(); dirty = false; draw(show); if (show && !opts.still) pace.drew();
+  };
 
   // ---- the list
   const shapeOf = (l: readonly Part[]) => JSON.stringify(l.map((p) => [p.id, p.kind, p.at, p.around, p.size, p.level, p.origin, p.what, p.way, (p.hurt ?? 0) >= 0.98]));
   let shapeNow = '', queue: Promise<void> = Promise.resolve();
-  const feel = () => { for (const p of parts) { const l = lives.get(p.id); if (l) { l.lit = p.lit ?? 0; l.hurt = p.hurt ?? 0; } } dirty = true; };
+  const feel = () => { for (const p of parts) { const l = lives.get(p.id); if (l) { l.lit = p.lit ?? 0; if (l.hurt !== (p.hurt ?? 0)) { l.hurt = p.hurt ?? 0; shadowAge = 99; } } } dirty = true; };
   async function put(next: Part[]): Promise<void> {
     if (gone) return;
     const s = shapeOf(next), before = new Map(parts.map((p) => [p.id, p]));
-    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next[q.index - 1 - ARMS]; if (p) (q as { part: Part }).part = p; } feel(); return; }
+    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next.find((o) => o.id === q.part.id); if (p) (q as { part: Part }).part = p; } feel(); return; }
     const first = hull === null, bare = opts.bare ?? false, step = stepOf(toneOf(next));
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
@@ -500,6 +516,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     wound(rib, size) { if (rib >= 0 && rib < 5) open[rib] = clamp(size); dirty = true; },
     reach(list) { holds = list.map((h) => ({ ...h })); dirty = true; },
     arms(shown) { foldTo = shown ? 0 : 1; dirty = true; },
+    paint(id) { const p = placedOf(id), c = p && hull?.plan.crates.find((q) => q.part === p.index); return c ? paintOf(c) : null; },
     place(id) {
       if (id.startsWith('rib:') && hull) { const w = wounds[Number(id.slice(4))]; if (w) { const m = new THREE.Vector3(w.x, w.y, w.z), a = project(m), b = project(m.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), 0.6)); return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) }; } }
       const p = placedOf(id); if (!p) return { x: size.w / 2, y: size.h / 2, r: 0 };

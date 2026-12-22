@@ -52,7 +52,7 @@ export const PARTS_SAY = {
   perGrow: "of the times she grows something, it is one of the choices",
   perGrave: (hands: number, from: string | null): string => `of graveyards${from === null ? "" : `, from ${from.replace(/^The/, "the")} on,`} have it, for ${s(hands, "hand")}`,
   bySignal: "joins her for a choice made there", bySome: "some of them show parts, and this can be among those",
-  start: (n: number): string => `She sets out with ${n === 1 ? "one" : n}. ${n === 1 ? "It takes" : "They take"} no rack.`,
+  has: (n: number): string => `She sets out with ${count(n)}.`, start: (n: number): string => `She sets out with ${n === 1 ? "one" : n}. ${n === 1 ? "It takes" : "They take"} no rack.`,
 } as const;
 
 export const PEOPLE_SAY = {
@@ -120,7 +120,7 @@ export const STOPS_SAY = {
 
 const inline = (act: string): string => act.replace(/^The/, "the");
 export const ODDS_SAY = {
-  title: "Odds along your way", usual: "As the test players go", none: "Empty it",
+  title: "Odds along your way", usual: "The usual way", none: "Empty it",
   hint: "Press a stop to change it. The odds below are then those up to that stop.",
   add: (act: string): string => `Add a stop in ${inline(act)}`, stop: (n: number, act: string): string => `Stop ${n} of ${inline(act)}`, next: (act: string): string => `One more stop in ${inline(act)}`,
   full: "An act never has more of these", who: "Who stands there", any: "Whoever stands there", there: (x: number, act: string): string => `On ${percent(x)} of the charts of ${inline(act)}.`,
@@ -143,7 +143,7 @@ export const ODDS_SAY = {
   held: "Wrecks she holds when a fight ends", holds: [[1, "All"], [0.75, "Three in four"], [0.5, "Half"]] as readonly (readonly [number, string])[],
   pays: "Containers she can pay with in a port", never: "Not on this way:",
   locked: "This shows the odds of people who are locked up in ships. It tells which ships hold them",
-  sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the test players' way, no figure was more than ${points} points off.`,
+  sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the usual way, no figure was more than ${points} points off.`,
 } as const;
 
 /** The story's own pages, each behind a press that says what it will tell. */
@@ -174,8 +174,8 @@ export const GROUPS_SAY = { her: "Her", after: "After a fight", sea: "On the cha
 
 export const RULES = (n: N): readonly Rule[] => [
   { id: "blood", group: "her", mark: "blood", name: "Blood", forms: ["blood"], short: "Her health. At 0 the run is over.", more: [`She sets out with ${n.start.blood}, which is also the most she can have until something raises it.`, "Outside a fight nothing takes the last of it."] },
-  { id: "rack", group: "her", mark: "rack", name: "Rack", forms: ["racks?"], short: "Room for one thing along her spine. It holds one container, or one part that joined her after she set out.", more: [`She has ${n.start.racks}.`, "When a part joins and no rack is empty, you choose what goes overboard for it: a container, or a part that joined her before."] },
-  { id: "container", group: "her", mark: "box", name: "Container", forms: ["containers?"], short: "Cargo. You pay with it in ports, throw it in fights, and deliver what is left.", more: [`She sets out with ${n.start.containers}.`, `In a fight each has the number ${n.crate}: what it stops when it is shot at, and what it does when it is thrown.`, "One that finds no empty rack is lost.", "At the last stop of the run each one still aboard lights a light again."] },
+  { id: "rack", group: "her", mark: "rack", name: "Rack", forms: ["racks?"], short: "Room along her spine for one container, or for one part that joined her after she set out.", more: [`She has ${n.start.racks}.`, "When a part joins and no rack is empty, you choose what goes overboard for it: a container, or a part that joined her before."] },
+  { id: "container", group: "her", mark: "box", name: "Container", forms: ["containers?"], short: "Cargo. You pay with it in ports, throw it in fights, and deliver what is left.", more: [`She sets out with ${n.start.containers}.`, `In a fight each has the number ${n.crate}: what it stops when it is shot at, and what it does when it is thrown.`, "One that finds no empty rack is lost.", "As she comes to the last stop of the run, one light comes on again for each one still aboard."] },
   { id: "part", group: "her", mark: "her", name: "Part", forms: ["parts?"], short: "One of her hands in a fight, and a piece of her body.", more: [`She sets out with ${n.starters}. Those take no rack; every later one takes one.`, "Some are cut out of ships, some she grows herself."] },
   { id: "arm", group: "her", mark: "hand", name: "Arm", forms: ["arms?"], short: "Room for one of her hands in a fight. She has as many hands out at once as she has arms.", more: [`She sets out with ${n.start.arms}. After each boss but the last you choose one more, of ${n.armKinds} kinds. Those do something for the hand that is in them.`, "A kind you passed over does not come back.", "In a graveyard they are what you carry with."] },
   { id: "further", group: "her", mark: "own", name: "Grow further", forms: ["grows? further", "grown further", "further"], short: "A part gets better for good, once, in one of two ways. You see both before you choose.", more: ["In quiet water it takes days, with a surgeon in a port it takes containers.", `Parts can be found that far along already: ${n.acts.flatMap((a, i) => ((n.furthered[i] ?? 0) > 0 ? [`${percent(n.furthered[i] as number)} of them in ${a.replace(/^The/, "the")}`] : [])).join(", ")}.`] },
@@ -223,7 +223,7 @@ export const QUESTIONS = {
   caught: [{ id: "last-grip", q: "A hand with 1 grip left is what catches a ship. Does the ship act this turn?", a: "No. Hands lose grip after the ships have acted.", also: ["tire order last turn"] }],
   wound: [{ id: "held-wound", q: "Does a wound bleed while a hand is on it?", a: "Yes, by what the hand has left of it.", also: ["bleed held closed"] }],
   shot: [{ id: "too-small", q: "What stands at the rib is smaller than the shot. What then?", a: "It breaks, and the rest of the shot goes on into the rib.", also: ["overkill block pierce spill"] }],
-  throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown foe survives"] }, { id: "others-on-it", q: "Two hands hold a thing and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
+  throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown foe survives"] }, { id: "others-on-it", q: "Two hands hold the same container and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
   bleed: [{ id: "both-out", q: "The last ship breaks and her blood runs out as the same turn ends. Has she won?", a: "No. She is lost.", also: ["draw tie die win"] }],
   scrape: [{ id: "caught-scrapes", q: "Does a caught ship still scrape?", a: "Yes. Nothing stops it but breaking the ship.", also: ["graze blood held or not"] }],
   pays: [{ id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] }],

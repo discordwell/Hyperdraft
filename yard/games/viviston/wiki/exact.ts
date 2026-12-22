@@ -8,7 +8,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
     own: "The same thing can also be the same ship or the same wound. The other Palm need not have grown further. A third Palm does not double it again.",
-    metal: "It hits with all the grip it has at that moment, and has then let go.",
+    metal: "Twice the grip it has at that moment, in one hit. It has then let go.",
   },
   seam: {
     as: "On anything but a wound it holds with its plain grip.",
@@ -361,7 +361,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each thing by itself, at whoever is weakest then.",
   },
   ticklishBit: {
-    as: "For any reason. As many come as have let go, this one counted. A hand that cannot let go does not. If it slips as the turn ends, they come before the next draw, and that only fills what is still free.",
+    as: "For any reason. As many come as have let go, this one counted, and then one more. A hand that cannot let go does not. If it slips as the turn ends, they come before the next draw, and that only fills what is still free.",
     own: "Then it drifts.",
     metal: "All the grip that was on it, as one hurt.",
   },
