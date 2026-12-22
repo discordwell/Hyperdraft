@@ -31,7 +31,7 @@
     {
       "id": "course.tier",
       "by": "course",
-      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work.",
+      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. What stands works at the tier it last fired at until it fires again. A gained tier raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work.",
       "kind": "stacks",
       "examples": [
         "tier-stacks"

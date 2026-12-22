@@ -28,6 +28,7 @@ import { FOE_HP, HITS } from "../value.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse } from "./counts.ts";
+import { packOre } from "./dig.ts";
 import { is } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
@@ -416,7 +417,7 @@ export const ROW_OPS: Family<RowOp> = {
       const fell = felled?.get(x.s.uid) ?? 0;
       if (fell === 0) return;
       felled!.delete(x.s.uid);
-      x.c.extra = (x.c.extra ?? 0) + stepsAt(o.n, x.s.tier) * fell;
+      packOre(x, stepsAt(o.n, x.s.tier) * fell, about(x));
     },
     (o, s) => `for each foe it fells, put ${s.n(o.n)} ore of the seam's metal in your pack`,
   ),

@@ -514,6 +514,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `${n} ore taken quietly.`;
     case "loosed":
       return `${n} ore is shaken loose.`;
+    case "packed":
+      return `${n} more ore is yours when you win.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -642,6 +644,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} takes ${n} ore quietly.`;
     case "loosed":
       return `${card}${at} shakes ${n} ore loose.`;
+    case "packed":
+      return `${card}${at} finds ${n} more ore, yours when you win.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -777,6 +781,8 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
+  /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
+  readonly extra?: number;
   /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
   readonly lost: number;
   /**
@@ -929,7 +935,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${dug > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0;
+  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${dug + found > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

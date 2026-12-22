@@ -10,7 +10,7 @@
 
 import type { Built, CourseCardData, CourseState, CourseTuning, Who, WorkPort } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
-import { sizeAt, stepsAt } from "../tiers.ts";
+import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { isWall, onCourse } from "./counts.ts";
 import { is } from "./family.ts";
@@ -160,13 +160,12 @@ export function unbattered(c: CourseState, data: (card: string) => CourseCardDat
 
 /**
  * What hits back at a foe whose one hit the walls at blocks `took` took: each Buttress standing to the left of one of
- * them, once, left to right, at its own tier and what it keeps for the fight. A tier it gained in the Work ended with
- * the Work.
+ * them, once, left to right, at the tier it last fired at (tiers.ts `standingTier`).
  */
 export function hitBacks(c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, took: readonly number[]): { readonly card: number; readonly amount: number }[] {
   return c.built
     .filter((b) => took.some((at) => leftOf(b, at)))
-    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" ? [{ card: b.uid, amount: sizeAt(t, o.size, b.tier + (c.kept?.[String(b.uid)] ?? 0)) }] : [])));
+    .flatMap((b) => data(b.card).ops.flatMap((o) => (o.op === "hitBack" ? [{ card: b.uid, amount: sizeAt(t, o.size, standingTier(b)) }] : [])));
 }
 
 /**
