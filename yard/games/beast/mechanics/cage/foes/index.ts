@@ -14,27 +14,35 @@ import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
-import { patient } from "./patient.ts";
+import { gateGuard } from "./gate_guard.ts";
+import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { patient } from "./patient.ts";
+import { quiet } from "./quiet.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
-import { vents } from "./vents.ts";
 import { typewriter } from "./typewriter.ts";
+import { vents } from "./vents.ts";
+import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
+  head,
   patient,
   masked,
+  quiet,
   security,
+  white,
   specimen,
   vents,
   crawler,
   fence_walker: fenceWalker,
   clerk,
   typewriter,
+  gate_guard: gateGuard,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

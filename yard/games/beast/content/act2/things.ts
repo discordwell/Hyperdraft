@@ -37,8 +37,7 @@
 //
 // The cage's enemy words: `cut` (bars down: the guards' bolt cutters, the masked men's torches, SCP-914 on Coarse,
 // SCP-106's rot), bounded by the starter's bars (mechanics/cage/data.ts, section 9), and `call` (the Head of the Table,
-// SCP-914, SCP-049, O-5). The Quiet Thing mends: it eats the noise made at it, 6 of its nerve, under a quarter of what the
-// starter frightens a thing by in a turn; SCP-914 on 1:1 mends 8.
+// SCP-914, SCP-049, O-5). SCP-914 on 1:1 mends 8 of its nerve.
 //
 // Keys carry no word of the title (LN12; test/story.test.ts); ids are `beast_a2_<key>`, so no kind of another act's
 // files can take one.
@@ -87,7 +86,6 @@ const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name,
 const cuts = (name: string, how: HowDone, n: number, bars: number): Move => ({ name, how, hit: n, times: 1, cage: { ev: "cut", n: bars } });
 /** A call of the case's nth thing (`mech.cage.calls`), with a hit or none. */
 const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Move => ({ name, how, hit: n, times: 1, cage: { ev: "call", n: nth } });
-const mends = (name: string, how: HowDone, n: number, mend: number): Move => ({ name, how, hit: n, times: 1, mend });
 /** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
 const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
 
@@ -127,10 +125,11 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
     moves: [hit("Full Grown", "bite", 14)],
   },
-  // The thing in the white room, waiting for its hundredth day: a mark on the wall, pacing, a stare at the door.
-  white: { name: "The Thing in the White Room", role: "regular", nerve: 26, push: 9, cls: "safe", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
-  // The thing that eats every sound: it eats the noise made at it, then hushes him.
-  quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [mends("Eat the Noise", "reach", 3, 6), hit("Hush", "reach", 10)] },
+  // The thing in the white room, waiting for one more day (mechanics/cage/foes/white.ts): a small nerve and a big push,
+  // which he has a night to get ready for.
+  white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 20, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
+  // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
+  quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
   // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
   // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 12, 8, 4 and nothing.

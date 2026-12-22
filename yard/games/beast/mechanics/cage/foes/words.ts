@@ -16,6 +16,10 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
+  eatsInside: ({ who }) => `${who} eats the noise, so nothing in the cage hears it.`,
+  eatsOutside: ({ who }) => `${who} eats the noise, so nothing loose hears it.`,
+  stepsIn: ({ who, on }) => `${who} steps in front of ${on}, and the card lands on him.`,
+  tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */

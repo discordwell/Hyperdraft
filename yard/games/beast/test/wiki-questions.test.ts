@@ -250,16 +250,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "fright-stays": {
     says: "no",
-    shows: "Surprise! on a Night Guard leaves 6 on it and 1 on the other, there still on the next turn, and two more break it. The Quiet Thing's own move takes its 6 off.",
+    shows: "Surprise! on a Night Guard leaves 6 on it and 1 on the other, there still on the next turn, and two more break it. SCP-914's dial, on 1:1 again, takes the 6 on it off.",
     plays: [
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), ...some(4, "Duck", "duck"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), ...some(3, "Bars", "put_up_bars")]),
         script: [play("Surprise1", "G1"), end(), now({ check: "turn", is: 2 }, ...thing(0, { fright: 6 }), ...thing(1, { fright: 1 })), play("Surprise2", "G1"), now(...thing(0, { inCage: false })), play("Surprise3", "G1"), now(...thing(0, { fright: 18, inCage: true }))],
       },
-      { setup: fight(room("a2_quiet_room"), { Quiet: 1 }, [card("Surprise", "surprise"), ...some(9, "Duck", "duck")]), script: [play("Surprise", "Quiet"), now(...thing(0, { fright: 6 })), end(), now(...thing(0, { fright: 0 }))] },
+      { setup: fight(room("a2_clockworks"), { Clock: 1, Copy: 2 }, [card("Surprise", "surprise"), ...some(30, "Duck", "duck")]), script: [play("Surprise", "Clock"), end(), ...[5, 10, 15, 20].flatMap((n) => [play(`Duck${n}`), play(`Duck${n + 1}`), play(`Duck${n + 2}`), end()]), now(...thing(0, { fright: 6 }), intent("Clock", "1:1: mends 6")), end(), now(...thing(0, { fright: 0 }))] },
     ],
     // "A few things": those of the first acts whose own moves mend them.
-    holds: () => expect(TOLD.filter((e) => opsOf(e).some((o) => o.op === "mend")).map((e) => e.name)).toEqual(["The Quiet Thing", "SCP-914"]),
+    holds: () => expect(TOLD.filter((e) => opsOf(e).some((o) => o.op === "mend")).map((e) => e.name)).toEqual(["SCP-914"]),
   },
   "ran-in-alone": {
     says: "fact",
