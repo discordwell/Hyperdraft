@@ -2,18 +2,20 @@
 
 import { describe, expect, test } from "vitest";
 import type { At, Laid } from "../client/orbit.ts";
-import { daysOn, fall, lay, toPage, toPlane } from "../client/orbit.ts";
-import { placeOf } from "../client/plot.ts";
+import { ROOM, daysOn, fall, lay, toPage, toPlane } from "../client/orbit.ts";
+import { placeOf } from "../client/place.ts";
 import { book } from "../content/index.ts";
 import { drawChart } from "../rules/chart.ts";
 import { loose } from "../rules/dice.ts";
 
-const DESK = { field: { x: 146, y: 150, w: 1318, h: 524 }, room: { apart: 15, clear: 34, near: 62 }, told: 11, off: 30 };
-const SMALL = { field: { x: 146, y: 150, w: 1030, h: 400 }, room: { apart: 15, clear: 34, near: 62 }, told: 9, off: 24 };
-const PHONE = { field: { x: 40, y: 84, w: 652, h: 272 }, room: { apart: 9, clear: 20, near: 36 }, told: 6, off: 15 };
+const DESK = { field: { x: 146, y: 150, w: 1318, h: 524 }, room: ROOM.desk, told: 12.5, off: 31 };
+const SMALL = { field: { x: 146, y: 150, w: 1030, h: 400 }, room: ROOM.desk, told: 12.5, off: 31 };
+const PHONE = { field: { x: 40, y: 84, w: 652, h: 272 }, room: ROOM.phone, told: 7.5, off: 18 };
 const dist = (a: At, b: At): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-const drawn = [DESK, SMALL, PHONE].flatMap((page) => Array.from({ length: 36 }, (_, i) => {
+// On the last four, two ways would run too near each other if each fell as it liked.
+const CHARTS = [...Array.from({ length: 21 }, (_, i) => i), 28, 121, 174, 187];
+const drawn = [DESK, SMALL, PHONE].flatMap((page) => CHARTS.map((i) => {
   const act = 1 + (i % 3);
   const { stops } = drawChart(loose(i + 1), book, act);
   const { view } = placeOf(act, page.field);

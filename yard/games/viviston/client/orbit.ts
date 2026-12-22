@@ -116,13 +116,15 @@ export type Laid = Between & { readonly fall: Fall };
 /** How round a way is where nothing stands against it: its greatest distance from the straight line, for its length. */
 const BEND = 0.15;
 
+/** `apart`: how far two ways are from one another, `clear`: how far from a stop, `near`: how far round a stop they share the first does not count. */
+export type Room = { readonly apart: number; readonly clear: number; readonly near: number };
+export const ROOM: Readonly<Record<"desk" | "phone", Room>> = { desk: { apart: 17, clear: 34, near: 62 }, phone: { apart: 10, clear: 20, near: 36 } };
+
 /**
  * Every way of a chart. One that would come so near to another, or to a stop it does not go to, that it could be taken
  * for it, is made straighter until it does not: straight, no two cross and none touches a stop (`rules/chart.ts`).
- * `apart`: how far two ways are from one another, `clear`: how far from a stop, `near`: how far round a stop they share it
- * does not count.
  */
-export function lay(view: View, stops: ReadonlyMap<string, At>, ways: readonly Between[], room: { readonly apart: number; readonly clear: number; readonly near: number }): Laid[] {
+export function lay(view: View, stops: ReadonlyMap<string, At>, ways: readonly Between[], room: Room): Laid[] {
   const spot = (id: string): At => stops.get(id) ?? { x: 0, y: 0 };
   const bends = ways.map(() => BEND);
   const falls = ways.map((w) => fall(view, spot(w.a), spot(w.b), BEND));
