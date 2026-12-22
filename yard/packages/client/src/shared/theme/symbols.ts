@@ -639,7 +639,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:passed", meter: "t:rival",
-  coin: "t:gold", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
+  coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
   link: "t:paired", relic: "t:relic", vanish: "t:goes-cold", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", casebook: "t:flag", log: null,
