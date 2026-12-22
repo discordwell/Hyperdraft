@@ -91,12 +91,20 @@ class _Teller:
             stopped = ", ".join(self.name(b) for b in _list(lane["blockers"]))
             ends = ["it dies"] * (lane["dies"] is True) + [f"{self.name(k)} dies" for k in _list(lane["kills"])]
             out.append(f"  {self.name(lane['attacker'])} attacks {self.name(lane['at'])}, "
-                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}: {value(lane['through'])} damage gets through"
+                       f"{f'blocked by {stopped}' if stopped else 'not blocked'}: {self.span(lane['through'], lane.get('most'))} damage gets through"
+                       + (" if nobody blocks it" if lane.get("open") else "")
                        + "".join(f", {e}" for e in ends))
         if fight.get("result") and not _unsure(fight["result"]):
-            out.append(f"  If nothing else is done it ends with you at {value(fight['result']['you'])} life and them at "
-                       f"{value(fight['result']['foe'])}.")
+            result = fight["result"]
+            you, foe = (result.get("between", {}).get(who, (result[who], None)) for who in ("you", "foe"))
+            out.append(f"  If nothing else is done it ends with you at {self.span(*you)} life and them at {self.span(*foe)}.")
+            out += [f"  {x['n']} {x['name']} comes to {'your' if x['by'] == 'you' else 'their'} side with it." for x in result.get("comes", ())]
         return out
+
+    @staticmethod
+    def span(least: Any, most: Any = None) -> str:
+        """A number, or the least and the most it can come to while a choice on the way stands open."""
+        return value(least) if most is None or most == least else f"{value(least)} to {value(most)}"
 
     def say(self) -> str:
         b = self.board

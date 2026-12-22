@@ -7,13 +7,14 @@ from pathlib import Path
 
 import pytest
 
+from src.ai.mtg.port import PORT
 from src.cards import ALL_CARDS
 from src.table.game import Setup
 from src.table.games.mtg import MagicTable
 from src.table.match import Match
 from src.wiki import mtg as wiki
 from src.wiki.checks import proof_faults
-from tests.table.mtg_table import Passer, do, foe_moves, labels, names, table
+from tests.table.mtg_table import Passer, do, foe_moves, labels, lay, names, table
 
 ELVES, SENTINEL, CUB, WALL = "Llanowar Elves", "Sentinel of the Nameless City", "Badgermole Cub", "Demon Wall"  # 1/1; 3/3 vigilance; 2/2; 3/3
 
@@ -103,6 +104,14 @@ def test_lands_as_the_wiki_tells_it():
     assert may(match, "Tap Soulstone Sanctuary")
     do(match, "Cast Lightning Strike on your Soulstone Sanctuary")
     assert "Soulstone Sanctuary" in names(match, "you", "graveyard")
+
+
+def test_no_land_is_played_over_a_spell():
+    game, me, _ = lay({"board": ["Mountain"] * 2, "hand": ["Shock", "Shock", "Mountain"]}, {})
+    offered = lambda: [a.label for a in PORT.legal(game, PORT.decision(game))]
+    assert "Play Mountain" in offered()
+    PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.label.startswith("Cast Shock")))
+    assert not game.stack.is_empty() and PORT.decision(game).seat == me and "Play Mountain" not in offered()
 
 
 def test_a_turn_as_the_wiki_tells_it():

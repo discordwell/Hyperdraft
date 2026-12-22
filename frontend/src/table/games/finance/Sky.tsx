@@ -37,7 +37,7 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
     const g = c?.getContext?.('2d');
     if (!c || !g || still()) return;
     let frame = 0, last = 0;
-    const wet = rate >= 2, every = wet ? 66 : 48; // the whole street is drawn again each time, and a weak computer feels that
+    const wet = rate >= 2, every = wet ? 66 : 90; // the whole street is drawn again each time, and a weak computer feels that
     const bits = Array.from({ length: wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6, k: Math.random() }));
     const draw = (now: number) => {
       const flying = scraps.current.length > 0;
@@ -64,7 +64,7 @@ export function Sky({ rate, burst, stood, calm }: { calm: boolean; rate: number;
         g.stroke();
       } else {
         bits.forEach((b, i) => {
-          b.y += b.v * dt / 15000;
+          b.y += b.v * dt / 24000;
           if (b.y > 1) { b.y = -0.03; b.x = Math.random(); }
           g.save();
           g.translate(b.x * w + Math.sin(now / 900 + i) * 14, b.y * h);

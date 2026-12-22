@@ -47,8 +47,9 @@ def _attack(st: State, side: int, b: Being, a: C.Attack) -> dict[str, Any]:
     """An attack as it would strike now, whoever's it is."""
     foe = st.sides[1 - side].front
     n = C.force(st, side, b, a)
-    lacks = max(0, a.cost - len(b.lights))
-    return {"name": a.name, "cost": a.cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
+    cost = C.cost(st, side, a)
+    lacks = max(0, cost - len(b.lights))
+    return {"name": a.name, "cost": cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
             "fells": foe is not None and n * a.times >= C.left(st, foe), "text": words.attack_more(a)}
 
 
@@ -240,7 +241,7 @@ class Kindling(TableGame):
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
         said = []
-        for line, _ in bot.weigh(game.st, bot.lines(game.st), bot.clock() + seconds)[:LINES]:
+        for line, _ in bot.ranked(game.st, seconds)[:LINES]:
             world, moves = game.copied(), []
             PORT.redeal(world, seat, bot_rng(seed))
             for move in map(move_id, line):

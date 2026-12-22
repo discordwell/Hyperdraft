@@ -111,8 +111,8 @@ class HearthPort:
         look = Hearth(game.core.clone())
         look.core.do(take)
         plays = [self.action(look, m) for m in look.core.legal() if m.kind == "play" and m.src == take.src]
-        name = self._name(game.core, take.src)
-        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {name}")) for a in plays]
+        name, back = self._name(game.core, take.src), self._name(look.core, take.src)  # "no. 2" of its twins only while it lies there
+        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {back}")) for a in plays]
 
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core
@@ -145,8 +145,8 @@ class HearthPort:
 
     @staticmethod
     def _place(g: Game, m: Move) -> Optional[str]:
-        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell or a power with
-        a target goes straight to it."""
+        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell with a target
+        goes straight to it."""
         if m.kind == "burn":
             return "hearth"
         if m.kind == "take":
@@ -154,8 +154,6 @@ class HearthPort:
         if m.kind == "play":
             d = CARDS[next(c.key for c in g.sides[g.active].hand if c.id == m.src)]
             return None if d.kind == SPELL and (m.target or d.target) else "table"
-        if m.kind == "power" and not m.target:
-            return "table"
         return None
 
     def _name(self, g: Game, id: int) -> str:
@@ -206,9 +204,11 @@ class HearthPort:
         if kind == "pick":
             if m.src == 0:
                 return g.ask.skip
-            if not self.person and g.ask.source in ("sleight", "blood_rite", "feed_the_fire", "burning_mare"):
-                card = next((c for c in g.ask.cards if c.id == m.src), None)
-                return "Burns a card face down" if card is not None and card.d.is_trap else f"Burn {self._name(g, m.src)}"
+            asked = g.sides[g.ask.seat]
+            if (card := next((c for c in asked.hand if c.id == m.src), None)) is not None:  # a card asks for one to burn
+                return self._burned(self._held(asked, card) if self.person else card.d.name, card)
+            if any(s.card.id == m.src for s in asked.hearth) and g.ask.source in ("pour", "sleight", "grandmaster"):
+                return f"{'Melt' if g.ask.source == 'pour' else 'Take back'} {self._name(g, m.src)}"
             return self._name(g, m.src)
         if kind == "attack":
             who = self._name(g, m.src)
@@ -221,11 +221,14 @@ class HearthPort:
         card = next(c for c in s.hand if c.id == m.src)
         name = self._held(s, card) if self.person else card.d.name
         if kind == "burn":
-            if card.d.is_trap:
-                return f"Burn {name} face down" if self.person else "Burns a card face down"
-            return f"Burn {name}" + (f", Ember{on}" if on else "")
+            return self._burned(name, card) + (f", Ember{on}" if on else "")
         option = f": {card.d.options[m.option].text.replace('{', '').replace('}', '')}" if m.option >= 0 else ""
         return f"Play {name}{option}{on}"
+
+    def _burned(self, name: str, card: Card) -> str:
+        if not card.d.is_trap:
+            return f"Burn {name}"
+        return f"Burn {name} face down" if self.person else "Burns a card face down"
 
     @staticmethod
     def _chance(g: Game, m: Move) -> bool:

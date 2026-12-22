@@ -11,11 +11,11 @@ import type { DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard, type Shot, type Side } from './board';
 import { Face } from './Face';
 import glassUrl from './paint/glass.webp?url';
-import { hullOf } from './scene/hulls';
+import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
-import { clamp, mix } from './scene/maths';
+import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Held, type Pose, type View } from './scene/stage';
-import { Chart, Eye, Fathoms, Guard, Plate, Price, To, Wreck } from './signs';
+import { Chart, Eye, Guard, Loss, Plate, Price, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -86,6 +86,24 @@ function forecast(play: P, held: Held | null, shot: Shot | null): Map<string, nu
   return then;
 }
 
+const covers = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(a.y - b.y));
+/** Open water for the numbers of a shot from `a` to `b`: beside its line, and off the plates of every boat. */
+function beside(stage: Stage, boats: Berth[], m: Metrics, a: XY, b: XY, along: number[], was: React.MutableRefObject<number>): XY {
+  const s = m.phone ? 42 : 63;
+  const box = { w: s * 3.1, h: s * 1.35 };
+  const taken = boats.flatMap((o) => {
+    const c = stage.where(o.id);
+    return c && o.seen !== 'dark' ? [{ x: c.x, y: c.y + clamp(o.high * 0.31, m.phone ? 17 : 26, m.pitch * 0.47) - 4, w: Math.max(o.long * 0.95, s * 2), h: s * 0.95 }] : [];
+  });
+  taken.push({ ...a, w: s * 1.7, h: s * 1.7 }); // the torpedo itself
+  const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
+    x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.water - s, m.hand - box.h / 2),
+  })));
+  const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 1.5 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
+  was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
+  return spots[was.current];
+}
+
 export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const play = usePlay<DepthsBoard>();
   const root = useRef<HTMLDivElement>(null);
@@ -93,6 +111,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const live = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
   const berths = useRef(new Berths());
+  const aside = useRef(-1);
   const { W, H } = useSize(root);
   const m = useMemo(() => measure(W, H), [W, H]);
   const { hold, sent, aim, pointer } = play;
@@ -115,7 +134,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const mark = held?.target ? held.card.aims?.[held.target] : undefined;
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
 
+  const lens = useLens(root);
   const focus = ((): Set<string> | null => {
+    if (lens.over) return new Set([lens.over.targets[0]]);
+    if (beat?.hits) return new Set([...beat.hits, ...beat.sources!, board.you.flagship, board.foe.flagship]);
     if (beat?.from && beat.to) return new Set([beat.from, beat.to, ...(board.shot ? [board.shot.from, board.shot.to] : [])]);
     if (shot) return new Set([shot.from, shot.to, ...guards]);
     if (held?.target) return new Set([held.id, held.target, ...(mark?.guards ?? [])]);
@@ -123,11 +145,17 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     return null;
   })();
 
+  /** A Flagship that has gone down is not there any more; the stage lets it break and sink. */
+  const down = (id: string) => (board.cards[id]?.flagship && (board.cards[id].left ?? 1) <= 0 && (!beat || (beat.kind === 'sunk' && beat.to === id)));
+  const boats = [...laid.values()].filter((b) => !down(b.id));
+  const lost = boats.length < laid.size;
+
   const view: View = {
     m, light: board.light, held, focus, pointer,
-    poses: new Map([...laid].map(([id, berth]): [string, Pose] => [id, {
+    poses: new Map(boats.map((berth): [string, Pose] => [berth.id, {
       berth, hull: hullOf(berth.card), loaded: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull'),
-      ready: berth.who === 'you' && !shot && usable.has(id), ahead: guards.includes(id),
+      ready: berth.who === 'you' && !shot && usable.has(berth.id), ahead: guards.includes(berth.id),
+      hidden: berth.who === 'you' && !berth.card.seen,
     }])),
     shot: shot ? { from: shot.from, to: shot.to } : null,
     cold: board.depths.flatMap((d, depth) => d.cold.map((who) => ({ depth, who }))),
@@ -145,6 +173,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
       else if (beat.kind === 'run') s.run(beat.from!, beat.to!);
       else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back);
+      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
+      else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.hit(beat.to!, 4);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
@@ -157,10 +187,13 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   useLayoutEffect(() => {
     const s = stage.current!;
     s.start();
-    return () => s.stop();
+    const timer = setTimeout(fetchHulls, 1500);
+    return () => {
+      clearTimeout(timer);
+      s.stop();
+    };
   }, []);
 
-  const lens = useLens(root);
   const then = forecast(play, held, shot);
   const hint = !table.yours ? null
     : lens.armed ? `${m.phone ? 'Tap' : 'Click'} it again to look`
@@ -168,11 +201,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !sent ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
   const mine = !!held && isBoat(held.card);
   const unsure = new Set(mark?.guards ?? []);
-  const boats = [...laid.values()];
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined}
+      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
@@ -203,6 +235,14 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {shot && (
         <Rider stage={stage} at={(x) => x.tipAt()} of="shot">
           <Place name="shot" exact className="dp-shot" label="The torpedo" />
+        </Rider>
+      )}
+      {shot && (
+        <Rider stage={stage} of="blow" at={(x) => {
+          const a = x.tipAt();
+          const b = x.where(shot.to);
+          return a && b && beside(x, boats, m, a, b, [-0.1, 0.2, 0.45], aside);
+        }}>
           <span className="dp-blow">
             <Plate is="power" foe={sideOf(board, shot.from) === 'foe'}>{aim === 'place:shot' && held && shot.guards[held.id] ? shot.guards[held.id].takes : shot.damage}</Plate>
             {shot.power > shot.damage && aim !== 'place:shot' && <Loss n={shot.power - shot.damage} />}
@@ -213,7 +253,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         <Rider stage={stage} of="aim" at={(x) => {
           const a = x.where(held.id);
           const b = x.where(held.target!);
-          return a && b ? { x: mix(a.x + held.long * 0.47, b.x, 0.3), y: mix(a.y, b.y, 0.3) - m.pitch * 0.36 } : null; // over open water, near the tube
+          return a && b && beside(x, boats, m, { x: a.x + held.long * 0.47, y: a.y }, b, [0.3, 0.5, 0.75, 0.1], aside);
         }}>
           <span className="dp-blow">{mark.loss > 0 && <Loss n={mark.loss} />}<Plate is="power">{mark.damage}</Plate></span>
         </Rider>
@@ -232,8 +272,6 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 
 /** What there is to do, in a few words by the button, where it is not plain. */
 const Hint = ({ children }: { children: ReactNode }) => (children ? <p className="dp-hint" role="status">{children}</p> : null);
-
-const Loss = ({ n }: { n: number }) => <span className="dp-loss" title={`${n} less: 1 for each depth between them`}>−{n}<Fathoms /></span>;
 
 /** Something that is carried along by the water. */
 function Rider({ stage, of, at, className = '', children }: { stage: React.RefObject<Stage>; of: string; at: (s: Stage) => { x: number; y: number } | null; className?: string; children: ReactNode }) {
@@ -255,7 +293,7 @@ function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, look }: {
   const { bind, el, hold, open, table } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
   const mine = who === 'you';
-  const w = b.long;
+  const w = b.grip;
   const h = clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
   useLayoutEffect(() => {
     const s = stage.current;
@@ -288,7 +326,7 @@ function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, look }: {
           </span>
         )}
         {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} spent={card.loaded === false}>{card.power ?? 0}</Plate>}
-        {mine && card.seen && !lit && <Eye />}
+        {mine && !lit && <Eye shut={!card.seen} />}
         {dark && <Look card={card} off={!look} />}
       </span>
     </Thing>

@@ -18,6 +18,7 @@ One or two traps, Blade Rat, Old Fox, Beetle Keeper. The Horned King is a good f
 - Two different traps at once: the enemy cannot play around both.
 - Snare on a dear minion costs the enemy a whole turn: it goes home and costs 2 more.
 - Open the Pit when three or more stand against you: with Old Fox each Hound hits for 2.
+- Mother of the Pack burned is a Hound at once.
 - Spirit Steed in the hearth: burn it on the turn you attack with three or more.
 
 ## Traps

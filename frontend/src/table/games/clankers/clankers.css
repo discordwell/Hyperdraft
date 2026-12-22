@@ -7,6 +7,14 @@
 .clk-half::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: linear-gradient(to right, rgb(58 48 84 / .42), rgb(58 48 84 / .26) 60%, transparent); }
 .clk-half[data-side=you]::after { transform: scaleX(-1); }
 .clk-half[data-rests]::after { opacity: 1; }
+/* The floor, and on it their half: what is let go there goes "over" the line, and anywhere else on the floor stands alone. */
+.clk-floor, .clk-over { left: 0; top: 0; pointer-events: none; }
+.clk-floor { width: 100%; }
+.clk .clk-over { width: 50%; height: 100%; position: absolute; }
+.clk-floor > *, .clk-over > * { position: absolute; }
+.clk-over > .clk-half { width: 100.1%; }
+.clk .t-place::after { display: none !important; }
+.clk-half { pointer-events: auto; }
 .clk-side { inset: 0; pointer-events: none; }
 .clk-side > *, .clk-side .t-thing { pointer-events: auto; }
 .clk-bench-top { left: 0; right: 0; bottom: 0; background-size: 100% 100%; z-index: 2090; }
@@ -138,7 +146,7 @@
 .clk-core > .clk-box, .clk-core > .clk-ai, .clk-core > .clk-front-box { z-index: 5; }
 .clk-core[data-hit] .clk-ai { animation: clk-shake .34s .16s; }
 @keyframes clk-shake { 20% { translate: 9px 3px; rotate: 2.5deg; } 45% { translate: -7px 0; rotate: -2deg; } 70% { translate: 4px 1px; rotate: 1deg; } }
-.clk-if { position: absolute; top: 1.3em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
+.clk-if { position: absolute; top: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
 .clk-core[data-aimed] .clk-ai { filter: drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 3px #fffdf4) drop-shadow(0 0 12px #fffdf4); }
@@ -193,7 +201,7 @@
 .clk-plate[data-asks] { width: max-content; padding: .5em .95em .56em; animation: clk-swing .5s; }
 .clk-plate span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
 .clk-clock { z-index: 6; display: grid; justify-items: center; gap: .2em; translate: -50% -50%; }
-.clk-clock small { padding: .1em .5em .16em; border-radius: .3em; background: #2a2624; color: #fff6e2; font: 700 max(12px, .55em)/1.1 var(--t-display); }
+.clk-clock small { white-space: nowrap; padding: .1em .5em .16em; border-radius: .3em; background: #2a2624; color: #fff6e2; font: 700 max(12px, .55em)/1.1 var(--t-display); }
 .clk-clock[data-on] small { background: #b3300f; }
 .clk-smash { left: 0; top: 0; width: 100%; height: 100%; z-index: 2000; pointer-events: none; }
 
@@ -252,6 +260,9 @@
 .clk-layers .clk-sign { font-size: 4.4cqw; }
 .clk-layers small { font-size: 4.8cqw; opacity: .75; }
 
+/* Their card is held up against the wall, clear of the number of their workshop. */
+@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: 26.5vw; top: 52px; width: 212px; translate: none; } }
+
 /* ---- the introduction and the door */
 .clk-screen { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; }
 .clk-screen > i, .clk-door > i { flex: 1; background-size: cover; background-position: 50% 100%; }
@@ -273,6 +284,7 @@
   .clk-1-star { animation: clk-1-star 6.4s infinite; }
   .clk-2-me { animation: clk-2-me 5.6s infinite; }
   .clk-2-bot { animation: clk-2-bot 5.6s infinite; }
+  .clk-2-me .clk-whole { animation: clk-2-tired 5.6s infinite; }
   .clk-2-saw { animation: clk-2-saw 5.6s infinite; }
   .clk-2-star { animation: clk-2-star 5.6s infinite; }
   .clk-2-on { animation: clk-2-on 5.6s linear infinite; }
@@ -287,6 +299,7 @@
 @keyframes clk-1-star { 0%, 55% { opacity: 0; scale: .2; } 58% { opacity: 1; scale: 1; } 64% { opacity: 1; scale: 1.05; } 70%, 100% { opacity: 0; scale: 1.1; } }
 @keyframes clk-2-me { 0%, 14%, 100% { translate: var(--home, 0) 0; } 22% { translate: calc(var(--home, 0px) + 8cqh) 0; } 28%, 34% { translate: calc(var(--home, 0px) - 34cqh) 0; } 46% { translate: var(--home, 0) 0; } }
 .clk-2-me:has(> .clk-sign) { --home: -50%; }
+@keyframes clk-2-tired { 0%, 46%, 98%, 100% { filter: none; } 52%, 92% { filter: brightness(.7) saturate(.6); } } /* who has attacked rests */
 @keyframes clk-2-bot { 0%, 30% { opacity: 1; } 34%, 92% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes clk-2-saw { 0%, 29% { opacity: 0; translate: -16cqh -40cqh; } 32% { opacity: 1; translate: -16cqh -44cqh; rotate: 40deg; } 44%, 94% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
 @keyframes clk-2-star { 0%, 27% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 37% { opacity: 1; scale: 1.15; } 44%, 100% { opacity: 0; scale: 1.2; } }
@@ -308,6 +321,7 @@
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
   .clk-core[data-side=foe] .clk-if { left: -1.3em; translate: none; }
+  .clk-core[data-side=you] .clk-if { left: 1.3em; translate: -100% 0; }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { font-size: calc(var(--s) * 11px); }
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
@@ -322,5 +336,6 @@
   .clk-box-of-buttons .t-end { order: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
-.clk-box-of-buttons .t-reminder { bottom: 100%; padding: 1px 7px; }
-@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { font-size: 11px; } }
+.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 5px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; }
+@media (min-width: 701px) { .clk-bench .clk-box-of-buttons:has(.t-reminder) { padding-bottom: calc(var(--s) * 26px); } }
+@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: 100%; padding: 1px 7px; background: color-mix(in srgb, var(--t-panel) 88%, transparent); font-size: 11px; } }

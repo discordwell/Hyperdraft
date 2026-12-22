@@ -19,6 +19,8 @@ export interface HouseAt {
   shelf: { x: number; y: number; w: number };
   score: { x: number; y: number; h: number };
   rule: Area;
+  /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
+  beamFrom: number;
   /** Where each place's number stands (its middle), and how high it is. */
   signs: Record<PlaceName, { x: number; y: number }>;
   sign: number;
@@ -59,13 +61,15 @@ export interface Layout {
   stake: Area;
   /** What the two cats say of themselves. */
   words: Record<Who, Area>;
+  /** Who of theirs may answer you, while nobody of theirs sits on the sill; and who may lie under the blanket. */
+  rivals: Record<'open' | 'covered', Area>;
   tag: number;
   basket: { x: number; y: number; w: number };
   tools: Area;
 }
 
 const scaled = (v: unknown, s: number, key = ''): unknown =>
-  typeof v === 'number' ? (['u', 'standU', 'k', 'paper'].includes(key) ? v : v * s)
+  typeof v === 'number' ? (['u', 'standU', 'k', 'paper', 'beamFrom'].includes(key) ? v : v * s)
     : Array.isArray(v) ? v.map((x) => scaled(x, s, key))
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, s, k)]))
         : v;
@@ -91,6 +95,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     you: {
       couch: { x: X(1196), y: 688 + more * 0.8, w: 506 },
       beam: [[X(478), floor], [X(860), floor], [X(1130), 700 + more * 0.8], [X(560), 700 + more * 0.8]],
+      beamFrom: 0.36,
       bowl: { x: X(236), y: 640 + more * 0.7, w: 176 },
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
@@ -108,6 +113,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     foe: {
       couch: { x: X(210), y: 250, w: 306 },
       beam: [[X(556), 150], [X(716), 150], [X(800), 266], [X(552), 266]],
+      beamFrom: 0.36,
       bowl: { x: X(938), y: 232, w: 104 },
       head: { x: X(612), y: 104, u: 0.62 },
       shelf: { x: X(612), y: 104, w: 108 },
@@ -129,6 +135,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
     words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 } },
+    rivals: { open: { x: X(158), y: 290 + more * 0.45, w: 366, h: 126 }, covered: { x: X(368), y: 290 + more * 0.45, w: 196, h: 126 } },
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
@@ -149,6 +156,7 @@ function small(H: number): Omit<Layout, 's'> {
     you: {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
+      beamFrom: 0.56,
       bowl: { x: 76, y: 552 + top + room * 0.8, w: 84 },
       head: { x: 40, y: 396 + top + room * 0.3, u: 0.62 },
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
@@ -166,6 +174,7 @@ function small(H: number): Omit<Layout, 's'> {
     foe: {
       couch: { x: 28, y: 134, w: 126 },
       beam: [[166, 78], [222, 78], [262, 142], [164, 142]],
+      beamFrom: 0.36,
       bowl: { x: 316, y: 128, w: 56 },
       head: { x: 176, y: 54, u: 0.42 },
       shelf: { x: 176, y: 54, w: 50 },
@@ -187,6 +196,7 @@ function small(H: number): Omit<Layout, 's'> {
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
     words: { foe: { x: 4, y: sill + 12, w: 188, h: 48 }, you: { x: 198, y: sill + 12, w: 188, h: 48 } },
+    rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },
@@ -231,7 +241,7 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     const u = at.u * [1, 0.98, 0.9, 0.74, 0.6][rows] * (per > 3 ? 3 / per : 1);
     return ids.map((id, i) => {
       const r = Math.floor(i / per), row = Math.min(per, n - r * per), j = i - r * per;
-      const t = rows === 1 ? 0.76 : mixed(0.36, 0.97, r / (rows - 1));
+      const t = rows === 1 ? 0.76 : mixed(at.beamFrom, 0.97, r / (rows - 1));
       const left = mixed(a[0], d[0], t), right = mixed(b[0], c[0], t), y = mixed(a[1], c[1], t), w = right - left;
       const spread = Math.min(1, 0.34 * row);
       return { x: left + w / 2 + (j - (row - 1) / 2) * ((w * spread) / Math.max(1, row - 0.35)) + (r % 2 ? w * 0.05 : 0), y, u, flip: j % 2 === 1, pose: pose(id, i) };

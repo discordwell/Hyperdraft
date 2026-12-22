@@ -38,7 +38,7 @@ function useLoad(board: Clankers): { id: string; over: string | null; theirs: bo
 
 export function Crane({ board, hall, places, aside }: { board: Clankers; hall: Hall; places: Map<string, Spot>; aside: boolean }) {
   const play = usePlay<Clankers>();
-  const { pointer, by, table } = play;
+  const { pointer, by, table, aim } = play;
   const load = useLoad(board);
   const card = load ? board.cards[load.id] ?? table.coming?.board.cards[load.id] : undefined;
   const { s, phone } = hall;
@@ -105,7 +105,7 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
   }, [sent, landed]);
 
   const cost = card && load && !load.theirs
-    ? (board.yard.includes(load.id) ? board.yard_price : (load.over ? card.cost_on?.[load.over] : undefined) ?? (!load.over && card.drone ? undefined : card.cost)) : undefined;
+    ? (load.over ? card.cost_on?.[load.over] : aim === 'place:floor' ? card.cost_alone : undefined) ?? (board.yard.includes(load.id) ? board.yard_price : card.drone ? undefined : card.cost) : undefined;
   const sling = high / 2 + (phone ? 12 : 34);
   return (
     <div ref={root} className="clk-crane" aria-hidden>
@@ -179,7 +179,7 @@ export function Clock({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-clock" data-on={left === 0 ? '' : undefined} style={{ left: x * s, top: y * s, fontSize: (phone ? 13 : 27) * s }}
       title={left > 0 ? `Overtime in ${left} turns: whoever starts a turn then loses workshop` : `Overtime: whoever starts the next turn loses ${loss} workshop`}>
       <Sign kind="dial" n={left > 0 ? left : `-${loss}`} />
-      <small>overtime</small>
+      <small>{left > 0 ? 'turns to overtime' : 'overtime'}</small>
     </div>
   );
 }

@@ -12,6 +12,8 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
+from collections import Counter
 from dataclasses import replace
 from typing import Any, Optional
 
@@ -53,9 +55,9 @@ def shows_something(h: E.House, move: int) -> bool:
 
 
 def heard(h: E.House, a: Action) -> str:
-    """What the other side is told of a move taken in ``h``."""
+    """What the other side is told of a move taken in ``h``: to it, "their" couch is "your" couch."""
     if a.kind != "lead":
-        return a.label
+        return re.sub(r"\b(your|their)\b", lambda m: "your" if m[0] == "their" else "their", a.label)
     cat = cat_no(a.source)
     if not E.unseen(h, cat) or h.seen[1 - h.leader] >> cat & 1:
         return a.label
@@ -100,8 +102,11 @@ def move_of(h: E.House, a: Action) -> Optional[int]:
     return move if wanted == h.phase and move in E.legal(h) else None
 
 
-def _whose(a: Action, side: int) -> str:
-    return "from your deck" if a.source and cat_no(a.source) // E.SIDE == side else "from their deck"
+def _told_apart(moves: list[Action], side: int) -> list[Action]:
+    """Two cats of one name, one from either deck, say which is which."""
+    many = Counter(m.label for m in moves)
+    return [m if many[m.label] == 1 else replace(m, label=f"{m.label}, the one from {'your' if cat_no(m.source) // E.SIDE == side else 'their'} deck")
+            for m in moves]
 
 
 class CatsPort:
@@ -113,10 +118,7 @@ class CatsPort:
         side = E.to_move(game)
         if side is None or SEATS[side] != d.seat:
             return []
-        moves = [action(game, m) for m in E.legal(game)]
-        if len({m.label for m in moves}) < len(moves):  # the same cat from both decks
-            moves = [replace(m, label=f"{m.label} ({_whose(m, side)})") for m in moves]
-        return moves
+        return _told_apart([action(game, m) for m in E.legal(game)], side)
 
     def apply(self, game: E.House, a: Action) -> Result:
         move = move_of(game, a)
