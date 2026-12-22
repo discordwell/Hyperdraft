@@ -12,7 +12,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
 import { own } from "../wiki/plan.ts";
 
-const source: PlanSource = { game, lastAct: undefined, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
+const source: PlanSource = { game, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
 const plan = corePlan(source, own);
 const deal = coreDeal(source, own);
 const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fights")!.stops);
