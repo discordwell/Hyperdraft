@@ -16,10 +16,9 @@ import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import { flatActs } from "../mechanics/train/data.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { numberWord } from "../mechanics/train/words.ts";
-import type { Act } from "../mechanics/types.ts";
+import { numberWord } from "../mechanics/train/say.ts";
+import { actOn, cardsThat, fittingNumber, numberOn, spendsHeat } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
@@ -31,20 +30,6 @@ const foe = (k: FoeKey): string => FOES[k].name;
 /** A foe's name inside a sentence, where its article is no capital: "beat the Company Town". */
 const theFoe = (k: FoeKey): string => foe(k).replace(/^The /, "the ");
 
-/** The number of a card's first act of a kind, on a face, before it is made better; looked for inside what another act then does. */
-function n(k: CardKey, face: "played" | "coupled", what: "hit" | "hitPer" | "heat" | "block" | "spend"): number {
-  const a = flatActs(KINDS[k][face][0]).find((x) => x.do === what);
-  if (a === undefined) throw new Error(`wiki/questions.ts: ${k}'s ${face} line has no ${what}`);
-  return a.do === "spend" ? a.heat : (a as { readonly n: number }).n;
-}
-
-/** What a card's blast deals with no Heat spent. */
-function blastPlus(k: CardKey): number {
-  const a = flatActs(KINDS[k].played[0]).find((x) => x.do === "blast");
-  if (a?.do !== "blast" || a.plus === undefined) throw new Error(`wiki/questions.ts: ${k}'s played line deals nothing without Heat`);
-  return a.plus;
-}
-
 /** Names in a list: "Ash Hopper, Clinker's Rake and Spark Shower". */
 const listed = (xs: readonly string[], last: "and" | "or" = "and"): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${last} ${xs.at(-1)}`);
 /** The deck a run starts with, by kind: "five Headbutts and five Braces". */
@@ -52,8 +37,6 @@ export const STARTS_WITH = ((): string => {
   const kinds = [...new Set(game.content.starterDeck)];
   return listed(kinds.map((id) => ((n) => `${numberWord(n)} ${game.content.cards[id]!.name}${n === 1 ? "" : "s"}`)(game.content.starterDeck.filter((x) => x === id).length)));
 })();
-/** The cards with an act of one of these kinds on either line, in the pack's order. */
-const cardsThat = (...kinds: readonly Act["do"][]): string[] => Object.values(KINDS).filter((k) => flatActs([...k.played[0], ...k.coupled[0]]).some((a) => kinds.includes(a.do))).map((k) => k.name);
 /** The foes met before the last act that put Drag on your train. */
 const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"))).map((f) => `the ${f.name.replace(/^The /, "")}`));
 const TOWN = FOES.company_town.data.town!;
@@ -64,19 +47,11 @@ const WIDE = t.highball + t.wideOpen;
 
 /** A hit on a carriage used to show who takes what: past its soak, with no Block. */
 const BIG = t.hold + 6;
-const HEAD = { played: n("headbutt", "played", "hit"), coupled: n("headbutt", "coupled", "hit") };
+const HEAD = { played: numberOn("headbutt", "played", "hit"), coupled: numberOn("headbutt", "coupled", "hit") };
 /** What a coupled Buckshot deals, once and with two cows aboard, and how often. */
-const SHOT = ((): { readonly n: number; readonly times: string } => {
-  const a = flatActs(KINDS.buckshot.coupled[0]).find((x) => x.do === "hit");
-  if (a?.do !== "hit") throw new Error("wiki/questions.ts: a coupled Buckshot has no hit");
-  return { n: a.n, times: `${numberWord(a.times ?? 1)} times` };
-})();
+const SHOT = { n: numberOn("buckshot", "coupled", "hit"), times: `${numberWord(actOn("buckshot", "coupled", "hit").times ?? 1)} times` };
 /** The Heat a coupled Well Done waits for. */
-const DONE = ((): number => {
-  const a = flatActs(KINDS.well_done.coupled[0]).find((x) => x.do === "if");
-  if (a?.do !== "if" || a.when.is !== "heat") throw new Error("wiki/questions.ts: a coupled Well Done waits for no Heat");
-  return a.when.n;
-})();
+const DONE = actOn("well_done", "coupled", "if").when.least ?? 1;
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the train ------------------------------------------------------------------------------------------------------
@@ -90,7 +65,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:carriage": [
     { id: "carriage-gap", q: "Do I have to fill my carriages in order?", a: "No. Lay a card on any empty carriage. An empty one between two others changes nothing: the train goes on to the next card.", also: ["does an empty carriage in the middle matter", "can I leave a gap in my train", "does it matter which carriage I use first", "do I have to fill my flatcars in order"] },
     { id: "carriage-full", q: "What can I do when all my carriages are full?", a: `Play cards from your hand, or take a card off your back carriage with ${card("cut_loose")}. With ${fit("swing_coupling")} you can also lay a card on a loaded carriage, and the old card goes back to your hand.`, also: ["no empty carriage", "no free flatcar", "can I replace a carriage", "my train is full", "can I lay a card on a carriage that already has one", "can I put a card on a wagon that already has one", "what if every wagon has a card", "what happens if my train is full"] },
-    { id: "carriage-more", q: "How do I get more carriages?", a: `You get another carriage at each Pick-up stop on the map, for the rest of the run, up to ${numberWord(t.cap)}. ${fit("long_siding")} adds ${numberWord(t.longSiding)} more.`, also: ["how do I make my train longer", "how do I get a longer train", "what is the most carriages I can have", "how do I get more flatcars"] },
+    { id: "carriage-more", q: "How do I get more carriages?", a: `You get another carriage at each Pick-up stop on the map, for the rest of the run, up to ${numberWord(t.cap)}. ${fit("long_siding")} adds ${numberWord(fittingNumber("long_siding", "moreCars"))} more.`, also: ["how do I make my train longer", "how do I get a longer train", "what is the most carriages I can have", "how do I get more flatcars"] },
     { id: "carriage-free", q: "Do carriages cost energy each turn?", a: "No. You pay once, when you lay the card. After that it costs no energy, however often it activates.", also: ["do I pay for a carriage every turn", "is a coupled card free after the first turn"] },
     { id: "carriage-move", q: "Can I move my carriages around?", a: `Yes. ${card("coupling_rod")} swaps two of your carriages, and no other card moves one. Or take your back carriage off with ${card("cut_loose")}, and lay its card on another one.`, also: ["can I move my wagons", "can I change the order of my carriages", "can I swap two cars"] },
     { id: "carriage-draw", q: "Can I draw a card while it is a carriage?", a: "No. A coupled card is out of your draw until it leaves the train or the fight ends.", also: ["does a coupled card come back to my hand", "is a carriage still in my deck", "will I draw a card I coupled"] },
@@ -130,7 +105,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "repeat-highball", q: "Do my carriages repeat in a Highball?", a: `Yes, each one that has already activated this turn. So a ${card("flywheel")} at the back hits hard in a Highball: every carriage ahead of it has just repeated.`, also: ["does Flywheel get stronger in a highball", "does a highball count as repeats for Flywheel"] },
     { id: "repeat-first", q: "What counts as a repeat?", a: "A repeat is a carriage that activates again in the same turn, whatever sets it off. If Drag held a carriage in the pass, the first time a card activates it is no repeat.", also: [`why didn't ${card("flywheel")} hit harder`, "is every activation by a card a repeat", "when is an activation a repeat"] },
     { id: "repeat-laid", q: "Does a card repeat the turn I lay it?", a: "Not as it couples: that is its first time. If you Highball that turn, it activates a second time, and that is a repeat.", also: ["is a new carriage a repeat", "does coupling a card count as a repeat"] },
-    { id: "repeat-spends", q: `Does a repeated ${card("steam_hammer")} spend Heat again?`, a: `Yes. It spends ${n("steam_hammer", "coupled", "spend")} Heat for each hit. If you don't have the Heat, the repeat does nothing.`, also: ["does Double Shift cost Heat", "do I pay Heat twice when a carriage is activated again"] },
+    { id: "repeat-spends", q: `Does a repeated ${card("steam_hammer")} spend Heat again?`, a: `Yes. It spends ${numberOn("steam_hammer", "coupled", "spend")} Heat for each hit. If you don't have the Heat, the repeat does nothing.`, also: ["does Double Shift cost Heat", "do I pay Heat twice when a carriage is activated again"] },
     { id: "flywheel-where", q: `Where should I put ${card("flywheel")}?`, a: "Behind the cards that activate other carriages. It counts only the repeats made before its own turn, and in a Highball every carriage ahead of it is one.", also: ["does it matter where Flywheel rides", "why does my Flywheel carriage do no damage"] },
     { id: "bell-first", q: `What does ${fit("brass_bell")} do if my front carriage sits out?`, a: `${fit("brass_bell")} repeats the first carriage that does activate, in the pass and in a Highball.`, also: ["does Cowbell work in a highball", "which carriage does Cowbell repeat"] },
   ],
@@ -143,10 +118,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:heat": [
     { id: "heat-carries", q: "Does Heat carry over to the next turn?", a: "Yes. It stays until you spend it or the fight ends.", also: ["do I lose my Heat at the end of the turn", "does Heat reset", "can I save up Heat", "does Heat go down"] },
     { id: "heat-hurts", q: "Does holding a lot of Heat hurt me?", a: `No, unless you played ${card("runaway_boiler")} or it activated this turn. Then you take 1 damage for every ${t.boilerEvery} Heat you have left at the end of your turn, once the cards you laid and any Highball have run.`, also: ["is too much Heat bad", "can I overheat", "is there a limit on Heat"] },
-    { id: "heat-short", q: "What if I don't have enough Heat for a card?", a: `It spends none and does nothing, unless its line says what it does without. ${card("steam_hammer")} is one that spends what you have: played with no Heat, it still deals ${blastPlus("steam_hammer")}.`, also: ["not enough Heat", "what happens when a carriage can't pay its Heat", "can I play Steam Hammer with no Heat"] },
+    { id: "heat-short", q: "What if I don't have enough Heat for a card?", a: `It spends none and does nothing, unless its line says what it does without. ${card("steam_hammer")} is one that spends what you have: played with no Heat, it still deals ${actOn("steam_hammer", "played", "hit").plus ?? 0}.`, also: ["not enough Heat", "what happens when a carriage can't pay its Heat", "can I play Steam Hammer with no Heat"] },
     { id: "heat-same-pass", q: "Can one carriage spend the Heat another makes in the same pass?", a: "Yes, if the one that makes it is ahead of it.", also: ["is Heat ready at once", "can Steam Hammer use Coal Shovel's Heat straight away"] },
     { id: "heat-energy", q: "What is the difference between Heat and energy?", a: "Energy pays for playing and laying cards, and it fills up again every turn. Heat is steam that some cards make and others spend, and it stays until you spend it.", also: ["is Heat the same as energy", "does playing a card cost Heat"] },
-    { id: "heat-cards", q: "Which cards need Heat, and which need Cinders?", a: `${listed(cardsThat("spend", "blast"))} spend Heat. ${listed(cardsThat("burn"))} burn Cinders.`, also: ["do the fire cards need Cinders or Heat", "which cards spend Heat", "what can I spend Heat on"] },
+    { id: "heat-cards", q: "Which cards need Heat, and which need Cinders?", a: `${listed(cardsThat(spendsHeat))} spend Heat. ${listed(cardsThat("burn"))} burn Cinders.`, also: ["do the fire cards need Cinders or Heat", "which cards spend Heat", "what can I spend Heat on"] },
     { id: "heat-highball", q: "Do I make Heat again in a Highball?", a: "Yes. Every carriage does its whole Couple line again, so it makes its Heat again, and spends it again too.", also: ["does a highball double my Heat", "do Heat carriages work in a highball"] },
   ],
   // ---- Drag -----------------------------------------------------------------------------------------------------------
@@ -168,7 +143,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "highball-idle", q: "Does a carriage that did nothing in a Highball still count for its Cinders?", a: `Yes, if it activated. A ${card("steam_hammer")} with no Heat to spend counts like any other.`, also: ["does Steam Hammer throw a Cinder with no Heat", "do all my carriages throw a Cinder"] },
     { id: "highball-twice", q: "Can I Highball twice in one turn?", a: `Yes, with ${card("open_her_up")}. Play it for one, then call another as you end your turn. Each throws its own Cinders.`, also: ["can I use two highballs", "does Open Her Up stack with a highball"] },
     { id: "highball-often", q: "How often can I Highball?", a: "You can Highball every time you end your turn, if you have the energy. A fight has no limit.", also: ["how many times can I highball in one fight", "can I highball every turn", "is there a limit on highballs"] },
-    { id: "highball-cost", q: "What does a Highball cost me?", a: `A Highball costs ${t.highball} energy, or ${t.biggerWhistle} with ${fit("bigger_whistle")}. It also throws a Cinder onto your next draw for every ${numberWord(ash.per)} carriages that activated.`, also: ["does a highball cost anything", "is a highball free", "how much energy does a highball cost"] },
+    { id: "highball-cost", q: "What does a Highball cost me?", a: `A Highball costs ${t.highball} energy, or ${fittingNumber("bigger_whistle", "highballCost")} with ${fit("bigger_whistle")}. It also throws a Cinder onto your next draw for every ${numberWord(ash.per)} carriages that activated.`, also: ["does a highball cost anything", "is a highball free", "how much energy does a highball cost"] },
     { id: "highball-new-pass", q: "Do I still get my next pass after a Highball?", a: "Yes. The Highball is extra. The train makes its pass at the start of your next turn as always.", also: ["does a highball replace the pass", "do I lose my next pass if I highball"] },
   ],
   "t:wide-open": [
@@ -209,7 +184,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "cinder-win", q: "Do my Cinders burn me if I win as I end my turn?", a: "No. If your carriages beat the last foe, the fight is won before your Cinders burn.", also: ["do Cinders hurt me when I win", "do I take Cinder damage on the last turn"] },
   ],
   "t:ash": [
-    { id: "ash-good", q: "Are Cinders ever good for me?", a: `Yes. ${card("ash_hopper")} deals ${n("ash_hopper", "played", "hit")} damage for each one it burns when you play it, ${card("clinkers_rake")} turns one into Heat, and ${fit("ash_pan")} makes ${t.ashPan} Heat a pass from each one riding on your train.`, also: ["what are Cinders good for", "can I use Cinders", "which cards use Cinders"] },
+    { id: "ash-good", q: "Are Cinders ever good for me?", a: `Yes. ${card("ash_hopper")} deals ${numberOn("ash_hopper", "played", "hit")} damage for each one it burns when you play it, ${card("clinkers_rake")} turns one into Heat, and ${fit("ash_pan")} makes ${fittingNumber("ash_pan", "cinderHeat")} Heat a pass from each one riding on your train.`, also: ["what are Cinders good for", "can I use Cinders", "which cards use Cinders"] },
     { id: "ash-pan-drag", q: `Does ${fit("ash_pan")} still make Heat from a Cinder that sits out?`, a: "Yes. It counts every Cinder on your train, even one that Drag holds or a foe stands on.", also: ["does Drag stop Ash Pan", "does Ash Pan work with a foe on the Cinder"] },
   ],
   "t:dead-carriage": [
@@ -339,7 +314,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "trip-first", q: `Does every card I play set off a coupled ${card("trip_hammer")}?`, a: `No. Only the first card you play each turn does, or the first two with ${card("trip_hammer")}+.`, also: ["how often does Trip Hammer activate", "does Trip Hammer hit for every card"] },
   ],
   "c:kitchen_car": [
-    { id: "kitchen-self", q: `Does ${card("kitchen_car")} count itself?`, a: `Yes. Played first in a turn it deals ${n("kitchen_car", "played", "hitPer")} damage, and played third it deals ${n("kitchen_car", "played", "hitPer") * 3}.`, also: ["how much does Kitchen Car do", "does Kitchen Car count the card itself"] },
+    { id: "kitchen-self", q: `Does ${card("kitchen_car")} count itself?`, a: `Yes. Played first in a turn it deals ${numberOn("kitchen_car", "played", "hit")} damage, and played third it deals ${numberOn("kitchen_car", "played", "hit") * 3}.`, also: ["how much does Kitchen Car do", "does Kitchen Car count the card itself"] },
   ],
   "c:well_done": [
     { id: "done-short", q: `What does a coupled ${card("well_done")} do with less than ${DONE} Heat?`, a: `Nothing, and your Heat stays. Once you have ${DONE} it spends it all.`, also: ["why does Well Done do nothing", "when does Well Done hit"] },
@@ -357,7 +332,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "catcher-when", q: `When does a cow climb aboard ${card("cowcatcher")}?`, a: "Each time your Block stops the whole of a foe's hit, on you or on a carriage. If any gets through, no cow comes.", also: ["how do I get cows from Cowcatcher", "why did Cowcatcher get no cow"] },
   ],
   "c:ash_blanket": [
-    { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${n("ash_blanket", "coupled", "block")} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
+    { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${numberOn("ash_blanket", "coupled", "block")} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

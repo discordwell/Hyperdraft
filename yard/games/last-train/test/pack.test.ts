@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, Difficulty, EnemyDef, GameState, MapStop, Op } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, buildExampleState, changeStacks, cloneState, createLog, encSim, encounterKey, harderKinds, initialRun, makeMap, newRun, observe, relicPool, rngKeys, rollCardOffer, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, buildExampleState, changeStacks, cloneState, createLog, encSim, encounterKey, harderKinds, initialRun, makeMap, newRun, observe, relicPool, relicText, rngKeys, rollCardOffer, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -15,11 +15,11 @@ import { EAR_TAG, game } from "../content/index.ts";
 import { ACTS, ROOMS } from "../content/fights.ts";
 import { CHART } from "../content/map.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, STRENGTH } from "../content/foes.ts";
-import type { FightKey, FoeKey } from "../content/keys.ts";
-import { CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FIRST_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
+import { FLAGGED, RATTLED, STRENGTH } from "../content/foes.ts";
+import type { CardKey, FightKey, FoeKey } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS, STARTER, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/train/cards.ts";
-import { fittingWords } from "../mechanics/train/words.ts";
+import { relicWords } from "../mechanics/train/words.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import type { CaseData, FoeData, Trouble } from "../mechanics/types.ts";
@@ -198,17 +198,18 @@ describe("the probe pack", () => {
     const offered = CARD_KEYS.filter((k) => c.cards[card(k)]!.rarity !== "starter").map(card).sort();
     expect([...met.get("fight")!].sort()).toEqual(offered);
     expect([...met.get("shop")!].sort()).toEqual(offered);
-    expect(FIRST_KEYS.map((k) => [k, c.cards[card(k)]!.rarity])).toEqual([
-      ["well_done", "common"],
-      ["trip_hammer", "common"],
-      ["kitchen_car", "uncommon"],
-      ["ash_blanket", "common"],
-      ["cow_tipping", "uncommon"],
-      ["powder_car", "common"],
-      ["kerosene", "common"],
-      ["cowhand", "common"],
-      ["buckshot", "uncommon"],
-    ]);
+    const RARITY = {
+      well_done: "common",
+      trip_hammer: "common",
+      kitchen_car: "uncommon",
+      ash_blanket: "common",
+      cow_tipping: "uncommon",
+      powder_car: "common",
+      kerosene: "common",
+      cowhand: "common",
+      buckshot: "uncommon",
+    } as const;
+    for (const [k, rarity] of Object.entries(RARITY)) expect([k, c.cards[card(k as CardKey)]!.rarity]).toEqual([k, rarity]);
   });
 
   it("holds the seventeen foes at their numbers on each difficulty, each where it stands", () => {
@@ -254,10 +255,11 @@ describe("the probe pack", () => {
     expect(opens("a2_slag")).toEqual(["Pour on the Best", "Pour on the Front"]);
   });
 
-  it("states two statuses, Strength and Flagged, and every ramp writes Strength", () => {
+  it("states three statuses, Strength, Flagged and Rattled, and every ramp writes Strength", () => {
     expect(game.statuses?.map((s) => [s.id, s.name, s.behaviour, s.ticks])).toEqual([
       [STRENGTH, "Strength", "hitBonus", "never"],
       [FLAGGED, "Flagged", "takesMore", "sideEnd"],
+      [RATTLED, "Rattled", "dealsLess", "sideEnd"],
     ]);
     const writes = Object.values(c.enemies).flatMap((e) => e.pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")));
     expect(writes.every((op) => op.op === "applyStatus" && op.status === STRENGTH && op.target.sel === "self")).toBe(true);
@@ -320,7 +322,7 @@ describe("the probe pack", () => {
     expect(Object.keys(c.relics).sort()).toEqual(FITTING_KEYS.map(fitting).sort());
     for (const k of FITTING_KEYS) {
       const r = c.relics[fitting(k)]!;
-      expect([k, r.name, r.rarity, r.says, r.passives]).toEqual([k, FITTINGS[k].name, FITTINGS[k].rarity, fittingWords(k), { triggers: [], statics: [] }]);
+      expect([k, r.name, r.rarity, relicText({ game, combat: null }, r), r.passives]).toEqual([k, FITTINGS[k].name, FITTINGS[k].rarity, relicWords(game, r), { triggers: [], statics: [] }]);
     }
     expect(FITTING_KEYS.filter((k) => FITTINGS[k].rarity === "rare")).toEqual(["long_siding", "berth_1", "berth_2", "berth_3"]);
   });

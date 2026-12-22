@@ -42,36 +42,20 @@ import type { CaseId, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, Me
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { EXAMPLE, card, fight, fitting } from "../content/keys.ts";
 import { FOES } from "../content/foes.ts";
-import { KINDS } from "../mechanics/train/cards.ts";
+import { KINDS, actOf } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import type { Act, TrainRun } from "../mechanics/types.ts";
+import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 // ---- the pack's numbers --------------------------------------------------------------------------------------------
-
-/** The first act `d` of a kind's face at tier 0, looked for inside what a spend or an uncouple then does. */
-function actOf<D extends Act["do"]>(key: CardKey, face: "played" | "coupled", d: D): Extract<Act, { readonly do: D }> {
-  const find = (acts: readonly Act[]): Act | undefined => {
-    for (const a of acts) {
-      if (a.do === d) return a;
-      const then = a.do === "spend" || a.do === "uncouple" ? (a.then ?? []) : [];
-      const inner = find(then);
-      if (inner !== undefined) return inner;
-    }
-    return undefined;
-  };
-  const found = find(KINDS[key][face][0]);
-  if (found === undefined) throw new Error(`examples/train.ts: ${key}'s ${face} face has no ${d}`);
-  return found as Extract<Act, { readonly do: D }>;
-}
 
 /** Coal Shovel's carriage makes this much Heat; played, it makes `SHOVEL_PLAYED`. */
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 /** Steam Hammer's carriage spends this much Heat to hit for `HAMMER`; played, it spends up to `STEAM.part` and deals `STEAM.per` for each beside its `STEAM.plus`. */
-const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").heat;
+const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").n as number;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
-const STEAM = actOf("steam_hammer", "played", "blast") as { readonly part: number; readonly per: number; readonly plus: number };
+const STEAM = { part: actOf("steam_hammer", "played", "spend").n as number, per: actOf("steam_hammer", "played", "hit").n, plus: actOf("steam_hammer", "played", "hit").plus! };
 /** What it spends of a played Coal Shovel's Heat. */
 const STEAMED = Math.min(SHOVEL_PLAYED, STEAM.part);
 /** A played Headbutt's hit; a Brace carriage's Block; a Hot Box carriage's Heat. */

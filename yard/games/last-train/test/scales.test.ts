@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { cardTextAt, setPath, topTier } from "../../../packages/core/src/index.ts";
+import { cardTextAt, indexById, setPath, topTier } from "../../../packages/core/src/index.ts";
 import { moduleData } from "../../../packages/discover/src/scalers.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import saidCheck from "../../../harness/checks/mechanic/scales-said.check.ts";
@@ -14,6 +14,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, card } from "../content/keys.ts";
+import { RELICS } from "../content/relics.ts";
 import { ash } from "../mechanics/ash/index.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { train } from "../mechanics/train/index.ts";
@@ -38,11 +39,11 @@ function trainWith(o: { readonly cardText?: NonNullable<Mechanic["cardText"]>; r
   };
 }
 
-/** The kinds and the Cinder on the scaffold's chassis, with the modules' tunings where the pack states them. */
+/** The kinds and the Cinder on the scaffold's chassis, with the game's fittings and the modules' tunings where the pack states them. */
 function wordsGame(defining: Mechanic = train as unknown as Mechanic): Game {
   const cards = Object.fromEntries(CARD_DEFS.map((c) => [c.id, c]));
   const tuning = { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
-  return { ...scaffold, content: { ...scaffold.content, cards, tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: ash as unknown as Mechanic } } } as Game;
+  return { ...scaffold, content: { ...scaffold.content, cards, relics: indexById(RELICS), tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: ash as unknown as Mechanic } } } as Game;
 }
 
 /** What grows, and with what, in `SCALE_COUNTS`' order; every other kind grows with nothing. */

@@ -1,0 +1,26 @@
+// One row for each word a foe says to the train (types.ts `TrainEnemyEv`): what it does, its clause in the intent, and the
+// carriage it brackets while it is shown. table.ts joins the files of them, as the acts' rows are joined.
+//
+// A word that names a carriage says it after a colon ("board:rear"); which carriage that is, is one reading for the
+// bracket and for what lands (cars.ts).
+
+import type { FoeCar, FoeView, TrainCtx, TrainEnemyEv } from "../../types.ts";
+import { notBuilt } from "../rows.ts";
+
+/** A word without the carriage it names. */
+export type FoeWord = Exclude<TrainEnemyEv, `${string}:${string}`> | "board" | "light" | "freeze";
+
+/** A word as it is said: its number, the foe that says it (none for a word said by no one), and the carriage it names, for one that names any. */
+export type Said = { readonly n: number; readonly by: number | null; readonly car: FoeCar | null };
+
+export type FoeWordRow = {
+  /** Does it. The foes are settled after it. */
+  readonly does: (ctx: TrainCtx, said: Said) => void;
+  /** Its clause in the intent, a verb first: "adds 2 Drag to your train". */
+  readonly says: (n: number, car: FoeCar | null) => string;
+  /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
+  readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
+  readonly unbuilt?: true;
+};
+
+export const foeWordToBuild = (name: FoeWord): FoeWordRow => ({ does: () => notBuilt(name), says: () => notBuilt(name), unbuilt: true });

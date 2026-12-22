@@ -14,8 +14,8 @@ import { game } from "../content/index.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
-import { numberWord } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
+import { numberWord } from "../mechanics/train/say.ts";
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** Things one after another: "Coal Shovel, then Steam Hammer". */

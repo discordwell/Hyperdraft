@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
-import { carHit, endsTheFight, enemyOpApply, enemyOpText, flatcarNamed, hitStopped, hitWords, settleFoes, smoked } from "../mechanics/train/foes.ts";
+import { boardsAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
+import { foeWordRow } from "../mechanics/train/foe-words/table.ts";
+import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "../mechanics/train/foes.ts";
+import { carHit, hitLanded, hitWords } from "../mechanics/train/hits.ts";
 import { aimOf, setAim } from "../mechanics/train/aim.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -32,7 +35,7 @@ function land(ctx: TrainCtx, f: FakeFight, hit: { readonly amount: number; reado
   f.block -= absorbed;
   const lost = Math.min(f.hp, answer.pass - absorbed);
   f.hp -= lost;
-  hitStopped(ctx);
+  hitLanded(ctx, hit.source);
   return lost;
 }
 
@@ -133,16 +136,14 @@ describe("the carriages a foe's word names", () => {
     const f = fakeFight();
     const ctx = ctxOn(f, { flatcars: 6 });
     couple(ctx, f, [1, 2, 4, 5]);
-    expect(flatcarNamed(ctx.s, "car:third", null)).toBe(4);
-    expect(flatcarNamed(ctx.s, "car:front", null)).toBe(1);
-    expect(flatcarNamed(ctx.s, "car:rear", null)).toBe(5);
+    expect((["third", "front", "rear"] as const).map((car) => foesCar(ctx, car, null))).toEqual([4, 1, 5]);
     const g = fakeFight();
     const two = ctxOn(g);
     couple(two, g, [1, 2]);
-    expect(flatcarNamed(two.s, "car:third", null)).toBeNull();
+    expect(foesCar(two, "third", null)).toBeNull();
     expect(carHit(two, { amount: 9, flags: ["car:third"], source: 100 }, 0)).toEqual({ pass: 9, block: true });
-    expect(flatcarNamed(two.s, "board:third", 100)).toBe(2);
-    expect(flatcarNamed(fakeCtx(fakeFight()).s, "car:rear", null)).toBeNull();
+    expect(boardsAt(two, "third", 100)).toBe(2);
+    expect(foesCar(fakeCtx(fakeFight()), "rear", null)).toBeNull();
   });
 
   it("each carriage word has its words on an attack, and a word the train does not read has none", () => {
@@ -279,7 +280,7 @@ describe("the foes' words on the train", () => {
     ctx.s.cars = { "1": 3, "2": 2, "3": 1 };
     enemyOpApply(ctx, "light:front", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 1 });
-    expect([flatcarNamed(ctx.s, "car:rear", null), flatcarNamed(ctx.s, "hook", null)]).toEqual([1, 1]);
+    expect([foesCar(ctx, "rear", null), foeWordRow("hook").names!(ctx, { n: 0, by: null, car: null }, [])]).toEqual([1, 1]);
   });
 
   it("a word the train does not know is refused", () => {

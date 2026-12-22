@@ -18,10 +18,9 @@ import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
 import { CINDER, fitting } from "../../content/keys.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
-import { flatActs } from "../../mechanics/train/data.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import type { Act, TrainRun } from "../../mechanics/types.ts";
-import { TRAIN } from "../../mechanics/types.ts";
+import { TRAIN, flatActs } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
@@ -37,32 +36,36 @@ const DAISY = 80;
 // ---- the cards' numbers ------------------------------------------------------------------------------------------------
 
 const VALVE = KINDS.pressure_valve;
-const VALVE_SPENDS = actOf("pressure_valve", "played", "spend").heat;
+const VALVE_SPENDS = Number(actOf("pressure_valve", "played", "spend").n);
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
 /** What a played Clinker's Rake makes with no Cinder to burn. */
 const RAKED = flatActs(KINDS.clinkers_rake.played[0]).flatMap((a) => (a.do === "heat" ? [a.n] : [])).at(-1)!;
-const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").heat;
-/** A played Steam Hammer: what it deals with this much Heat, and the Heat it takes. */
-const STEAM = actOf("steam_hammer", "played", "blast") as { readonly part: number; readonly per: number; readonly plus: number };
-const steamTakes = (heat: number): number => Math.min(heat, STEAM.part);
-const steamHits = (heat: number): number => STEAM.plus + STEAM.per * steamTakes(heat);
+const HAMMER_SPENDS = Number(actOf("steam_hammer", "coupled", "spend").n);
+/** A played Steam Hammer: what it deals with this much Heat, and the Heat it takes, at most `STEAM_TAKES`. */
+const STEAM = actOf("steam_hammer", "played", "hit");
+const STEAM_TAKES = Number(actOf("steam_hammer", "played", "spend").n);
+const steamTakes = (heat: number): number => Math.min(heat, STEAM_TAKES);
+const steamHits = (heat: number): number => STEAM.plus! + STEAM.n * steamTakes(heat);
 const HEAD = actOf("headbutt", "coupled", "hit").n;
 const BRACE = actOf("brace", "played", "block").n;
 const HEAD_PLAYED = actOf("headbutt", "played", "hit").n;
-const BELLOWS_PLAYED = actOf("bellows", "played", "heat").n;
+const BELLOWS_PLAYED = actOf("bellows", "played", "heat").plus ?? 0;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
-const TRIPLE = actOf("runaway_boiler", "played", "doubleHeat", 1).by ?? 2;
-const FLYWHEEL = actOf("flywheel", "played", "hit").n;
-const FLYWHEEL_EACH = actOf("flywheel", "played", "hitPer").n;
-const FLYWHEEL_RIDES = actOf("flywheel", "coupled", "hitPer").n;
-const JET = actOf("scalding_jet", "coupled", "hitAll").n;
+const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
+const FLYWHEEL = actOf("flywheel", "played", "hit").plus!;
+const FLYWHEEL_EACH = actOf("flywheel", "played", "hit").n;
+const FLYWHEEL_RIDES = actOf("flywheel", "coupled", "hit").n;
+const JET = actOf("scalding_jet", "coupled", "hit").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
 /** What a coupled Steer Into It deals with this much Block. */
-const steers = (block: number): number => Math.floor((Math.floor(block / 2) * actOf("ram", "coupled", "ram").bps) / 10000);
+const steers = (block: number): number => Math.floor(block / 2) * actOf("ram", "coupled", "hit").n;
 const DINING = actOf("dining_car", "coupled", "on").then.flatMap((a) => (a.do === "energy" ? [a.n] : []))[0]!;
 const MAIL_PLAYED = actOf("mail_car", "played", "draw").n;
+
+/** The carriages Long Siding adds. */
+const SIDING = FITTINGS.long_siding.rules[0].n;
 
 /** What one Runaway Boiler costs with this much Heat left. */
 const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
@@ -160,9 +163,9 @@ export const PROOFS: Proofs = {
       s = take(s, "play:1").state;
       await flame(SHOVEL_BETTER);
       s = take(s, "play:2:e1").state;
-      await flame(SHOVEL_BETTER - STEAM.part);
+      await flame(SHOVEL_BETTER - STEAM_TAKES);
       s = take(s, "endTurn:").state;
-      await flame(SHOVEL_BETTER - STEAM.part);
+      await flame(SHOVEL_BETTER - STEAM_TAKES);
     },
   },
   "carriage-gap": {
@@ -205,7 +208,7 @@ export const PROOFS: Proofs = {
   },
   "carriage-more": {
     says: "fact",
-    shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Long Siding still adds its ${t.longSiding}.`,
+    shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Long Siding still adds its ${SIDING}.`,
     plays: [
       {
         setup: bull([...BLAST, ...spares(7)]),
@@ -215,7 +218,7 @@ export const PROOFS: Proofs = {
         setup: bull([...BLAST, ...spares(7)], { mech: flatcars(t.cap) }),
         script: [now(seen("free", t.cap)), ...blast("Bull"), pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.cap })],
       },
-      { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap + t.longSiding))] },
+      { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap + SIDING))] },
     ],
   },
 
@@ -572,9 +575,9 @@ export const PROOFS: Proofs = {
           now(events(), heatIs(SHOVEL)),
           play("Blow"),
           ...strikes("Rustler"),
-          now({ check: "enemies", are: ["Second"] }, sits(2, null), heatIs(SHOVEL + SHOVEL_BETTER - STEAM.part)),
+          now({ check: "enemies", are: ["Second"] }, sits(2, null), heatIs(SHOVEL + SHOVEL_BETTER - STEAM_TAKES)),
           play("Shift2"),
-          now(events(...shovels("Shovel", 2)), heatIs(2 * SHOVEL + SHOVEL_BETTER - STEAM.part)),
+          now(events(...shovels("Shovel", 2)), heatIs(2 * SHOVEL + SHOVEL_BETTER - STEAM_TAKES)),
         ],
       },
       {
@@ -710,12 +713,12 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]),
-        script: [end("{Head}@1,{Shift}@2,{Fly}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * actOf("flywheel", "coupled", "hitPer").n))],
+        script: [end("{Head}@1,{Shift}@2,{Fly}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD - 2 * actOf("flywheel", "coupled", "hit").n))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Fly", "flywheel"), ...spares(7)]), script: [end("{Fly}@1,{Head}@2,{Shift}@3"), now(foeHp("Drovers", DROVERS - 4 * HEAD))] },
       ...([1, 3] as const).map((at): Play => ({
         setup: drovers([...many("Head", "headbutt", 2), c("Fly", "flywheel"), ...spares(7)]),
-        script: [end(at === 1 ? "{Fly}@1,{Head1}@2,{Head2}@3" : "{Head1}@1,{Head2}@2,{Fly}@3"), end(":hb"), afterFoes(foeHp("Drovers", DROVERS - 6 * HEAD - at * actOf("flywheel", "coupled", "hitPer").n))],
+        script: [end(at === 1 ? "{Fly}@1,{Head1}@2,{Head2}@3" : "{Head1}@1,{Head2}@2,{Fly}@3"), end(":hb"), afterFoes(foeHp("Drovers", DROVERS - 6 * HEAD - at * actOf("flywheel", "coupled", "hit").n))],
       })),
     ],
   },
@@ -818,7 +821,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: gang([c("Powder", "powder_car"), ...spares(4), c("Cut", "cut_loose"), ...many("Next", "brace", 6)]),
-        script: [end("{Powder}@1"), now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))), play("Cut"), now(foeHp("Gang", healthOf("rail_gang") - actOf("powder_car", "coupled", "hitAll").n))],
+        script: [end("{Powder}@1"), now(sits(1, "drag"), foeHp("Gang", healthOf("rail_gang"))), play("Cut"), now(foeHp("Gang", healthOf("rail_gang") - actOf("powder_car", "coupled", "hit").n))],
       },
     ],
   },
@@ -835,7 +838,7 @@ export const PROOFS: Proofs = {
       {
         // The Steam Hammer spends 5 of the 8 Heat, and the fight is won with 3 unspent.
         setup: bull([...BLAST, ...spares(7)]),
-        script: [...strikes("Bull"), now(heatIs(SHOVEL_BETTER - STEAM.part)), play("Cook", "Bull"), now({ check: "ended", result: "victory" }), nextFight, now(heatIs(0))],
+        script: [...strikes("Bull"), now(heatIs(SHOVEL_BETTER - STEAM_TAKES)), play("Cook", "Bull"), now({ check: "ended", result: "victory" }), nextFight, now(heatIs(0))],
       },
     ],
   },
@@ -939,8 +942,8 @@ export const PROOFS: Proofs = {
       const [first, second] = answerOf("heat-cards").split(". ") as [string, string];
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
-      const coupled = (...what: Act["do"][]): CardKey[] => KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some((a) => what.includes(a.do)));
-      expect([coupled("spend", "blast").sort(), coupled("burn").sort()]).toEqual([[...heats].sort(), [...burns].sort()]);
+      const coupled = (does: (a: Act) => boolean): CardKey[] => KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some(does)).sort();
+      expect([coupled((a) => a.do === "spend" && a.what === undefined), coupled((a) => a.do === "burn")]).toEqual([[...heats].sort(), [...burns].sort()]);
     },
   },
   "heat-highball": {
@@ -1184,7 +1187,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: drovers([c("Stop1", "whistle_stop"), c("Mail", "mail_car"), c("Stop2", "whistle_stop"), ...spares(7)]),
-        script: [play("Stop1", "Drovers"), now(foeHp("Drovers", DROVERS)), play("Mail"), now(seen("drawnPast", MAIL_PLAYED)), play("Stop2", "Drovers"), now(foeHp("Drovers", DROVERS - MAIL_PLAYED * actOf("whistle_stop", "played", "hitPer").n))],
+        script: [play("Stop1", "Drovers"), now(foeHp("Drovers", DROVERS)), play("Mail"), now(seen("drawnPast", MAIL_PLAYED)), play("Stop2", "Drovers"), now(foeHp("Drovers", DROVERS - MAIL_PLAYED * actOf("whistle_stop", "played", "hit").n))],
       },
     ],
   },

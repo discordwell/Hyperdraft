@@ -23,7 +23,7 @@ import type { DeckEntry, ExampleSetup, ModuleExample } from "../../../packages/c
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { offerOffer } from "../mechanics/train/words.ts";
+import { offerOffer } from "../mechanics/train/offers.ts";
 
 /** A deck card at its better face (tier 1), or its first. */
 const better = (label: string, key: CardKey): DeckEntry => ({ label, card: card(key), upgraded: true });

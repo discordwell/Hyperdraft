@@ -1,0 +1,102 @@
+// What holds now (language.ts `Standing`), read here and nowhere else: from the carriages, front to back, then from what
+// cards played have left, then from the fittings. Each name is asked for at one place of the engine, which is where its
+// rule is done; how two of a kind count together is its row's `stack` (rows.ts).
+//
+// A rule with a limit (`first` so many each turn, or each fight with `inFight`; `uses` for one a card played left) holds
+// while it has a use left. Whoever does what it allows says so with `useUp`. One that starts late (`from`) holds from that
+// turn on.
+
+import type { Hold, HoldOf, Lasting, Rule, StandingName, TrainCtx } from "../types.ts";
+import { at } from "../types.ts";
+import { notBuilt } from "./rows.ts";
+import { sideOf } from "./side.ts";
+import { holdRow } from "./table.ts";
+import { carriages, coupledFlatcars } from "./who.ts";
+
+/** One rule that holds: its own key, the carriage it rides on (none for a fitting or what a card played left) and that carriage's card. */
+export type Held<W extends StandingName = StandingName> = { readonly rule: HoldOf<W>; readonly key: string; readonly flatcar: number | null; readonly card: number | null; readonly lasting: Lasting | null };
+
+const NONE: readonly Held<never>[] = [];
+
+/** Every rule of a name that holds now and has a use left. */
+export function held<W extends StandingName>(ctx: TrainCtx, what: W): readonly Held<W>[] {
+  if (!ctx.port.uses(what)) return NONE;
+  const out: Held<W>[] = [];
+  const add = (acts: readonly unknown[], by: string, flatcar: number | null, card: number | null): void => {
+    acts.forEach((a, i) => {
+      const rule = a as HoldOf<W>;
+      if (rule.do === "while" && rule.what === what) out.push({ rule, key: `${by}/${i}`, flatcar, card, lasting: null });
+    });
+  };
+  for (const f of coupledFlatcars(ctx)) {
+    const uid = ctx.s.cars[at(f)]!;
+    add(sideOf(ctx, uid) ?? [], String(uid), f, uid);
+  }
+  for (const l of ctx.s.lasting) if (l.rule.do === "while" && l.rule.what === what) out.push({ rule: l.rule as HoldOf<W>, key: l.key, flatcar: null, card: null, lasting: l });
+  for (const b of ctx.port.bolted()) add(b.rules, b.key, null, null);
+  if (out.length > 0 && holdRow(what).unbuilt === true) notBuilt(what);
+  return out.filter((h) => hasUse(ctx, h));
+}
+
+const usedOf = (ctx: TrainCtx, h: Held): Record<string, number> => (h.rule.inFight === true ? ctx.s.fight.used : ctx.s.turn.used);
+
+function hasUse(ctx: TrainCtx, h: Held): boolean {
+  if (h.lasting?.left === 0) return false;
+  if (((h.rule as { readonly from?: number }).from ?? 0) > ctx.port.turn()) return false;
+  return h.rule.first === undefined || (usedOf(ctx, h)[h.key] ?? 0) < h.rule.first;
+}
+const limited = (h: Held): boolean => h.rule.first !== undefined || h.lasting?.left !== undefined;
+
+const numberOf = (rule: Hold): number => (rule as { readonly n?: number }).n ?? (rule.what === "keepBlock" ? Infinity : 1);
+
+/** How much of a name holds now; `none` where nothing holds it. For a name with no number, 1. */
+export const holding = (ctx: TrainCtx, what: StandingName, none: number): number => stacked(what, held(ctx, what).map((h) => h.rule), none);
+
+/** Rules of one name counted together as its row says; `none` for no rule. */
+export function stacked(what: StandingName, rules: readonly Rule[], none: number): number {
+  const ns = rules.flatMap((r) => (r.do === "while" ? [numberOf(r)] : []));
+  if (ns.length === 0) return none;
+  switch (holdRow(what).stack) {
+    case "add":
+      return ns.reduce((a, b) => a + b, 0);
+    case "times":
+      return ns.reduce((a, b) => a * b, 1);
+    case "most":
+      return Math.max(...ns);
+    case "least":
+      return Math.min(...ns);
+    case "any":
+      return 1;
+  }
+}
+
+/** Whether a name holds at all. */
+export const holdsNow = (ctx: TrainCtx, what: StandingName): boolean => held(ctx, what).length > 0;
+
+/** Whether a name that says which carriages it is about is about the one on this flatcar. */
+export function reaches(ctx: TrainCtx, what: "safe" | "tuned" | "twice" | "fireproof", flatcar: number): boolean {
+  return held(ctx, what).some((h) => carriages(ctx, h.rule.who, { flatcar: h.flatcar, card: h.card }).includes(flatcar));
+}
+
+/** How many more times what a name allows can be done now: without end where a rule of it has no limit. */
+export function usesLeft(ctx: TrainCtx, what: StandingName): number {
+  return held(ctx, what).reduce((n, h) => n + (h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
+}
+
+/**
+ * What a name allows was done once: a rule with a limit has a use less. Rules that count together are each used; of those
+ * where one counts, one is, and none where one without a limit holds beside it.
+ */
+export function useUp(ctx: TrainCtx, what: StandingName): void {
+  const hs = held(ctx, what);
+  const stack = holdRow(what).stack;
+  const together = stack === "add" || stack === "times";
+  if (!together && stack === "any" && hs.some((h) => !limited(h))) return;
+  const best = holding(ctx, what, 0);
+  for (const h of together ? hs : hs.filter((x) => stack === "any" || numberOf(x.rule) === best).slice(0, 1)) {
+    if (h.lasting?.left !== undefined) h.lasting.left -= 1;
+    if (h.rule.first === undefined) continue;
+    const used = usedOf(ctx, h);
+    used[h.key] = (used[h.key] ?? 0) + 1;
+  }
+}

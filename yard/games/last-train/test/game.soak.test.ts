@@ -13,7 +13,8 @@ import { emptyStats, encounterState, greedyPolicy, makeBot, playEncounter, playM
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FoeKey } from "../content/keys.ts";
 import { EXAMPLE, FIGHT_KEYS, card, fight, foe } from "../content/keys.ts";
-import { carHit, enemyOpApply } from "../mechanics/train/foes.ts";
+import { enemyOpApply } from "../mechanics/train/foes.ts";
+import { carHit } from "../mechanics/train/hits.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { couple } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, TrainState } from "../mechanics/types.ts";

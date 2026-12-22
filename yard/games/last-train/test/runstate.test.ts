@@ -10,11 +10,14 @@ import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { TRAIN_ACTS, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
-import { berthOffer, offerOffer, pickUpOffer, pickUpSays } from "../mechanics/train/words.ts";
+import { berthOffer, offerOffer, pickUpOffer, pickUpSays } from "../mechanics/train/offers.ts";
+import { bolted, fittingHolds } from "./helpers/fake-port.ts";
 import { SECTION_9, edit, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
 
 const t = TRAIN_TUNING;
 const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {} };
+/** The carriages Long Siding adds to a fight's train. */
+const SIDING = fittingHolds("long_siding", "moreCars");
 
 /** A won fight: every foe at 1 health, then attacks played from the hand until the room is clear. */
 function win(s: GameState, game: Game = fixture): GameState {
@@ -38,19 +41,18 @@ describe("the train in the run", () => {
     expect(trainCarried(fixture, trainRunOf(s))).toBe(`train: ${t.startFlatcars} carriages`);
   });
 
-  it("starts a fight with the run's carriages, Long Siding's past them, and one fewer for Flying Switch's carriage arm", () => {
-    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set())).toBe(5);
-    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["long_siding"]))).toBe(5 + t.longSiding);
+  it("starts a fight with the run's carriages, Long Siding's past them, and one fewer with Flying Switch", () => {
+    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, [])).toBe(5);
+    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, bolted("long_siding"))).toBe(5 + SIDING);
     // Fork flying-switch, closed on `flatcar` by T5 r1: the switch takes a flatcar of its own.
-    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(4);
-    expect(fightFlatcars({ ...t, flyingSwitch: "free" }, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(5);
-    expect(trainIn(fightOf("first", SECTION_9, { fittings: ["long_siding"] })).flatcars).toBe(t.startFlatcars + t.longSiding);
+    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, bolted("flying_switch"))).toBe(4);
+    expect(trainIn(fightOf("first", SECTION_9, { fittings: ["long_siding"] })).flatcars).toBe(t.startFlatcars + SIDING);
   });
 
   // T5 r1 finding 13: the fight's header said "train: 3 flatcars" beside Long Siding's five.
   it("says the carriages the fight's train has on a fight's screen: Long Siding's counted", () => {
     const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
-    expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + t.longSiding} carriages`]);
+    expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + SIDING} carriages`]);
     expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} carriages`]);
   });
 
@@ -97,7 +99,7 @@ describe("the train in the run", () => {
   it("promise 23: from the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short", () => {
     const taken = takeBackCar(t, { ...fresh, flatcars: 5 });
     expect(taken.backCar).toBe("taken");
-    expect(fightFlatcars(t, taken, new Set())).toBe(4);
+    expect(fightFlatcars(t, taken, [])).toBe(4);
     expect(trainCarried(fixture, taken)).toBe("train: 4 carriages, the back carriage taken");
     // A plain fight won leaves it taken; the boss whose close brings it home (the fixture's `last`) brings it home.
     const run = (r: TrainRun): TrainRun => ({ ...r, flatcars: 5, backCar: "taken" });
@@ -108,7 +110,7 @@ describe("the train in the run", () => {
     expect(trainRunOf(win(boss))).toMatchObject({ flatcars: 5, backCar: "home" });
     // Under `backCar: "none"` the scene takes nothing.
     expect(takeBackCar({ ...t, backCar: "none" }, fresh)).toEqual(fresh);
-    expect(fightFlatcars({ ...t, backCar: "none" }, { ...fresh, backCar: "taken" }, new Set())).toBe(fresh.flatcars);
+    expect(fightFlatcars({ ...t, backCar: "none" }, { ...fresh, backCar: "taken" }, [])).toBe(fresh.flatcars);
   });
 
   it("promise 24: The Offer pays the shop's price for the card left on the siding, and the card is gone for the run", () => {

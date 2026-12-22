@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
 import { CHART } from "../content/map.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { numberWord } from "../mechanics/train/words.ts";
+import { numberWord } from "../mechanics/train/say.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 

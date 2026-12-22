@@ -8,10 +8,11 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { dataOf } from "../mechanics/train/data.ts";
-import type { FlatcarView } from "../mechanics/train/words.ts";
+import type { FlatcarView } from "../mechanics/train/view.ts";
 import type { FoeData, FoeRole } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { carWords, rulesAt } from "../mechanics/train/words.ts";
+import { rulesAt } from "../mechanics/train/rulebook.ts";
+import { carWords } from "../mechanics/train/words.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";

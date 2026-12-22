@@ -27,7 +27,7 @@ import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { numberWord } from "../mechanics/train/words.ts";
+import { numberWord } from "../mechanics/train/say.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
 import { STOPS, fightParts, foeParts, runParts } from "./parts.ts";

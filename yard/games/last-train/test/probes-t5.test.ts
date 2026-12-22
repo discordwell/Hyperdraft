@@ -11,11 +11,14 @@ import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import * as pack from "../content/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { CINDER, FITTING_KEYS, card, fight, foe } from "../content/keys.ts";
+import { CINDER, FITTING_KEYS, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
-import { carHit, enemyOpText } from "../mechanics/train/foes.ts";
+import { enemyOpText } from "../mechanics/train/foes.ts";
+import { carHit } from "../mechanics/train/hits.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { cardWords, fittingWords, trainRules, trainTell } from "../mechanics/train/words.ts";
+import { trainRules } from "../mechanics/train/rulebook.ts";
+import { trainTell } from "../mechanics/train/tells.ts";
+import { cardWords, relicWords } from "../mechanics/train/words.ts";
 import type { TrainCtx, TrainPort, TrainRun, TrainState, TrainTuning } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
@@ -266,7 +269,7 @@ describe("finding 9: the train's lines say what happened", () => {
   it("finding 9: no card, fitting or rule calls one pass of the train a 'run', the word a whole run has", () => {
     const pass = /\b(this|each|last|next|a given) run\b|\bfires twice each run\b/i;
     const texts: string[] = [
-      ...FITTING_KEYS.map((k) => fittingWords(k)),
+      ...FITTING_KEYS.map((k) => relicWords(game, game.content.relics[fitting(k)]!)!),
       ...trainRules().map((r) => r.text),
       ...CARD_KEYS.flatMap((k) => [0, 1].map((tier) => cardWords(game, cardDef(game.content, card(k)), tier) ?? "")),
     ];

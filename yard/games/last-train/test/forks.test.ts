@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, contentAt, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, contentAt, indexById, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { parseSpec } from "../../../harness/cmd/job.ts";
@@ -16,6 +16,7 @@ import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FITTING_KEYS } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";
+import { RELICS } from "../content/relics.ts";
 import { CARD_DEFS, KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
@@ -33,12 +34,13 @@ const forks = readForks(raw);
 const SEEDS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const noFiller = (): readonly CardKey[] => [];
 
-/** The content the contract states: the scaffold's chassis with the train's cards and both modules' tunings, as the pack states them. */
+/** The content the contract states: the scaffold's chassis with the train's cards, its fittings and both modules' tunings, as the pack states them. */
 const contract: Game = {
   ...scaffold,
   content: {
     ...scaffold.content,
     cards: Object.fromEntries(CARD_DEFS.map((d) => [d.id, d])) as unknown as Game["content"]["cards"],
+    relics: indexById(RELICS),
     tuning: { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } } as Game["content"]["tuning"],
   },
 };

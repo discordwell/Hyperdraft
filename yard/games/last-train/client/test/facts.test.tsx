@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import type { AshView } from "../../mechanics/ash/index.ts";
 import { highballCost, layCost } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
-import type { TrainView } from "../../mechanics/train/words.ts";
+import type { TrainView } from "../../mechanics/train/view.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { scenesSeen } from "../engine.tsx";

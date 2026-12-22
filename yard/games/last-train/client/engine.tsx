@@ -43,6 +43,7 @@ import { aimOf } from "../mechanics/train/aim.ts";
 import { playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEnds } from "../mechanics/train/payload.ts";
 import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
+import { boltedOf } from "../mechanics/train/bolted.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Lever, TrainRun } from "../mechanics/types.ts";
@@ -522,7 +523,7 @@ export const engine: Engine<Shape> = {
     const legal = legalOf(g, s, inner);
     const train = (s.inner.run.mech?.[TRAIN] ?? null) as TrainRun | null;
     const berths = berthCards(s.inner.run, train);
-    const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, new Set(s.inner.run.relics.map(String)));
+    const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, boltedOf(g, s.inner.run));
     return { inner, lays: s.lays, seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }) };
   },
   legal: (o) => o.legal,

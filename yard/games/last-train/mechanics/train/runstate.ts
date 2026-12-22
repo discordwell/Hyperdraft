@@ -9,7 +9,7 @@
 //   engine fell are lost for the run (core `loseForRun`, once the fight has closed; LN360), and under `flatcar` a
 //   flatcar goes with each.
 // - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
-//   `backCar: "short"`), plus `longSiding` with Long Siding, less one under Flying Switch's `flatcar` arm.
+//   `backCar: "short"`), and what the fittings add or take (`moreCars`, `boxcars`).
 // - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
 //   flatcars a fight starts with, before the fittings; in a fight, the flatcars the train has in it; then each Berth's
 //   card, "; Berth 2: Steam Hammer".
@@ -41,13 +41,16 @@
 
 import type { CardId, CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, dropFromRun, emitMech, foundTier, gainPlace, loseForRun, moneyWord, removableAt, rngKeys, rollBelow, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
+import type { Bolted, TrainRun, TrainState, TrainTuning } from "../types.ts";
 import { TRAIN } from "../types.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { BERTHS, card } from "../../content/keys.ts";
+import { boltedHolds } from "./bolted.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
-import { berthOffer, cardWords, offerOffer, offerSays, pickUpOffer, pickUpSays, trainTell } from "./words.ts";
+import { berthOffer, offerOffer, offerSays, pickUpOffer, pickUpSays } from "./offers.ts";
+import { trainTell } from "./tells.ts";
+import { cardWords } from "./words.ts";
 
 /** The train's acts at the chart's stops and in its row scenes, by name (content/map.ts; core `StopDoes` mech, `RowScene.does`). */
 export const TRAIN_ACTS = { pickUp: "pick-up", offer: "offer", backCar: "back-car", buck: "buck" } as const;
@@ -95,8 +98,11 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
     }
   }
   const home = won && caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
-  return { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
+  return { ...r, flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths), ...(r.owed === undefined ? {} : { owed: lessOwed(r.owed) }) };
 }
+
+/** What the run still owes, or is owed, after one fight more. */
+const lessOwed = (owed: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(owed).flatMap(([key, fights]) => (fights > 1 ? [[key, fights - 1]] : [])));
 
 /** A Pick-up taken (promise 22): a flatcar, or at the cap its riders' scrip, told either way. */
 function pickUpNow(sim: Sim, t: TrainTuning, r: TrainRun): TrainRun {
@@ -113,8 +119,8 @@ function pickUpNow(sim: Sim, t: TrainTuning, r: TrainRun): TrainRun {
 /** Whether the train runs a flatcar short now: the back car taken, under `backCar: "short"`. */
 const short = (t: TrainTuning, r: TrainRun): boolean => r.backCar === "taken" && t.backCar === "short";
 
-export function fightFlatcars(t: TrainTuning, r: TrainRun, fittings: ReadonlySet<string>): number {
-  return r.flatcars - (short(t, r) ? 1 : 0) + (fittings.has("long_siding") ? t.longSiding : 0) - (fittings.has("flying_switch") && t.flyingSwitch === "flatcar" ? 1 : 0);
+export function fightFlatcars(t: TrainTuning, r: TrainRun, bolted: readonly Bolted[]): number {
+  return Math.max(1, r.flatcars - (short(t, r) ? 1 : 0) + boltedHolds(bolted, "moreCars", 0) + boltedHolds(bolted, "boxcars", 0));
 }
 
 export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState | null = null, run: RunState | null = null): string | null {

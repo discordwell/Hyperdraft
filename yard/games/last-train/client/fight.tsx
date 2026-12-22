@@ -42,7 +42,7 @@ import type { EnemyView, Observation } from "../../../packages/core/src/index.ts
 import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { rulesAt } from "../mechanics/train/words.ts";
+import { rulesAt } from "../mechanics/train/rulebook.ts";
 import type { Held as HeldOver, Rest } from "./ahead.tsx";
 import { COMES, CarriageWork, Comes, Sight, WorkLines, comesHeight, comesOf, countAfter, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";

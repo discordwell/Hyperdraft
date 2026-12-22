@@ -124,8 +124,8 @@
     {
      "name": "past-hand",
      "sets": {
-      "cards.dining_car.mech.train.coupled.0.0.hears": "thirdPast",
-      "cards.dining_car.mech.train.coupled.1.0.hears": "thirdPast"
+      "cards.dining_car.mech.train.coupled.0.0.hears": "drawnPast",
+      "cards.dining_car.mech.train.coupled.1.0.hears": "drawnPast"
      }
     }
    ],
@@ -234,13 +234,7 @@
     {
      "name": "free",
      "sets": {
-      "tuning.mech.train.flyingSwitch": "free"
-     }
-    },
-    {
-     "name": "idle",
-     "sets": {
-      "tuning.mech.train.flyingSwitch": "idle"
+      "relics.flying_switch.mech.rules.1.n": 0
      }
     }
    ],
@@ -331,7 +325,7 @@
  ],
  "job": {
   "what": "last-train's train forks on the real modules, each arm on its population for its fork's players (players/forks.ts), with LN280's four numbers on every arm",
-  "arms": 27,
+  "arms": 26,
   "seeds": 40,
   "interval": "whole runs of 40 dev seeds, paired by seed across arms: a difference in runs won under about seven runs is noise (binomial at the 10 to 25% won read at four seeds); a share of fights, read over the about 200 Act 1 fights a population of whole runs plays, about 0.07 either way, and wider in Acts 2 and 3 while runs end in Act 1; LN280's payback and every-flatcar-against-half are read on the chunk's first 8 seeds, a direction and not a size (measured by the forks unit, T4 r1, 2026-12-13)",
   "chunks": [
@@ -781,29 +775,6 @@
      "flying-switch",
      "--arm",
      "free",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 40
-   },
-   {
-    "id": "flying-switch-idle",
-    "cmd": [
-     "node",
-     "games/last-train/players/forks.ts",
-     "--fork",
-     "flying-switch",
-     "--arm",
-     "idle",
      "--pool",
      "dev",
      "--from",

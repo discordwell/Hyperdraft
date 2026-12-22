@@ -644,7 +644,7 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
   });
 
   it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
-    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
+    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac", pink: "pink" } as const;
     const strong = (await jobs()).flatMap((j) => {
       const card = carOf(j.file);
       const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
@@ -687,7 +687,7 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
   });
 
   it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
-    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac" } as const;
+    const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac", pink: "pink" } as const;
     const strong = (await jobs()).flatMap((j) => {
       const card = carOf(j.file);
       const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;

@@ -173,24 +173,22 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
       }
   });
 
-  it("promise 1: Flying Switch frees the first lay as each of its three arms says, and the second pays", () => {
-    for (const arm of ["free", "flatcar", "idle"] as const)
-      for (const played of [0, 1]) {
-        const f = fakeFight();
-        f.fittings.add("flying_switch");
-        f.energy = 1;
-        addCard(f, CS, "coal_shovel");
-        addCard(f, SH, "steam_hammer");
-        f.hand = [CS, SH];
-        const ctx = fakeCtx(f, { flatcars: 4, tuning: { flyingSwitch: arm } });
-        ctx.s.turn.played = played;
-        const frees = arm !== "idle" || played === 0;
-        const at = `${arm}, ${played} played`;
-        expect(layCost(ctx, CS, 0), at).toBe(frees ? 0 : 1);
-        expect(layCost(ctx, SH, 1), at).toBe(1);
-        // The price the train takes reads it: two 1-cost lays on 1 energy only when the first is free.
-        expect(whistleProblem(ctx, `${CS}@1,${SH}@2`, named(f)) === null, at).toBe(frees);
-      }
+  it("promise 1: Flying Switch frees the first lay of a turn, cards played before it or not, and the second pays", () => {
+    for (const played of [0, 1]) {
+      const f = fakeFight();
+      f.energy = 1;
+      addCard(f, CS, "coal_shovel");
+      addCard(f, SH, "steam_hammer");
+      f.hand = [CS, SH];
+      const ctx = fakeCtx(f, { flatcars: 4 });
+      ctx.s.turn.count.played = played;
+      const both = `${CS}@1,${SH}@2`;
+      expect(whistleProblem(ctx, both, named(f)), `${played} played, without it`).toBe("laying Coal Shovel and Steam Hammer costs 2 energy: you have 1");
+      f.fittings.add("flying_switch");
+      expect([layCost(ctx, CS, 0), layCost(ctx, SH, 1)], `${played} played`).toEqual([0, 1]);
+      // The price the train takes reads it: two 1-cost lays on 1 energy.
+      expect(whistleProblem(ctx, both, named(f)), `${played} played`).toBeNull();
+    }
     const f = fakeFight();
     addCard(f, CS, "coal_shovel");
     f.hand = [CS];

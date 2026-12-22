@@ -23,17 +23,18 @@ import { game } from "../content/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { EXAMPLE, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { plan } from "../bible/plan.ts";
-import { FOES, MODEL } from "../content/foes.ts";
+import { FOES } from "../content/foes.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { runTrain } from "../mechanics/train/run.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import { nothingNext } from "../mechanics/train/turn.ts";
 import type { HandRates, Leaf } from "../mechanics/train/value.ts";
 import { FOE_ALIVE, FOE_HP, HORIZON, blockShare, extraPlays, leafOf, playRuns, runsWorth, trainValue } from "../mechanics/train/value.ts";
 import type { TrainCtx, TrainRun, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
-import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
+import { addCard, fakeCtx, fakeFight, fittingHolds, onFlatcar } from "./helpers/fake-port.ts";
 
 const YARD = new URL("../../../", import.meta.url).pathname;
 const DEV = seedsOf("dev", 1)[0]!;
@@ -58,7 +59,8 @@ function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly a
 }
 
 /** A Company Town's model standing at `hp`. */
-const model = (hp: number) => ({ key: MODEL, hp, at: FOES[MODEL].data.at, role: "model", inWay: FOES[MODEL].data.inWay === true }) as const;
+const MODEL = FOES.town_model.data;
+const model = (hp: number) => ({ key: "town_model", hp, at: MODEL.at, role: "model", inWay: MODEL.inWay === true }) as const;
 
 /**
  * A train on a fake Company Town fight: the cards (Headbutt alone by default, at `tier`) on flatcars from 1, the Town at
@@ -68,7 +70,7 @@ function townTrain(models: readonly ReturnType<typeof model>[], o: { readonly to
   const town = FOES.company_town;
   const f = fakeFight([{ key: "company_town", hp: o.town ?? 75, at: town.data.at, role: "town" }, ...models]);
   const cars = o.cars ?? ["headbutt"];
-  const ctx = fakeCtx(f, { flatcars: Math.max(4, cars.length), foes: { company_town: town.data, [MODEL]: FOES[MODEL].data } });
+  const ctx = fakeCtx(f, { flatcars: Math.max(4, cars.length), foes: { company_town: town.data, town_model: MODEL } });
   cars.forEach((k, i) => onFlatcar(ctx, f, i + 1, addCard(f, i + 1, k, o.tier ?? 0)));
   return { f, ctx };
 }
@@ -220,12 +222,12 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const hopper = playRuns(trainOn(["ash_hopper"], { hp: 100 }).ctx, leafWith({ cinders: 2 })).runs[0]!;
     expect([hopper.dmg, hopper.hpLost]).toEqual([2 * 13, 0]);
     bare.f.fittings.add("asbestos_gloves");
-    expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * bare.ctx.ash.gloves);
+    expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * fittingHolds("asbestos_gloves", "softCinders"));
   });
 
   it("the cards and energy kept for the next turn are there as it starts, and only then", () => {
     const { ctx } = trainOn(["headbutt"], { hp: 100 });
-    ctx.s.next = { draw: 2, energy: 1 };
+    ctx.s.next = { ...nothingNext(), draw: 2, energy: 1 };
     expect(playRuns(ctx, leafWith()).runs.slice(0, 2).map((r) => [r.draws, r.energy])).toEqual([[2, 1], [0, 0]]);
     expect(runsWorth(ctx, leafWith({ hand: STARTER_HAND }))).toBeGreaterThan(runsWorth(trainOn(["headbutt"], { hp: 100 }).ctx, leafWith({ hand: STARTER_HAND })));
   });

@@ -6,7 +6,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cardDef, variantsOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { card } from "../content/keys.ts";
+import { card, fitting } from "../content/keys.ts";
+import { relicRules } from "../mechanics/train/bolted.ts";
 import { cardData } from "../mechanics/train/data.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { FORKS_FILE } from "../players/forks.ts";
@@ -51,15 +52,15 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
   });
 
   it("the pack holds the closed arms that changed it: chain loop, Flying Switch's carriage, the hopper's every Cinder", () => {
-    const t = trainTuning(game);
-    expect([t.chain, t.flyingSwitch]).toEqual(["loop", "flatcar"]);
+    expect(trainTuning(game).chain).toBe("loop");
+    expect(relicRules(game.content.relics[fitting("flying_switch")]!)).toContainEqual({ do: "while", what: "moreCars", n: -1 });
     const hopper = cardData(cardDef(game.content, card("ash_hopper")))!;
     expect(hopper.coupled.map((acts) => acts[0])).toMatchObject([{ do: "burn", n: "all" }, { do: "burn", n: "all" }]);
   });
 
   it("past-hand plays the pack with a coupled Dining Car that hears the third card past the hand", () => {
     const heard = (g: typeof game) => cardData(cardDef(g.content, card("dining_car")))!.coupled.map((acts) => (acts[0]?.do === "on" ? acts[0].hears : null));
-    expect(heard(game)).toEqual(["thirdDraw", "thirdDraw"]);
-    expect(heard(withNamedTuning(game, "past-hand"))).toEqual(["thirdPast", "thirdPast"]);
+    expect(heard(game)).toEqual(["drawn", "drawn"]);
+    expect(heard(withNamedTuning(game, "past-hand"))).toEqual(["drawnPast", "drawnPast"]);
   });
 });

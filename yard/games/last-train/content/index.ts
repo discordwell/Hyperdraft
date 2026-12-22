@@ -1,4 +1,4 @@
-// The game: 39 card kinds and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
+// The game: the cards and the Cinder, the foes and fights of three acts, the fittings, and the two modules, `train`
 // (defining) and `ash` (risk), the run travelled on the chart of the line (content/map.ts). The Slag Run, a fight opened
 // alone, starts from content/starts.ts.
 //
@@ -25,7 +25,7 @@ import type { TrainGameTuning } from "../mechanics/types.ts";
 import { ACTS, CASES, LEADS } from "./fights.ts";
 import { CHART } from "./map.ts";
 import { EAR_TAG, words } from "./words.ts";
-import { RELICS } from "./fittings.ts";
+import { RELICS } from "./relics.ts";
 import { PEOPLE } from "./seams.ts";
 import { ENEMIES, STATUSES } from "./foes.ts";
 import { STARTER, card } from "./keys.ts";

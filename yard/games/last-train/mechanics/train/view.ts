@@ -1,0 +1,113 @@
+// What a player sees of the train: the observation's `mech.train`, and the text game's lines for it.
+
+import type { Game, Json, Words } from "../../../../packages/core/src/index.ts";
+import type { Paint, TrainState } from "../types.ts";
+import { countOf } from "../types.ts";
+import { dataOf } from "./data.ts";
+import type { Place } from "./rows.ts";
+import { aflame, carWords } from "./words.ts";
+
+/** One carriage as the player sees it. `sits`: why it sits out the next pass, or null. `chip`: what it will do there. */
+export type FlatcarView = {
+  readonly flatcar: number;
+  readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
+  readonly boarded: boolean;
+  readonly sits: "boarder" | "drag" | null;
+  readonly chip: string;
+  /** The cows aboard. */
+  readonly cows: number;
+  /** Alight: how many of your turns' ends it has left, this one's among them (1: it burns up as this turn ends). Null: not alight. */
+  readonly alight: number | null;
+  /** The damage this carriage dealt in the last whole pass (count `hardest`: the Devil's Reach takes the most). */
+  readonly last: number;
+};
+
+/**
+ * The observation's `mech.train`: every count the train declares (counts.ts) is here. `hook`: the names of the cards
+ * the Hangman's hook holds. `repeats`: this turn's, which the cards count. `drawnPast`: cards drawn past the hand this turn.
+ */
+export type TrainView = {
+  readonly heat: number;
+  readonly drag: number;
+  readonly free: number;
+  readonly flatcars: readonly FlatcarView[];
+  readonly hook: readonly string[];
+  readonly built: number;
+  readonly repeats: number;
+  readonly drawnPast: number;
+  /** The cows waiting in the cab for the next card coupled. */
+  readonly cab: number;
+  /** The foe the player set the sight on, or null: the train takes the weakest it can reach (aim.ts `aimOf`). */
+  readonly aim: number | null;
+  /** The carriages the foes' shown moves go for on the train as it stands, in train order (types.ts `carsNamed`). */
+  readonly named: readonly number[];
+};
+
+/** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
+function dragged(s: TrainState): ReadonlySet<number> {
+  const coupled = Object.keys(s.cars)
+    .map(Number)
+    .sort((a, b) => a - b);
+  return new Set(s.drag <= 0 ? [] : coupled.slice(-s.drag));
+}
+
+/** A coupled or hooked card as the view names it: its name, kind and tier. */
+export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
+
+/** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. `named`: the carriages the foes are going for. */
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, named: readonly number[] = []): Json {
+  const data = dataOf(game);
+  const drag = dragged(s);
+  // The loaded carriages as the acts read them (run.ts `coupledFlatcars`), for each one's words where it stands.
+  const coupled = Object.keys(s.cars)
+    .map(Number)
+    .filter((f) => s.cars[String(f)] !== undefined);
+  const flatcars: FlatcarView[] = [];
+  for (let f = 1; f <= s.flatcars; f++) {
+    const uid = s.cars[String(f)];
+    const boarded = s.boarders[String(f)] !== undefined;
+    if (uid === undefined) {
+      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "empty", cows: 0, alight: null, last: 0 });
+      continue;
+    }
+    // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
+    const c = cards[String(uid)];
+    const alight = s.alight[String(uid)];
+    const aboard = s.cows[String(uid)] ?? 0;
+    const sits = boarded ? "boarder" : drag.has(f) ? "drag" : null;
+    const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight }) };
+    const does = c === undefined ? null : carWords(game, c.key, c.tier, place);
+    const chip = sits !== null ? `Sits out: ${sits === "boarder" ? "a foe stands on it" : "Drag"}.${aflame(alight, false)}` : (does ?? `A dead carriage.${aflame(alight, false)}`);
+    flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: (c === undefined ? null : data(c.key))?.paint ?? null }, boarded, sits, chip, cows: aboard, alight: alight ?? null, last: s.lastRun[String(uid)] ?? 0 });
+  }
+  const view: TrainView = {
+    heat: s.heat,
+    drag: s.drag,
+    free: flatcars.filter((x) => x.card === null).length,
+    flatcars,
+    hook: s.hook.map((uid) => cards[String(uid)]?.name ?? "a card"),
+    built: s.built,
+    repeats: countOf(s.turn, "repeat"),
+    drawnPast: countOf(s.turn, "drawnPast"),
+    cab: s.cab,
+    aim: s.aim,
+    named,
+  };
+  return view as unknown as Json;
+}
+
+/** The text game's lines for the train's view. */
+export function trainNarrate(view: Json, words: Words): readonly string[] {
+  void words;
+  const v = view as unknown as TrainView;
+  const aboard = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard.`);
+  const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} carriages empty.`];
+  // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
+  for (const f of v.flatcars) lines.push(f.card === null ? `  Carriage ${f.flatcar}: empty.` : `  Carriage ${f.flatcar}: ${f.card.name}${f.card.paint === null ? "" : ` (${f.card.paint})`}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
+  if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
+  if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
+  if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
+  if (v.hook.length > 0) lines.push(`  On the Hangman's hook: ${v.hook.join(", ")}.`);
+  if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
+  return lines;
+}

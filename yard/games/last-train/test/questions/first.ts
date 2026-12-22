@@ -28,18 +28,18 @@ const eco = game.content.economy;
 const BUTT = actOf("headbutt", "coupled", "hit").n;
 const HEADBUTT = actOf("headbutt", "played", "hit").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
-const FLYWHEEL = actOf("flywheel", "coupled", "hitPer").n;
+const FLYWHEEL = actOf("flywheel", "coupled", "hit").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
-const WHISTLE = actOf("whistle_stop", "coupled", "hitPer").n;
-const JET = actOf("scalding_jet", "coupled", "hitAll").n;
-const POWDER = actOf("powder_car", "played", "hitAll").n;
-const POWDER_GOES = actOf("powder_car", "coupled", "hitAll").n;
-const VALVE = actOf("pressure_valve", "coupled", "spend").heat;
+const WHISTLE = actOf("whistle_stop", "coupled", "hit").n;
+const JET = actOf("scalding_jet", "coupled", "hit").n;
+const POWDER = actOf("powder_car", "played", "hit").n;
+const POWDER_GOES = actOf("powder_car", "coupled", "hit").n;
+const VALVE = Number(actOf("pressure_valve", "coupled", "spend").n);
 const TRIP = actOf("trip_hammer", "coupled", "hit").n;
-const KITCHEN = actOf("kitchen_car", "played", "hitPer").n;
+const KITCHEN = actOf("kitchen_car", "played", "hit").n;
 const COWHAND_CAR = actOf("cowhand", "coupled", "hit").n;
 /** The cows a better Cowhand puts aboard, played. */
 const COWS = actOf("cowhand", "played", "cows", 1).n;
@@ -49,8 +49,8 @@ const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLANKET = actOf("ash_blanket", "coupled", "block").n;
 const BUCKSHOT = actOf("buckshot", "coupled", "hit") as { readonly n: number; readonly times: number };
 /** What a played Steer Into It deals for each Block it loses. */
-const STEERS = actOf("ram", "played", "ram").bps / 10_000;
-const DONE = KINDS.well_done.coupled[0].flatMap((a) => (a.do === "if" && a.when.is === "heat" ? [a.when.n] : []))[0]!;
+const STEERS = actOf("ram", "played", "hit").n;
+const DONE = actOf("well_done", "coupled", "if").when.least!;
 /** What a hit does to a Flagged foe. */
 const flags = (n: number): number => Math.floor((n * 3) / 2);
 

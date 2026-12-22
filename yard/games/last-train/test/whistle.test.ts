@@ -7,8 +7,10 @@ import type { CardKey } from "../content/keys.ts";
 import { playCard } from "../mechanics/train/acts.ts";
 import { layCost } from "../mechanics/train/payload.ts";
 import { fireCar, freshTurn, runTrain } from "../mechanics/train/run.ts";
+import { nothingNext } from "../mechanics/train/turn.ts";
 import { couple, whistle } from "../mechanics/train/whistle.ts";
 import type { FoeRole, TrainCtx, TrainTuning, Trouble, Whistle } from "../mechanics/types.ts";
+import { countOf } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -327,11 +329,11 @@ describe("the end of the turn, in order", () => {
     car(ctx, f, 1, 1, "dining_car");
     held(f, 2, "mail_car");
     f.draws = [addCard(f, 50, "brace")];
-    ctx.s.turn.drawn = 2;
+    ctx.s.turn.count.drawn = 2;
     whistle(ctx, plain([2, 2]));
     // The Mail Car's card is the turn's third, so the Dining Car pays: both wait.
-    expect([ctx.s.next, f.hand, f.energy]).toEqual([{ draw: 1, energy: 1 }, [], 2]);
-    expect([ctx.s.turn.drawn, ctx.s.turn.drawnPast]).toEqual([3, 1]);
+    expect([ctx.s.next, f.hand, f.energy]).toEqual([{ ...nothingNext(), draw: 1, energy: 1 }, [], 2]);
+    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast")]).toEqual([3, 1]);
     expect([told(f, "later"), told(f, "laterEnergy")]).toEqual([[1], [1]]);
     // A carriage a foe sets off in its own turn: kept too, and told as it comes.
     fireCar(ctx, 2, { activated: false, by: null, how: "hand" });

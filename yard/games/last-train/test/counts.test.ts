@@ -14,9 +14,9 @@ import type { CardKey, FightKey } from "../content/keys.ts";
 import { STARTER, card, fight } from "../content/keys.ts";
 import { CORE_MECHANICS, TRAIN_COUNTS, TRAIN_COUNT_IDS, freeFlatcars, setFree } from "../mechanics/train/counts.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import type { TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { TRAIN, countOf } from "../mechanics/types.ts";
 
 type Id = (typeof TRAIN_COUNT_IDS)[number];
 const DEV = seedsOf("dev", 1)[0]!;
@@ -247,8 +247,9 @@ describe("the train's counts: one for each count a fight shows", () => {
     const set = (id: Id, n: number, from = s, foe?: number) => edit(from, (es, t) => setCount(es, t, id, n, foe));
     for (const id of ["heat", "drag", "repeats", "drawn"] as const) expect(count(set(id, 7), id)).toBe(7);
     // The repeats are the turn's, which the cards read; a card drawn past the hand raises the turn's drawn cards with it.
-    expect(trainOf(set("repeats", 3)).turn.repeats).toBe(3);
-    expect(trainOf(set("drawn", 2)).turn.drawn).toBe(trainOf(s).turn.drawn + 2 - trainOf(s).turn.drawnPast);
+    expect(countOf(trainOf(set("repeats", 3)).turn, "repeat")).toBe(3);
+    const { turn } = trainOf(s);
+    expect(countOf(trainOf(set("drawn", 2)).turn, "drawn")).toBe(countOf(turn, "drawn") + 2 - countOf(turn, "drawnPast"));
     // Free flatcars: more behind the last; fewer takes the free ones from the back, the cars behind moving up in order.
     expect(count(set("free", 4), "free")).toBe(4);
     expect(trainOf(set("free", 4)).flatcars).toBe(7);
@@ -317,7 +318,7 @@ describe("the train's counts: one for each count a fight shows", () => {
     step1("free", scene("a2_gang", ["brace"], (es) => hand(es, [X(0)])), `endTurn:${X(0)}@1`);
     // Repeat fires: Double Shift coupled behind a car and Double Shift played raise them; the next run starts afresh.
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), shows(es, 0, 1))), "endTurn:");
-    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]), t.turn.woke.push(X(0)))), `play:${X(1)}`);
+    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]), (t.turn.acted[X(0)] = 1))), `play:${X(1)}`);
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), setCount(es, t, "repeats", 3), shows(es, 0, 1))), "endTurn:");
     // Cards drawn past the hand: Mail Car played and coupled draw them; the next turn starts afresh.
     step1("drawn", scene("a2_gang", ["mail_car"], (es) => hand(es, [X(0)])), `play:${X(0)}`);

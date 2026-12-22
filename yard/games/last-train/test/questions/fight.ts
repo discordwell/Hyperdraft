@@ -12,6 +12,7 @@ import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
+import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
@@ -54,7 +55,7 @@ const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
-const TRIPLE = actOf("runaway_boiler", "played", "doubleHeat", 1).by ?? 2;
+const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
@@ -62,7 +63,9 @@ const HOPPER_PLAYED = actOf("ash_hopper", "played", "hit").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
-const POWDER = actOf("powder_car", "played", "hitAll").n;
+const POWDER = actOf("powder_car", "played", "hit").n;
+/** The Heat Ash Pan makes from each coupled Cinder. */
+const PAN = FITTINGS.ash_pan.rules[0].n;
 /** What a Runaway Boiler costs with this much Heat left. */
 const boils = (heat: number): number => Math.floor(heat / t.boilerEvery);
 /** The Block the Hangman Express gains with its second move. */
@@ -318,7 +321,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat. With Ash Pan two Cinders riding make ${2 * PAN} Heat in each pass, and none without it.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -330,7 +333,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)], bolted("ash_pan")),
-        script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 2 * t.ashPan)), end(), now(seen("heat", 4 * t.ashPan))],
+        script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 2 * PAN)), end(), now(seen("heat", 4 * PAN))],
       },
       { setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)]), script: [end("{Ash1}@1,{Ash2}@2"), now(seen("heat", 0))] },
     ],
@@ -355,10 +358,10 @@ export const PROOFS: Proofs = {
   },
   "ash-pan-drag": {
     says: "yes",
-    shows: `Ash Pan's ${t.ashPan} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
+    shows: `Ash Pan's ${PAN} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
     plays: [
-      { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", t.ashPan))] },
-      { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", t.ashPan))] },
+      { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", PAN))] },
+      { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
     ],
   },
   "dead-shift": {
@@ -436,7 +439,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "Runaway Boiler played, and Steam Hammer laid. It fells the Yard Bull as it couples, and the Boiler costs nothing. With a Brace laid instead it costs its damage.",
     plays: [true, false].map((wins): Play => {
-      const left = SHOVEL_BETTER - (actOf("steam_hammer", "played", "blast").part as number);
+      const left = SHOVEL_BETTER - (Number(actOf("steam_hammer", "played", "spend").n));
       const heat = (left + SHOVEL_BETTER) * TRIPLE;
       return {
         setup: fightOf("a1_gate", BULL, [...STRIKE, ...spare(3), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Laid", "steam_hammer"), ...spare(7, 4)], { hp: 50 }),
@@ -702,7 +705,7 @@ export const PROOFS: Proofs = {
           end("{Head}@1"),
           play("Cut"),
           end(`{${again ? "Head" : "New"}}@1,{Fly}@2`),
-          now(events(...[couples(again ? "Head" : "New", 1), couples("Fly", 2)], ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2, [], again ? actOf("flywheel", "coupled", "hitPer").n : 0), "build:2", ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2), "run:2")),
+          now(events(...[couples(again ? "Head" : "New", 1), couples("Fly", 2)], ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2, [], again ? actOf("flywheel", "coupled", "hit").n : 0), "build:2", ...fires(again ? "Head" : "New", 1, [], BUTT), ...fires("Fly", 2), "run:2")),
         ],
       })),
     ],

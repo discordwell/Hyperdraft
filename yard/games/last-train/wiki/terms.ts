@@ -7,219 +7,30 @@
 // - 2026-12-13, LN216 and LN217: the owner's words on his eight cards are "carriage" and "activate", so every page says
 //   those. A place on the train with no card is an "empty carriage" (the id `flatcar`, which the client links).
 // - Every number is read from the pack (`trainTuning`, `ashTuning`, the economy, the foes, the cards), never typed.
-// - `makes` and `reads` are read from the cards' acts (`ACT_TERMS`, a row for every kind of act the train knows, so a new
-//   one states its terms here), the fittings (`FITTING_TERMS`) and the foes' words to the train (`foeRoles`).
+// - `makes` and `reads` are read from the words each card, fitting and foe is written in (reads.ts).
 // - Nothing here names a foe first met in the last act: the wiki keeps those out (packages/wiki/src/ask.ts `spoilerFoe`).
 
-import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
 import { goldRange } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
-import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES, STRENGTH } from "../content/foes.ts";
+import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import { cardData, flatActs } from "../mechanics/train/data.ts";
-import { LONG_SIDING_DRAW } from "../mechanics/train/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { numberWord } from "../mechanics/train/words.ts";
-import type { Act, ActKind, Cond, FoeData, Hears, Tally } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { numberWord } from "../mechanics/train/say.ts";
+import type { ActKind, FoeData } from "../mechanics/types.ts";
 import { runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
+import type { TermId } from "./reads.ts";
+import { T, actOn, cardsThat, fittingNumber, numberOn, reading } from "./reads.ts";
+
+export { T, reading } from "./reads.ts";
 
 const GAME = "last-train";
-
-/** Every term's id, so the readings and the rows name one list. A status's is the status's id: Strength's, and Flagged's. */
-export const T = {
-  train: "train",
-  locomotive: "locomotive",
-  caboose: "caboose",
-  carriage: "carriage",
-  play: "play",
-  lay: "lay",
-  couple: "couple",
-  pass: "pass",
-  activate: "activate",
-  repeat: "repeat",
-  sitOut: "sit-out",
-  heat: "heat",
-  drag: "drag",
-  highball: "highball",
-  wide: "wide-open",
-  alight: "alight",
-  cows: "cows-aboard",
-  cinder: "cinder",
-  ash: "ash",
-  dead: "dead-carriage",
-  turnStart: "start-of-turn",
-  turnEnd: "end-of-turn",
-  energy: "energy",
-  block: "block",
-  strength: STRENGTH,
-  flagged: "exposed",
-  later: "next-turn",
-  intent: "intent",
-  ahead: "ahead",
-  alongside: "alongside",
-  aboard: "aboard",
-  aim: "aim",
-  inWay: "in-the-way",
-  loose: "knocked-loose",
-  uncouple: "uncouple",
-  hook: "hook",
-  rear: "back-carriage",
-  front: "front-carriage",
-  backCar: "carriage-short",
-  model: "model",
-  smoke: "smoke",
-  deck: "deck",
-  drawPile: "draw-pile",
-  discard: "discard-pile",
-  pastHand: "past-your-hand",
-  colour: "colour",
-  fitting: "fitting",
-  berth: "berth",
-  money: "money",
-  pickUp: "pick-up",
-  water: "water",
-  shop: "shop",
-  find: "find",
-  offer: "the-offer",
-  hardFight: "hard-fight",
-  hard: "hard",
-  map: "map",
-  fight: "fight",
-  boss: "boss",
-  health: "health",
-} as const;
-type TermId = (typeof T)[keyof typeof T];
-
-// ---- the reading: what makes and reads each term, from the pack's data ------------------------------------------------
-
-type Says = { readonly makes?: readonly TermId[]; readonly reads?: readonly TermId[] };
-const NONE: Says = {};
-
-/** The count a card reads, by its tally (mechanics/types.ts `Tally`). */
-const TALLY_TERMS: Readonly<Record<Tally, TermId>> = {
-  repeatsRun: T.repeat,
-  repeatsTurn: T.repeat,
-  drawnPast: T.pastHand,
-  named: T.intent,
-  cinders: T.cinder,
-  cardsPlayed: T.play,
-  heatCars: T.heat,
-  heatRun: T.heat,
-  hitCars: T.pass,
-};
-/** What a listening carriage hears, by what it hears (`Hears`). */
-const HEARS_TERMS: Readonly<Record<Hears, readonly TermId[]>> = {
-  carHit: [],
-  thirdDraw: [],
-  thirdPast: [T.pastHand],
-  carHeat: [T.heat],
-  lost: [T.loose],
-  cardPlayed: [T.play],
-  burned: [T.cinder],
-  stopped: [T.block],
-};
-/** What an "if" reads of the train. */
-const COND_TERMS: Readonly<Record<Cond["is"], TermId>> = { heat: T.heat, repeated: T.repeat };
-/** A carriage activated by a card: a repeat (Flywheel counts it). */
-const ACTIVATES: Says = { makes: [T.activate, T.repeat] };
-
-/** What one act makes and reads, by its kind (mechanics/types.ts `Act` says what each does). */
-const ACT_TERMS: { readonly [K in ActKind]: (a: Extract<Act, { readonly do: K }>) => Says } = {
-  hit: (a) => joined((a.fells ?? []).map(saysOf)),
-  hitAll: () => NONE,
-  hitPer: (a) => ({ reads: [TALLY_TERMS[a.per]] }),
-  blast: () => ({ reads: [T.heat] }),
-  ram: () => ({ reads: [T.block] }),
-  block: () => ({ makes: [T.block] }),
-  blockPer: (a) => ({ makes: [T.block], reads: [TALLY_TERMS[a.per]] }),
-  flag: () => ({ makes: [T.flagged] }),
-  draw: () => ({ makes: [T.pastHand] }),
-  drawPer: (a) => ({ makes: [T.pastHand], reads: [TALLY_TERMS[a.per]] }),
-  energy: () => ({ makes: [T.energy] }),
-  heat: (a) => ({ makes: [T.heat], ...(a.ifAhead === undefined ? {} : { reads: [T.heat] }) }),
-  heatPer: (a) => ({ makes: [T.heat], reads: [TALLY_TERMS[a.per]] }),
-  doubleHeat: () => ({ makes: [T.heat], reads: [T.heat] }),
-  boiler: () => ({ reads: [T.heat] }),
-  spend: (a) => joined([{ reads: [T.heat] }, ...a.then.map(saysOf), ...(a.else ?? []).map(saysOf)]),
-  fire: () => ACTIVATES,
-  fireAll: () => ACTIVATES,
-  swap: (a) => (a.fire ? ACTIVATES : NONE),
-  again: () => ACTIVATES,
-  loose: () => ({ makes: [T.loose] }),
-  uncouple: (a) => joined([{ makes: [T.uncouple, T.loose] }, ...(a.then ?? []).map(saysOf)]),
-  highball: () => ({ makes: [T.highball, T.cinder], reads: [T.drag] }),
-  cows: () => ({ makes: [T.cows] }),
-  light: () => ({ makes: [T.alight] }),
-  burn: (a) => joined([{ reads: [T.cinder, T.ash] }, ...a.each.map(saysOf), ...(a.else ?? []).map(saysOf)]),
-  throw: () => ({ makes: [T.cinder, T.ash] }),
-  if: (a) => joined([{ reads: [COND_TERMS[a.when.is]] }, ...a.then.map(saysOf), ...(a.else ?? []).map(saysOf)]),
-  on: (a) => joined([{ reads: HEARS_TERMS[a.hears] }, ...a.then.map(saysOf)]),
-};
-function saysOf(a: Act): Says {
-  return (ACT_TERMS[a.do] as (x: Act) => Says)(a);
-}
-function joined(xs: readonly Says[]): Says {
-  return { makes: xs.flatMap((x) => x.makes ?? []), reads: xs.flatMap((x) => x.reads ?? []) };
-}
-const rolesIn = (s: Says): RoleOf[] => [...new Set(s.makes ?? [])].map((term): RoleOf => ({ term, role: "makes" })).concat([...new Set(s.reads ?? [])].map((term) => ({ term, role: "reads" })));
-
-/** A card's: both its lines' acts at the tier. A card that can't be played (the Cinder, Hard's Ear Tag) is a dead carriage once laid. */
-function cardRoles(def: CardDef, tier: number): RoleOf[] {
-  if (def.type === "junk") return rolesIn({ makes: [T.dead] });
-  const d = cardData(def);
-  if (d === null) throw new Error(`${def.name} carries no train data`);
-  const at = tier > 0 ? 1 : 0;
-  return rolesIn(joined([...d.played[at], ...d.coupled[at]].map(saysOf)));
-}
-
-/** What each fitting makes and reads (mechanics/train and mechanics/ash act each, by its key). */
-const FITTING_TERMS: Readonly<Record<FittingKey, Says>> = {
-  brass_bell: ACTIVATES,
-  big_stack: { makes: [T.heat] },
-  brass_boiler: { reads: [T.heat] },
-  pressure_gauge: { makes: [T.energy], reads: [T.colour] },
-  headlamp: { reads: [T.smoke, T.intent] },
-  long_siding: { makes: [T.carriage] },
-  swing_coupling: { makes: [T.uncouple], reads: [T.lay] },
-  flying_switch: { reads: [T.lay, T.carriage] },
-  berth_1: { makes: [T.berth] },
-  berth_2: { makes: [T.berth] },
-  berth_3: { makes: [T.berth] },
-  bigger_whistle: { reads: [T.highball, T.wide] },
-  spark_arrestor: { reads: [T.highball, T.cinder] },
-  asbestos_gloves: { reads: [T.cinder] },
-  ash_pan: { makes: [T.heat], reads: [T.dead, T.cinder] },
-};
-const fittingRoles = (def: RelicDef): RoleOf[] => rolesIn(FITTING_TERMS[def.id as string as FittingKey] ?? NONE);
-
-/** A foe's, from its words to the train; its Strength on itself is core's op. */
-function foeRoles(def: EnemyDef): RoleOf[] {
-  const words = def.pattern.actions.flatMap((a) => a.effect).flatMap((o) => (o.op === "mech" && o.id === TRAIN ? [o.ev] : []));
-  const data = def.mech?.[TRAIN] as unknown as FoeData | undefined;
-  return rolesIn({
-    makes: [
-      ...(words.includes("drag") ? [T.drag] : []),
-      ...(words.includes("hook") ? [T.hook, T.loose, T.strength] : []),
-      ...(words.includes("pull") ? [T.loose] : []),
-      ...(words.includes("town") ? [T.model] : []),
-      ...(words.some((w) => w.startsWith("light:")) ? [T.alight] : []),
-      ...(data?.inWay === true ? [T.inWay] : []),
-      ...(data?.smoke === true ? [T.smoke] : []),
-    ],
-  });
-}
-
-/** The pack read for its terms: its cards' acts, its fittings, its foes' words; core's own Block op (a foe's) makes Block. */
-export const reading: RoleReading = { block: T.block, card: cardRoles, trophy: fittingRoles, foe: foeRoles };
 
 const roles = rolesOf(game, reading);
 type Row = Omit<GameTerm, "id" | "makes" | "reads"> & { readonly id: TermId };
@@ -255,26 +66,22 @@ const town = FOES.company_town.data.town!;
 const REST = Math.round(10000 / eco.restHeal) === 3 ? "a third" : `${Math.round(eco.restHeal / 100)}%`;
 const mended = (bps: number): string => (bps >= 10000 ? "all the health you have lost" : `${bps / 100}% of the health you have lost`);
 
-/** The cards with an act of one of these kinds on either line, but those that only answer to one. */
-const cardsWith = (...kinds: readonly ActKind[]): string => listed(Object.values(KINDS).filter((k) => [...k.played[0], ...k.coupled[0]].flatMap((a) => flatActs([a])).some((a) => kinds.includes(a.do))).map((k) => k.name));
+/** The cards with an act of one of these kinds on either line, as a list. */
+const cardsWith = (...kinds: readonly ActKind[]): string => listed(cardsThat(...kinds));
 /** The foes met before the last act with a word to the train that starts so. */
 const foesThat = (word: string): readonly string[] => Object.values(FOES).filter((f) => f.act < 3 && [...(f.first === undefined ? [] : [f.first]), ...f.cycle].some((m) => m.does.some((d) => "train" in d && d.train.startsWith(word)))).map((f) => f.name);
 const DRAGS = foesThat("drag");
 const LIGHTS = foesThat("light:");
-/** The first hit a line prints, and how many times it lands. */
-const hitOf = (k: CardKey, face: "played" | "coupled"): { readonly n: number; readonly times: number } => {
-  const a = flatActs(KINDS[k][face][0]).find((x) => x.do === "hit");
-  if (a?.do !== "hit") throw new Error(`wiki/terms.ts: ${k}'s ${face} line has no hit`);
-  return { n: a.n, times: a.times ?? 1 };
-};
-const SHOT = hitOf("buckshot", "coupled");
-const PUNCH = hitOf("headbutt", "played").n;
+/** What a coupled Buckshot deals, once, and how many times. */
+const SHOT = { n: numberOn("buckshot", "coupled", "hit"), times: actOn("buckshot", "coupled", "hit").times ?? 1 };
+const PUNCH = numberOn("headbutt", "played", "hit");
 /** A hit on a Flagged foe: half again as much, the odd half lost (core's `takesMore`). */
 const flagged = (n: number): number => Math.floor(n * 1.5);
 const HARD_JUNK = game.content.cards[game.content.hardJunk]!.name;
 const WIDE = t.highball + t.wideOpen;
 /** What a Highball costs, and Wide open, with and without Bigger Whistle. */
-const LEVER = { highball: `${t.highball} energy, or ${t.biggerWhistle} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, or ${t.biggerWhistle + t.wideOpen} with ${fit("bigger_whistle")}` };
+const CHEAP = fittingNumber("bigger_whistle", "highballCost");
+const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, or ${CHEAP + t.wideOpen} with ${fit("bigger_whistle")}` };
 
 export const terms: GameTerms = {
   game: GAME,
@@ -320,7 +127,7 @@ export const terms: GameTerms = {
       short: "A place on your train for one card. Lay a card on an empty one and it couples when you end your turn. It does its Couple line then, and again in every pass.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}.`,
-        `${fit("long_siding")} adds ${numberWord(t.longSiding)} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
+        `${fit("long_siding")} adds ${numberWord(fittingNumber("long_siding", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A loaded carriage costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
         "It is destroyed when any of a hit on it gets past your Block, when it burns up, when a foe hooks it or pulls it off, or when a card of yours takes it off.",
@@ -469,7 +276,7 @@ export const terms: GameTerms = {
         "It runs after the cards you laid have coupled, and before the foes act.",
         "Every carriage activates in order, Drag or no Drag, and then all your Drag is gone. A carriage a foe stands on still sits out.",
         "A carriage that has already activated this turn repeats in it.",
-        `It throws one Cinder for every ${numberWord(ash.per)} carriages that activated, rounded up: three carriages throw ${numberWord(Math.ceil(3 / ash.per))}. ${fit("spark_arrestor")} throws ${numberWord(ash.arrestor)} fewer.`,
+        `It throws one Cinder for every ${numberWord(ash.per)} carriages that activated, rounded up: three carriages throw ${numberWord(Math.ceil(3 / ash.per))}. ${fit("spark_arrestor")} throws ${numberWord(fittingNumber("spark_arrestor", "fewerCinders"))} fewer.`,
         "Drag a foe adds after the Highball, in that same turn, holds your next pass.",
         `Playing ${card("open_her_up")} is a Highball too: at once, for the card's own cost.`,
       ],
@@ -532,7 +339,7 @@ export const terms: GameTerms = {
       page: [
         `A Highball throws one for every ${numberWord(ash.per)} carriages that activated in it, and some cards throw them too.`,
         "They land at the start of your next turn, before you draw, so each one takes the place of a card.",
-        `One still in your hand as your turn ends burns up before the foes act, and costs you ${ash.burn} health (${ash.gloves} with ${fit("asbestos_gloves")}).`,
+        `One still in your hand as your turn ends burns up before the foes act, and costs you ${ash.burn} health (${fittingNumber("asbestos_gloves", "softCinders")} with ${fit("asbestos_gloves")}).`,
         `You can lay one for ${t.layFloor}. It becomes a dead carriage and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and you can draw it again.`,
         `${cardsWith("burn")} burn Cinders in your hand for something good, and those cost you no health.`,
         `Coupled, ${card("ash_blanket")} gives you Block for every Cinder that burns.`,
@@ -563,7 +370,7 @@ export const terms: GameTerms = {
         `It costs ${t.layFloor} to lay.`,
         "It counts as a carriage for everything done to your train: Drag, the hook, a foe climbing on, and a hit it can soak up.",
         "At the back of the train it stands in for a carriage you want to keep.",
-        `${fit("ash_pan")} makes ${t.ashPan} Heat each pass from every Cinder riding on your train.`,
+        `${fit("ash_pan")} makes ${fittingNumber("ash_pan", "cinderHeat")} Heat each pass from every Cinder riding on your train.`,
       ],
       rules: ["train.cars", "train.sit-out", "train.car-hit"],
     }),
@@ -666,7 +473,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["past your hand"],
       short: `Cards you draw this turn after the ones you start it with. ${card("whistle_stop")} counts them.`,
-      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw - LONG_SIDING_DRAW)} with ${fit("long_siding")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
+      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw + fittingNumber("long_siding", "moreDraw"))} with ${fit("long_siding")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
       rules: [],
     }),
     // ---- hits, on you and on the train -------------------------------------------------------------------------------

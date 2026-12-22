@@ -37,21 +37,7 @@ export const exampleOf = (id: string, title: string, p: Play): ModuleExample => 
 
 // ---- the pack's numbers ------------------------------------------------------------------------------------------------
 
-/** The first act `d` of a kind's face at a tier (0, or 1 once it is made better), looked for inside what a spend, a burn, a listen or an uncouple then does. */
-export function actOf<D extends Act["do"]>(key: CardKey, face: "played" | "coupled", d: D, tier: 0 | 1 = 0): Extract<Act, { readonly do: D }> {
-  const find = (acts: readonly Act[]): Act | undefined => {
-    for (const a of acts) {
-      if (a.do === d) return a;
-      const then = a.do === "spend" || a.do === "uncouple" || a.do === "on" ? (a.then ?? []) : a.do === "burn" ? a.each : [];
-      const inner = find(then);
-      if (inner !== undefined) return inner;
-    }
-    return undefined;
-  };
-  const found = find(KINDS[key][face][tier]);
-  if (found === undefined) throw new Error(`test/helpers/proof.ts: ${key}'s ${face} face has no ${d}`);
-  return found as Extract<Act, { readonly do: D }>;
-}
+export { actOf } from "../../mechanics/train/cards.ts";
 
 /** A foe's health on Regular. */
 export const healthOf = (k: keyof typeof FOES): number => FOES[k].hp;

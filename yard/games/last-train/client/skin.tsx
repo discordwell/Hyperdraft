@@ -68,6 +68,8 @@ export const PAINT: { readonly [P in Paint]: string } = {
   bone: "#EFE7D4",
   // 2026-12-14, LN375: Codex named the ash cards' paint, smoke lilac #BCA2FA; kept as given.
   ash: "#BCA2FA",
+  // The sixth, for the cards that bring cows: a candy pink, as pale as the others and far from the Devil's raspberry.
+  pink: "#F7A6C8",
 };
 
 /** Each act's night (packet section 1, "Each place"): its sky, the sky low at the horizon, its open ground, the ground's foot. */

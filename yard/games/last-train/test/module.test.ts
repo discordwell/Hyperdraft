@@ -12,8 +12,9 @@ import { CINDER, card } from "../content/keys.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
 import { carsAimed, ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { nothingNext } from "../mechanics/train/turn.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { TRAIN, countOf } from "../mechanics/types.ts";
 import { SECTION_9, act, edit, endTurn, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTrain } from "./helpers/train-fixture.ts";
 
 /** The cards of the fight's draw cycle: the draw pile, the hand and the discard pile. */
@@ -82,7 +83,7 @@ function carDrawsIntoTheHand(game: Game): { readonly hand: number; readonly draw
   const { payload } = layFirst(read(s, game), 1);
   s = endTurn(s, payload, game).state;
   const t = trainIn(s, game);
-  return { hand: read(s, game).enc.piles.hand.length, drawn: t.turn.drawn, drawnPast: t.turn.drawnPast, draw: game.content.tuning.draw };
+  return { hand: read(s, game).enc.piles.hand.length, drawn: countOf(t.turn, "drawn"), drawnPast: countOf(t.turn, "drawnPast"), draw: game.content.tuning.draw };
 }
 
 // ---- promise 17 ----------------------------------------------------------------------------------------------------
@@ -253,7 +254,7 @@ describe("the train's port and its moments", () => {
   it("names the carriage a foe's shown intent aims at, and none while no carriage is there", () => {
     const s = fightOf("second", SECTION_9);
     const es = read(s);
-    expect(portOf(es).foes().map((f) => f.names)).toEqual([[]]);
+    expect(portOf(es).foes().map((f) => portOf(es).names(f.uid))).toEqual([[]]);
     const placed = edit(s, (e, t) => {
       const uid = e.enc.piles.hand[0]!.uid;
       toExhausted(e, uid);
@@ -263,7 +264,7 @@ describe("the train's port and its moments", () => {
     });
     const e2 = read(placed);
     // The heeler's first move snaps at the rear car: flatcar 3.
-    expect(portOf(e2).foes().map((f) => [f.key, f.at, f.names])).toEqual([["fx_heeler", "alongside", [3]]]);
+    expect(portOf(e2).foes().map((f) => [f.key, f.at, portOf(e2).names(f.uid)])).toEqual([["fx_heeler", "alongside", [3]]]);
     expect(carsAimed(e2, trainOf(e2.enc.mech![TRAIN]!))).toEqual([3]);
   });
 
@@ -274,7 +275,7 @@ describe("the train's port and its moments", () => {
     const foe = es.enc.enemies[0]!;
     const after = play(s, headbutt.uid, foe.uid).state;
     expect(read(after).enc.enemies[0]!.hp).toBe(foe.hp - 6);
-    expect(trainIn(after).turn.played).toBe(1);
+    expect(countOf(trainIn(after).turn, "played")).toBe(1);
     expect(read(after).enc.piles.discard).toContain(headbutt.uid);
   });
 
@@ -377,7 +378,7 @@ describe("nothing the train gives as the turn ends is lost", () => {
     const two = endTurn(s, payload).state;
     // 1 from its coupling, kept; 1 from the pass that starts the turn.
     expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
-    expect(trainIn(two).next).toEqual({ draw: 0, energy: 0 });
+    expect(trainIn(two).next).toEqual(nothingNext());
   });
 });
 

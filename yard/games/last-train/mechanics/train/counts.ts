@@ -20,8 +20,7 @@
 // As built (unit `value`): core's `CountSource` is a card or the turn, so "foes" above is the turn (the foes' turn is
 // the turn's). Each `set` leaves a state the rules reach, as a card or a rule would make it: free flatcars taken away
 // are the free ones at the back, the cars behind them moving up in order (every record keyed by a flatcar with them);
-// cards drawn past the hand move this turn's drawn cards with them (a draw raises both), and repeats taken away leave the
-// last pass no more of them than the turn has;
+// cards drawn past the hand move this turn's drawn cards with them (a draw raises both);
 // the hook's cards are hooked from the rear car by the enemy word `hook` and dropped to the discard pile with the
 // engine's Strength, as its car's fall drops them; the hardest car's damage moves the car that dealt the most. The
 // hardest car's damage is read only while the Devil stands, the one foe that reads it (as beast's big noise is read only
@@ -39,7 +38,7 @@
 
 import type { CountDef, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import type { FoeRole, TrainState } from "../types.ts";
-import { at } from "../types.ts";
+import { at, countOf } from "../types.ts";
 import { enemyOpApply } from "./foes.ts";
 import { ctxOf, portOf } from "./port.ts";
 
@@ -59,8 +58,8 @@ const coupled = (s: TrainState): number[] =>
     .filter((f) => s.cars[at(f)] !== undefined)
     .sort((a, b) => a - b);
 
-/** The train's free flatcars. */
-export const freeFlatcars = (s: TrainState): number => Math.max(0, s.flatcars - coupled(s).length);
+/** The train's free flatcars: none coupled on it, and none laid on it this turn. */
+export const freeFlatcars = (s: TrainState): number => Math.max(0, s.flatcars - coupled(s).length - s.laid.length);
 
 /** A record keyed by flatcar, renumbered (a flatcar mapped to null leaves it). */
 function renumbered<T>(r: Record<string, T>, to: (f: number) => number | null): Record<string, T> {
@@ -84,12 +83,14 @@ export function setFree(s: TrainState, n: number): void {
     s.flatcars += want - free;
     return;
   }
+  const laid = new Set(s.laid.map((l) => l.flatcar));
   const taken = new Set<number>();
-  for (let f = s.flatcars; f >= 1 && taken.size < free - want; f--) if (s.cars[at(f)] === undefined) taken.add(f);
+  for (let f = s.flatcars; f >= 1 && taken.size < free - want; f--) if (s.cars[at(f)] === undefined && !laid.has(f)) taken.add(f);
   const to = (f: number): number | null => (taken.has(f) ? null : f - [...taken].filter((x) => x < f).length);
   s.cars = renumbered(s.cars, to);
   s.holds = renumbered(s.holds, to);
   s.boarders = renumbered(s.boarders, to);
+  s.laid = s.laid.map((l) => ({ ...l, flatcar: to(l.flatcar)! }));
   s.flatcars -= taken.size;
 }
 
@@ -209,11 +210,8 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     id: "repeats",
     name: "repeats this turn",
     on: "fight",
-    read: (_es, s) => s.turn.repeats,
-    set: (_es, s, n) => {
-      s.turn.repeats = whole(n);
-      s.run.repeats = Math.min(s.run.repeats, s.turn.repeats);
-    },
+    read: (_es, s) => countOf(s.turn, "repeat"),
+    set: (_es, s, n) => void (s.turn.count.repeat = whole(n)),
     says: "How many times my carriages went round again.",
     claims: {
       // Each turn starts its tally afresh, so taken away it moves nothing at the next turn's start: Flywheel reads it,
@@ -231,11 +229,11 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
     id: "drawn",
     name: "cards drawn past the hand",
     on: "fight",
-    read: (_es, s) => s.turn.drawnPast,
+    read: (_es, s) => countOf(s.turn, "drawnPast"),
     set: (_es, s, n) => {
       const to = whole(n);
-      s.turn.drawn = Math.max(0, s.turn.drawn + to - s.turn.drawnPast);
-      s.turn.drawnPast = to;
+      s.turn.count.drawn = Math.max(0, countOf(s.turn, "drawn") + to - countOf(s.turn, "drawnPast"));
+      s.turn.count.drawnPast = to;
     },
     says: "The extra cards my train got me this turn.",
     claims: {

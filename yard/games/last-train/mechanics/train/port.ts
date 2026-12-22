@@ -2,25 +2,29 @@
 // and the L62 guard see it.
 //
 // - `foes`: the board's foes in board order with their train data, and `names`: the flatcars a foe's shown intent names,
-//   read by foes.ts `flatcarNamed`, the reading its word lands by. None while the intent is hidden.
-// - `hit`: the player the attacker, the card its source, so Strength and Flagged count and the log credits the card.
-//   `foeHit`: the foe its source and attacker, so its Strength, the train's `beforeBlock` and Block meet it as any hit.
+//   read as its word lands (foe-words/cars.ts). None while the intent is hidden.
+// - `hit`: the player the attacker, the card or the fitting its source, so Strength and Flagged count and the log credits
+//   what did it. `foeHit`: the foe its source and attacker, so its Strength, the train's `beforeBlock` and Block meet it as
+//   any hit.
 // - `couple`: to the exhausted pile, where a coupled card stands for the fight (the module's `standing`).
-// - `strength` and `flag` are the statuses of the game's table that add to a unit's hits (`hitBonus`) and that make it take
-//   more (`takesMore`); a game with none has nothing to give.
+// - `strength`, `flag` and `rattle` are the statuses of the game's table that add to a unit's hits (`hitBonus`), that make
+//   it take more (`takesMore`) and that make it deal less (`dealsLess`); a game with none has nothing to give.
+// - `bolted` and `uses` are read once for a port, and again only when the run has gained something since.
 // - `emit`: `about.flatcar` goes to core as `block`, from 0; a line about a card names it at its tier, which core's own
 //   `tell` cannot.
 //
 // `ctxOf` is the train's context on a fight: every member the engine calls, the counts and the value build theirs here.
 
-import type { CardDef, CardUid, EncSim, EnemyState, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
 import {
   actionDef,
   addBlock,
   addEnemy,
   arrivalOrigin,
+  cardDef,
   cardLabel,
   changeStacks,
+  createCard,
   dealHit,
   defOf,
   defeatEnemies,
@@ -30,7 +34,10 @@ import {
   enemyDef,
   enemyId,
   faceOf,
+  gainPlace,
+  healPlayer,
   intentHidden,
+  loseBlock,
   loseHp,
   statusTableOf,
   tierMark,
@@ -39,16 +46,17 @@ import {
   toHandOrDiscard,
   wordsOf,
 } from "../../../../packages/core/src/index.ts";
-import type { CarFlag, FoeView, HandCard, TrainCtx, TrainPort, TrainState } from "../types.ts";
-import { CAR_FLAGS, TRAIN, carsNamed } from "../types.ts";
-import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
+import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
+import { TRAIN, carsNamed, flatActs, hearsOf } from "../types.ts";
+import { CINDER } from "../../content/keys.ts";
 import { ashTuning } from "../ash/tuning.ts";
+import { boltedOf } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
-import { flatcarNamed } from "./foes.ts";
+import { foesCar } from "./foe-words/cars.ts";
+import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
+import { carFlag } from "./hits.ts";
 import { trainTuning } from "./tuning.ts";
-import { trainTell } from "./words.ts";
-
-const FITTINGS: ReadonlySet<string> = new Set(FITTING_KEYS);
+import { trainTell } from "./tells.ts";
 
 /** A card's kind as the train reads it: its train data's key, "cinder" for the Cinder, its id for any other junk. */
 export function kindOf(def: CardDef): { readonly key: string; readonly cinder: boolean } {
@@ -59,15 +67,17 @@ export function kindOf(def: CardDef): { readonly key: string; readonly cinder: b
 /** The train's state in this fight, or null before its `init` has made it. */
 export const trainIn = (es: EncSim): TrainState | null => (es.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null;
 
-/** The first status of the game's table that does this, or null: its Strength (`hitBonus`), its Flagged (`takesMore`). */
-const statusThat = (es: EncSim, behaviour: "hitBonus" | "takesMore"): string | null => statusTableOf(es.game).find((d) => d.behaviour === behaviour)?.id ?? null;
+/** A status the train gives by what it does: Strength, Flagged, Rattled. */
+type Gives = "hitBonus" | "takesMore" | "dealsLess";
+/** The first status of the game's table that does this, or null. */
+const statusThat = (es: EncSim, behaviour: Gives): string | null => statusTableOf(es.game).find((d) => d.behaviour === behaviour)?.id ?? null;
 
 /** Set while `foes` reads whether an intent is hidden: the module's `intentHidden` may read the port again. */
 let readingIntents = false;
 
-/** The flatcars an enemy's shown intent names now; none while it is hidden or hesitates. */
-function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
-  if (e.intent === null || e.intent.hesitate || s === null) return [];
+/** The flatcars an enemy's shown intent names now; none while it is hidden or hesitates. `foes`: the board. */
+function namesOf(es: EncSim, e: EnemyState, ctx: TrainCtx, foes: readonly FoeView[]): number[] {
+  if (e.intent === null || e.intent.hesitate) return [];
   if (!readingIntents) {
     readingIntents = true;
     try {
@@ -77,9 +87,9 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
     }
   }
   const action = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action);
-  const out: number[] = [];
-  const add = (f: number | null) => {
-    if (f !== null && !out.includes(f)) out.push(f);
+  const out = new Set<number>();
+  const add = (f: number | null | undefined): void => {
+    if (f !== null && f !== undefined) out.add(f);
   };
   const walk = (effect: typeof action.effect): void => {
     for (const op of effect) {
@@ -87,23 +97,59 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
         walk(op.then);
         walk(op.else);
       } else if (op.op === "attack") {
-        for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(flatcarNamed(s, flag, e.uid));
+        for (const car of (op.flags ?? []).map(carFlag)) if (car !== null) add(foesCar(ctx, car, e.uid));
       } else if (op.op === "mech" && op.id === TRAIN) {
-        if (op.ev.startsWith("board:") || op.ev.startsWith("light:") || op.ev === "hook" || op.ev === "pull") add(flatcarNamed(s, op.ev, e.uid));
-        // The Company Town shells the rear car once its models stand at their most (foes.ts `town`).
-        else if (op.ev === "town" && modelsStanding(es) >= trainTuning(es.game).townModels) add(flatcarNamed(s, "car:rear", e.uid));
+        const said = foeWordOf(op.ev);
+        if (said !== null) add(foeWordRow(said.word).names?.(ctx, { n: typeof op.n === "number" ? op.n : 0, by: e.uid, car: said.car }, foes));
       }
     }
   };
   walk(action.effect);
-  return out.sort((a, b) => a - b);
+  return [...out].sort((a, b) => a - b);
+}
+
+/** The board's foes. */
+function foesOn(es: EncSim): FoeView[] {
+  const status = statusThat(es, "takesMore");
+  const views: FoeView[] = [];
+  for (const e of es.enc.enemies) {
+    if (e.hp <= 0) continue;
+    const d = foeDataOf(es.game, e.enemy);
+    const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged });
+  }
+  return views;
 }
 
 /** The flatcars the foes' shown intents name (types.ts `carsNamed`) on a train `s`: the fight's own, or one with the laid cards coupled on. */
-export const carsAimed = (es: EncSim, s: TrainState): number[] => carsNamed(es.enc.enemies.filter((e) => e.hp > 0).map((e) => ({ names: namesOf(es, e, s) })));
+export function carsAimed(es: EncSim, s: TrainState): number[] {
+  const { port } = ctxOf(es, s);
+  return carsNamed({ foes: port.foes, names: (foe) => namesBy(es, s, foe) });
+}
 
-/** The Company Town's models on the board. */
-const modelsStanding = (es: EncSim): number => es.enc.enemies.filter((x) => x.hp > 0 && foeDataOf(es.game, x.enemy)?.role === "model").length;
+/** The flatcars one foe's shown intent names on a train `s`. */
+function namesBy(es: EncSim, s: TrainState, foe: number): number[] {
+  const e = enemyByUid(es, foe as EnemyUid);
+  return e === null || e.hp <= 0 ? [] : namesOf(es, e, { s, port: portOf(es), ...tablesOf(es) }, foesOn(es));
+}
+
+/** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. */
+const wordsIn = (acts: readonly Act[]): (Hears | StandingName)[] => flatActs(acts).flatMap((a): readonly (Hears | StandingName)[] => (a.do === "on" ? hearsOf(a) : a.do === "while" ? [a.what] : []));
+
+/** The words each card says, on either side at either tier. */
+const cardsWords = new WeakMap<CardDef, readonly (Hears | StandingName)[]>();
+function wordsOfCard(def: CardDef): readonly (Hears | StandingName)[] {
+  let words = cardsWords.get(def);
+  if (words === undefined) {
+    const d = cardData(def);
+    words = d === null ? [] : [...new Set([...d.played, ...d.coupled].flatMap(wordsIn))];
+    cardsWords.set(def, words);
+  }
+  return words;
+}
+
+/** What did a thing, as core credits it: a card, or a fitting by its key. */
+const sourceOf = (by: By, attack: boolean): EffectSource => (typeof by === "number" ? { src: "card", card: by as CardUid, attack } : { src: "relic", relic: by as RelicId });
 
 /** `about` as core's: the flatcar from 1 becomes the place from 0. */
 function aboutOf(about: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } | undefined): MechAbout | undefined {
@@ -115,16 +161,22 @@ function aboutOf(about: { readonly card?: number; readonly flatcar?: number; rea
   };
 }
 
-/** The train's context on a fight: its state, the real port, the game's tuning, the card table and the foe table. */
+const made = new WeakMap<EncSim, TrainCtx>();
+
+/** The train's context on a fight: its state, the real port, the game's tuning, the card table and the foe table. One step of the engine asks for it many times on one `es`, and is given the same. */
 export function ctxOf(es: EncSim, s: TrainState): TrainCtx {
-  return { s, port: portOf(es), t: trainTuning(es.game), ash: ashTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key), es.run.difficulty) };
+  let ctx = made.get(es);
+  if (ctx === undefined || ctx.s !== s) made.set(es, (ctx = { s, port: portOf(es), ...tablesOf(es) }));
+  return ctx;
 }
+
+const tablesOf = (es: EncSim): Omit<TrainCtx, "s" | "port"> => ({ t: trainTuning(es.game), ash: ashTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key), es.run.difficulty) });
 
 /** The real port on a fight. */
 export function portOf(es: EncSim): TrainPort {
   const player = { unit: "player" } as const;
   const enemy = (uid: number) => ({ unit: "enemy", uid: uid as EnemyUid }) as const;
-  const stacks = (foe: number, behaviour: "hitBonus" | "takesMore", n: number) => {
+  const stacks = (foe: number, behaviour: Gives, n: number) => {
     const key = statusThat(es, behaviour);
     if (key === null || n === 0 || enemyByUid(es, foe as EnemyUid) === null) return;
     changeStacks(es, enemy(foe), key, n);
@@ -134,15 +186,25 @@ export function portOf(es: EncSim): TrainPort {
     es.enc.player.energy += delta;
     es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
   };
+  const isCinder = (uid: CardUid): boolean => es.run.deck[uid]?.card === CINDER;
+  /** A new card of a kind in the hand for this fight, as core's own ops give one. */
+  const newInHand = (def: CardDef, tier: number) => {
+    const uid = createCard(es.run, def.id, tier, "encounter", gainPlace(es.state));
+    es.log.emit({ e: "cardGained", card: uid, def: def.id, tier, lifetime: "encounter" });
+    toHandOrDiscard(es, uid);
+  };
+  let carried: { readonly relics: number; readonly bolted: readonly Bolted[] } | null = null;
+  const bolted = (): readonly Bolted[] => {
+    const relics = es.run.relics.length;
+    if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run) };
+    return carried.bolted;
+  };
+  let said: { readonly cards: number; readonly words: ReadonlySet<Hears | StandingName> } | null = null;
   return {
-    foes: (): readonly FoeView[] => {
+    foes: () => foesOn(es),
+    names: (foe) => {
       const s = trainIn(es);
-      return es.enc.enemies
-        .filter((e) => e.hp > 0)
-        .map((e) => {
-          const d = foeDataOf(es.game, e.enemy);
-          return { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, names: namesOf(es, e, s) };
-        });
+      return s === null ? [] : namesBy(es, s, foe);
     },
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
@@ -152,33 +214,65 @@ export function portOf(es: EncSim): TrainPort {
       }),
     energy: () => es.enc.player.energy,
     block: () => es.enc.player.block,
+    health: () => es.run.hp,
+    maxHealth: () => es.run.maxHp,
+    money: () => es.run.gold,
+    turn: () => es.enc.turn,
     card: (uid) => {
       const c = es.run.deck[uid as CardUid];
       if (c === undefined) throw new Error(`the train reads card ${uid}, which is not in the run's deck`);
       const kind = kindOf(defOf(es.game, es.run, c.uid));
       return { key: kind.key, tier: c.tier, cinder: kind.cinder };
     },
-    fittings: () => new Set(es.run.relics.filter((r) => FITTINGS.has(r))),
-    over: () => es.enc.outcome !== null,
-    hit: (foe, n, by, attack) => dealHit(es, { src: "card", card: by as CardUid, attack }, player, enemy(foe), n, attack),
-    gainBlock: (n) => addBlock(es, player, n),
-    loseBlock: (n) => {
-      const lost = Math.min(es.enc.player.block, Math.max(0, n));
-      if (lost === 0) return;
-      es.enc.player.block -= lost;
-      es.log.emit({ e: "block", unit: player, delta: -lost, after: es.enc.player.block });
+    topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
+    discarded: () => es.enc.piles.discard,
+    bolted,
+    uses: (word) => {
+      // A new card can bring a word nothing said before; one that is gone leaves its words, which costs only a look.
+      const cards = es.run.nextCardUid;
+      if (said?.cards !== cards) said = { cards, words: new Set([...Object.values(es.run.deck).flatMap((c) => wordsOfCard(defOf(es.game, es.run, c.uid))), ...bolted().flatMap((b) => wordsIn(b.rules))]) };
+      return said.words.has(word);
     },
-    draw: (n) => (n > 0 ? drawCards(es, n) : 0),
+    over: () => es.enc.outcome !== null,
+    hit: (foe, n, by, attack) => dealHit(es, sourceOf(by, attack), player, enemy(foe), n, attack),
+    gainBlock: (n) => addBlock(es, player, n),
+    loseBlock: (n) => void loseBlock(es, player, n),
+    draw: (n): Drew => {
+      if (n <= 0) return { n: 0, cinders: 0 };
+      const drew = drawCards(es, n);
+      return { n: drew, cinders: drew === 0 ? 0 : es.enc.piles.hand.slice(-drew).filter((h) => isCinder(h.uid)).length };
+    },
+    shuffle: () => {
+      throw new Error("not built: shuffle");
+    },
+    cinders: (n) => {
+      for (let i = 0; i < n; i++) newInHand(cardDef(es.game.content, CINDER), 0);
+    },
+    copies: (uid, n) => {
+      const c = es.run.deck[uid as CardUid];
+      if (c !== undefined) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
+    },
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
+    heal: (n) => {
+      const healed = healPlayer(es.run, n);
+      if (healed > 0) es.log.emit({ e: "hp", unit: player, delta: healed, after: es.run.hp, cause: "heal" });
+    },
     loseHp: (n, by) => {
-      if (n > 0) loseHp(es, player, n, by === null ? undefined : { src: "card", card: by as CardUid, attack: false });
+      if (n > 0) loseHp(es, player, n, by === null ? undefined : sourceOf(by, false));
+    },
+    gainMoney: (n) => {
+      const delta = Math.max(-es.run.gold, n);
+      if (delta === 0) return;
+      es.run.gold += delta;
+      es.log.emit({ e: "gold", delta, after: es.run.gold });
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
     toHand: (uid) => toHandOrDiscard(es, uid as CardUid),
     toDiscard: (uid) => toDiscard(es, uid as CardUid),
     burn: (uid) => toExhausted(es, uid as CardUid),
     flag: (foe, n) => stacks(foe, "takesMore", n),
+    rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
     addFoe: (key, hp) => {
       const id = enemyId(key);

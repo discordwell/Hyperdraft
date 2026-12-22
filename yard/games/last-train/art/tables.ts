@@ -77,10 +77,12 @@ const PAINT = {
   bone: "bone white, the colour of the cars that work the train itself or guard it",
   // Codex's smoke lilac, #BCA2FA (LN375).
   ash: "a soft pale smoke lilac, the colour of the cars that burn Cinders",
+  // #F7A6C8 (client/skin.tsx).
+  pink: "a soft candy pink, the colour of the cars that carry cows",
 } as const;
 
 /** A paint's colour in one word, for "no other part of the car is painted <colour>". */
-const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac" } as const satisfies Record<keyof typeof PAINT, string>;
+const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac", pink: "pink" } as const satisfies Record<keyof typeof PAINT, string>;
 
 type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
 

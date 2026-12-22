@@ -25,7 +25,7 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, Shel
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";

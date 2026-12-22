@@ -61,8 +61,8 @@ export type ChartKind = "open" | "fight" | "hard" | "pickup" | "deal" | "find" |
  */
 const WEIGHTS: Readonly<Record<Exclude<ChartKind, "open">, number>> = { fight: 10, hard: 3, pickup: 3, deal: 1, find: 2, water: 3, shop: 2 };
 
-/** The plain fights the charts deal: every dealt one but the acts' cold opens. */
-const PLAIN: readonly CaseId[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].tier === "normal").map(fight).filter((c) => !ACTS.some((a) => a.coldOpens.includes(c)));
+/** The plain fights the charts deal: every one but the acts' cold opens. */
+const PLAIN: readonly CaseId[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].kind === "plain").map(fight);
 
 const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   // The act's cold open, the chart's first row: the run's own in Act 1 (core `run.coldOpen`).
