@@ -107,7 +107,7 @@ describe("a module's rules for its foes", () => {
       },
       { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] },
     );
-    const [first, second, third] = es.enc.enemies.map((e) => e.uid) as [number, number, number];
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
     const middle = es.enc.enemies[1]!;
     middle.block = 5;
     middle.cursor.taken = 2;
@@ -125,7 +125,7 @@ describe("a module's rules for its foes", () => {
 
   it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
     const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
-    const [first, second, third] = es.enc.enemies.map((e) => e.uid) as [number, number, number];
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
     const before = projectView(es.state);
     const by = { source: { src: "enemy" as const, enemy: es.enc.enemies[1]!.uid }, target: null, subject: null, paired: false };
     const block = capture(es, () => coreOps.summon.execute({ op: "summon", enemy: E.dummy, count: 1, upTo: null, before: true }, by, es));
