@@ -28,7 +28,7 @@ export type RoomRule<S extends Json = Json> = {
   readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd">>;
   /** A step of the case has filled, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
-} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "foes" | "value" | "observe" | "narrate">>;
+} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {

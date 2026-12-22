@@ -174,6 +174,7 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
+  symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,

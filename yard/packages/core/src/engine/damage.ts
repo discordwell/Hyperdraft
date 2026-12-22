@@ -13,6 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { provoke } from "./second.ts";
 import { mechFoeTakes, runAfterHit, runBeforeBlock, runBlockGained, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
@@ -147,6 +148,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  if (e !== null && attacker?.unit === "player") provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)
     for (const twin of twinsOf(es, target)) {

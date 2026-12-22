@@ -86,10 +86,17 @@ export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...loo
  * A boss's pose painted under another pose's name (Her Mark 4c, C10): Ashworth was painted as an elite, his first blow
  * `char.ashworth.attack`; as the boss (and his Reflection, drawn on him) that painting is his `attack1`.
  */
-const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = { ashworth: { attack1: "attack" } };
+const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ashworth: { attack1: "attack" },
+  // Captain Royce, a boss in the Flatfoot's paintings, which are an ordinary man's.
+  flatfoot: { attack1: "attack", attack2: "attack", defeat: "hit" },
+};
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+
+/** The painting of an enemy in a pose, without its ending. */
+export const enemyFile = (id: string, pose: string): string => `char.${artIdOf(id)}.${POSE_FILE[artIdOf(id)]?.[pose] ?? pose}`;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
@@ -243,7 +250,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
       const art = ART_OF[def.id];
-      const file = `char.${art ?? def.id}.${POSE_FILE[art ?? def.id]?.[pose] ?? pose}`;
+      const file = enemyFile(def.id, pose);
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
