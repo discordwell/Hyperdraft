@@ -22,6 +22,8 @@ She may also give:
 out where the morning comes; a district that was dark after the fight (`uOut`) stays dark until then; her gates sound with the part of her they are in. Close by she is plain blocks, so the eye stands beyond her stern and nothing of her is nearer
 than about a kilometer and a half.
 
+In the first look `near(p, k)` in `dawn.js` makes it night by taking her sun away and not by `uNight`, so her lamps stay warm and nothing jumps when the eye arrives at the board. The eye begins low over her town, under the great wall (`eyes.first`).
+
 ## What the dam costs
 
 Counted 2026-12-22 in the sample at 1728 x 934, drawn without a graphics card on a busy machine (load 9 to 13), the clock held. Milliseconds for one picture, the fastest of fourteen, in three runs. Only the ratio means anything: nobody has measured a real graphics card or a phone.
