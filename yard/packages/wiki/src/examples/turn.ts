@@ -234,18 +234,16 @@ export const conArtist: RunExample = {
   teaches: [64, 66, 79, 156],
   setup: inCase(NINTH, {
     relics: [relicId("swizzle_stick")],
-    deck: [card("ConArtist", "con_artist"), card("GetUnderHisSkin", "get_under_his_skin"), card("Bourbon", "bourbon"), card("LowBlow", "low_blow"), card("Duck", "duck")],
-    shuffles: [["ConArtist", "GetUnderHisSkin", "Bourbon", "LowBlow", "Duck"]],
+    deck: [card("ConArtist", "con_artist"), card("BuyHimADrink", "buy_him_a_drink"), card("LowBlow", "low_blow"), card("Duck", "duck"), card("Jab", "jab")],
+    shuffles: [["ConArtist", "BuyHimADrink", "LowBlow", "Duck", "Jab"]],
     enemies: ninthFoes,
   }),
   script: [
     play("ConArtist"),
-    play("GetUnderHisSkin", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 22 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
-    play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
+    play("BuyHimADrink", "Mugger"),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 8 }, { check: "status", unit: "Mugger", status: "exposed", is: 4 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 8 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
   ],
 };
 
