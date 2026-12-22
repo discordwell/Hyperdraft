@@ -20,19 +20,22 @@ export const NICE = "YARD_KIT_NICE";
 if (process.env[NICE] !== undefined) setPriority(Number(process.env[NICE]));
 
 const say = (m: FromWorker): void => void process.send!(m);
-const why = (e: unknown): string => (e instanceof Error ? `${e.message}${e.stack === undefined ? "" : `\n${e.stack.split("\n").filter((l) => l.startsWith("    at ")).slice(0, 4).join("\n")}`}` : String(e));
+const lines = (e: Error): string => (e.stack ?? "").split("\n").filter((l) => l.startsWith("    at ")).slice(0, 4).join("\n");
+const why = (e: unknown): string => (e instanceof Error ? `${e.message}\n${lines(e)}`.trim() : String(e));
 
 let player: Player | null = null;
 process.on("disconnect", () => process.exit(0));
 process.on("message", (m: ToWorker) => {
   void (async () => {
     if (m.t === "ask") {
+      // Loaded here and not at the top, so a build whose own files do not load can say so.
+      const play = await import("./kit-play.ts").catch((e: unknown) => say({ t: "cannot", why: why(e) }));
+      if (play === undefined) return;
       try {
-        const { playerOf } = await import("./kit-play.ts");
-        player = await playerOf(m.ask);
+        player = await play.playerOf(m.ask);
         say({ t: "ready", plays: player.plays });
       } catch (e) {
-        say({ t: "cannot", why: why(e) });
+        say({ t: "cannot", why: e instanceof play.NoSuchPlayer ? e.message : why(e) });
       }
       return;
     }

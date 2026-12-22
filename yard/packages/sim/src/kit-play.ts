@@ -18,6 +18,9 @@ import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 
+/** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
+export class NoSuchPlayer extends Error {}
+
 /** What the command lays on a player, by its flag there: `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
 export type Laid = { readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
 
@@ -66,7 +69,7 @@ const LAYS: readonly Lay[] = [
     flag: "habits",
     on: async (game, inner, name) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
-      if (!isHabits(name)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
+      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
       return new HabitBot(game, inner, name);
     },
   },
@@ -85,18 +88,18 @@ const NOT_THE_PLAYERS = ["--game", "--runs", "--seeds", "--from", "--workers", "
 
 export async function playerOf(ask: Ask): Promise<Player> {
   const file = join(YARD, "..", ask.pack.module);
-  if (!existsSync(file)) throw new Error(`it has no ${ask.pack.module}`);
+  if (!existsSync(file)) throw new NoSuchPlayer(`it has no ${ask.pack.module}`);
   const base = ((await import(pathToFileURL(file).href)) as Record<string, unknown>)[ask.pack.export] as Game | undefined;
-  if (base === undefined) throw new Error(`${ask.pack.module} has no export ${ask.pack.export}`);
+  if (base === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
 
   const [name = "", ...more] = cli.splitFlags(ask.player);
   const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : cli.splitFlags(ask.player);
   const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(ask.laid.draft === undefined ? [] : ["--draft", ask.laid.draft])];
   const barred = flags.find((f) => NOT_THE_PLAYERS.includes(f));
-  if (barred !== undefined) throw new Error(`${barred} says which runs to play, not who plays them: give it to the command itself`);
+  if (barred !== undefined) throw new NoSuchPlayer(`${barred} says which runs to play, not who plays them: give it to the command itself`);
   const laid: Laid = name === "habits" && ask.laid.habits === undefined ? { ...ask.laid, habits: await wholeHabits() } : ask.laid;
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "draft"]);
-  for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new Error(`this kit has no --${k} ${v}`);
+  for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
   const config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
@@ -122,7 +125,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
 /** Where the build reads its games' manifests; a build with one game alone has none, and its sim knows no `--game`. */
 const MANIFESTS = join(YARD, "packages/core/node/manifest.ts");
 
-const parse = (game: string, flags: readonly string[]) => cli.parseFlags([...(existsSync(MANIFESTS) ? ["--game", game] : []), ...flags]);
+function parse(game: string, flags: readonly string[]): ReturnType<typeof cli.parseFlags> {
+  try {
+    return cli.parseFlags([...(existsSync(MANIFESTS) ? ["--game", game] : []), ...flags]);
+  } catch (e) {
+    throw new NoSuchPlayer(`the build's sim does not take "${flags.join(" ")}": ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
 
 /**
  * The flags of the build's strongest player: the one it measures its own content by (harness/jobs/ladder.ts
