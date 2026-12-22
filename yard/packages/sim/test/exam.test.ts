@@ -198,14 +198,14 @@ describe("the page", () => {
     const arm = j.rows.split(".").at(-1)!;
     return [`${j.rows}|${j.starts}`, plan.starts[j.starts]!.flatMap((s) => many(j.salts, (salt) => row(s.runId, won(arm), salt, arm === "set" ? big : other)))] as const;
   }));
-  const of = (rows: ReadonlyMap<string, readonly KitRow[]>) => page({ sat, short: [], unread: 0, titles: { "made-up": "A Made-up Game" }, names: { big: "The Big One" }, players: ["strongest"], plan, rows, cannot: {}, done: { played: 1, of: 2 } });
+  const of = (rows: ReadonlyMap<string, readonly KitRow[]>) => page({ sat, short: [], none: 0, unread: 0, titles: { "made-up": "A Made-up Game" }, names: { big: "The Big One" }, players: ["strongest"], plan, rows, cannot: {}, done: { played: 1, of: 2 } });
 
   it("says of a player that loses and never holds the deck that its choosing is at fault, where the deck wins in its hands", () => {
     const { short, more } = of(played((arm) => arm === "set"));
-    expect(short).toContain("**A Made-up Game (made-up), Hard.** The person won 4 of 8");
-    expect(short).toMatch(/won 0 of 32 .*FAILED/);
-    expect(short).toContain("NEVER wins with one");
-    expect(short).toContain("CHOOSING is at fault");
+    expect(short).toContain("**A Made-up Game, Hard: FAILED.** The person won 4 of 8. The strongest player 0 of 32 ");
+    expect(short).toContain("won with one like it in 0 of 40 runs and held one in 0 (NEVER)");
+    expect(short).toContain("CHOOSING is at fault, it can play the deck and does not find it.");
+    expect(short).toContain("the first passes over The Big One (took 0 of 80)");
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
   });
 
@@ -215,7 +215,7 @@ describe("the page", () => {
 
   it("names a game nobody has played yet, and says how much of the exam there is", () => {
     const { short } = of(new Map());
-    expect(short).toContain("Not played yet: A Made-up Game (made-up), Hard (4 of 8)");
+    expect(short).toContain("Not played yet: A Made-up Game, Hard (4 of 8)");
     expect(short).toContain("1 of the 2 runs it wants are played");
   });
 });

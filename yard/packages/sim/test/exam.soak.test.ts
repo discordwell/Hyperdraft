@@ -50,7 +50,7 @@ describe("the exam", () => {
     const all = exam(...asked(), "--only", ".bot-greedy");
     expect(all.code).toBe(0);
     const page = readFileSync(join(dir, "out/EXAM.md"), "utf8");
-    const line = /The person won (\d) of (\d) .*; "--bot greedy" won (\d+) of (\d+)/.exec(page)!;
+    const line = /The person won (\d) of (\d)\. "--bot greedy" (\d+) of (\d+)/.exec(page)!;
     expect(Number(line[3]) / Number(line[4])).toBeCloseTo(Number(line[1]) / Number(line[2]));
     const rows = join(dir, "out/bare/rows");
     const texts = (): string[] => readdirSync(rows).sort().map((f) => readFileSync(join(rows, f), "utf8"));

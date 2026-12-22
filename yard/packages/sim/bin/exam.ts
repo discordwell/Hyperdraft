@@ -28,7 +28,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import type { Kept } from "../../../harness/cmd/read-runs.ts";
-import { Watch, inCheckout } from "../../../harness/cmd/read-runs.ts";
+import { Watch, inCheckout, runsIn } from "../../../harness/cmd/read-runs.ts";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
 import { topOf } from "../../../harness/run/lanes.ts";
 import { capacity } from "../../lock/src/index.ts";
@@ -73,7 +73,7 @@ async function buildOf(game: string, asked: string): Promise<{ readonly commit: 
   return { commit: kept.commit, content: its.content.name };
 }
 
-type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
+type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly none: number; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
 
 /** What the game is called today. */
 function titleOf(game: string): string | null {
@@ -91,6 +91,7 @@ async function readRuns(runs: string, out: string, games: readonly string[], wor
   const short: Sat[] = [];
   const [titles, names]: [Record<string, string>, Record<string, string>] = [{}, {}];
   let unread = not;
+  const none = runsIn(foldersIn(runs)).filter(({ log }) => log.actions.length === 0 && (games.length === 0 || games.includes(log.header.game))).length;
   for (const k of kept) {
     if ("why" in k.read) {
       console.error(`run ${k.run.slice(0, 10)} is left out: ${k.read.why}`);
@@ -109,7 +110,7 @@ async function readRuns(runs: string, out: string, games: readonly string[], wor
     const run: Sat = { ...start, start: startId(start), opening: f.opening, tuning: f.tuning, content, acts: f.acts, actions: f.actions, won: f.result === "won", left: f.result === "abandoned" || f.result === "unfinished", cards: f.row.cards, plays: f.plays };
     (f.actions >= PLAYED ? sat : short).push(run);
   }
-  return { sat, short, unread, titles, names };
+  return { sat, short, none, unread, titles, names };
 }
 
 // ---- playing --------------------------------------------------------------------------------------------------------
