@@ -1112,7 +1112,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "told">): CageTurn["cag
  */
 export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
   const none = { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 } as const;
-  return { ...c, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
+  // Nothing is in it that lets only some of the bars count.
+  const { counted: _counted, ...rest } = c;
+  return { ...rest, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
 }
 
 /** A card picked up whose one play aims at no thing: a click anywhere in the room above the hand plays it. */

@@ -25,7 +25,7 @@ export type FoeCtx = PointCtx &
     /** Its place among its own kind on the board, from 0. */
     readonly nth: number;
     /** Says what it does, once. */
-    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
     /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
     readonly take: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */

@@ -16,9 +16,9 @@ import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
-import { filedPlaces, filesHand } from "../fight.tsx";
+import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
-import { thingFigure } from "../shape.tsx";
+import { barsDrawn, thingFigure } from "../shape.tsx";
 import { sceneOf } from "../table.tsx";
 
 function storeOf(f: FoeFight): Store<Shape> {
@@ -239,6 +239,16 @@ describe("Office Security's net", () => {
   });
 });
 
+describe("the Kennel Dog's barking", () => {
+  it("the barking stands on each thing that hears the card held, all the dogs' together, and on none for a quiet card", () => {
+    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "clerk"], ["encore", "duck"], { bars: 20, hard: true });
+    const barks = (held: number | null) => tagged(page(f, held), "data-barks-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), / data-barks-n="(\d+)"/.exec(tag)![1]] as const).sort(([a], [b]) => a - b);
+    expect([barks(null), barks(1), barks(0)]).toEqual([[], [], [[0, "4"], [1, "4"], [2, "4"]]]);
+    const was = [0, 1, 2].map((i) => lineOf(f, i)), then = playIn(f, 0);
+    expect([1, 2].map((i) => lineOf(then, i).fright - was[i]!.fright)).toEqual([3 + 4, 3 + 4]);
+  });
+});
+
 describe("the end of the turn, by Act 1's own rules", () => {
   it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
     const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
@@ -268,6 +278,8 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect([drawn(page(g), "data-too-new"), plate(page(g))]).toEqual([[{ v: "6", then: false }], "12"]);
     const h = playIn(g, 1, 0);
     expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
+    // Through the beat of a door that has shut on it, the plate counts every bar left.
+    expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
   });
 
   it("the Third Chair's ram stands at his side with what his Block leaves, where a door would shut without it", () => {

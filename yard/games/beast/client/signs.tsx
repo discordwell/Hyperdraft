@@ -313,6 +313,7 @@ export function Signs(props: SignsProps) {
   // A ram of the card held itself, one that shuts a door in the middle of the turn, else the turn's end's.
   const midRams = does.filter((s) => s.kind === "rams").map((s) => ({ s, faint: true }));
   const rams = midRams.length > 0 ? midRams : ending("rams");
+  const barks = does.find((s) => s.kind === "barks");
   const { counted } = props.bars;
   const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
@@ -349,6 +350,19 @@ export function Signs(props: SignsProps) {
         return [
           <Said key={`typed-${t.x.uid}`} tip={tip} attrs={{ "data-typed-on": String(t.x.uid), "data-typed-n": String(n), "data-preview": "" }} at={{ ...at, w: 66 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
             <TypedSlip n={n} u={u} />
+          </Said>,
+        ];
+      })}
+      {props.things.flatMap((t) => {
+        if (barks?.to?.includes(t.x.uid) !== true) return [];
+        // On the other side of its next move from what is typed on it; over that move where a raised hand or the room's edge leaves no place beside it; and under the typed slip in the cage.
+        const edge = props.stage.x + props.stage.w - 116 * u;
+        const beside = !handUp(t.x) && t.head.x + 44 * u <= edge;
+        const at = t.x.inCage ? { x: t.box.x + t.box.w / 2 - 56 * u, y: t.box.y + t.box.h * 0.3 + 36 * u } : beside ? { x: t.head.x + 44 * u, y: t.head.y - 32 * u } : { x: Math.min(t.head.x - 56 * u, edge), y: t.head.y - 72 * u };
+        const tip = { title: `${barks.n ?? 0} more from the barking`, line: "The Kennel Dog barks along, so this card's noise lands that much harder on this one. The card is no louder for it." };
+        return [
+          <Said key={`barks-${t.x.uid}`} tip={tip} attrs={{ "data-barks-on": String(t.x.uid), "data-barks-n": String(barks.n ?? 0), "data-preview": "" }} at={{ ...at, w: 112 * u, h: 32 * u }} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}>WOOF +{barks.n ?? 0}</Tag>
           </Said>,
         ];
       })}

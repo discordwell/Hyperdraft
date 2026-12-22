@@ -19,8 +19,8 @@ export const kennelDog: Foe = {
   at: {
     hears: (x, { n }) => (n > 0 ? n + bark(x.hard) : 0),
     // Said once for all of them, by the front one.
-    afterNoise: (x, { card, landed }) => {
-      if (x.nth === 0 && landed > 0 && card !== null) x.sign("barks", { card: card.uid }, dogs(x) * bark(x.hard));
+    afterNoise: (x, { card, landed, heard }) => {
+      if (x.nth === 0 && landed > 0 && card !== null) x.sign("barks", { card: card.uid }, dogs(x) * bark(x.hard), heard);
     },
   },
 };
