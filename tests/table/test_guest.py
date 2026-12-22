@@ -118,7 +118,7 @@ def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path
         if match.undo_refusal is None and rng.random() < 0.5:
             undone += match.undo(me) is None
     store.save(match, tmp_path, {"code": "BCDF-2345", "name": "A", "notes": "n"})
-    again, guest = store.load(store.match_of("BCDF-2345", tmp_path), tmp_path)
+    again, guest = store.load(store.sits_at("BCDF-2345", tmp_path)["match"], tmp_path)
     assert guest["notes"] == "n" and (undone or game == "cats")
     assert again.seen == match.seen
 
@@ -292,7 +292,7 @@ def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
     with ThreadPoolExecutor(8) as pool:
         for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(400)]:
             done.result()
-    assert store.load(store.match_of("BCDF-2345", tmp_path), tmp_path) is not None
+    assert store.load(store.sits_at("BCDF-2345", tmp_path)["match"], tmp_path) is not None
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -358,3 +358,22 @@ def test_a_card_that_breaks_in_a_hand_is_not_named_to_the_other_side(monkeypatch
     assert match.act(next(m for m in moves_of(match) if name not in m.label and m.kind != "end_turn").id, mover) is None
     assert any(name in words for words in said(mover))
     assert said(reader) and not any(name in words for words in said(reader))
+
+
+@pytest.mark.parametrize("said", ["keep", '["keep"]', "`keep`", '"keep"', "[keep]", "Keep"])
+def test_a_handle_is_known_without_its_brackets(said):
+    """At a draft the AI had learnt to say `begin`; in the match `keep` was refused every time, and it said it again (2026-12-22)."""
+    match = seat_two("draft", 3)
+    chair = Seat(match, Guest("BCDF-2345"))
+    while not chair.mine:
+        match.foe_step()
+    ids, wrong = chair.meant([said])
+    assert wrong is None and ids == ['["keep"]']
+
+
+def test_a_bare_handle_that_could_be_two_moves_is_none():
+    from src.table import telling
+    from src.ai.core.port import Action
+    moves = [Action('["cast","c1",["c2"]]', "One", "cast"), Action('["cast",["c1"],"c2"]', "Two", "cast"), Action('["pass"]', "Pass", "pass")]
+    assert telling.find(moves, "cast,c1,c2") is None and telling.find(moves, '["cast", "c1", ["c2"]]') is None
+    assert telling.find(moves, "pass").label == "Pass" and telling.find(moves, "") is None

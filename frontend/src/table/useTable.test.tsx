@@ -19,6 +19,7 @@ let asked: string[];
 /** Answers the request that waits. */
 let held: (page: Page) => void;
 beforeEach(() => {
+  localStorage.clear();
   vi.useFakeTimers();
   answers = [];
   asked = [];
@@ -48,12 +49,11 @@ describe('the match as the client holds it', () => {
     await later(0);
     await later(210);
     expect([result.current.step?.n, result.current.coming?.n, result.current.yours]).toEqual([0, 1, false]);
-    await later(560);
-    expect([result.current.step?.n, result.current.coming]).toEqual([1, null]);
-    await later(460);
-    expect(result.current.coming?.n).toBe(2);
-    expect(result.current.moves).toEqual([]);
-    await later(560);
+    for (let ms = 0; ms < 1000 && result.current.step?.n === 0; ms += 50) await later(50);
+    expect([result.current.step?.n, result.current.coming, result.current.moves]).toEqual([1, null, []]);
+    for (let ms = 0; ms < 1000 && !result.current.coming; ms += 50) await later(50);
+    expect([result.current.step?.n, result.current.coming?.n, result.current.moves]).toEqual([1, 2, []]);
+    await later(1000);
     expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
   });
 
@@ -78,22 +78,29 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
   });
 
-  it('holds up a card nobody has seen until it can be read, shorter when it comes again, and goes on to what it does when asked', async () => {
-    const board = { turn: 1, you: {}, foe: {}, cards: { a: { name: 'Bolt', text: 'Deal 3.' }, b: { name: 'Bolt', text: 'Deal 3.' }, t: { name: 'Jaws', text: 'Bites.' } } };
-    const none = { ...board, cards: {} };
-    const one = { ...board, cards: { a: board.cards.a } };
-    answers = [page([step(0, null, { board: none })], 'foe'), page([
-      step(1, 'foe', { source: 'a', board: one }), step(2, 'foe', { source: 'b', board, beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'trap', source: 't' }] }),
+  /** How long a card stays held up, to 50 ms. */
+  const stays = async (result: { current: ReturnType<typeof useTable> }, id: string) => {
+    let ms = 0;
+    while (ms < 3000 && result.current.shows?.id !== id) await later((ms += 50, 50));
+    for (ms = 0; ms < 5000 && result.current.shows?.id === id; ms += 50) await later(50);
+    return ms;
+  };
+  const card = (name: string, text: string) => ({ name, text });
+  const holding = (cards: Record<string, ReturnType<typeof card>>) => ({ turn: 1, you: {}, foe: {}, cards });
+
+  it('holds up a card nobody has seen until its words can be read, shorter when it comes again, and goes on to what it does when asked', async () => {
+    const [a, b, t] = [card('Bolt', 'Deal 3 damage to any target.'), card('Bolt', 'Deal 3 damage to any target.'), card('Jaws', 'Bites.')];
+    answers = [page([step(0, null, { board: holding({}) })], 'foe'), page([
+      step(1, 'foe', { source: 'a', board: holding({ a }) }),
+      step(2, 'foe', { source: 'b', board: holding({ a, b, t }), beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'trap', source: 't' }] }),
     ], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
     await later(0);
     await later(210);
     expect(result.current.shows).toEqual({ id: 'a', fresh: true });
-    await later(1700);
-    expect(result.current.coming?.n).toBe(1);
-    await later(200);
+    expect(await stays(result, 'a')).toBeGreaterThan(1000);
     expect([result.current.step?.n, result.current.coming]).toEqual([1, null]);
-    await later(460);
+    for (let ms = 0; ms < 1000 && !result.current.coming; ms += 50) await later(50);
     expect(result.current.shows).toEqual({ id: 'b', fresh: false });
     act(() => result.current.next());
     expect([result.current.step?.n, result.current.beat?.kind]).toEqual([1, 'hit']);
@@ -101,6 +108,30 @@ describe('the match as the client holds it', () => {
     expect(result.current.shows).toEqual({ id: 't', fresh: true });
     act(() => result.current.next());
     expect(result.current.step?.n).toBe(2);
+  });
+
+  // Every match held every card up as new, and that was a third of the longest wait in every game (2026-12-22).
+  it('gives a card with more words longer, and holds none up as new that this browser has shown in another match, unless its words have changed', async () => {
+    const shown = async (text: string) => {
+      answers = [page([step(0, null, { board: holding({}) })], 'foe'), page([step(1, 'foe', { source: 'a', board: holding({ a: card('Bolt', text) }) })], 'you')];
+      const { result, unmount } = renderHook(() => useTable('x', 1000));
+      const ms = await stays(result, 'a');
+      unmount();
+      return ms;
+    };
+    const first = await shown('Deal 3 damage to any target.');
+    const again = await shown('Deal 3 damage to any target.');
+    const changed = await shown('Deal 2 damage to any target. If it falls, its owner draws a card and loses a stone.');
+    expect(again).toBeLessThan(first / 2);
+    expect(changed).toBeGreaterThan(first);
+  });
+
+  it('does not wait on what it finds in place of the cards read before', async () => {
+    localStorage.setItem('hyperdraft:table:read:g', '{"Bolt": 3}');
+    answers = [page([step(0, null, { board: holding({}) })], 'foe'), page([step(1, 'foe', { source: 'a', board: holding({ a: card('Bolt', 'Deal 3.') }) })], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(3000);
+    expect([result.current.step?.n, result.current.yours]).toEqual([1, true]);
   });
 
   it('changes the numbers beat by beat as the game reads them, and leaves out what it does not show', async () => {
@@ -226,10 +257,31 @@ describe('the match as the client holds it', () => {
     expect(asked.filter((a) => a.startsWith('/preview'))).toHaveLength(2);
   });
 
-  it('says when a match is gone', async () => {
-    answers = [{ status: 410, detail: 'The rules have changed since this match began.' }];
+  // A deploy that changed the cards adds a step to a match whose page waits for nothing: it is your move (2026-12-22).
+  const updated = step(1, null, { kind: 'still', label: 'The game was updated' });
+  it('catches up when a look at a move says that the match has moved on', async () => {
+    answers = [page([step(0, null)], 'you'), { ok: false, reason: 'late' } as unknown as Page, page([updated], 'you')];
     const { result } = renderHook(() => useTable('x'));
     await later(0);
-    expect(result.current.gone).toBe('The rules have changed since this match began.');
+    await act(async () => { await result.current.look(move); });
+    await later(0);
+    expect([result.current.step?.label, result.current.yours]).toEqual(['The game was updated', true]);
+  });
+
+  it('says that a move was not made when the match had moved on without it, and not when it had been made', async () => {
+    answers = [page([step(0, null)], 'you'), page([updated], 'you', { late: true }), page([step(2, 'you')], 'you', { late: true })];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.refused]).toEqual([1, 'That did not work. Try it again.']);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.refused]).toEqual([2, null]);
+  });
+
+  it('says when a match is gone', async () => {
+    answers = [{ status: 410, detail: 'The game has changed too much for this match to go on.' }];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    expect(result.current.gone).toMatchObject({ status: 410, message: 'The game has changed too much for this match to go on.' });
   });
 });

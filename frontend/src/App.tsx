@@ -5,30 +5,31 @@
  * Uses React.lazy + Suspense for code-splitting heavy mode views.
  */
 
-import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
+import { anewIfOld, late } from './anew';
 import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
 import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
-const GameView = lazy(() => import('./pages/GameView'));
-const PKMGameView = lazy(() => import('./pages/PKMGameView'));
-const MCGameView = lazy(() => import('./pages/MCGameView'));
-const SpectatorView = lazy(() => import('./pages/SpectatorView'));
-const WatchLive = lazy(() => import('./pages/WatchLive'));
-const AdminTraining = lazy(() => import('./pages/AdminTraining'));
-const Replays = lazy(() => import('./pages/Replays'));
-const ReplayView = lazy(() => import('./pages/ReplayView'));
-const Deckbuilder = lazy(() => import('./pages/Deckbuilder'));
-const PokemonGatherer = lazy(() => import('./pages/PokemonGatherer'));
-const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
-const PublicMatch = lazy(() => import('./pages/PublicMatch'));
-const RulesDiff = lazy(() => import('./pages/RulesDiff'));
-const DraftWiki = lazy(() => import('./pages/DraftWiki'));
-const CardGameDoor = lazy(() => import('./table/Door'));
-const CardGameMatch = lazy(() => import('./table/Match'));
-const CardGameRun = lazy(() => import('./table/Run'));
-const OldRooms = lazy(() => import('./OldRooms'));
+const GameView = lazy(late(() => import('./pages/GameView')));
+const PKMGameView = lazy(late(() => import('./pages/PKMGameView')));
+const MCGameView = lazy(late(() => import('./pages/MCGameView')));
+const SpectatorView = lazy(late(() => import('./pages/SpectatorView')));
+const WatchLive = lazy(late(() => import('./pages/WatchLive')));
+const AdminTraining = lazy(late(() => import('./pages/AdminTraining')));
+const Replays = lazy(late(() => import('./pages/Replays')));
+const ReplayView = lazy(late(() => import('./pages/ReplayView')));
+const Deckbuilder = lazy(late(() => import('./pages/Deckbuilder')));
+const PokemonGatherer = lazy(late(() => import('./pages/PokemonGatherer')));
+const SCPCardViewer = lazy(late(() => import('./pages/SCPCardViewer')));
+const PublicMatch = lazy(late(() => import('./pages/PublicMatch')));
+const RulesDiff = lazy(late(() => import('./pages/RulesDiff')));
+const DraftWiki = lazy(late(() => import('./pages/DraftWiki')));
+const CardGameDoor = lazy(late(() => import('./table/Door')));
+const CardGameMatch = lazy(late(() => import('./table/Match')));
+const CardGameRun = lazy(late(() => import('./table/Run')));
+const OldRooms = lazy(late(() => import('./OldRooms')));
 
 function LoadingFallback() {
   return (
@@ -59,6 +60,18 @@ function NewPageAtTop() {
   return null;
 }
 
+/** Whoever comes to another page after the site was put up anew gets it as it is now. */
+function NewestPage() {
+  const { pathname } = useLocation();
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    void anewIfOld();
+  }, [pathname]);
+  return null;
+}
+
 /** The shelf, a game's door and a match on the table need none of it. */
 function OldRoomsWhereNeeded() {
   const { pathname } = useLocation();
@@ -70,6 +83,7 @@ export function App() {
   return (
     <BrowserRouter>
       <NewPageAtTop />
+      <NewestPage />
       <OldRoomsWhereNeeded />
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
