@@ -322,11 +322,13 @@ def _waved_on(world: Any, seat: str) -> None:
 
 
 def _marked(world: Any, seat: str, a: Action) -> list[Action]:
-    """A person chooses several things one by one."""
+    """A person chooses several things one by one, some of them already."""
     d = P.PORT.decision(world)
     if a.kind != "choose" or d is None or d.seat != seat or d.kind not in ("choice", "target") or open_choice(world, seat)[2] <= 1:
         return [a]
-    return [Action("pick:" + json.dumps(i, separators=(",", ":")), "", "mark") for i in P.selection(a.id)] + [Action("done", "", "done")]
+    wanted, picked = P.selection(a.id), person(world, seat)["picked"]
+    marks = [("drop", i) for i in picked if i not in wanted] + [("pick", i) for i in wanted if i not in picked]
+    return [Action(f"{verb}:{json.dumps(i, separators=(',', ':'))}", "", "mark") for verb, i in marks] + [Action("done", "", "done")]
 
 
 def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tuple[Action, ...]:
@@ -336,11 +338,10 @@ def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tupl
     for i, (kind, a) in enumerate(made):
         later = [b for _, b in made[i + 1:]]
         if kind == "main" and a.id == "pass":
-            picked = [b for b in later if b.kind == "choose"]
-            if any(b.id != "pass" and (b.kind != "attack" or b.attackers) for b in later if b not in picked):
+            if any(b.id != "pass" and b.kind != "choose" and (b.kind != "attack" or b.attackers) for b in later):
                 line += [_TO_COMBAT] if later[0].kind == "attack" and not later[0].attackers else []
-            else:       # what is left to choose comes with the end of the turn: what to discard down to seven
-                return (*line, _END, *picked)
+            else:
+                return (*line, _END)
         elif kind == "attack":
             line += _put(("send", "home"), placed, dict(zip(a.attackers, a.targets)))
             line.append(_GO)
