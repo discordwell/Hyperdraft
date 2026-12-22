@@ -3,13 +3,15 @@
 
 import type { CardInstance, Game } from "../../../packages/core/src/index.ts";
 import { cardId } from "../../../packages/core/src/index.ts";
+import type { KitPiece } from "../content/keys.ts";
 import { BASIC, STARTER } from "../content/keys.ts";
 import { plainSources } from "../mechanics/fall/button.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { COLOURS } from "../mechanics/types.ts";
+import RUNS from "./run-decks.json" with { type: "json" };
 
-/** The cards beside its sources by key, "+" after one that is practised; the keepsakes held; the act it is a deck of. */
-export type Deck = { readonly cards: readonly string[]; readonly keepsakes: readonly string[]; readonly act: 1 | 2 | 3 };
+/** The cards beside its sources by key, "+" after one that is practised; the keepsakes held; the act it is a deck of; who stands with her against Carmine. */
+export type Deck = { readonly cards: readonly string[]; readonly keepsakes: readonly string[]; readonly act: 1 | 2 | 3; readonly kit?: readonly KitPiece[] };
 
 const words = (s: string): readonly string[] => s.split(" ").filter((w) => w !== "");
 const BASICS: ReadonlySet<string> = new Set(Object.values(BASIC));
@@ -49,14 +51,25 @@ const DRAFTED = {
   },
 } as const;
 
+/** Who comes to the whale with most runs: the piece each has, and those of two fights of Act 3. */
+const KIT_OF_MOST: readonly KitPiece[] = ["kit-first", "kit-deserter-late", "kit-unfed"];
+
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
+
+/** What the bold player held in whole runs on Hard (made from the runs' logs): six decks from the middle of each act, `mid-1.1` to `mid-3.6`, and six as its boss's fight opens, `end-1.1` to `end-3.6`. */
+const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
+  Object.entries(RUNS as Readonly<Record<string, readonly { readonly cards: string; readonly keepsakes: string; readonly kit?: string }[]>>).flatMap(([group, decks]) =>
+    decks.map((d, i) => [`${group}.${i + 1}`, { cards: words(d.cards), keepsakes: words(d.keepsakes), act: Number(group.at(-1)) as Deck["act"], ...(d.kit === undefined ? {} : { kit: words(d.kit) as readonly KitPiece[] }) }] as const),
+  ),
+);
 
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
+  ...OF_RUNS,
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
   ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [
     [build, { cards: words(d.cards), keepsakes: words(d.keepsakes), act: 2 }],
-    [`${build}-late`, { cards: words(`${d.cards} ${d.late}`), keepsakes: words(`${d.keepsakes} ${d.more}`), act: 3 }],
+    [`${build}-late`, { cards: words(`${d.cards} ${d.late}`), keepsakes: words(`${d.keepsakes} ${d.more}`), act: 3, kit: KIT_OF_MOST }],
   ])),
 };
 
@@ -65,6 +78,7 @@ export const DECK_GROUPS: Readonly<Record<string, readonly string[]>> = {
   first: ["starter", ...Object.keys(COMMONS).map((b) => `${b}-6`)],
   drafted: Object.keys(DRAFTED),
   late: Object.keys(DRAFTED).map((b) => `${b}-late`),
+  ...Object.fromEntries(Object.keys(RUNS).map((g) => [g, Object.keys(OF_RUNS).filter((k) => k.startsWith(`${g}.`))])),
 };
 
 /**
