@@ -525,7 +525,7 @@ export const LOAD: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
-    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15 },
+    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
     burned: { says: () => "a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
     spent: { says: (which) => (which.atLeast === undefined ? "you spend Heat" : `you spend ${which.atLeast} Heat or more at once`), often: 0.6, grows: SCALE_COUNTS.spent },
     cowAboard: { says: (which) => `a cow climbs aboard ${aCarriage(which.who)}`, often: 0.7, grows: SCALE_COUNTS.cows },

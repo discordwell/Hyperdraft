@@ -44,7 +44,7 @@ describe("the Herd's cards", () => {
     nobody_left_behind: {
       says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
       plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
-      grows: COWS,
+      grows: [...COWS, SCALE_COUNTS.lost],
     },
     herd_instinct: { says: "Play: Put # cows aboard your front carriage. This turn, every cow counts for every carriage. Couple: Every cow counts for every carriage.", grows: COWS },
     calving_season: {

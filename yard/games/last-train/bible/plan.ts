@@ -64,13 +64,13 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
   [SCALE_COUNTS.named]: "for each carriage a foe is going for",
   [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor (?:each|every) Cinder (?:in your hand|that has burned this fight)\b|\bwhenever a Cinder burns\b/i,
-  [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
+  [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\b(?:double|triple) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
   [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b/i,
   [SCALE_COUNTS.heatMade]: /\bas much as your train made\b|\bfor (?:each|every other) carriage that has made Heat\b|\bfor each Heat made this (?:pass|turn)\b/i,
   [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b/i,
   [SCALE_COUNTS.walls]: /\bfor each carriage that has gained you Block\b/i,
   [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b/i,
-  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\bwhenever (?:a|another|this) carriage is destroyed\b/i,
+  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach time it was destroyed this fight\b|\bwhenever (?:a|another) carriage is destroyed\b|\bother carriage destroyed each turn\b/i,
   [SCALE_COUNTS.cars]: /\bfor each carriage on your train\b|\bfor each colour\b/i,
   [SCALE_COUNTS.laid]: /\bfor each (?:other )?card you've laid this turn\b|\bwhenever you couple another card\b/i,
   [SCALE_COUNTS.hand]: /\bfor each (?:other )?card in your hand\b|\bdiscard your hand\b.*\bthat many cards\b/i,
@@ -79,7 +79,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUN
   [SCALE_COUNTS.health]: /\bfor every \d+ health you have\b/i,
   [SCALE_COUNTS.money]: /\bfor every \d+ money you have\b/i,
   [SCALE_COUNTS.spent]: /\bHeat you've spent this turn\b|\bwhenever you spend Heat\b/i,
-  [SCALE_COUNTS.hurt]: /\bfor each time a foe has hit this fight\b|\bwhenever a foe hits\b/i,
+  [SCALE_COUNTS.hurt]: /\bfor each time a foe has hit this fight\b|\bwhenever a foe hits\b|\ba foe takes \d+ damage each time it hits\b/i,
 };
 
 export const plan: Plan = {

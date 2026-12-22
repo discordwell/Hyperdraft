@@ -16,7 +16,8 @@ import { actRow, hearsRow, holdRow, tallyRow } from "./table.ts";
 
 /** The counts one act grows with, those of the acts it holds aside. */
 function actGrows(a: Act): readonly (ScaleCount | undefined)[] {
-  const own = a.do === "on" ? (a.nth === undefined ? hearsOf(a).map((h) => hearsRow(h).grows) : []) : a.do === "while" ? [holdRow(a.what).grows] : [actRow(a.do).grows?.(a as never)];
+  // Its own carriage is destroyed once: a card that hears that counts nothing.
+  const own = a.do === "on" ? (a.nth === undefined ? hearsOf(a).map((h) => (h === "lost" && a.who === "self" ? undefined : hearsRow(h).grows)) : []) : a.do === "while" ? [holdRow(a.what).grows] : [actRow(a.do).grows?.(a as never)];
   return [...own, ...growsWith(a).map((t) => tallyRow(t).grows)];
 }
 
