@@ -96,23 +96,27 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   }
   if (stateHash(state) !== h.start) return refuse("this build starts the run in another state", null);
   const start = state;
+  // Each state is looked at once and then hashed, as the page does (session/session.ts `act`): in builds before
+  // 2026-12-22 looking at some fights' states changed them, so any other order led to other hashes than those recorded.
+  const first = e.observe(start);
+  let before = first;
   const steps: ShellStep<G>[] = [];
   let ended: "won" | "lost" | null = null;
   for (const entry of log.actions) {
-    const before = e.observe(state);
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
     const r = tried(e, state, entry.key);
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
-    if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);
     const after = e.observe(r.state);
+    if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);
     visit?.({ entry, before: state, after: r.state, log: r.log });
     steps.push({ entry, before, options, name: nameIn(e, before, entry.key), after, lines: e.narrate(r.log, before, after), marks: e.marks?.(r.log, before, after) ?? null });
     ended = e.ended(r.log) ?? ended;
     state = r.state;
+    before = after;
   }
   if (log.footer !== null && stateHash(state) !== log.footer.hash) return refuse("the final state differs from the one recorded", log.footer.n);
   const result = log.footer !== null ? log.footer.summary.result : (ended ?? "unfinished");
-  return { ok: true, run: { log, start, final: state, steps, opening: e.opening?.(e.observe(start)) ?? null, result } };
+  return { ok: true, run: { log, start, final: state, steps, opening: e.opening?.(first) ?? null, result } };
 }
 
 /** The ms a step took the player, less the replay it waited for (format.ts RunLogAction.wait), or null unmeasured. */
