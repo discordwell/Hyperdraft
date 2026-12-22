@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, wordsOf } from "./kit.ts";
 import type { CardUid, EncSim, EnemyUid, GameState } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { halvedNow, stoppedNow } from "../../mechanics/cage/ops/clean.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
@@ -222,6 +223,22 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
       const after = play(s, uidOf(s, 0)).state;
       expect([cagedOf(after), blockIn(after)]).toEqual([left, block]);
     }
+  });
+
+  it("each says in the hand what it gives now, and playing it gives that", () => {
+    const said = (s: GameState, i: number): string => {
+      const enc = observe(fixture, s).screen;
+      if (enc.view !== "encounter") throw new Error("no fight");
+      return enc.hand.find((c) => c.uid === uidOf(s, i))!.text;
+    };
+    const s = stand("mixed", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 0, 1: 0, 2: 7 } });
+    expect(said(s, 0)).toBe("Put up 6 bars, and 3 more for each thing in the cage with no panic (12 now). Quiet.");
+    expect(cageIn(play(s, uidOf(s, 0)).state).bars).toBe(12);
+    // Duck leaves 3 of the 7, so it calms 4.
+    expect(said(s, 1)).toContain("Gain 5 Block, and 2 more for each panic calmed (13 now).");
+    expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
+    const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
+    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise this turn (24 now), but never past its nerve. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {

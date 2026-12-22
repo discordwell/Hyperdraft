@@ -33,7 +33,7 @@ import type { CagePort, CageState, PoolCardEv, ScalesCount } from "../../types.t
 import { POOL_WORDS, key } from "../../types.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, PointCtx, Quantity, WordAct } from "./family.ts";
+import type { Family, PointCtx, Quantity, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.marks`), plain JSON. */
 export type MarksState = {
@@ -68,6 +68,9 @@ export const jitteryTip = (n: number, lamp = false): string => {
 
 /** Cells A Hundred Days shut this run: the block's before this fight, and this fight's. */
 export const hundredsShut = (s: CageState): number => (s.fam?.marks?.hundreds ?? 0) + s.cells.filter((c) => c.hundred).length;
+
+/** What Museum of Cages' word would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+const now = (ev: PoolCardEv, n: number, { cells }: WordNow): number | null => (ev === "barsByHundreds" ? n * cells.filter((c) => c.hundred).length : null);
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
@@ -356,6 +359,7 @@ export const marks: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

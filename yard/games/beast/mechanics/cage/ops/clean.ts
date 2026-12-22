@@ -14,7 +14,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, PointCtx, Points, Quantity, WordAct } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.clean`), plain JSON. */
@@ -90,6 +90,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     default:
       throw new Error(`the clean break has no word ${ev}`);
   }
+}
+
+/**
+ * What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`): Duck's
+ * calm stands before its pay on the face, so what it took off is known. What a card runs in or stops is known as it lands.
+ */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  if (ev === "barsByClean") return n * calmIn(fight.s);
+  return ev === "blockByCalm" ? n * (fight.s.calming?.taken ?? 0) : null;
 }
 
 // ---- the points ------------------------------------------------------------------------------------------------------
@@ -239,6 +249,7 @@ export const clean: Family = {
   fresh,
   apply,
   text: (ev, k, q, _who, said) => text(ev, k, q, said),
+  now,
   worth,
   grows: { barsByClean: "things in the cage with no panic", blockByCalm: "panic in the cage" } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   line,
