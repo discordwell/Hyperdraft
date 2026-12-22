@@ -151,8 +151,7 @@ function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], rea
   if (!ordersTaken(es, s, orders).some((o) => o.kind === "s")) return null;
   const at = copyOf(es);
   const copy = fallOf(at)!;
-  copy.orders = [...ordersTaken(at, copy, orders)];
-  setOut(at, copy);
+  setOut(at, copy, orders);
   return at.enc.outcome === null ? read(at, copy, strikersOf(copy)) : null;
 }
 
