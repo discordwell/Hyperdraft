@@ -22,7 +22,7 @@ export const FOE_CAR: Readonly<Record<FoeCar, string>> = {
   third: "your third carriage",
   middle: "your middle carriage",
   newest: "the carriage you coupled last",
-  hardest: "your carriage that hit hardest last pass, or your front carriage if none hit",
+  hardest: "your carriage that hit hardest last pass (if none hit, your front carriage)",
   mine: "the carriage it stands on",
   blue: "your first blue carriage",
   white: "your first white carriage",

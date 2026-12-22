@@ -23,7 +23,7 @@ import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
 import { chartWords, mapOf } from "../chart.tsx";
-import { phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
@@ -48,6 +48,18 @@ import { pageObs } from "../shape.tsx";
 afterEach(() => setInputKind("mouse", undefined));
 
 const FIGHTS = scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id);
+
+describe("the new-run page on a phone", () => {
+  // Regression (played by touch, 2026-12-22): REGULAR and HARD drew their letters larger than the size the board is
+  // measured by (phone/pages.tsx `phoneTitleLayout`), and START hung over the board's edge.
+  it("draws every button of its board in the letters the board is measured by", () => {
+    const { markup } = onPhone("new-run", { w: 844, h: 390 }, "touch");
+    for (const want of [{ "data-setting": "difficulty-regular" }, { "data-setting": "difficulty-hard" }, { "data-control": "back" }, { "data-control": "start" }]) {
+      const tag = tagsWith(markup, want)[0]!;
+      expect(/font-size:(\d+)px/.exec(tag)?.[1], JSON.stringify(want)).toBe(String(WAY_PX));
+    }
+  });
+});
 
 describe("the fight on a phone", () => {
   it("draws the phone's layout at every phone size", () => {

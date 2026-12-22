@@ -33,7 +33,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
-import { BLOCK, FIG, ZONE, cardKind, troubleOf } from "./shape.tsx";
+import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Mech = Extract<GameEvent, { readonly e: "mech" }>;
@@ -186,8 +186,6 @@ const runsTrain = (kind: string): boolean => (CARDS as Readonly<Record<string, (
 /** How long the train gathers speed at a highball before its first car fires. */
 export const WHISTLE_MS = 480;
 
-/** How long the lever takes to go over to its last notch, before the train answers. */
-const PULL_MS = 420;
 /** How long Wide open holds before the first carriage catches, and each carriage of it before the next. */
 const WIDE_MS = 340;
 const CATCHES_MS = 70;
@@ -215,7 +213,7 @@ const THROWN_MS = 430;
 function endBeats(b: Block<LtEvent>): readonly Beat[] {
   const told = flat(b).filter(isTrain);
   const light: Beat = { beat: "turn", who: FIG.engine };
-  if (told.some((e) => e.ev === "wide")) return [light, { beat: "hold", ms: PULL_MS }, clack(150, -9), clack(330, -6, 0.56)];
+  if (told.some((e) => e.ev === "wide")) return [light, { beat: "hold", ms: WIDE_STOP_MS }, clack(230, -9), clack(420, -6, 0.56)];
   if (told.some((e) => e.ev === "highball")) return [light, { beat: "scenery", cue: "highball", ms: WHISTLE_MS }, clack(60, -10), clack(170, -8), heard("card.slide", { rate: 0.4, gain: -2, after: 190 })];
   return [light, clack(80, -10)];
 }

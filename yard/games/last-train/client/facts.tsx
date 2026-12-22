@@ -28,7 +28,9 @@ import { seamOf } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import type { TurnAhead } from "./shape.tsx";
 import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
+import { townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -65,6 +67,15 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
       return { glyph: "act", n: null, times: 1 };
   }
 }
+
+/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, a model or its two shells (table.tsx `townChips`). */
+export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number): readonly ReturnType<typeof heldChip>[] => {
+  const town = townWork(turn, uid);
+  return parts.flatMap((p) => {
+    if (p.part !== "mech" || p.ev !== "town" || town === null) return [heldChip(p)];
+    return "builds" in town ? [{ ...heldChip(p), n: town.builds }] : ["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }));
+  });
+};
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -133,7 +144,7 @@ export const facts: FactsTable<Shape> = {
       ...sc.enemies.map((x) => ({
         figure: FIG.foe(x.uid as number),
         statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: heldChips(x.intent.parts, o.fight?.end ?? null, x.uid as number) },
       })),
     ];
   },

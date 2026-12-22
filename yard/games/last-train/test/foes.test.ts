@@ -276,7 +276,7 @@ describe("the foes' words on the train", () => {
     enemyOpApply(ctx, "light:hardest", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 2 });
     expect(enemyOpText("light:front", 0)).toBe("sets your front carriage alight");
-    expect(enemyOpText("light:hardest", 0)).toBe("sets alight your carriage that hit hardest last pass, or your front carriage if none hit");
+    expect(enemyOpText("light:hardest", 0)).toBe("sets alight your carriage that hit hardest last pass (if none hit, your front carriage)");
   });
 
   it("a word that names a carriage follows it in the foes' turn: the front one as the turn began, wherever it stands", () => {

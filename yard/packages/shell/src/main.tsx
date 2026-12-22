@@ -11,11 +11,11 @@ import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, takeEarly } from "./app/early.ts";
+import { doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
-import { quiet } from "./art/coming.ts";
+import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
@@ -114,6 +114,7 @@ const named = commitRead.then((c) => {
   store.nameCommit(c);
 });
 installSkin(store.skin);
+keepStills(leftStills());
 document.title = game.words.title;
 trackWikiLinks(document);
 if (runlog !== null) {

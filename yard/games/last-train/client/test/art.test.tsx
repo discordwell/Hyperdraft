@@ -31,7 +31,6 @@ import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
 import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwnCar, paintedId, sentShare, stage, standInKind } from "../art.tsx";
-import { drawnTrucks } from "../drawn.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { INTRO } from "../intro.ts";
 import type { Staging } from "../staged.tsx";
@@ -64,17 +63,6 @@ function fileOf(url: string): string {
 }
 /** Whether a URL is the final `name`'s file in the kept style's folder. */
 const isFinal = (url: string | null, name: string): boolean => url !== null && loadsFinal(url, name) && fileOf(url) === join(FINALS_DIR, `${name}.webp`);
-
-/**
- * Whether a URL is the picture `name` has now: its final where the folder holds one, else a drawing made in code in the
- * skin's inks (drawn.tsx), which is an address of its own.
- */
-const isItsPicture = (url: string | null, name: string): boolean => {
-  if (FINAL_NAMES.includes(name)) return isFinal(url, name);
-  if (url === null || !url.startsWith("data:image/svg+xml,")) return false;
-  const inks = coloursIn(decodeURIComponent(url));
-  return inks.length > 0 && inks.every((c) => ALL_INKS.has(c));
-};
 
 const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
 
@@ -178,31 +166,14 @@ describe("the finals", () => {
   });
 
   it("gives every card of the pack its picture, and every card the train carries its car at rest and at work", () => {
-    for (const kind of Object.keys(CARDS)) expect(isItsPicture(art.picture(`card/${kind}`), `card.${kind}`), kind).toBe(true);
+    for (const kind of Object.keys(CARDS)) expect(isFinal(art.picture(`card/${kind}`), `card.${kind}`), kind).toBe(true);
     expect(CAR_KINDS.length).toBeGreaterThanOrEqual(39);
     for (const kind of CAR_KINDS) {
-      expect(isItsPicture(art.figure(`car_${kind}`, "idle"), `char.car_${kind}.idle`), kind).toBe(true);
-      expect(isItsPicture(art.figure(`car_${kind}`, "attack"), `char.car_${kind}.attack`), kind).toBe(true);
+      expect(isFinal(art.figure(`car_${kind}`, "idle"), `char.car_${kind}.idle`), kind).toBe(true);
+      expect(isFinal(art.figure(`car_${kind}`, "attack"), `char.car_${kind}.attack`), kind).toBe(true);
     }
     const pictures = Object.keys(CARDS).map((kind) => art.picture(`card/${kind}`));
     expect(new Set(pictures).size).toBe(pictures.length);
-  });
-
-  // The stage takes a drawn carriage for a painted one: it stands as long, is seen at work, and its wheels turn.
-  it("stands a carriage not painted yet on the painted ones' sheet, with its card's name on its side and its card's paint on it", () => {
-    for (const kind of CAR_KINDS.filter((k) => !FINAL_NAMES.includes(`char.car_${k}.idle`))) {
-      const key = `car_${kind}`;
-      expect(hasOwnCar(kind), kind).toBe(true);
-      expect(stage.poses(key), kind).toEqual(["idle", "attack"]);
-      expect(aspectOf(key), kind).toBeGreaterThan(1.6);
-      expect(aspectOf(key), kind).toBeLessThan(2.4);
-      expect(drawnTrucks(key), kind).toHaveLength(8);
-      const svg = decodeURIComponent(art.figure(key, "idle")!);
-      expect(svg, kind).toContain(`>${CARDS[kind]!.name.toUpperCase()}</text>`);
-      expect(coloursIn(svg), kind).toContain(PAINT[(CARDS[kind]!.mech![TRAIN] as CardData).paint].toUpperCase());
-      expect(art.figure(key, kind), kind).toBe(art.figure(key, "attack"));
-      expect(art.figure(key, "attack"), kind).not.toBe(art.figure(key, "idle"));
-    }
   });
 
   it("gives every fitting of the pack its picture", () => {
@@ -213,7 +184,7 @@ describe("the finals", () => {
 describe("the figures", () => {
   it("draws Daisy as hero and as player, and every foe of the pack in its idle, attack and hit", () => {
     for (const key of ["hero", "player"]) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(key, pose), `char.player.${pose}`), `${key} ${pose}`).toBe(true);
-    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isItsPicture(art.figure(`enemy/${id}`, pose), `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
+    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
   });
 
   it("draws the train's own figures by their bare ids", () => {
