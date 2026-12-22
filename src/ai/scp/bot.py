@@ -78,7 +78,8 @@ def behind_doors(s: Site) -> float:
     return sum(bool(s.cells[p].doors) for p in laid) / len(laid) if laid else 0.0
 
 
-def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0) -> float:
+def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int = 0, thief: dict = quick.THIEF,
+            net: tuple = value.NET) -> float:
     """The guards' chance after the quick player has played both sides up to the start of turn ``until``. A win soon is
     worth a little more than the same win later, or a bot with the match in hand would put it off for ever. The doors
     that stand when turn ``mine`` is over bring an open match nearer to won by ``care``."""
@@ -91,15 +92,23 @@ def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int 
             return 1 - late if s.over[0] == GUARDS else late
         if s.turn >= until and s.run is None and not s.asks:
             break
-        s.do(pick(s, r))
-    chance = value.guards_chance(s)
+        s.do(pick(s, r, quick.GUARD, thief))
+    chance = value.guards_chance(s, net)
     return chance + safer * (1 - chance)
 
 
-def think(s: Site, seat: int, r: random.Random, budget: Budget,
-          clock: Optional[Callable[[], float]] = None, among: Optional[list[tuple]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
-    """The best move for ``seat`` and what each was worth to it, ``among`` some of them if they are given. Without a
-    ``clock`` it takes all its tries."""
+def reader(s: Site, known: Optional[dict[int, float]]) -> dict:
+    """The quick thieves who go by ``known``, the chance of a monster in each cell, for the turn that is on."""
+    return quick.THIEF if known is None else {**quick.THIEF, "read": (s.turn, {p: (s.cells[p].laid, chance) for p, chance in known.items()})}
+
+
+def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[Callable[[], float]] = None,
+          known: Optional[dict[int, float]] = None, net: tuple = value.NET, thief: Optional[dict] = None,
+          among: Optional[list[tuple]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
+    """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries. Thieves who have
+    read the laid cards better than ``quick.belief`` does say in ``known`` how likely a monster is in each cell; ``net``
+    judges the positions the tries end in; ``thief`` plays the thieves in them. It chooses ``among`` some of the moves only,
+    if they are given."""
     left = choices(s) if among is None else among
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
@@ -109,6 +118,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
     each = max(1, budget.tries // rounds)
     until = s.turn + 1 + budget.ahead[seat]
     care = budget.care if seat == GUARDS and s.to_move()[1] == "main" else 0.0
+    thief = thief or reader(s, known)
     order = left[:]
     start, done = clock() if clock else 0.0, 0
     while True:
@@ -118,12 +128,12 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget,
             if clock and clock() > late and tries[order[0]]:
                 break
             world = s.clone()
-            redeal(world, seat, r)
+            redeal(world, seat, r, known)
             luck = r.getrandbits(32)
             for m in order:
                 w = world.clone()
                 w.do(m)
-                v = play_on(w, random.Random(luck), until, care, s.turn)
+                v = play_on(w, random.Random(luck), until, care, s.turn, thief, net)
                 sums[m] += v if seat == GUARDS else 1 - v
                 tries[m] += 1
         order.sort(key=lambda m: -sums[m] / tries[m])
