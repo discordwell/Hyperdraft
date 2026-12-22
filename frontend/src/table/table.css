@@ -168,7 +168,7 @@
 .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px var(--t-accent); }
 .t-initial { font: 700 min(60px, 40cqw) var(--t-display); opacity: .55; }
 .t-door-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
-.t-door-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 32px; }
+.t-door-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; align-content: start; column-gap: 32px; }
 .t-door-head > * { grid-column: 1; }
 .t-door-head > .t-door-record { grid-area: 1 / 2 / span 3; display: grid; justify-items: end; gap: 10px; font-size: 17px; }
 .t-door-record:empty { display: none; }
