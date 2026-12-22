@@ -624,7 +624,7 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. One that woke at an Event you dug waits in your next fight by the same rule, and goes on to the boss if that fight is won before he comes in. He does not wait past his act.`,
+    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.`,
   },
   {
     id: "noise.act-count",

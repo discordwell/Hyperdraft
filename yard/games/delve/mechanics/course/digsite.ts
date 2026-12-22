@@ -156,7 +156,7 @@ export function eitherWay(game: Game, run: RunState, d: Dig, at: number): { read
 }
 
 /** Who goes to the next room for each one that wakes here, where what wakes goes on ahead, and how much heavier each after the first makes him. */
-export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: 1 }, grows: d.def.woken.grows } : null);
+export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: foeId(d.def.woken.foe), level: d.def.woken.level }, grows: d.def.woken.grows } : null);
 
 /** Who would stand in the next room once one more wakes here, or null where what wakes stays. */
 export function nextRoom(game: Game, run: RunState, d: Dig): ArrivalView | null {
