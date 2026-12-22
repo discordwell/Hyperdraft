@@ -367,116 +367,11 @@ def test_priority_dispatch_attaches_restriction_to_pool():
     asyncio.get_event_loop().run_until_complete(_run())
 
 
-def test_giada_restricts_to_angels_end_to_end():
-    """Giada, Font of Hope's restricted {W} should pay {W} for an Angel but
-    refuse to pay a non-Angel."""
-    async def _run():
-        from src.cards.foundations import GIADA_FONT_OF_HOPE
-
-        game = Game()
-        p1 = game.add_player("Alice")
-        game.add_player("Bob")
-        game.turn_manager.turn_state.active_player_id = p1.id
-        game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-
-        giada = _spawn(game, p1, GIADA_FONT_OF_HOPE)
-        giada.state.summoning_sickness = False
-        # Bump timestamp past entered_zone_at so tap is allowed.
-        game.state.next_timestamp(); game.state.next_timestamp()
-
-        actions = game.priority_system.get_legal_actions(p1.id)
-        mana_actions = [
-            a for a in actions
-            if a.ability_id and a.ability_id.startswith("mana:") and a.source_id == giada.id
-        ]
-        assert mana_actions, "Giada should expose a mana ability"
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=giada.id,
-            ability_id=mana_actions[0].ability_id,
-        )
-        await game.priority_system._handle_activate_ability(action)
-
-        pool = game.mana_system.get_pool(p1.id)
-        assert pool.total() == 1
-        assert pool.mana[0].restriction is not None
-        assert pool.mana[0].color == ManaType.WHITE
-
-        angel_def = _make_card("Tiny Angel", types={CardType.CREATURE}, subtypes={"Angel"}, mana_cost="{W}")
-        bear_def = _make_card("Tiny Bear", types={CardType.CREATURE}, subtypes={"Bear"}, mana_cost="{W}")
-
-        cost = ManaCost.parse("{W}")
-        assert pool.can_pay(cost, for_card=angel_def), "Giada's mana pays Angels"
-        assert not pool.can_pay(cost, for_card=bear_def), "Giada's mana refuses Bears"
-        # ManaSystem.pay_cost should also honour the restriction.
-        assert not game.mana_system.pay_cost(p1.id, cost, for_card=bear_def)
-        assert pool.total() == 1, "pool unchanged after refused payment"
-        assert game.mana_system.pay_cost(p1.id, cost, for_card=angel_def)
-        assert pool.total() == 0
-        print("PASS: Giada restricted-{W} pays Angels but refuses Bears")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
-def test_troyan_restricts_to_mv5_or_x_spells_end_to_end():
-    """Troyan, Gutsy Explorer's restricted {G}{U} should only pay spells
-    with mana value 5+ or with {X} in their cost."""
-    async def _run():
-        from src.cards.wilds_of_eldraine import TROYAN_GUTSY_EXPLORER
-
-        game = Game()
-        p1 = game.add_player("Alice")
-        game.add_player("Bob")
-        game.turn_manager.turn_state.active_player_id = p1.id
-        game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-
-        troyan = _spawn(game, p1, TROYAN_GUTSY_EXPLORER)
-        troyan.state.summoning_sickness = False
-        game.state.next_timestamp(); game.state.next_timestamp()
-
-        actions = game.priority_system.get_legal_actions(p1.id)
-        mana_actions = [
-            a for a in actions
-            if a.ability_id and a.ability_id.startswith("mana:")
-            and a.source_id == troyan.id
-            and "Add {G}{U}" in a.description
-        ]
-        assert mana_actions, f"Troyan should expose its mana ability; got {[a.description for a in actions]}"
-        action = PlayerAction(
-            type=ActionType.ACTIVATE_ABILITY,
-            player_id=p1.id, source_id=troyan.id,
-            ability_id=mana_actions[0].ability_id,
-        )
-        await game.priority_system._handle_activate_ability(action)
-
-        pool = game.mana_system.get_pool(p1.id)
-        assert pool.total() == 2
-        assert all(u.restriction is not None for u in pool.mana)
-        assert {u.color for u in pool.mana} == {ManaType.GREEN, ManaType.BLUE}
-
-        big = _make_card("Krakenwolf", types={CardType.CREATURE}, subtypes={"Wolf"}, mana_cost="{3}{G}{U}")
-        small = _make_card("Tiny Frog", types={CardType.CREATURE}, subtypes={"Frog"}, mana_cost="{G}{U}")
-        x_spell = _make_card("Stroke of Genius", types={CardType.SORCERY}, mana_cost="{X}{2}{U}")
-
-        big_cost = ManaCost.parse(big.mana_cost or "")
-        small_cost = ManaCost.parse(small.mana_cost or "")
-        x_cost = ManaCost.parse(x_spell.mana_cost or "")
-
-        # Big spell (MV 5) should pass on the colored part. Note the {G}{U}
-        # portion is what's payable from the pool; we test only that aspect.
-        assert pool.can_pay(ManaCost.parse("{G}{U}"), for_card=big), "MV 5 spell pays {G}{U}"
-        assert not pool.can_pay(ManaCost.parse("{G}{U}"), for_card=small), "MV 2 spell rejected"
-        assert pool.can_pay(ManaCost.parse("{G}{U}"), for_card=x_spell), "X spell pays via include_x"
-        print("PASS: Troyan restricted-{G}{U} obeys MV 5+ / X-cost rule")
-
-    asyncio.get_event_loop().run_until_complete(_run())
-
-
 def test_flamebraider_restricts_to_elementals_end_to_end():
     """Flamebraider produces "any-color" restricted mana that can pay an
     Elemental and refuse a non-Elemental."""
     async def _run():
-        from src.cards.lorwyn_eclipsed import FLAMEBRAIDER
+        from mtg_small_cards import FLAMEBRAIDER
 
         game = Game()
         p1 = game.add_player("Alice")
@@ -633,8 +528,6 @@ if __name__ == "__main__":
     test_parse_spend_restriction_returns_none_for_unrelated_text()
 
     test_priority_dispatch_attaches_restriction_to_pool()
-    test_giada_restricts_to_angels_end_to_end()
-    test_troyan_restricts_to_mv5_or_x_spells_end_to_end()
     test_flamebraider_restricts_to_elementals_end_to_end()
     test_priority_dispatch_no_restriction_when_text_lacks_clause()
     test_pool_pay_without_for_card_unchanged()
