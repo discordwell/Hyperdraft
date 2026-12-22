@@ -4,7 +4,7 @@ Two robots a turn from the start. Attack from turn 2 or 3 on with everything tha
 
 ## What to keep
 
-In the first hand: Mass-Production Line, Linked Crawler, Scout Drone, one or two robots for 1. Back go Swarm Surge, Joyful Walker, Tickle-Saw, Crowd Marcher and most Alphas.
+In the first hand: Mass-Production Line, Joybuzzer, Linked Crawler, one or two robots for 1. Against Bulwark Sparkbot and Affection-Bot are worth as much as the Line. Back go Swarm Surge, Joyful Walker, Tickle-Saw, Crowd Marcher and most Alphas.
 
 Later: Joybomb, always. It is the card you win with.
 

@@ -6,7 +6,7 @@ You are behind in workshop until your sixth turn and ahead from the seventh. Tim
 
 ## What to keep
 
-In the first hand: Mortar Lieutenant above all, Embankment, Bastion Frame, Containment Recall, Containment Sergeant, and Workshop Sprinkler against Mirth. Back go Burnout Protocol, Coolant Cradle, Bunker Cradle, Containment Lining, Sentinel Crane, Counterweight Walker.
+In the first hand: Mortar Lieutenant above all, Embankment, Bastion Frame, Containment Sergeant; Containment Recall and Baffle against Forge; against Mirth Workshop Sprinkler before everything, and no Recall. Back go Burnout Protocol, Coolant Cradle, Bunker Cradle, Containment Lining, Sentinel Crane, Counterweight Walker.
 
 ## The turns that decide it
 

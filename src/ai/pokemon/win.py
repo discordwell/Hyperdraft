@@ -342,9 +342,9 @@ def hopeless(g: Game, me: int) -> bool:
         falls += 1
     if "Dipplin" in names or "Radiant Greninja" in names or "Seaking" in names:
         falls += 1
-    if "Dragapult ex" in names or "Flutter Mane" in names:
-        falls += sum([g.left(m) <= 60 for m in foe.bench])
     mons = foe.mons()
+    if "Dragapult ex" in names or "Flutter Mane" in names:
+        falls += sum([g.left(m) <= 60 for m in mons])  # the Active one too: Boss's Orders sends it to the Bench
     prizes = sorted([g.face(m).prizes for m in mons], reverse=True)
     return len(mons) > falls and sum(prizes[:falls]) + ("Iron Hands ex" in names) < len(s.prizes)
 

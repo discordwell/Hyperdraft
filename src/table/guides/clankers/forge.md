@@ -4,7 +4,7 @@ Turns 1 to 3: two cheap chassis with mounts, then guns. The third part on a robo
 
 ## What to keep
 
-In the first hand: Lugnut Cradle, Anvil Drone, Salvager-7, Ironclad Foreman, Smelter Frame, Sacrificial Plating. Back go Apex Hulk, Tungsten Walker, Big Swing, Hammer-On, Tungsten Carapace.
+In the first hand: Lugnut Cradle, Smelter Frame, Ironclad Foreman, Buzzsaw Arm. Anvil Drone is the best card there against Forge and Mirth, Sacrificial Plating is worth its place against Ethos and Bulwark, Salvager-7 against Mirth. Back go Apex Hulk, Tungsten Walker, Big Swing, Hammer-On, Tungsten Carapace.
 
 Later: a robot with a free mount on the floor, always. A gun without a mount is dead.
 
