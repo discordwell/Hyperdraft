@@ -41,6 +41,10 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
  * is never more than its move says has an empty row.
  */
 const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
+  // One more blow for each noise of the Work, four at most.
+  bear: { Swipe: (n, rise) => 4 * (n + rise) },
+  // Two harder for each ore it has dug, one a turn over the six turns.
+  noonman: { Strike: (n, rise) => n + rise + 12, "Two Blows": (n, rise) => 2 * (n + rise + 12) },
   // One hit, for each block of the caves' five.
   eel: { Shock: (n, rise) => 5 * n + rise },
   // One more blow for each card over or under his number, three at most.
@@ -50,10 +54,6 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
-  // Five blows at most, for the noise of her Work.
-  bear: { Swipe: (n, rise) => 5 * (n + rise) },
-  // 2 harder for each ore it carries: the meadow's four.
-  noonman: { Strike: (n, rise) => n + 8 + rise, "Two Blows": (n, rise) => 2 * (n + 8 + rise) },
   // Two of them together strike half as hard.
   hungry: {},
 };

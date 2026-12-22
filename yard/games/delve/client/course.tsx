@@ -36,9 +36,9 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
-import { FoeThings, GONE, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
+import { FoeThings, GONE, LEAVES, MOVED_CSS, doneTo, goesBy, headsOver, movedBy, type DoneTo } from "./foe-things.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
+import { HAND_WIDEST, PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsLook, stillDone, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -194,7 +194,7 @@ function Block(props: {
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
         // thing standing on the face it stands in that row's marks (Course `seamOver`).
-        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
           <SeamTaken n={props.taken} />
         </div>
@@ -1013,7 +1013,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const named = useSnap().shell.settings.labels;
   const held = dragged ?? m.aim;
   const o = pageObs(m);
-  const course = courseOf(o);
+  const course = courseNow(m);
   if (o === null || course === null) return null;
   // The turn the page forecasts (the step's first page during a replay) and the newest, which a press reads.
   const shownTurn = o.turn;
@@ -1138,6 +1138,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   };
   const heads = headsOver(course);
   const did = stillDone(m), done = doneTo(did);
+  const dugOut = did.filter((s) => s.kind === "digs").length;
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
   // The open face's ore stands over its block with no row of marks: a row beside it gives way to it as to another row
@@ -1178,6 +1179,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         <Block key={b.at} done={done} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} />
       ))}
       <FoeThings layer="front" course={course} covered={under} signs={did} l={l} />
+      {dugOut > 0 && (
+        <span key={`ore-${dugOut}`} data-seam-leaves={dugOut} aria-hidden="true" style={{ ...place(cellAt(l.course, course.len - 1, 1)), display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 3, ...LEAVES }}>
+          <Glyph name="seam" size={phone ? 26 : 44} />
+        </span>
+      )}
       <SignGround on={signs} course={l.course} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
       {rowAt.map((at) => {
         const mark = marks.get(at);

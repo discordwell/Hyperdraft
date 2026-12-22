@@ -12,22 +12,22 @@ const headed = (f: FoeFight) => headOf(f)?.parts.flatMap((p) => (p.part === "hit
 describe("Woken Bear", () => {
   it("strikes once, and once more for each noise of the Work: the head says it as the row is laid", () => {
     const quiet = meadow([null]);
-    expect([headed(quiet), asShown(quiet).lost]).toEqual([[10, 1], 10]);
+    expect([headed(quiet), asShown(quiet).lost]).toEqual([[17, 1], 17]);
     // A Pick on the face digs 2 ore: two noise.
     const dug = meadow([null, null, null, "pick"]);
-    expect([headed(dug), asShown(dug).lost]).toEqual([[10, 3], 30]);
+    expect([headed(dug), asShown(dug).lost]).toEqual([[17, 3], 51]);
     // Under a Muffle the same dig is quiet.
     const muffled = meadow([null, null, "muffle", "pick"]);
-    expect([headed(muffled), asShown(muffled).lost]).toEqual([[10, 1], 10]);
+    expect([headed(muffled), asShown(muffled).lost]).toEqual([[17, 1], 17]);
   });
 
-  it("strikes five times at most, and no noise of the turn before counts", () => {
+  it("strikes four times at most, and no noise of the turn before counts", () => {
     const loud = meadow([null, null, null, { kind: "pick", tier: 4 }]);
     // Four ore, all the seam holds, and a spike's ring beside them.
-    expect(headed(loud)).toEqual([10, 5]);
+    expect(headed(loud)).toEqual([17, 4]);
     const ringing = meadow([{ stands: "lode" }, null, null, { kind: "pick", tier: 4 }]);
-    expect(headed(ringing)).toEqual([10, 5]);
-    expect(headed(nextTurn(loud, asShown(loud).next, [null]))).toEqual([10, 1]);
+    expect(headed(ringing)).toEqual([17, 4]);
+    expect(headed(nextTurn(loud, asShown(loud).next, [null]))).toEqual([17, 1]);
   });
 
   it("strikes nobody on the turn it roars, whatever the noise", () => {

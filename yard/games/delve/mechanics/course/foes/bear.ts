@@ -2,8 +2,8 @@
 
 import type { Foe } from "./foe.ts";
 
-/** The most blows it strikes. */
-const MOST = 5;
+/** The most blows it strikes: all of them on turn 1 leave a full-health Wren standing (test/hard.test.ts). */
+const MOST = 4;
 
 export const bear: Foe = {
   says: () => "It strikes once, and once more for every noise your Work makes.",

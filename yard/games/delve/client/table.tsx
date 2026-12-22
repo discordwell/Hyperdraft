@@ -67,6 +67,12 @@ export function foesDid(m: Pick<Model, "obs" | "shown" | "view">): readonly FoeS
   const turn = encounterOf(pageObs(m)?.inner ?? null)?.turn;
   return (m.view?.signs ?? []).flatMap((x) => (x.turn === turn ? [x.sign] : []));
 }
+/** The course as the page's own turn has it, its seam as far down as the replay has come. */
+export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
+  const o = pageObs(m), course = courseOf(o), out = m.view?.seam;
+  if (course === null || out === undefined || (m.shown ?? null) === null || out.turn !== encounterOf(o?.inner ?? null)?.turn) return course;
+  return { ...course, seam: { ...course.seam, ore: Math.max(0, course.seam.ore - out.n) } };
+}
 /** What a foe does only while the Work runs: the Hound's head is back up and the shell open as it ends. */
 const OF_THE_WORK: ReadonlySet<FoeSign["kind"]> = new Set<FoeSign["kind"]>(["bite", "stops"]);
 /** Of those (`foesDid`), what still shows on the page. */

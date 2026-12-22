@@ -19,7 +19,7 @@ const hitOf = (f: FoeFight) => headOf(f)?.parts.flatMap((p) => (p.part === "hit"
 describe("Digger", () => {
   it("digs an ore as its turn starts, a covered face too, and each it carries makes every hit 2 harder", () => {
     const f = meadow([DIGGER], [null, null, null, "wall"]);
-    expect([seam(f.s), hitOf(f)]).toEqual([4, [10, 1]]);
+    expect([seam(f.s), hitOf(f)]).toEqual([4, [11, 1]]);
     const one = asShown(f);
     expect([seam(one.next), stateOfFoe(one.next, f.foes[0]!)?.n, one.said]).toEqual([3, 1, ["Digger digs 1 ore out of your seam."]]);
     // Two Blows, with two ore by then: 4 and twice 2 more, twice.
@@ -32,15 +32,15 @@ describe("Digger", () => {
 
   it("two each dig their own, front to back, and with the seam empty they dig none and strike as they are", () => {
     const f = meadow([DIGGER, DIGGER], [null], (_es, c) => void (c.seam.ore = 1));
-    expect(hitOf(f)).toEqual([10, 1]);
+    expect(hitOf(f)).toEqual([11, 1]);
     const t = press(f);
-    expect([seam(t.next), t.lost, f.foes.map((uid) => stateOfFoe(t.next, uid)?.n ?? 0)]).toEqual([0, 18, [1, 0]]);
+    expect([seam(t.next), t.lost, f.foes.map((uid) => stateOfFoe(t.next, uid)?.n ?? 0)]).toEqual([0, 20, [1, 0]]);
   });
 
   it("one that has lost its move digs nothing, and leaves the ore to the one behind it", () => {
     const f = meadow([{ ...DIGGER, stilled: true }, DIGGER], [null], (_es, c) => void (c.seam.ore = 1));
     const t = press(f);
-    expect([t.lost, f.foes.map((uid) => stateOfFoe(t.next, uid)?.n ?? 0)]).toEqual([10, [0, 1]]);
+    expect([t.lost, f.foes.map((uid) => stateOfFoe(t.next, uid)?.n ?? 0)]).toEqual([11, [0, 1]]);
   });
 
   it("felled, all its ore is hers at once: loose ore, with no noise, and the last to fall pays it with the fight", () => {
