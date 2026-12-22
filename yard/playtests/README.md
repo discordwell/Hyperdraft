@@ -69,7 +69,7 @@ A player sees the game only through `pnpm play:session`:
 
 `playtests/readings/<game>.md` says what the test players found in the build a game hosts, in at most ten plain lines:
 what the last change did (told run by run on the same seeds), new foes and what a fight takes by act beside the build
-before, how often each player wins and where its runs end, whether choosing cards well pays and a card nobody chose
+before, the dearest fights and the hard ones that are hardly a fight, how often each player wins and where its runs end, whether choosing cards well pays and a card nobody chose
 costs anything, how often each kind of deck wins when it is forced (three must), and a card to always take or leave. The
 kinds are those the game states in `Game.deckKinds`; where it states none they are guessed from how its cards are marked
 or filed, and the page ends by asking for them.

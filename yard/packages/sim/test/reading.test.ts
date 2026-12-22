@@ -552,6 +552,11 @@ describe("what the fights take", () => {
     expect(line).toBe("The dearest fights: The King (Act 2's boss) takes 30 health and ended 10 of the 40 runs that met it; The Bear (Act 2's hard fight) takes 12; The Wolf (Act 2) takes 11; The Owl (Act 1) takes 9. Changed too: The Rat (Act 1) takes 8 health and took 3 before (sure).");
   });
 
+  it("a hard fight or a boss that costs nothing or is over at once a third of the time is named; an ordinary fight that does is what an ordinary fight is", () => {
+    const now = all((i) => met(i, [{ act: 1, case: "Rat", takes: 0, turns: 1 }, { act: 1, case: "Cave", tier: "elite", takes: i < 20 ? 0 : 9, turns: i < 30 ? 2 : 4 }, { act: 1, case: "Ring", tier: "elite", takes: i < 12 ? 0 : 9 }, { act: 1, case: "King", tier: "boss", takes: i < 16 ? 0 : 20 }]));
+    expect(with_(now, null).find((x) => x.startsWith("The dearest"))).toMatch(/ Hardly a fight: The Cave \(Act 1's hard fight\), won for no health in 20 of 40 fights and by the second turn in 30; The King \(Act 1's boss\), 16 of 40 and by the second turn in 0\.$/);
+  });
+
   it("the same build twice, or one whose fights differ by nothing anyone would feel, has no fight called more or less", () => {
     const build = (salt: number, more: number): Played[] => all((i) => met(i, [{ act: 1, case: "Rat", takes: 5 + more + (mix(i, salt) % 7) }, { act: 1, case: "Ogre", tier: "elite", takes: 12 + (mix(i, salt, 1) % 9) }]));
     for (const [a, b] of [[build(1, 0), build(2, 0)], [build(1, 0), build(1, 1)]] as const) expect(with_(a, b).join("\n")).not.toMatch(/than before|and took/);

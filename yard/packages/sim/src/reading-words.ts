@@ -386,14 +386,19 @@ function actsLine(f: Fights): string | null {
   return said.length === 0 ? null : said.join(" ");
 }
 
-/** How many fights the line of the dearest names. */
+/** How many fights the line of the dearest names, and how many hard ones and bosses that were hardly a fight. */
 const DEAREST = 4;
+const SOFTEST = 3;
+/** A hard fight or a boss that costs nothing, or is won by the second turn, this often is hardly one. */
+const SOFT = 1 / 3;
 
-/** The fights that take the most, and those the build before had too that surely take more or less than they did. A new one that is told of already is left out. */
+/** The fights that take the most, and those the build before had too that surely take more or less than they did; then the hard ones and the bosses that were hardly a fight. A new one that is told of already is left out of the first. */
 function dearestLine(f: Fights): string | null {
   const moved = movedIn(f).foes.slice(0, 2);
   const dear = f.foes.filter((x) => !x.fresh && x.runs >= MET_SORT && x.takes >= FELT).sort((a, b) => b.takes - a.takes).slice(0, DEAREST);
   const others = moved.flatMap(({ x }) => (dear.includes(x) ? [] : [x]));
+  const ease = (x: Took): number => Math.max(x.free, x.short);
+  const soft = f.foes.filter((x) => TIER[x.tier] !== undefined && x.runs >= MET_SORT && ease(x) >= SOFT).sort((a, b) => ease(b) - ease(a)).slice(0, SOFTEST);
   const told = (x: Beside<Foe>, first: boolean): string => {
     const m = moved.find((y) => y.x === x);
     const [then, met] = [x.then, `of ${first ? `the ${x.runs} runs that met it` : x.runs}`];
@@ -403,6 +408,7 @@ function dearestLine(f: Fights): string | null {
   const said = [
     ...(dear.length === 0 ? [] : [`${bold("The dearest fights:")} ${dear.map((x, i) => told(x, i === 0)).join("; ")}.`]),
     ...(others.length === 0 ? [] : [`${bold("Changed too:")} ${others.map((x, i) => told(x, i === 0)).join("; ")}.`]),
+    ...(soft.length === 0 ? [] : [`${bold("Hardly a fight:")} ${soft.map((x, i) => `${fightAt(x)}, ${i === 0 ? "won for no health in " : ""}${Math.round(x.free * x.fights)} of ${x.fights}${i === 0 ? " fights" : ""} and by the second turn in ${Math.round(x.short * x.fights)}`).join("; ")}.`]),
   ];
   return said.length === 0 ? null : said.join(" ");
 }
