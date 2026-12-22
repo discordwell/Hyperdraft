@@ -8,6 +8,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSP
 import type { Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Stat, Thing, usePlay } from '../kit';
+import { Blows } from './Blows';
 import { Face } from './face';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
@@ -360,6 +361,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
         <Heaps who="you" side={board.you} />
       </div>
       <Stack />
+      <Blows />
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />

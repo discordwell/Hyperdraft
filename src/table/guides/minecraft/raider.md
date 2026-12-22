@@ -2,11 +2,11 @@
 
 Hit first and keep hitting. By day your monsters gather in the cave; at night they come anywhere. Make the first night count: a monster on a dark square beside the Bed, and strikes down the hills, should cost them the Bed before the second day.
 
-You have something against every defence. Creeper and Ravager go through walls, Spider over them, Phantom past every guard that does not fly or reach, Enderman carries off the wall that matters.
+You have something against every defence. Creeper and Ravager go through walls, Spider over them, Phantom past every guard that does not fly or reach, Enderman carries the wall that matters into your own base.
 
 ## What to keep
 
-A Creeper for their biggest mob or thickest column, never for a bare one. TNT Blast for a cracked Bed or a Beacon. Blood Moon for a day turn when their squares are unlit and you have two monsters to pay for.
+A Creeper for their biggest mob or thickest column, never for a bare one. TNT Blast for a cracked Bed or a Beacon. Blood Moon for a turn when you can pay for two or three monsters: it is night at once, they come onto the dark squares of the other base, and they strike the same turn.
 
 ## Lines
 
@@ -20,6 +20,6 @@ Ravager grows with every block destroyed, theirs or yours: let Creeper strike fi
 
 ## Traps
 
-Zombie, Skeleton Archer and Phantom burn at daybreak where it is lit. On the last night turn strike with them, or have them stand in the cave.
+Zombie and Skeleton Archer burn at daybreak where it is lit. On the last night turn strike with them, or have them stand in the cave. Phantom flies home to your hand instead.
 
 A torch in the cave shuts you out by day. Strike it out first, then play.
