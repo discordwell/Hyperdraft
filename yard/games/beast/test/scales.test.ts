@@ -107,11 +107,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 30 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 33 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(30); // 2026-12-22: the better faces of the two prizes, Hello, Everybody! and Slam the Door
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(33); // 2026-12-22: the two prizes' better faces, Hello's and Slam the Door's, and three cards that read this turn and hand
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {
@@ -137,7 +137,7 @@ describe("scales: what each cage card grows with (LN14)", () => {
 
   it("the adders say what they add and never a count: Hype, bars and Fright put on as a number", () => {
     const g = wordsGame();
-    const adders: readonly KindKey[] = ["hype_man", "wait_for_it", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
+    const adders: readonly KindKey[] = ["hype_man", "double_dare", "crowd_wild", "put_up_bars", "steel_bars", "surprise"];
     for (const k of adders) {
       const words = wordsAt(g, g.content.cards[kindId(k)]!);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);

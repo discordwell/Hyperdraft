@@ -32,15 +32,15 @@ const setup: ExampleSetup = {
   flags: [],
   picks: [],
   enemies: { M1: 1, M2: 2 },
-  deck: [card("LtL", "double_dare"), card("Found", "found_you"), card("Hundred", "hundred_days"), card("Jump", "jump_scare"), card("Bars", "put_up_bars")],
-  shuffles: [["LtL", "Found", "Hundred", "Jump", "Bars"]],
+  deck: [card("LtL", "double_dare"), card("JumpA", "jump_scare"), card("Hundred", "hundred_days"), card("JumpB", "jump_scare"), card("Bars", "put_up_bars")],
+  shuffles: [["LtL", "JumpA", "Hundred", "JumpB", "Bars"]],
 };
 
-/** The fight after Double Dare, Found You! on M1, A Hundred Days (a door of one: the dare is lost), Jump Scare on M2 and Put Up Bars, short of its push. */
+/** The fight after Double Dare, Jump Scare on M1, A Hundred Days (a door of one: the dare is lost), Jump Scare on M2 and Put Up Bars, short of its push. */
 function shortWithHold(): GameState {
   const labels = labelsOf(setup);
   let s = buildExampleState(game, setup);
-  for (const [label, target] of [["LtL", null], ["Found", "M1"], ["Hundred", null], ["Jump", "M2"], ["Bars", null]] as const) {
+  for (const [label, target] of [["LtL", null], ["JumpA", "M1"], ["Hundred", null], ["JumpB", "M2"], ["Bars", null]] as const) {
     const r = step(game, s, { t: "play", card: labels.cards.get(label)!, target: target === null ? null : labels.enemies.get(target)! });
     if (!r.ok) throw new Error(`${label} was refused`);
     s = r.state;
@@ -118,10 +118,10 @@ describe("what the screen says before the end of the turn, at the edges of the t
   });
 
   it("a held door over a cage with no bars up says nothing of the bars", () => {
-    // The Mirror: Found You! runs M1 in (9, then its own Loud 2: panic 3), so it pushes 7 against no bars.
+    // The Mirror: Jump Scare runs M1 in (12, then its own Loud 3: panic 7), so it pushes 11 against no bars.
     const labels = labelsOf(setup);
-    const r = step(game, buildExampleState(game, setup), { t: "play", card: labels.cards.get("Found")!, target: labels.enemies.get("M1")! });
-    if (!r.ok) throw new Error("Found You! was refused");
-    expect(said(r.state, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 14), or the cage bursts: 1 gets out at half its nerve, Cornered.");
+    const r = step(game, buildExampleState(game, setup), { t: "play", card: labels.cards.get("JumpA")!, target: labels.enemies.get("M1")! });
+    if (!r.ok) throw new Error("Jump Scare was refused");
+    expect(said(r.state, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 22), or the cage bursts: 1 gets out at half its nerve, Cornered.");
   });
 });

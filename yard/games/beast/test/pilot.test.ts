@@ -435,14 +435,17 @@ both(
 // Party Popper draws at the turn's first card of Loud 3 or more: Jump Scare is a draw, and the search valued a line
 // that stops at a draw by small searches of the rest of the turn, which ranked the draw last (the fixture: dev seed
 // 1000584, Cell Nine's second turn at 8 health: Last One In ran the rats in first, Jump Scare's noise then panicked
-// them, and the door was held for 2 more).
+// them, and the door was held for 2 more). 2026-12-22: any card loud enough to draw is that draw, since You Won a House!
+// draws as well and its line shuts the three with no health lost, where Jump Scare's held the door for 6.
 describe("a draw first (the chance line's polish, A2 r1)", () => {
   const saved = JSON.parse(readFileSync(new URL("./fixtures/a2-draw-first.json", import.meta.url), "utf8")) as { readonly made: string; readonly state: GameState };
+  const DRAWS = ["jump_scare", "house"];
   for (const pilot of PILOTS)
-    it(`plainly right (Jump Scare, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
+    it(`plainly right (a loud card, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
       const t = seen(turnOf(pilot.bot(), saved.state));
-      expect(kinds(t)).toContain("jump_scare");
-      if (kinds(t).includes("last_one")) expect(placeOf(t, "jump_scare")).toBeLessThan(placeOf(t, "last_one"));
+      const draw = kinds(t).findIndex((k) => DRAWS.includes(k));
+      expect(draw).toBeGreaterThanOrEqual(0);
+      if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
     }, 60_000);
 });
 

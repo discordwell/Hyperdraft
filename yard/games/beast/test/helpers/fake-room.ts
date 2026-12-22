@@ -192,6 +192,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       const got = Math.max(0, Math.min(n, hero.pile));
       hero.pile -= got;
       hero.hand += got;
+      s.drawn += got;
       return got;
     },
     block: (n: number) => {
@@ -241,6 +242,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.pile -= got;
       hero.used += got;
       return got;
+    },
+    // He answers at once: as many as he may.
+    askHand: (_ev, n: number) => {
+      hero.hand -= Math.min(n, hero.hand);
+    },
+    fromBox: (uids) => {
+      hero.hand += uids.length;
     },
   };
   const hits = (uid: number): number => {

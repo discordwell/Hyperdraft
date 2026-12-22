@@ -148,16 +148,16 @@ function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "do
   g.port.emit(`dread:${more > 0 && by === "creeped" ? "bedtime" : by}`, total(st), uid);
 }
 
-/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it). */
-function heard(p: PointCtx, th: ThingView, n: number): void {
-  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n });
+/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it). `creeped`: with his first card, not by a card that cashes it in. */
+function heard(p: PointCtx, th: ThingView, n: number, creeped?: true): void {
+  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n, ...(creeped === undefined ? {} : { creeped }) });
 }
 
 /**
  * Found Footage: Fright a landing put past a thing's nerve goes on to the loose thing with the least nerve left (the first
  * on the board on a tie), and on again past that one's; returns what is left when no other loose thing has nerve left.
  */
-function spill(p: PointCtx, from: number, past: number, card: number | null): number {
+function spill(p: PointCtx, from: number, past: number, card: number | null, creeped?: true): number {
   let rest = past;
   while (rest > 0) {
     let to: ThingView | undefined;
@@ -166,7 +166,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
     const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
-    heard(p, to, took);
+    heard(p, to, took, creeped);
     rest -= took;
   }
   return rest;
@@ -176,7 +176,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is.
  */
-function land(p: PointCtx, uid: number, fright: number, src: string): void {
+function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true): void {
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
   const n = withinPart(p.s, p.port, th, fright);
@@ -184,7 +184,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string): void {
   const card = cardOfSrc(src);
   const took = th.left > 0 ? p.port.loseNerveFrom(uid, n, card) : 0;
   let past = n - took;
-  if (past > 0 && p.ctx.r.found_footage) past = spill(p, uid, past, card);
+  if (past > 0 && p.ctx.r.found_footage) past = spill(p, uid, past, card, creeped);
   if (past > 0 && p.ctx.r.night_light) {
     p.port.emit("dread:nightLight", past, uid);
     past = 0;
@@ -193,7 +193,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string): void {
     p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + past;
     p.port.emit("panicked", past, uid);
   }
-  heard(p, th, n);
+  heard(p, th, n, creeped);
 }
 
 /**
@@ -214,8 +214,8 @@ function tick(p: PointCtx): void {
     if (st === undefined || all <= 0) continue;
     const spooks = p.ctx.r.blackout ? p.s.spooked.filter((u) => u === th.uid).length : 0;
     p.port.emit(spooks > 0 ? "dread:blackout" : "dread:ticked", all * (1 + spooks + d.doubleTick.length), th.uid);
-    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k * (1 + spooks), src);
-    for (const x of d.doubleTick) land(p, th.uid, all, srcOf(x.card));
+    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k * (1 + spooks), src, true);
+    for (const x of d.doubleTick) land(p, th.uid, all, srcOf(x.card), true);
   }
 }
 
@@ -223,6 +223,11 @@ function tick(p: PointCtx): void {
 
 /** A reader that reads no Creeped Out says so (T5 r8, looker-first-timer F3): on its thing, or on what is loose. */
 const none = (w: WordAct, uid: number | null): void => (uid === null ? w.port.emit("dread:none", 0) : w.port.emit("dread:none", 0, uid));
+
+/** A card gives every loose thing n Creeped Out, once (Cold Spot counts its n: ops/turn.ts). */
+export function giveLoose(w: WordAct, n: number): void {
+  for (const th of w.kit.loose()) give(w, th.uid, n, srcOf(cardNow(w.port)));
+}
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const src = srcOf(cardNow(w.port));
@@ -232,8 +237,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
       return;
     case "creepLoose":
-      for (const th of loose()) give(w, th.uid, w.n, src);
-      return;
+      return giveLoose(w, w.n);
     case "creepOthers":
       if (w.aim === undefined) return;
       for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
