@@ -39,6 +39,7 @@ import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { drawnPicture } from "./skin/pictures.ts";
+import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
@@ -122,7 +123,7 @@ function finalOf(key: string): string | null {
   const role = fallenRoleOf(key);
   if (role !== null) return `fallen_${role}`;
   if (!key.startsWith("enemy/")) return null;
-  const id = key.slice("enemy/".length);
+  const id = unstanced(key)[0].slice("enemy/".length);
   const own = id.startsWith("beast_") ? (THING_ART as Readonly<Record<string, string>>)[id.slice("beast_".length)] : undefined;
   return own ?? id;
 }

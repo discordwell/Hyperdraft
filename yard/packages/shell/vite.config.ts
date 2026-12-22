@@ -12,6 +12,7 @@ import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
+import { yardChecks } from "./node/checks.ts";
 import { earlyTitle, withEarlyTitle } from "./node/early.ts";
 import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
@@ -111,7 +112,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
           const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
           return files.get(sent.get(file) ?? file) ?? null;
         };
-        const title = await earlyTitle(m, hasPlan(m), urlOf);
+        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
           return html;
@@ -165,11 +166,14 @@ const LIBRARIES = [
 /** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
 const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
 
+/** A pack hands out its rules' examples, which the text game and the tests play: its page takes none, and their files do nothing by themselves (the bundler cannot tell, and kept them: 8 KB). */
+const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffects: false }];
+
 const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest, copies)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -183,5 +187,5 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
+  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
 });

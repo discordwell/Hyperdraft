@@ -2,7 +2,7 @@
 // docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
 // engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and the
 // contract's X4b members as the course gives them (the forge between fights, a card's words on every screen, an event's
-// words in the narration, rime as an enemy's word). Its value at the search's leaf, and a player that reads it, are in
+// words in the narration, frozen blocks). Its value at the search's leaf, and a player that reads it, are in
 // value.test.ts (T4 round 3 moved them there, so the unit that owns value.ts owns its examples). T4 round 4 adds the
 // three roads through the engine (9.0's mason and smith, promises 28 and 29), the forecast with Temper's lift (promise
 // 30), Light the Room keeping its block (promise 33; LN99), a spike first in the first hand (promise 20, round 6), and
@@ -220,36 +220,19 @@ describe("the seam (2.9)", () => {
   });
 });
 
-describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wren's next turn", () => {
-  it("the Thaw's Frost Breath freezes blocks 3 and 4 for the next turn", () => {
-    const s = fightOf("thaw", ["pick", ...BRACES]);
-    const { state, events } = work(s, "");
-    expect(courseEvents(events)).toContain("rimed:2");
-    expect(courseIn(state).rime).toEqual({ n: 2, until: 2 });
-    const [b] = inHand(state, "brace");
-    expect(legalAction(fixture, state, `endTurn:${b}@3`)).toBeNull();
-    expect(legalAction(fixture, state, `endTurn:${b}@1`)).not.toBeNull();
-    expect(view(state).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
-  });
-
-  it("rime thaws at the start of the turn after, and two rimes in one foes' turn add up", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => {
-      const hit = { amount: 5, attack: true, flags: ["rime:2"], source: { src: "enemy" as const, enemy: foeAt(fightOf("thaw", BRACES), 0) } };
-      course.beforeBlock!(es, c as never, hit);
-      course.beforeBlock!(es, c as never, hit);
-    });
-    expect(courseIn(s).rime).toEqual({ n: 4, until: 2 });
+// What the Thaw freezes, and when, is in foe-thaw.test.ts.
+describe("frozen blocks (2.8)", () => {
+  it("a fight saved before 2026-12-22 holds how many were frozen, not which: they are the rightmost free ones, and they thaw at the start of the turn after", () => {
+    const s = edit(fightOf("thaw", BRACES), (_es, c) => void (c.rime = { n: 2, until: 1 }));
+    const [b] = inHand(s, "brace");
+    expect(legalAction(fixture, s, `endTurn:${b}@3`)).toBeNull();
+    expect(legalAction(fixture, s, `endTurn:${b}@1`)).not.toBeNull();
+    expect(view(s).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
     const thawed = edit(s, (es, c) => {
-      es.enc.turn = 3;
+      es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });
     expect(courseIn(thawed).rime).toEqual({ n: 0, until: 0 });
-  });
-
-  it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
-    expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -417,7 +400,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart: the second on the second of its moves, and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
     );
   });
 
@@ -1286,7 +1269,7 @@ describe("the course's words: a card's text from its course data, and the course
       cairn: "Stays on its block. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
       drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
-      topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health and 5 more. They go to the discard pile.",
+      topple: "Hit the front foe for 5. Walls to its left but Raise the Fold go to the discard pile: each hits for their total health.",
       dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.

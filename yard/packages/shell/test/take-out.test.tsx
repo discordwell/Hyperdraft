@@ -9,7 +9,7 @@ import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { WAY_BACK } from "../src/page.ts";
 import type { TakeOutCard } from "../src/ui/TakeOut.tsx";
-import { TAKE_OUT, TakeOut } from "../src/ui/TakeOut.tsx";
+import { TAKE_OUT, TAKE_OUT_FACES, TakeOut, wideCard } from "../src/ui/TakeOut.tsx";
 import { TAP_WHOLE } from "../src/ui/Tip.tsx";
 import { faceOf } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -28,6 +28,15 @@ const drawn = (box: DesignBox, more: Partial<ComponentProps<typeof TakeOut>> = {
   render(testStore().store, createElement(BoxContext.Provider, { value: box }, createElement(TakeOut, { cards: CARDS, words: WORDS, price: "50", zone: "remove", top: 0, onBack: () => {}, ...more })));
 
 describe("the deck a card is taken out of", () => {
+  it("a picked card drawn wide is wider than its plain shape on every phone, and leaves the room under it", () => {
+    for (const h of [300, 340, 390, 430]) {
+      const c = wideCard(h - 48);
+      expect(c.w).toBeGreaterThan(TAKE_OUT_FACES.phone.big.w);
+      expect(c.h + 18 + 44, `${h} tall`).toBeLessThanOrEqual(h - 48 - 24);
+      expect(c.h, `${h} tall`).toBeGreaterThan(TAKE_OUT_FACES.phone.small.h);
+    }
+  });
+
   for (const [form, box] of [["desk", at(1440, 900)], ["phone", at(750, 340)]] as const)
     it(`opens with nothing one press from gone, and a way back (${form})`, () => {
       const m = drawn(box);
@@ -44,5 +53,19 @@ describe("the deck a card is taken out of", () => {
     expect(m).toContain("It&#x27;s your last guard.");
     expect(m).toContain(WORDS.stays);
     expect(drawn(at(1440, 900), { cards: CARDS.slice(0, 1) }), "said only while a card stays in").not.toContain(WORDS.stays);
+  });
+
+  it("copies stand as one pile where the game says what they share, each its own control, and one that stays in stands alone", () => {
+    const hits = [1, 3, 4].map((uid): TakeOutCard => ({ uid, face: faceOf(uid, "hit"), key: `remove:${uid}` as ActionKey, copy: "hit" }));
+    const deck: readonly TakeOutCard[] = [...hits, { ...CARDS[1]!, copy: "guard" }, { ...CARDS[1]!, uid: 5, copy: "guard" }];
+    for (const [box, strip] of [[at(1440, 900), 40], [at(750, 340), 44]] as const) {
+      const m = drawn(box, { cards: deck });
+      expect(tagsWith(m, { "data-take-out-pile": "3" })).toHaveLength(1);
+      expect(m.match(/data-take-out-pile/g)).toHaveLength(1);
+      const widths = hits.map((c) => /width:(\d+)px/.exec(tagsWith(m, { "data-control": TAKE_OUT.pick(c.uid) })[0]!)?.[1]);
+      expect(widths, "a finger's width of each copy under the top one shows, and the top one whole").toEqual([String(strip), String(strip), undefined]);
+      expect(tagsWith(m, { "data-stays-in": "" })).toHaveLength(2);
+    }
+    expect(drawn(at(1440, 900), { cards: hits.map(({ copy: _, ...c }) => c) }), "a game that says nothing of copies keeps them side by side").not.toContain("data-take-out-pile");
   });
 });

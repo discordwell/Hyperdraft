@@ -260,7 +260,7 @@ export class Effects {
       case "heal": {
         // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
         // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
+        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
