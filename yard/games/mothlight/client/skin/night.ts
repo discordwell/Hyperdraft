@@ -70,11 +70,12 @@ const HEAVEN = /* glsl */ `
     c = mix(c, zenith, smoothstep(.09, .4, e));
     float r = moonAway(d);
     vec3 m = moonTint();
-    c += m * open * (.34 * exp(-max(r - .9, 0.) * 1.25) + .055 / (1. + r * r * .12));
+    vec3 aura = mix(m, m * vec3(.42, .74, 1.12), .75 * (1. - blood));
+    c += aura * open * (.3 * exp(-max(r - .9, 0.) * 1.3) + .06 / (1. + r * r * .12));
     vec2 q = vec2(d.x * .62, e * 1.7 + .13 / (e + .3));
     float v = texture2D(clouds, q + vec2(clock * .0035, 0.)).r * .64 + texture2D(clouds, q * 2.6 - vec2(clock * .006, .1)).r * .36;
     float k = smoothstep(thick.x, thick.y, v) * smoothstep(.0, .07, e);
-    vec3 lining = m * open * (.05 + .5 * exp(-r * .75)) + haze * .10;
+    vec3 lining = mix(m, aura, .7) * open * (.05 + .46 * exp(-r * .75)) + haze * .10;
     c = mix(c, lining * (1.25 - .75 * k), k * .8);
     return c * (1. - .86 * dark);
   }
@@ -103,7 +104,7 @@ const SKY = /* glsl */ `
     vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (1.02 - .14 * r * r) * mix(1., .55, blood);
     vec2 shade = on - vec2(.8, .6) * 2.12 * (1. - cover);
     float covered = 1. - smoothstep(.97, 1.03, length(shade));
-    vec3 shadow = mix(vec3(.055, .02, .03) * (1. - gone) + upper * .1, vec3(.0), gone * .9);
+    vec3 shadow = mix(c * .55 + vec3(.022, .006, .012), vec3(.0), gone * .95);
     float thin = smoothstep(.62, 1.1, veil) * .5;
     c = mix(c, mix(lit * shine * (1. - thin), shadow, covered) * (1. - .7 * dark), disc);
     float a = atan(on.y, on.x);
@@ -161,7 +162,7 @@ const SEA = /* glsl */ `
     vec3 toMoon = normalize(vec3(moon.x, moon.y, -1.));
     float along = max(dot(r, toMoon), 0.);
     float full = shine * (1. - .97 * cover) * (1. - .9 * dark);
-    c += moonTint() * full * (pow(along, 900.) * 2.6 + pow(along, 90.) * .16 * (.3 + crest)) * (1. - .3 * calm);
+    c += mix(moonTint(), vec3(.62, .84, 1.), .4 * (1. - blood)) * full * (pow(along, 900.) * 2.2 + pow(along, 90.) * .15 * (.3 + crest)) * (1. - .3 * calm);
     // What stands over the water, upside down in it.
     vec2 at = gl_FragCoord.xy / pixels;
     vec4 seen = texture2D(mirror, at + vec2(lean.x * .010, lean.y * .024) * (.4 + swell * 9.) * still * (.5 + 5. / away));
@@ -179,7 +180,8 @@ const SEA = /* glsl */ `
         shade *= 1. - .8 * step(.05, u) * (1. - smoothstep(.82, 1., u)) * (1. - smoothstep(foe[k].y * .45, foe[k].y * 1.15, length(s * u - f))) * step(.01, foe[k].y);
       }
       float glint = pow(max(dot(r, normalize(to)), 0.), 60.);
-      c += glowColor[i] * (fall * shade * (.045 + .42 * crest * crest) + glint * (.5 + .9 * crest) * min(1., reach * .35) * mix(1., shade, .6) / (1. + dot(to, to) * .05));
+      vec3 shed = glowColor[i] * (fall * shade * (.030 + .34 * crest * crest) + glint * (.28 + .75 * crest) * min(1., reach * .35) * mix(1., shade, .6) / (1. + dot(to, to) * .05));
+      c += shed / (1. + .85 * shed.r);
     }
     c += warm;
     // The beacon: its road to you, and the beam going over the water like a hand.
@@ -326,8 +328,8 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   const halo = flare("#ffcf7d"), core = flare("#fff3d0");
   for (const s of [halo, core]) { s.position.copy(beams[0]!.mesh.position); s.position.z += 0.5; s.renderOrder = 41; land.add(s); }
 
-  // Beacons behind you, an act away each: low on the horizon, turning.
-  const places = [[-3.15, -62], [3.5, -78]] as const;
+  // Beacons behind you, an act away each: low on the horizon, turning, where no needle or bell tower hides them.
+  const places = act === 1 ? ([[-3.15, -62], [3.5, -78]] as const) : ([[-1.66, -58], [1.06, -74]] as const);
   const fars = places.slice(0, Math.min(2, beacons + unlit)).map(([x, z], i) => {
     const tower = farTower(), burning = i < beacons;
     const wx = (x * (EYE - z)) / EYE;
@@ -384,7 +386,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     moonlight.color.set(night.moon).lerp(new THREE.Color("#ff2a20"), f.blood * 0.8);
     skylight.intensity = (0.32 + 0.6 * seen + lamp * 0.5) * (1 - 0.8 * f.dark);
     const lantern = f.glows[0];
-    warmth.intensity = lantern === undefined ? 0 : Math.max(0, lantern.power - 0.5) * 0.42;
+    warmth.intensity = lantern === undefined ? 0 : Math.max(0, lantern.power - 0.45) * 0.85;
     lamplight.intensity = lamp * 16;
     shore.light(lamp, Math.min(1, lamp * 1.4));
     shore.bob(f.time);
@@ -424,15 +426,17 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
       (u["ring"]!.value as THREE.Vector4[])[i]!.set(r?.x ?? 0, r?.z ?? 0, r?.r ?? 0, r?.power ?? 0);
     }
     u["catching"]!.value.set(f.catching.x, f.catching.z, f.catching.r, f.catching.power);
+    // Under the whole eclipse the lights behind you are embers: Pip's is the only one.
+    const drowned = 1 - 0.86 * Math.max(0, f.cover - 0.8) * 5;
     fars.forEach((b, i) => {
-      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning ? live : 0;
+      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning ? live * drowned : 0;
       b.glow.scale.setScalar(6.5 + 9 * toYou);
       b.glow.material.opacity = on * (0.5 + 0.5 * toYou);
       b.star.scale.set(2.2 + 7 * toYou, 2.2 + 1.5 * toYou, 1);
       b.star.material.opacity = on;
       b.ray.material.uniforms["way"]!.value.set(Math.sin(a), 0, Math.cos(a));
       b.ray.material.uniforms["power"]!.value = on * 0.8;
-      (u["far"]!.value as THREE.Vector4[])[i]!.set(b.x, f.ground + 5.3, b.z, on * (0.7 + toYou));
+      (u["far"]!.value as THREE.Vector4[])[i]!.set(b.x, f.ground + 5.3, b.z, on * (0.45 + 0.7 * toYou));
     });
     for (const b of banks) {
       b.mesh.position.x = b.home + b.drift * 6 * Math.sin(f.time * 0.03 + b.home);

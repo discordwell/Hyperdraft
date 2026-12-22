@@ -134,8 +134,9 @@ export function Crossing(props: StageProps) {
     update.current = () => {
       const now = latest.current, still = levelOf(now.motion()) === "off";
       driver.place(now.scene, still, replay.progress() !== null);
-      weather.set(driver.time.now(), moodNow(), still);
-      if (now.frozen && !now.holding?.()) director.snap();
+      const held = now.frozen === true && now.holding?.() !== true;
+      weather.set(driver.time.now(), moodNow(), still || held);
+      if (held) director.snap();
       draw();
     };
     // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns; the

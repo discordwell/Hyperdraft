@@ -50,6 +50,8 @@ const WARMTH = new THREE.Color("#ffb75a"), HOT = new THREE.Color("#ffe3ad");
 const TAU = Math.PI * 2;
 /** Most Flame drawn as sparks of its own; past it the lantern only burns brighter. */
 const SPARKS = 40;
+/** Where the lights a streak sets afloat lie about Pip: aside, and toward you. Clear of the plate at Pip's feet. */
+const AFLOAT = [[1.0, -0.7], [-1.0, -0.6], [1.5, 0.1], [-0.72, -2.2], [0.8, -2.1], [-1.3, 0.3], [2.0, -0.9], [-1.5, -1.6], [1.5, -2.8], [0.1, -3.2], [2.3, 0.2], [-1.3, -3.4], [2.6, -2], [0.9, -4.4]] as const;
 
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
@@ -100,7 +102,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const moon = new THREE.DirectionalLight(night.night.moon, 3);
   moon.position.set(night.night.at[0] * 3, 5, -5);
   const sky = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
-  const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 1), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
+  const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
   stage.add(moon, moon.target, sky, lantern, blow);
   const air: Pen = makePen(), float: Pen = makePen(320, 60);
   stage.add(air.root);
@@ -184,8 +186,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const { x, y } = lamp;
       // The lantern: its halo as wide as it throws, a flame that leaps as the wick catches, a spark round it for each Flame.
       const lift = 1 + 0.05 * Math.sqrt(flame) + caught * 0.75 + flash * 1.5;
-      air.put("dot", x, y, reach * 1.7, reach * 1.7, 0, WARM, 0.20 * Math.min(1.3, burn), 1, 0, -2);
-      air.put("dot", x, y, 0.5 + reach * 0.36, 0.5 + reach * 0.36, 0, GOLD, 0.62 * Math.min(1.25, burn), 1, 0, 2.4);
+      air.put("dot", x, y, reach * 1.7, reach * 1.7, 0, WARM, 0.15 * Math.min(1.25, burn), 1, 0, -2);
+      air.put("dot", x, y, 0.5 + reach * 0.26, 0.5 + reach * 0.26, 0, WARM, 0.5 * Math.min(1.2, burn), 1, 0, 2.4);
       air.put("flame", x, y + 0.055 * lift, 0.105 * (0.8 + 0.2 * lift), 0.17 * lift, 0, PALE, Math.min(1, burn * 2.2), 0.35, time * 0.8, 2.6);
       if (caught > 0) air.put("star", x, y + 0.03, 0.9 * caught + flash * 2.6, 0.42 * caught + flash * 0.9, 0, GOLD, (0.55 + 0.1 * Math.sin(time * 5)) * caught + flash * 0.5, 1, 0, 2.7);
       if (flash > 0) air.put("ring", x, y, 0.5 + l.catching / 190, 0.5 + l.catching / 190, 0, GOLD, flash * 0.45, 1, 0.35, 2.7);
@@ -196,7 +198,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const sparks = Math.min(SPARKS, flame);
       for (let i = 0; i < Math.ceil(sparks); i++) {
         const come = Math.min(1, sparks - i), ring = Math.floor(i / 8);
-        const a = time * (0.9 - ring * 0.13) * (ring % 2 ? -1 : 1) + i * 0.785 + ring * 0.4, r = (0.2 + ring * 0.105) * (0.4 + 0.6 * come);
+        const a = time * (0.9 - ring * 0.13) * (ring % 2 ? -1 : 1) + i * 0.785 + ring * 0.4, r = (0.25 + ring * 0.14) * (0.4 + 0.6 * come);
         const near = 0.75 + 0.25 * Math.sin(a), px = x + Math.cos(a) * r * 1.12, py = y + Math.sin(a) * r * 0.5 + 0.02 * Math.sin(time * 3 + i);
         air.put("star", px, py, 0.115 * near, 0.115 * near, 0, GOLD, come * alive * near, 1, 0, Math.sin(a) > 0 ? -1 : 2.5);
       }
@@ -204,14 +206,14 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       for (let i = 0; i < 90; i++) {
         const f = i * 33.113, mx = x + ((((i * 0.618034) % 1) * 2 - 1) * 4.6) + 0.17 * Math.sin(f + time), my = ((i * 0.613 + time * (0.05 + (i % 5) * 0.016)) % 3.2) + ground - 0.1;
         const near = 1 - Math.hypot(mx - x, my - y) / Math.max(0.01, reach * 1.05);
-        if (near > 0) air.put("dot", mx, my, 0.05 + 0.03 * (i % 3), 0.05 + 0.03 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * 0.62 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
+        if (near > 0) air.put("dot", mx, my, 0.035 + 0.018 * (i % 3), 0.035 + 0.018 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * 0.8 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
       }
       // One light on the water for every fight the lantern was carried through.
-      const lights = Math.min(14, Math.ceil(l.afloat));
+      const lights = Math.min(AFLOAT.length, Math.ceil(l.afloat));
       for (let i = 0; i < lights; i++) {
         const mine = (i === Math.ceil(l.afloat) - 1 ? l.newest : 1) * alive;
-        const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
-        const [fx, fy, k] = onWater(x - 0.4 + side * (0.42 + row * 0.36) + 0.05 * Math.sin(time * 0.5 + i * 2), 0.34 + ((i * 0.37) % 1) * 0.75 + (row % 2) * 0.24, ground, 0);
+        const [dx, out] = AFLOAT[i]!;
+        const [fx, fy, k] = onWater(x - 0.42 + dx + 0.05 * Math.sin(time * 0.5 + i * 2), out + 0.06 * Math.sin(time * 0.37 + i), ground, 0);
         const y0 = fy + 0.012 * Math.sin(time * 1.3 + i * 1.7) * k, s = k * (0.8 + 0.12 * Math.sin(time * 7 + i * 3));
         float.put("dot", fx, y0 - 0.16 * k, 0.13 * k, 0.62 * k, 0, WARM, 0.5 * mine, 1);
         float.put("dot", fx, y0, 0.95 * s, 0.34 * s, 0, WARM, 0.5 * mine, 1);
@@ -237,10 +239,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     });
     const seen = (1 - 0.9 * l.cover) * (1 - l.dark), dawn = l.beacon.beam;
     moon.intensity = 3.4 * night.night.shine * seen;
-    sky.intensity = 0.38 + 0.62 * seen + 0.5 * dawn;
+    sky.intensity = 0.34 + 0.44 * seen + 0.6 * dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
-    lantern.intensity = 9 * burn;
+    lantern.intensity = 4.6 * burn;
     lantern.color.copy(glows[0]!.color);
     const b = l.blows[0];
     blow.intensity = b === undefined ? 0 : b.power * 9;

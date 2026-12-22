@@ -107,19 +107,22 @@ export function starMap(random: Random): THREE.CanvasTexture {
   return map;
 }
 
-/** The moon's face: how bright each part of it is. Its edge is the sky's to draw. */
+/** The moon's face: how bright each part of it is, its dark seas and the few craters an eye picks out. Its edge is the sky's to draw. */
 export function moonMap(random: Random): THREE.DataTexture {
-  const size = 256;
-  const seas = tiling(size, 3, 6, random);
-  const value = Float32Array.from(seas, (v) => 1.05 - Math.max(0, v - 0.44) * 2.1);
-  const crater = (cx: number, cy: number, r: number) => {
-    for (let y = Math.max(0, Math.floor(cy - r * 1.4)); y < Math.min(size, cy + r * 1.4); y++) for (let x = Math.max(0, Math.floor(cx - r * 1.4)); x < Math.min(size, cx + r * 1.4); x++) {
-      const d = Math.hypot(x - cx, y - cy) / r;
-      if (d < 1.35) value[y * size + x]! += (d < 0.85 ? -0.1 : d < 1.05 ? 0.12 : 0.04 * (1.35 - d)) * Math.min(1, 6 / r + 0.3);
+  const size = 512;
+  const seas = tiling(size, 2, 6, random), dust = tiling(size, 14, 4, random);
+  const soft = (v: number, from: number, to: number) => { const u = Math.min(1, Math.max(0, (v - from) / (to - from))); return u * u * (3 - 2 * u); };
+  const value = Float32Array.from(seas, (v, i) => 1.02 - soft(v, 0.47, 0.66) * 0.4 - (dust[i]! - 0.5) * 0.16);
+  const crater = (cx: number, cy: number, r: number, deep: number) => {
+    for (let y = Math.max(0, Math.floor(cy - r * 1.5)); y < Math.min(size, cy + r * 1.5); y++) for (let x = Math.max(0, Math.floor(cx - r * 1.5)); x < Math.min(size, cx + r * 1.5); x++) {
+      const dx = (x - cx) / r, dy = (y - cy) / r, d = Math.hypot(dx, dy);
+      if (d > 1.5) continue;
+      const lit = (dx * 0.6 + dy * 0.8) / Math.max(d, 0.01);
+      value[y * size + x]! += deep * (Math.exp(-(((d - 1) * 5) ** 2)) * (0.55 + 0.45 * lit) - 0.6 * soft(1 - d, 0, 0.5));
     }
   };
-  for (let i = 0; i < 170; i++) crater(random() * size, random() * size, 1.6 + random() ** 5 * 17);
-  return tile(Uint8Array.from(value, (v) => 255 * Math.min(1, Math.max(0.2, v * 0.92))), size, THREE.RedFormat);
+  for (let i = 0; i < 90; i++) crater(random() * size, random() * size, 3 + random() ** 4 * 26, 0.05 + random() * 0.07);
+  return tile(Uint8Array.from(value, (v) => 255 * Math.min(1, Math.max(0.2, v * 0.94))), size, THREE.RedFormat);
 }
 
 /** A lump of cloud with soft edges, for the fog that lies on the water. */
