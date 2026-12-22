@@ -19,7 +19,9 @@ export function Fight() {
   const from = fight && blockOf(fight.a), to = fight?.t ? blockOf(fight.t) : null;
   if (!fight || !clash || !from) return null;
   const side: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe';
-  const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), x = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
+  const [dx, dy] = reach(court, from, to, side), a = flat(court, from, from.h), mid = (a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4 + dx;
+  // Over the edge of the two that meet, on the side of the middle: both are still seen, and the numbers never reach your life.
+  const x = mid + (mid < court.W * 0.45 ? 1 : -1) * (a[1][0] - a[0][0]) * 0.54;
   const y = side === 'you' ? a[0][1] + dy : a[2][1] + dy;
   const target = fight.t ? board.cards[fight.t] : undefined, beat = table.beat as { what?: string } | null;
   const own = <span className="yg-big" data-tone="attack" data-who={side} key="a"><Sign name="blade" />{clash.attack}</span>;
