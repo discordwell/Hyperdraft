@@ -12,15 +12,25 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "../../../../harness/targets.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { SHAPE_KIND } from "../../mechanics/types.ts";
 import { FINAL_NAMES, HERO_ART, KIND_POSE, LIFTS, STYLE, art, canvasOf, finalIdOf, look, poseOfCard, stage } from "../art.tsx";
 import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
+import { Cover } from "../cover.tsx";
 import { glyphs } from "../glyphs.tsx";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
@@ -110,6 +120,25 @@ function balanced(svg: string): boolean {
   }
   return stack.length === 0;
 }
+
+describe("the title", () => {
+  // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
+  // a key the table has none under.
+  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), replayer: fakeReplayer, storage: null });
+    store.toTitle();
+    store.settleNow();
+    const fit = boxFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no box at 1440 by 900");
+    const page = createElement(Cover, { box: fit.box, model: store.getSnapshot().model, send: () => {} });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, page));
+    const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) expect(art.picture(key), key).not.toBeNull();
+    const size = { w: 400, h: 400 };
+    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+  });
+});
 
 describe("the stage", () => {
   it("is the look's Theatre, with the 2D stage as its fallback (LN369, LN527)", async () => {
