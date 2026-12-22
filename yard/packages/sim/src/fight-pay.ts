@@ -10,7 +10,7 @@
 // not say so is still unread.
 
 import type { ActNo, CaseDef, CaseTier, Effect, Game, GoldRange, ModulePay } from "@yard/core";
-import { goldBounds, goldMid, goldText, modulesOf, wordsOf } from "@yard/core";
+import { goldBounds, goldMid, goldText, grantText, modulesOf, wordsOf } from "@yard/core";
 
 export type Pay = {
   /** Gold the fight pays, and whether the run has anywhere to spend it (a shop day). */
@@ -73,7 +73,8 @@ export function payOf(game: Game, c: CaseDef): Pay {
     if (op.op === "reward") {
       const g = op.grant;
       if (g.grant === "gold") granted += g.amount;
-      else if (g.grant === "relic") relics++;
+      else if (g.grant === "relic" || g.grant === "namedRelic") relics++;
+      else if (g.grant !== "card") things.push(grantText(game.content, g));
       else if (g.tier === "rare" || g.tier === "power") {
         // An elite's own card reward joins its take (rules 100, 43): one choice, of rares, where there were two.
         takes++;

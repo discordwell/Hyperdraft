@@ -12,8 +12,8 @@
 import type { CaseDef, EnemySlot, Mark, Person, Place } from "@yard/core";
 import { actionId, caseId, leadId, wayId } from "@yard/core";
 import { LAST_WAVE_TURN, action, inOrder, later, pick, step, summon, symbols, wave } from "../dsl.ts";
-import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
-import { BRIDGET } from "../people.ts";
+import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
+import { BRIDGET } from "./people.ts";
 import { GOON, SEWER_RAT } from "./enemies.ts";
 
 export const WINE_CELLAR = caseId("wine_cellar");

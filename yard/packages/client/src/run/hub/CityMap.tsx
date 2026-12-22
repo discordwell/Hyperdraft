@@ -1,7 +1,7 @@
 // The city map (office-and-city.md §3): Harrow painted from over the lake, its five districts (a click looks into
 // one), today's leads as pins at their cases' spots with the board's facts as symbols on a tag (a click turns up the
 // lead's card with FOLLOW), the act's day-off buildings as their signs, the office's boot sign that goes home, the day
-// strip and the day line. A district that holds a lead lights; a closed one is hazed, with no teaser.
+// strip and the day line. A district that holds a lead today, or is under the pointer, is lit; the rest of Harrow is dusk.
 //
 // The words build (BUILD-WORDS W8, 2026-12-09; first-run.new.md screen 19): the map draws its states. The first time a
 // profile opens it, each district's name shows on it and each pin lifts once while the day strip's square for today
@@ -9,8 +9,8 @@
 // lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case.
 // The office is the shoe repair's iron boot sign, OFFICE under the pointer.
 
-import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
-import type { City, CityDistrict, Poly } from "@yard/content-noir";
+import type { ActNo, AheadPerson, AheadView, BoardView, LeadView, Observation } from "@yard/core";
+import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
@@ -18,9 +18,10 @@ import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
-import { catalogRow } from "../../shared/assets/resolve.ts";
+import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
@@ -39,7 +40,7 @@ const MAP_W = 3200;
 const MAP_H = 2000;
 
 /** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
-const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46 };
+const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.9, 2: 0.76, 3: 0.68, 4: 0.68 };
 
 /** The painted city darkened under the act's lights, as the map and the walk home both show it. */
 export function MapGround(props: { readonly act: ActNo }) {
@@ -58,8 +59,6 @@ export const MAP_FIRST = "map-first";
 
 /** The map's picture in the design box: the whole painting, fitted, from the top. */
 export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
-
-const poly = (p: Poly) => p.map(([x, y]) => `${x},${y}`).join(" ");
 
 /** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
 export function TipMark(props: { readonly size: number }) {
@@ -93,7 +92,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
 }
 
 /**
- * One pin: the face its card's corner shows (who brought the lead, or what did), else the case's place, in a brass ring;
+ * One pin: the face its card's corner shows (who brought the lead, or what did) where it is painted, else the case's place, in a brass ring;
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
@@ -102,7 +101,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
   const l = p.lead;
   const words = useCardWords(l.lead, props.act);
   const tip = useTip({ title: l.title, line: words.says.join(" ") });
-  const face = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
+  const face = words.corner !== null && isReal(words.corner) ? words.corner : null;
   return (
     <button
       type="button"
@@ -188,9 +187,80 @@ export function DayStrip(props: { readonly day: number; readonly style: React.CS
   );
 }
 
-/** The district's polygon on the map, in the picture's shares; Act 1's Hill gate is a partial opening. */
-function districtState(act: ActNo, d: CityDistrict): "open" | "hazed" {
-  return noirCity.acts[act].open.includes(d) ? "open" : "hazed";
+/**
+ * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
+ * 12 (core observe.ts `AheadView.people`), a face and the case's name each. A run is dealt them, so two runs of an act differ here
+ * first. The midpoint's goes once its lead is on the map, where it has a pin of its own.
+ */
+function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; readonly phone: boolean }) {
+  if (props.ahead === undefined) return null;
+  const { boss, midpoint } = props.ahead.people;
+  const day = props.ahead.day;
+  return (
+    <>
+      {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} phone={props.phone} />}
+      <AheadFace p={boss} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />
+    </>
+  );
+}
+
+function AheadFace(props: { readonly p: AheadPerson; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
+  const { p, phone } = props;
+  const boss = props.what === "boss";
+  const name = p.who?.name ?? p.title;
+  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. The case comes on day ${p.day}.` });
+  const size = phone ? 34 : boss ? 62 : 48;
+  // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
+  const cell = props.stripW / DAYS_PER_ACT;
+  const right = 16 + (boss ? 0 : props.stripW - cell * (p.day - 0.5) - size / 2);
+  return (
+    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 48 : 60 }}>
+      <span className="ahead-name">{p.title}</span>
+      {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
+    </div>
+  );
+}
+
+/**
+ * Harrow's light and weather over the painted map, all in the picture's own pixels: dusk everywhere but the lit
+ * districts, the act's rain and fog, and the districts' shapes the pointer finds. A district's outline is a few straight
+ * lines over a painted shore, so its edge fades: drawn hard, slivers of the next district showed along every border.
+ */
+function MapLight(props: { readonly pic: Rect; readonly town: City; readonly lit: ReadonlySet<CityDistrict>; readonly rain: ReadonlySet<CityDistrict>; readonly fog: readonly CityDistrict[]; readonly busy: ReadonlySet<CityDistrict>; readonly onPoint: (d: CityDistrict, on: boolean) => void; readonly onOpen: (d: CityDistrict) => void }) {
+  const { w, h } = props.pic;
+  const shape = (d: CityDistrict) => props.town.districts[d].poly.map(([x, y]) => `${x * w},${y * h}`).join(" ");
+  const whole = { x: 0, y: 0, width: w, height: h } as const;
+  const only = (id: string, of: Iterable<CityDistrict>, ground: string, fill: string) => (
+    <mask id={id} maskUnits="userSpaceOnUse" {...whole}>
+      <rect {...whole} fill={ground} />
+      <g filter="url(#map-fade)">
+        {[...of].map((d) => (
+          <polygon key={d} points={shape(d)} fill={fill} />
+        ))}
+      </g>
+    </mask>
+  );
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+      <defs>
+        <filter id="map-fade" filterUnits="userSpaceOnUse" x={-w * 0.1} y={-h * 0.1} width={w * 1.2} height={h * 1.2}>
+          <feGaussianBlur stdDeviation={w * 0.011} />
+        </filter>
+        {only("map-unlit", props.lit, "white", "black")}
+        {only("map-rain", props.rain, "black", "white")}
+        {only("map-fog", props.fog, "black", "white")}
+        <pattern id="rain-streaks" width={34} height={46} patternUnits="userSpaceOnUse" patternTransform="rotate(14)">
+          <path className="rain-streak" d="M4 2v15M15 24v13M26 8v11" />
+        </pattern>
+      </defs>
+      <rect className="map-dusk" {...whole} mask="url(#map-unlit)" />
+      {props.fog.length > 0 && <rect className="map-fog" {...whole} mask="url(#map-fog)" />}
+      {props.rain.size > 0 && <rect {...whole} fill="url(#rain-streaks)" mask="url(#map-rain)" />}
+      {DISTRICT_IDS.map((d) => (
+        <polygon key={d} className="map-district" points={shape(d)} data-district={d} data-busy={props.busy.has(d) ? "true" : undefined} data-rain={props.rain.has(d) ? "true" : undefined} onPointerEnter={() => props.onPoint(d, true)} onPointerLeave={() => props.onPoint(d, false)} onClick={() => props.onOpen(d)} />
+      ))}
+    </svg>
+  );
 }
 
 export function CityMap(props: { readonly frame: Frame }) {
@@ -257,46 +327,30 @@ export function CityMap(props: { readonly frame: Frame }) {
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
+  const stripW = Math.min(360, props.frame.size.w * 0.3);
   const cardH = 456;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-          <defs>
-            <mask id="haze-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
-              <rect width="1" height="1" fill="white" />
-              {city.partial.map((p, i) => (
-                <polygon key={i} points={poly(p.poly)} fill="black" />
-              ))}
-            </mask>
-          </defs>
-          {DISTRICT_IDS.map((d) => {
-            const st = districtState(act, d);
-            return (
-              <g key={d} className="map-district" data-district={d} data-state={st} data-busy={busy.has(d) ? "true" : undefined} onPointerEnter={() => setPointed(d)} onPointerLeave={() => setPointed((was) => (was === d ? null : was))} onClick={() => store.goHub({ at: "district", district: d })}>
-                {st === "hazed" && <polygon className="d-haze" points={poly(town.districts[d].poly)} mask="url(#haze-mask)" />}
-                {busy.has(d) && <polygon className="d-busy" points={poly(town.districts[d].poly)} />}
-                <polygon className="d-edge" points={poly(town.districts[d].poly)} />
-              </g>
-            );
-          })}
-        </svg>
-        {[...rainOn].map((d) => (
-          <span key={d} className="rain-field" data-rain={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
-        ))}
-        {city.fog.map((d) => (
-          <span key={d} className="fog-field" data-fog={d} style={{ clipPath: `polygon(${town.districts[d].poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(", ")})` }} />
-        ))}
+        <MapLight
+          pic={pic}
+          town={town}
+          lit={pointed === null ? busy : new Set([...busy, pointed])}
+          rain={rainOn}
+          fog={city.fog}
+          busy={busy}
+          onPoint={(d, on) => setPointed((was) => (on ? d : was === d ? null : was))}
+          onOpen={(d) => store.goHub({ at: "district", district: d })}
+        />
       </div>
       {DISTRICT_IDS.map((d) => {
         const c = town.districts[d];
-        const st = districtState(act, d);
         // A name sits at its district's middle, nudged off a pin under it.
         const mid = nameSpot(d);
         return (
-          <button key={d} type="button" className="d-name" data-district-name={d} data-hazed={st === "hazed" ? "true" : undefined} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
+          <button key={d} type="button" className="d-name" data-district-name={d} data-dusk={busy.has(d) ? undefined : "true"} data-quiet={first ? undefined : "true"} data-shown={first || pointed === d ? "true" : undefined} style={{ left: mid.x, top: mid.y }} onClick={() => store.goHub({ at: "district", district: d })}>
             {c.name}
           </button>
         );
@@ -317,13 +371,16 @@ export function CityMap(props: { readonly frame: Frame }) {
             </div>
           );
         })}
-      <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
-        {/* The shoe repair's iron boot is the office; its word shows under the pointer (BUILD-WORDS W8). */}
-        <button type="button" className="sign boot-sign" data-control="home" data-move-on="home" aria-label="The office" onClick={() => store.goHub({ at: "office" })}>
-          <Sym name="boot" size={22} />
-          <span className="sign-word">OFFICE</span>
-        </button>
-      </div>
+      {/* A phone's map has no room for it beside the shop's sign, and its THE OFFICE button goes there. */}
+      {!phone && (
+        <div className="building" data-building="home" style={{ ...(() => { const m = onPicture(pic, centroid(office.poly)); return { left: m.x, top: m.y }; })() }}>
+          {/* The shoe repair's iron boot is the office; its word shows under the pointer (BUILD-WORDS W8). */}
+          <button type="button" className="sign boot-sign" data-control="home" data-move-on="home" aria-label="The office" onClick={() => store.goHub({ at: "office" })}>
+            <Sym name="boot" size={22} />
+            <span className="sign-word">OFFICE</span>
+          </button>
+        </div>
+      )}
       {pins.map((p, i) => (
         <PinButton
           key={`${p.lead.lead}:${p.route ?? 0}`}
@@ -361,8 +418,9 @@ export function CityMap(props: { readonly frame: Frame }) {
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: Math.min(360, props.frame.size.w * 0.3) }} />
-      <div data-region="off-duty" className="day-line-map" style={{ right: 16, bottom: 66 }}>
+      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: stripW }} />
+      <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
+      <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
         <DaysOffPips board={board} />
       </div>
       <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>

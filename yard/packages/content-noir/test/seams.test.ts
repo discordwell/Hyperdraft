@@ -10,7 +10,7 @@ import { content, noirStory } from "../src/index.ts";
 
 /** Words as the story counts them: a token with a letter or a digit ("'21" is one, "·" none). */
 const words = (t: string): number => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
+const ORDINAL = ["", "ONE", "TWO", "THREE", "FOUR"] as const;
 /** The act card's words: ACT TWO · BLACK WATER. */
 const cardWords = (a: ActDef): number => words(`ACT ${ORDINAL[a.act]} · ${a.name}`);
 const lines = (slots: readonly EndingSlot[]) => slots.flatMap((slot) => slot.flatMap((c) => endingLines(c.says)));

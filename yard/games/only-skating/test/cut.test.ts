@@ -12,7 +12,11 @@ import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
 import { debtIn, endTurn, fightOf, flat, nextFight, play, read } from "./helpers/fight.ts";
-import { FOE, FX, failsAsExample, fixture, foesOn, handUid, plantHand, withTuning } from "./helpers/fixture.ts";
+import { FOE, FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withTuning } from "./helpers/fixture.ts";
+
+// Each line here is sized to leave a foe standing with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7,
+// LN665): with them the landing that pays the debt fells the fight's foes, and the fight ends before the Bailiff is read.
+const fixture = withTuning(NO_ADDS, packFixture);
 
 const DECK = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
 

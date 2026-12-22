@@ -448,17 +448,17 @@ export const startFromFlags: RunExample = {
   title: "A step that starts with symbols on it",
   teaches: [141],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3 }),
-  script: [expect({ check: "case", steps: [[4, 6], [0, 4], [0, 4]] })],
+  script: [expect({ check: "case", steps: [[4, 5], [0, 3], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 7 (rule 136). */
+/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 6 (rule 136). */
 export const hardLargestStep: RunExample = {
   kind: "run",
   id: "hard-largest-step",
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 4]] })],
+  script: [expect({ check: "case", steps: [[4, 6], [0, 3], [0, 2]] })],
 };
 
 export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];

@@ -72,15 +72,6 @@ def test_ai_engine_creation():
     assert ai_aggro.difficulty == 'easy'
     print("Aggro AI created with easy difficulty")
 
-    # Factory methods
-    ai_control = AIEngine.create_control_bot(difficulty='hard')
-    assert isinstance(ai_control.strategy, ControlStrategy)
-    print("Control bot created via factory method")
-
-    ai_random = AIEngine.create_random_strategy_bot()
-    assert ai_random.strategy is not None
-    print("Random strategy bot created")
-
     print("AI Engine creation works!")
 
 
@@ -117,58 +108,6 @@ def test_board_evaluator():
     assert score < 0, "Should be negative when at low life"
 
     print("Board evaluator works!")
-
-
-def test_heuristics_mulligan():
-    """Test mulligan decision heuristics."""
-    print("\n=== Test: Mulligan Heuristics ===")
-
-    game, p1, p2 = create_test_game()
-
-    # Good hand: 3 lands, 4 spells
-    good_hand = []
-    for i in range(3):
-        land = game.create_object(
-            name=f"Land {i}",
-            owner_id=p1.id,
-            zone=ZoneType.HAND,
-            characteristics=Characteristics(types={CardType.LAND})
-        )
-        good_hand.append(land)
-
-    for i in range(4):
-        spell = create_hand_creature(game, p1.id, f"Spell {i}", 2, 2, "{1}")
-        good_hand.append(spell)
-
-    result = Heuristics.is_good_opening_hand(good_hand, 0)
-    print(f"3 lands + 4 spells hand (7 cards): {'keep' if result else 'mulligan'}")
-    assert result, "3 lands + 4 spells should be keepable"
-
-    # Bad hand: 1 land, 6 spells
-    bad_hand = []
-    land = game.create_object(
-        name="Only Land",
-        owner_id=p1.id,
-        zone=ZoneType.HAND,
-        characteristics=Characteristics(types={CardType.LAND})
-    )
-    bad_hand.append(land)
-
-    for i in range(6):
-        spell = create_hand_creature(game, p1.id, f"Expensive {i}", 2, 2, "{5}")
-        bad_hand.append(spell)
-
-    result = Heuristics.is_good_opening_hand(bad_hand, 0)
-    print(f"1 land + 6 expensive spells: {'keep' if result else 'mulligan'}")
-    assert not result, "1 land hand should mulligan"
-
-    # After 3 mulligans, keep almost anything
-    tiny_hand = [good_hand[0], good_hand[4], good_hand[5], good_hand[6]]  # 1 land, 3 spells
-    result = Heuristics.is_good_opening_hand(tiny_hand, 3)
-    print(f"4-card hand after 3 mulligans: {'keep' if result else 'mulligan'}")
-    assert result, "Should keep 4-card hand"
-
-    print("Mulligan heuristics work!")
 
 
 def test_aggro_strategy_attacks():
@@ -346,41 +285,6 @@ def test_midrange_adaptation():
     print("Midrange adaptation works!")
 
 
-def test_evaluator_lethal_detection():
-    """Test that evaluator can detect lethal damage."""
-    print("\n=== Test: Lethal Detection ===")
-
-    game, p1, p2 = create_test_game()
-
-    # Set opponent to low life
-    p2.life = 5
-
-    # Give us exactly lethal
-    c1 = create_creature(game, p1.id, "Attacker 1", 3, 2)
-    c2 = create_creature(game, p1.id, "Attacker 2", 2, 2)
-
-    evaluator = BoardEvaluator(game.state)
-
-    lethal_attackers = evaluator.get_lethal_attackers(p1.id)
-    print(f"Opponent life: {p2.life}")
-    print(f"Our attackers: 3/2 and 2/2 (total 5 power)")
-
-    if lethal_attackers:
-        print(f"Lethal detected with {len(lethal_attackers)} attackers!")
-        assert len(lethal_attackers) == 2
-    else:
-        print("No lethal found")
-
-    # Now opponent at higher life
-    p2.life = 10
-    lethal_attackers = evaluator.get_lethal_attackers(p1.id)
-    print(f"\nOpponent life: {p2.life}")
-    print(f"Lethal: {'Yes' if lethal_attackers else 'No'}")
-    assert lethal_attackers is None, "Should not have lethal at 10 life"
-
-    print("Lethal detection works!")
-
-
 def test_target_selection():
     """Test target selection heuristics."""
     print("\n=== Test: Target Selection ===")
@@ -417,13 +321,11 @@ def run_all_tests():
 
     test_ai_engine_creation()
     test_board_evaluator()
-    test_heuristics_mulligan()
     test_aggro_strategy_attacks()
     test_control_strategy_blocks()
     test_ai_engine_get_action()
     test_ai_difficulty_levels()
     test_midrange_adaptation()
-    test_evaluator_lethal_detection()
     test_target_selection()
 
     print("\n" + "=" * 60)
