@@ -433,7 +433,7 @@ async function closeProcesses(c: GameConfig, held: L.Held, lanes: readonly Lane[
     await reapGroups(own.map((p) => p.pid));
     lines.push(`stopped ${own.length} process${own.length > 1 ? "es" : ""} the stage left in its lane (the first: ${plain(own[0]!.command, roots)}); a stage closes every process it started (L83)`);
   }
-  for (const p of all.filter((x) => !own.includes(x) && !SHELL.test(x.command.trim()))) lines.push(`process ${p.pid} (${plain(p.command, roots)}) ${p.where} and is not the stage's: it runs on. \`kill ${p.pid}\` stops it; \`pnpm yard play --game ${game}\` serves a play copy from outside every lane`);
+  for (const p of all.filter((x) => !own.includes(x) && !SHELL.test(x.command.trim()))) lines.push(`process ${p.pid} (${plain(p.command, roots)}) ${p.where} and is not the stage's: it runs on. \`kill ${p.pid}\` stops it; \`pnpm yard stage-play --game ${game}\` serves a play copy from outside every lane`);
 }
 
 /** What a stage changed that a person plays: the game's files that are no wiki and no test, the shared packages, and what its client imports from outside them (its art). */
@@ -857,10 +857,10 @@ async function copyInLane(a: StageArgs, c: L.LaneConfig & { readonly worktrees: 
   if (stop === null) return [];
   if (!hasClient(worktree, a.game)) return own === null ? [] : [`no play copy for stop ${stop}: ${a.game} has no client yet, and the stop plays the text game`];
   const lacks = clientImports(worktree, a.game).missing;
-  if (own === null && lacks.length > 0) return [`the play copy for stop ${stop} is not built again: the ${lane} lane lacks ${lacks.join(", ")}, which ${a.game}'s client imports; \`pnpm yard play --game ${a.game} --build\` builds the trunk's client as it stands`];
+  if (own === null && lacks.length > 0) return [`the play copy for stop ${stop} is not built again: the ${lane} lane lacks ${lacks.join(", ")}, which ${a.game}'s client imports; \`pnpm yard stage-play --game ${a.game} --build\` builds the trunk's client as it stands`];
   const widen = lacks.length > 0 ? holdCones(worktree, a.game, "graphics") : null;
   if (widen !== null) return [`the play copy for stop ${stop} is not built: ${widen.message}`];
-  const made = await makeCopy({ repo: a.repo, game: a.game, stage: a.stage, stop, lane, worktree, commit: merged, runDir, cmd: copyCommand(c), started: startedDir(L.yardDir(a.repo), a.game, a.stage), now: a.now ?? new Date().toISOString(), limitMs: 30 * 60_000 }, a.repo);
+  const made = await makeCopy({ repo: a.repo, game: a.game, stage: a.stage, stop, lane, worktree, commit: merged, runDir, cmd: copyCommand(c, worktree), started: startedDir(L.yardDir(a.repo), a.game, a.stage), now: a.now ?? new Date().toISOString(), limitMs: 30 * 60_000 }, a.repo);
   return made.lines;
 }
 

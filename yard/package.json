@@ -47,6 +47,7 @@
     "sim:cause": "node packages/discover/bin/cause.ts",
     "sim:walk": "node packages/sim/bin/walk.ts",
     "sim:ends": "node packages/sim/bin/ends.ts",
+    "sim:offers": "node packages/sim/bin/offers.ts",
     "sim:growth": "node packages/sim/bin/growth.ts",
     "sim:text-digest": "node packages/sim/bin/text-digest.ts",
     "discover": "node packages/discover/bin/discover.ts",

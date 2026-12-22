@@ -81,7 +81,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       ? null
       : RunRecorder.start(
           game,
-          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) } },
+          { runId: `r-${randomUUID()}`, playerId: opts.who.kind === "human" ? "p-text-human-0000" : `model-${opts.who.name.replace(/[^A-Za-z0-9-]/g, "-")}-0000`.slice(0, 64), who: opts.who, commit: gitCommit(), startedAt: new Date().toISOString(), setup: { seed: opts.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }) } },
           state,
           () => Date.now(),
         );
