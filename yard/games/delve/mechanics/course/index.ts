@@ -425,7 +425,7 @@ function observe(es: EncSim, s: Json): Json {
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,

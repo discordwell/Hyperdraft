@@ -171,7 +171,7 @@ describe("every card has a rarity and an archetype tag, and every written card i
         fields: [...(s.fields ?? [])].sort(),
         ops: s.shape.filter((op) => !(s.may ?? []).includes(op) || d.ops.some((o) => o.op === op)),
       };
-      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
+      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
       const wallFields = ["fall", "bites", "guards", "healthPer"].filter((f) => d.wall !== undefined && (d.wall as Record<string, unknown>)[f] !== undefined);
       const got = {
         name: def.name,

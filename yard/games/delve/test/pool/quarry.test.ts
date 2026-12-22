@@ -57,7 +57,7 @@ describe("P-quarry: the status ops (synthesis 12.2 S1 to S8)", () => {
     expect(f.stacks.get(stackKey(101, "cracks"))).toBe(4);
   });
 
-  it("S6 hitStatus: Shatter hits the front foe once for twice its Cracks, and its Cracks go", () => {
+  it("S6 hitStatus: Shatter hits the front foe once for 3 times its Cracks, and its Cracks go", () => {
     const { f } = workOnce([laid(1, move("shatter", { op: "hitStatus", who: "front", status: "cracks", per: 2, clear: true }), 0)], { foes: [{ hp: 99 }], fight: (x) => void x.stacks.set(stackKey(100, "cracks"), 5) });
     expect([callsOf(f.calls, "hit").map((h) => h.amount), f.stacks.get(stackKey(100, "cracks")) ?? 0]).toEqual([[10], 0]);
   });
@@ -119,9 +119,10 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect(cracksOn(packWork([lay(1, "wedge", 0)], { foes: [{}, {}] }).f, 101)).toBe(0);
   });
 
-  it("Feather and Plug after two Wedges doubles the Cracks they put on, on every foe that has some", () => {
-    const { f } = packWork([lay(1, "wedge", 0), lay(2, "wedge", 1), lay(3, "featherplug", 2)], { foes: [{}, {}], stacks: { [stackKey(101, "cracks")]: 3 } });
-    expect([cracksOn(f, 100), cracksOn(f, 101)]).toEqual([4 * M(), 6]);
+  it("Feather and Plug gives every foe M Cracks, then the Cracks on every foe double: a foe with none holds 2M", () => {
+    const { f } = packWork([lay(1, "wedge", 0), lay(2, "wedge", 1), lay(3, "featherplug", 2)], { foes: [{}, {}, {}], stacks: { [stackKey(101, "cracks")]: 3 } });
+    // The first Wedge's next card is the second, which hits nothing.
+    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([2 * (2 * M() + M()), 2 * (3 + M()), 2 * M()]);
   });
 
   it("Plug Drill off the seam's face hits the front foe for M and cracks nothing", () => {
@@ -129,46 +130,63 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], 0, 0]);
   });
 
-  // A3 r2 (bold R5): the standing appliers give 2M Cracks, and only to a foe already cracked.
-  it("Quarryman's Bar: each hit an edge to its right lands on a cracked foe gives it 2M more; a move's hit, an edge to its left and an uncracked foe give none", () => {
-    // Pick (an edge) on block 2 right of the Bar on block 1; Shatter (a move that hits) on block 3; a Pick on block 0, left of the Bar.
-    const { f } = packWork([lay(1, "pick", 0), lay(2, "bar", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
-    // The left Pick's hit gives none; the right Pick gives 2M on the 1; Shatter hits for twice that and spends it.
-    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M()], [2 * (1 + 2 * M())], 0]);
+  it("Quarryman's Bar: an edge to its right hits for 1 more for each Cracks on its foe; a move, an edge to its left and an uncracked foe gain nothing", () => {
+    const { f } = packWork([lay(1, "pick", 0), lay(2, "bar", 1), lay(3, "pick", 2), lay(4, "breakguard", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 9 } });
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M() + 9], [M()], 9]);
     const clean = packWork([lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(cracksOn(clean.f, 100)).toBe(0);
+    expect(hitsBy(clean.f.calls, 3)).toEqual([M()]);
+  });
+
+  it("Quarryman's Bar reads each foe's own Cracks as each hit lands: a Sledge's three hits, and Brittle Ground's Cracks from the hit before", () => {
+    const wide = packWork([lay(1, "bar", 0), lay(2, "sledge", 1)], { foes: [{ hp: 999 }, { hp: 999 }, { hp: 999 }], stacks: { [stackKey(100, "cracks")]: 2, [stackKey(102, "cracks")]: 30 } });
+    expect(hitsBy(wide.f.calls, 2)).toEqual([3 * M() + 2, 3 * M(), 3 * M() + 30]);
+    const loop = packWork([lay(1, "brittle", 0), lay(2, "bar", 1), lay(3, "hammer", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+    // The Hammer's first hit cracks the foe 2M more, so its second hits for 2M more.
+    expect(hitsBy(loop.f.calls, 3)).toEqual([M() + 1, M() + 1 + 2 * M()]);
   });
 
   it("Brittle Ground gives 2M Cracks for every hit a card to its right lands on a cracked foe, a move's too, and a card fired twice gives twice", () => {
     // The Pick fires twice (Swing Through) on a foe with 1 Crack: 4M more. Shatter, a move, spends them in one hit of
-    // twice that, and its own hit gives none, since the foe has no Cracks left as it lands.
+    // 3 times that, and its own hit gives none, since the foe has no Cracks left as it lands.
     const { f } = packWork([lay(1, "brittle", 0), lay(2, "swing", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
-    expect([hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M(), M()], [2 * (1 + 4 * M())], 0]);
+    expect([hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M(), M()], [3 * (1 + 4 * M())], 0]);
   });
 
-  it("a standing rider gives Cracks at the tier its own block fires at this Work: Read the Grain to its left lifts the Bar", () => {
-    const { f } = packWork([lay(1, "grain", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+  it("a standing rider gives Cracks at the tier its own block fires at this Work: Read the Grain to its left lifts Brittle Ground", () => {
+    const { f } = packWork([lay(1, "grain", 0), lay(2, "brittle", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
     expect(cracksOn(f, 100)).toBe(1 + 2 * M(STONE_TIER + 1));
   });
 
   it("a hit that fells its foe gives the fallen foe no Cracks", () => {
-    const { f } = packWork([lay(1, "bar", 0), lay(2, "pick", 1)], { foes: [{ hp: 2 }, { hp: 99 }] });
+    const { f } = packWork([lay(1, "brittle", 0), lay(2, "pick", 1)], { foes: [{ hp: 2 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 1 } });
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "status")).toEqual([]);
   });
 
   // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
   // LN460): three more starters of Cracks, one at each rarity, each on a foe that has none and on more than the front foe.
-  it("Scoring Iron hits the farthest foe for M and gives it M Cracks, a foe with none; the front foe gains none (LN452)", () => {
-    const { f } = packWork([lay(1, "scoring", 0)], { foes: [{ hp: 99 }, { hp: 99 }] });
-    expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], 0, M()]);
-    // At bluesilver both grow with the tier.
-    const up = packWork([lay(1, "scoring", 0, BLUESILVER)], { foes: [{ hp: 99 }, { hp: 99 }] });
-    expect([hitsBy(up.f.calls, 1), cracksOn(up.f, 101)]).toEqual([[M(BLUESILVER)], M(BLUESILVER)]);
+  // 2026-12-22: the round's faces. Each is laid at every tier in the pack's own fight in test/pool/round-edges.test.ts.
+  it("Scoring Iron hits the front foe, and the next card's first hit gives its foe as many Cracks as it deals past Guard", () => {
+    const { f } = packWork([lay(1, "scoring", 0), lay(2, "hammer", 1)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], M(), 0]);
+    // The first hit alone, on the first foe it strikes.
+    const wide = packWork([lay(1, "scoring", 0), lay(2, "sledge", 1)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([cracksOn(wide.f, 100), cracksOn(wide.f, 101)]).toEqual([3 * M(), 0]);
   });
 
-  it("Drill the Line gives every foe M Cracks, foes with none among them (LN452)", () => {
-    const { f } = packWork([lay(1, "drillline", 0)], { foes: [{}, {}, {}] });
-    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([M(), M(), M()]);
+  it("Drill the Line gives every foe D Cracks for each edge laid this Work, foes with none among them (LN452)", () => {
+    const D = COURSE_TUNING.dig[STONE_TIER]!;
+    const { f } = packWork([lay(1, "drillline", 0), lay(2, "pick", 1, BLUESILVER), lay(3, "brace", 2), lay(4, "pick", 3, BLUESILVER)], { foes: [{ hp: 99 }, {}, {}] });
+    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([2 * D, 2 * D, 2 * D]);
+    expect(cracksOn(packWork([lay(1, "drillline", 0)]).f, 100)).toBe(0);
+  });
+
+  it("Wedge: each hit of the next card gives the foe it lands on M Cracks more, wherever it lands", () => {
+    const twice = packWork([lay(1, "wedge", 0), lay(2, "hammer", 1)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([cracksOn(twice.f, 100), cracksOn(twice.f, 101)]).toEqual([3 * M(), 0]);
+    const wide = packWork([lay(1, "wedge", 0), lay(2, "sledge", 1)], { foes: [{ hp: 99 }, { hp: 99 }] });
+    expect([cracksOn(wide.f, 100), cracksOn(wide.f, 101)]).toEqual([2 * M(), M()]);
+    // The card after the next gives none.
+    expect(cracksOn(packWork([lay(1, "wedge", 0), lay(2, "brace", 1), lay(3, "pick", 2)], { foes: [{ hp: 99 }] }).f, 100)).toBe(M());
   });
 
   it("Freeze and Thaw stays on its block and gives every foe M Cracks at every Work, the one it is set in and each after (LN452)", () => {
@@ -193,14 +211,9 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(f.calls, 1), cracksOn(f, 101)]).toEqual([[M()], M()]);
   });
 
-  it("Spalling Hammer cracks the foe for Quarryman's Bar to its right: the Bar's edge adds 2M in the same Work (LN465)", () => {
+  it("Spalling Hammer cracks the foe for Quarryman's Bar to its right: the Bar's edge hits for that many more in the same Work (LN465)", () => {
     const { f } = packWork([lay(1, "spalling", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(cracksOn(f, 100)).toBe(M() + 2 * M());
-  });
-
-  it("the starters let Quarryman's Bar feed in one Work: Drill the Line to its left cracks the foe, and the Bar's edge to its right adds 2M (LN452, LN460)", () => {
-    const { f } = packWork([lay(1, "drillline", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(cracksOn(f, 100)).toBe(M() + 2 * M());
+    expect(hitsBy(f.calls, 3)).toEqual([2 * M()]);
   });
 
   // A6 r1 (2026-12-21; LN749): the front foe gains Cracks M (5) first, so it loses 14 where it held 9.
@@ -213,12 +226,12 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
   it("Shatter hits the front foe once for twice its Cracks and spends them, so Fault Line carries none of them on", () => {
     const { f } = packWork([lay(1, "faultline", 0), lay(2, "shatter", 1)], { foes: [{ hp: 10 }, { hp: 99 }], stacks: { [stackKey(100, "cracks")]: 6 } });
     // A6 r1 (2026-12-21; LN749): Fault Line gives every foe Cracks M (5) as it is built, so the front foe holds 11.
-    expect([hitsBy(f.calls, 2), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[22], 0, 5]);
+    expect([hitsBy(f.calls, 2), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[33], 0, 5]);
   });
 
-  it("Run the Crack gives every other foe as many Cracks as the front foe holds, and leaves the front foe's as they were", () => {
+  it("Run the Crack gives the front foe D Cracks, then every other foe as many as it holds, and leaves the front foe's as they were", () => {
     const { f } = packWork([lay(1, "runcrack", 0)], { foes: [{}, {}, {}], stacks: { [stackKey(100, "cracks")]: 7, [stackKey(102, "cracks")]: 1 } });
-    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([7, 7, 8]);
+    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([9, 9, 10]);
   });
 
   it("Fault Line: a foe holding Cracks that a card's hit fells gives the new front foe its Cracks", () => {
@@ -245,18 +258,19 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
 describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
   const text = (key: keyof typeof KINDS, tier = STONE_TIER): string => courseText(KINDS[key].course, tier, COURSE_TUNING);
   it("each says its numbers at its tier and its one rule, the status by its name in the game's table", () => {
-    expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks.`);
-    expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks.`);
-    expect(text("bar")).toContain(`Each hit an edge to its right lands on a foe with Cracks gives it ${2 * M()} more`);
+    expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks. Each hit of the next card gives the foe it lands on ${M()} more.`);
+    expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks. Each hit of the next card gives the foe it lands on ${M(BLUESILVER)} more.`);
+    expect(text("bar")).toBe("Stays on its block. Edges to its right hit for 1 more for each Cracks on the foe.");
+    expect(text("featherplug")).toBe(`Every foe gains ${M()} Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.`);
     expect(text("brittle")).toContain(`Each hit a card to its right lands on a foe with Cracks gives it ${2 * M()} more`);
     // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
     expect(text("split")).toBe(`The front foe gains ${M()} Cracks. Every foe loses health equal to its Cracks now, as it does when its turn starts.`);
-    expect(text("shatter")).toBe("Hit the front foe once for twice its Cracks. It loses them all.");
-    expect(text("runcrack")).toBe("Every other foe gains as many Cracks as the front foe holds.");
+    expect(text("shatter")).toBe("Hit the front foe once for 3 times its Cracks. It loses them all.");
+    expect(text("runcrack")).toBe("The front foe gains 2 Cracks, then every other foe gains as many as it holds.");
     expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
     // A4 r2 (LN452): the starters of Cracks.
-    expect(text("scoring")).toBe(`Edge. Hit the farthest foe for ${M()}. The farthest foe gains ${M()} Cracks.`);
-    expect(text("drillline")).toBe(`Every foe gains ${M()} Cracks.`);
+    expect(text("scoring")).toBe(`Edge. Hit the front foe for ${M()}. The next card's first hit gives the foe as many Cracks as it deals.`);
+    expect(text("drillline")).toBe("Every foe gains 2 Cracks for each edge you lay this Work.");
     expect(text("freezethaw")).toBe(`Stays on its block. Every foe gains ${M()} Cracks.`);
     // A4 r3 (LN465): the common that hits and cracks.
     expect(text("spalling")).toBe(`Edge. Hit the front foe for ${M()}. The front foe gains ${M()} Cracks.`);

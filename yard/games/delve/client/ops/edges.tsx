@@ -19,8 +19,9 @@ export const EDGES_LINES: Lines<"liftEdges" | "tierKeep" | "edgesKeep" | "timesP
   liftEdges: (op) => `${g("tier")}+${op.n}${g("edge")} ${RIGHT}`,
   // Hone and Keld's Heirloom: tiers at each fire, kept for the fight, for the next card or itself (2026-12-22).
   tierKeep: (op) => `${op.at === "self" ? "" : `${NEXT} `}${honedLine(op.n)}`,
-  // Keld's Mark: every edge fires higher for the fight, after each Work that fires one to its right.
-  edgesKeep: (op) => `${RIGHT}${g("edge")} ${g("tier")}+${op.n}${g("edge")} ${g("fight")}`,
+  // Keld's Mark: every edge fires higher for the fight. That an edge to its right earns it is in its words: with it here
+  // too, the line took a third row and the card its picture (2026-12-22, seen on the page).
+  edgesKeep: (op) => `${g("tier")}+${op.n}${g("edge")} ${g("fight")}`,
   // Edge on Edge: the next edge fires once more for each edge laid; laid, the forecast's count.
   timesPer: (_op, _tier, _t, counted) => (counted === undefined ? `${g("twice")}+1×${g("edge")} ${NEXT}` : `${g("twice")}+${counted} ${NEXT}`),
   // Draw the Edge: the next card is an edge, counts as as many more, and gains as many tiers.

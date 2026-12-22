@@ -190,15 +190,13 @@ type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; rea
 const PROOFS: Readonly<Record<string, Proof>> = {
   "give-cracks": {
     says: "fact",
-    shows: "a Wedge cracks a bare foe; a Feather and Plug and a Quarryman's Bar with a Pick give a bare foe none, and each adds to what a Wedge gave",
+    shows: "a Wedge cracks a bare foe; a Brittle Ground with a Pick gives a bare foe none, and adds to what a Wedge gave",
     play: () => {
-      const deck: Card[] = ["wedge", "featherplug", "bar", "pick"];
+      const deck: Card[] = ["wedge", "brittle", "pick"];
       const wedge = fight(deck).work("wedge@1").stacks(CRACKS);
       expect(wedge).toBeGreaterThan(0);
-      expect(fight(deck).work("featherplug@1").stacks(CRACKS)).toBe(0);
-      expect(fight(deck).work("bar@1 pick@2").stacks(CRACKS)).toBe(0);
-      expect(fight(deck).work("wedge@1 featherplug@2").stacks(CRACKS)).toBe(2 * wedge);
-      expect(fight(deck).work("wedge@1 bar@2 pick@3").stacks(CRACKS)).toBeGreaterThan(wedge);
+      expect(fight(deck).work("brittle@1 pick@2").stacks(CRACKS)).toBe(0);
+      expect(fight(deck).work("wedge@1 brittle@2 pick@3").stacks(CRACKS)).toBeGreaterThan(wedge);
     },
   },
   "cracks-snap": {

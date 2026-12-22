@@ -18,8 +18,12 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
+import type { CourseView } from "../../mechanics/course/words.ts";
+import { builtSaid } from "../course.tsx";
+import { honedLine } from "../ops/edges.tsx";
 import { nextFace } from "../peek.tsx";
 import { faceOf } from "../table.tsx";
+import { turnOf } from "../turn.tsx";
 
 /** The meadow's first fight. */
 const FIGHT = Object.values(game.content.cases).find((c) => c.act === 1)!.id;
@@ -60,8 +64,12 @@ function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; read
   return { shown, fired, line: f.face.text, words: f.said.line };
 }
 
-/** The tiers the fight keeps for each card, by uid. */
-const keptOf = (s: GameState): Record<string, number> => (s.screen.screen === "encounter" ? ((s.screen.enc.mech![COURSE] as unknown as CourseState).kept ?? {}) : {});
+/** The tiers the fight keeps for an edge: its own, and every edge's (Keld's Mark). */
+const keptOf = (s: GameState, uid: number): number => {
+  if (s.screen.screen !== "encounter") return 0;
+  const c = s.screen.enc.mech![COURSE] as unknown as CourseState;
+  return (c.kept?.[String(uid)] ?? 0) + (c.edgeUp ?? 0);
+};
 
 describe("a tier kept for the fight is on the card's face in the hand (LN449, LN450)", () => {
   it("a plain Pick shows the tier it fires at, its own", () => {
@@ -71,12 +79,12 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
 
   it.each<[string, readonly KindKey[], KindKey]>([
     ["Hone, the next card", ["hone", "pick"], "pick"],
-    ["Keld's Mark, every edge to its right", ["mark", "pick"], "pick"],
+    ["Keld's Mark, every edge", ["mark", "pick"], "pick"],
     ["Keld's Heirloom, itself as it fires", ["heirloom"], "heirloom"],
   ])("%s: back in the hand, the card shows the tier it keeps, and its words say it keeps it this fight", (_, row, k) => {
     const s = work(fight([...row, ...Array<KindKey>(5 - row.length).fill("brace")]), row);
     const uid = inHand(s, k).uid as number;
-    expect(keptOf(s)[String(uid)], "the fight keeps a tier for it").toBe(1);
+    expect(keptOf(s, uid), "the fight keeps a tier for it").toBe(1);
     const got = shownAndFired(s, k);
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.words).toMatch(/for the rest of this fight/);
@@ -84,6 +92,37 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const c = inHand(s, k);
     const up = nextFace(c, c.uid as number, observe(game, s));
     expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe("2");
+  });
+
+  // 2026-12-22 (LN456: no lasting mark the player cannot see): what lasts, and what counts as an edge for one Work, is drawn.
+  it("a honed card says so on its face: laid right of a Hone before Work, and in the hand after", () => {
+    const s = fight(["hone", "pick", "brace", "brace", "brace"]);
+    const pick = inHand(s, "pick");
+    const row = [{ uid: inHand(s, "hone").uid as number, at: 0 }, { uid: pick.uid as number, at: 1 }];
+    const turn = turnOf(game, s, row)!;
+    expect(turn.after.honed).toEqual({ [pick.uid]: 1 });
+    const laid = faceOf(pick, pick.uid as number, observe(game, s), 1, 1, undefined, null, undefined, true, turn.after.honed?.[pick.uid as number]);
+    const later = work(s, ["hone", "pick"]);
+    const back = inHand(later, "pick");
+    const inHandNow = faceOf(back, back.uid as number, observe(game, later));
+    for (const f of [laid, inHandNow]) {
+      expect(f.face.text).toContain(honedLine(1));
+      expect(f.said.line).toContain("it gains a tier each time it fires, for the rest of this fight");
+    }
+    expect(faceOf(pick, pick.uid as number, observe(game, s)).face.text).not.toContain(honedLine(1));
+  });
+
+  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands on its stone after", () => {
+    const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
+    const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
+    const drive = at("drive", 1);
+    expect(turnOf(game, s, [at("drawedge", 0), drive])!.drawn).toEqual({ [drive.uid]: 2 });
+    expect(turnOf(game, s, [drive])!.drawn).toEqual({});
+    const mark = at("mark", 0);
+    expect(turnOf(game, s, [mark, at("pick", 1)])!.after.edgesUp).toEqual({ [mark.uid]: 1 });
+    expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
+    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.blocks[0]!.stands!;
+    expect(builtSaid(stone, null, false).edges).toMatchObject({ n: 1, line: "It has given your edges a tier, kept for the rest of this fight." });
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {

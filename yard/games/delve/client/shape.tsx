@@ -204,9 +204,10 @@ export type Outcome = {
    * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
    * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
-   * looker-first-timer F8: it showed only when the next turn began).
+   * looker-first-timer F8: it showed only when the next turn began). `bite` (2026-12-22): the health its Cracks take as
+   * its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null; readonly bite?: number }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -220,6 +221,10 @@ export type Outcome = {
    * fire, at the tier the row raises it to, and the page shows that before Work.
    */
   readonly walls: readonly { readonly at: number; readonly health: number }[];
+  /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
+  readonly edgesUp?: Readonly<Record<number, number>>;
+  /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
+  readonly honed?: Readonly<Record<number, number>>;
   /**
    * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
    * the forecast's own Work, so the page keeps no rule of its own on which thing leaves its block (LN106; the owner,
@@ -326,6 +331,11 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
+  /**
+   * 2026-12-22 (LN450, LN456: what counts as an edge is on the screen): how many edges a card counts as in the Work as laid,
+   * by uid, for each card a Draw the Edge before it makes one or more of.
+   */
+  readonly drawn?: Readonly<Record<number, number>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };

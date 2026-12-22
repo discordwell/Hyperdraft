@@ -8,7 +8,7 @@
 // `data-status`), its count its text.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { FigureId, StatusChip as StatusChipModel } from "../../game.ts";
+import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
 import { PHONE, pressRoom } from "../../theme/css.ts";
@@ -25,12 +25,15 @@ export const valueField = {
 } as const;
 
 /** The bar: health filled in the owner's ink (ShellTokens.plate.health), over the trough. */
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string }) {
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly owner: string; readonly height: number; readonly label: string; readonly soon?: PlateModel["soon"] }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
   return (
     <span role="img" aria-label={props.label} data-hp-bar={props.owner} style={{ flex: 1, height: props.height, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * hp) / max}%`, background: `var(--hp-${props.owner})` }} />
+      {props.soon !== undefined && (
+        <span data-hp-soon={props.owner} style={{ position: "absolute", left: `${(100 * Math.max(0, props.soon.hp - props.soon.loses)) / max}%`, top: 0, bottom: 0, width: `${(100 * Math.min(props.soon.hp, props.soon.loses)) / max}%`, background: "repeating-linear-gradient(135deg, var(--hp-trough) 0 3px, transparent 3px 6px)" }} />
+      )}
     </span>
   );
 }

@@ -286,7 +286,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
   it("atWorkStart: a Work's blocks take the keepsakes' tiers and fires into its scratch, read off the rules' keepsakes (withHeld)", () => {
     const slot = (data: CourseCardData, laid = true) => ({ uid: 1, card: "x", tier: 1, width: 1, data, laid, built: null });
     const port = { marks: () => 0, statuses: () => 0, foes: () => [], emit: () => undefined };
-    const ctx = (r: WorkRules, slots: unknown[], row: unknown[] = []) => ({ c: courseOf("fell"), r, w: { gain: slots.map(() => 0), extra: slots.map(() => 0) }, slots, row, port }) as unknown as WorkCtx;
+    const ctx = (r: WorkRules, slots: unknown[], row: unknown[] = []) => ({ c: courseOf("fell"), r, w: { gain: slots.map(() => 0), extra: slots.map(() => 0) }, slots, row, port, edges: slots.map((s) => ((s as { readonly data: CourseCardData } | null)?.data.kind === "edge" ? 1 : 0)) }) as unknown as WorkCtx;
     const x = ctx(withHeld(rulesWith("fell", []), [keepsakeId("plumb"), keepsakeId("doublehook"), keepsakeId("heavyhammer")]), [slot(moveCard), null, slot(edge)]);
     atWorkStart(x);
     expect({ gain: x.w.gain, extra: x.w.extra }).toEqual({ gain: [KEEP.plumb.tiers, 0, KEEP.heavyhammer.tiers], extra: [KEEP.doublehook.fires, 0, 0] });
@@ -305,7 +305,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     const right = bluePick(3, 2);
     const slots = [{ ...left, laid: true, built: null }, { uid: 2, card: "temper", tier: 1, width: 1, data: temper, laid: true, built: null }, { ...right, laid: true, built: null }];
     const r = withHeld(rulesWith("fell", []), [keepsakeId("bellows")]);
-    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port } as unknown as WorkCtx;
+    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port, edges: [1, 0, 1] } as unknown as WorkCtx;
     atWorkStart(x);
     expect(x.w.extra).toEqual([0, 0, KEEP.bellows.fires]);
     expect(rang).toEqual(Array.from({ length: KEEP.bellows.rings }, () => 1));

@@ -32,6 +32,7 @@ import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
 import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
+import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
@@ -1340,6 +1341,9 @@ export function byMark(part: string): string[] {
   return out.map((x) => x.trim()).filter((x) => x !== "");
 }
 
+/** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron): the hits a card deals never take their place. */
+const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext"]);
+
 /**
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
  * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
@@ -1366,7 +1370,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   for (const op of data.ops) {
     const line = opLine(op, tier, t, counted, own);
     if (line === "") continue;
-    if (hits === null || !line.includes(g("hit"))) parts.push(line);
+    if (hits === null || !line.includes(g("hit")) || OTHERS_HITS.has(op.op)) parts.push(line);
     else if (!shown) {
       shown = true;
       if (hits !== "") parts.push(hits);
@@ -1535,7 +1539,7 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[], keeps = true): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
   // fight fires it. Its data and its tier as the keepsakes held leave them (words.ts `heldFace`, keepsakes.ts
@@ -1551,6 +1555,9 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const w = width ?? (def === undefined || def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost);
   const base = c.tier + (data === null ? 0 : faceTiers(held, c.card));
   const kept = keeps ? keptTier(o, uid, c.card) : 0;
+  // 2026-12-22 (Hone; LN456: nothing lasts that the player cannot see): the tiers it gains at each fire, for the fight; a
+  // laid card's as the Work as laid leaves it (`honedThen`), so a Hone to its left shows on it before Work.
+  const honed = keeps ? (honedThen ?? honedTier(o, uid, c.card)) : 0;
   // A laid card raised by the row reads at the tier it fires at, numbers and words (T7 r1 p1 fixer, 2026-12-09,
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
   const tier = firesAt ?? base + kept;
@@ -1565,8 +1572,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt, c.tier), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, strikes, dealt, c.tier), data, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
 
@@ -1579,6 +1586,22 @@ function keptTier(o: Observation, uid: number, card: string): number {
   const own = o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card);
   return own ? (course?.kept?.[uid] ?? 0) : 0;
 }
+
+/** The tiers the run's card `uid` gains each time it fires, for the rest of the fight (the course view's `honed`); 0 for a card no Hone reached. */
+function honedTier(o: Observation, uid: number, card: string): number {
+  const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
+  return o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card) ? (course?.honed?.[uid] ?? 0) : 0;
+}
+
+/** A card's line with what a Hone gave it: a card that keeps a tier of its own (Keld's Heirloom) says both as one number. */
+function honedOn(line: string, data: CourseCardData, honed: number): string {
+  if (honed === 0) return line;
+  const own = data.ops.reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? op.n : 0), 0);
+  return own > 0 ? line.replace(honedLine(own), honedLine(own + honed)) : `${line} ${honedLine(honed)}`;
+}
+
+/** What a honed card says of it, on its hover. */
+const honedWords = (n: number): string => `Honed: it gains ${n === 1 ? "a tier" : `${n} tiers`} each time it fires, for the rest of this fight.`;
 
 // ---- the course: what fires where, where a card may go, what stands -----------------------------------------------
 

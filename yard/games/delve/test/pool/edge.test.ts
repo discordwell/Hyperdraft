@@ -160,7 +160,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
     expect(say(KINDS.mark.course)).toBe("Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.");
     expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work. It counts as one edge more, and gains a tier.");
     expect(say(KINDS.edgeonedge.course)).toBe("The next card, if it is an edge, fires once more for each edge you lay this Work.");
-    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+\. Each time it fires, it fires a tier higher for the rest of the fight\. The forge raises it two tiers a time\./);
+    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+\. Each time it fires, it fires a tier higher for the rest of the fight\. It comes back to your hand next turn\. The forge raises it two tiers a time\./);
   });
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {
