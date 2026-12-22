@@ -165,7 +165,8 @@
 .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) { font-size: 17cqw; padding: .2em .3em; gap: .25em; }
 .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) .yg-sign { width: .9em; height: .9em; }
 .yg-face-numbers[data-low] { top: auto; bottom: 4cqw; }
-.yg-face[data-size=large] .yg-face-numbers .yg-chip { font-size: 21cqw; }
+.yg-face[data-size=large] .yg-face-numbers { flex-wrap: wrap; width: 106cqw; }
+.yg-face[data-size=large] .yg-face-numbers .yg-chip { font-size: 15.5cqw; }
 .yg-face[data-size=large] .yg-face-numbers .yg-chip:not([data-tone=attack], [data-tone=guard]) { font-size: 13cqw; }
 .yg-face-name { position: absolute; inset: auto 5cqw 5cqw; padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 .t-inspect .yg-face-name { display: none; }
