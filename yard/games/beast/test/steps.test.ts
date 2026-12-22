@@ -157,6 +157,13 @@ describe("paying a step as the fight is won", () => {
 });
 
 describe("a step taken in place of the prize money", () => {
+  // Regression (a player, 2026-12-22): the Padded Cell offered 7 health for its 1 prize money, which nobody weighs.
+  it("stands in no room of one thing, whose prize money is 1 whatever he does", () => {
+    const swaps = Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).step?.judge.judge === "or-prize");
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const c of swaps) expect(c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0), c.name).toBeGreaterThan(1);
+  });
+
   const won = (): GameState => {
     const room = game.content.cases[CASE("barricade")]!.enemies.map((x) => x.enemy as string);
     return paid(fightIn("barricade"), [room]);
