@@ -8,8 +8,19 @@ import { join } from "node:path";
 
 const KEYS = ["nodeKey", "outcomeKey"] as const;
 
+type Mended = { readonly text: string } | { readonly why: string };
+
 /** The text of a build's model.ts with the rest of a position in its keys (rest-key.ts), or why it cannot be. */
-export function withRestKeys(model: string): { readonly text: string } | { readonly why: string } {
+export function withRestKeys(model: string): Mended {
+  const kept = withKeptMech(model);
+  if ("why" in kept || kept.text.includes("deckKey(es")) return kept;
+  // A won fight is told apart by the deck it leaves the run, too.
+  const text = kept.text.replace(/(if \(enc\.outcome === "victory"\) return `won\|[^`]*`);/, "$1 + deckKey(es, true);");
+  if (text === kept.text) return { why: "its outcomeKey of a won fight is not written as the mend expects" };
+  return { text: `import { deckKey } from "./rest-key.ts";\n${text}` };
+}
+
+function withKeptMech(model: string): Mended {
   if (model.includes("restKey(es")) return { text: model };
   let text = model;
   for (const name of KEYS) {
@@ -22,12 +33,27 @@ export function withRestKeys(model: string): { readonly text: string } | { reado
   return { text: `import { restKey } from "./rest-key.ts";\n${text}` };
 }
 
+const EVALUATE = "export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {\n";
+
+/** The text of a build's eval.ts that charges at every leaf for what a fight does to the run's deck (lasting.ts), or why it cannot be. */
+export function withLasting(text: string): Mended {
+  if (text.includes("lastingValue(es)")) return { text };
+  if (!text.includes(EVALUATE)) return { why: "its evaluate is not written as the mend expects" };
+  const inner = "function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {\n";
+  const outer = `${EVALUATE}  const v = fightValue(es, w, ctx);\n  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n}\n\n`;
+  return { text: `import { lastingValue } from "./lasting.ts";\n${text.replace(EVALUATE, () => outer + inner)}` };
+}
+
+/** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
+const LAID = ["rest-key.ts", "lasting.ts"] as const;
+const LAID_WHERE_MISSING = "own-table.ts";
+
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */
-export const MENDS = ["kit-mend.ts", "rest-key.ts"] as const;
+export const MENDS = ["kit-mend.ts", ...LAID, LAID_WHERE_MISSING] as const;
 
 /**
  * Makes the mends in the build whose yard folder is `yard`. Two commands may do it at once: each file is put in place whole.
- * A copy mended by an older checkout gets this one's rest-key.ts.
+ * A copy mended by an older checkout gets this one's files.
  */
 export function mendBuild(yard: string, from: string = import.meta.dirname): void {
   const src = join(yard, "packages/sim/src");
@@ -38,8 +64,12 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): voi
     writeFileSync(part, text);
     renameSync(part, to);
   };
-  const made = withRestKeys(readFileSync(join(src, "model.ts"), "utf8"));
-  if ("why" in made) throw new Error(`this build's search cannot be mended (packages/sim/src/model.ts): ${made.why}`);
-  put("rest-key.ts", readFileSync(join(from, "rest-key.ts"), "utf8"));
-  put("model.ts", made.text);
+  const mended = ([["model.ts", withRestKeys], ["eval.ts", withLasting]] as const).map(([name, mend]) => {
+    const made = mend(readFileSync(join(src, name), "utf8"));
+    if ("why" in made) throw new Error(`this build's search cannot be mended (packages/sim/src/${name}): ${made.why}`);
+    return [name, made.text] as const;
+  });
+  for (const name of LAID) put(name, readFileSync(join(from, name), "utf8"));
+  if (!existsSync(join(src, LAID_WHERE_MISSING))) put(LAID_WHERE_MISSING, readFileSync(join(from, LAID_WHERE_MISSING), "utf8"));
+  for (const [name, text] of mended) put(name, text);
 }
