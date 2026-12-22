@@ -33,6 +33,8 @@ export const RETURN_MS = 150;
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;
 
+/** One stepping out of a way on another's body (director.ts `stepOut`): coming out into the opening, and its two blinks there. */
+export const DOORWAY = { out: 220, blinks: 420 } as const;
 /** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. */
 export const GOES_DOWN = { fall: 320, lies: 300 } as const;
 
@@ -83,7 +85,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : 350),
+  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks),
   defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {

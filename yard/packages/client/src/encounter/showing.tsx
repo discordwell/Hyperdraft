@@ -56,13 +56,13 @@ export function Ghost(props: { readonly symbols: readonly CardSymbol[]; readonly
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
+        gap: Math.min(6, at.w * 0.05),
         color: "var(--on-paper)",
         pointerEvents: "none",
       }}
     >
       {props.symbols.map((s, i) => (
-        <Sym key={i} name={CARD_SYMBOL[s]} size={Math.min(at.w * 0.38, (at.w * 0.8) / props.symbols.length, 48)} />
+        <Sym key={i} name={CARD_SYMBOL[s]} size={Math.min(at.w * 0.38, (at.w * 0.66) / props.symbols.length, 48)} />
       ))}
     </div>
   );

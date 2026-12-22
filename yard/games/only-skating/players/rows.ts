@@ -91,7 +91,7 @@ class KindBot implements Bot {
 }
 
 function specOf(row: string): BotSpec {
-  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" || row === "chosen" ? ["--habits", row] : [];
+  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" ? ["--habits", "giftless"] : row === "chosen" ? ["--habits", "full-gift"] : [];
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 

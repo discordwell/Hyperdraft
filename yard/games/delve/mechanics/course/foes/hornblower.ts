@@ -1,6 +1,7 @@
 // The Horn-blower (2026-12-22): a Work with no noise in it, and he calls a King's Miner, who stands in front of him.
 
 import { enemyId } from "../../../../../packages/core/src/index.ts";
+import { ringsAnyway } from "../keepsakes.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** The most King's Miners he calls to. */
@@ -18,7 +19,8 @@ export const hornblower: Foe = {
     `The King's Miner he calls stands in front of him. While ${MINERS === 2 ? "two" : MINERS} King's Miners stand he calls no more, and he Jabs.`,
   ],
   turns: true,
-  readies: (x) => answer(x, 0),
+  // 2026-12-22: a keepsake that rings at every Work is heard in this one too. In the dark the page said he would call, and he Jabbed.
+  readies: (x) => answer(x, ringsAnyway(x.es, x.c)),
   counted: (x, done) => answer(x, done.noise),
   // The one he called stands right in front of him, with no move to show until the foes' turn is over. Nobody came where
   // the forecast could not see the call (`ShownIntent.unseen`), or two Miners stood by then.

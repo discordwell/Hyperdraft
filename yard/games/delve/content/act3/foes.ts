@@ -171,6 +171,7 @@ const FOES = {
   thief: {
     name: "Lamp-thief", hp: [570, 750], role: "elite",
     moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
+    asides: [move("Slip In", "fist", hit([8, 14]))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {

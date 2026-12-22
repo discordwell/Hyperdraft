@@ -47,7 +47,7 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 | --- | --- |
 | Fight | Gold and a card. |
 | Hard fight | More gold, and one of two relics. An act has two or three; a way meets one or two. |
-| Cove | Rest, or upgrade a card. Never the one after the other. |
+| Cove | Rest, pay 70 gold for a warm bed that heals you to full, or upgrade a card. One of the three. |
 | Shop | Five cards, three relics, and a fire that takes a card for a price it says once asked. |
 | Wreck | One of two relics, or gold. |
 | Dark water | One of 18 choices, six an act (`choices`), or an ambush: a fight that pays better, whose foes start with more Flame. You may always sail on past a choice; that gives nothing. |

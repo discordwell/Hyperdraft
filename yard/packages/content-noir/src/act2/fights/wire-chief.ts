@@ -27,7 +27,7 @@ const people: readonly EnemyDef[] = [
 export const wireChief: Fight = {
   kase: {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
-    mech: says("A symbol you pitched last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
+    mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard" } }),
     place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
     people: [],
