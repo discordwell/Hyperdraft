@@ -22,7 +22,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 });
 ```
 
-**On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server. Take it again when your board changes; say in `scripts/shelf/games.mjs` which deal and turn show it best.
+**On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server with the client built (it lands in `frontend/src/shelf/pictures/`). `--look <folder> <id>` shows every candidate; say in `scripts/shelf/games.mjs` which is the best. Take it again when your board changes. A new game waits in `COMING` in `cards.ts` until its screen is there.
 
 ## The kit
 
