@@ -237,6 +237,14 @@ describe("the page", () => {
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
   });
 
+  it("sets a second player beside the first from the same starts too", () => {
+    const players = ["strongest", "expert"];
+    const both = planOf(sat, { players, deckRuns: 40 });
+    const rows = new Map(both.jobs.map((j) => [`${j.rows}|${j.starts}`, j.starts.endsWith(".own") ? both.starts[j.starts]!.flatMap((s, i) => many(j.salts, (salt) => row(s.runId, j.rows.endsWith(".plain") && i < 6, salt, other))) : []] as const));
+    const { short } = page({ sat, short: [], none: 0, unread: 0, titles: {}, names: {}, players, plan: both, rows, cannot: {}, lost: {}, done: { played: 1, of: 2 } });
+    expect(short).toMatch(/the strongest player 24 of 32 \(.*; "expert" 0 of 32 \(0%, 0 to \d+%\), where the strongest player won 24 of 32, -50 points/);
+  });
+
   it("says its playing is, where the deck loses in its hands too", () => {
     expect(of(played(() => false)).short).toContain("PLAYING is at fault");
   });

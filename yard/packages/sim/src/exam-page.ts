@@ -44,7 +44,8 @@ type Part = {
   readonly called: (id: string) => string;
   readonly runs: readonly Sat[];
   readonly short: number;
-  readonly wins: readonly { readonly player: string; readonly wins: Wins }[];
+  /** `first`: what the first player won from the starts this one has played, on the same builds. */
+  readonly wins: readonly { readonly player: string; readonly wins: Wins; readonly first: { readonly won: number; readonly runs: number } }[];
   readonly searches: readonly Search[];
   readonly random: Found;
   readonly set: Found;
@@ -81,7 +82,12 @@ function partsOf(x: Exam): Part[] {
       const f = found(armOf(player));
       return { player, found: f, over: apart(f, random, "like") };
     });
-    const wins = x.players.map((player) => ({ player, wins: winsOf(runs, builds.flatMap((b) => b.arm(armOf(player), "own"))) }));
+    const own = (player: string): readonly KitRow[] => builds.flatMap((b) => b.arm(armOf(player), "own"));
+    const wins = x.players.map((player) => {
+      const [rows, starts] = [own(player), new Set(own(player).map((r) => r.start))];
+      const first = own(x.players[0]!).filter((r) => starts.has(r.start));
+      return { player, wins: winsOf(runs, rows), first: { won: first.filter((r) => r.result === "won").length, runs: first.length } };
+    });
     // As the player chooses, on the very starts and rolls the set runs have had.
     const pairs = builds.flatMap((b) => {
       const its = new Set(b.arm("set").map((r) => `${r.start ?? ""}|${r.salt}`));
@@ -102,10 +108,11 @@ const VERDICT = { passed: "PASSED", failed: "FAILED", open: "not settled", "too 
 
 function winsLine(p: Part): string {
   const all = p.runs.filter((r) => r.won).length;
-  const its = p.wins.filter(({ wins: w }) => w.verdict !== "not played").map(({ player, wins: w }, i) => {
-    const on = w.unplayed === 0 ? "" : ` from ${w.player.starts} of the starts, where the person won ${w.person.won}`;
+  const its = p.wins.filter(({ wins: w }) => w.verdict !== "not played").map(({ player, wins: w, first }, i) => {
+    const on = w.unplayed === 0 ? "" : ` from ${w.player.starts} of the starts, of which the person won ${w.person.won}`;
     const than = w.verdict === "too few" ? "" : `, ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)}), ${sure(w.sure)} sure${i === 0 ? " it wins at least as often" : `: ${VERDICT[w.verdict]}`}`;
-    return `${called(player)} ${w.player.won} of ${w.player.runs} (${rate(w.player)})${on}${than}`;
+    const beside = i === 0 ? "" : `, where ${called(p.wins[0]!.player)} won ${first.won} of ${first.runs}`;
+    return `${called(player)} ${w.player.won} of ${w.player.runs} (${rate(w.player)})${beside}${on}${than}`;
   });
   return `**${p.name}: ${VERDICT[p.wins[0]!.wins.verdict]}.** The person won ${all} of ${p.runs.length}; ${its.join("; ")}.`;
 }
