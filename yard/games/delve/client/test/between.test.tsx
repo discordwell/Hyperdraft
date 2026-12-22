@@ -32,7 +32,7 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { choicesAt, nightsAt, openNight, pickNight, spentWords } from "../bunk.tsx";
+import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
@@ -347,6 +347,24 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       }
       expect(slice.cancel!({ ...slice.init(), night: "sit", nightPick: 1 })).toMatchObject({ night: null, nightPick: null });
     }
+  });
+
+  it("goes Back on a phone from the picked card to Keld's list, then shuts it, with no card raised", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    const store = bunk();
+    const picks = nightsAt(store.obs())!.cards.sit;
+    const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: phone.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: phone.box }))));
+    const listed = () => tagsWithAttr(page(), "data-night-card").length;
+    store.send({ kind: "local", msg: openNight("sit") });
+    const all = listed();
+    expect(all).toBeGreaterThan(1);
+    store.send({ kind: "local", msg: pickNight(picks[0]!.card.uid as unknown as number) });
+    expect([listed(), page().includes("data-night-pane")]).toEqual([0, true]);
+    store.send({ kind: "local", msg: phoneBack(true) });
+    expect([listed(), page().includes("data-night-pane")]).toEqual([all, false]);
+    store.send({ kind: "local", msg: phoneBack(false) });
+    expect([listed(), nightsAt(store.obs())!.cards.sit.length]).toEqual([0, picks.length]);
   });
 
   it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {

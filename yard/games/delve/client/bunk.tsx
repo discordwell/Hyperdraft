@@ -122,6 +122,9 @@ export const pickNight = (uid: number): Msg => ({ t: "night", open: "sit", pick:
 export const pickedOf = (picks: readonly RaisedCard[], uid: number | null): RaisedCard | null => picks.find((p) => (p.card.uid as unknown as number) === uid) ?? null;
 export const SHUT_NIGHT: Msg = { t: "night", open: null };
 
+/** What Back does on a phone, where a picked card stands in the list's place: back to the list, then shut. No night is spent. */
+export const phoneBack = (picked: boolean): Msg => (picked ? openNight("sit") : SHUT_NIGHT);
+
 // ---- its parts, the desk's and the phone's ----------------------------------------------------------------------------
 
 /** Wren's health now and after the sleep: the numbers, and the bar with the part she gets back drawn lighter. */
