@@ -6,6 +6,7 @@ import type { Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
+import { recordOf } from './record';
 import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -52,6 +53,7 @@ let first: Page | number;
 let preview: Preview;
 let moved: Page;
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
   markIntro('small');
   sent = [];
@@ -95,6 +97,28 @@ describe('a match in the page', () => {
     point('pointerup', window, 50, 20);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
+  });
+
+  it('a card pulled before the last move has come back comes along once it has', async () => {
+    const answer = fetch;
+    let come = () => {};
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/move')) await new Promise<void>((ready) => { come = ready; });
+      return answer(url, init);
+    });
+    moved = page([step(1, board())], { moves: [move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(screen.getByLabelText('Rock').dataset.held).toBe('drag'));
+    point('pointerup', window, 50, 20);
+    await act(async () => come());
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
   });
 
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
@@ -224,10 +248,19 @@ describe('a match in the page', () => {
     render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
     expect(await screen.findByText('You won', undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('Their king fell')).toBeInTheDocument();
+    expect(recordOf('small').matches).toEqual({}); // somebody else's match, or one that was counted when it ended
     first = { ...page([step(0, board())]), id: 'm2' };
-    fireEvent.click(screen.getByText('Rematch'));
+    fireEvent.click(screen.getByText('Again on Hard'));
     await waitFor(() => expect(sent.map((s) => s.path)).toContain('/m1/again'));
     await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+  });
+
+  it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    await sit();
+    moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
+    for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
+    expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
   });
 
   it('says so when the match is gone', async () => {
