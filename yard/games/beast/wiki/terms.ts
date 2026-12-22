@@ -547,7 +547,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
-  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head", "hourglass", "winds up", "winding up"],
   [`t:${T.hiding}`]: ["question mark", "hidden"],
   [`t:${T.cell}`]: ["views", "viewers", "watching", "eye number", "subscribers"],
   [`t:${T.map}`]: ["red circle", "red circles", "red ring", "elite", "elites", "acts", "floors", "crate"],
@@ -803,9 +803,10 @@ export const terms: GameTerms = {
         "A thing's intent shows what it does on its next move.",
         "A hider's intent shows from the moment a card is aimed at it.",
         // The signs the client draws and no page named (client/glyphs.tsx `cut`, `lost`); the hit, the door and the question mark are its questions'.
+        "An hourglass is a thing winding up: it hits nobody this turn, and the number beside the hourglass is what it hits for next turn.",
         "The other signs over a thing: two bars with a cross between them cut that many of your bars, and a spiky mark with a line through it is a move lost.",
       ],
-      rules: ["cage.hider"],
+      rules: ["cage.hider", "cage.winds"],
     }),
     row({
       id: T.cls,

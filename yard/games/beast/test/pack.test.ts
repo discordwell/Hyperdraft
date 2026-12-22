@@ -138,7 +138,9 @@ describe("the probe pack", () => {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
       const data = e.mech?.[CAGE] as ThingData | undefined;
-      const moves = e.pattern.actions.map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
+      // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
+      const round = e.pattern.then.kind === "cycle" ? e.pattern.then.order : [];
+      const moves = e.pattern.actions.filter((a) => round.includes(a.id)).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
       expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
       expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
     }

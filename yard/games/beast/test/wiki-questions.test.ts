@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { BAG, fightId, trophyId } from "../content/keys.ts";
+import { waitIds, windUpIds } from "../content/things.ts";
 import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -425,6 +426,24 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(THINGS.find((e) => e.id === "beast_grey")!.pattern.actions.flatMap((a) => a.effect)).toContainEqual({ op: "attack", amount: 4, times: 2 });
     },
   },
+  "winds-up": {
+    says: "fact",
+    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. Two Guards both wind up for 15: with one shut in only 15 comes, and with both loose two Ducks take 10 of the 30.",
+    plays: [
+      {
+        setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, some(20, "Quiet", "wait_for_it")),
+        script: [now(intent("M1", "Batter 4"), intent("M2", "Circle the Light: winds up, and hits for 10 next turn (does nothing now)")), end(), now(hp(66), intent("M2", "Drop from the Ceiling 10"), intent("M3", "Drop from the Ceiling 10"))],
+      },
+      {
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), ...some(5, "Quiet", "wait_for_it")]),
+        script: [now({ check: "incoming", is: 0 }), play("Surprise1", "G2"), play("Surprise2", "G2"), play("Surprise3", "G2"), play("Bars1"), play("Bars2"), end(), now(board("G1"), hp(70), { check: "incoming", is: 15 })],
+      },
+      {
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, some(10, "Duck", "duck")),
+        script: [end(), now(hp(70), { check: "incoming", is: 30 }), play("Duck6"), play("Duck7"), end(), now(hp(50))],
+      },
+    ],
+  },
   "move-order": {
     says: "fact",
     shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, and a Masked Man, whose rule has him burn a cell open once.",
@@ -438,7 +457,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     holds: () => {
       expect(THINGS.filter((e) => e.pattern.then.kind !== "cycle" || e.pattern.swaps.length > 0).map((e) => e.name), "things that do not go round their moves").toEqual([]);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "The Extra Dog", "Spider Entity"]);
+      // What a room has a thing open with (content/things.ts `windUpOf`) is the opening the answer speaks of.
+      const opens = (e: EnemyDef) => new Set<string>([...windUpIds(e.id.replace(/^beast_/, "")), ...waitIds(e.id.replace(/^beast_/, ""))]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id) && !opens(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "The Extra Dog", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
