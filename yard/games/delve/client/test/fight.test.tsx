@@ -758,7 +758,7 @@ describe("Names on a foe's plate", () => {
           const plate = f.plate;
           const line = statusLine(plate);
           const next = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number)) ?? null;
-          const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit };
+          const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit, back: next.back };
           const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place), after, true);
           const u = lineScale(items, line, true);
           // Laid left to right in rows, each row a chip and a name under it: the rows stand inside the line.

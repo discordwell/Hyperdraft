@@ -46,7 +46,7 @@ function bear(hand: readonly KindKey[], stands: readonly Stands[] = [], told = 0
   const piles = enc.piles as unknown as Record<string, unknown>;
   piles["hand"] = mine.map((uid) => ({ uid, paired: false }));
   piles["unseen"] = [];
-  const c = enc.mech![COURSE] as unknown as CourseState;
+  const c = enc.mech![COURSE] as unknown as { -readonly [K in keyof CourseState]: CourseState[K] };
   c.litAlways = true;
   c.built = stands.map(([k, at, health = 0, n = 0], i) => ({ uid: uids[hand.length + i]!, card: kindId(k), tier: 1, at, width: 1, health, flat: false, n }));
   const noise = enc.mech![NOISE] as unknown as { told: NoiseState["told"] };
