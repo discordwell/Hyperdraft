@@ -66,6 +66,8 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
+| `lasts` | How long it stays, against the others: 2 is twice as long. |
+| `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
 | `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
 
@@ -90,7 +92,7 @@ The other side's moves are shown one at a time at the pace the person set. A car
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`).
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding.
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.

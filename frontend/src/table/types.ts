@@ -51,6 +51,10 @@ export type Beat = {
   set?: Record<string, unknown>;
   /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
   shows?: string;
+  /** How long it stays, against the others: 2 is twice as long. */
+  lasts?: number;
+  /** From this beat on the card that was played stands on the board, and is no longer held up over it. */
+  down?: boolean;
   /** Its line in the log. After the name of `by`, from its verb on ("springs the trap Jaws"); without `by`, a whole line.
    * Default: made of the names and numbers above. */
   says?: string;

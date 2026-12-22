@@ -1,10 +1,10 @@
 /** What hangs over the street and stands at its sides: the Rates to come, both Capitals, what the other side holds. */
 import type { CSSProperties } from 'react';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
-import type { Who } from '../../types';
+import { isUnsure, type Who } from '../../types';
 import type { Layout } from './layout';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
-import { num, type Day, type FinanceBoard } from './types';
+import { drawn, num, type Day, type FinanceBoard } from './types';
 
 /** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
 export function Tape() {
@@ -18,7 +18,7 @@ export function Tape() {
         const rate = num(d.rate) ?? board.tape[i]?.rate ?? 0;
         const you = pays('you', d.your_rate), foe = pays('foe', d.their_rate);
         return (
-          <div key={d.day} className="fi-flag" data-today={i === 0 ? '' : undefined} title={`${['Today', 'Tomorrow', 'In 2 days', 'In 3 days'][i]}: each Debt costs ${rate} Capital`}>
+          <div key={i} className="fi-flag" data-today={i === 0 ? '' : undefined} title={`${['Today', 'Tomorrow', 'In 2 days', 'In 3 days'][i]}: each Debt costs ${rate} Capital`}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} /><b>{rate}</b></span>
             <span className="fi-flag-slips">
               {you > 0 && <span className="fi-pays" data-who="you" title={`You pay ${you}`}><Slip>{minus(-you)}</Slip>{you >= board.you.capital && <Star />}</span>}
@@ -38,7 +38,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const then = preview?.board as FinanceBoard | undefined;
   const cap = num(then?.[who]?.capital) ?? board[who].capital;
   const bill = num(then?.[who]?.bill) ?? board[who].bill;
-  const attack = then && 'attack' in then ? then.attack : board.attack;
+  const attack = !then || !('attack' in then) || isUnsure(then.attack) ? board.attack : then.attack;
   const after = num(attack?.as_it_stands?.[who === 'you' ? 'your_capital' : 'their_capital']);
   const hit = after === null ? 0 : Math.max(0, cap - after);
   const left = cap - hit - bill;
@@ -69,7 +69,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
 
 /** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const card = usePlay<FinanceBoard>().card(id);
+  const card = drawn(usePlay<FinanceBoard>().card(id));
   if (!card) return null;
   const known = order && !card.face_down;
   return (
