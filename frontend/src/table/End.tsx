@@ -1,7 +1,7 @@
 /** Won or lost, by what, and the last blow; then again. */
 import { useEffect, useRef } from 'react';
 import type { GameModule } from './module';
-import type { Teller } from './Log';
+import { nameOf, type Teller } from './Log';
 import type { Table } from './useTable';
 
 export interface EndProps {
@@ -24,11 +24,11 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const cards = blow ? { ...steps[blow.n - 1]?.board.cards, ...blow.board.cards } : {};
   const face = blow?.source ? cards[blow.source] : undefined;
   const { Face } = game;
-  const cause = over.cause === 'conceded' ? 'You gave up' : game.cause?.(over, last, page) ?? sentence(over.cause);
+  const cause = over.cause === 'conceded' && !page.watch ? 'You gave up' : game.cause?.(over, last, page) ?? sentence(over.cause);
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
-        <h2>{over.won === null ? 'Nobody won' : over.won ? 'You won' : 'You lost'}</h2>
+        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${nameOf(page, 'you')} ${over.won ? 'won' : 'lost'}` : over.won ? 'You won' : 'You lost'}</h2>
         <p className="t-over-cause">{cause}</p>
         {blow && over.cause !== 'conceded' && (
           <div className="t-over-blow">

@@ -32,6 +32,13 @@ class Hearth:
     plays: tuple[Counter, Counter] = field(default_factory=lambda: (Counter(), Counter()))
     burns: tuple[Counter, Counter] = field(default_factory=lambda: (Counter(), Counter()))
 
+    def copied(self) -> "Hearth":
+        """A whole copy, as ``src.ai.core.fork`` takes it: with the world's mark, and without what belongs to one move."""
+        copy = Hearth(self.core.clone(), tuple(Counter(c) for c in self.plays), tuple(Counter(c) for c in self.burns))
+        if hasattr(self, "_core_world_seat"):
+            copy._core_world_seat = self._core_world_seat
+        return copy
+
 
 def deal(deck_a: str, deck_b: str, seed: int) -> Hearth:
     return Hearth(new_game((decks.deck(deck_a), decks.deck(deck_b)), seed))
@@ -100,6 +107,18 @@ class HearthPort:
             return Action(move_id(m), self._label(g, m), m.kind, targets=(str(m.src),) if m.src else (), **more)
         return Action(move_id(m), self._label(g, m), m.kind, source=str(m.src) if m.src else None,
                       targets=(str(m.target),) if m.target else (), placement=self._place(g, m), **more)
+
+    @staticmethod
+    def move(a: Action) -> Move:
+        """The core's move that ``a`` stands for."""
+        at = int(a.targets[0]) if a.targets else 0
+        if a.kind in ("pick", "toss"):
+            return Move(a.kind, at)
+        return Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
+
+    def words(self, game: Hearth, a: Action) -> str:
+        """What this port calls the move, about to be made in ``game``."""
+        return self._label(game.core, self.move(a))
 
     @staticmethod
     def _place(g: Game, m: Move) -> Optional[str]:
@@ -234,8 +253,7 @@ class HearthPort:
             return Result(False, "The match is over")
         if a.disabled_reason is not None:
             return Result(False, a.disabled_reason)
-        at = int(a.targets[0]) if a.targets else 0
-        move = Move(a.kind, at) if a.kind in ("pick", "toss") else Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
+        move = self.move(a)
         seat = g.active
         card = next((c for c in g.sides[seat].hand if c.id == move.src), None) if move.kind in ("play", "burn") else None
         g.log, g.blind = [], False

@@ -1,5 +1,5 @@
 /** Everything a board is made from. `docs/cards/FRAME.md` has an example of each. */
-export { usePlay, type Play, type Preview } from '../play';
+export { usePlay, type Play, type Preview } from '../here';
 export { Thing, Place, Row, Stat, MoveButton, Controls } from './things';
 export { Hand } from './Hand';
 export { Pile } from './Pile';

@@ -95,7 +95,8 @@ def test_nothing_of_the_enemys_hidden_cards_reaches_the_player():
     burn = next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == f"burn:{jaws}")
     before = Hearth(game.core.clone())
     PORT.apply(game, burn)
-    seen = [burn.label, GAME.board(game, seat), GAME.beats(before, game, burn, seat), GAME.tell(game, seat)]
+    seen = [burn.label, GAME.board(game, seat), GAME.beats(before, game, burn, seat), GAME.tell(GAME.board(game, seat)),
+            GAME.heard(before, burn)]
     assert "Jaws" not in json.dumps(seen)
     assert str(other) not in GAME.board(game, seat)["cards"]
 

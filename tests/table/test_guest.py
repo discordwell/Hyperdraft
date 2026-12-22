@@ -1,0 +1,168 @@
+"""An AI from outside in a seat: it is told what its side may see and nothing more, and its seat outlives a restart."""
+from __future__ import annotations
+
+import random
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.table import store
+from src.table.guest import Guest, Seat, new_code
+from src.table.match import Match
+from tests.table.test_match import GAMES, _Random, enabled, setup
+
+
+def seat_two(game: str, seed: int) -> Match:
+    """A person and a guest."""
+    asked = setup(game, seed)
+    return Match("1" * 16, type(asked)(**{**asked.__dict__, "guest": 1 - asked.you}))
+
+
+def moves_of(match: Match) -> list:
+    return [a for a in match.legal(match.mover) if not a.disabled_reason]
+
+
+def names(board: dict, side: str, zone: str = "hand") -> list[str]:
+    return [board["cards"][c]["name"] for c in board[side].get(zone) or [] if c in board["cards"]]
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_each_side_reads_the_same_match_from_its_own_chair(game):
+    match, rng = seat_two(game, 21), random.Random(5)
+    for _ in range(50):
+        if match.ended is not None:
+            break
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+        mine, theirs = match.steps[-1], match.seen[match.guest][-1]
+        assert {mine.by, theirs.by} in ({"you", "foe"}, {None})
+        assert mine.board["you"] != theirs.board["you"] or mine.board["foe"] != theirs.board["foe"]
+        assert mine.board["you"].get("hand_size") == theirs.board["foe"].get("hand_size")
+    assert len(match.steps) == len(match.seen[match.guest]) > 10
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_guest_is_told_no_card_it_cannot_see(game):
+    """Every card id in its report is one its own board shows, whatever the person has done."""
+    match, rng = seat_two(game, 22), random.Random(6)
+    chair = Seat(match, Guest(new_code()))
+    chair.welcome("Tester")
+    for _ in range(40):
+        if match.ended is not None:
+            break
+        if chair.mine:
+            told = chair.report(whole=True)
+            board = match.board(seat=chair.seat)
+            other = match.board(seat=match.you)
+            hidden = [c for c in other["you"].get("hand") or [] if c not in board["cards"]]
+            short = {re.sub(r"\bc0+([0-9a-f]+)\b", r"\1", c) for c in hidden}
+            assert not short & set(re.findall(r"\[([0-9a-z]+)\]", told)), told
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+
+
+def test_a_secret_is_not_named_to_the_other_side():
+    from src.table.game import Setup
+    match, rng = Match("2" * 16, Setup("hearthstone", ("Mage", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
+    told = []
+    for _ in range(400):
+        if match.ended is not None or told:
+            break
+        moves = moves_of(match)
+        secret = [m for m in moves if m.kind == "play_card" and any(
+            s in m.label for s in ("Counterspell", "Mirror Entity", "Noble Sacrifice", "Redemption", "Vaporize", "Ice Barrier"))]
+        move, mover = secret[0] if secret else rng.choice(moves), match.mover
+        match.act(move.id, mover)
+        if secret:
+            reader = next(s for s in match.seats if s != mover)
+            told.append((move.label, match.seen[reader][-1].label))
+    assert told and told[0][1] == "Play a Secret", told
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_line_looked_at_is_the_line_played(game):
+    match, rng, looked = seat_two(game, 23), random.Random(7), 0
+    for _ in range(40):
+        if match.ended is not None:
+            break
+        me, first = match.mover, rng.choice(moves_of(match))
+        then = [m for m in match.moves_after([first.id], me) if not m.disabled_reason]
+        line = [first.id] + ([rng.choice(then).id] if then and not first.chance else [])
+        seen = match.ahead(line, me)
+        assert seen["played"] >= 1, seen
+        for move_id in line[:seen["played"]]:
+            assert match.act(move_id, me) is None
+        if seen["sure"]:
+            assert match.board(seat=me) == seen["board"]
+            looked += 1
+    assert looked or game == "cats"
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_a_restart_gives_every_step_again_the_taken_back_ones_too(game, tmp_path):
+    """The page and the guest ask for the steps after the last one they have: a match that came back shorter would
+    leave both waiting for ever (2026-12-22)."""
+    match, rng, undone = seat_two(game, 24), random.Random(8), 0
+    for _ in range(40):
+        if match.ended is not None:
+            break
+        me = match.mover
+        match.act(rng.choice(moves_of(match)).id, me)
+        if match.undo_refusal is None and rng.random() < 0.5:
+            undone += match.undo(me) is None
+    store.save(match, tmp_path, {"code": "BCDF-2345", "name": "A", "notes": "n"})
+    again, guest = store.load(store.match_of("BCDF-2345", tmp_path), tmp_path)
+    assert guest["notes"] == "n" and (undone or game == "cats")
+    assert again.seen == match.seen
+
+
+def _tools(client: TestClient):
+    def call(tool: str, **given) -> str:
+        said = client.post("/mcp", headers={"accept": "application/json, text/event-stream"}, json={
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": given}}).json()
+        return said["result"]["content"][0]["text"]
+    return call
+
+
+def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monkeypatch):
+    from src.server import guests
+    from src.server.main import app
+    from src.server.routes import table
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "WAIT_S", 0.2)
+    with TestClient(app) as client:
+        call = _tools(client)
+        page = client.post("/api/table", json={"game": "cats", "guest": "foe", "seed": 4}).json()
+        code = page["guest"]["code"]
+        assert page["guest"]["name"] is None and call("look", code="BBBB-BBBB").startswith("No seat")
+        said = call("sit", code=code.lower(), name="<b>Claude</b>\n" + "x" * 90)
+        assert page["id"] not in said and "Cats" in said
+        name = client.get(f"/api/table/{page['id']}").json()["guest"]["name"]
+        assert name.startswith("<b>Claude</b> x") and len(name) <= 40
+        call("note", code=code, text="keep the big cat")
+        for _ in range(6):
+            now = client.get(f"/api/table/{page['id']}").json()
+            if now["turn"] == "you":
+                client.post(f"/api/table/{page['id']}/move", json={"move": now["moves"][0]["id"], "at": now["last"]})
+            told = call("look", code=code)
+            if "YOUR MOVE" in told:
+                handle = told.split("YOUR MOVE")[1].splitlines()[1].split("  ")[0]
+                assert "Would happen" in call("try_moves", code=code, moves=[handle])
+                assert call("play", code=code, moves=[handle], say="mew").startswith("You: ")
+        before = client.get(f"/api/table/{page['id']}").json()
+        assert before["guest"]["said"]["text"] == "mew"
+        table._seated.clear()  # what a restart leaves
+        assert "keep the big cat" in call("look", code=code)
+        after = client.get(f"/api/table/{page['id']}").json()
+        assert after["steps"] == before["steps"] and after["guest"]["name"] == name
+
+
+def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
+    from src.server.main import app
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as client:
+        page = client.post("/api/table", json={"game": "cats", "guest": "you", "level": "regular", "seed": 5}).json()
+        at = f"/api/table/{page['id']}"
+        assert page["watch"] and page["moves"] == [] and page["turn"] == "foe"
+        assert client.post(f"{at}/concede", json={"at": 0}).status_code == 403
+        handle = "play:" + page["steps"][-1]["board"]["you"]["hand"][0]
+        assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]

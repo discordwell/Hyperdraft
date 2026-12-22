@@ -261,14 +261,11 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
 
 def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
+    queries = state.interceptors.of(InterceptorPriority.QUERY)
+    if not queries:
+        return queries
     probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
-    return sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and interceptor_is_live(i, state, obj.id)
-         and _accepts(i, probe, state)],
-        key=lambda i: i.timestamp,
-    )
+    return [i for i in queries if interceptor_is_live(i, state, obj.id) and _accepts(i, probe, state)]
 
 
 def _apply_queries(query_type: str, obj: GameObject, state: GameState, value):

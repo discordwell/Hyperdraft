@@ -1,6 +1,6 @@
 """Hearthstone's bot: it plans its turn, looks at the answer, and plays the plan up to the first thing it could not know.
 
-``plan`` searches the seat's own turn in a world dealt from what the seat may see (``redeal``): a beam over the moves,
+``ranked`` searches the seat's own turn in a world dealt from what the seat may see (``redeal``): a beam over the moves,
 positions reached twice kept once. A move that turns something up (a draw, a roll) ends a line there: nobody plans with
 a card they have not drawn. The best few lines are then played again in other worlds, the turn is ended, the enemy
 answers with a small search of its own, and what is left is judged by ``value``.
@@ -323,8 +323,9 @@ def _finish(g: Game, me: int, level: Level, known: Optional[frozenset], rng: ran
     return value(after, me, known) + bonus
 
 
-def plan(game: Game, me: int, level: Level, rng: random.Random, late: Callable[[], bool] = lambda: False) -> tuple:
-    """The moves to make now, up to and including the first that turns something up."""
+def ranked(game: Game, me: int, level: Level, rng: random.Random,
+           late: Callable[[], bool] = lambda: False) -> list[tuple[Move, ...]]:
+    """The best few ways to play on from here, best first, each up to and including the first move that turns something up."""
     from src.ai.hearthstone.port import redeal
     worlds = []
     for _ in range(level.worlds):
@@ -332,13 +333,11 @@ def plan(game: Game, me: int, level: Level, rng: random.Random, late: Callable[[
         redeal(w, me, rng)
         worlds.append(w)
     known = frozenset(c.id for c in game.sides[me].hand) | frozenset(s.card.id for s in game.sides[me].hearth)
-    lines = _search(worlds[0], me, level.width, level.nodes, known, late)
-    if lines[0].score >= WIN and len(worlds) == 1:
-        return lines[0].moves
-    if level.finals <= 1:
-        return lines[0].moves
-    best, best_score = lines[0], None
-    for line in lines[:level.finals]:
+    lines = _search(worlds[0], me, level.width, level.nodes, known, late)[:level.finals]
+    if len(lines) == 1:
+        return [lines[0].moves]
+    judged = []
+    for line in lines:
         total = 0.0
         for k, w in enumerate(worlds):
             if k == 0:
@@ -346,18 +345,17 @@ def plan(game: Game, me: int, level: Level, rng: random.Random, late: Callable[[
             else:
                 g = w.clone()
                 for mv in line.moves:
-                    if g.over or g.active != me or mv not in g.legal():
+                    if g.over or g.seat != me or mv not in g.legal():
                         break
                     g.do(mv)
                     if g.blind and mv is not line.moves[-1]:
                         break
             total += _finish(g, me, level, known, rng)
-        total /= len(worlds)
-        if best_score is None or total > best_score:
-            best, best_score = line, total
+        judged.append((total, line.moves))
         if late():
             break
-    return best.moves
+    judged.sort(key=lambda x: -x[0])
+    return [moves for _, moves in judged]
 
 
 def toss(game: Game, me: int) -> list[int]:
@@ -406,7 +404,7 @@ class Bot:
         if self.clock is not None:
             clock, until = self.clock, self.clock() + self.level.ceiling
             late = lambda: clock() >= until
-        line = plan(game, self.seat, self.level, self.rng, late)
+        line = ranked(game, self.seat, self.level, self.rng, late)[0]
         if not line:
             return Move("end") if game.ask is None else legal[0]
         self.queue = list(line[1:])

@@ -10,6 +10,7 @@ interface Card {
   class: string;
   tribe: string;
   text: string;
+  in_play: string;
   ember: string | null;
   glow: string | null;
   trap: string | null;
@@ -213,18 +214,19 @@ function Table({ board }: BoardProps<HearthstoneBoard>) {
 }
 
 function tell(step: Step<HearthstoneBoard>, before: HearthstoneBoard) {
-  const you = step.by === 'you';
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
-    case 'play': return `${you ? 'play' : 'plays'} ${card(step.source)}${on}`;
-    case 'burn': return `${you ? 'burn' : 'burns'} ${card(step.source)}${on}`;
-    case 'take': return `${you ? 'take' : 'takes'} ${card(step.source)} back`;
-    case 'attack': return `${you ? 'attack' : 'attacks'} ${at} with ${card(step.source)}`;
-    case 'power': return `${you ? 'use' : 'uses'} ${card(step.source)}${on}`;
-    case 'pick': return `${you ? 'choose' : 'chooses'} ${at ?? 'no more'}`;
-    case 'end': return you ? 'end your turn' : 'ends its turn';
+    case 'play': return `plays ${card(step.source)}${on}`;
+    case 'burn': return `burns ${card(step.source)}${on}`;
+    case 'take': return `takes ${card(step.source)} back`;
+    case 'attack': return `attacks ${at} with ${card(step.source)}`;
+    case 'power': return `uses ${card(step.source)}${on}`;
+    case 'pick': return `chooses ${at ?? 'no more'}`;
+    case 'toss': return 'looks through the hand';
+    case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^put/, 'puts');
+    case 'end': return 'ends the turn';
     default: return step.label;
   }
 }
@@ -241,7 +243,7 @@ export default defineGame<HearthstoneBoard>({
   Face,
   terms: TERMS,
   about: (card) => ({
-    text: [card.text, card.ember && `Ember: ${card.ember}`, card.glow && `Glow: ${card.glow}`, card.trap && `Trap: ${card.trap}`].filter(Boolean).join(' '),
+    text: card.text,
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.keywords ?? [],
   }),

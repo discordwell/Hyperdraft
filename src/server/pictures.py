@@ -2,12 +2,19 @@
 
 The paintings are PNGs of 1 to 3 MB. Each width is made once and kept beside the matches on the storage volume.
 ``HYPERDRAFT_PICTURES`` names another checkout to read them from (a worktree has none of its own).
+
+``/api/pic/ygo/<number>.jpg`` is a Yu-Gi-Oh! card's picture. Those are not ours to keep in the repository: each is
+fetched the first time a card of the table asks for it, and kept beside the made ones.
 """
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
+import logging
 import os
+import threading
+import urllib.request
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -27,10 +34,47 @@ SETS = {
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
 }
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
+YGO_PICTURES = "https://images.ygoprodeck.com/images/cards_cropped/"
 router = APIRouter(prefix="/pic", tags=["pictures"])
 
 
+@functools.lru_cache(maxsize=1)
+def _ygo_names() -> frozenset[str]:
+    """The pictures the table's Yu-Gi-Oh! cards have: nothing else is fetched."""
+    from src.cards.yugioh.core_cards import Y
+
+    return frozenset(f"{card.art}.jpg" for card in Y.CARDS.values())
+
+
+_fetching = threading.Semaphore(4)  # their server is not ours to lean on
+
+
+def _ygo(name: str) -> Path | None:
+    if name not in _ygo_names():
+        return None
+    kept = MADE / "ygo" / name
+    if kept.is_file():
+        return kept
+    with _fetching:
+        if kept.is_file():
+            return kept
+        try:
+            ask = urllib.request.Request(YGO_PICTURES + name, headers={"User-Agent": "Hyperdraft"})
+            with urllib.request.urlopen(ask, timeout=10) as answer:
+                data = answer.read(4_000_000)
+        except OSError:
+            logging.getLogger(__name__).warning("the picture %s could not be fetched", name)
+            return None
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        beside = kept.with_suffix(f".{threading.get_ident()}")
+        beside.write_bytes(data)
+        beside.replace(kept)
+    return kept
+
+
 def _find(which: str, name: str) -> Path | None:
+    if which == "ygo":
+        return _ygo(name)
     for folder in SETS.get(which, ()):
         found = file_inside(ROOT / folder, name)
         if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer
@@ -42,7 +86,8 @@ def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
     stat = source.stat()
-    key = hashlib.sha256(f"{source.relative_to(ROOT)}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
+    whose = source.relative_to(ROOT) if source.is_relative_to(ROOT) else source.name
+    key = hashlib.sha256(f"{whose}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():
         MADE.mkdir(parents=True, exist_ok=True)
