@@ -46,7 +46,7 @@ void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-pal
 const HAND_F = `${NOISE}${LIGHT}
 in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float metal,palmY;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;
 vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return texture(t,p)*i.x*i.y;}
-void main(){float m=smoothstep(.30,.70,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
+void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
  if(shadow>0.){vec2 ea=min(a,1.-a),eb=min(b,1.-b);float s=mix(textureLod(skinA,a,4.).a*smoothstep(0.,.07,min(ea.x,a.y)),textureLod(skinB,b,4.).a*smoothstep(0.,.07,min(eb.x,b.y)),m);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y);o=vec4(vec3(.004,.008,.012)*s,s);return;}
  vec4 ca=of(skinA,a),cb=of(skinB,b),c=mix(ca,cb,m);c.rgb=mix(ca.rgb*ca.a,cb.rgb*cb.a,m)/max(.001,mix(ca.a,cb.a,m));vec4 r=mix(texture(reliefA,a),texture(reliefB,b),m*cb.a/max(.001,c.a));
  float al=c.a*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
@@ -81,7 +81,7 @@ export class Limbs {
     let m = this.had.get(a.id); if (m !== undefined && !calm && now > m.last) { const dt = Math.min(now - m.last, 0.05), wx = (a.palm.x - m.px) / dt / a.size, wy = (a.palm.y - m.py) / dt / a.size, l = Math.hypot(wx, wy), off = clamp((l - 4) / 8), k = 1 - Math.exp(-dt * (off > m.go ? 40 : 5)); m.go += (off - m.go) * k; if (off > 0) { m.wx = wx / l; m.wy = wy / l; } }
     const quick = m === undefined || calm ? 0 : m.go, toX = m === undefined ? 0 : m.wx * quick * far * 2, toY = m === undefined ? 0 : m.wy * quick * far * 2, rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) * (1 - quick) : 0;
     // Hanging, it comes out of her from a little higher up, so that its faded end lies on her and not in the water.
-    const rootY = a.root.y - a.size * 1.3 * rest;
+    const rootY = a.root.y - a.size * 1.9 * rest;
     const slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = (uy > 0 ? -side : side) * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
     const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
     const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x + side * a.size * 0.45), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, rootY + (a.palm.y - rootY) * 0.40);

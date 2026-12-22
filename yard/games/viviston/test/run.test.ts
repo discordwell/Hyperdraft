@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { pilot, play } from "../players/run.ts";
 import { book, run } from "../content/index.ts";
+import { KINDS } from "../content/foes.ts";
 import { CARRIES, PLACED } from "../content/parts/found.ts";
 import type { Page } from "../rules/observe.ts";
 import { grafted } from "../rules/reckon.ts";
@@ -256,6 +257,11 @@ describe("the stops", () => {
 });
 
 describe("the content", () => {
+  // The parts and foes are gathered by `import *`, whose order a bundler changes: the run deals from these tables' order, so
+  // the same seed was another run in the browser than here (found 2026-12-22).
+  test("the tables a run deals from stand in an order that no bundler changes", () => {
+    for (const of of [book.cards, book.foes, KINDS]) expect(Object.keys(of)).toEqual(Object.keys(of).sort());
+  });
   test("every id has a name, every foe carries two to five parts that exist, and every part can be found somewhere", () => {
     const { tongue } = book;
     for (const id of [...Object.keys(book.cards), ...Object.keys(book.people), ...Object.keys(book.arms), ...Object.keys(book.foes), ...Object.keys(book.salvage), ...Object.keys(book.traders)]) expect(tongue.name(id)).not.toBe(id);

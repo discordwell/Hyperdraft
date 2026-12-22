@@ -1,12 +1,12 @@
 // Whole runs, and one table that says what a run is like.
 //
-//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 4] [--container 5] [--workers 2]
-//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
+//   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 14] [--container 5] [--part 2]
+//                       [--workers 2] [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
 // else by the content's own worths (captain.ts). `--day` is what a quarter of the city is worth to it, in blood: a low
-// one lingers, a high one hurries. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
+// one lingers, a high one hurries; `--container` and `--part` are what those are worth. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
 // alone, side by side.
 
 import { writeFileSync } from "node:fs";
@@ -159,7 +159,7 @@ if (!isMainThread && workerData && "habits" in (workerData as object)) parentPor
 else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
-  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))) };
+  const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))), part: Number(flag("part", String(HABITS.part))) };
   const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
   const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
   if (side.length > 0) {

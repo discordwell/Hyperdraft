@@ -120,9 +120,9 @@ export class Field {
       let h = 0.16 - Math.abs(f - m);
       if (h > 0) d -= (h * h) / (4 * 0.16);
       // against a crate only the hollow is filled: the crate itself is drawn by itself
-      const c = dC[j]! + 0.02;
-      h = 0.13 - Math.abs(d - c);
-      if (h > 0) d = (c < d ? c : d) - (h * h) / (4 * 0.13);
+      // (it stops a little way from the flesh, and under the crate's own side, so that its end is never seen)
+      const c = dC[j]! + 0.045;
+      if (c < d + 0.13) { h = 0.13 - Math.abs(d - c); const e = (c < d ? c : d) - (h > 0 ? (h * h) / (4 * 0.13) : 0); d = e > d - 0.1 ? e : d - 0.1; }
       out[j] = d;
     }
   }

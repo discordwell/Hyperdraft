@@ -79,7 +79,7 @@ export const rules: Rules = {
   },
   best(f, keys) {
     const worth = (s: Fight): number => door.value(state(s.over === null ? rules.ends(s).state : s));
-    let top = worth(f) + 0.5, best: string | null = null;
+    let top = -Infinity, best: string | null = null;
     for (const key of keys) if (key !== "end" && !key.startsWith("drop:")) { const v = worth(rules.tries(f, key).state); if (v > top) { top = v; best = key; } }
     return best;
   },

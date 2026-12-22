@@ -10,8 +10,7 @@ import { her, placeOf, under } from "./her-layer.tsx";
 /** `edge`: how far down the window she is seen on this page. */
 export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[]; readonly edge: number }): ReactNode {
   useEffect(() => {
-    const host = Object.assign(document.createElement("div"), { className: "hf-hold" });
-    under().her.before(host);
+    const host = under().hold;
     const arms = makeArms(host);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let size = "";
@@ -36,7 +35,7 @@ export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[
       }), t / 1000, calm);
     };
     frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); arms.dispose(); host.remove(); her()?.arms(true); };
+    return () => { cancelAnimationFrame(frame); arms.dispose(); host.replaceChildren(); her()?.arms(true); };
   }, [kinds.join(), edge]);
   return null;
 }

@@ -2,12 +2,13 @@
 
 import { type Act, type C, foe, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
+import { graze, GRAZES } from "./common.ts";
 
 const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.verb === "pass" || d.verb === "throw").length;
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 50, pull: 13, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 10, small: 3, clerks: 2, one: 1, both: 2, half: 2 },
+  act: 1, hull: 44, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
   text: "What we do first each turn happens next turn. Once it's half gone, the first {both:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -74,9 +75,10 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 170, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5 },
-  text: "Fires from the lit window. Then the light goes to the next one along, past any with a hand on it. Once it's half gone, {both:word} are lit.",
-  plan: (_f, turn, _roll, n) => (turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : [{ t: "none" }]),
+  act: 3, hull: 230, pull: 99, wreck: 20, parts: [], n: { half: 2, lit: 1, both: 2, most: 5, graze: 3 },
+  text: "Fires from the lit window. Then the light goes to the next one along, past any with a hand on it. Once it's half gone, {both:word} are lit. Scrapes {graze} blood off us a turn, held or not.",
+  plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
+  does: GRAZES,
   on: {
     // It's as long as she is.
     caught: () => false,
@@ -102,7 +104,7 @@ export const everythingInItsPlace = foe({
 });
 /** One of ninety. */
 export const station = foe({
-  act: 0, hull: 14, pull: 5, wreck: 6, parts: [], n: { hit: 14 }, meek: true,
+  act: 0, hull: 24, pull: 9, wreck: 6, parts: [], n: { hit: 20 }, meek: true,
   text: "Fires when it's lit.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

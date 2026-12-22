@@ -2,11 +2,11 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 18, every: 2 },
+  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 16, every: 2 },
   text: "Fires {hit} every other turn.",
   plan: (f, turn, roll, n) => {
     const wait = turn === 1 ? n.every - (f.slot % n.every) : (turn + f.slot) % n.every;
@@ -16,9 +16,10 @@ export const picket = foe({
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 8, share: 2 },
-  text: "Slides out of every hand. Squeezing does half. Hit it.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
+  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, share: 2, graze: 1 },
+  text: "Slides out of every hand. Squeezing does half. Hit it. Scrapes {graze} blood off us a turn, held or not.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
+  does: GRAZES,
   on: {
     caught: () => false,
     squeezed: (_c, _f, n, x) => Math.ceil(x / n.share),
@@ -51,9 +52,10 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 9 },
-  text: "Out of reach behind the biggest ship until that one is caught.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
+  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 8, graze: 2 },
+  text: "Out of reach behind the biggest ship until that one is caught. Scrapes {graze} blood off us a turn, held or not.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
+  does: GRAZES,
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
@@ -73,7 +75,7 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 9, more: 3 },
+  act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 6, hit: 8, more: 3 },
   text: "Takes a loose wreck instead of firing. Each one makes its shot {more} larger.",
   plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
   on: {
@@ -87,7 +89,7 @@ export const wrecker = foe({
 
 /** Is one hand worth another? */
 export const limpet = foe({
-  act: 1, hull: 18, pull: 6, wreck: 4, parts: CARRIES.limpet, n: {},
+  act: 1, hull: 18, pull: 5, wreck: 4, parts: CARRIES.limpet, n: {},
   text: "Sticks to our strongest hand until other hands catch it.",
   plan: (f, _turn, _roll, _n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "none" } : { t: "stick" }],
   on: {

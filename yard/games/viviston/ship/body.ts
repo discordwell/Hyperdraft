@@ -145,7 +145,7 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
     }
   }
   // where wounds can open there is flesh enough to open
-  for (const x of WOUNDS) for (const s of both) { const c = B.at(x - 0.1, WOUND_PHI * s, 0.93); S.sac(c, [1, 0, 0], unit([0, 1, 0.35 * s]), 0.46, 0.5, 0.24, { k: 0.3 }); }
+  for (const x of WOUNDS) for (const s of both) { const c = B.at(x - 0.1, WOUND_PHI * s, 0.93); S.sac(c, [1, 0, 0], unit([0, 1, 0.35 * s]), 0.53, 0.58, 0.24, { k: 0.3 }); }
 
   // ---- sinews that run the length of her and gather at the tail
   const rm = rng(`${seed}cords`), cords = Math.round(lerp(7, 14, g));

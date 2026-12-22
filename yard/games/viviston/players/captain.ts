@@ -2,23 +2,30 @@
 // blood, by the same worths the content is measured by, and takes the most.
 
 import { book, tongue } from "../content/index.ts";
-import { asked, daysCost, eatOf, freeRacks, furtherable, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
+import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
 import { strangers } from "../rules/stock.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
-/** What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. */
-export type Habits = { readonly day: number; readonly container: number; /** How many times a part's worth in one play tells in the rest of a run. */ readonly plays: number };
-export const HABITS: Habits = { day: 4, container: 5, plays: 2.2 };
+/**
+ * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what the first common
+ * part saves her in each fight still to come (measured with bench.ts: about 2 in act 1).
+ */
+export type Habits = { readonly day: number; readonly container: number; readonly part: number };
+export const HABITS: Habits = { day: 14, container: 5, part: 2 };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
 const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - s.blood) * dear(s);
 const ahead = (s: RunState): number => (4 - s.act) / 3;
 
-const worthOf = (_s: RunState, c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way) / 6;
-const usual = (s: RunState): number => s.deck.reduce((n, c) => n + worthOf(s, c), 0) / s.deck.length;
-
-/** What having a part is worth to her for the rest of the run: how much better it is than what she would draw instead. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => (worthOf(s, c) - usual(s)) * h.plays * ahead(s) * (10 / Math.max(10, s.deck.length)) + 4;
+/** Fights she usually has in an act, and stops. */
+const USUAL = { fights: 5.5, stops: 10 };
+const fightsLeft = (s: RunState): number => USUAL.fights * (3 - s.act + Math.max(0.15, 1 - (s.been.length - 1) / USUAL.stops));
+/** How good a part is, against a plain common one. */
+const good = (c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way) / 14;
+/** With more parts of hers in the deck each comes to her hands less often. */
+const seldom = (s: RunState): number => 1 / (1 + grafted(s) / 8);
+/** What having a part is worth to her for the rest of the run. */
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => good(c) * h.part * seldom(s) * fightsLeft(s);
 /** The last containers are dearer: they are what she throws. */
 const boxWorth = (left: number, h: Habits): number => h.container * (left < 3 ? 1.5 : 1);
 /** What she would miss least, of all that could make room for a part. */
@@ -33,9 +40,9 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 
 /** The part that gains most by growing further, and which way. */
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
-  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: (worthOf(s, { id: c.id, way }) - worthOf(s, c)) * h.plays * ahead(s) + 3 }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
+  return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { id: c.id, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
-const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => worthOf(s, a) - worthOf(s, b))[0] as CardInDeck;
+const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => good(a) - good(b))[0] as CardInDeck;
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */

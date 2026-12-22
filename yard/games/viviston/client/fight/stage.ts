@@ -92,7 +92,7 @@ export class Stage {
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
   /** When somebody last did anything, and the movement being shown to one who has not. */
-  private fast = new Set<string>(); private stirred = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: Line | null = null;
+  private fast = new Set<string>(); /** Seconds nobody has moved, by the real clock. */ private sat = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: Line | null = null;
   /** Why something did not go where it was put, until the next press; and where the pointer was left after a drop: until it moves it points at nothing. */
   private refusal: Line | null = null; private rested: Spot | null = null;
   private readonly vista: HTMLImageElement | null;
@@ -172,12 +172,13 @@ export class Stage {
       at.set(f.id, f.rib !== null ? { x: this.frontOf(f.rib).x, y: this.frontOf(f.rib).y - r * 0.35 } : { x: x + r, y: y + r * 0.2 + (caught ? 34 * this.k : 0) + sway });
       x += 2 * r + gap;
     });
-    // Whoever is held in front of a rib has the room there: a ship that stands off gives way to the side.
-    for (const f of off) if (f.rib === null) {
+    // Whoever is held in front of a rib, or is about to be, has the room there: a ship that stands off gives way to the side.
+    const aim = this.grab === null ? null : this.over(), into = aim?.verb === "put" ? Number(aim.to?.slice(1)) : -1;
+    for (const f of off) if (f.rib === null && f.id !== this.grab?.id) {
       const p = at.get(f.id) as Spot, r = this.bulk(f) + 18 * this.z;
       let { x: to } = p;
       for (let rib = 0; rib < RIBS; rib++) {
-        const g = v.foes.find((q) => q.rib === rib), stood = g !== undefined ? this.bulk(g) * 0.8 + 18 * this.z : v.things.some((q) => q.rib === rib) ? 52 * this.z : 0, c = this.frontOf(rib), cy = c.y - (g === undefined ? 0 : this.bulk(g) * 0.35), need = stood === 0 ? 0 : r + stood, dy = Math.abs(p.y - cy);
+        const g = v.foes.find((q) => q.rib === rib || (rib === into && q.id === aim?.who)), stood = g !== undefined ? this.bulk(g) * 0.8 + 18 * this.z : rib === into || v.things.some((q) => q.rib === rib) ? 52 * this.z : 0, c = this.frontOf(rib), cy = c.y - (g === undefined ? 0 : this.bulk(g) * 0.35), need = stood === 0 ? 0 : r + stood, dy = Math.abs(p.y - cy);
         if (dy < need && Math.abs(to - c.x) < Math.sqrt(need * need - dy * dy)) to = c.x + (to < c.x ? -1 : 1) * Math.sqrt(need * need - dy * dy);
       }
       at.set(f.id, { x: Math.max(r + 8, Math.min(this.w - r - 8, to)), y: p.y });
@@ -319,7 +320,7 @@ export class Stage {
   }
   private send(key: string): void { if (!this.busy && this.shown?.legal.has(key) === true) this.o.act(key); }
   /** Somebody is there: nothing needs showing. */
-  private stir(): void { this.stirred = this.now; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
+  private stir(): void { this.sat = 0; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
   /** The line of teaching has been read. */
   heard(): void { this.refusal = null; if (this.said !== null) learnt(this.said.what); this.said = null; this.o.note(null); }
   leave(): void { if (this.grab === null || this.grab.stuck) this.mouse = { x: -999, y: -999 }; }
@@ -370,7 +371,7 @@ export class Stage {
     if (this.gone) return;
     this.frame = requestAnimationFrame(this.loop);
     // The clock is the real one, so that a slow window shows fewer pictures and not a slower fight.
-    const dt = Math.min(0.5, Math.max(0.001, t / 1000 - this.last)); this.last = t / 1000; this.now += dt;
+    const past = Math.max(0.001, t / 1000 - this.last), dt = Math.min(0.5, past); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
     if (this.shown === null || this.view === null || document.hidden) return;
     this.playOn();
     this.moor(this.view);
@@ -680,9 +681,10 @@ export class Stage {
     if (this.said === null || this.grab !== null || this.hot !== null) this.o.note(null);
     else this.speak(v, this.said);
     // The movement, once, to one who sits still.
-    if (!known("move") && this.lesson === null && this.grab === null && this.now - this.stirred > 8) {
+    if (!known("move") && this.lesson === null && this.grab === null && this.sat > 8) {
       const key = this.o.rules.best(s.see, [...s.legal]), move = key === null ? null : moveOf(key);
-      if (move === null) this.stirred = this.now; else { this.lesson = { move, from: this.now }; }
+      this.sat = 0;
+      if (move !== null) this.lesson = { move, from: this.now };
     }
     if (this.lesson === null) return;
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;

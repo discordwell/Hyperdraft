@@ -2,14 +2,17 @@
 //
 //   node players/bench.ts goodRiddance/own,goodRiddance/metal,hug,hug/own [--fights 90] [--who STRONG] [--acts 1]
 //                         [--seed 1] [--workers 3] [--seconds 300] [--copies 1]
-//                         [--rank boss]
+//                         [--rank boss] [--keep file.jsonl]
 //
 // The fights are those of runs in which she takes parts and people by chance (worth.ts), so that a part is tried in the
 // company of every other. Each is fought as it was, and again with the part added to her deck, from the same seed.
-// `box3` stands for three more containers. `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
+// `box3` stands for three more containers, `pool` for every part in each of its ways, `aboard` for everybody. `--keep` writes
+// each fight on a line of its own, with what was in her deck, so that one can ask in whose company a part is good. `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
 
+import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { PARTS } from "../content/cards.ts";
 import { book } from "../content/index.ts";
 import { loose } from "../rules/dice.ts";
 import type { FightSetup } from "../rules/fight-door.ts";
@@ -23,7 +26,7 @@ import { careless } from "./worth.ts";
 type Job = { readonly tries: readonly string[]; readonly who: Fighter; readonly acts: number; readonly copies: number; readonly rank: string; readonly first: number; readonly step: number; readonly fights: number; readonly until: number };
 type Fought = { readonly blood: number; readonly won: boolean; readonly turns: number; readonly wrecks: number };
 /** One fight, without anything added and with each thing on trial. */
-type Trial = { readonly group: string; readonly from: number; readonly bare: Fought; readonly with: readonly Fought[] };
+type Trial = { readonly group: string; readonly deck: readonly string[]; readonly people: readonly string[]; readonly from: number; readonly bare: Fought; readonly with: readonly Fought[] };
 
 function setups(seed: number, acts: number): FightSetup[] {
   const door = book.door as { start: typeof book.door.start };
@@ -42,13 +45,16 @@ function setups(seed: number, acts: number): FightSetup[] {
   return seen;
 }
 
+const ENDLESS = 1500;
 function fight(x: FightSetup, who: Fighter): Fought {
   const { door } = book;
   const next = fighter(who, x.seed);
   let f = door.start(x);
   for (let i = 0; door.over(f) === null; i++) {
     const act = door.read(f, next(f)) ?? door.read(f, "end");
-    if (!act || i > 20_000) throw new Error(`a fight that does not go on: ${x.group}, seed ${x.seed}`);
+    if (!act) throw new Error(`a fight that does not go on: ${x.group}, seed ${x.seed}`);
+    // She will not come out of this one.
+    if (i > ENDLESS) return { blood: 0, won: false, turns: 99, wrecks: 0 };
     f = door.step(f, act).state;
   }
   const r = door.result(f);
@@ -71,7 +77,7 @@ function work(job: Job): void {
     for (const x of setups(seed, job.acts).filter((y) => job.rank === "" || y.rank === job.rank)) {
       if (made >= job.fights || Date.now() > job.until) break;
       made++;
-      parentPort?.postMessage({ group: x.group, from: x.blood, bare: fight(x, job.who), with: job.tries.map((t) => fight(added(x, t, job.copies), job.who)) } satisfies Trial);
+      parentPort?.postMessage({ group: x.group, deck: x.deck.map((c) => (c.way === null ? c.id : `${c.id}/${c.way}`)), people: x.people.map((p) => p.id), from: x.blood, bare: fight(x, job.who), with: job.tries.map((t) => fight(added(x, t, job.copies), job.who)) } satisfies Trial);
     }
   }
   parentPort?.postMessage(null);
@@ -103,13 +109,19 @@ const flag = (name: string, or: string): string => {
 
 if (!isMainThread && workerData && "tries" in (workerData as object)) work(workerData as Job);
 else if (import.meta.main && isMainThread) {
-  const tries = (process.argv[2] ?? "").split(",").filter(Boolean);
+  const every = (id: string): string[] => [id, ...(book.cards[id]?.ways ? [`${id}/own`, `${id}/metal`] : [])];
+  const tries = (process.argv[2] ?? "").split(",").filter(Boolean).flatMap((t) => (t === "pool" ? Object.values(PARTS).filter((p) => !p.brief).flatMap((p) => every(p.id)) : t === "aboard" ? Object.keys(book.people) : [t]));
+  const keep = flag("keep", "");
   for (const t of tries) if (!book.cards[t.split("/")[0] as string] && !book.people[t] && boxes(t) === 0) throw new Error(`there is no part and nobody "${t}"`);
   const workers = Number(flag("workers", "3"));
   const trials: Trial[] = [];
   await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<void>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tries, who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "1")), copies: Number(flag("copies", "1")), rank: flag("rank", ""), first: Number(flag("seed", "1")) + i, step: workers, fights: Math.ceil(Number(flag("fights", "90")) / workers), until: Date.now() + Number(flag("seconds", "300")) * 1000 } satisfies Job });
-    w.on("message", (t: Trial | null) => (t === null ? good() : void trials.push(t)));
+    w.on("message", (t: Trial | null) => {
+      if (t === null) return good();
+      trials.push(t);
+      if (keep !== "") appendFileSync(keep, `${JSON.stringify(t)}\n`);
+    });
     w.once("error", bad);
   })));
   console.log(`${trials.length} fights, each fought once as it was and once with each of these\n\n${sheet(tries, trials)}`);

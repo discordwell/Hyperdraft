@@ -12,17 +12,17 @@ import { tendon } from "./shapes.ts";
 import type { MakeShip, Part, Ship, ViewArgs } from "./ship.ts";
 import { createShip } from "./ship.ts";
 
-/** The layers behind the page, which fill the window: the water, what a page draws on it, and her. */
-export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly her: HTMLElement } {
+/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, and her. */
+export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement } {
   let at = document.getElementById("hf-under");
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
-    for (const name of ["water", "sheet", "her"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
+    for (const name of ["water", "sheet", "hold", "her"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
     document.body.prepend(at);
   }
-  const [water, sheet, her] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, her };
+  const [water, sheet, hold, her] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  return { water, sheet, hold, her };
 }
 
 /** Where she stands: the middle of the place and her length, in the page's own pixels. */

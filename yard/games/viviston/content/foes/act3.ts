@@ -2,18 +2,20 @@
 
 import { type Act, type C, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
+import { graze, GRAZES } from "./common.ts";
 
 /** Whose trouble is it? */
 export const monitor = foe({
-  act: 3, hull: 54, pull: 12, wreck: 9, parts: CARRIES.monitor, n: { wait: 2, lights: 1 },
-  text: "Isn't shooting at us. Every third turn a light goes out in the city.",
-  plan: (_f, _turn, _roll, n) => [{ t: "light", n: n.lights, in: n.wait }],
+  act: 3, hull: 90, pull: 16, wreck: 9, parts: CARRIES.monitor, n: { every: 3, lights: 1, graze: 3 },
+  text: "Isn't shooting at us. Every third turn a light goes out in the city. The noise costs us {graze} blood a turn, held or not.",
+  plan: (_f, turn, _roll, n) => [turn % n.every === 0 ? { t: "light", n: n.lights } : { t: "load", in: n.every - (turn % n.every) }, graze(n.graze)],
+  does: GRAZES,
 });
 
 const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
-  act: 3, hull: 40, pull: 14, wreck: 9, parts: CARRIES.oyster, n: { hit: 15, every: 2 },
+  act: 3, hull: 70, pull: 18, wreck: 9, parts: CARRIES.oyster, n: { hit: 22, every: 2 },
   text: "Shut, it can't be hurt. It opens to fire, and stays open while there's a hand on it.",
   plan: (f, turn, roll, n) => [(turn + f.slot) % n.every === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: 1 }],
   on: {
@@ -24,7 +26,7 @@ export const oyster = foe({
 
 /** What would you hold and not hurt? */
 export const hospital = foe({
-  act: 3, hull: 36, pull: 9, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
+  act: 3, hull: 60, pull: 13, wreck: 8, parts: CARRIES.hospital, n: { mend: 14 }, meek: true,
   text: "Mends each of the others by {mend} a turn, unless it's caught. Holding it does it no harm.",
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
@@ -45,7 +47,7 @@ export const blockship = foe({
 
 /** What are you saving, if not for this? */
 export const ram = foe({
-  act: 3, hull: 56, pull: 15, wreck: 10, parts: CARRIES.ram, n: { hit: 38, turns: 3 },
+  act: 3, hull: 110, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 54, turns: 3 },
   text: "Takes {turns:word} turns to arrive, and then it's {hit} all at once. Put things in its way.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
 });
@@ -53,9 +55,10 @@ export const ram = foe({
 /** How much can one hand do? */
 const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
 export const duellist = foe({
-  act: 3, hull: 38, pull: 8, wreck: 8, parts: CARRIES.duellist, n: { hit: 12 },
-  text: "Lets one hand a turn take hold of it or throw something at it, and no more.",
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  act: 3, hull: 60, pull: 9, wreck: 8, parts: CARRIES.duellist, n: { hit: 16, graze: 2 },
+  text: "Lets one hand a turn take hold of it or throw something at it, and no more. Scrapes {graze} blood off us a turn, held or not.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
+  does: GRAZES,
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
@@ -64,7 +67,7 @@ export const duellist = foe({
 
 /** Do you use them before it takes them? */
 export const lighter = foe({
-  act: 3, hull: 46, pull: 11, wreck: 8, parts: CARRIES.lighter, n: { hit: 6 },
+  act: 3, hull: 80, pull: 15, wreck: 8, parts: CARRIES.lighter, n: { hit: 12 },
   text: "Lifts a container off us every turn. Broken, it drops the lot.",
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, { t: "shot", rib: roll(5), n: n.hit }],
 });
@@ -73,7 +76,7 @@ export const lighter = foe({
 const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram, duellist, lighter };
 /** What order do you do them in? */
 export const relief = foe({
-  act: 3, hull: 44, pull: 11, wreck: 9, parts: CARRIES.relief, n: { hit: 10 },
+  act: 3, hull: 76, pull: 15, wreck: 9, parts: CARRIES.relief, n: { hit: 14 },
   text: "Waits. When another ship breaks, it does that one's job from then on.",
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
@@ -81,7 +84,7 @@ export const relief = foe({
     const job = JOBS[String(id)];
     return job ? job.plan(f, turn, roll, job.n, c) : [{ t: "shot", rib: roll(5), n: n.hit }];
   },
-  does: { nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
+  does: { ...GRAZES, nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {
     anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of); },
   },

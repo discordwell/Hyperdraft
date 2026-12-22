@@ -50,7 +50,7 @@ const GASH = /* glsl */ `
 uniform vec4 wounds[5]; uniform vec3 woundOut[5];
 void slot4(int i, out vec3 X, out vec3 T, out vec3 A, out vec2 half2, out float slant){
   A = woundOut[i]; X = normalize(vec3(1.,0.,0.) - A*A.x); T = cross(A, X); float w = wounds[i].w;
-  half2 = vec2(.035+.165*w, .13+.31*w); slant = float(i)==1. ? -.30 : float(i)==3. ? -.15 : float(i)==2. ? .55 : .38;
+  half2 = vec2(.035+.25*w, .13+.40*w); slant = float(i)==1. ? -.30 : float(i)==3. ? -.15 : float(i)==2. ? .55 : .38;
 }
 // 1 at the edge of it, 0 in the middle; big far away. The sides of her are alike, so one table serves both
 float gash(vec3 p, int i, out vec3 away){
@@ -61,7 +61,7 @@ float gash(vec3 p, int i, out vec3 away){
   return sqrt(k.x*k.x+.0025) + k.y*k.y + max(0., abs(dot(d,A)) - .42)*8.;
 }
 // how far the lips stand up round it
-float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25,k))*(.030+.085*w); }
+float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25,k))*(.030+.10*w); }
 `;
 
 const MOVE = /* glsl */ `

@@ -8,8 +8,8 @@ import * as ALL from "./foes/index.ts";
 
 const isFoe = (x: unknown): x is FoeKind => typeof x === "object" && x !== null && "hull" in x && "plan" in x;
 
-/** The foes as the fight takes them, by id. */
-export const KINDS: Readonly<Record<string, FoeKind>> = Object.fromEntries(Object.entries(ALL).filter((e): e is [string, FoeKind] => isFoe(e[1])));
+/** The foes as the fight takes them, by id, in the order of their ids (see cards.ts: a bundler changes the order of `import *`). */
+export const KINDS: Readonly<Record<string, FoeKind>> = Object.fromEntries(Object.entries(ALL).filter((e): e is [string, FoeKind] => isFoe(e[1])).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 type Told = { readonly name: string; readonly prisoner?: string; readonly frees?: string | null };
 const TOLD: Readonly<Record<string, Told>> = { ...SHIPS, ...HARD, ...BOSSES };
