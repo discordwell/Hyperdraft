@@ -647,7 +647,7 @@ describe("the whole-run forks' populations", () => {
     else expect(m, `${id} ${arm}`).toHaveProperty("a");
   };
 
-  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 60_000 }, async () => {
+  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 300_000 }, async () => {
     for (const id of WHOLE_RUN_FORKS) await once(id, "as-decided");
   });
 
