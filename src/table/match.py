@@ -21,6 +21,7 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action, Outcome
 from src.ai.core.seeds import seed_for
 from src.ai.core.uncollected import uncollected
+from src.engine import faults
 from src.table.game import Setup, TableGame, table_game
 from src.table.ids import Counter, counted
 
@@ -88,7 +89,9 @@ class Match:
         self._undo_refusal = "Nothing to undo"
         self._barred: set[tuple[tuple[str, ...], str]] = set()  # (moves so far, move id) that broke there
         self._hand_on = threading.RLock()  # held while the game changes: a bot moves in its own thread
+        self._told = 0  # how many of the effects the engine skipped have been told
         self._add(None, "deal", "The cards are dealt")
+        self._tell_skipped()
         self._settle()
         self._publish()
 
@@ -235,6 +238,8 @@ class Match:
             try:
                 result, sure = self.rules.foresee(world[0], move, seat)
             except Exception:  # the move itself will say so if it is made
+                if faults.strict():
+                    raise
                 log.exception("preview of %s broke in match %s", move.id, self.id)
                 return "This move cannot be shown", False
         return None if result.ok else result.reason, sure
@@ -299,6 +304,7 @@ class Match:
         quiet = seat in self.bots and self.rules.quiet(move)
         for who in self._seen:
             self._show(who, seat, move, before, quiet)
+        self._tell_skipped()
         eyes = self._past[-1].seat if quiet and self._past else seat
         shown = self.turned_up = self._settle() or self.rules.shows(before, self.game, eyes, move)
         for who, steps in self._seen.items():
@@ -339,6 +345,7 @@ class Match:
             return self.undo_refusal or "Not now"
         past = self._past.pop()
         self.game, self.ids.n = past.game, past.ids
+        self._told = len(self._skipped())
         del self.moves[past.moves:]
         self.log.append("undo")
         self._add(seat, "undo", "Taken back", undoes=past.step)
@@ -374,6 +381,7 @@ class Match:
                 if not port.apply(self.game, move).ok:
                     break
             shown = shown or move.chance
+            self._tell_skipped()
         if self.ended is None:
             over = self.rules.port.outcome(self.game)
             if over is not None:
@@ -385,8 +393,23 @@ class Match:
         self._past.clear()
         self._add(None, "over", outcome.cause)
 
+    def _skipped(self) -> list:
+        """The effects the engine skipped so far because their card's code tripped (``src.engine.faults``)."""
+        return getattr(getattr(self.game, "state", None), "faults", [])
+
+    def _tell_skipped(self) -> None:
+        """A step for each effect skipped since the last look: the move stands, that part of it did nothing."""
+        for fault in self._skipped()[self._told:]:
+            self.faults.append({"where": f"{fault.card}: {fault.doing}", "after": str(len(self.moves)),
+                                "trace": fault.trace})
+            self._add(None, "fault", f"{fault.card or 'Something'} broke: its {fault.doing} was skipped")
+        self._told = len(self._skipped())
+
     def _fault(self, words: str, where: str) -> None:
-        """Keep the crash being handled, with how to get back to it, and tell the person ``words`` if there are any."""
+        """Keep the crash being handled, with how to get back to it, and tell the person ``words`` if there are any.
+        In a test it is a failure."""
+        if faults.strict():
+            raise  # noqa: PLE0704: the exception being handled
         trace = traceback.format_exc()
         log.error("match %s (%s) after %d moves, at %s:\n%s", self.id, self.setup, len(self.moves), where, trace)
         self.faults.append({"where": where, "after": str(len(self.moves)), "trace": trace})

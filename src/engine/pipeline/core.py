@@ -6,9 +6,12 @@ and dispatches resolution to the per-family handlers registered in
 ``EVENT_HANDLERS`` (see ``handlers/__init__.py``).
 """
 
+from typing import Optional
+
+from .. import faults
 from ..types import (
     Event, EventType, EventStatus,
-    Interceptor, InterceptorPriority, InterceptorAction,
+    Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameState, ZoneType,
 )
 from ..queries import interceptor_is_live
@@ -45,8 +48,11 @@ class EventPipeline:
             # Add any triggered events to the queue
             queue.extend(result)
 
-        if self._iteration_count >= self.max_iterations:
-            raise RuntimeError(f"Event loop exceeded {self.max_iterations} iterations - possible infinite loop")
+        if queue:
+            try:
+                raise RuntimeError(f"Event loop exceeded {self.max_iterations} iterations - possible infinite loop")
+            except RuntimeError:
+                faults.tripped(self.state, queue[0].source, "ability")
 
         return processed
 
@@ -158,13 +164,21 @@ class EventPipeline:
         state = self.state
         return [i for i in state.interceptors.of(priority) if interceptor_is_live(i, state)]
 
+    def _ask(self, interceptor: Interceptor, event: Event) -> Optional[InterceptorResult]:
+        """What ``interceptor`` makes of ``event``; None when it does not hear it, or when its card's code trips."""
+        state = self.state
+        try:
+            return interceptor.handler(event, state) if interceptor.filter(event, state) else None
+        except Exception:
+            faults.tripped(state, interceptor.source, "ability")
+            return None
+
     def _run_transform_phase(self, event: Event) -> Event:
         """Run all TRANSFORM interceptors. Returns the (possibly modified) event."""
         for interceptor in self._get_interceptors(InterceptorPriority.TRANSFORM):
-            if not interceptor.filter(event, self.state):
+            result = self._ask(interceptor, event)
+            if result is None:
                 continue
-
-            result = interceptor.handler(event, self.state)
 
             if result.action == InterceptorAction.TRANSFORM:
                 event = result.transformed_event or event
@@ -215,10 +229,9 @@ class EventPipeline:
         if event.type == EventType.DAMAGE and event.payload.get("cant_be_prevented"):
             return False, []
         for interceptor in self._get_interceptors(InterceptorPriority.PREVENT):
-            if not interceptor.filter(event, self.state):
+            result = self._ask(interceptor, event)
+            if result is None:
                 continue
-
-            result = interceptor.handler(event, self.state)
 
             if result.action == InterceptorAction.PREVENT:
                 self._consume_use(interceptor)
@@ -236,15 +249,9 @@ class EventPipeline:
     def _run_react_phase(self, event: Event) -> list[Event]:
         """Run all REACT interceptors. Returns triggered events.
 
-        Two paths:
-          * Plain REACT interceptor (``is_triggered_ability=False``): runs
-            ``handler`` inline and queues the resulting events. Used by
-            replacement-effect telemetry markers, system observers, etc.
-          * Triggered ability (``is_triggered_ability=True``): builds a
-            ``TriggeredStackItem`` from the interceptor's ``effect_fn`` and
-            appends to ``state.pending_triggers``. The pipeline does NOT
-            run effect_fn inline; resolution happens at the next priority
-            window via ``process_pending_triggers`` / ``auto_resolve``.
+        A triggered ability (``is_triggered_ability``) is noted in ``state.pending_triggers`` with the event as it
+        was. In Magic it waits there for the next priority window, which puts it on the stack; in the other games it
+        happens at once. Any other REACT interceptor (a marker, a system observer) runs its ``handler`` here.
         """
         # Imported lazily to avoid circular imports at module load.
         from ..stack import TriggeredStackItem
@@ -253,69 +260,45 @@ class EventPipeline:
         any_queued = False
 
         for interceptor in self._get_interceptors(InterceptorPriority.REACT):
-            if not interceptor.filter(event, self.state):
-                continue
-
-            if getattr(interceptor, 'is_triggered_ability', False):
-                # Build a TriggeredStackItem and enqueue it. Do NOT run
-                # effect_fn inline — that happens on resolution.
-                effect_fn = getattr(interceptor, 'effect_fn', None)
-                if effect_fn is None:
-                    # Defensive: if a helper marked is_triggered_ability=True
-                    # but didn't store effect_fn, fall back to handler-based
-                    # immediate fire so we don't silently swallow the trigger.
-                    result = interceptor.handler(event, self.state)
-                    if result.action == InterceptorAction.REACT:
-                        for new_event in result.new_events:
-                            new_event.timestamp = self.state.next_timestamp()
-                            triggered_events.append(new_event)
-                    self._consume_use(interceptor)
+            effect_fn = interceptor.effect_fn if interceptor.is_triggered_ability else None
+            if effect_fn is None:
+                result = self._ask(interceptor, event)
+                if result is None:
                     continue
-
-                # Snapshot the triggering event so the resolve_fn sees the
-                # state at trigger time.
-                trigger_snapshot = event.copy()
-                source_obj = self.state.objects.get(interceptor.source)
-                source_name = source_obj.name if source_obj else interceptor.source
-
-                trig = TriggeredStackItem(
-                    id='',  # Assigned by stack on push
-                    controller=interceptor.controller,
-                    source_id=interceptor.source,
-                    source_card_name=source_name,
-                    trigger_event=trigger_snapshot,
-                    effect_fn=effect_fn,
-                    description=getattr(interceptor, 'description', '') or '',
-                )
-                self.state.pending_triggers.append(trig)
-                any_queued = True
+                if result.action == InterceptorAction.REACT:
+                    for new_event in result.new_events:
+                        new_event.timestamp = self.state.next_timestamp()
+                        triggered_events.append(new_event)
                 self._consume_use(interceptor)
                 continue
 
-            # Legacy REACT (telemetry markers, system observers, etc.)
-            result = interceptor.handler(event, self.state)
-            if result.action == InterceptorAction.REACT:
-                for new_event in result.new_events:
-                    new_event.timestamp = self.state.next_timestamp()
-                    triggered_events.append(new_event)
+            try:
+                if not interceptor.filter(event, self.state):
+                    continue
+            except Exception:
+                faults.tripped(self.state, interceptor.source, "ability")
+                continue
+            # The effect runs when the ability resolves, not now: it keeps the event as it was when it triggered.
+            source = self.state.objects.get(interceptor.source)
+            self.state.pending_triggers.append(TriggeredStackItem(
+                id='',  # given when it goes on the stack
+                controller=interceptor.controller,
+                source_id=interceptor.source,
+                source_card_name=source.name if source else interceptor.source,
+                trigger_event=event.copy(),
+                effect_fn=effect_fn,
+                description=interceptor.description or '',
+            ))
+            any_queued = True
             self._consume_use(interceptor)
 
-        # If auto_resolve_triggers is True (default), drain immediately so
-        # tests that expect "ETB → effect runs now" continue to pass. The
-        # production server flips this to False for real priority windows.
-        if any_queued and getattr(self.state, 'options', None) is not None \
-                and getattr(self.state.options, 'auto_resolve_triggers', True):
-            triggered_events.extend(self._drain_pending_triggers_inline())
+        if any_queued and self.state.game_mode != "mtg":
+            triggered_events.extend(self._resolve_triggers_now())
 
         return triggered_events
 
-    def _drain_pending_triggers_inline(self, depth: int = 0) -> list[Event]:
-        """Drain ``state.pending_triggers`` and run their effect_fns inline.
-
-        Auto-resolve mode: bypass the priority window entirely. Triggers are
-        ordered APNAP and effects produced by each trigger are emitted into
-        the pipeline's event queue so they process before the next event.
-        """
+    def _resolve_triggers_now(self, depth: int = 0) -> list[Event]:
+        """The events of the abilities that just triggered, in a game with no stack: the active player's first."""
         # Recursion guard for the (rare) case where a trigger keeps queueing
         # itself. 64 is plenty for any sensible card and prevents stack
         # overflow.
@@ -370,18 +353,13 @@ class EventPipeline:
                 self.state.event_log.append(marker)
 
                 # Resolve the trigger by running effect_fn now.
-                try:
-                    produced = trig.effect_fn(trig.trigger_event, self.state) or []
-                except Exception as exc:  # pragma: no cover - defensive
-                    print(f"Error resolving auto-trigger {trig.source_card_name}: {exc}")
-                    produced = []
-                for ev in produced:
+                for ev in faults.effect(self.state, trig.source_id, "ability", trig.effect_fn, trig.trigger_event, self.state):
                     ev.timestamp = self.state.next_timestamp()
                     out_events.append(ev)
 
         # Recursively drain anything queued during this drain (chained triggers).
         if self.state.pending_triggers:
-            out_events.extend(self._drain_pending_triggers_inline(depth + 1))
+            out_events.extend(self._resolve_triggers_now(depth + 1))
 
         return out_events
 
@@ -406,7 +384,11 @@ class EventPipeline:
 
         handler = EVENT_HANDLERS.get(event.type)
         if handler:
-            out = handler(event, self.state)
+            try:
+                out = handler(event, self.state)
+            except Exception:
+                faults.tripped(self.state, event.source, "ability")
+                return []
             if out is None:
                 return []
             if isinstance(out, Event):

@@ -27,6 +27,7 @@ from collections.abc import Callable, Iterable
 
 from src.cards import ALL_CARDS
 from src.engine import ActionType, Event, EventType, Game, PlayerAction
+from src.engine.stack import TriggeredStackItem, process_pending_triggers
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
 
@@ -103,10 +104,26 @@ class Table:
         return [self.any_card(name, ZoneType.BATTLEFIELD, owner) for _ in range(n)]
 
     def enter(self, obj, from_zone: ZoneType | None = None) -> list:
-        """Move `obj` onto the battlefield with the engine's ZONE_CHANGE."""
-        return self.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        """Move `obj` onto the battlefield with the engine's ZONE_CHANGE, and let what that triggers happen."""
+        return self.happen(Event(type=EventType.ZONE_CHANGE, payload={
             "object_id": obj.id, "from_zone_type": from_zone or obj.zone,
             "to_zone_type": ZoneType.BATTLEFIELD}))
+
+    def happen(self, event: Event) -> list:
+        """The engine's event, and then what it triggers."""
+        return self.game.emit(event) + self.settle()
+
+    def settle(self) -> list:
+        """The abilities that wait go on the stack and both players pass on each, down to the first choice. A spell or
+        an activated ability on the stack stays there."""
+        events, stack = [], self.game.stack
+        while self.state.pending_choice is None:
+            process_pending_triggers(self.state, stack)
+            if not stack.items or not isinstance(stack.items[-1], TriggeredStackItem):
+                break
+            for event in stack.resolve_top():
+                events += self.game.emit(event)
+        return events
 
     # --- zones -----------------------------------------------------------
 
@@ -196,10 +213,12 @@ class Table:
         assert not self._answers, f"answers left unused: {self._answers}"
 
     def answer(self, *answers: Answer) -> None:
-        """Answer the choices pending now, outside a priority loop."""
+        """Answer the choices pending now and those of the abilities that wait, outside a priority loop."""
         self._answers = list(answers)
+        self.settle()
         while self.state.pending_choice is not None and self._answers:
             self._answer(self.state.pending_choice)
+            self.settle()
         assert not self._answers, f"answers left unused: {self._answers}"
 
     def _answer(self, choice) -> None:
