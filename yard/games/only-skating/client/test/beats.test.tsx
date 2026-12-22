@@ -399,6 +399,9 @@ describe("a boss who gets back up", () => {
     const down = land.laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
     expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"]]);
     expect(down.view.encounter!.enemies.find((e) => e.uid === him)!.hp).toBe(0);
+    const gone = land.laid.find((c) => c.cue.t === "event" && c.cue.event.e === "defeated")!;
+    const back = land.laid.find((c) => c.beats.some((b) => b.beat === "arrive"))!;
+    expect([gone.at, back.at]).toEqual([down.at + down.dur, down.at + down.dur]);
     expect(beatsOf(land.laid, "arrive")).toEqual([{ beat: "arrive", who: FIG.foe(him), from: "floor" }]);
     const up = land.laid.find((c) => isMech(c, LINE, FOE_EV.gotUp))!;
     expect(up.beats).toEqual([{ beat: "status", who: FIG.foe(him), glyph: "gets_up", delta: half }, { beat: "hold", ms: HOLD.up }]);
@@ -422,10 +425,11 @@ describe("a boss who gets back up", () => {
     });
     const him = foeUid(s, "huntsman");
     const land = take(s, `endTurn:land:${him}`);
-    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "fall"]]);
+    // He goes over as one that will get up does, and goes only from there, once it has been read.
+    expect(beatsOf(land.laid, "defeat").map((b) => [b.who, b.how])).toEqual([[FIG.foe(him), "down"], [FIG.foe(him), "fall"]]);
     expect(beatsOf(land.laid, "arrive").some((b) => b.from === "floor")).toBe(false);
     const kept = land.laid.find((c) => isMech(c, LINE, FOE_EV.staysDown))!;
-    expect(kept.beats).toEqual([{ beat: "hold", ms: HOLD.forGood }]);
+    expect(kept.beats).toContainEqual({ beat: "hold", ms: HOLD.forGood });
     expect(fallenAt({ cue: kept.cue, beats: kept.beats, replay: 4, at: kept.at }, null)).toEqual({ uid: him, up: null, replay: 4, at: kept.at });
     expect(UP_SAYS.down).toBe("Three kinds: down for good");
   });

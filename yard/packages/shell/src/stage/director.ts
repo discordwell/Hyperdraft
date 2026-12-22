@@ -159,6 +159,8 @@ const KILL_GAP = 60;
 const CRUMPLE_MS = 280;
 /** How far over one lies that will get up again, and how much of its light it keeps. */
 const LIES = { turn: 78 * DEG, light: 0.42 } as const;
+/** One lying there that is to go after all lies on this long, then fades in the dark. */
+const LIES_ON = { still: 700, fades: 400 } as const;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
 const KNOCK_MARGIN = 3;
 
@@ -2045,6 +2047,11 @@ export class Director {
       r.leaveAt = t + beat.walk;
       return;
     }
+    if (t < r.lowUntil) {
+      r.alpha.to(t + LIES_ON.still, LIES_ON.fades, 0, ease.in);
+      r.leaveAt = t + LIES_ON.still + LIES_ON.fades;
+      return;
+    }
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") {
       // Left behind: off the stage's right edge in the pose it was in, as a train runs on past it. A killing blow's
       // knock lands first and holds where it took it, so the slide never stutters back.
@@ -2187,7 +2194,7 @@ export class Director {
     r.split.to(t, ms * 0.5, 0, ease.out);
     // It heaves itself up slowly, and is on its feet with a stamp.
     for (const c of [r.tilt, r.lift, r.lunge, r.knock]) c.to(t, ms, 0, ease.inOut);
-    r.spin.to(t, ms * 0.4, r.spin.at(t) * 0.82, ease.inOut).to(t + ms * 0.4, ms * 0.6, 0, ease.in);
+    r.spin.to(t, ms * 0.3, r.spin.at(t) * 0.86, ease.inOut).to(t + ms * 0.3, ms * 0.7, 0, ease.inOut);
     r.squash.to(t, ms, 0, ease.inOut).set(t + ms, 0.09).to(t + ms, 200, 0, ease.out);
     r.value.to(t + ms * 0.3, ms * 0.7, r.bright, ease.inOut);
     r.pose.cut(t + ms * 0.4, r.rest, ms * 0.6);

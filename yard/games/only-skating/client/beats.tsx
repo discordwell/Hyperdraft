@@ -210,23 +210,24 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, { beat: "sound", ...STAMP }];
   return risen(e, at) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
 }
-/** Whether foe `uid` falls after this event and is back on the board where it lay. */
-function getsBackUp(uid: number, cue: EventCue): boolean {
+/** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
+function goesOver(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const fall = list.findIndex((x, at) => at >= i && !isBlock(x) && x.e === "defeated" && x.enemy === uid);
-  return fall >= 0 && list.slice(fall + 1).some((x) => !isBlock(x) && x.e === "arrived" && x.enemy === uid);
+  return fall >= 0 && list.slice(fall + 1).some((x) => !isBlock(x) && ((x.e === "arrived" && x.enemy === uid) || (isMech(x, LINE, FOE_EV.staysDown) && x.about?.foe === uid)));
 }
 
-/** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, the music sinking as he lies there. */
+/** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, and the music sinks as he lies there. */
 const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 
 /**
- * One that will get back up goes over as the blow leaves him with nothing: his plate stands at 0 while he lies there,
- * which is what makes his getting up seen (2026-12-22: gone and back within half a second, it read as a flicker).
+ * One that gets back up goes over as the blow leaves him with nothing, his plate at 0 while he lies there, which is what
+ * makes his getting up seen (2026-12-22: gone and back within half a second, it read as a flicker). One kept down goes
+ * over the same way, so what kept him there is told apart.
  */
 function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
-  if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !getsBackUp(e.unit.uid, cue)) return [];
+  if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !goesOver(e.unit.uid, cue)) return [];
   return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD }];
 }
 
@@ -556,7 +557,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // On his feet, with what he has left said over him before anything else goes on.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "gets_up", e.n), hold(HOLD.up, at.level)];
     case FOE_EV.staysDown:
-      return [hold(HOLD.forGood, at.level)];
+      // He lies there while it is read, then goes.
+      return e.about?.foe === undefined ? [] : [{ beat: "defeat", who: FIG.foe(e.about.foe as number), how: "fall", weight: weightOf(FIG.foe(e.about.foe as number), at) }, hold(HOLD.forGood, at.level)];
     case FOE_EV.ate:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
     case FOE_EV.signed: {
@@ -649,8 +651,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
     case "intent":
       return getsUp(cue, at);
     case "defeated":
-      // One that gets back up went over as its health ran out (`goesDown`).
-      if (getsBackUp(e.enemy, cue)) return [];
+      // One that gets back up went over as its health ran out (`goesDown`), and is off the board only once that has run: a
+      // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
+      if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
       return [{ beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
     case "cardMoved":

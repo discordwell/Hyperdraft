@@ -61,6 +61,16 @@ describe("a figure that fell and gets up", () => {
       expect(s.x).toBeCloseTo(stood.x, 3);
     });
 
+  it("lies on a while where it went over, and fades there, when it is to go after all", () => {
+    const m = mount(CAST("blob"), { prune: false });
+    m.play([{ e: "down", who: "boss" }, { e: "fall", who: "boss", how: "fall" }]);
+    m.settle();
+    const goes = m.cues.filter((c) => c.d.beats.some((b) => b.beat === "defeat"))[1]!.t;
+    const [lying, late] = [m.look("boss", goes + 500)!, m.look("boss", goes + 1050)!];
+    expect([lying.alpha, Math.abs(lying.rotation) > 1.2]).toEqual([1, true]);
+    expect([late.alpha < 0.5, Math.abs(late.rotation) > 1.2]).toEqual([true, true]);
+  });
+
   it("lies with its whole length on the stage, however near the edge it stood", () => {
     const m = mount([{ id: "boss", art: "blob", x: 1400 }], { prune: false });
     m.play([{ e: "down", who: "boss" }]);

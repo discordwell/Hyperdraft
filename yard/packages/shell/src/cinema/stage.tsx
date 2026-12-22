@@ -66,8 +66,6 @@ export function makeStage(style:Cinema) {
           }
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
-        // Struck down, it lies as the blow left it.
-        if (pose.low) hit = Math.max(hit,Math.min(1,Math.abs(pose.rotation)));
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
