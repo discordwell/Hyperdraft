@@ -20,7 +20,7 @@ import { numberWord } from "./words.ts";
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food. */
-export type OwnCount = { readonly n: number; readonly of: number; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "health" };
+export type OwnCount = { readonly n: number; readonly of: number; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "health to go" };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -175,7 +175,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   mouth: {
-    count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health" } : null),
+    count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
     later: (own, at) => `At ${at(own.at)} health it goes out: all she holds swim out, and she frenzies.`,
     now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Her light is out."),
     // How much of her light is left, of 5.

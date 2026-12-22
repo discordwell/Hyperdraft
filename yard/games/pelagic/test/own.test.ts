@@ -127,7 +127,7 @@ describe("Auntie Glim", () => {
     const w = glim({ floor: ["grouper^2", "krill", "rockfish^3"], health: 77 });
     w.end([["grouper", "s"]]);
     alone(w);
-    expect([own(w).count, own(w).turned]).toEqual([{ n: 1, of: 5, what: "health" }, null]);
+    expect([own(w).count, own(w).turned]).toEqual([{ n: 1, of: 5, what: "health to go" }, null]);
     // The one whose strike puts it out comes home.
     const last = w.follower("rockfish").id;
     expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out." } });
