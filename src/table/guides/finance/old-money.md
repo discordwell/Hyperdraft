@@ -29,7 +29,7 @@ Nine cards fit in the hand. With two Geese, spend first and draw after.
 ## Against the other decks
 
 - Bull Run: even. All they do is attack, so everything early is a blocker. Where an Elephant was played you won three of four.
-- Bear Raid: a good match. Owe nothing, repay what they lend you at once, and Elephants finish it.
+- Bear Raid: long, and a little better for you. Repay what they lend you at once, for one Debt switches off half your cards, and let Elephants finish it.
 - Vulture Fund: even. Hyena costs you more than any other Trader. Crash is your best card: they won most matches in which it stayed in the hand.
 - Quick Money: even. They hit hardest at the start. Live to a Monopoly or an Elephant and it is yours.
 - The Deep End: even, and long. You borrow little, so Tripwire and Loan Shark wait in vain. Crash clears their small fish.

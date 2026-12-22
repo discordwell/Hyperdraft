@@ -290,11 +290,12 @@ _order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.
 
 
 def _compound(f, me):
-    if f.seats[_foe(me)].floor:
-        f.indebt(max(f.seats[_foe(me)].floor, key=f.attack), 1)
+    clean = [p for p in f.seats[_foe(me)].floor if not p.debt]
+    if clean:
+        f.indebt(max(clean, key=f.attack), 2)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, their strongest Trader gets 1 Debt and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, their strongest Trader without Debt gets 2 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -667,7 +668,7 @@ DECKS: dict[str, dict[str, int]] = {
                  "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
                  "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
+                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 1, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
     "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
                   "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,

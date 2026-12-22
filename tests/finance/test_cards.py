@@ -221,10 +221,10 @@ def test_downgrade():
 
 
 def test_compound_interest():
-    f = table(["Compound Interest", "Dove"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
+    f = table(["Compound Interest", "Dove"], [("Fox", 3), "Hare", "Hedgehog"], tape=[0, 0, 0, 0])
     do(f, "end")
     do(f, "end")
-    assert [at(f, name).debt for name in ("Fox", "Hare", "Dove")] == [2, 0, 0] and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Hedgehog", "Dove")] == [3, 2, 0, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
