@@ -24,6 +24,7 @@ import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
+import { MANNER } from "../mechanics/debt/manner.ts";
 import type { CaseLine, FoeDebt, FoeLine, Kind } from "../mechanics/types.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_FOE_EVS, HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS, SHAPE_KIND, dueFlag } from "../mechanics/types.ts";
