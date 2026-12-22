@@ -704,7 +704,7 @@ ${c.hint === null ? "" : `<dt>Hint symbol</dt><dd>${symbolChips(model, from, [c.
 ${enemies.length === 0 ? "" : `<h2>Enemies</h2><ul class="gallery enemies-grid small-grid">${enemies.map((e) => `<li>${enemyTile(model, from, e)}</li>`).join("")}</ul>`}
 ${people.length === 0 ? "" : `<h2>People</h2><ul class="strip people-strip">${people.map((p) => `<li>${personTile(from, p, true)}</li>`).join("")}</ul>`}
 ${hasSteps(model.game) ? `<h2>Steps</h2>
-<ol class="steps">${steps}</ol>` : ""}${partsOf(model, from, model.own.caseParts?.(d.id) ?? [])}
+<ol class="steps">${steps}</ol>` : ""}${partsOf(model, from, model.own.caseParts?.(d.id, model.game) ?? [])}
 ${waves}
 ${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${rich(c.optional.text, ro(model, from))}. When it fills: ${richFlags(model, from, c.optional.reward)}.</p>`}
 ${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${richFlags(model, from, c.rival.result)}.</p>`}

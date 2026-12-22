@@ -5,5 +5,6 @@ import { rewriteStep } from "./rewriteStep.ts";
 import { advance } from "./advance.ts";
 import { meter } from "./meter.ts";
 import { anySymbol } from "./anySymbol.ts";
+import { cuff } from "./cuff.ts";
 
-export const caseOps: CaseOps = { fill, spendLimit, rewriteStep, advance, meter, anySymbol };
+export const caseOps: CaseOps = { fill, spendLimit, rewriteStep, advance, meter, anySymbol, cuff };

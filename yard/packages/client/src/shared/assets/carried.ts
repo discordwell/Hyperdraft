@@ -1,0 +1,24 @@
+// The files the build carries. In a checkout every picture, relief and sound is asked for by its own address in public/,
+// and the tables here are empty. The build (scripts/carry.ts) writes these tables into the page: each file goes in under
+// a name that carries its content's hash, which the site's server lets a browser keep for a year, so a second visit
+// asks for none of them. What exists is known from the table, and nothing is asked of the server first.
+
+/** Each file's hash by its address in public/. */
+export const HASHES: Readonly<Record<string, string>> = {};
+/** The art folder's manifest and the sounds' index, or null where the page has to fetch them. */
+export const MANIFEST: unknown = null;
+export const SOUNDS: unknown = null;
+
+const NAMED = /^(.*?)(?:-[0-9a-f]{8})?\.(\w+)$/;
+
+/** The address to ask for the file that public/ has at `path`. */
+export function fileAt(path: string): string {
+  const hash = HASHES[path];
+  return hash === undefined ? path : hashed(path, hash);
+}
+
+/** Where the build puts the file of `path`. */
+export const hashed = (path: string, hash: string): string => `assets/${path.replace(/\.(\w+)$/, `-${hash}.$1`)}`;
+
+/** A file's name without its folder, its hash and its ending: "card.jab". */
+export const nameOf = (url: string): string => NAMED.exec(url.slice(url.lastIndexOf("/") + 1))?.[1] ?? "";

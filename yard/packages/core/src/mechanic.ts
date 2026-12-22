@@ -127,6 +127,8 @@ export type Acts<S extends Json = Json> = {
   readonly read?: (typed: string, at: TypedAt) => string | { readonly refused: string } | null;
   /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
   readonly apply: (es: EncSim, s: S, payload: string) => void;
+  /** They are weighed with the plays by whoever thinks a turn through (engine/step.ts playActionsOf), and undone like one. Absent: listed alone. */
+  readonly play?: true;
 };
 
 /** Where a played card goes as its play finishes: the pile's name, "top" for the top of the draw pile. */
@@ -731,7 +733,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * T7-pen-source): "the pen", so a loss it causes is said "loses 1 to the pen". Absent: its effects name no source.
    */
   readonly cause?: string;
-  /** What a player sees of its state, in the observation's `mech[id]`. */
+  /** What a player sees of its state, in the observation's `mech[id]`; null for nothing to see, and then it has no entry. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
   readonly narrate?: (view: Json, words: Words) => readonly string[];
@@ -1322,11 +1324,17 @@ export function mechPlayName(es: EncSim, card: CardUid, way: PlayWay): string {
   return m.plays === undefined ? "" : m.plays.name(es, mechState(es, m), card, way);
 }
 
-/** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. */
-export function mechActs(es: EncSim): readonly Extract<Action, { t: "mech" }>[] {
+/** Whether an action is a module's act that counts as a play (Acts `play`): undone like one. */
+export function isPlayAct(game: Game, a: Action): boolean {
+  return a.t === "mech" && modulesOf(game).some((m) => m.id === a.id && m.acts?.play === true);
+}
+
+/** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. `plays`: only those a turn's search weighs (Acts `play`), or only the rest. */
+export function mechActs(es: EncSim, plays?: "plays" | "rest"): readonly Extract<Action, { t: "mech" }>[] {
   const out: Extract<Action, { t: "mech" }>[] = [];
   for (const m of modulesOf(es.game)) {
     const acts = m.acts;
+    if (plays !== undefined && (acts?.play === true) !== (plays === "plays")) continue;
     if (acts !== undefined) for (const payload of guarded(es, m, "acts.menu", () => acts.menu(es, mechState(es, m)))) out.push({ t: "mech", id: m.id, payload });
   }
   return out;
@@ -1513,8 +1521,10 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
   for (const m of modulesOf(es.game)) {
     const observe = m.observe;
     if (observe === undefined) continue;
+    const view = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
+    if (view === null) continue;
     out ??= {};
-    out[m.id] = guarded(es, m, "observe", () => observe(es, mechState(es, m)));
+    out[m.id] = view;
   }
   return out;
 }

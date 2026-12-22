@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -779,14 +779,18 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
   // in the winning Work is carried out. 0 for the first game, whose modules state none.
   const owed = OWED * (enc.rack?.length ?? 0);
+  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
   const mech = mechValue(es) + owed;
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - (enc.unpaid === true ? UNPAID : 0);
-  let v = w.hp * hp + caseValue(es, w) + mech;
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
+  let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
-    v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
+    // Two who are one man (EnemyDef.shares) are not there to be beaten: health off them is no way on.
+    const hp = enemyDef(es.game.content, e.enemy).shares === true ? e.maxHp : e.hp;
+    v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (hp + e.block * 0.5) + w.enemyAlive;
     v += enemyStatusValue(e, w.enemyStatus, pace);
   }
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
@@ -824,13 +828,31 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed);
+  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */
 const OWED = 12;
-/** What a closed case that pays nothing is worth less than one that pays. */
-const UNPAID = 15;
+/**
+ * What a closed case that pays nothing is worth less than one that pays: more than the whole of a win, so a player gets
+ * out of a fight, or takes the way through it that pays nothing, only where staying in it would kill him.
+ */
+const UNPAID = 500;
+
+/** What it costs, in health, to have somebody join every ordinary case for the rest of the act (content `ActDef.joins`). */
+const HOUNDED = 30;
+const hounded = (es: EncSim): boolean => {
+  const joins = es.game.content.acts.find((a) => a.act === es.run.act)?.joins;
+  return joins !== undefined && es.run.flags.includes(joins.flag);
+};
+/** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
+function paysNothing(es: EncSim): boolean {
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0;
+  const way = wayPaid(es);
+  return way !== null && !pays(way) && caseDef(es.game.content, es.enc.caseId).pays!.some(pays);
+}
+/** What an elite's relic is worth, in health: lost with whoever the case says to spare. */
+const RELIC = 15;
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */
 const OPEN_BEND = 50;
