@@ -193,7 +193,7 @@ button.ware-remove { color: var(--paper); }
 .dialog .price, .dialog .fact { --cut: var(--ground); }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
-.pick:disabled { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
+.pick:disabled, .pick[aria-disabled="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }

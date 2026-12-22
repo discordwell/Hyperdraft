@@ -35,6 +35,8 @@ import { swallowReleaseClick } from "./click.ts";
 export type TipWords = {
   readonly title: string;
   readonly line: string;
+  /** What a press on the thing does, said after `line` until the explanation is held: held, it is pressed already. */
+  readonly press?: string | undefined;
   readonly math?: string | null;
   readonly key?: string | undefined;
   readonly extra?: TipExtra | undefined;
@@ -816,7 +818,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join())) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.press !== words.press || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join())) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
   });
   // Its anchor leaves the page: so does its tooltip.
   useEffect(() => () => tips.gone(id.current), []);

@@ -263,6 +263,9 @@ function RemoveTile(props: { readonly label: string; readonly price: number; rea
   );
 }
 
+/** Why the shop won't take a card, said at the dialog's foot when it is pressed: a finger never saw it in the browser's title. */
+const staysLine = (c: CardView): string => (c.type === "attack" ? "The shop won't take your last Attack." : `${c.name} can't be taken out of your deck.`);
+
 function RemoveDialog(props: { readonly obs: Observation; readonly price: number }) {
   const store = useStore();
   const snap = useSnap();
@@ -282,7 +285,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
           return (
             <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
-              <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : ": cannot be removed"}`} title={can ? undefined : "This card cannot be removed."} onClick={() => store.setRemoval({ pick: c.uid })}>
+              <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} aria-disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : `. ${staysLine(c)}`}`} onClick={() => store.setRemoval({ pick: c.uid })}>
                 <CardFace face={c} act={act} />
               </button>
             </div>
@@ -291,7 +294,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
       </div>
       <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
         <span className="serif" style={{ flex: 1 }}>
-          {picked === null ? "" : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
+          {picked === null ? "" : keyOf(obs, "removeCard", (a) => a.card === picked.uid) === null ? staysLine(picked) : `${picked.name}${picked.upgraded ? "+" : ""} leaves your deck.`}
         </span>
         <button type="button" onClick={() => store.setRemoval(null)}>
           BACK

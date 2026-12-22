@@ -185,6 +185,24 @@ describe("a card's held explanation", () => {
   });
 });
 
+describe("what a press on the thing does", () => {
+  // Regression (2026-12-22): an enemy held by a right click said "Press for its moves and its wiki page.", though the
+  // press had been made and the page's own button stood under the words.
+  it("is said as the pointer rests on it, and no more once it is held", async () => {
+    await assets();
+    const { store } = s1();
+    const draw = (on: boolean) => {
+      pageTips.show(pageTips.id(), { title: "Mugger", line: "HP 32 of 32.", press: "Press for its moves and its wiki page.", page: "e:mugger" }, el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      return html.replace(/<[^>]+>/g, "");
+    };
+    expect(draw(false)).toContain("HP 32 of 32. Press for its moves and its wiki page.");
+    expect(draw(true)).toContain("HP 32 of 32.");
+    expect(draw(true)).not.toContain("Press for");
+  });
+});
+
 describe("where an explanation stands", () => {
   const room = { w: 1000, h: 600 };
   it("is above its anchor, below where the top has no room, beside a card, and never past an edge", () => {

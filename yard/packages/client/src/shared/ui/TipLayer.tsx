@@ -224,9 +224,10 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
       {words.title}
     </div>
   );
-  const line = (words.line !== "" || words.key !== undefined) && (
+  const said = [words.line, held ? "" : (words.press ?? "")].filter((x) => x !== "").join(" ");
+  const line = (said !== "" || words.key !== undefined) && (
     <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-      {words.story === true ? words.line : <Words text={words.line} not={termOf(anchor)} />}
+      {words.story === true ? said : <Words text={said} not={termOf(anchor)} />}
       {words.key !== undefined && (
         <span className="keycap" data-tip-key={words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
           {words.key}
