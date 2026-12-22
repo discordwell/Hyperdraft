@@ -145,6 +145,15 @@ export class Actor {
     while (this.played.length > 10) this.played.shift();
   }
 
+  /** She comes in from `from`, over so long, to her own place, and has done nothing yet. */
+  comes(from: number, t: number, ms: number) {
+    const move = { ...moveOf("delve_pick"), pieces: [] }, { home } = this.ground;
+    this.played.push({
+      name: "comes", plan: { spot: null, lead: 0, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, move,
+      began: t, contacts: [t-TAIL], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
+    });
+  }
+
   /** A blow of hers landed at `t`; the replay is due to land the next `dur` after it. */
   landed(t: number, dur: number) {
     const r = this.last();

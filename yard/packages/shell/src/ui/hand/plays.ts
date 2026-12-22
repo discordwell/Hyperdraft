@@ -7,6 +7,9 @@
 // can only go one way (one foe standing takes an attack let go anywhere); with several places it stays up, its places
 // shown, for a press. Let go over the hand, or over nothing, it goes back.
 //
+// While a question is asked of the hand ("discard one"), a press on a card answers it, and so does letting it go over the
+// open table.
+//
 // A card that can't be played may still have somewhere to go (`why` beside its ways: a card too dear for her that Maren
 // takes as ink). It is shaded, it lifts, and it goes to those places alone: let go over the open table it goes back and
 // says why (ask pelagic2, 2026-12-22).
@@ -87,7 +90,10 @@ export type HandCard = {
   readonly says?: Says | null;
 };
 
-type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why">;
+type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why" | "answer">;
+
+/** Every way a card can go now: while a question is asked of the hand it goes one way, let go on the open table, and that answers. */
+const waysOf = (card: Playable): readonly Way[] => (card.answer === undefined ? card.ways : card.answer === null ? [] : [{ key: card.answer, at: TABLE }]);
 
 /** What a place does to the card held: plays it, takes a mark, lets a card of any number go, or sends it back. */
 type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null } | { readonly t: "give" } | { readonly t: "shut"; readonly word: string };
@@ -102,7 +108,7 @@ const BACK: Then = { t: "back" };
 const up = (marked: readonly string[] = []): Then => ({ t: "up", marked });
 
 /** Whether a card can be picked up at all: it can go somewhere. */
-export const lifts = (card: Playable): boolean => card.ways.length > 0 || card.any !== undefined || (card.gives ?? []).length > 0;
+export const lifts = (card: Playable): boolean => waysOf(card).length > 0 || (card.answer === undefined && (card.any !== undefined || (card.gives ?? []).length > 0));
 
 /** Whether it can be played: a card with a `why` may have somewhere to go and still not be played. */
 export const plays = (card: Playable): boolean => lifts(card) && card.why === undefined;
@@ -123,8 +129,9 @@ function part(r: Rect, i: number, n: number): Rect {
 export function spotsOf(card: Playable, places: readonly Place[], marked: readonly string[] = []): readonly Spot[] {
   return places.flatMap((p): readonly Spot[] => {
     const base = { ...p, exact: p.exact === true };
-    const ways = card.ways.filter((w) => w.at === p.name);
+    const ways = waysOf(card).filter((w) => w.at === p.name);
     if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key, ...(w.claims === undefined ? {} : { claims: w.claims }) } }));
+    if (card.answer !== undefined) return [];
     if (card.gives?.includes(p.name) === true) return [{ ...base, id: p.name, does: { t: "give" } }];
     if (card.any?.of.includes(p.name) === true) return [{ ...base, id: p.name, does: { t: "mark", marked: marked.includes(p.name) } }];
     if (card.any !== undefined && p.name === TABLE) return [{ ...base, id: p.name, does: { t: "go", key: card.any.go(marked) } }];

@@ -30,10 +30,13 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const c = parts?.(k).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true, hits: c.es.enc.enemies.length === 1 ? (c.landed ?? []).map((h) => h.amount) : [] };
   };
+  // What a card does when it burns is told by the fight as it stands.
+  const burning: Now | null = now?.fight != null && now.inHand !== null
+    ? { es: now.fight, ctx: { source: { src: "card", card: now.inHand, attack: true }, target: null, subject: null, paired: false }, known: true, hits: [] } : null;
   const words = data.says[side].replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
     const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : face.effect, steps, card, side);
-    return fill({ how, of, path: steps, as: as ?? null }, op, of === "" ? at(Number(steps[0])) : null);
+    return fill({ how, of, path: steps, as: as ?? null }, op, of === "" ? at(Number(steps[0])) : of === "b" ? burning : null);
   });
   return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
@@ -100,7 +103,7 @@ function amount(a: Amount, noun: Noun, whom = "", again = ""): string {
 /** How often a blow lands: " twice", ", once for each card you played this turn". */
 function times(a: Amount, now: Now | null): string {
   const n = typeof a === "number" ? a : (now === null ? null : read(a, now));
-  if (n !== null) return n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`;
+  if (n !== null && (n > 0 || typeof a === "number")) return n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`;
   const { base, of } = a as Exclude<Amount, number>;
   return base === 0 ? `, once for each ${each(of)}` : `, and again for each ${each(of)}`;
 }
@@ -131,8 +134,8 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   if (new Set(now.hits).size > 1) return `${now.hits.slice(0, -1).join(", ")} and ${now.hits.at(-1)!} damage${whom}`;
   // Every foe gives the same number, or the card says what it does to one with no marks.
   const n = read(op.amount, now, (x, foe) => lands(now, x, foe), true) ?? (aimless(op.amount) ? read(op.amount, now, (x) => lands(now, x, null)) : null);
-  if (n !== null) return `${n} damage${whom}${times(op.times, now)}`;
   const a = op.amount;
+  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${whom}${times(op.times, now)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }
 
@@ -154,7 +157,8 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
   const whom = op.op === "applyStatus" && op.target.sel === "allEnemies" ? " to every foe" : "";
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
-  return n === null ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${n === 0 && noun === cards ? "0 cards" : n === 0 && noun === fireflies ? "0 Fireflies" : number(n, noun)}${whom}`;
+  // Where a count comes to nothing yet, the card says what it counts.
+  return n === null || (n === 0 && typeof a !== "number") ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${number(n, noun)}${whom}`;
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */

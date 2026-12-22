@@ -163,7 +163,7 @@ describe("scales: what each cage card grows with (LN14)", () => {
       const words = wordsAt(g, g.content.cards[kindId(k)]!).slice(0, k === "slam" ? 1 : 2);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
     }
-    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/pushes hardest/);
+    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/hardest pusher/);
     expect(wordsAt(g, g.content.cards[kindId("slam")]!)[0]).toMatch(/if the bars hold/i);
   });
 

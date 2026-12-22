@@ -71,6 +71,17 @@ describe("a foe's last act on the page, on Hard", () => {
   });
 });
 
+// Regression (a first player, 2026-12-22): the Crawlers over the blocks covered the figures there.
+describe("a Crawler over a wall", () => {
+  it("hangs in the row of marks on a phone, whose block is all chips, and on the wall itself at a desk", () => {
+    const s = laid([{ key: "crawler" }], [null, null, { stands: "wall" }, { stands: "wall" }]);
+    const rows = (box: "desk" | "phone") => [...render(s, box).matchAll(/<div data-marks-at="(\d+)".*?<\/div>/gs)].filter((m) => m[0].includes('data-foe-thing="crawler"')).map((m) => [m[1], m[0].includes("opacity:0.42")]);
+    expect(rows("phone")).toEqual([["2", true], ["3", false]]);
+    expect(rows("desk")).toEqual([]);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box).split('data-foe-thing="crawler"'), box).toHaveLength(3);
+  });
+});
+
 describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
@@ -103,6 +114,32 @@ describe("a move that her row changes", () => {
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
     expect(head(laid([HORN], [null, null, null, null, { kind: "pick", tier: 3 }]))).toEqual([["hit", 12]]);
+  });
+});
+
+// 2026-12-22, asked for Act 3's rooms that cost nothing: what a foe does there is "shown on the block or the foe before Work".
+describe("the King's Miner's pick under her wall, on the page before Work", () => {
+  const miner = (turn: number, first: "cairn" | null = null) => laid([{ key: "household" }], [first, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
+
+  it("has its number on the wall's block and says why the wall is no help", () => {
+    const s = miner(2);
+    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
+    expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
+      ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
+      ["Pick", "The Miner's pick fires on block 2 for 18."],
+    ]);
+  });
+
+  // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
+  it("keeps its whole number in a phone's row of marks", () => {
+    expect(/data-marks-at="1".*?(<span data-sign="pick"[^>]*>)/s.exec(render(miner(2, "cairn"), "phone"))?.[1]).toContain("flex-shrink:0");
+  });
+
+  it("is said on his plate the turn before", () => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(render(miner(1), box), box).toContain("Next turn he digs under");
+      expect(render(miner(3), box), box).not.toContain("Next turn he digs under");
+    }
   });
 });
 

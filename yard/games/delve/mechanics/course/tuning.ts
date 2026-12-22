@@ -122,9 +122,14 @@ export const COURSE_TUNING: CourseTuning = {
   widthPerFound: 0,
 };
 
-/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */
+const tunings = new WeakMap<Game, CourseTuning>();
+/** The course's tuning in this game: the content's `tuning.mech.course` over the defaults, put together once a game. */
 export function courseTuning(game: Game): CourseTuning {
+  const known = tunings.get(game);
+  if (known !== undefined) return known;
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["course"] as Partial<CourseTuning> | undefined;
-  const t = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
-  return playsDeal(game, "you-broke-it") ? { ...t, toppleWalls: 1 } : t;
+  const base = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
+  const t = playsDeal(game, "you-broke-it") ? { ...base, toppleWalls: 1 } : base;
+  tunings.set(game, t);
+  return t;
 }

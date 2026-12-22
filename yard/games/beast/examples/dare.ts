@@ -92,7 +92,7 @@ const TIGHT = { ...LAB, deck: ONE_IN, shuffles: [["Double", "Found", "BarsA", "B
 // spare, on one thing alone, and Double Dare pays 15.
 const DARE_TIGHT: ModuleExample = {
   id: "dare-tight",
-  title: "Double Dare bets on 2 bars to spare or fewer; 6 bars hold a push of 4 on one thing, and it pays 15 prize money",
+  title: "Double Dare bets that the bars hold with 2 or fewer to spare; 6 bars hold a push of 4 on one thing, and it pays 15 prize money",
   teaches: [],
   setup: TIGHT,
   script: [

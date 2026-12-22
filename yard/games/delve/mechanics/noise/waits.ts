@@ -5,9 +5,10 @@
 //   who    the first that the noise had told, or owed for the winning Work, as heavy as it was told
 //   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise had
 //          told; by health alone for one she dug on for (`Wait.more`), so all of its price is the number the page shows
-//   when   the start of `waitTurn`, never the first turn, shown from it as any told arrival is
-//   where  with the act's boss; or in the next fight she walks into, for one woken between fights (`sendAhead`'s room). Won
-//          before he is in, that fight sends him on to the boss too; where it is the boss's own, he joins who waits there
+//   when   with the boss, the start of `waitTurn`, never the first turn, shown from it as any told arrival is; in the next
+//          fight he stands from its first turn, for the page she woke him on and the map both showed him
+//   where  with the act's boss; or in the next fight she walks into, for one woken between fights (`sendAhead`'s room), who is
+//          in as it opens. Where that is the boss's own fight, who waits there comes as many levels heavier as he had
 //
 // Why one: from six real decks at the Great Tor's door on Hard, six shuffles each, 36 of 36 were won with nobody waiting,
 // 34 with one at any level from 1 to 9 (5 to 11 health more lost, by the level), and 31 with two or with three.
@@ -31,9 +32,13 @@ export const joined = (waits: Wait | null, others: readonly Wait[], grows = 1): 
     return { ...w, level: w.level + grows, ...(more > 0 ? { more } : {}) };
   }, waits);
 
-/** He who waits in the room of the fight that opens (`room`: the boss's own, or any other), told, with the turn he comes on. */
+/**
+ * He who waits in the room of the fight that opens (`room`: the boss's own, or any other), told, with the turn he comes on.
+ * 2026-12-22: one woken between fights came on turn 2 and struck on turn 3, and the test players on Hard had won most
+ * plain fights by then, so waking him cost nothing. He stands there from the first turn, and strikes on the second.
+ */
 export function toldIn(t: Pick<NoiseTuning, "waitTurn">, run: Pick<RunState, "act" | "mech">, room: WaitRoom, own: Json | null): Told[] {
   const next = waitsIn(run, "next", own);
-  const w = room === "next" ? next : joined(waitsIn(run, "boss", own), next === null ? [] : [next]);
-  return w === null ? [] : [{ ...w, due: t.waitTurn, waited: room }];
+  const w = room === "next" ? next : joined(waitsIn(run, "boss", own), next === null ? [] : [next], next?.level);
+  return w === null ? [] : [{ ...w, due: room === "next" ? 1 : t.waitTurn, waited: room }];
 }

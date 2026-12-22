@@ -269,16 +269,16 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Frighten every loose thing 2. Calm the cage: every loose thing takes the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
-      "Frighten every loose thing 2. Calm the cage: every loose thing takes one and a half times the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
+      "Frighten every loose thing 2, then calm the cage: each takes the panic calmed as Fright, and a third goes up as bars. Quiet.",
+      "Frighten every loose thing 2, then calm the cage: each takes one and a half times the panic calmed as Fright, and a third goes up as bars. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4, and 4 more for each point of big noise this turn, but never past its nerve. Quiet.",
-      "Frighten a thing 4, and 6 more for each point of big noise this turn, but never past its nerve. Quiet.",
+      "Frighten a thing 4, and 4 more for each point of big noise, but never past its nerve. Quiet.",
+      "Frighten a thing 4, and 6 more for each point of big noise, but never past its nerve. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
-      "For the rest of the fight, every Loud number of 3 or more also puts up that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
-      "For the rest of the fight, every Loud number of 3 or more also puts up one and a half times that many bars as it lands. Put up 4 bars. Used up. Loud 2.",
+      "This fight, each Loud of 3 or more puts up as many bars. Put up 4 bars. Used up. Loud 2.",
+      "This fight, each Loud of 3 or more puts up half again as many bars. Put up 4 bars. Used up. Loud 2.",
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
@@ -292,7 +292,7 @@ describe("the Volume's words, as the cage renders them", () => {
   it("Speaker Stack opens with its rule, never as the bar cards that stay", () => {
     for (const t of [0, 1] as const) {
       const mine = openingOf(text("speaker_stack", t) ?? "");
-      expect(mine).toMatch(/^For the rest of the fight/);
+      expect(mine).toMatch(/^This fight/);
       for (const k of ["put_up_bars", "steel_bars"] as const) expect(openingOf(text(k, t) ?? "")).not.toBe(mine);
     }
   });
@@ -307,7 +307,7 @@ describe("the Volume's words, as the cage renders them", () => {
   // words are words.ts `cageCardText`'s, not this part's: this fails until the integrator says core's `pocket` there.
   it("Air Horn and Wall of Sound say they stay in hand, as they do", () => {
     // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
-    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Not played, it stays in your hand as your turn ends\./);
+    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Unplayed, it stays in your hand\./);
   });
 });
 

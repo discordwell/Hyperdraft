@@ -38,7 +38,7 @@ export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number,
 export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, past: boolean, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
   let pass = amount;
   const struck: WallStruck[] = [];
-  const walls = c.built.filter((b) => onCourse(b) && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
+  const walls = c.built.filter((b) => onCourse(b) && b.health > 0 && b.uid !== c.mined && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
     if (pass <= 0) break;
     // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one, and a hit that reaches past
