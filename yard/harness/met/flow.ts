@@ -4,12 +4,14 @@
 // Every value a game's code makes is followed from its literal: into the records and arrays that hold it, through what is
 // read out of them by name, into the functions it is handed to and out of them again. A line is asked for once it comes to
 // anything outside the game's own code (the page, the shell, the rules' core), or is put into another string. A function
-// is read only once something calls it, so a line that only dead code reads is a line nobody asks for.
+// is read only once something calls it, so a line that only dead code reads is a line nobody asks for. A record's maker
+// (`fight("the-gate", ...)`) makes another record at each call, and of a list that is searched by a field
+// (`scenes.find((s) => s.key === key)`) only those records are taken that can pass.
 //
 // It errs one way. What it cannot follow counts as asked for, with all that hangs from it: so what it does name as unused
 // is unused, and it misses some. The one place it judges is a record read by a key it cannot know (`LINES[moment]`): an
 // entry there counts as asked for when its key is named anywhere else in the code, or can be made by a template there, or
-// when somebody goes through the record's keys.
+// when somebody goes through the record's keys. So it misses a field that nobody reads of records that go out whole.
 
 import type { Node } from "../../packages/shell/node/ast.ts";
 import type { Line } from "./written.ts";
@@ -39,6 +41,10 @@ export type Entry = { readonly path: string; readonly name: string | null };
 export type Asked = {
   /** The lines asked for, each with the functions that hand it out of the game's code (marked.ts `siteOf`). */
   readonly by: ReadonlyMap<Line, ReadonlySet<string>>;
+  /** Those of them that hand out the line by itself, and not somewhere inside a record that goes out whole. */
+  readonly alone: ReadonlyMap<Line, ReadonlySet<string>>;
+  /** The function a line is written in, for one that is not simply there once its module is loaded. */
+  readonly madeIn: ReadonlyMap<Line, string>;
   /** The lines only a module held back asks for. */
   readonly later: ReadonlySet<Line>;
   /** Every module that runs. */
@@ -52,7 +58,7 @@ export type Asked = {
 };
 
 type Str = { readonly t: "str"; readonly text: string; readonly line: Line | null };
-type Fn = { readonly t: "fn"; readonly node: Node; readonly scope: Scope; readonly path: string; readonly params: Var[]; readonly rest: Obj; readonly ret: Var; live: boolean; out: boolean };
+type Fn = { readonly t: "fn"; readonly node: Node; readonly scope: Scope; readonly path: string; readonly params: Var[]; readonly rest: Obj; readonly ret: Var; /** A maker of records as one call of it has it: how many of them called one another to come to it; 0 for any other. */ readonly deep: number; live: boolean; out: boolean };
 type Slot = { readonly v: Var; readonly from: Set<number> };
 type Obj = {
   readonly t: "obj";
@@ -104,7 +110,12 @@ const tokens = (s: string): string[] => (s.length > 400 ? [] : [s, ...(/\p{L}+ \
 
 /** The string methods that give the same line back, changed a little. */
 const SAME = new Set(["replace", "replaceAll", "trim", "trimEnd", "trimStart", "slice", "substring", "toUpperCase", "toLowerCase", "normalize", "padEnd", "padStart", "concat", "toString", "valueOf"]);
+/** A record's maker is followed apart at each call, this many of them inside one another. */
+const DEEP = 6;
 const ASKS = new Set(["includes", "startsWith", "endsWith", "indexOf", "lastIndexOf", "localeCompare", "charCodeAt", "codePointAt", "search", "test"]);
+
+/** After a site where a record went out whole, for what hangs from it. */
+const WHOLE = "*";
 
 export function follow(src: Source, entries: readonly Entry[], held: readonly Entry[] = []): Asked {
   const queue: [(v: Val) => void, Val][] = [];
@@ -133,12 +144,20 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
   // ---- What is asked for -------------------------------------------------------------------------------------------
 
   const by = new Map<Line, Set<string>>();
+  const alone = new Map<Line, Set<string>>();
+  const madeIn = new Map<Line, string>();
+  const note = (of: Map<Line, Set<string>>, line: Line, site: string): void => {
+    const had = of.get(line);
+    if (had === undefined) of.set(line, new Set([site]));
+    else had.add(site);
+  };
   const read = (s: Str, path: string): void => {
     if (s.line === null) return;
-    const had = by.get(s.line);
-    if (had === undefined) by.set(s.line, new Set([path]));
-    else had.add(path);
+    if (!path.endsWith(WHOLE)) note(alone, s.line, path);
+    note(by, s.line, path.endsWith(WHOLE) ? path.slice(0, -WHOLE.length) : path);
   };
+  /** Every string that went out, and so may come back from there. */
+  const gone = new Set<string>();
   /** It goes out of the game's own code: all that hangs from it may be read there, and its functions called. */
   const out = (v: Var, path: string): void => {
     if (v === ANY || v === PLAIN || v.out.has(path)) return;
@@ -147,14 +166,16 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
   };
   const outVal = (x: Val, path: string): void => {
     if (x === "any" || x === "plain") return;
-    if (x.t === "str") return read(x, path);
+    if (x.t === "str") return gone.add(x.text), read(x, path);
     if (x.t === "fn") return outFn(x);
     if (x.out.has(path)) return;
     x.out.add(path);
     names(x);
-    eachProp(x, (_, s) => out(s.v, path));
-    out(x.rest, path);
-    if (x.keys !== null) out(x.keys, path);
+    // A list hands out each thing in it; a record, whatever of it is read there.
+    const held = x.array || path.endsWith(WHOLE) ? path : `${path}${WHOLE}`;
+    eachProp(x, (_, s) => out(s.v, held));
+    out(x.rest, held);
+    if (x.keys !== null) out(x.keys, held);
   };
   const outFn = (f: Fn): void => {
     if (f.out) return;
@@ -196,7 +217,7 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
   const get = (base: Var, name: string, to: Var, from = 0): void =>
     on(base, (b) => {
       if (b === "any") return add(to, "any");
-      if (b === "plain" || b.t === "str" || b.t === "fn") return name === "length" ? add(to, "plain") : b === "plain" || b.t === "fn" ? add(to, "any") : undefined;
+      if (b === "plain" || b.t === "str" || b.t === "fn") return name === "length" ? add(to, "plain") : b !== "plain" && b.t === "fn" ? add(to, "any") : undefined;
       if (name === "length" || name === "size") return add(to, "plain");
       if (b.array && !/^\d+$/.test(name)) return;
       flow(slot(b, name, from).v, to);
@@ -286,14 +307,20 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     if (i === undefined) ownerOf.set(n, (i = objects++));
     return i;
   };
+  /** Every key a record is written with. */
+  const keys = new Set<string>();
+  /** How many times each short string is written. */
+  const written = new Map<string, number>();
   const gather = (n: Node, path: string): void => {
     if (n.type === "ObjectExpression") for (const p of n["properties"] as readonly Node[]) if (p.type === "Property" && !p["computed"]) {
       const key = String(p["key"].name ?? p["key"].value);
       whole.add(key);
       tags.add(key);
+      keys.add(key);
       name(plainName(key), owner(n));
     }
     if (n.type === "Literal" && typeof n["value"] === "string") {
+      if (n["value"].length < 40) written.set(n["value"], (written.get(n["value"]) ?? 0) + 1);
       if (n["value"].length < 40) whole.add(n["value"]);
       for (const t of tokens(n["value"])) name(t, 0);
     }
@@ -384,7 +411,7 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     return m;
   };
   const jsonVar = (x: unknown, names: boolean): Var => {
-    if (typeof x === "string") { if (names) for (const t of tokens(x)) name(t, 0); return holding({ t: "str", text: x, line: null }); }
+    if (typeof x === "string") { written.set(x, (written.get(x) ?? 0) + 1); if (names) for (const t of tokens(x)) name(t, 0); return holding({ t: "str", text: x, line: null }); }
     if (x === null || typeof x !== "object") return PLAIN;
     const o = obj(Array.isArray(x));
     const own = objects++;
@@ -611,7 +638,10 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
 
   const paramOf = (p: Node): Node => (p.type === "TSParameterProperty" ? p["parameter"] : p);
   const paramsOf = (n: Node): readonly Node[] => ((Array.isArray(n["params"]) ? n["params"] : (n["params"]?.items ?? [])) as readonly Node[]).map(paramOf).filter((p) => !(p.type === "Identifier" && p["name"] === "this"));
-  const fnOf = (n: Node, scope: Scope, at: At): Fn => ({ t: "fn", node: n, scope, path: at.path, params: paramsOf(n).map(() => new Var()), rest: obj(true), ret: new Var(), live: false, out: false });
+  const fnOf = (n: Node, scope: Scope, at: At): Fn => ({ t: "fn", node: n, scope, path: at.path, params: paramsOf(n).map(() => new Var()), rest: obj(true), ret: new Var(), deep: 0, live: false, out: false });
+  const bare = (n: Node): Node => (/^(?:Parenthesized|TSAs|TSSatisfies|TSNonNull)Expression$/.test(n.type) ? bare(n["expression"]) : n);
+  /** `(key, title) => ({ key, title })`: the record it gives at one call is not the one it gives at another. */
+  const isMaker = (f: Fn): boolean => f.node.type === "ArrowFunctionExpression" && f.node["body"].type !== "BlockStatement" && bare(f.node["body"]).type === "ObjectExpression";
   const waiting: Fn[] = [];
   const live = (f: Fn): void => {
     if (f.live) return;
@@ -633,12 +663,16 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     if (body.type === "BlockStatement") block(body["body"], scope, at);
     else flow(value(body, scope, at), f.ret);
   };
+  /** How deep a maker called there is, or 0 where it is not followed apart: in what the game does once it has loaded, one record for all calls will do. */
+  const deepAt = (at: At): number => (at.fn === null ? 1 : at.fn.deep === 0 || at.fn.deep >= DEEP ? 0 : at.fn.deep + 1);
   const call = (f: Var, args: readonly Arg[], to: Var, at: At): void =>
     on(f, (x) => {
       if (typeof x === "string" || x.t !== "fn") {
         for (const a of args) out(a.v, at.site);
         return add(to, "any");
       }
+      const deep = deepAt(at);
+      if (deep > 0 && isMaker(x)) x = { ...x, params: x.params.map(() => new Var()), rest: obj(true), ret: new Var(), deep, live: false, out: false };
       const params = paramsOf(x.node);
       let spreads = false;
       for (const [i, a] of args.entries()) {
@@ -725,6 +759,60 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     }
   };
   const one = (v: Var): Arg => ({ v, spread: false });
+  /** What a test of a list may let through, settled when all else has been followed (`mayPass`). */
+  const tested: { readonly test: Fn; readonly at: At; readonly el: Obj; readonly to: Var; given: boolean }[] = [];
+  /** `s.key === key`, and any such joined by `||` and `&&`: a test that can say no by what is written in a record. */
+  const isTest = (n0: Node, param: string): boolean => {
+    const n = bare(n0);
+    if (n.type === "LogicalExpression") return n["operator"] === "||" ? isTest(n["left"], param) && isTest(n["right"], param) : n["operator"] === "&&" && (isTest(n["left"], param) || isTest(n["right"], param));
+    return n.type === "BinaryExpression" && n["operator"] === "===" && fieldIn(n, param) !== null;
+  };
+  const fieldIn = (n: Node, param: string): { readonly field: string; readonly other: Node } | null => {
+    for (const [a, b] of [[n["left"], n["right"]], [n["right"], n["left"]]] as const) {
+      const m = bare(a);
+      if (m.type === "MemberExpression" && !m["computed"] && m["object"].type === "Identifier" && m["object"]["name"] === param) return { field: m["property"].name, other: bare(b) };
+    }
+    return null;
+  };
+  /** `find` and `filter`: what may pass goes to `to`, or into the one list `filter` gives. */
+  const passing = (all: Var, f: Var, to: Var, at: At, lists: { readonly of: Obj; readonly list: Obj } | null): void => {
+    call(f, [one(all), one(PLAIN)], new Var(), at);
+    on(f, (test) => {
+      const param = typeof test === "object" && test.t === "fn" && test.node["body"]?.type !== "BlockStatement" ? named1(test) : null;
+      if (typeof test === "string" || test.t !== "fn" || param === null || !isTest(test.node["body"], param)) return lists === null ? flow(all, to) : add(to, lists.of);
+      const into = lists === null ? to : lists.list.rest;
+      if (lists !== null) add(to, lists.list);
+      on(all, (el) => (typeof el === "string" || el.t !== "obj" || el.array ? add(into, el) : void tested.push({ test, at, el, to: into, given: false })));
+    });
+  };
+  const named1 = (f: Fn): string | null => { const p = paramsOf(f.node)[0]; return p?.type === "Identifier" ? p["name"] : null; };
+  /** What a test compares a field with, followed once for each function that tests. */
+  const others = new Map<Fn, Map<Node, Var>>();
+  const otherOf = (test: Fn, n: Node, at: At): Var => {
+    const had = others.get(test) ?? new Map<Node, Var>();
+    others.set(test, had);
+    const v = had.get(n) ?? value(n, test.scope, at);
+    had.set(n, v);
+    return v;
+  };
+  const mayPass = (n0: Node, param: string, el: Obj, test: Fn, at: At): boolean => {
+    const n = bare(n0);
+    if (n.type === "LogicalExpression" && n["operator"] !== "??") {
+      const [a, b] = [mayPass(n["left"], param, el, test, at), mayPass(n["right"], param, el, test, at)];
+      return n["operator"] === "||" ? a || b : a && b;
+    }
+    const it = n.type === "BinaryExpression" && n["operator"] === "===" ? fieldIn(n, param) : null;
+    if (it === null || el.rest.vals.size > 0) return true;
+    const own = [...(el.props.get(it.field)?.v.vals ?? [])];
+    const mine = own.flatMap((v) => (typeof v === "object" && v.t === "str" ? [v.text] : []));
+    if (mine.length < own.length || (own.length === 0 && it.other.type !== "Literal")) return true;
+    const text = textOf(it.other);
+    if (text !== null && !(it.other["expressions"]?.length > 0)) return mine.includes(text);
+    if (it.other.type !== "Identifier" && it.other.type !== "MemberExpression") return true;
+    const other = otherOf(test, it.other, at).vals;
+    // From outside comes only what went out, or what is written or made in some other place.
+    return [...other].some((v) => (v === "plain" ? false : typeof v === "object" && v.t === "str" ? mine.includes(v.text) : mine.some((x) => gone.has(x) || (written.get(x) ?? 0) > 1 || whole.has(x) === false || keys.has(x) || isMade(x))));
+  };
   /**
    * A method of an array, a Map or a Set. `site`: the one list, and the one pair in it, that this call gives whatever it is
    * called on, so that a list made from itself round a loop is one list.
@@ -735,11 +823,18 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     const f = args[0]?.v ?? PLAIN;
     const self = holding(o);
     switch (method) {
-      case "map": add(to, list); return call(f, [one(all), one(PLAIN), one(self)], list.rest, at);
+      case "map":
+        add(to, list);
+        return on(f, (x) => {
+          // Of a list of records, each has its own record of what a maker makes of it.
+          if (typeof x === "object" && x.t === "fn" && isMaker(x) && deepAt(at) > 0) return on(all, (el) => call(holding(x), [one(holding(el)), one(PLAIN), one(self)], list.rest, at));
+          return call(holding(x), [one(all), one(PLAIN), one(self)], list.rest, at);
+        });
       case "flatMap": { const got = new Var(); add(to, list); on(got, (v) => (typeof v === "object" && v.t === "obj" && v.array ? flow(inside(v), list.rest) : add(list.rest, v))); return call(f, [one(all), one(PLAIN), one(self)], got, at); }
-      case "filter": case "sort": case "toSorted": add(to, o); return args.length === 0 ? undefined : call(f, [one(all), one(method === "filter" ? PLAIN : all)], new Var(), at);
+      case "filter": return passing(all, f, to, at, { of: o, list });
+      case "sort": case "toSorted": add(to, o); return args.length === 0 ? undefined : call(f, [one(all), one(all)], new Var(), at);
       case "slice": case "reverse": case "toReversed": case "values": if (o.keys === null) return add(to, o); flow(o.rest, list.rest); return add(to, list);
-      case "find": case "findLast": flow(all, to); add(to, "plain"); return call(f, [one(all), one(PLAIN)], new Var(), at);
+      case "find": case "findLast": add(to, "plain"); return passing(all, f, to, at, null);
       case "at": case "pop": case "shift": return flow(all, to);
       case "some": case "every": case "findIndex": case "findLastIndex": add(to, "plain"); return call(f, [one(all), one(PLAIN)], new Var(), at);
       case "forEach": return call(f, [one(all), one(o.keys ?? PLAIN), one(self)], new Var(), at);
@@ -798,15 +893,20 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
 
   // ---- Expressions -------------------------------------------------------------------------------------------------
 
+  const lineAt = (at: At, n: Node): Line | null => {
+    const line = src.line(at.path, n.start);
+    if (line !== null && at.fn !== null) madeIn.set(line, at.site);
+    return line;
+  };
   const value = (n: Node, scope: Scope, at: At): Var => {
     switch (n.type) {
       case "Literal": {
         if (typeof n["value"] !== "string") return PLAIN;
-        return holding({ t: "str", text: n["value"], line: src.line(at.path, n.start) });
+        return holding({ t: "str", text: n["value"], line: lineAt(at, n) });
       }
       case "TemplateLiteral": {
         for (const x of n["expressions"] as readonly Node[]) out(value(x, scope, at), at.site);
-        const line = src.line(at.path, n.start);
+        const line = lineAt(at, n);
         const text = textOf(n) ?? "";
         if (n["expressions"].length === 0) return holding({ t: "str", text, line });
         return line === null ? ANY : holding({ t: "str", text, line }, "any");
@@ -949,7 +1049,12 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
         const kids = slot(props, "children", 0).v;
         for (const c of n["children"] as readonly Node[]) flow(child(c, scope, at), kids);
         const of = tag.type === "JSXIdentifier" && /^[a-z]/.test(tag["name"]) ? null : jsxName(tag, scope);
-        if (of === null) { outVal(props, at.site); return ANY; }
+        if (of === null) {
+          names(props);
+          eachProp(props, (_, s) => out(s.v, at.site));
+          out(props.rest, at.site);
+          return ANY;
+        }
         const drawn = new Var();
         call(of, [one(holding(props))], drawn, at);
         out(drawn, at.site);
@@ -968,7 +1073,7 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
     return r;
   };
   const child = (n: Node, scope: Scope, at: At): Var => {
-    if (n.type === "JSXText") { const line = src.line(at.path, n.start); return line === null ? PLAIN : holding({ t: "str", text: n["value"], line }); }
+    if (n.type === "JSXText") { const line = lineAt(at, n); return line === null ? PLAIN : holding({ t: "str", text: n["value"], line }); }
     if (n.type === "JSXExpressionContainer") return n["expression"].type === "JSXEmptyExpression" ? PLAIN : value(n["expression"], scope, at);
     if (n.type === "JSXSpreadChild") return value(n["expression"], scope, at);
     return value(n, scope, at);
@@ -996,7 +1101,8 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
             flow(s.v, u.to);
             moved = true;
           }
-      if (moved) continue;
+      for (const x of tested) if (!x.given && mayPass(x.test.node["body"], named1(x.test)!, x.el, x.test, x.at)) { x.given = true; add(x.to, x.el); moved = true; }
+      if (moved || queue.length > 0) continue;
       if (far) return;
       far = true;
     }
@@ -1019,5 +1125,5 @@ export function follow(src: Source, entries: readonly Entry[], held: readonly En
   for (const e of held) start(e);
   settle();
   const nobody = new Set<number>();
-  return { by, later: new Set([...by.keys()].filter((l) => !first.has(l))), modules: reached, tags, globs: loaded, named: (k) => isNamed(k, nobody) };
+  return { by, alone, madeIn, later: new Set([...by.keys()].filter((l) => !first.has(l))), modules: reached, tags, globs: loaded, named: (k) => isNamed(k, nobody) };
 }

@@ -48,7 +48,7 @@ it("tells a line nobody asks for from one no run met, one met by chance and one 
   expect(w.unused.map((l) => l.key)).toEqual(["SAID.never"]);
   expect(adviceOf(m.id, w)).toBe("1 of 4 written lines is used by no code: pnpm yard met --game made");
 
-  const p = await playRuns({ manifest: m, texts: w.lines.map((l) => l.text), pictures: [], runs: 40, workers: 1, seconds: 40 });
+  const p = await playRuns({ manifest: m, written: w, runs: 40, workers: 1, seconds: 40 });
   expect(p.runs.map((r) => r.why).filter((x) => x !== null)).toEqual([]);
   const told = Object.fromEntries(fatesOf(w, p).map((t) => [t.line.key.slice("SAID.".length), t]));
   expect(told["never"]!.fate).toBe("unused");

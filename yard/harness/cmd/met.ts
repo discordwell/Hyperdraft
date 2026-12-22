@@ -48,7 +48,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   mkdirSync(dirname(out), { recursive: true });
   if (v.unused === true) writeFileSync(out, listOf(w, null, null, lineAt));
   else {
-    const p = await playRuns({ manifest: m, texts: w.lines.map((l) => l.text), pictures: w.pictures.all.map((x) => x.name), runs, workers, seconds });
+    const p = await playRuns({ manifest: m, written: w, runs, workers, seconds });
     const told = fatesOf(w, p);
     const pictures = pictureFates(w, p);
     for (const l of metSaid(w, p, told, pictures)) console.log(l);

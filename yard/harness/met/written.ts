@@ -17,7 +17,64 @@ export type Line = {
 };
 
 /** A line's key in its parts: `SIGNALS.sister.choices[1].then` in four, its places in a list left open (`choices[]`). */
-export const partsOf = (key: string): readonly string[] => key.replace(/\[\d+\]/g, "[]").split(/\.(?![^(]*\))/);
+export const partsOf = (key: string): readonly string[] => splitOf(key.replace(/\[\d+\]/g, "[]"));
+const splitOf = (key: string): readonly string[] => key.split(/\.(?![^(]*\))/);
+
+export const folderOf = (file: string): string => file.slice(0, file.lastIndexOf("/") + 1);
+
+/** The same field of other records, `PEOPLE.*.was`: each way to leave one of a line's parts but the last open, those over many records first. `part`: which of its parts that is. */
+export type Like = { readonly name: string; readonly part: number; readonly lines: Line[]; readonly records: Set<string> };
+export function likes(lines: readonly Line[]): (l: Line) => readonly Like[] {
+  const by = new Map<string, Like>();
+  const of = new Map<Line, Like[]>();
+  for (const l of lines) {
+    const parts = partsOf(l.key);
+    const mine: Like[] = [];
+    const into = (where: string, name: string, record: string, part: number): void => {
+      const id = `${where} ${name}`;
+      let like = by.get(id);
+      if (like === undefined) by.set(id, (like = { name, part, lines: [], records: new Set() }));
+      like.lines.push(l);
+      like.records.add(record);
+      mine.push(like);
+    };
+    for (let i = 0; i < parts.length - 1; i++) into(i === 0 ? folderOf(l.file) : l.file, parts.map((p, k) => (k === i ? "*" : p)).join("."), `${i === 0 ? l.file : ""} ${parts[i]}`, i);
+    // The records of a list: `cast[3].want` is one of `cast[].want`.
+    const list = parts.slice(0, -1).findIndex((p) => p.includes("[]"));
+    if (list >= 0) into(l.file, parts.join("."), l.key.slice(0, l.key.lastIndexOf(".")), list);
+    of.set(l, mine);
+  }
+  return (l) => (of.get(l) ?? []).filter((x) => x.records.size >= 3).sort((a, b) => b.records.size - a.records.size);
+}
+
+/** What a line is said of, among others like it: a person, a scene, a part. */
+export type Thing = {
+  readonly key: string;
+  /** The list or the record it stands in, by its file. */
+  readonly among: string;
+  /** What it is called there: `maud`, `[14](a1-notice)`. */
+  readonly name: string;
+  /** The id the rules know it by, where its key has one. */
+  readonly id: string | null;
+};
+export function thingsOf(lines: readonly Line[]): (l: Line) => Thing {
+  const like = likes(lines);
+  const had = new Map<Line, Thing>();
+  return (l) => {
+    let t = had.get(l);
+    if (t !== undefined) return t;
+    const parts = splitOf(l.key);
+    const at = Math.min(like(l)[0]?.part ?? parts.length - 2, parts.length - 1);
+    const upTo = parts.slice(0, Math.max(at, 0) + 1);
+    // `SAID.sailing[2]` is one of the ways to say one thing; `cast[2].name` is of the third of the cast.
+    if (upTo.length === parts.length) upTo.push(upTo.pop()!.replace(/\[\d+\]$/, ""));
+    const last = upTo.at(-1)!;
+    const [, list = "", name] = /^(.*?)((?:\[\d+\]|\().*)$/.exec(last) ?? [];
+    const before = [...upTo.slice(0, -1), ...(list === "" ? [] : [list])].join(".");
+    had.set(l, (t = { key: `${l.file} ${upTo.join(".")}`, among: `${l.file}${before === "" ? "" : ` ${before}`}`, name: name ?? last, id: /\(([^)]*)\)/.exec(last)?.[1] ?? (last.includes("[") ? null : last) }));
+    return t;
+  };
+}
 
 /** The modules whose strings are written to be read: a folder of story or content, or a file named for its words. */
 const DATA = /(?:^|\/)(?:story|content|bible|words|wiki|deals)\/|(?:^|\/)(?:words|names|said|says|intro|lines|text|story|credits)\.tsx?$/;
