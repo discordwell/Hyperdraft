@@ -27,7 +27,9 @@ import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { COMPOSED, DEPTH_OF_ACT, FIG, KEY, VALUE, ZONE, composeTag, mechOf } from "./shape.tsx";
+import { besideLanes } from "./table.tsx";
+import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf } from "./shape.tsx";
+import { orderOf, sameOrder } from "./turn.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -146,23 +148,19 @@ export const facts: FactsTable<Shape> = {
     return at;
   },
   reach: [ZONE.hand],
-  // Maren, each follower and each foe as the observation holds them: statuses (New and Tapped are the fall's; a kin's
-  // Grown is in its power and toughness, and no mark of its own), and each foe's intent as the chips the fight draws, unread while a dark hunter's strike is hidden. An
-  // intent with no part (a Hesitate) shows nothing.
+  // Maren, each follower and each foe as the observation holds them: the statuses written beside a figure. New and Tapped
+  // are bodies on the water (a bubble, a creature lying over) and a kin's Grown is in its power and toughness; a strike is
+  // its lane, and a kin's move is where it stands, so the one intent written is what a hunter does beside its strike.
   figures: (o) => {
     const sc = o.screen;
     if (sc.view !== "encounter") return [];
-    const fall = mechOf(o)?.fall ?? null;
-    const followers = fall?.followers ?? [];
-    const kin = new Map((fall?.kin ?? []).map((k) => [k.uid, k]));
+    const kin = new Set((mechOf(o)?.fall.kin ?? []).map((k) => k.uid));
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
-      ...followers.map((f) => ({ figure: FIG.follower(f.id), statuses: { ...(f.isNew ? { new: 1 } : {}), ...(f.tapped && !f.isNew ? { tapped: 1 } : {}) }, intent: null })),
-      ...sc.enemies.map((x) => ({
-        figure: FIG.foe(x.uid as number),
-        statuses: kin.has(x.uid as number) ? { ...held({ ...x.statuses, grown: 0 }), ...(kin.get(x.uid as number)!.tapped ? { tapped: 1 } : {}) } : held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null || x.intent.parts.length === 0 ? null : { unread: false, chips: x.intent.parts.flatMap(heldChips) },
-      })),
+      ...sc.enemies.map((x) => {
+        const chips = besideLanes(x);
+        return { figure: FIG.foe(x.uid as number), statuses: held(kin.has(x.uid as number) ? { ...x.statuses, grown: 0 } : x.statuses), intent: chips.length === 0 ? null : { unread: false, chips: chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
+      }),
     ];
   },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
@@ -251,8 +249,25 @@ function kindOf(o: Observation, l: Legal<Shape>): string | null {
 }
 
 /**
+ * The next key that puts her fish where the fall proposes they act (`FallView.proposed`, the module's own plan), or null
+ * once they are there: a fixed player's orders, for a walk of the fights. The page proposes nothing to a player.
+ */
+export function proposedKey(o: PgObs): ActionKey | null {
+  const text = mechOf(o)?.fall.proposed ?? null;
+  const plan = text === null || o.turn === null ? null : draftOf(text);
+  if (plan === null) return null;
+  for (const [id, ways] of Object.entries(o.turn!.choices)) {
+    const want = orderOf(plan, Number(id));
+    if (sameOrder(want, orderOf(o.turn!.draft, Number(id)))) continue;
+    const key = ways.find((w) => sameOrder(w.order, want))?.key ?? null;
+    if (key !== null) return key;
+  }
+  return null;
+}
+
+/**
  * The fixed policy's key, whatever the page. In a fight: a scry's first answer; a choice's first pick, else done; in the
- * spend step its DONE; else a play with no foe, then one with a foe, then END TURN on the draft the fall proposes. On
+ * spend step its DONE; else a play with no foe, then one with a foe, then her fish where the fall proposes, then END TURN. On
  * the board: the way to a stop of a kind not met yet, else the first way; at a Rest, rest (Study once); at an Unknown,
  * its first way. A reward's first card or keepsake; the cleaners left; Study finished. Null when the run is over.
  */
@@ -270,7 +285,7 @@ function policyKey(s: PgState, met: ReadonlySet<string>): ActionKey | null {
       if (t.spend?.open === true) return t.end.key;
       const plays = legal.filter((l) => packOf(l)?.t === "play");
       const play = plays.find((l) => (packOf(l) as { readonly target: unknown }).target === null) ?? plays[0];
-      return play?.key ?? t.end.key;
+      return play?.key ?? proposedKey(o) ?? t.end.key;
     }
     case "board": {
       const ways = legal.filter((l) => packOf(l)?.t === "travel");

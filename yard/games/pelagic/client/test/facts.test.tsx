@@ -11,7 +11,7 @@ import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import { engine } from "../engine.tsx";
-import { FORECAST, facts, frames, heldChips, isAfterField } from "../facts.tsx";
+import { facts, frames, heldChips, isAfterField } from "../facts.tsx";
 import client from "../index.tsx";
 import type { PgObs, PgState } from "../shape.tsx";
 import { FIG, VALUE, ZONE, mechOf } from "../shape.tsx";
@@ -74,7 +74,7 @@ describe("the numbers a page marks", () => {
       const truth = facts.truth(obsOf(f));
       for (const e of page(f)) {
         const field = e.attrs["data-value-of"];
-        if (field === undefined || FORECAST.includes(field) || isAfterField(field)) continue;
+        if (field === undefined || isAfterField(field)) continue;
         const shown = firstNumber(e.text);
         if (shown === null) continue;
         if (truth[field] === undefined) unknown.add(`${field} (${f.id})`);
@@ -83,33 +83,6 @@ describe("the numbers a page marks", () => {
     }
     expect([...unknown]).toEqual([]);
     expect(wrong).toEqual([]);
-  });
-
-  // The outcome strip is a forecast of END TURN, not the state (facts.tsx `FORECAST`): each number is the engine's
-  // forecast, and stands under END TURN's claim of the same number where the forecast is sure, which the sweep holds to
-  // the step.
-  it("but the outcome strip's, each the engine's forecast, under END TURN's claim of it where the forecast is sure", () => {
-    let read = 0;
-    let claimed = 0;
-    for (const f of fights) {
-      const t = obsOf(f).turn;
-      const out = t?.outcome ?? null;
-      for (const e of page(f)) {
-        const field = e.attrs["data-value-of"];
-        if (field === undefined || !FORECAST.includes(field) || t === null || out === null) continue;
-        read++;
-        const shown = firstNumber(e.text);
-        expect(shown, `${f.id}: ${field}`).toBe(field === VALUE.hunterLoses ? out.hunter : out.maren.afterBlock);
-        let claim: El | null = e;
-        while (claim !== null && claim.attrs["data-says"] === undefined) claim = claim.parent;
-        if (claim === null) continue;
-        claimed++;
-        expect((claim.attrs["data-says-on"] ?? "").split(" ").map(decodeURIComponent), `${f.id}: ${field}`).toContain(t.end.key);
-        expect(Number(claim.attrs["data-says-n"]), `${f.id}: ${field}`).toBe(shown);
-      }
-    }
-    expect(read).toBeGreaterThan(0);
-    expect(claimed).toBeGreaterThan(0);
   });
 
   it("give the fall's own numbers, each follower's and each foe's", () => {

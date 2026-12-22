@@ -264,7 +264,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: hidden },
     strikes: strikesOf(es, read),
-    parts: Object.fromEntries((fallOf(es) === null ? [] : strikesAhead(es, fallOf(es)!, draft.orders)).map((x) => [x.striker, x.parts])),
+    strikers: Object.fromEntries((fallOf(es) === null ? [] : strikesAhead(es, fallOf(es)!, draft.orders)).map((x) => [x.striker, x])),
     after: withDoubt(read, hidden, draft),
   };
 }

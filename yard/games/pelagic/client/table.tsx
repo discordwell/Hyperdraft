@@ -125,17 +125,19 @@ const ROW_RULE = { wholeMost: 0 } as const;
  */
 export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSlot[] {
   const z = sizesOf(box);
+  // On a phone the cards rest side by side, as wide as leaves each its picture and its cost, never less than a tap: past
+  // that the hand scrolls along (fight.tsx).
+  if (formOf(box) === "phone") {
+    const w = Math.max(PHONE.tap + 6, Math.min(z.card.w, Math.floor((l.hand.w - z.gap * (n - 1)) / Math.max(1, n))));
+    return Array.from({ length: n }, (_, i) => ({ x: i * (w + z.gap), y: 0, w, h: z.card.h, spine: false, inSight: w }));
+  }
   const laid = handRow(n, l.hand.w, z.card, z.gap, z.least, ROW_RULE);
   const row = laid.map((s, i) => {
     const next = i + 1 < n ? laid[i + 1] : undefined;
     const under = next === undefined ? 0 : s.x + s.w - next.x;
     return s.spine && under <= 2 * facePad(s.w) ? { ...s, spine: false, inSight: s.w } : s;
   });
-  // On a phone a fan never shows a finger less than a tap of a card (LN4011): past that the cards keep a tap's step and
-  // the hand scrolls along (fight.tsx).
-  const step = PHONE.tap + 2;
-  if (box.form !== "phone" || row.length < 2 || row[1]!.x - row[0]!.x >= step) return row;
-  return row.map((s, i) => ({ ...s, x: i * step, y: 0, w: z.card.w, h: z.card.h, inSight: i < row.length - 1 ? step : z.card.w }));
+  return row;
 }
 
 // ---- the foes ---------------------------------------------------------------------------------------------------------
@@ -244,6 +246,12 @@ export function foeIntent(e: EnemyView): Intent | null {
   const i = e.intent;
   if (i === null || i.hesitate) return null;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+}
+
+/** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait. A kin's is where it stands. */
+export function besideLanes(e: EnemyView): readonly IntentChip[] {
+  const i = isHunter(e) ? foeIntent(e) : null;
+  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "call", "wait", "hidden"].includes(c.glyph));
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------

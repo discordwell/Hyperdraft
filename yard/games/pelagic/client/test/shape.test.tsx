@@ -12,8 +12,6 @@ describe("the client's own keys", () => {
 
   it("read back as what made them", () => {
     for (const o of orders) expect(readKey(KEY.order(3, o))).toEqual({ t: "order", follower: 3, order: o });
-    expect(readKey(KEY.ring(4))).toEqual({ t: "ring", follower: 4 });
-    expect(readKey(KEY.ringOff)).toEqual({ t: "ring", follower: null });
     expect(readKey(KEY.ink(true))).toEqual({ t: "ink", on: true });
     expect(readKey(KEY.ink(false))).toEqual({ t: "ink", on: false });
     expect(readKey(KEY.spend(17))).toEqual({ t: "spend", card: 17 });

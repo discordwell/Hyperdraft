@@ -46,10 +46,13 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   const y = (v: number): number => (v * H) / LEAST.h;
   const zone = { l: 186, t: y(24), r: Math.max(846, Math.min(1010, W * 0.485)), b: y(262) };
   const hunter = { x: W - 236, y: y(158) };
+  // Her life stands clear of the numbers of those who wait beside it, however large a small screen writes both.
+  const bar = Math.max(160, (letterOf(k, 27, 15) * 4.7) / k);
+  const waits = 164 + (letterOf(k, 20, 13) * 1.35) / k;
   return {
     k, W, H, phone, y,
     maren: { x: 346, y: y(396) },
-    marenBar: { x: 346, y: y(534) },
+    marenBar: { x: Math.max(374, waits + bar + 6), y: y(534) },
     hunter,
     hunterBar: { x: W - 200, y: y(292) },
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
@@ -61,8 +64,9 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   };
 }
 
+const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, px);
 /** A size for words and numbers: `u` units, but never under `px` design pixels. */
-export const letter = (m: Measure, u: number, px: number): number => Math.max(u * m.k, px);
+export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
 
 /** A place inside the attack zone, from 0 to 1 across and down, and back. */
 export const inZone = (m: Measure, p: Pt): Pt => ({ x: lerp(m.zone.l + 78, m.zone.r - 74, clamp(p.x)), y: lerp(m.zone.t + 50, m.zone.b - 50, clamp(p.y)) });

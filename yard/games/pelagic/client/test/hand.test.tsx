@@ -14,6 +14,7 @@ import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.t
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { SPINE_LEAST, WHOLE_LEAST } from "../../../../packages/shell/src/ui/hand.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
@@ -66,14 +67,15 @@ describe("a hand of the most cards the game holds", () => {
         const box = boxOf(w, h, form);
         const laid = layoutFor(m, box);
         if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid.l, most);
+        const slots = slotsOf(box, laid, most);
         const at = `${most} cards on a ${form} at ${w}x${h}`;
         expect(slots.length, at).toBeGreaterThanOrEqual(most);
         for (const s of slots) {
           expect(s.x, at).toBeGreaterThanOrEqual(0);
-          expect(s.x + s.w, at).toBeLessThanOrEqual(laid.l.hand.w + 0.5);
+          // A phone's hand scrolls along past the cards a finger can tell apart in its room.
+          if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
           if (s.spine) expect(s.inSight, at).toBeGreaterThanOrEqual(SPINE_LEAST - 1);
-          else expect(s.w, at).toBeGreaterThanOrEqual(WHOLE_LEAST);
+          else expect(s.w, at).toBeGreaterThanOrEqual(form === "desk" ? WHOLE_LEAST : PHONE.tap);
         }
         // Whole cards never lie one over another.
         const whole = slots.filter((s) => !s.spine);
@@ -94,7 +96,7 @@ describe("the hand as the window widens", () => {
         const box = boxOf(w, 768, "desk");
         const laid = layoutFor(m, box);
         if (laid === null) throw new Error("no layout");
-        const slots = slotsOf(box, laid.l, n);
+        const slots = slotsOf(box, laid, n);
         if (before !== null)
           for (let i = 0; i < slots.length; i++) {
             const at = `${n} cards, ${w - step} to ${w} wide, card ${i + 1}`;

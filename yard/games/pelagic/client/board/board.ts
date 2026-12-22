@@ -63,7 +63,7 @@ export type Kin = {
 export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; readonly does: Does; readonly ate: number };
 
 /** A lane: a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
-export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean };
+export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin lies turned now: it wakes, and strikes, in the hunt's turn. */ readonly tapped: boolean };
 
 export type Board = {
   /** The fight and turn it is of: a new one lets everyone settle. */
@@ -138,7 +138,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
   const pulled = new Map((out?.strikes ?? []).flatMap((s) => s.guards.filter((g) => out!.pulled.includes(g.follower)).map((g) => [g.follower, s.ref] as const)));
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
-    const body = a?.body ?? null;
+    // One that strikes is as it strikes; another, as her turn ends.
+    const body = out?.strikers[f.id] ?? a?.body ?? null;
     return {
       id: f.id,
       fig: FIG.follower(f.id),
@@ -154,7 +155,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
       takes: a?.takes ?? 0,
       strike: a?.strike ?? null,
       past: a?.past ?? 0,
-      parts: out?.parts[f.id] ?? [],
+      parts: out?.strikers[f.id]?.parts ?? [],
       doubt: a?.doubt ?? false,
       pulled: pulled.get(f.id) ?? null,
     };
@@ -200,8 +201,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
   });
   const lanes: Lane[] = foes.flatMap((e): Lane[] => {
     const uid = e.uid as number;
-    if (e.intentHidden === true) return [{ ref: strikeOf(e), foe: uid, amount: 0, times: 1, flags: [], comes: true, lands: 0, reaches: 0, guards: [], fig: FIG.foe(uid), hidden: true }];
-    return shown.filter((x) => x.foe === uid).map((x) => ({ ...x, fig: FIG.foe(uid), hidden: false }));
+    const tapped = kin.some((k) => k.uid === uid && k.tapped);
+    if (e.intentHidden === true) return [{ tapped, ref: strikeOf(e), foe: uid, amount: 0, times: 1, flags: [], comes: true, lands: 0, reaches: 0, guards: [], fig: FIG.foe(uid), hidden: true }];
+    return shown.filter((x) => x.foe === uid).map((x) => ({ ...x, fig: FIG.foe(uid), hidden: false, tapped }));
   });
 
   const cut = draft?.ink === true || mech.ink.given ? mech.ink.cut : null;

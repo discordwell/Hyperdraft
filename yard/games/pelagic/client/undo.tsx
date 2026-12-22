@@ -69,10 +69,10 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     padding: 2,
     boxSizing: "border-box",
     display: "flex",
-    flexDirection: kept === null ? "row" : "column",
+    flexDirection: kept === null && !phone ? "row" : "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: kept === null ? 6 : 1,
+    gap: kept === null && !phone ? 6 : 1,
     background: "var(--chip)",
     color: "var(--on-chip)",
     border: `1.5px ${kept === null ? "solid" : "dashed"} var(--chip-frame)`,
@@ -84,12 +84,12 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     opacity: depth === 0 && kept === null ? 0.55 : 1,
     zIndex: 13,
   };
-  const word = phone ? 15 : 16;
+  const word = phone ? 13 : 16;
   return (
     <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
       {kept === null ? (
         <>
-          <Arrow size={20} />
+          <Arrow size={phone ? 18 : 20} />
           <span data-words="undo" style={{ fontSize: word }}>
             UNDO
           </span>

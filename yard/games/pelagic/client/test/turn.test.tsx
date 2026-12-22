@@ -21,7 +21,7 @@ import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf } from "../shape.tsx";
-import { BUTTON_KEY, orderOf, outcomeOf, played, quiet, sameOrder, withOrder } from "../turn.tsx";
+import { BUTTON_KEY, ahead, orderOf, outcomeOf, played, quiet, sameOrder, withOrder } from "../turn.tsx";
 import { seedTaking } from "./runs.ts";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
@@ -52,8 +52,8 @@ function statesOf(seed: number, bot: BotKind, cap: number): PgState[] {
 }
 
 const states = [statesOf(1, "greedy", 300), statesOf(2, "greedy", 300), statesOf(1, "random", 200), statesOf(2, "random", 200), statesOf(3, "random", 200), statesOf(seedTaking("random", ["spendOpen"]), "random", 200)].flat();
-/** Turn states with no ring open and no spend step: the page as a turn starts or between changes. */
-const turns = states.filter((s) => s.ring === null && !s.spending && engine.observe(s).turn !== null);
+/** Turn states with no spend step: the page as a turn starts or between changes. */
+const turns = states.filter((s) => !s.spending && engine.observe(s).turn !== null);
 
 /** The modules' events inside a step's `endTurn` block: Maren's end of the turn, before the hunt acts. */
 function endTurnEvents(log: Log<GameEvent>): GameEvent[] {
@@ -145,26 +145,22 @@ describe("a follower's orders", () => {
       const t = engine.observe(s).turn!;
       const es = quiet(s.inner);
       for (const [id, cs] of Object.entries(t.choices)) {
-        // A ring is offered while it holds an order to change to; one that holds none offers the order standing alone.
-        const ring = KEY.ring(Number(id));
-        const offered = keysOf(s).includes(ring);
-        const open = offered ? go(s, ring).state : s;
         for (const c of cs) {
           const key = KEY.order(Number(id), c.order);
           expect(c.why).toBe(payloadsOf(es.game).problem(es, payloadText(withOrder(t.draft, Number(id), c.order))));
           if (c.key === null) {
-            expect(engine.step(open, key).ok).toBe(false);
+            expect(engine.step(s, key).ok).toBe(false);
             refused++;
             continue;
           }
           expect(c.key).toBe(key);
-          if (!offered) {
-            expect(sameOrder(c.order, orderOf(t.draft, Number(id)))).toBe(true);
-            continue;
-          }
-          const after = go(open, key).state;
+          // The order it has is no key of the page's; every other it may take is, with no menu before it.
+          const has = sameOrder(c.order, orderOf(t.draft, Number(id)));
+          expect(keysOf(s).includes(key)).toBe(!has);
+          if (has) continue;
+          const after = go(s, key).state;
+          expect(sameOrder(orderOf(after.draft!, Number(id)), c.order)).toBe(true);
           expect(payloadsOf(es.game).problem(es, payloadText(after.draft!))).toBeNull();
-          expect(after.ring).toBeNull();
           taken++;
         }
       }
@@ -188,15 +184,28 @@ describe("a follower's orders", () => {
     expect(n).toBeGreaterThan(10);
   });
 
-  it("are offered for a shut ring only as a drag gives them: an Eat and a guard", () => {
-    for (const s of turns.slice(0, 150)) {
+  it("asked of a fish still in the hand are the turn as it would stand: the same answer as once it is given", () => {
+    // The kin that will hold it and every number under it, before it is let go (the owner, 2026-12-21: "defenders draw
+    // lines to show their interception intent!").
+    let asked = 0;
+    let held = 0;
+    for (const s of turns.filter((_, i) => i % 4 === 0)) {
       const t = engine.observe(s).turn!;
-      for (const key of keysOf(s)) {
-        const m = /^order:([0-9]+):([sgetw])/.exec(key);
-        if (m !== null) expect(["e", "g"]).toContain(m[2]);
+      for (const [id, cs] of Object.entries(t.choices)) for (const c of cs) {
+        const now = ahead(t, Number(id), c.order);
+        if (c.key === null) {
+          expect(now).toBeNull();
+          continue;
+        }
+        if (sameOrder(c.order, orderOf(t.draft, Number(id)))) continue;
+        const given = engine.observe(go(s, c.key).state).turn!;
+        expect({ blocks: now!.blocks, outcome: now!.outcome }).toEqual({ blocks: given.blocks, outcome: given.outcome });
+        asked++;
+        held += now!.blocks.length;
       }
-      expect(t.ring).toBeNull();
     }
+    expect(asked).toBeGreaterThan(100);
+    expect(held).toBeGreaterThan(10);
   });
 });
 

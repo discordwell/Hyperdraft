@@ -1,7 +1,7 @@
 // UNDO (the owner, 2026-12-21: "also, undo button!"; "I like how Beast did undo, where when you draw a card (something
 // that you couldn't know beforehand) you can't do that and then undo"). Every step of a turn that shows nothing hidden
 // is taken back by one press, each kind of it played here: a card played (a source laid, a follower, a trick), a look's
-// answer, an order given by its ring or by a drag, the ink, the spend step's marks; a step that drew or
+// answer, a fish put where it is to act, the ink, the spend step's marks; a step that drew or
 // showed a card is not, and then UNDO says so on its face. It stands by the hand and END TURN, says its word, and is a
 // finger's size on a phone. Every card, foe and number is read from the pack. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/undo.test.tsx
@@ -64,7 +64,7 @@ const blocksOf = (log: unknown): readonly LogEntry[] => (log as readonly LogEntr
 /** A step's kind, as the owner names the steps of a turn, from the step `r` the engine took from `s`. */
 function kindOf(s: PgState, r: { readonly state: PgState; readonly action: Shape["action"] }): string {
   const a = r.action;
-  if (a.t === "client") return a.key.t === "order" ? (s.ring === a.key.follower ? "order (ring)" : "order (drag)") : a.key.t;
+  if (a.t === "client") return a.key.t;
   if (a.action.t !== "play") return a.action.t;
   const fall = (o: PgObs) => (o.screen.view === "encounter" ? ((o.screen as unknown as { mech?: { fall?: { sources: unknown[]; followers: unknown[] } } }).mech?.fall ?? null) : null);
   const f0 = fall(engine.observe(s));
@@ -117,7 +117,7 @@ describe("UNDO takes back", () => {
         met.set(kind, (met.get(kind) ?? 0) + 1);
       }
     }
-    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "ring", "order (ring)", "order (drag)", "ink", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
+    for (const kind of ["source laid", "follower played", "trick played", "scryPlace", "order", "ink", "spendOpen", "spend", "spendBack"]) expect(met.get(kind) ?? 0, kind).toBeGreaterThan(0);
     // What stays is what showed a card or a move: no step that showed nothing is kept.
     expect([...kept.keys()].every((k) => !k.endsWith(": step")), [...kept.keys()].join("; ")).toBe(true);
   });
@@ -158,7 +158,7 @@ describe("UNDO takes back", () => {
         if (steps.length < 2 || steps[0]!.state.inner.screen.screen !== "encounter") continue;
         const session = new Session(GAME, steps[0]!.state, { mode: "fixture", store: null, profile: engine.profiles.fresh });
         // Where an undo stops: after the last step that showed something, else the turn's start. Each step the player
-        // made after it is one press; a ring opened goes with its order.
+        // made after it is one press.
         let stop = steps[0]!.state;
         let made = 0;
         for (const st of steps) {
@@ -168,12 +168,11 @@ describe("UNDO takes back", () => {
           if (keptBy(r.action, blocksOf(r.log)) !== null) {
             stop = r.state;
             made = 0;
-          } else if (readKey(st.key)?.t !== "ring") made++;
+          } else made++;
         }
         let n = 0;
         while (session.undo()) n++;
-        const ringsOnly = made === 0;
-        if (!ringsOnly) expect(n, steps.map((x) => x.key).join(" ")).toBe(made);
+        expect(n, steps.map((x) => x.key).join(" ")).toBe(made);
         expect(session.obs()).toEqual(engine.observe(stop));
         presses += n;
         turns++;
@@ -184,42 +183,22 @@ describe("UNDO takes back", () => {
   });
 });
 
-describe("UNDO and the menus of a turn (the undo check, 2026-12-21)", () => {
+describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
   const session = (s: PgState): Session<Shape> => new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
   const take = (q: Session<Shape>, ...keys: readonly ActionKey[]) => keys.forEach((k) => expect(q.act(k).ok, k).toBe(true));
   /** A turn with two followers that each have an order to change to. */
-  const two = fights.map((x) => x.state).find((s) => s.ring === null && !s.spending && Object.values(engine.observe(s).turn?.choices ?? {}).filter((cs) => cs.filter((c) => c.key !== null).length > 1).length >= 2)!;
+  const two = fights.map((x) => x.state).find((s) => !s.spending && Object.values(engine.observe(s).turn?.choices ?? {}).filter((cs) => cs.filter((c) => c.key !== null).length > 1).length >= 2)!;
   const t = engine.observe(two).turn!;
   const ids = Object.keys(t.choices).map(Number).filter((id) => t.choices[id]!.filter((c) => c.key !== null).length > 1);
   const change = (id: number): ActionKey => t.choices[id]!.find((c) => c.key !== null && JSON.stringify(c.order) !== JSON.stringify(orderOf(t.draft, id)))!.key!;
 
-  it("with orders standing open and none given, one press shuts them and leaves the order before them", () => {
-    // Regression: it shut the ring and took back the step before it too.
-    const [a, b] = ids as [number, number];
-    const q = session(two);
-    take(q, KEY.ring(a), change(a));
-    const given = JSON.stringify((q.obs() as PgObs).turn!.draft);
-    take(q, KEY.ring(b));
-    expect(q.undo()).toBe(true);
-    expect((q.obs() as PgObs).turn!.ring).toBeNull();
-    expect(JSON.stringify((q.obs() as PgObs).turn!.draft)).toBe(given);
-    // The next takes the order back, its own ring with it.
-    expect(q.undo()).toBe(true);
-    expect(q.undoDepth()).toBe(0);
-  });
-
-  it("goes past orders opened and shut again, and past the spend step's BACK, to the step made before", () => {
+  it("goes past the spend step's BACK, to the step made before", () => {
     // Regression: BACK was a step of its own, so UNDO opened the spend step again.
-    const [a, b] = ids as [number, number];
-    const q = session(two);
-    take(q, KEY.ring(a), change(a), KEY.ring(b), KEY.ringOff);
-    expect(q.undoKey()).toBe(change(a));
-    expect(q.undo()).toBe(true);
-    expect(q.undoDepth()).toBe(0);
+    const [a] = ids as [number, number];
     const over = overLimit(two);
     const p = session(over);
     const [first] = (engine.observe(over).screen as unknown as { hand: { uid: number }[] }).hand;
-    take(p, KEY.ring(a), change(a), KEY.spendOpen, KEY.spend(first!.uid), KEY.spendBack);
+    take(p, change(a), KEY.spendOpen, KEY.spend(first!.uid), KEY.spendBack);
     expect(p.undoKey()).toBe(change(a));
     expect(p.undo()).toBe(true);
     expect(p.obs()).toEqual(engine.observe(over));
@@ -320,7 +299,7 @@ function undoIn(html: string): { readonly tag: string; readonly box: { x: number
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe("UNDO on the page", () => {
-  const turn = fights.find((x) => x.state.ring === null && engine.observe(x.state).turn !== null && engine.observe(x.state).screen.view === "encounter" && (engine.observe(x.state).screen as unknown as { hand: unknown[] }).hand.length >= 3)!.state;
+  const turn = fights.find((x) => engine.observe(x.state).turn !== null && engine.observe(x.state).screen.view === "encounter" && (engine.observe(x.state).screen as unknown as { hand: unknown[] }).hand.length >= 3)!.state;
 
   it("stands by the hand and END TURN, says its word, and is a finger's size on a phone, at every size of both forms", () => {
     // Regression (2026-12-21): a 40 px arrow with no word at the stage's top left, which the owner never found.
@@ -330,23 +309,23 @@ describe("UNDO on the page", () => {
         const store = storeOf(turn);
         const html = page(store, box);
         const u = undoIn(html);
-        const l = layoutFor(store.getSnapshot().model, box)!.l;
+        const l = layoutFor(store.getSnapshot().model, box)!;
         const at = `${form} ${w}x${h}`;
         expect(u.words, at).toBe("UNDO");
         expect(u.box, at).toEqual(l.undo);
-        // Off the stage, beside the turn's controls: in the band on a desk, in the rail on a phone.
-        expect(u.box.y, at).toBeGreaterThanOrEqual(form === "desk" ? l.bandTop : l.outcome.y);
+        // Off the water, in the band, beside the turn's controls.
+        expect(u.box.y, at).toBeGreaterThanOrEqual(l.bandTop);
         if (form === "desk") {
           // Over END TURN, its right edge END TURN's, beside the hand.
           expect(u.box.x + u.box.w, `${at}: over END TURN`).toBe(l.endTurn.x + l.endTurn.w);
           expect(l.endTurn.y - (u.box.y + u.box.h), `${at}: just over END TURN`).toBeLessThan(40);
           expect(u.box.x, `${at}: right of the hand`).toBeGreaterThanOrEqual(l.hand.x + l.hand.w);
         } else {
-          expect(u.box.x, at).toBeGreaterThanOrEqual(l.stage.x + l.stage.w);
-          expect(l.ink.y - (u.box.y + u.box.h), `${at}: over the ink`).toBeLessThan(12);
+          expect(u.box.x, `${at}: between the ink and END TURN`).toBeGreaterThan(l.ink.x + l.ink.w);
+          expect(u.box.x + u.box.w, at).toBeLessThan(l.endTurn.x);
           expect(Math.min(u.box.w, u.box.h), at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["sources", l.sources], ["outcome", l.outcome], ["stage", l.stage]] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
+        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
       }
   });
 

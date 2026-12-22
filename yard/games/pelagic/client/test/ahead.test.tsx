@@ -26,11 +26,11 @@ const DESK: DesignBox = r.box;
 function modelOf(s: GameState): Model {
   const o = observe(game, s);
   return {
-    obs: { ...o, turn: null, gang: gangOf(o) },
+    obs: { ...o, turn: null, plan: null, gang: gangOf(o) },
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { aim: null, scene: 0, removal: false, kept: null },
+    local: { aim: null, pick: null, scene: 0, removal: false, kept: null },
     shell: { drawer: null } as unknown as ShellState,
   };
 }

@@ -381,6 +381,9 @@ function Peek(props: { readonly card: HandCard; readonly at: Point; readonly siz
   );
 }
 
+/** How tall a phone's card is drawn, of which its slot shows the head. */
+const PHONE_CARD_H = 148;
+
 /** The peek's size on a phone: a printed card's proportions, as tall as the water and the hand leave it. */
 export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w: number; readonly h: number } {
   const h = Math.min(232, l.stage.h - 12);
@@ -660,7 +663,7 @@ export function Fight(props: Props) {
           const h = hands.hand[i];
           // An empty slot draws nothing, the cards keeping their places.
           if (h === undefined) return null;
-          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1, ...(phone ? { overflow: "hidden", borderRadius: 8 } : {}) } as const;
           const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
           const fan = { "data-fan": ZONE.hand };
           const chosen = choice === null ? null : (m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === h.uid; })?.key ?? null);
@@ -668,9 +671,7 @@ export function Fight(props: Props) {
           const marked = spending && t?.spend?.marked.includes(h.uid) === true;
           const plays = choice === null && !spending ? playsOf(m.legal, h.uid) : [];
           const says = choice !== null ? choiceSays(h.uid, chosen) : playSays(h.uid, plays);
-          // On a phone every card rests as its spine, its cost and its name (no rules at a finger's size); its whole
-          // face is the peek's, on a tap.
-          const spine = phone || r.spine;
+          const spine = r.spine;
           const cf = faceOf(h, h.uid);
           // A spine keeps its name in sight only where the name fits there whole (`nameInSight`); else the peek shows it.
           const sight = spine ? nameInSight(cf.title, costRoom(cf), r.spine ? r.inSight : r.w, r.w) : r.inSight;
@@ -678,7 +679,9 @@ export function Fight(props: Props) {
           // widest word fits the spine's width (T7 r2's looker-screen: at 1024x768 a hand of seven showed only costs, and
           // two Rockfish could not be told from a Bosun without lifting each).
           const underName = spine && sight === 0 ? spineName(cf.title, r.spine ? r.inSight : r.w, r.w) : null;
-          const face = <Card face={cf} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!spine} selected={aim === h.uid || marked} spine={spine} inSight={sight} onPointerDown={plays.length > 0 ? dragCard(h.uid) : undefined} />;
+          // On a phone a card rests as its head: its cost, its name and the top of its picture; the rest of it is under the
+          // band's edge.
+          const face = <Card face={cf} w={r.w} h={phone ? PHONE_CARD_H : r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!spine && !phone} selected={aim === h.uid || marked} spine={spine} inSight={sight} onPointerDown={plays.length > 0 ? dragCard(h.uid) : undefined} />;
           const one = soleTargetPlay(plays);
           const free = plays.length > 0 && !aims(plays) ? freePlay(plays) : null;
           const control = spending ? (
@@ -718,7 +721,7 @@ export function Fight(props: Props) {
                   pick(h.uid);
                   return;
                 }
-                if (e.detail === 0 || !spine || !touched.current || aim === h.uid) return;
+                if (e.detail === 0 || (!spine && !phone) || !touched.current || aim === h.uid) return;
                 e.preventDefault();
                 e.stopPropagation();
                 send({ kind: "local", msg: { t: "aim", card: h.uid } });

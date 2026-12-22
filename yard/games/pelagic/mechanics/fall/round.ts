@@ -224,10 +224,11 @@ export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): r
   return asTheyStrike(es, s, orders, (at, copy, on) => blocksNow(at, copy, on)) ?? [];
 }
 
-/** Each striker's strike for these orders, by its parts, with the numbers it lands with (what it eats first is in its power). */
-export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly { readonly striker: number; readonly parts: readonly StrikePart[] }[] {
+/** Each striker as it strikes for these orders, what it eats first in it: its power and toughness, and its strike by its parts. */
+export type StrikerAhead = { readonly striker: number; readonly power: number; readonly toughness: number; readonly parts: readonly StrikePart[] };
+export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikerAhead[] {
   if (strikersOf(es, s, orders).length === 0) return [];
-  return asTheyStrike(es, s, orders, (at, copy, on) => on.map((f) => ({ striker: f.id, parts: strikeParts(at, copy, f, on) }))) ?? [];
+  return asTheyStrike(es, s, orders, (at, copy, on) => on.map((f) => ({ striker: f.id, power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f, on) }))) ?? [];
 }
 
 /**

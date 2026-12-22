@@ -74,9 +74,8 @@ function drawnHeld(s: State, uid: number): string {
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Whether the page rings a foe's drop (its figure down to its plate) as one the card held can go to. */
-// The ring stands on the foe's drawing (T7 r2's fixer: on the drop target's column it ringed the hunter over a kin's tail).
-const ringed = (html: string, uid: number): boolean => new RegExp(`data-ring-of="${FIG.foe(uid)}"[^>]*style="[^"]*dashed`).test(html);
+/** Whether the page lights a foe as one the card held can go to. */
+const ringed = (html: string, uid: number): boolean => new RegExp(`data-drop="${DROP.foe(uid)}" data-aimed=""`).test(html);
 
 describe("a card played at a foe", () => {
   const start = firstFight();
@@ -86,7 +85,7 @@ describe("a card played at a foe", () => {
   });
 
   for (const { id, aim } of AIMED)
-    it(`${id} goes to every ${aim === "kin" ? "kin" : "foe"} by a drag and by a press then a press, each ringed while it is held`, () => {
+    it(`${id} goes to every ${aim === "kin" ? "kin" : "foe"} by a drag and by a press then a press, each lit while it is held`, () => {
       const { s, uid } = holding(start, id);
       const obs = engine.observe(s);
       if (obs.screen.view !== "encounter") throw new Error("not a fight");
@@ -111,11 +110,11 @@ describe("a card played at a foe", () => {
         const g = gestures(engine.legal(obs).find((l) => l.key === p.key)!, obs);
         expect(g, p.key as string).toEqual({ kind: "drag", from: `[data-card-uid="${uid}"]`, to: `[data-drop="${DROP.foe(p.target!)}"]` });
       }
-      // By a press then a press: picked up, each foe it can go to is ringed and takes the press that plays it there.
+      // By a press then a press: picked up, each foe it can go to is lit and takes the press that plays it there.
       const html = drawnHeld(s, uid);
       for (const e of foes) {
         const key = plays.find((p) => p.target === (e.uid as number))?.key ?? null;
-        expect(ringed(html, e.uid as number), `${e.name} ringed while ${id} is held`).toBe(key !== null);
+        expect(ringed(html, e.uid as number), `${e.name} lit while ${id} is held`).toBe(key !== null);
         if (key !== null) expect(html, `${e.name} takes the press that plays ${id} there`).toContain(`data-action-key="${esc(key as string)}"`);
       }
     });

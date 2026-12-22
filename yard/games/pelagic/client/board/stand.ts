@@ -27,11 +27,13 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   const slept = rest.filter((k) => k.tapped);
   const idle = rest.filter((k) => !k.tapped);
   const n = strikes.length;
+  // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
+  const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (n > 3 && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + i * 178, y: y(604) }));
-  const near = n > 3 ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
-  const low = slept.length > 0 || n > 3;
+  const near = deep ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
+  const low = slept.length > 0 || deep;
   const rows = [
     { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
     { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (eats.length - 0.5) * 178 : near },
@@ -97,9 +99,12 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
 /** Where the `i`th of `n` defenders stands: a wall before the hunter; in a crowd two deep, each in its catch's own row. */
 export function station(i: number, n: number, m: Measure, row: number | null): Pt {
   const mid = (n - 1) / 2;
-  if (n > 3) return { x: m.meet + (i % 2 === 1 ? 108 : -100), y: row ?? m.y(146 + (i - mid) * 46) };
+  if (n > 3 || row !== null) return { x: m.meet + (i % 2 === 1 ? 108 : -100), y: row ?? m.y(146 + (i - mid) * 46) };
   return { x: m.meet + 20 * (i - mid) ** 2, y: m.y(138 + (i - mid) * 86) };
 }
+
+/** Whether the defenders stand in their catches' own rows: a crowd on either side (`attackers`). */
+export const crowded = (attacking: number, defending: number): boolean => attacking >= CROWD || defending > 3;
 
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
 export type LaneWay = { readonly lane: Lane; readonly way: Way; readonly wide: number; readonly gx: number; readonly row: number; readonly rows: number };
@@ -111,7 +116,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
   const list = lanes
     .map((lane) => {
       const p = lane.ref === "h" ? null : at.get(lane.foe);
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 } : { x: p.x - 74, y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -119,7 +124,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
   const gap = rows < 2 ? 0 : Math.min(62, 208 / (rows - 1));
   return new Map(
     list.map(({ lane, S }, row): [StrikeRef, LaneWay] => {
-      const ey = m.maren.y + 8 + (row - (rows - 1) / 2) * gap;
+      const ey = m.maren.y + (m.phone ? -14 : 8) + (row - (rows - 1) / 2) * gap;
       const E = { x: m.maren.x + 130 - ((ey - m.maren.y) / 100) ** 2 * 26, y: ey };
       const d = S.x - E.x;
       const falls = lane.ref === "h" ? 74 : 0;
@@ -148,7 +153,10 @@ export function atTable(fish: readonly Fish[], spots: Spots, m: Measure): Readon
     sides[`${side}`].push(f);
   }
   const at = new Map<number, Pt & { side: 1 | -1 }>();
-  for (const side of [-1, 1] as const) sides[`${side}`].forEach((f, i) => at.set(f.id, { x: m.food.x + side * (118 + i * 124), y: m.food.y - 46, side }));
+  // Clear of the heap's own number, which a phone writes larger beside it.
+  const first = m.phone ? 162 : 122;
+  const step = m.phone ? Math.max(124, 58 / m.k) : 124;
+  for (const side of [-1, 1] as const) sides[`${side}`].forEach((f, i) => at.set(f.id, { x: m.food.x + side * (first + i * step), y: m.food.y - 46, side }));
   return at;
 }
 
@@ -186,7 +194,7 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const line = b.kin.filter((k) => k.holds !== null).sort((a, z) => (figures.get(`f${a.holds!.fish}`)?.y ?? 0) - (figures.get(`f${z.holds!.fish}`)?.y ?? 0));
   for (const k of b.kin) {
     const i = line.indexOf(k);
-    const p = i < 0 ? hs.get(k.uid)! : station(i, line.length, m, figures.get(`f${k.holds!.fish}`)?.y ?? null);
+    const p = i < 0 ? hs.get(k.uid)! : station(i, line.length, m, crowded(pack.length, line.length) ? (packed.get(k.holds!.fish)?.y ?? null) : null);
     figures.set(k.fig, { x: p.x, y: p.y, ...kinSize(k) });
   }
   return { figures, homes: hs, ways, packed, table };

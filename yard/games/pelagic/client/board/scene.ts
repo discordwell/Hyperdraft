@@ -15,7 +15,7 @@ import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./meas
 import { armOf, heapAt, late, quick } from "./paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, attackers, atTable, fishSize, guardSpot, homes, hunterSize, kinSize, laneWays, postOf, shelter, station } from "./stand.ts";
+import { MAREN, attackers, atTable, crowded, fishSize, guardSpot, homes, hunterSize, kinSize, laneWays, postOf, shelter, station } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; side: 1 | -1; no: number; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -707,7 +707,8 @@ export class Scene {
       c.goal = g;
     }
 
-    const spread = pack.length >= 4 || line.length > 3;
+    const spread = crowded(pack.length - (pack.some((f) => f.id === hand?.id) ? 1 : 0), line.length);
+    const strikers = b.kin.filter((k) => k.does === "strike" || k.does === "hidden").length;
     for (const k of b.kin) {
       const c = this.actor(k.fig);
       const h = at.get(k.uid);
@@ -720,15 +721,16 @@ export class Scene {
       if ((k.tapped && !past.hunt) || (spent && !doomed)) {
         g.rot = Math.PI / 2;
         g.sleep = 1;
-        g.s = 0.94;
+        g.s = strikers > 3 && k.does === "strike" ? 0.72 : 0.94;
+        g.beside = strikers > 3 && k.does === "strike";
         g.dead = 0;
         if (spent) g.x += 20;
       } else if (holding !== undefined) {
         const f = this.actor(FIG.follower(holding));
         const i = line.indexOf(k.uid);
-        const row = spread ? (packed.get(holding)?.y ?? null) : null;
+        const row = !spread ? null : hand?.id === holding ? hand.y : (packed.get(holding)?.y ?? null);
         const s = station(i, line.length, m, row);
-        Object.assign(g, s, { w: 10.5, z: 4, reach: 1, beside: line.length > 3 });
+        Object.assign(g, s, { w: 10.5, z: 4, reach: 1, beside: spread && line.length > 1 });
         if (f !== undefined) {
           g.rot = armOf(k.art) === "thread" ? 0 : -clamp(Math.atan2(f.y - s.y, s.x - f.x), -0.45, 0.45) * 0.85;
           if (this.ropes.get(k.uid)?.on === true) {

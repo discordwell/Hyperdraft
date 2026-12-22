@@ -31,6 +31,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { isAfterField } from "../facts.tsx";
+import { live } from "../board/live.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { fallOf } from "../../mechanics/state.ts";
@@ -143,7 +144,7 @@ function endOf(a: Omit<After, "hidden">): unknown {
   };
 }
 
-/** The positions: turns at rest (no ring open, no spend step), from the sim's runs and the keepsakes' runs. */
+/** The positions: turns at rest (no spend step), from the sim's runs and the keepsakes' runs. */
 const runs: readonly PgState[][] = [
   statesFrom(start(1), "greedy", 300),
   statesFrom(start(2), "greedy", 300),
@@ -151,7 +152,7 @@ const runs: readonly PgState[][] = [
   statesFrom(start(4), "random", 200),
   ...KEEPSAKES.map((r, i) => statesFrom(holding(100 + i, r), i % 2 === 0 ? "greedy" : "random", 160)),
 ];
-const turns = runs.flat().filter((s) => s.ring === null && !s.spending && engine.observe(s).turn !== null);
+const turns = runs.flat().filter((s) => !s.spending && engine.observe(s).turn !== null);
 
 /** The drafts held at a position: the one the page sets, and each follower given each other order it may take. */
 function draftsAt(s: PgState): FallPayload[] {
@@ -217,6 +218,18 @@ describe("the numbers on the board before END TURN", () => {
           continue;
         }
         const { hidden: _, ...known } = shown;
+        // The working behind each strike is the strike: its parts add up to what lands, on the kin or the hunter.
+        for (const [id, f] of Object.entries(known.followers)) {
+          const by = o!.strikers[Number(id)];
+          expect(f.strike === null || by !== undefined, `${payloadText(d)}: follower ${id}`).toBe(true);
+          if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by!.parts.reduce((n, x) => n + x.n, 0), `${payloadText(d)}: follower ${id}`).toBe(f.strike.n);
+        }
+        // Each strike's lane: it comes where the foe that shows it strikes in the turn, and lands what the turn lands.
+        for (const x of o!.strikes) {
+          const did = truth.after.hunt.find((h) => h.foe === x.foe);
+          if (truth.after.hp > 0 && x.comes) expect({ lands: x.lands, reaches: x.reaches, guards: x.guards }, `${payloadText(d)}: strike of ${x.foe}`).toEqual({ lands: did?.lands ?? 0, reaches: did?.reaches ?? 0, guards: did?.guards ?? [] });
+          if (truth.after.hp > 0 && !x.comes) expect(did?.reaches ?? 0, `${payloadText(d)}: strike of ${x.foe}`).toBe(0);
+        }
         if (truth.after.hp === 0 || known.hp === 0) {
           // She falls in the hunt's turn, and the run ends there: the page says she falls, and the turn's end as it is.
           expect(known.hp, payloadText(d)).toBe(0);
@@ -260,45 +273,65 @@ describe("the numbers on the board before END TURN", () => {
     expect(unknown).toBeLessThan(held / 5);
   });
 
-  it("are drawn on the board as the preview says them, each on its figure, at a desk's size and a phone's", () => {
-    // Each mark's number (`data-value-of`, facts.tsx `isAfterField`) against `Outcome.after`, the drafts of a sample of
-    // the positions set as the page sets them; a mark is drawn where the preview has its number and nowhere else.
-    let marks = 0;
-    for (const s of turns.filter((_, i) => i % 25 === 0)) {
-      for (const d of draftsAt(s).slice(0, 4)) {
+  it("are drawn on the water as the engine has them, at a desk's size and a phone's: what is always in sight, and with MATH on the working", () => {
+    // Each number (`data-value-of`, facts.tsx `isAfterField`) against `Outcome.after`, the drafts of a sample of the
+    // positions set as the page sets them; a number is drawn where the preview has it and nowhere else (the owner,
+    // 2026-12-21: "a detailed combat overlay option is valuable, in addition to the summary").
+    let drawn_ = 0;
+    const verdicts = { dies: 0, wins: 0, none: 0 };
+    try {
+      for (const s of turns.filter((_, i) => i % 25 === 0)) for (const d of draftsAt(s).slice(0, 4)) {
         const at: PgState = { ...s, draft: d };
-        const a = outcomeOf(at.inner, d)!.after;
-        for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
-          const drawn = valuesIn(pageOf(at, box));
-          const want = new Map<string, string>();
-          const ends = a.hp === 0;
-          for (const [id, f] of Object.entries(a.followers)) {
-            if (f.strike !== null) want.set(VALUE.strikes(Number(id)), String(f.strike.n));
-            if (f.eats > 0) want.set(VALUE.eats(Number(id)), `+${f.eats}`);
-            if (f.dies === null && f.takes > 0 && !ends) want.set(VALUE.takes(Number(id)), `−${f.takes}`);
-          }
-          const hunter = theHunter(quiet(at.inner)) as number | null;
-          for (const [uid, f] of Object.entries(a.foes)) {
-            if (f.dies !== null || ends) continue;
-            if (Number(uid) === hunter) {
-              if (f.loses > 0) want.set(VALUE.foeAfter(Number(uid)), `→${f.hp}`);
-            } else {
-              if (f.loses > 0) want.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
-              if (f.eats > 0) want.set(VALUE.foeEats(Number(uid)), `+${f.eats}`);
-            }
-          }
-          for (const h of a.hunt) if (h.hits > 0 && !ends) want.set(VALUE.reaches(h.foe), h.reaches > 0 ? `−${h.reaches}` : "0");
-          if (!ends && (a.hp !== at.inner.run.hp || a.hidden)) want.set(VALUE.hpAfter, `→${a.hp}`);
-          const fallNow = fallOf(quiet(at.inner))?.fall ?? 0;
-          if (!ends && a.fall !== fallNow) want.set(VALUE.fallAfter, `→${a.fall}`);
-          expect(drawn, `${payloadText(d)} at ${box.size.w}x${box.size.h}`).toEqual(want);
-          marks += want.size;
+        const o = outcomeOf(at.inner, d)!;
+        const a = o.after;
+        const hunter = theHunter(quiet(at.inner)) as number | null;
+        const always = new Map<string, string>();
+        if (a.hp !== at.inner.run.hp || a.hidden) always.set(VALUE.hpAfter, String(a.hp));
+        const fallNow = fallOf(quiet(at.inner))?.fall ?? 0;
+        if (a.fall !== fallNow || a.hidden) always.set(VALUE.fallAfter, String(a.fall));
+        for (const [uid, f] of Object.entries(a.foes)) {
+          const e = at.inner.screen.screen === "encounter" ? at.inner.screen.enc.enemies.find((x) => (x.uid as number) === Number(uid)) : undefined;
+          if (Number(uid) === hunter && f.hp !== e?.hp) always.set(VALUE.foeAfter(Number(uid)), String(f.hp));
+          if (Number(uid) !== hunter && f.eats > 0) always.set(VALUE.foeEats(Number(uid)), String(f.eats));
+        }
+        for (const [id, f] of Object.entries(a.followers)) {
+          const body = o.strikers[Number(id)] ?? f.body;
+          const now = fallOf(quiet(at.inner))!.followers.find((x) => x.id === Number(id))!;
+          if (f.eats === 0 || body === null) continue;
+          always.set(VALUE.powerThen(Number(id)), String(body.power));
+          always.set(VALUE.toughnessThen(Number(id)), String(body.toughness - now.damage));
+        }
+        const math = new Map(always);
+        for (const [id, f] of Object.entries(a.followers)) {
+          if (f.strike !== null) math.set(VALUE.strikes(Number(id)), String(f.strike.n));
+          if (f.dies === null && f.takes > 0) math.set(VALUE.takes(Number(id)), `−${f.takes}`);
+        }
+        for (const [uid, f] of Object.entries(a.foes)) if (Number(uid) !== hunter && f.dies === null && f.loses > 0) math.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
+        for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.foe), x.reaches > 0 ? `−${x.reaches}` : "0");
+        const verdict = hunter !== null && a.foes[hunter]?.dies != null && a.hp > 0 ? "wins" : a.hp === 0 ? "dies" : null;
+        verdicts[verdict ?? "none"]++;
+        for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, want] of [[false, always], [true, math]] as const) {
+          live.setMath(on);
+          const html = pageOf(at, box);
+          const where = `${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
+          expect(sorted(valuesIn(html)), where).toEqual(sorted(want));
+          // Who dies is seen on the creature itself, on both sides, and nobody else.
+          const doomed = [...html.matchAll(/data-plate-of="([^"]+)"[^>]*data-dies=""/g)].map((x) => x[1]!).sort();
+          expect(doomed, where).toEqual([...Object.entries(a.followers).flatMap(([id, f]) => (f.dies === null ? [] : [`f${id}`])), ...Object.entries(a.foes).flatMap(([uid, f]) => (f.dies === null || Number(uid) === hunter ? [] : [`e${uid}`]))].sort());
+          // A turn that kills her, or wins, says so by END TURN.
+          expect(/data-region="verdict" data-verdict="([a-z]+)"/.exec(html)?.[1] ?? null, where).toBe(verdict);
+          drawn_ += want.size;
         }
       }
+    } finally {
+      live.setMath(false);
     }
-    expect(marks).toBeGreaterThan(100);
+    expect(drawn_).toBeGreaterThan(400);
+    expect(verdicts.none).toBeGreaterThan(5);
   });
 });
+
+const sorted = (m: ReadonlyMap<string, string>): Record<string, string> => Object.fromEntries([...m].sort(([x], [y]) => (x < y ? -1 : 1)));
 
 function storeOf(s: PgState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });

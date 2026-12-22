@@ -88,7 +88,7 @@ describe("Pelagic's scripted frames", () => {
       const after = engine.observe(r.state);
       const shown = engine.shown(r.log, before, after);
       const view = engine.present(s);
-      const hits = cuesOf(shown).flatMap((c) => cues.beats(c, { view, obs: after, before }).filter((b) => b.beat === "hit"));
+      const hits = cuesOf(shown).flatMap((c) => cues.beats(c, { view, obs: after, before }).filter((b) => b.beat === "hit" || (b.beat === "own" && (b.move === "land" || b.move === "struck"))));
       expect(hits.length, f.id).toBeGreaterThan(0);
     }
   });

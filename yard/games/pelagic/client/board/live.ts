@@ -11,6 +11,7 @@ import { livePins } from "./pins.ts";
 import { placeAt, refused, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
 
 const MATH_KEY = "yard.pelagic.math";
@@ -73,12 +74,16 @@ class Live {
       if (s.board !== board) s.set(board);
     }
     s.may = may;
-    if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) s.hand = null;
+    if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
+      s.hand = null;
+      tips.quiet(false);
+    }
     this.draw();
   }
 
   /** The fight's page is gone. */
   leave(): void {
+    if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
     this.spots.clear();
   }
@@ -120,6 +125,8 @@ class Live {
     s.hand = { id, x: at.x, y: at.y, order: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, since: s.clock, touch: o.touch, stuck: o.stuck };
     s.hover = null;
     s.touched = s.clock;
+    // The water says it all while a fish is in the hand: no card of words opens over it.
+    tips.quiet(true);
     this.told();
     this.draw();
   }
@@ -168,6 +175,7 @@ class Live {
     const h: Hand | null = s?.hand ?? null;
     if (s === null || h === null) return null;
     s.hand = null;
+    tips.quiet(false);
     const a = s.actor(`f${h.id}`);
     if (!back) {
       this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));

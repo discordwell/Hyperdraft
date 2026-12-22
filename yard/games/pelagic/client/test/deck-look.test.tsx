@@ -108,7 +108,7 @@ describe("a look at her deck", () => {
       const box = boxOf(w, h, form);
       const at = `${form} ${w}x${h}`;
       const r = takeLayout(box, 4);
-      const l = layoutFor(m, box)!.l;
+      const l = layoutFor(m, box)!;
       expect(r.top + r.height, `${at}: clear of the hand`).toBeLessThanOrEqual(l.hand.y + 2);
       expect(r.left, at).toBeGreaterThanOrEqual(0);
       expect(r.left + r.width, at).toBeLessThanOrEqual(box.size.w);

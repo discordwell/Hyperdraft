@@ -15,28 +15,22 @@ type Body = Pt & { readonly w: number; readonly h: number; readonly beside: numb
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
 
-/** The numbers under a creature; beside it where bodies stand close; turned with it when it lies over. */
+/** The numbers under a creature, lying or not; beside it where bodies stand close. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   const size = letter(m, 20, 13) / m.k;
-  const under = c.h * 0.5 + size * 0.42;
-  const back = hers ? -1 : 1;
-  const side = c.x + back * (c.w * 0.5 + size * 1.15);
-  const t = clamp(c.sleep);
+  const under = lerp(c.h, c.w * 0.94, clamp(c.sleep)) * 0.5 + size * 0.42;
+  const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.sleep)) * 0.5 + size * 1.15);
   const b = clamp(c.beside);
-  return { x: lerp(lerp(c.x + (hers ? 0 : 6), side, b), c.x - (c.h * 0.5 + size * 0.5), t), y: lerp(lerp(c.y + under, c.y, b), c.y, t), rot: (t * Math.PI) / 2, fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
+  return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: lerp(c.y + under, c.y, b), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
 function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, run: (id: number) => Pt | null): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
-  const size = letter(m, 20, 13) / m.k;
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
     if (c === null) return;
     out.set(`fig:${fig}`, { x: c.x, y: c.y, fade: c.fade });
-    const p = plateOf(c, hers, m);
-    out.set(`plate:${fig}`, p);
-    // What is said of it with MATH on stands past its numbers, away from its body.
-    out.set(`note:${fig}`, c.beside > 0.5 ? { x: p.x, y: p.y + size * 1.36, fade: c.fade } : { x: p.x + (hers ? 1 : -1) * size * 2.7, y: p.y, fade: c.fade });
+    out.set(`plate:${fig}`, plateOf(c, hers, m));
   };
   for (const f of b.fish) each(f.fig, true);
   for (const k of b.kin) each(k.fig, false);

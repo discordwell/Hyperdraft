@@ -23,7 +23,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, HubView, MechEvent, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { Body, FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
-import type { StrikePart } from "../mechanics/fall/round.ts";
+import type { StrikePart, StrikerAhead } from "../mechanics/fall/round.ts";
 import type { InkView } from "../mechanics/ink/observe.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StrikeRef } from "../mechanics/types.ts";
 import { parsePayload, payloadText } from "../mechanics/types.ts";
@@ -130,8 +130,8 @@ export type Outcome = {
   readonly maren: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
   /** Each strike the hunt shows, and what becomes of it. */
   readonly strikes: readonly StrikeAhead[];
-  /** Each striker's strike by its parts, by follower id (mechanics/fall/round.ts `strikeParts`): the working behind its number. */
-  readonly parts: Readonly<Record<number, readonly StrikePart[]>>;
+  /** Each striker as it strikes, by follower id: its power and toughness with what it eats first, and the parts of its strike. */
+  readonly strikers: Readonly<Record<number, StrikerAhead>>;
   /** What END TURN does to each figure on the board, the page's numbers where each thing happens (`After`). */
   readonly after: After;
 };

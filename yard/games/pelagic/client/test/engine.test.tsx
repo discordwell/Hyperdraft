@@ -27,7 +27,7 @@ import { payloadText } from "../../mechanics/types.ts";
 import { engine, redraft } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
-import { orderOf, proposalIn, quiet, sameOrder } from "../turn.tsx";
+import { orderOf, quiet, sameOrder } from "../turn.tsx";
 import { seedTaking } from "./runs.ts";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
@@ -44,7 +44,7 @@ function go(s: PgState, key: string): { readonly state: PgState; readonly log: L
 const keysOf = (s: PgState): string[] => engine.legal(engine.observe(s)).map((l) => l.key);
 
 /** A follower's order set as the page sets it: its ring opened (unless it is open), then the order. */
-const setOrder = (s: PgState, id: number, order: OrderChoice): PgState => [...(s.ring === id ? [] : [KEY.ring(id)]), KEY.order(id, order)].reduce((q, k) => go(q, k).state, s);
+const setOrder = (s: PgState, id: number, order: OrderChoice): PgState => go(s, KEY.order(id, order)).state;
 
 /** A run the sim's `bot` plays through the bridge from a new run of `seed`: each state with the key taken from it. */
 function playOf(seed: number, bot: BotKind, cap: number): { readonly state: PgState; readonly key: ActionKey }[] {
@@ -98,9 +98,9 @@ describe("the sim's players through the bridge", () => {
       for (const { state, key } of run) expect(keysOf(state)).toContain(key);
       expect(run.length).toBeGreaterThan(20);
     }
-    // The client's own keys were met: orders by their rings, an ink, and the spend step.
+    // The client's own keys were met: orders, an ink, and the spend step.
     const taken = played.flat().map((x) => readKey(x.key)?.t ?? null);
-    for (const t of ["ring", "order", "spendOpen", "ink"] as const) expect(taken).toContain(t);
+    for (const t of ["order", "spendOpen", "ink"] as const) expect(taken).toContain(t);
   });
 
   it("make the turn the pack's own step makes: the routed keys land the pack's state where the pack's key lands it", () => {
@@ -181,13 +181,13 @@ describe("the legal actions", () => {
     const board = start(1);
     expect(engine.observe(board).turn).toBeNull();
     expect(engine.step(board, KEY.ink(true)).ok).toBe(false);
-    expect(engine.step(board, KEY.ringOff).ok).toBe(false);
   });
 });
 
 describe("the draft", () => {
-  it("keeps an order the player set through a play of the turn, and a new turn starts from the fall's proposal", () => {
+  it("stays where the player put it: through a play of the turn, and into the next turn while the follower stands and may still act there", () => {
     let kept = 0;
+    let stayed = 0;
     for (const s of turns) {
       const x = settable(s);
       if (x === null) continue;
@@ -200,56 +200,60 @@ describe("the draft", () => {
         expect(sameOrder(orderOf(after.draft!, x.id), x.order)).toBe(true);
         kept++;
       }
-      // END TURN: the next turn's draft is the fall's proposal, whatever this turn's was.
+      // END TURN: each follower is where it was left; one that may not act there now, or has just joined, waits: the game
+      // gives no order of its own (the owner, 2026-12-21: the game never acts for the player).
       const end = engine.observe(set).turn!.end.key;
       if (end === KEY.spendOpen) continue;
       const next = go(set, end).state;
-      if (engine.observe(next).turn !== null) expect(next.draft).toEqual(proposalIn(quiet(next.inner)));
-      if (kept >= 8) break;
+      const t = engine.observe(next).turn;
+      if (t !== null) for (const [id, cs] of Object.entries(t.choices)) {
+        const was = orderOf(set.draft!, Number(id));
+        const has = orderOf(next.draft!, Number(id));
+        if (!sameOrder(has, was)) expect(has.kind).toBe("w");
+        if (sameOrder(has, was)) expect(cs.some((c) => c.key !== null && sameOrder(c.order, was))).toBe(true);
+        if (was.kind === "s" && cs.some((c) => c.key !== null && c.order.kind === "s")) {
+          expect(has.kind).toBe("s");
+          stayed++;
+        }
+      }
+      if (kept >= 30) break;
     }
     expect(kept).toBeGreaterThan(0);
+    expect(stayed).toBeGreaterThan(0);
   });
 
-  it("is redrafted from the proposal where there was none, and is none off a turn", () => {
-    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toEqual(proposalIn(quiet(s.inner)));
+  it("is every follower waiting where there was none, and is none off a turn", () => {
+    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toEqual({ orders: [], ink: false, spend: [] });
     expect(redraft(turns[0]!.draft, start(2).inner)).toBeNull();
   });
 });
 
 describe("a change of the draft", () => {
-  const s = turns.find((q) => q.ring === null && settable(q) !== null)!;
+  const s = turns.find((q) => settable(q) !== null)!;
   const x = settable(s)!;
 
   it("replays nothing, keeps the presented view, is undoable, and is told in the log", () => {
     const before = engine.observe(s);
-    const r = engine.step(s, KEY.ring(x.id));
-    if (!r.ok) throw new Error(r.reason);
-    const o = engine.step(r.state, KEY.order(x.id, x.order));
+    const o = engine.step(s, KEY.order(x.id, x.order));
     if (!o.ok) throw new Error(o.reason);
-    const mid = engine.observe(r.state);
     const after = engine.observe(o.state);
-    expect(engine.shown(o.log, mid, after)).toEqual([]);
+    expect(engine.shown(o.log, before, after)).toEqual([]);
     expect(engine.present(o.state)).toEqual(engine.present(s));
     expect(engine.undoable(o.action, o.log)).toBe(true);
     expect(engine.ended(o.log)).toBeNull();
-    expect(engine.narrate(r.log, before, mid)).toEqual([]);
-    const line = engine.narrate(o.log, mid, after);
-    expect(line).toEqual([`${engine.name(mid, KEY.order(x.id, x.order))}.`]);
+    const line = engine.narrate(o.log, before, after);
+    expect(line).toEqual([`${engine.name(before, KEY.order(x.id, x.order))}.`]);
     expect(line[0]).not.toMatch(/order:|[0-9]+:/);
   });
 
-  it("is taken back by the shell's undo, the ring opened for it with it: one press", () => {
-    // Regression (2026-12-21, the owner's undo): the ring and the order were two steps for UNDO, so one press took back
-    // the order and left its ring open, and the second shut it.
+  it("is taken back by the shell's undo, one press", () => {
     const session = new Session(GAME, s, { mode: "fixture", store: null, profile: engine.profiles.fresh });
     const draft = s.draft;
-    expect(session.act(KEY.ring(x.id)).ok).toBe(true);
     expect(session.act(KEY.order(x.id, x.order)).ok).toBe(true);
     expect((session.obs() as PgObs).turn!.draft).not.toEqual(draft);
     expect(session.undoKey()).toBe(KEY.order(x.id, x.order));
     expect(session.undo()).toBe(true);
     expect((session.obs() as PgObs).turn!.draft).toEqual(draft);
-    expect((session.obs() as PgObs).turn!.ring).toBeNull();
     expect(session.undoDepth()).toBe(0);
   });
 });
@@ -268,23 +272,19 @@ describe("a run's record", () => {
     let undone = 0;
     let orders = 0;
     for (let i = 0; i < 300 && session.obs().screen.view !== "over"; i++) {
-      // The keys since the last step the player made: a ring opened for an order goes with it (`undoSpan`).
-      let ring = null as { readonly key: string; readonly before: PgState } | null;
       for (const key of player.next(state)) {
         expect(session.act(key).ok).toBe(true);
         session.ready();
         const before = state;
         state = go(state, key).state;
-        // Now and then a change of the draft is taken back and made again: with the ring opened for it, one press.
+        // Now and then a change of the draft is taken back and made again: one press.
         if (readKey(key)?.t === "order" && orders++ % 2 === 0) {
           expect(session.undo()).toBe(true);
-          expect((session.obs() as PgObs).turn).toEqual(engine.observe(ring?.before ?? before).turn);
+          expect((session.obs() as PgObs).turn).toEqual(engine.observe(before).turn);
           undone++;
-          if (ring !== null) expect(session.act(ring.key).ok).toBe(true);
           expect(session.act(key).ok).toBe(true);
           session.ready();
         }
-        ring = readKey(key)?.t === "ring" ? { key, before: ring?.before ?? before } : null;
       }
     }
     expect(undone).toBeGreaterThan(0);
@@ -301,10 +301,10 @@ describe("a run's record", () => {
 });
 
 describe("the bridge's way in", () => {
-  it("holds a pack's state with the draft proposed, no ring and no spend step", () => {
+  it("holds a pack's state with every follower waiting and no spend step", () => {
     const inner: GameState = turns[0]!.inner;
     const s = engine.pack!.enter!(inner);
-    expect(s).toEqual({ inner, draft: proposalIn(quiet(inner)), ring: null, spending: false });
+    expect(s).toEqual({ inner, draft: { orders: [], ink: false, spend: [] }, spending: false });
     expect(engine.pack!.state(s)).toBe(inner);
   });
 });
