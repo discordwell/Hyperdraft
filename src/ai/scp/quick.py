@@ -15,7 +15,8 @@ from src.engine.scp_core import (ALARM, BAIL, CREW, DOOR, DOORS_EACH, GUARDS, MO
 GUARD = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
              heatrand=-0.00389, doors=1.93, stack=-0.693, office=-0.638, close=4.52, bluffclose=0.395, keep=0.00658, bare=-0.00153)
 THIEF = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
-             unknown=1.94, b0=0.327, bheat=-0.0953, bnight=0.0549, bdoor=0.28, bmoved=-0.269, bpool=0.753, bias=0.452)
+             unknown=1.94, b0=0.0255, bheat=-0.181, bnight=-0.273, bdoor=0.52, bmoved=-0.287, bpool=0.508, bias=0.452,
+             balarm=-0.294, bstop=-0.213, bnear=-0.805)
 
 
 # ------------------------------------------------------------------ what the thieves make of a laid card
@@ -40,7 +41,8 @@ def pool(s: Site) -> tuple[float, float, list[int]]:
 
 def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
     """The chance, to the thieves, that a monster lies in ``place``. One hot enough to be locked up would have been, if
-    it lay there before the guards' last turn."""
+    it lay there before the guards' last turn. A closed alarm stops nobody and makes a lie burn more, so it is mostly a
+    liar who has paid for it; and guards who lose by one more theft seldom leave a monster to be stolen."""
     share = pooled[0]
     cell = s.cells[place]
     if cell.card in s.seen:
@@ -54,8 +56,18 @@ def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]])
         share = share * still / (share * still + 1 - share)
     if share >= 1:
         return 1.0
+    alarms = stops = 0
+    for d in cell.doors:
+        if d in s.shut:
+            if s.cards[d].door == ALARM:
+                alarms += 1
+            else:
+                stops += 1
+    left = TARGET[THIEVES] - s.score[THIEVES]
+    near = 1.0 if left <= 2 else .5 if left <= 4 else 0.0
     z = (p["b0"] + p["bheat"] * (cell.heat - 2) + p["bnight"] * ((s.turn - cell.laid) // 2 - 1) + p["bdoor"] * (len(cell.doors) - 1)
-         + (p["bmoved"] if cell.moved == s.turn - 1 else 0.0) + p["bpool"] * math.log(share / (1 - share)))
+         + (p["bmoved"] if cell.moved == s.turn - 1 else 0.0) + p["bpool"] * math.log(share / (1 - share))
+         + p["balarm"] * alarms + p["bstop"] * stops + p["bnear"] * near)
     return 1 / (1 + math.exp(-z)) if z > -30 else 0.0
 
 
