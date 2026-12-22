@@ -27,7 +27,7 @@ function hurtMost({ c }: FoeCtx, { tally }: WorkDone): Target | null {
     const harm = harmOf(tally, card);
     if (most === null || harm > most.harm || (harm === most.harm && block > most.at)) most = { card, at: block, harm };
   }
-  return most;
+  return most === null ? null : { card: most.card, at: most.at };
 }
 
 /** With no harm done, the thing that stands furthest right. */
@@ -46,12 +46,12 @@ export const stowe: Foe = {
   ],
   counted: (x, done) => {
     const most = hurtMost(x, done);
-    x.me.own = most === null ? {} : { card: most.card, at: most.at };
+    x.me.own = most === null ? {} : { most };
   },
   acts: (x) => {
-    const { card, at } = x.me.own ?? {};
+    const most = x.me.own?.["most"] as Target | undefined;
     delete x.me.own;
-    const target = card === undefined || at === undefined ? lastStanding(x) : { card, at };
+    const target = most ?? lastStanding(x);
     const carrier = rank(x).find((e) => !e.justIn && armsEmpty(x.c.foes?.[e.uid]));
     const his = carrier === undefined ? undefined : x.c.foes?.[carrier.uid];
     if (carrier === undefined || his === undefined || target === null) return;

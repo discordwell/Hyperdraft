@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter, countsRow, foesReady, saysOf, stopped } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, getsIn, saysOf, seenInDark } from "./foes/index.ts";
 import { blocksBack, heldCards } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
@@ -280,7 +280,7 @@ function afterHit(es: EncSim, s: Json): void {
   // felled so does no more: core's attack stops at the hit under way.
   const by = due.walls[0]?.by;
   if (by === undefined) return;
-  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) if (!stopped(es, c, back)) coursePort(es).hit(back.card, by, back.amount);
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, getsIn(es, c, by, back));
 }
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
@@ -674,11 +674,11 @@ const RULES: readonly MechRule[] = [
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
-  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands." },
+  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same." },
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.
-  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after." },
+  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
 ];
 
 export const course: Mechanic = {
@@ -817,7 +817,7 @@ export const course: Mechanic = {
   intentHidden: (es, s, enemy) => {
     const c = st(s);
     // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
-    if (lit(c, dataFn(es.game)) || revealed(c)) return false;
+    if (lit(c, dataFn(es.game)) || revealed(c) || seenInDark(es, c, enemy)) return false;
     const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es));
     // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
     return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;

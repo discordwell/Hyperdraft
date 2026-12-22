@@ -92,10 +92,11 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
 
 /**
  * The things of `kind` standing, each by its weight, before the doubling. A fight lit for the fight (`litAlways`: Sun-Stone,
- * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light).
+ * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light), and so
+ * does each foe that carries a lamp, while it stands (2026-12-22, the Stair Watch).
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  let n = kind === "light" && c.litAlways ? 1 : 0;
+  let n = kind === "light" ? (c.litAlways ? 1 : 0) + Object.values(c.foes ?? {}).filter((f) => f.lamp === true).length : 0;
   for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(c, data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
   return n;
 }
@@ -204,7 +205,7 @@ export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] =>
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
-  const f = x.port.foes()[0];
+  const f = x.front();
   return f === undefined ? 0 : read(f);
 };
 

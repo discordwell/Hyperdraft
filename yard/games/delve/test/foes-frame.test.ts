@@ -2,8 +2,9 @@
 // with a foe made up for the test in the table, and what it says before Work is what it does.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { addEnemy, arrivalOrigin, enemyId, observe } from "../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, changeStacks, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { CRACKS } from "../content/statuses.ts";
 import { rowView } from "../mechanics/course/data.ts";
 import type { Foe } from "../mechanics/course/foes/foe.ts";
 import { FOES } from "../mechanics/course/foes/index.ts";
@@ -121,5 +122,86 @@ describe("a foe's hooks", () => {
     const old = edit(f.s, (_es, c) => void delete c.foes, game);
     expect(stateOfFoe(press({ ...f, s: old }, "").next, f.foes[0]!)).toMatchObject({ ask: "hod", at: 0 });
     expect(shown(f).signs).toEqual([]);
+  });
+
+  it("is ready as each of Wren's turns starts, the first too, knows its order's move beside the one it shows, and makes either in the Work", () => {
+    const ready: string[] = [];
+    const foe: Partial<Foe> = {
+      readies: (x) => {
+        ready.push(`${x.es.enc.turn} ${x.order} open ${x.open().map((b) => b + 1).join("")}`);
+        x.show("Shore Up");
+      },
+      before: (x, at) => {
+        if (at.block === 1) x.sign("bite", { block: 1 }, x.lands()), x.make("Tip the Hod");
+      },
+      acts: () => true,
+    };
+    const f = asks(foe, [{ stands: "wall" }]);
+    const turn = asShown(f);
+    expect(ready[0]).toMatch(/^1 .* open 2345$/);
+    expect(turn.lost).toBeGreaterThan(0);
+    press({ ...f, s: turn.next });
+    expect(ready.map((r) => r[0])).toEqual(expect.arrayContaining(["1", "2", "3"]));
+  });
+
+  it("a wall its blow brings down in the Work is off the course, and does not fire at its block", () => {
+    const foe: Partial<Foe> = { before: (x, at) => (at.block === 0 ? x.strike(30) : undefined), acts: () => true };
+    const f = asks(foe, [null, { stands: { kind: "wall", health: 3 } }]);
+    const turn = asShown(f);
+    expect(courseIn(turn.next, game).built).toEqual([]);
+    expect(turn.lost).toBe(27);
+  });
+
+  it("sees another foe fall, one that stood as the Work began though it came in this turn has its move there, and one that comes in during it has none", () => {
+    const seen: number[] = [];
+    const foe: Partial<Foe> = { sees: (_x, fallen) => void seen.push(fallen.was.uid as number), before: (x, at) => (at.block === 4 ? x.strike(1) : undefined), acts: () => true };
+    const f = asks(foe, ["pick"], [{ key: "hod" }]);
+    const late = edit(f.s, (es) => {
+      const id = enemyId("delve_hod");
+      addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      es.enc.enemies[0]!.hp = 1;
+    }, game);
+    expect(asShown({ ...f, s: late }).lost, "the second and the one just in").toBe(2);
+    expect(seen).toContain(f.foes[0]);
+  });
+
+  /** The statuses of each foe after the turn, by name. */
+  const statuses = (f: ReturnType<typeof asks>) => read(asShown(f).next, game).enc.enemies.map((e) => e.statuses as Record<string, number>);
+
+  it("a foe that hangs over a block is the front foe from under it and in no line for any other: a card, a thing that stands, a hit back", () => {
+    const hangs: Partial<Foe> = {
+      enters: (x) => void Object.assign(x.me, { at: 2, hangs: true }),
+      line: (x, line, _who, from, to) => [...(from <= 2 && 2 <= to ? [x.foe] : []), ...line.filter((f) => f !== x.foe)],
+    };
+    const miner: FoePut = { key: "hallminer", stilled: true };
+    expect(statuses(asks(hangs, ["wedge"], [miner])).map((s) => (s["cracks"] ?? 0) > 0)).toEqual([false, true]);
+    expect(statuses(asks(hangs, [null, null, "wedge"], [miner])).map((s) => (s["cracks"] ?? 0) > 0)).toEqual([true, false]);
+    // Get Behind the Wall strikes from beside the course as her next turn starts: the first foe that stands in the line.
+    const behind = asks(hangs, ["getbehind", "brace"], [miner], true);
+    expect(asShown(behind).hits.map(([on]) => behind.foes.indexOf(on))).toEqual([1]);
+    const alone = asks(hangs, ["getbehind", "brace"], [], true);
+    expect(asShown(alone).hits).toEqual([]);
+    // It strikes the wall, and the Buttress reaches it only from under it.
+    const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
+    const buttress = { stands: "buttress" } as const;
+    expect(asShown(asks(hangs, [buttress, wall])).hits).toEqual([]);
+    expect(asShown(asks(hangs, [null, null, buttress, wall])).hits).toHaveLength(1);
+  });
+
+  it("a foe may stop a hit back in its own turn too, and what rides on a stopped hit is lost with it", () => {
+    const shut: Partial<Foe> = { lets: () => 0 };
+    const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
+    expect(asShown(asks(shut, [{ stands: "buttress" }, wall])).hits).toEqual([]);
+    expect(asShown(asks(shut, ["getbehind", "brace"], [], true)).hits).toEqual([]);
+    // A Spalling Hammer's Cracks ride on its hit; a Wedge's need none.
+    expect(statuses(asks({}, ["spalling"]))[0]!["cracks"]).toBeGreaterThan(0);
+    expect(statuses(asks(shut, ["spalling"]))[0]!["cracks"] ?? 0).toBe(0);
+    expect(statuses(asks(shut, ["wedge"]))[0]!["cracks"]).toBeGreaterThan(0);
+    // A Shatter spends the Cracks as its hit lands: a foe that stops it keeps them.
+    const cracked = (foe: Partial<Foe>) => {
+      const f = asks(foe, ["shatter"]);
+      return statuses({ ...f, s: edit(f.s, (es) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, CRACKS, 4), game) })[0]!["cracks"] ?? 0;
+    };
+    expect([cracked({}), cracked(shut) > 0]).toEqual([0, true]);
   });
 });

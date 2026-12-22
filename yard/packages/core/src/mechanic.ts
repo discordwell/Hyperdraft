@@ -12,7 +12,7 @@ import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
+import type { EffectSource, EncounterState, EnemyState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -53,6 +53,9 @@ export type MechAbout = {
  */
 export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number; readonly about?: MechAbout };
 
+/** A foe as it left the board, and the foes that stood behind it in the line then, front to back. */
+export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[] };
+
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
@@ -63,8 +66,8 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
 export type FoeRules<S = Json> = {
   /** It came in once the fight had opened (a wave, a summon, a module's arrival), before it shows a move. */
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
-  /** It has left the board, felled or fled, whatever felled it. */
-  readonly gone?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `standUp`. */
+  readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
   /** The move it shows for the turn to come, given the one its pattern chose. The pattern has moved on either way. */
   readonly move?: (es: EncSim, s: S, foe: EnemyUid, picked: ActionId) => ActionId;
   /**
@@ -1191,7 +1194,7 @@ function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNull
 export const runFoeCame = (es: EncSim, foe: EnemyUid): void => foeRule(es, "came", (rule, s) => rule(es, s, foe));
 
 /** A foe has left the board (`FoeRules.gone`). */
-export const runFoeGone = (es: EncSim, foe: EnemyUid): void => foeRule(es, "gone", (rule, s) => rule(es, s, foe));
+export const runFoeGone = (es: EncSim, was: FallenFoe): void => foeRule(es, "gone", (rule, s) => rule(es, s, was.was.uid, was));
 
 /** The move a foe shows, given the one its pattern chose (`FoeRules.move`). */
 export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): ActionId {
