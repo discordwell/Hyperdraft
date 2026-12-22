@@ -162,7 +162,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} /> },
+  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} />, kind: "left" },
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */

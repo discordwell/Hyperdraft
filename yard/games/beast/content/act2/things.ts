@@ -3,7 +3,7 @@
 // deals one (story 6.2: the Deep Cells' things are in cells, or loose ahead at the front gate).
 //
 // Sizes. Act 2 is synthesis 12.5's: nerve and push half again Act 1's, hits about a seventh more, three or four heads a
-// room, the boss as big as the rooms and counting 2 a move. Each kind is sized from the Act 1 kind it stands in for
+// room, the boss as big as the rooms and counting 1 a move. Each kind is sized from the Act 1 kind it stands in for
 // (content/things.ts): Office Security from the Night Guard (14/5 -> 21/8, hits 6 and 9 -> 7 and 10, Cut the Bars 2 ->
 // 3), the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
@@ -12,7 +12,8 @@
 // first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
-// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30.
+// (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
+// brought O-5 to 175/30 and a count of 1.
 //
 // The Hard rooms (A4 r3, the act-two author, 2026-12-21; LN703, the owner: "The elites really should be famous/popular
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
@@ -89,10 +90,10 @@ const rots = (name: string, how: HowDone, n: number, times: number, bars: number
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
  * balance paper's section for the builders of the new bosses, run/notes/balance-paper-2026-12-21.md): the owner's two
  * engine decks shut the Director on turn 1 landing 140 and 193 Fright with 49 to 63 bars standing, and shut an Act 2
- * Hard room on turn 1 in 5 of 6 meetings. O-5 still stands after a turn of `fright` with `bars` up, and each Hard room's
- * SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not even a turn that lands all of it
- * on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers: the Hard tuning stage sizes them
- * against the drawing player (LN747).
+ * Hard room on turn 1 in 5 of 6 meetings. On Hard, O-5 still stands after a turn of `fright` with `bars` up, and on both
+ * difficulties each Hard room's SCP after a turn of `elite`: each one's nerve is past the whole turn's Fright, so not
+ * even a turn that lands all of it on that one thing runs it in (a Hundred Days needs it in the cage). Rough numbers:
+ * the Hard tuning stage sizes them against the drawing player (LN747).
  */
 export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 
@@ -152,12 +153,15 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
-  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 2 more.
+  // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
   director: {
     // 2026-12-21, LN702, the owner: "The Act 2 boss is still the site director but is renamed O-5".
     // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN`): 72/22 to 200/30, so a first turn of 190 Fright with 60 bars up
     // leaves her standing, and she makes her move before the next.
-    name: "O-5", role: "boss", nerve: 200, push: 30, cls: "safe", counts: 2,
+    // 2026-12-22, the Hard tuning: her count 2 to 1, then her nerve 200 to 175 (193 on Hard, still past that first turn).
+    // On 33 arrivals from whole Hard runs, two shuffles each, the search player beat her 59% of the time before, 73% at
+    // a count of 1 and 74% at both (14 points more, 4 to 23), and lost 22 health in her room, not 32.
+    name: "O-5", role: "boss", nerve: 175, push: 30, cls: "safe", counts: 1,
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 6), hit("Stand Aside", "fist", 3, 2), hit("Shutters Down", "club", 11)],
   },
