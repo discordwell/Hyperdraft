@@ -45,7 +45,7 @@ function modelOf(s: GameState): Model {
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
     local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: 0, removal: false, kept: null, went: null },
-    shell: { drawer: null } as unknown as ShellState,
+    shell: { drawer: null, settings: { motion: "off" } } as unknown as ShellState,
   };
 }
 

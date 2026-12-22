@@ -1,5 +1,5 @@
 import { along, band, blob, coat, line, shape, stroke, type At } from '../scenes/kit.ts'
-import { gradient, oval, path } from '../sea.ts'
+import { gradient, path } from '../sea.ts'
 
 const { round } = Math
 /** Half of the whale's jaw as she lies on her back over it: the bone from the silt up to her chin, at the left; the other half is its mirror. */
