@@ -272,7 +272,7 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
         if (Math.abs(dx) < Math.abs(dy)) { from = null; return; }
         from.slides = true;
         el.dataset.sliding = '';
-        window.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch' }));
+        window.dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch', pointerId: e.pointerId }));
       }
       from.speed = (e.clientX - from.last) / Math.max(1, e.timeStamp - from.t);
       from.last = e.clientX;

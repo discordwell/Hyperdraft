@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { playOf } from '../../../../routes';
-import { COLOURS, MagicFace, NAMES, Pip, type Colour } from '../../../magic';
+import { COLOURS, Cost, MagicFace, NAMES, Pip, frameOf, type Colour } from '../../../magic';
 import { draft, type Lists, type PackCard, type Settled } from './api';
 import { Cloth, Disc, Num, Pane, PeopleDefs, Person } from '../car';
 import { Stacks, bySight } from './piles';
 import type { PartProps } from './RunPage';
+import { useOpening } from '../../../opening';
 import { Four } from './Four';
 import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
 
@@ -37,7 +38,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   const go = useNavigate();
   const [deck, setDeck] = useState<Lists>(run.deck);
   const [byHand, setByHand] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, open } = useOpening();
   const root = useRef<HTMLDivElement>(null);
   const phone = usePhone();
   const playing = run.phase === 'play';
@@ -64,16 +65,15 @@ export function Build({ run, does, show }: PartProps<Settled>) {
     setByHand(true);
     setDeck((was) => ({ ...was, lands: { ...was.lands, [c]: Math.max(0, (was.lands[c] ?? 0) + by) } }));
   };
-  const play = async () => {
+  const play = () => {
     if (playing) return go(playOf(run.matches[run.matches.length - 1].match));
-    setBusy(true);
-    const saved = same(deck, kept.current) ? run : await does(draft.build(run.id, deck));
-    const next = saved && await does(draft.play(run.id));
-    if (next) {
+    open('match', async () => {
+      const saved = same(deck, kept.current) ? run : await does(draft.build(run.id, deck));
+      const next = saved && await does(draft.play(run.id)); // what went wrong is said there
+      if (!next) throw new Error('No match was dealt');
       kept.current = deck;
-      show(next);
-      go(playOf(next.match));
-    } else setBusy(false);
+      return { to: playOf(next.match), enter: () => show(next) };
+    });
   };
   useGlide(root, `${deck.spells.join()}|${phone}`, () => null);
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
@@ -106,7 +106,7 @@ export function Build({ run, does, show }: PartProps<Settled>) {
           </div>
         )}
         <div className="dr-foe">
-          <button type="button" className="dr-go" disabled={busy || (!playing && short > 0)} onClick={() => void play()}><Disc green={!busy && (playing || short <= 0)} /><span>{word}</span></button>
+          <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>
           <span className="dr-bust"><Person name={foe} /></span>
         </div>
       </div>
@@ -165,8 +165,10 @@ function Rest({ names, cards, phone }: { names: string[]; cards: Record<string, 
       <div ref={own} className="dr-rest-cards" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
         {Array.from({ length: columns }, (_, k) => (
           <div key={k} className="dr-stack-cards">
-            {sorted.slice(k * each, (k + 1) * each).map((n, i) => (
-              <div key={n} className="dr-card" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}><MagicFace id={n} card={cards[n]} size="hand" /></div>
+            {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
+              <div key={n} className="dr-card" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}>
+                <MagicFace id={n} card={cards[n]} size="hand" />{!phone && i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
+              </div>
             ))}
           </div>
         ))}
