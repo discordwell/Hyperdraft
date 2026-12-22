@@ -141,9 +141,9 @@ function snipeEel({ body, moves }: Rig) {
 // Slow and heavy. Its fins are limbs and go like a walking animal's; the skull has a hinge of its own, and lifts to bite.
 function coelacanth({ body, moves }: Rig) {
   const coat = '#637996', silver = '#93a5b8', web = p.whale
-  body.tube(coat, [[-44, 0, 0, 12, 7], [-30, 0, 0, 17, 11], [-10, 1, 0, 22, 15], [12, 1, 0, 23, 17], [28, 1, 0, 20, 15], [36, 0, 0, 14, 11]], 0, silver, 6)
+  body.tube(coat, [[-46, 0, 0, 8, 5], [-40, 0, 0, 13, 7.6], [-30, 0, 0, 17, 11], [-10, 1, 0, 22, 15], [12, 1, 0, 23, 17], [28, 1, 0, 20, 15], [36, 0, 0, 14, 11]], 0, silver, 6)
   const tail = body.joint(-40)
-  tail.tube(coat, [[4, 0, 0, 12.6, 7], [-12, 0, 0, 9, 5], [-26, 0, 0, 5, 3], [-36, 0, 0, 2.6], [-38, 0, 0, 0]], 0, silver, 5)
+  tail.tube(coat, [[6, 0, 0, 9, 5], [0, 0, 0, 13, 7.6], [-12, 0, 0, 9, 5], [-26, 0, 0, 5, 3], [-36, 0, 0, 2.6], [-38, 0, 0, 0]], 0, silver, 5)
   // Three lobes: one above, one below, and a small one that stands out behind on its own stalk.
   for (const s of [-1, 1]) {
     tail.fin(web, soft([[-4, 6 * s], [-8, 19 * s], [-16, 29 * s], [-26, 31 * s], [-33, 25 * s], [-33, 13 * s], [-31, 3 * s], [-14, 3 * s]]), -1, 1.6)
@@ -161,7 +161,7 @@ function coelacanth({ body, moves }: Rig) {
     limb.scale.setScalar(size)
     limb.fin(web, soft([[14, 5], [20, 12], [28, 13], [35, 8], [37, 0], [35, -8], [28, -13], [20, -12], [14, -5]]), 0, 1.8)
     for (let i = -2; i <= 2; i++) limb.tube(p.lilac, [[18, i * 1.8, 1.4, 1.1], [35 - i * i * 1.2, i * 4.6, 1.3, .3]], 0, undefined, 1)
-    limb.tube(coat, [[-5, 0, 0, 7, 5], [8, 0, 0, 5.6, 4.2], [17, 0, 0, 4.6, 3.4], [23, 0, 0, .2]], 0, silver, 3)
+    limb.tube(coat, [[-9, 0, 0, 2], [-5, 0, 0, 6.4, 4.6], [8, 0, 0, 5.6, 4.2], [17, 0, 0, 4.6, 3.4], [23, 0, 0, .2]], 0, silver, 3)
     return { limb, angle, beat }
   })
   const rand = sequence(66)
@@ -170,62 +170,73 @@ function coelacanth({ body, moves }: Rig) {
     body.oval(p.foam, x, y, .72 * Math.sqrt(Math.max(1, r * r - y * y)), 1.5 + 1.7 * rand(), 1.2 + rand(), .7, rand() * 3)
   }
   const skull = body.joint(26, 2), jaw = body.joint(26, -7)
-  body.fin(p.wine, [[24, 6], [44, 4], [50, -2], [44, -12], [26, -14]], 0, 6)
-  skull.tube(coat, [[-8, 1, 0, 17, 14], [3, 1, 0, 16, 14], [14, 0, 0, 12, 11.4], [23, -1, 0, 8, 8.6], [29, -2, 0, .2]], 0, silver, 5)
+  // Each jaw carries its half of the mouth's lining, short of the lips, so the dark opens with them and stays inside.
+  skull.fin(p.wine, [[-4, -2], [16, -4], [14, -10], [9, -16], [2, -16]], 0, 6)
+  jaw.fin(p.wine, [[-4, -2], [18, 0], [9, 9], [2, 12]], 0, 6)
+  jaw.oval(p.rose, 12, 2, 0, 8, 2.6, 6, .1)
+  skull.tube(coat, [[-8, 1, 0, 17, 14], [3, 1, 0, 16, 14], [14, 0, 0, 12, 11.4], [22, -1, 0, 8.8, 9], [27, -1.6, 0, 5.4, 6], [30, -2, 0, 2.4, 3], [31, -2, 0, .1]], 0, silver, 5)
   jaw.tube(coat, [[-9, -2, 0, 9, 10], [4, -5, 0, 8.4, 11], [16, -4, 0, 6.4, 9], [26, 0, 0, 3.6, 6], [30, 2, 0, .2]], 0, silver, 5)
   eye(skull, 11, 4.6, 9.6, 6, p.core)
   body.tube(p.plum, [[26, 13, 14, .2], [21, 5, 16.6, 1.2], [22, -8, 15.4, 1.2], [27, -15, 11, .2]])
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
     for (const { limb, angle, beat } of limbs) {
-      limb.rotation.z = angle + .3 * sin(t * 1.5 + beat) * live - .5 * strike * Math.sign(angle) + .45 * recoil * Math.sign(angle)
+      const back = Math.sign(angle)
+      limb.rotation.z = angle + back * (.7 * strike - .4 * coil + .45 * recoil) + .3 * sin(t * 1.5 + beat) * live
       limb.rotation.x = .3 * cos(t * 1.5 + beat) * live
     }
     tail.rotation.y = .2 * sin(t * 1.1) * live - .7 * strike
-    tail.rotation.z = .05 * breath + .16 * coil + .2 * recoil
-    skull.rotation.z = .03 * breath + .4 * strike + .1 * sink
-    jaw.rotation.z = -.05 - .04 * breath - .5 * strike - .3 * sink
-    // It stands on its head before it lunges, as it does over the rock, and dies belly up.
-    body.rotation.z += -.95 * coil + .3 * strike - .9 * recoil
+    tail.rotation.z = .05 * breath - .2 * coil + .42 * strike + .2 * recoil
+    skull.rotation.z = .03 * breath + .6 * strike + .1 * sink
+    jaw.rotation.z = -.09 - .04 * breath - .7 * strike - .3 * sink
+    // It stands on its head before it lunges, as it does over the rock, then throws the head up. It dies belly up.
+    body.rotation.z += -.95 * coil + .46 * strike - .9 * recoil
+    body.position.x += 8 * strike
     body.rotation.x += 2.5 * sink + .4 * recoil
     body.position.x -= 60 * leave
   })
 }
 
-// Blunt as a thumb, and lit from below. It rolls as it bites, so the whole of the light shows.
+// Blunt as a thumb, and lit from below. The bite is a real one: the snout lifts, the lit chin drops, and the light swells.
 function kitefin({ body, moves }: Rig) {
   const coat = p.cloak, web = p.wine
-  body.tube(coat, [[-50, 0, 0, 3.6], [-44, 0, 0, 5.2], [-36, 0, 0, 7.4], [-27, 0, 0, 10], [-16, 0, 0, 13], [6, 0, 0, 17], [26, 1, 0, 18], [39, 2, 0, 16.6], [47, 2, 0, 13], [52, 1.6, 0, 8.6], [54.6, 1.4, 0, 4], [55.4, 1.4, 0, .1]], 0, coat, 6)
+  body.tube(coat, [[-50, 0, 0, 3.6], [-44, 0, 0, 5.2], [-36, 0, 0, 7.4], [-27, 0, 0, 10], [-16, 0, 0, 13], [6, 0, 0, 17], [22, .8, 0, 18], [29, 1, 0, 16.6]], 0, coat, 6)
+  body.oval(p.wine, 28, 0, 0, 5, 15, 15)
   // The light is a body of its own under the dark one, and swells and sinks inside it.
   const glow = body.joint(0, -3, 1)
-  glow.tube(p.hunt, [[-40, 2.4, 0, 2], [-34, 1, .6, 6], [-18, -1, 1.6, 10.6], [4, -2, 2, 14.4], [24, -1.6, 2, 15], [37, 0, 1.6, 12.4], [45, 1, 1, 7], [48, 1, 0, .1]], 1, p.core, 6)
+  glow.tube(p.hunt, [[-40, 2.4, 0, 2], [-34, 1, .6, 6], [-18, -1, 1.6, 10.6], [4, -2, 2, 14.4], [22, -1.8, 2, 15], [29, -1.6, 1.6, 13], [34, -1.6, 1, 7], [36, -1.6, 0, .1]], 1, p.core, 6)
   const tail = body.joint(-47)
   tail.tube(coat, [[7, 0, 0, 4.4], [-9, 5, 0, 3.2], [-24, 17, 0, 1.8], [-32, 25, 0, 0]], 0, coat, 3)
   tail.fin(web, soft([[7, 3], [-7, 11], [-23, 27], [-34, 34], [-40, 31], [-36, 19], [-25, 7], [-18, -2], [-18, -15], [-23, -25], [-17, -27], [-6, -15], [5, -4]]), 0, 1.8)
   body.fin(web, soft([[7, 13], [1, 24], [-7, 30], [-14, 29], [-14, 21], [-17, 10]]), 0, 2)
   body.fin(web, soft([[-20, 8], [-26, 20], [-34, 26], [-41, 25], [-40, 17], [-43, 5]]), 0, 2)
   body.fin(web, soft([[-20, -8], [-27, -18], [-34, -22], [-38, -18], [-35, -5]]), 4, 1.6)
-  const paddle = body.joint(18, -7, 15)
+  const paddle = body.joint(14, -7, 18.4)
   paddle.fin(web, soft([[4, 2], [-7, 1], [-20, -5], [-28, -14], [-26, -21], [-18, -21], [-7, -15], [2, -7]]), 0, 2)
-  for (let i = 0; i < 4; i++) body.tube(p.plum, [[25 - i * 3, 8, 15.4, .1], [23.6 - i * 3, 1, 17.8, .95], [25 - i * 3, -5, 17, .1]])
-  // The mouth is a slit until it bites: the dark opens downwards, and the lower lip goes with it.
-  const maw = body.joint(26, -8), jaw = body.joint(26, -8)
-  maw.tube(p.pupil, [[0, 0, 15.4, .3], [7, .4, 15, 1.5], [15, 1.4, 12.4, 1.6], [21, 2.6, 8, 1], [23, 3, 5, .2]], 1, undefined, 5)
-  jaw.tube(p.rose, [[0, -.6, 15.4, .5], [7, -2.6, 14.6, 2.2], [15, -1.8, 12, 2.3], [21, 0, 7.6, 1.9], [23.6, 1, 3, .4]], 0, p.pink, 5)
-  for (let i = 0; i < 5; i++) jaw.fin(p.foam, [[i * 3.6 + 2, -2], [i * 3.6 + 4, 3.4], [i * 3.6 + 6, -1.6]], 16.8 - i * i * .3, .8)
-  body.tube(p.rose, [[25, -7, 15.4, .4], [33, -5.6, 15.4, 1.9], [41, -4.4, 13, 2], [47, -3.2, 8.6, 1.6], [50, -2.8, 4, .3]], 0, p.pink, 5)
-  eye(body, 38, 7, 13, 6.4, p.leaf)
+  for (let i = 0; i < 4; i++) body.tube(p.plum, [[20 - i * 3.2, 11, 14.4, .1], [18.6 - i * 3.2, 5, 17.8, 1.1], [20 - i * 3.2, -1, 18.4, .1]])
+  // Both halves of the head turn about the corner of the mouth, and each carries its half of the dark.
+  const skull = body.joint(26, -5), jaw = body.joint(26, -6)
+  skull.tube(coat, [[-13, 7, 0, 7, 9], [-6, 9.4, 0, 12.4, 16.4], [2, 10.7, 0, 13.7, 18.2], [13, 11, 0, 12.6, 16.6], [21, 10.4, 0, 9.6, 13], [26, 9.6, 0, 6.2, 8.6], [28.6, 9.2, 0, 3, 4], [29.4, 9, 0, .1]], 0, coat, 6)
+  jaw.tube(p.hunt, [[-8, -2, 0, 8, 14], [0, -4, 0, 7.4, 15.4], [11, -3, 0, 6, 13], [18, -1.4, 0, 4, 8.6], [22, 0, 0, 1.6, 4], [23, .2, 0, .1]], 1, p.core, 6)
+  skull.fin(p.wine, [[-3, 4], [18, 5], [12, -3], [3, -5]], 0, 8)
+  jaw.fin(p.wine, [[-3, -2], [15, -1], [10, 8], [2, 9]], 0, 8)
+  skull.tube(p.rose, [[-1, -1, 15.4, .4], [7, -.4, 15.4, 1.5], [15, .8, 13, 1.6], [21, 2, 8.6, 1.3], [24, 2.6, 4, .3]], 0, p.pink, 5)
+  jaw.tube(p.rose, [[-1, 1.4, 15.4, .5], [7, .4, 14.6, 2.2], [15, 1.2, 11.4, 2.3], [20.4, 2, 6, 1.8], [22.6, 2.2, 1, .4]], 0, p.pink, 5)
+  for (let i = 0; i < 5; i++) {
+    jaw.fin(p.foam, [[i * 3.6 + 2, 1], [i * 3.6 + 4.2, 7.4], [i * 3.6 + 6.4, 1.4]], 16.4 - i * i * .4, .8)
+    skull.tube(p.foam, [[i * 4 + 4, i * .4, 12 - i * i * .3, 1.2], [i * 4 + 3.6, i * 1.1 - 5.4, 11.6 - i * i * .3, .05]], 0, undefined, 1)
+  }
+  eye(skull, 12, 12, 13, 6.4, p.leaf)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     tail.rotation.y = (.34 * sin(t * 1.9) + .5 * strike) * (1 - sink)
     paddle.rotation.z = .1 * breath - .5 * strike + .3 * coil + .6 * recoil
-    jaw.rotation.z = -.02 - .02 * breath - .44 * strike - .16 * sink
-    maw.scale.y = 1 + .2 * breath + 4.6 * strike + 1.6 * sink
-    maw.position.y = -8 - 5 * strike - 1.6 * sink
-    const lit = 1 + .05 * breath + .1 * strike - .16 * coil - .14 * recoil - .5 * sink
+    skull.rotation.z = .02 * breath + .42 * strike + .06 * sink
+    jaw.rotation.z = -.03 * breath - .74 * strike - .3 * sink
+    const lit = 1 + .03 * breath + .05 * strike - .16 * coil - .14 * recoil - .5 * sink
     glow.scale.set(1, lit, lit)
-    body.rotation.x += -.3 - .6 * strike + .3 * coil + .5 * recoil
+    body.rotation.x += -.3 - .16 * strike + .3 * coil + .5 * recoil
     body.rotation.y += .3 * recoil
-    body.rotation.z += .06 - .42 * coil + .5 * strike
+    body.rotation.z += .06 - .42 * coil + .3 * strike
     body.position.y += 8 * strike - 10 * coil
     body.position.x -= 60 * leave
   })
@@ -280,13 +291,14 @@ function skate({ body, moves }: Rig) {
   })
 }
 
-// Old, deep and slow to turn. Everything hard on it is ivory: the spines, and the lip it leads with.
+// Old, deep and slow to turn, brown as the wreck it lives in. Everything hard on it is ivory: the spines, the brow, the
+// spurs of the gill plate, the studs along its side, and the lip it leads with.
 function wreckfish({ body, moves }: Rig) {
-  const coat = p.dusk, web = p.plum
-  body.tube(coat, [[-46, 0, 0, 7, 5], [-33, 1, 0, 13, 9], [-14, 3, 0, 24, 16], [6, 4, 0, 29, 20], [21, 2, 0, 26, 19], [31, -1, 0, 18, 15], [36, -3, 0, 11]], 0, p.belly, 6)
+  const coat = '#8a745c', web = '#5b4637', pale = '#c9ad83'
+  body.tube(coat, [[-46, 0, 0, 7, 5], [-33, 1, 0, 13, 9], [-14, 3, 0, 24, 16], [6, 4, 0, 29, 20], [21, 2, 0, 26, 19], [31, -1, 0, 18, 15], [36, -3, 0, 11]], 4, pale, 6)
   const tail = body.joint(-43)
   tail.fin(web, soft([[5, 7], [-9, 13], [-21, 19], [-27, 14], [-28, 0], [-27, -14], [-21, -19], [-9, -13], [5, -7]]), 0, 2)
-  for (let i = -2; i <= 2; i++) tail.tube(p.rose, [[0, i * 1.6, 1.4, 1.2], [-25, i * 6.6, 1.4, .4]], 0, undefined, 1)
+  for (let i = -2; i <= 2; i++) tail.tube(pale, [[0, i * 1.6, 1.4, 1.2], [-25, i * 6.6, 1.4, .4]], 0, undefined, 1)
   body.fin(web, soft([[-18, 18], [-23, 31], [-31, 34], [-38, 27], [-41, 14], [-37, 4]]), -1, 2)
   body.fin(web, soft([[-14, -16], [-21, -30], [-29, -32], [-37, -20], [-37, -4]]), -1, 2)
   const crown = Array.from({ length: 5 }, (_, i) => {
@@ -296,19 +308,26 @@ function wreckfish({ body, moves }: Rig) {
     return spine
   })
   const paddle = body.joint(8, -7, 18), keel = body.joint(12, -23, 8)
-  paddle.fin(p.rose, soft([[4, 3], [-9, 5], [-21, 2], [-26, -6], [-21, -14], [-10, -15], [3, -5]]), 0, 2)
+  paddle.fin(pale, soft([[4, 3], [-9, 5], [-21, 2], [-26, -6], [-21, -14], [-10, -15], [3, -5]]), 0, 2)
+  for (let i = 0; i < 4; i++) paddle.tube(web, [[0, -i * 1.2, 1.4, 1.1], [-22 + i * i * .9, -.4 - i * 4, 1.4, .3]], 0, undefined, 1)
   keel.fin(web, soft([[6, 3], [-3, -14], [-12, -22], [-20, -18], [-17, -5], [-9, 5]]), 0, 2)
   // Each jaw carries its half of the mouth's lining, so the dark opens with them.
   const lip = body.joint(24, 3), jaw = body.joint(16, -12)
   lip.fin(p.wine, [[-10, -4], [-6, -20], [6, -19], [15, -14], [22, -8], [8, -4]], 0, 6)
   jaw.fin(p.wine, [[-6, 2], [2, 16], [14, 15], [24, 11], [36, 5], [20, -2]], 0, 6)
-  lip.tube(coat, [[-12, 4, 0, 18, 16], [0, 2, 0, 15, 15], [12, -3, 0, 8.6, 11], [20, -6, 0, 5, 7], [25, -7, 0, .2]], 0, coat, 5)
+  lip.tube(coat, [[-12, 4, 0, 18, 16], [0, 2, 0, 15, 15], [12, -3, 0, 8.6, 11], [20, -6, 0, 5, 7], [25, -7, 0, .2]], 4, coat, 5)
   lip.tube(p.cream, [[2, -11, 13, .6], [10, -9, 11, 2.6], [19, -8.4, 7, 2.8], [26, -7.6, 1, 1.8], [27, -7.6, 0, .2]], 0, undefined, 4)
-  jaw.tube(coat, [[-10, 0, 0, 13, 13], [6, -5, 0, 13, 14], [22, -6, 0, 11, 11], [37, 1, 0, 7.4, 8], [47, 11, 0, 3, 4], [49, 14, 0, .2]], 0, p.belly, 5)
+  jaw.tube(coat, [[-10, 0, 0, 13, 13], [6, -5, 0, 13, 14], [22, -6, 0, 11, 11], [37, 1, 0, 7.4, 8], [47, 11, 0, 3, 4], [49, 14, 0, .2]], 4, pale, 5)
   jaw.tube(p.cream, [[2, 1, 14, .6], [15, 2, 12.4, 3], [30, 6, 9, 4], [43, 13, 4, 3.6], [49, 18, 0, 1.4], [50, 19, 0, .2]], 0, undefined, 4)
   for (const [x, h] of [[26, 7], [35, 9]] as const) jaw.tube(p.foam, [[x, x * .3 - 3, 8, 2.4], [x - .6, x * .3 - 2 + h, 8, .1]], 0, undefined, 1)
-  eye(body, 24, 11, 17, 6.4, p.heat)
-  body.tube(p.plum, [[13, 15, 17.6, .2], [7.6, 6, 20.4, 1.3], [8, -8, 19.8, 1.3], [13, -16, 14.6, .2]])
+  eye(body, 24, 11, 17, 6.4, p.hunt)
+  body.tube(p.cream, [[37, 9.4, 11, .3], [32, 14.6, 14.6, 2.4], [24, 19.4, 16.4, 3], [14, 22, 15.6, 2.4], [4, 24.4, 14, .1]], 0, undefined, 4)
+  body.tube(web, [[13, 15, 17.6, .2], [7.6, 6, 20.4, 1.6], [8, -8, 19.8, 1.6], [13, -16, 14.6, .2]])
+  for (let i = 0; i < 3; i++) body.tube(p.cream, [[10, 9 - i * 8, 19.4, 2.4], [-2 + i * 2, 11 - i * 9, 21.4, .1]], 0, undefined, 2)
+  for (let i = 0; i < 5; i++) {
+    const x = -5 - i * 7.4, y = 13 - i * 2.4, z = 17.8 - i * 2.5, r = 3.2 - i * .34
+    body.tube(p.cream, [[x + r, y, z - 1, r * .9], [x - r, y, z, r], [x - r * 3.4, y + r * .9, z + 1.6, .1]], 0, undefined, 2)
+  }
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
     crown.forEach((spine, i) => {
