@@ -66,7 +66,11 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => "__yard" in globalThis, null, { timeout: 120_000 });
   await page.evaluate(() => (globalThis as unknown as Hooks).__yard.ready());
-  const figure = (id: string) => page.evaluate((id) => (globalThis as unknown as Hooks).__yardStage.probe().figures.find((f) => f.id === id) ?? null, id);
+  /** Him on the stage, asked for by his own name or by his paintings' (`major_dix_farrell` is `major_farrell` in the fight). */
+  const figure = (id: string) => {
+    const names = [id, ...Object.keys(noir.content.enemies).filter((e) => artIdOf(e) === id)];
+    return page.evaluate((names) => (globalThis as unknown as Hooks).__yardStage.probe().figures.find((f) => names.includes(f.id)) ?? null, names);
+  };
   const load = async (id: string): Promise<void> => {
     const save = firstTurnState(noir, id);
     // Nobody plays a card here, and whoever comes on the third turn has to find Augie alive.
