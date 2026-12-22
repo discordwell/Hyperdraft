@@ -28,7 +28,7 @@ import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts"
 import { landPrice, ridePrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { grabber, payHeld, rideOn } from "./ride.ts";
+import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -363,8 +363,10 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   const p = payloadOf(end);
   if (crowdAsks(es, s)) crowdPicks(es, s);
   if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
-  if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
-  else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
+  if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) {
+    landOn(es, s, p.foe as EnemyUid);
+    if (es.enc.outcome === null) closeInAnyway(es, s);
+  } else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome !== "loss") takesLeft(es, s);

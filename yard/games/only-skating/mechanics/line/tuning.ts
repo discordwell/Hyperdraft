@@ -22,7 +22,9 @@ export const LINE_TUNING: LineTuning = {
   // The last fight's crowd: a line's first trick of the kind she called adds this, the second twice it, the third three times, with no limit.
   crowd: { step: 0.25 },
   // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
-  closing: { first: 2, times: 2 },
+  // `enough` is well past an ordinary fight (14 of 3,618 went on past turn 9): it is there for the deck that blocks everything
+  // and lands too little for a foe who mends, calls or hides behind Block, a fight nobody could end.
+  closing: { first: 2, times: 2, enough: 10 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
   // Out of a grab and on with the ride: a price each kind of deck can pay in its own coin, Grip or a fall.
@@ -74,6 +76,7 @@ export const LINE_TUNING: LineTuning = {
     twoTone: 1.5,
     notch: 3,
     hatPer: 2,
+    chips: 3,
     allNighter: 2,
   },
 };

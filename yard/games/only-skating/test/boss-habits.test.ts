@@ -172,3 +172,21 @@ describe("a foe that gets back up", () => {
     expect(l(3) - l(2)).toBe(Math.ceil(boss(fresh, "huntsman").maxHp / 2));
   });
 });
+
+// 2026-12-22: a deck that fells one foe a turn behind Block that never goes met Crawlers who called one a turn, and the
+// fight never ended (Hard, run seed 1000017, The Teeming, 430 turns and going).
+describe("foes who call each other", () => {
+  it("run out: a deck that fells one a turn and cannot be hurt clears every fight of Crawlers", () => {
+    const rooms = Object.keys(FIGHTS).filter((k) => start(k).screen.screen === "encounter" && foes(start(k)).some((e) => e.enemy === foe("crawler")));
+    expect(rooms).toContain("a2-road");
+    for (const room of rooms) {
+      let s = start(room);
+      for (let turn = 0; turn < 40 && s.screen.screen === "encounter"; turn++) {
+        s = edit(game, lined(s, 1, 9999), (es) => void (es.enc.enemies[0]!.hp = 1));
+        // She rides on once first, so they are calling by the time one falls.
+        s = endTurn(game, s, turn === 0 ? "ride" : `land:${foes(s)[0]!.uid as number}`).state;
+      }
+      expect([room, s.screen.screen]).toEqual([room, "reward"]);
+    }
+  });
+});

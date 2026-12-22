@@ -11,6 +11,7 @@ import { debtComing } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
+import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { bailiffsYours } from "../mechanics/state.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
@@ -55,7 +56,7 @@ const withDebt = (change: Partial<Mechanic<DebtState, DebtRun>>, g: Game = fixtu
 };
 
 /** The fixture with no closing-in hit, so a turn she does not land shows the Bailiffs' hits alone. */
-const quiet: Game = withTuning({ closing: { first: 0, times: 2 } }, fixture);
+const quiet: Game = withTuning({ closing: { ...LINE_TUNING.closing, first: 0 } }, fixture);
 
 /** A planted state: the Bailiffs left on the board, the case's foes gone. */
 const onlyBailiffs = (g: Game, s: GameState): GameState => {
