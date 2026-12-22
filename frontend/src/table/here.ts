@@ -59,6 +59,8 @@ export interface Play<B extends Board = Board> {
   gathered: ReadonlySet<string>;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
+  /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
+  fires: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;

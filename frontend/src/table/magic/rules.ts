@@ -63,7 +63,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,
   endWord,
-  pickWord: () => 'This one',
+  pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
   asking: (board) => board.ask?.source ?? null,
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
