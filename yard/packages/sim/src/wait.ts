@@ -14,7 +14,7 @@
 // waited.
 
 import type { Action, Game, GameEvent, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey, cloneState, legalAction, mechState, modulesOf, observe, step } from "@yard/core";
+import { actDef, actionKey, cloneState, legalAction, mechState, modulesOf, observe, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { planActions } from "./bots.ts";
 import type { T2Params } from "./turn-search.ts";
@@ -227,8 +227,7 @@ export type WaitReading = {
 
 /** The act's boss fought from `from`'s run as it stands (its deck and relics), at full health; none where the act names no boss. */
 function bossStart(game: Game, from: GameState, difficulty: "hard" | "regular", runSeed: number): GameState[] {
-  const act = game.content.acts.find((a) => a.act === from.run.act);
-  const caseId = act?.boss.fallback;
+  const caseId = actDef(game, from.run).boss.fallback;
   if (caseId === undefined || game.content.cases[caseId] === undefined) return [];
   const deck = Object.values(from.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0, tier: c.tier }));
   const s = encounterState(game, { caseId, difficulty, soured: false, deck, relics: [...from.run.relics], flags: [], hp: from.run.maxHp }, runSeed);
