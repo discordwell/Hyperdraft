@@ -335,12 +335,14 @@ export const PROOFS: Proofs = {
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
   "play-cant": {
     says: "fact",
-    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With no energy left the Headbutt can't, and says so when pointed at.",
+    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With Slingshot played the Cinder can be. With no energy left the Headbutt can't, and says so when pointed at.",
     run: async () => {
       const tag: DeckEntry = { label: "Tag", card: game.content.hardJunk, upgraded: false };
       const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), cinder("Ash"), tag, ...spares(10)]));
       expect([1, 4, 5].map((uid) => playKey(start, uid) !== null)).toEqual([true, false, false]);
       for (const uid of [4, 5]) expect(fightTrain(take(start, `endTurn:${uid}@1`).state).cars).toMatchObject({ "1": uid });
+      const slung = buildExampleState(game, drovers([c("Sling", "slingshot"), cinder("Ash"), tag, ...spares(10)]));
+      expect([slung, take(slung, playKey(slung, 1)!).state].map((s) => [2, 3].map((uid) => playKey(s, uid) !== null))).toEqual([[false, false], [true, false]]);
       const one = buildExampleState(game, drovers([...many("Head", "headbutt", 4), ...spares(6)]));
       const out = [1, 2, 3].reduce((s, uid) => take(s, playKey(s, uid)!).state, one);
       expect(handOf(out).map((uid) => playKey(out, uid))).toEqual([null, null]);

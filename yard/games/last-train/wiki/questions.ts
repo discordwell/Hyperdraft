@@ -79,7 +79,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- playing and laying ---------------------------------------------------------------------------------------------
   "t:play": [
-    { id: "play-cant", q: "Why can't I play this card?", a: `It costs more energy than you have left: hover over the card, or hold it, and it says so. Or it is a Cinder or an ${JUNK}, which can't be played, only laid.`, also: ["why is my card greyed out", "why won't my card play", "why can't I use a card", "the game won't let me play a card", "why can't I play this"] },
+    { id: "play-cant", q: "Why can't I play this card?", a: `It costs more energy than you have left: hover over the card, or hold it, and it says so. Or it is a Cinder or an ${JUNK}, which can't be played, only laid. ${card("slingshot")} lets you play Cinders.`, also: ["why is my card greyed out", "why won't my card play", "why can't I use a card", "the game won't let me play a card", "why can't I play this"] },
   ],
   "t:lay": [
     { id: "lay-back", q: "Can I take back a card I laid?", a: "Yes, until you end your turn. Press the card on its carriage, and it is back in your hand with the energy it cost. If you laid it on a loaded carriage, or have since played a card that counts the cards you laid, press UNDO instead.", also: ["can I undo laying a card", "I laid the wrong card", "how do I take a card back off a carriage", "how do I take a card back off a flatcar", "can I change my mind after I lay a card"] },
