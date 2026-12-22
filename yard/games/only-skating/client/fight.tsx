@@ -106,7 +106,11 @@ export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boole
  */
 export function StageTake(props: { readonly card: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly touch: boolean }) {
   const tip = useTip({ title: `Play ${props.card}`, line: props.touch ? "Tap here to play it." : "Click here to play it." });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>{null}</ActionButton>;
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>
+      <span style={{ position: "absolute", left: "46%", top: "50%", transform: "translate(-50%, -50%)", padding: "6px 14px", borderRadius: "var(--radius)", background: "var(--ink)", color: "var(--paper)", whiteSpace: "nowrap" }}>{props.touch ? "TAP TO PLAY" : "CLICK TO PLAY"}</span>
+    </ActionButton>
+  );
 }
 
 /** What a click on the fight takes for itself: a control, a card, a plate (an aimed card's foe). */
