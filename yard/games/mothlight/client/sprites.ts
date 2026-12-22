@@ -1,4 +1,5 @@
 import { copper, gold, ink, ivory, palettes, pigments, shine } from "./skin-sprites.ts";
+import { bodyOf } from "./skin/bodies.ts";
 
 const shell = "url(#shell)", deep = "url(#deep)", brass = "url(#brass)", silk = "url(#silk)", lamp = "url(#lamp)";
 const repeat = (count: number, draw: (index: number) => string) => Array.from({ length: count }, (_, index) => draw(index)).join("");
@@ -142,10 +143,10 @@ export function sheet(key: string, pose?: string) {
   if (index < 0) return null;
   let body = sheets.get(key);
   if (body === undefined) {
-    const match = /^enemy\/moth_([123])_(crab|jelly|gull|ray|boss)$/.exec(key);
-    if (!match && key !== "hero") return null;
-    const act = Number(match?.[1] ?? 0);
-    const draw = match && cast[match[2] as keyof typeof cast];
+    const foe = key.startsWith("enemy/") ? bodyOf(key) : null;
+    if (foe === null && key !== "hero") return null;
+    const act = foe?.act ?? 0;
+    const draw = foe && cast[foe.body];
     body = paints(act) + columns.map((name, position) => {
       const strike = name === "attack", hurt = name === "hit";
       const tilt = (strike ? -9 : hurt ? 13 : 0) * (draw ? 1 : -1);

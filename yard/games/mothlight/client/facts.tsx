@@ -11,7 +11,7 @@ import { flameOf } from "../mechanics/wick.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Shape } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
-import { HERO, enemyId } from "./table.tsx";
+import { HERO, enemyId, marksOf } from "./table.tsx";
 
 const SCENE_TAG = "scene";
 
@@ -34,6 +34,8 @@ function heldChip(p: PartView, stopped: boolean): { readonly glyph: string; read
       return { glyph: "health", n: p.amount, times: 1 };
     case "junk":
       return { glyph: "junk", n: stopped ? 0 : 1, times: 1 };
+    case "mech":
+      return { glyph: p.ev === "steal" ? "foe-thief" : "foe-asleep", n: null, times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
@@ -86,7 +88,7 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: held(x.statuses),
+        statuses: { ...held(x.statuses), ...Object.fromEntries(marksOf(o, x.uid as unknown as number).flatMap((k) => (k.n === null || k.n === 0 ? [] : [[`foe-${k.id}`, k.n]]))) },
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : {
           unread: false,
           chips: x.intent.hesitate ? [{ glyph: "hesitate", n: null, times: 1 }] : x.intent.parts.map(p => heldChip(p, x.intent!.nothing !== null)),

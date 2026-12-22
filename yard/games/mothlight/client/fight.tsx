@@ -25,8 +25,9 @@ import type { Shape } from "./engine.tsx";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
+import { Loss, outcomeOf, useDragged } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -170,6 +171,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [peek, setPeek] = useState<number | null>(null);
   const touched = useRef(false);
+  const dragged = useDragged();
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -181,6 +183,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
+  const lifted = dragged ?? (peek === null ? null : { uid: peek, over: null });
+  const letGo = lifted === null ? undefined : playsOf(m.legal, lifted.uid).find((p) => p.target === null || enemyId(p.target) === lifted.over);
+  const tried = outcomeOf(m.obs, letGo?.key ?? null);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -232,15 +237,20 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
-        const plate = enemyPlate(e, v, enc.intentsHidden);
+        const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
+        const would = tried ?? outcomeOf(m.obs, key);
+        const taken = would?.foes[e.uid];
+        const next = would?.next[e.uid];
         return (
           <div key={e.uid}>
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ position: "absolute", left: f.plate.x, top: f.intent.y, width: f.plate.w, height: f.plate.y + f.plate.h - f.intent.y, pointerEvents: "none" }} />
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <IntentRow figure={plate.figure} intent={next == null ? plate.intent : intentOf(next, enc.intentsHidden)} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
+            {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
           </div>
         );
       })}
