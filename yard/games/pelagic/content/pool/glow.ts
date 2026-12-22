@@ -149,13 +149,13 @@ export const GLOW: Cards = {
     name: "Trailing Threads", rarity: "common", step: 4, builds: ["sting", "shoal"], starts: true,
     cost: cost(1, "glow"),
     plain: {
-      text: "A foe is Stung 1 for each follower you have.",
-      rule: ["cast: sting(aim,yours)"],
+      text: "A foe is Stung 1 for each follower you have. Draw a card.",
+      rule: ["cast: sting(aim,yours); draw(1)"],
       ask: one("foe"),
     },
     practised: {
-      text: "Each foe is Stung 1 for each follower you have.",
-      rule: ["cast: sting(foes,yours)"],
+      text: "Each foe is Stung 1 for each follower you have. Draw a card.",
+      rule: ["cast: sting(foes,yours); draw(1)"],
     },
   }),
 
@@ -360,7 +360,7 @@ export const GLOW: Cards = {
 
   viperfish: follower({
     name: "Viperfish", animal: "viperfish", rarity: "uncommon", step: 4, builds: ["sting", "ink"],
-    cost: cost(2, "glow"), body: [3, 2],
+    cost: cost(2, "glow"), body: [3, 4],
     plain: {
       text: "A kin you Dazzle strikes the hunter.",
       rule: ["dazzled kin: hit(hunter,pw(it))"],

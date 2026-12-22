@@ -295,7 +295,7 @@ export const HEAT: Cards = {
 
   "deep-mantis-shrimp": follower({
     name: "Mantis Shrimp", animal: "mantis shrimp", rarity: "uncommon", step: 4, builds: ["gulp", "sting"],
-    cost: cost(2, "heat"), body: [2, 3],
+    cost: cost(2, "heat"), body: [3, 4],
     plain: {
       text: "It strikes once more for each guest it carries.",
       rule: ["static strikes: 1+guests(me)"],
@@ -324,12 +324,12 @@ export const HEAT: Cards = {
     name: "Jelly Bloom", rarity: "uncommon", step: 4, builds: ["sting", "shoal", "bones"],
     cost: cost(1, "heat"),
     plain: {
-      text: "Everything on both sides is Stung 2, yours too.",
-      rule: ["cast: sting(everything,2)"],
+      text: "Each foe is Stung 3, and each of your followers 1. Draw a card.",
+      rule: ["cast: sting(foes,3); sting(followers,1); draw(1)"],
     },
     practised: {
-      text: "Everything on both sides is Stung 2, yours too. The hunter is Stung 1 more for each follower you have.",
-      rule: ["cast: sting(everything,2); sting(hunter,yours)"],
+      text: "Each foe is Stung 3, and each of your followers 1. The hunter is Stung 1 more for each follower you have. Draw a card.",
+      rule: ["cast: sting(foes,3); sting(followers,1); sting(hunter,yours); draw(1)"],
     },
   }),
 
