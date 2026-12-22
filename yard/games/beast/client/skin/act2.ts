@@ -78,7 +78,7 @@ function security(kit: Kit) {
     head.ball(face, side * 16, -.8, 1.5, 3.1, 5.4, 3);
     head.box(ink, side * 15.4, 5.1, 4, 3.5, 12, 8);
   }
-  kit.eyes(head, 1.3, 13.7, 6.9, 3.45, true);
+  kit.eyes(head, 1.3, 13.7, 6.9, 3.45, true, 0xd39f7e);
   head.ball(face, 0, -2.3, 14.6, 4.2, 3.2, 4);
   head.cord(ink, 1.3, [-7.4, -8.5, 13.6], [-4, -6.7, 14.3], [4, -6.7, 14.3], [7.4, -8.5, 13.6]);
   const cap = peakedCap(kit, head, 10.4, false);
@@ -167,7 +167,7 @@ function clerk(kit: Kit) {
   head.box(hair, 0, 13.6, 0, 30, 7.5, 24);
   head.ball(hair, -4, 13.6, 9, 12, 3.3, 5.3, .11);
   head.ball(hair, 10, 13.3, 9, 6, 3.1, 4.2, -.29);
-  kit.eyes(head, 0, 12.6, 7.1, 2.88);
+  kit.eyes(head, 0, 12.6, 7.1, 2.88, false, 0xf2c09c);
   for (const side of sides) {
     head.ball(skin, side * 15, -2, 1, 3.6, 5.3, 3);
     head.box(hair, side * 13.7, 5.4, 4.7, 3.8, 12, 6);
@@ -657,7 +657,7 @@ function labRat(kit: Kit) {
   head.shape(white, lathe([0, 0], [21, 3], [18, 11], [13, 24], [6, 37], [0, 40])
     .scale(1, 1, .78).rotateX(PI / 2 + .2), 0, -2, 3);
   const eyes = joint(head, 0, 7, 20);
-  kit.eyes(eyes, 0, 0, 13.5, 4.25);
+  kit.eyes(eyes, 0, 0, 13.5, 4.25, false, pale);
   const jaw = joint(head, 0, -11, 18);
   jaw.ball(ink, 0, -3, 12, 10.4, 4.9, 10);
   jaw.ball(fur, 0, -7, 11, 11.2, 4, 10);
@@ -876,7 +876,7 @@ function headOfTable(kit: Kit) {
   chair.box(grey, 0, 27, 1, 84, 45, 48);
   chair.ball(grey, 0, 11, 9, 35, 10, 17);
   const stare = joint(chair, 0, 31.5, 24.7);
-  kit.eyes(stare, 0, 0, 16, 4.35);
+  kit.eyes(stare, 0, 0, 16, 4.35, false, 0xaebbc1);
   chair.box(ink, 0, 19.7, 25, 57, 1.75, 2.3);
   for (const side of sides) {
     chair.ball(crease, side * 16, 35.2, 25.7, 8.5, 1.6, 2.4, side * .09);

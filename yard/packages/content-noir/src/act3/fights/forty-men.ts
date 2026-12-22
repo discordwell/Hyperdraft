@@ -10,6 +10,8 @@ import { PAY_BOOK } from "../flags.ts";
 const CASE = caseId("forty_men_at_the_pay_window");
 const MINER = enemyId("drowned_miner");
 
+/** Wages: this much money is a symbol. */
+const GOLD = 15;
 /** What a man signs for, and what a symbol counts for while one of them is down. */
 const EACH = 2;
 const DOWN = 2;
@@ -23,7 +25,7 @@ const people: readonly EnemyDef[] = [
 export const fortyMen: Fight = {
   kase: {
     id: CASE, name: "Forty Men at the Pay Window", act: 3, tier: "normal", street: false,
-    mech: says("Two symbols pay a man. One, if he's down.", "Half price if he's down"),
+    mech: says(`Two symbols pay a man. One, if he's down. ${GOLD} gold is a symbol.`, "Half price if he's down", { gold: { price: GOLD } }),
     place: { plate: "bg/case/forty_men_at_the_pay_window", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MINER }, says: "Is it Friday?" },
     people: [],

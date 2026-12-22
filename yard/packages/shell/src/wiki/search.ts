@@ -12,7 +12,7 @@ import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms, LaterPage } from "../../../wiki/src/registry.ts";
 import { questionLine } from "../../../wiki/src/registry.ts";
 import { termPages } from "./pages.ts";
-import { questionAsked } from "./questions.ts";
+import { questionAsked, questionChosen } from "./questions.ts";
 
 /**
  * An answer: plain words, and the pages it rests on (most useful first). `term` is the name of the term a question asks
@@ -372,6 +372,39 @@ function losingLines(q: string, p: AskPage, readers: readonly AskPage[], terms: 
   return { own, by: by.map(({ page, said }) => ({ page, said })) };
 }
 
+/** The fewest letters a name is looked for by as it is typed, and the most pages listed then. */
+const LEAST_TYPED = 2;
+const MOST_TYPED = 8;
+
+/**
+ * The pages by what is typed so far: a title that is it, one that begins with it, one with a word that does, then those a
+ * player has such a word for. A rule named as a word of the game is gives way to the word's page.
+ */
+export function pagesTyped(typed: string, pages: readonly AskPage[]): AskPage[] {
+  const bare = (s: string): string => s.trim().toLowerCase().replace(/^the\s+/u, "");
+  const q = bare(typed);
+  if ([...q].length < LEAST_TYPED) return [];
+  const inWord = new RegExp(`(?<![\\p{L}\\p{N}])${escape(q)}`, "u");
+  const rank = (p: AskPage): number => {
+    const t = bare(p.title);
+    if (t === q) return 0;
+    if (t.startsWith(q)) return 1;
+    if (inWord.test(t)) return 2;
+    return (p.asks ?? []).some((a) => bare(a).startsWith(q)) ? 3 : 4;
+  };
+  const words = new Set(pages.filter((p) => p.kind === "term").map((p) => bare(p.title)));
+  return pages
+    .filter((p) => p.kind !== "rule" || !words.has(bare(p.title)))
+    .map((p, i) => ({ p, i, at: rank(p) }))
+    .filter((x) => x.at < 4)
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .slice(0, MOST_TYPED)
+    .map((x) => x.p);
+}
+
+/** What a page says in a line beside its name: a word's short, else its first line without the name it opens with. */
+export const lineBeside = (p: AskPage): string => firstLine(p).replace(new RegExp(`^${escape(p.title)}(?=[\\s:(])[\\s:]*`, "u"), "");
+
 /** The most pages an answer links. */
 export const MOST_LINKS = 8;
 
@@ -438,10 +471,8 @@ const MOST_GUESSED = 3;
  */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
   const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
-  if (meaningAsked(q, pages, terms) === null) {
-    const own = questionAsked(q, pages, terms);
-    if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
-  }
+  const own = questionChosen(q, pages) ?? (meaningAsked(q, pages, terms) === null ? questionAsked(q, pages, terms) : null);
+  if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
   const held = (file?.later ?? []).filter((p) => p.unsaid !== true);
   const foes = foesAsked(q, [...pages, ...held]);
   const waits = held.find((p) => foes.includes(p));

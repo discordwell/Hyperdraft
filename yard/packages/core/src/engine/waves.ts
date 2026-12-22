@@ -21,6 +21,7 @@ import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
 import { enemyMaxHp } from "../run/difficulty.ts";
 import { caseHere } from "../run/jobs.ts";
+import { nobodyComes } from "../run/worn.ts";
 import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
@@ -158,6 +159,7 @@ export function checkCleared(es: EncSim): void {
     // boss waits for his people to stand.
     if (lying(es).length > 0 && (next === -1 ? enc.tier !== "normal" : enc.waves[next]!.due !== null && waveSlotsAt(es, next).length > 0)) return;
     if (next !== -1) {
+      if (def.waves[next]?.onItsTurn === true) return;
       if (def.waves[next]?.afterTurnEnd === true && definingTurnEnds()) return;
       bringIn(es, next, "cleared");
       continue;
@@ -167,11 +169,12 @@ export function checkCleared(es: EncSim): void {
     // The owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting." The
     // case closes as cracked does (run/rewards.ts closeCase), so passing pays the same, never more. Rule 182 holds an
     // elite or boss to the defining module's second way; a module with none (mechanic.ts secondWay) is passed by fighting.
+    // With everybody else kept out (run/worn.ts), nobody comes again either and the room stays empty until the steps are filled.
     // Its last wave's returns are bounded, so fighting alone ends the fight in the end: `came` counts its first coming.
     const last = enc.waves[enc.waves.length - 1];
     if (enc.tier === "normal" || !es.game.rules.mechanics.defining.secondWay) enc.outcome = "victory";
     else if (last !== undefined && last.came > LAST_WAVE_AGAIN) enc.outcome = "victory";
-    else if (last !== undefined) bringIn(es, enc.waves.length - 1, "again");
+    else if (last !== undefined && !nobodyComes(es.game, es.run)) bringIn(es, enc.waves.length - 1, "again");
     return;
   }
 }
