@@ -91,10 +91,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (aim !== undefined && n > 0) addJittery(marksOf(s), port, aim.uid, n);
       return;
     case "jitterLoose":
-      for (const th of kit.loose()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
+      for (const th of kit.reached()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
       return;
     case "starLoose":
-      for (const th of kit.loose()) port.setStars(th.uid, th.stars + 1);
+      for (const th of kit.reached()) port.setStars(th.uid, th.stars + 1);
       return;
     case "scareByStar":
       if (aim === undefined) return;
@@ -118,7 +118,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "spookLoose":
       // B7: a uid stands once for each Spooked on it (types.ts `CageState.spooked`).
-      for (const th of kit.loose()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
+      for (const th of kit.reached()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
       return;
     case "findAll":
       for (const th of port.things()) {

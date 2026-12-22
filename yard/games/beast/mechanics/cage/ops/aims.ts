@@ -78,7 +78,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (aim !== undefined) prizeBack(w, aim);
       return;
     case "prizeAllBack":
-      for (const th of kit.loose()) prizeBack(w, th);
+      for (const th of kit.reached()) prizeBack(w, th);
       return;
     case "scareByStars": {
       if (aim === undefined) return;
@@ -88,7 +88,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "unstarLoose":
-      for (const th of kit.loose()) if (th.stars > 0) port.setStars(th.uid, 0);
+      for (const th of kit.reached()) if (th.stars > 0) port.setStars(th.uid, 0);
       return;
     case "blockByLoose": {
       const block = n * kit.loose().length;

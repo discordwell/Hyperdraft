@@ -63,6 +63,10 @@ export type RuleKit = {
   readonly takes: (th: ThingView, n: number, own?: boolean) => number;
   /** The card being played has itself given a thing n Fright, where a family lands it without `frighten` (`CageState.whole`). */
   readonly gave: (uid: number, n: number) => void;
+  /** How much of n Fright the thing's own rule lets land on it (cage/foes `room`): what is over that is lost, and nothing sends it on. `own`: as `takes`. */
+  readonly meets: (th: ThingView, n: number, own?: boolean) => number;
+  /** Fright of the card's own past a thing's nerve goes on by the thing's own rule, before the card sends it anywhere (`passes`, landed). False where it has none. */
+  readonly sendsOn: (uid: number, n: number, by: readonly number[]) => boolean;
   /**
    * Where `past`, Fright that would be panic on a thing, goes by its own rule (cage/foes `passes`): the thing it goes to, by
    * uid, null where it is gone, undefined where it stays and is panic. `by`: who has passed it on already. The one who asks
@@ -76,6 +80,10 @@ export type RuleKit = {
   /** The things not in the cage, in board order; the things in the cage, in the order they ran in. */
   readonly loose: () => readonly ThingView[];
   readonly caged: () => readonly ThingView[];
+  /** The loose things the card being played reaches, in board order: all but those it misses whole (cage/foes `misses`), which are told so. What a card does to everything loose, it does to these. */
+  readonly reached: () => readonly ThingView[];
+  /** The card being played misses this thing whole; told so. Asked before a family lands the card's own Fright without `frighten`. */
+  readonly misses: (uid: number) => boolean;
   /** A thing's Fright (its nerve less the nerve it has left, plus its panic) and its push in the cage (the `push` point folded in). */
   readonly frightOf: (th: ThingView) => number;
   readonly pushOf: (th: ThingView) => number;
@@ -187,8 +195,8 @@ export type Points = {
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** What a noise frightens one thing by, `n` as every thing hears it (once more for each Spooked on it): a thing's own ears (cage/foes). Returns the Fright. */
   readonly hears?: (p: FoldCtx & { readonly th: ThingView; readonly n: number }) => number;
-  /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `big` whether it is the big noise's size, `n` its Loud as the `loud` and `hush` points left it. */
-  readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly n: number; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
+  /** A card's noise has landed (before the run-in): Whistle, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `big` whether it is the big noise's size. */
+  readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
   /**
@@ -210,9 +218,9 @@ export type Points = {
   readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly big: boolean; readonly rough: number }) => number;
   /**
    * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
-   * of it the thing could not take (`room`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
+   * of it was past its nerve and the card let go no further (`room`). `by`: who has sent it on already (`RuleKit.passes`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
    */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly creeped?: true }) => void;
+  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly by?: readonly number[]; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).

@@ -22,14 +22,15 @@ import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Stance } from "./actors.ts";
 import { ActorView, depthOf, inRow, paintingFile } from "./actors.ts";
-import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
+import { repaintedFrom, type DirectorEnv, type Rig, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
 import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import type { Form } from "../shared/layout/screens.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
-import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture, tinyOf } from "./plate.ts";
+import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture } from "./plate.ts";
+import { tinyOf } from "../shared/assets/tiny.ts";
 import { LookLayer } from "./look-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
@@ -37,8 +38,9 @@ import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
-import { Foreground, inkOf, loadRelief, Standing, standsAt } from "./standing.ts";
-import { BODIES, bodyState, loadBody } from "./body.ts";
+import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
+import { loadRelief } from "./relief.ts";
+import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
@@ -107,6 +109,8 @@ export type StageProbe = {
     readonly value: number;
     readonly alpha: number;
     readonly rim: number;
+    /** Whether he stands in the dark still, a shape of the cast's: his own body is on its way. */
+    readonly coming: boolean;
     /** The figure's box as drawn now, on the canvas; null until it loads. */
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** The opening it is seen through and drawn clipped to (a way's, the cab's window), on the canvas, as drawn; or null. */
@@ -563,8 +567,7 @@ export class StageApp {
       // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
       // waits shows one painting and its relief. Regression (the owner's line, 2026-12-22): the first scene stood empty for
       // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
-      // A fighter with a body of his own (body.ts) wears his paintings on it, so those are fetched.
-      const needs = !this.cinema || (r.kind === "fighter" && BODIES[artIdOf(r.id)] !== undefined) ? "all" : r.kind === "fighter" ? "measures" : "one";
+      const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
       if (loads.length > 0 && needs === "one") void this.track(loadRelief(paintingFile(r.id, r.role, "idle")));
@@ -598,22 +601,22 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie;
       const height = r.height * (inRow(r) ? rowK : 1);
-      const upright = city ? v.stance(r, s) : null;
+      const solid = this.solid(r);
+      const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
-      if (city && r.kind === "fighter") v.askBodies((file, feet) => void this.track(Promise.all([loadBody(file, feet), loadRelief(file)])));
+      if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
-      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone waiting at a door or a window
-      // is still drawn as painted.
+      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone who stands by or waits at a
+      // door is a body too once he has one, and is drawn as painted until then.
       const real = stance !== null && stance.art.status === "real";
-      const made = real ? bodyState(stance.file) : "none";
+      const painted = real && (r.kind !== "fighter" || bodyState(stance.file) === "ready");
       // Until his body has come he stands in the dark, a shape of the cast's.
-      const coming = made === "coming" || (made === "none" && v.awaiting());
-      const painted = real && (r.kind !== "fighter" || made === "ready");
+      const coming = solid && real && bodyState(stance.file) === "coming";
       if (painted) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
         v.root.visible = v.floor.visible = false;
-      } else if (city && r.kind === "fighter" && (!v.awaiting() || BODIES[artIdOf(r.id)] !== undefined)) {
+      } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
         // Lying, he has gone over backwards about his feet, and is drawn about the middle of his place, on the floor.
         const over = s.lie * LYING_TURN;
@@ -702,6 +705,11 @@ export class StageApp {
     return this.idleNow;
   }
 
+  /** Whether he is a body of his own (body.ts) in the 3D fight: a fighter who has one, or someone who only stands by or waits and has one. */
+  private solid(r: Rig): boolean {
+    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) : isMade(paintingFile(r.id, r.role, "idle")));
+  }
+
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */
   probe(): StageProbe {
     const t = this.driver.time.now();
@@ -723,7 +731,7 @@ export class StageApp {
         const crown = c === null ? null : { x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10 };
         const e = view?.tip(s, r) ?? null;
         const tip = e === null ? null : { x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10 };
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip, step: typeof r.who === "number" ? d.stepOut(r.who) : 0 };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, coming: this.solid(r) && bodyState(paintingFile(r.id, r.role, "idle")) === "coming", box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip, step: typeof r.who === "number" ? d.stepOut(r.who) : 0 };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

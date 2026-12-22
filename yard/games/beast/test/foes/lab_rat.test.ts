@@ -1,8 +1,10 @@
-// The Lab Rat (mechanics/cage/foes/lab_rat.ts): what runs in ahead of it takes the Fright on it away.
+// The Lab Rat (mechanics/cage/foes/lab_rat.ts): as his turn ends one still loose forgets all the Fright on it.
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { Foe } from "../../mechanics/cage/foes/foe.ts";
 import { FOES } from "../../mechanics/cage/foes/index.ts";
+import { creepOf } from "../../mechanics/cage/ops/dread.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { cageIn, frightOf, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
@@ -13,66 +15,61 @@ const table = FOES as Record<string, Foe>;
 afterEach(() => void delete table["monitor"]);
 
 describe("the Lab Rat", () => {
-  it.each([false, true])("loses all the Fright on it the moment another runs in (hard %s)", (hard) => {
-    const f = foeFight([{ key: "lab_rat", fright: 9 }, { key: "lab_rat", fright: 10 }, "monitor"], ["surprise"], { hard });
+  it.each([false, true])("forgets all the Fright on it as his turn ends, each its own (hard %s)", (hard) => {
+    const f = foeFight([{ key: "lab_rat", fright: 9 }, { key: "lab_rat", fright: 2 }, { key: "monitor", fright: 5 }], ["encore"], { hard });
+    const g = playIn(f, 0);
+    expect([[0, 1, 2].map((i) => fright(g, i)), g.signs]).toEqual([[12, 5, 8], []]);
+    const turn = asShown(g);
+    expect(turn.signs).toEqual([0, 1].map((i) => ({ foe: f.things[i], kind: "forgets", on: { thing: f.things[i] }, n: [12, 5][i] })));
+    expect(turn.said[0]).toMatch(/^Lab Rat \d forgets: the 12 Fright on it is gone\.$/);
+    expect([0, 1, 2].map((i) => fright(turn.after, i))).toEqual([0, 0, 8]);
+  });
+
+  it("does not mind who runs in, and one in the cage forgets nothing and is shut in", () => {
+    const f = foeFight([{ key: "lab_rat", fright: 9 }, { key: "lab_rat", fright: 10 }, "monitor"], ["surprise"], { bars: 20 });
     // Surprise! gives the second 5, and its Loud 1 lands on all three.
     const g = playIn(f, 0, 1);
-    expect([inside(g), fright(g, 0), fright(g, 1), fright(g, 2)]).toEqual([[1], 0, 16, 1]);
-    expect(g.signs).toEqual([{ foe: f.things[0], kind: "forgets", on: { thing: f.things[0] }, n: 10 }]);
-    expect(g.said[0]).toMatch(/^Lab Rat \d forgets: the 10 Fright on it is gone\.$/);
+    expect([inside(g), fright(g, 0), g.signs]).toEqual([[1], 10, []]);
+    const turn = asShown(g);
+    expect([turn.does, turn.heads, turn.signs.map((s) => [s.foe, s.n])]).toEqual(["shut", 1, [[f.things[0], 10]]]);
   });
 
-  it("those whose nerve goes on the same card run in together, and none forgets", () => {
-    const g = playIn(foeFight([{ key: "lab_rat", fright: 11 }, { key: "lab_rat", fright: 12 }, { key: "lab_rat", fright: 11 }], ["encore"]), 0);
-    expect([inside(g), g.signs, [0, 1, 2].map((i) => fright(g, i))]).toEqual([[0, 1, 2], [], [14, 15, 14]]);
+  it("one that bursts out keeps its half until his next turn ends", () => {
+    const burst = asShown(foeFight([{ key: "lab_rat", in: true }, "monitor"]));
+    expect([burst.does, fright(burst.after, 0), burst.signs]).toEqual(["burst", 7, []]);
+    const next = asShown(burst.after);
+    expect([fright(next.after, 0), next.signs.map((s) => s.n)]).toEqual([0, [7]]);
   });
 
-  it("one in the cage forgets nothing, one with no Fright says nothing, and a card that runs nothing in takes nothing", () => {
-    const f = foeFight([{ key: "lab_rat", in: true, panic: 3 }, "lab_rat", { key: "monitor", fright: 33 }], ["found_you", "put_up_bars"]);
-    const g = playIn(f, 1);
-    expect([fright(g, 0), g.signs]).toEqual([17, []]);
-    // Found You! is Loud 2: the loose rat has its 2 when the monitor runs in.
-    const h = playIn(f, 0, 2);
-    expect([inside(h), fright(h, 0), fright(h, 1), h.signs.map((s) => s.n)]).toEqual([[0, 2], 19, 0, [2]]);
+  it("one with no Fright says nothing", () => {
+    expect(asShown(foeFight(["lab_rat", "monitor"])).signs).toEqual([]);
   });
 
-  it("keeps the marks on it", () => {
-    const f = foeFight([{ key: "lab_rat", fright: 9 }, { key: "monitor", fright: 33 }], ["surprise"], { before: (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid) });
-    const g = playIn(f, 0, 1);
-    expect([fright(g, 0), lineOf(g, 0).marks.map((m) => m.id)]).toEqual([0, lineOf(f, 0).marks.map((m) => m.id)]);
-    expect(lineOf(g, 0).marks).not.toHaveLength(0);
+  it("keeps the marks on it, Creeped Out too", () => {
+    const f = foeFight([{ key: "lab_rat", fright: 9 }, "monitor"], [], {
+      before: (es, c) => {
+        const uid = es.enc.enemies[0]!.uid;
+        c.spooked.push(uid);
+        famOf(c, "dread").creep = { [String(uid)]: { none: 4 } };
+      },
+    });
+    const { after } = asShown(f);
+    expect([fright(after, 0), lineOf(after, 0).marks.map((m) => m.id), creepOf(cageIn(after.s, after.game), f.things[0]!)]).toEqual([0, lineOf(f, 0).marks.map((m) => m.id), 4]);
+    expect(lineOf(after, 0).marks).not.toHaveLength(0);
   });
 
-  it("Everybody Back In's echo lands after it has forgotten, and what the echo runs in makes it forget again", () => {
-    const row = [{ key: "lab_rat", fright: 9 }, { key: "monitor", fright: 33 }] as const;
-    const echo = (share: number) => foeFight(row, ["surprise"], { before: (_es, c) => void (c.powers.echo = share) });
-    // Half of the monitor's 34 is past a rat's nerve: it forgets its 10, then runs in on the echo's 17.
-    const g = playIn(echo(50), 0, 1);
-    expect([inside(g), g.signs.map((s) => s.n), fright(g, 0)]).toEqual([[1, 0], [10], 17]);
-    const small = playIn(echo(20), 0, 1);
-    expect([inside(small), fright(small, 0)]).toEqual([[1], 6]);
+  it("forgets once what is typed has landed, so the typing can still bring it in", () => {
+    const typed = (on: number) => asShown(playIn(foeFight(["typewriter", { key: "lab_rat", fright: on }, "monitor"], ["encore"], { bars: 40 }), 0));
+    expect(typed(5).signs.map((s) => [s.kind, s.n])).toEqual([["types", 3], ["forgets", 11]]);
+    const near = typed(8);
+    expect([near.signs.map((s) => s.kind), near.does, near.heads]).toEqual([["types"], "shut", 1]);
   });
 
-  it("a typed noise that runs something in does the same, and so does a thing that walks in", () => {
-    const typed = playIn(foeFight(["typewriter", { key: "lab_rat", fright: 6 }, { key: "monitor", fright: 30 }], ["encore"], { bars: 40 }), 0);
-    expect(inside(typed)).toEqual([]);
-    const turn = asShown(typed);
-    expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["types", 3], ["forgets", 12]]);
-    expect(fright(turn.after, 1)).toBe(0);
-    table["monitor"] = { says: () => "A made-up question.", walks: (x) => void x.kit.goIn(x.uid) };
-    const walked = asShown(foeFight([{ key: "lab_rat", fright: 6 }, "monitor"], [], { bars: 40 }));
-    expect([walked.signs.map((s) => [s.kind, s.n]), walked.heads, fright(walked.after, 0)]).toEqual([[["forgets", 6]], 1, 0]);
-  });
-
-  it("a rat held out of the cage loses the panic past its nerve with the rest", () => {
+  it("one kept out of the cage at its nerve forgets its panic with the rest", () => {
     table["monitor"] = { says: () => "A made-up question.", waits: (x, th) => !x.inside && th.uid !== x.uid };
-    const f = foeFight([{ key: "lab_rat", fright: 12 }, { key: "monitor", fright: 32 }], ["encore", "surprise"]);
-    const held = playIn(f, 0);
-    // The monitor has run in on it, and the rat, held till then, right behind it.
-    expect([inside(held), held.signs]).toEqual([[1, 0], []]);
-    // It holds the rat alone, and a clerk runs in past them both.
-    table["monitor"] = { says: () => "A made-up question.", waits: (x, th) => !x.inside && th.uid < x.uid };
-    const g = playIn(foeFight([{ key: "lab_rat", fright: 12 }, "monitor", { key: "clerk", fright: 11 }], ["encore"]), 0);
-    expect([inside(g), fright(g, 0), cageIn(g.s, g.game).panic[String(g.things[0])], g.signs.map((s) => s.n)]).toEqual([[2], 0, undefined, [15]]);
+    const g = playIn(foeFight([{ key: "lab_rat", fright: 12 }, "monitor"], ["encore"]), 0);
+    expect([inside(g), fright(g, 0)]).toEqual([[], 15]);
+    const turn = asShown(g);
+    expect([fright(turn.after, 0), turn.signs.map((s) => s.n), cageIn(turn.after.s, turn.after.game).panic]).toEqual([0, [15], {}]);
   });
 });
