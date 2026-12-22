@@ -367,7 +367,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         two.work("");
         return now;
       });
-      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
+      expect(seen).toEqual(orderOf(miner).map((move, i) => [i % 2 === 0 ? "Pick" : move, move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
