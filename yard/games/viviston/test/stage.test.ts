@@ -10,9 +10,12 @@ import { counts, type Speak } from "../client/fight/talk.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
+import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
-import { K, board } from "./board.ts";
+import { BOOK, K, board } from "./board.ts";
+
+const door = makeDoor(BOOK);
 
 // The pictures come through React, which the rules' tests do not have.
 vi.mock("../client/art.ts", () => ({ painted: () => null }));
@@ -1131,7 +1134,7 @@ test("what is brought back to where it was taken up is put down again, whatever 
   let near = 0, all = 0;
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const s = board({ hand: ["palm:6", "palm:6", "palm:4", "bootScraper", "palm:4", "palm"], foes: ["picket", "bailiff", "wrecker"], things: [{ kind: "crate", n: 14, in: "a0" }, { kind: "crate", n: 9, in: "a1" }, { kind: "wreck", n: 5 }], on: { a2: "w3", a4: "f2" }, crates: 3, wounds: { 1: 4, 3: 5 }, turn: 2 });
-    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; z: number; legalFor(id: string): readonly Move[]; spot(m: Move): Spot | null; refusal: object | null };
+    const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; z: number; legalFor(id: string): readonly Move[]; spot(m: Move): Spot | null; refusal: object | null; grab: { start: { r: number } } | null };
     await lies(stage, s);
     for (const id of [...s.arms.map((a) => a.id), ...s.things.filter((q) => q.home === null).map((q) => q.id)]) {
       const from = { ...seen.p(id) };
@@ -1139,7 +1142,7 @@ test("what is brought back to where it was taken up is put down again, whatever 
       if (!stage.holding) continue;
       stage.move({ x: w * 0.5, y: 0.2 * h });
       // Every goal can still be reached where it is shown: none has its middle where the drag begins.
-      for (const m of seen.legalFor(id)) { const p = seen.spot(m); if (p === null) continue; all++; if (Math.hypot(p.x - from.x, p.y - from.y) < 60 * seen.z) near++; }
+      for (const m of seen.legalFor(id)) { const p = seen.spot(m); if (p === null) continue; all++; if (Math.hypot(p.x - from.x, p.y - from.y) < (seen.grab?.start.r ?? 0)) near++; }
       done = [];
       for (const [x, y] of [[0, 0], [28, 28], [-40, 0], [0, -40], [40, 0], [0, 40]] as const) {
         if (!stage.holding) { stage.down({ ...seen.p(id) }); stage.move({ x: w * 0.5, y: 0.2 * h }); }
@@ -1153,11 +1156,67 @@ test("what is brought back to where it was taken up is put down again, whatever 
   expect([near, all > 60]).toEqual([0, true]);
 });
 
+test("a full hand brought to something else says and shows both halves before it is let go, goes there, and Undo brings both back", async () => {
+  const s = board({ hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull: 30, pull: 4 }, { kind: "bailiff", hull: 30, pull: 9 }], on: { a0: "f1", a1: "f2" }, wounds: { 1: 8 }, turn: 2 }), stage = up();
+  const seen = stage as unknown as { p(id: string): Spot; pill: string | null; lift: string | null; view: Fight; outlook: { then: Fight } | null }, on = (f: Fight | undefined): unknown => f?.arms.map((a) => a.on), caught = (f: Fight): boolean[] => f.foes.map((x) => rules.caught(f, x));
+  await lies(stage, s);
+  done = [];
+  const to = { ...seen.p("f2") };
+  stage.down({ ...seen.p("a0") }); stage.move({ x: to.x + 80, y: to.y + 300 }); stage.move(to);
+  frame?.(400); frame?.(416);
+  expect(seen.pill).toBe("Frees the Picket. Holds: 8 of 9.");
+  // On both rings stands what the grip becomes.
+  expect(written.map((x) => x.s).filter((x) => /^\d.* of \d/.test(x)).sort()).toEqual(["3→8 of 9", "5→0 of 4"]);
+  // The hand comes alone, and what is tried has the one ship free and the other held by both.
+  expect([seen.lift, on(seen.outlook?.then), caught(seen.outlook?.then as Fight)]).toEqual(["a0", ["f2", "f2"], [false, false]]);
+  stage.up(to);
+  expect(done).toEqual(["move:a0:f2"]);
+  // Nothing new is shown by it, so it can be taken back.
+  const went = door.step(s, door.read(door.see(s) as State, "move:a0:f2")!), show = (x: State): void => stage.show({ see: x as unknown as Fight, next: x as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, x)) });
+  expect(went.reveals).toBe(false);
+  show(went.state as State);
+  frame?.(500); frame?.(2000);
+  expect([on(seen.view), caught(seen.view)]).toEqual([["f2", "f2"], [false, false]]);
+  show(s);
+  frame?.(2100); frame?.(4000);
+  expect([on(seen.view), caught(seen.view)]).toEqual([["f1", "f2"], [true, false]]);
+  stage.dispose();
+});
+
+// The rule leaves a hand that holds a container no way to hold the ship it is brought to: it throws.
+test("a hand that throws what it holds at a ship says, to whoever waits there, what does take hold of it", async () => {
+  const s = board({ hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull: 30, pull: 4 }], things: [{ kind: "crate", in: "a0", rib: 4 }], turn: 2 });
+  const over = async (id: string): Promise<string[]> => {
+    const stage = up(), seen = stage as unknown as { p(id: string): Spot; pill: string | null }, all: string[] = [];
+    await lies(stage, s);
+    const to = { ...seen.p("f1") };
+    stage.down({ ...seen.p(id) }); stage.move({ x: to.x + 80, y: to.y + 300 }); stage.move(to);
+    for (let i = 0; i < 100; i++) { frame?.(400 + i * 16); if (seen.pill !== null && all.at(-1) !== seen.pill) all.push(seen.pill); }
+    stage.dispose();
+    return all;
+  };
+  expect(await over("a0")).toEqual(["Throw: 30 to 23", "Throw: 30 to 23. To hold this ship, use another hand."]);
+  expect(keys(K, s)).toContain("grab:a1:f1");
+  // Who pulls the container means to throw it.
+  expect(await over(s.things.find((x) => x.home === null)?.id ?? "")).toEqual(["Throw: 30 to 23"]);
+});
+
+test("a hand with a thing in it takes a container off her back only on the container itself: beside it, it puts the thing before that rib", async () => {
+  const at = { x: 1095, y: 540 };
+  cargo = new Map([["box:0", at]]);
+  const s = board({ hand: ["palm:5"], foes: ["picket"], things: [{ kind: "wreck", n: 5, in: "a0" }], crates: 1, turn: 2 }), rib = s.things.find((x) => x.home !== null)?.home;
+  const drop = async (x: number, y: number): Promise<string[]> => { const stage = up(), seen = stage as unknown as { p(id: string): Spot }; await lies(stage, s); done = []; stage.down({ ...seen.p("a0") }); stage.move({ x: x + 60, y: y + 200 }); stage.move({ x, y }); frame?.(400); frame?.(416); stage.up({ x, y }); stage.dispose(); return done; };
+  expect(await drop(at.x, at.y)).toEqual(["move:a0:c0"]);
+  expect((await drop(at.x, at.y + 60))[0]).toMatch(new RegExp(`^put:[ka]\\d+:${rib}$`));
+  cargo = new Map();
+});
+
 test("no blow and no throw goes to the Cable, and it is said who hauls it in", () => {
   // Player five (2026-12-22): a hand was spent on it for nothing, and not a word.
   const s = board({ hand: ["bootScraper", "palm", "palm"], foes: ["properDistance", "cable"], things: [{ kind: "crate", n: 7, in: "a2" }], turn: 2 }), f = s as unknown as Fight, id = s.things[0]!.id, can = keys(K, s);
-  expect(can.filter((k) => k.endsWith(":f2"))).toEqual(["grab:a1:f2"]);
-  expect(rules.refuses(f, "a0", "f2")).toEqual({ text: "Only hands haul it in.", light: ["a1"] });
+  // The hand with the container leaves that for it: it is not thrown.
+  expect(can.filter((k) => k.endsWith(":f2"))).toEqual(["grab:a1:f2", "move:a2:f2"]);
+  expect(rules.refuses(f, "a0", "f2")).toEqual({ text: "Only hands haul it in.", light: ["a1", "a2"] });
   expect(rules.refuses(f, id, "f2")?.text).toBe("Only hands haul it in.");
 });
 

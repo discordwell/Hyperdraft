@@ -1563,6 +1563,19 @@ export class Fight implements C {
   private canDrop(a: Arm): boolean {
     return a.on !== null && a.stuck === null && a.waits === null && this.opens(a);
   }
+  /** The same fight with this hand open: what it can go over to is what it can take hold of then. A Tagalong is out of reach again once the hand is off the ship it hides behind. */
+  private opened(a: Arm): Fight {
+    const f = new Fight(this.k, copy(this.s), true);
+    f.release(f.hand(a.id) as Arm, heldBy(a), "drop");
+    return f;
+  }
+  /** Whether a hand can let go of all it holds and take hold of this, as its one act. What it can throw there it throws, and what it can hold beside the rest it takes as well. */
+  private canMove(a: Arm, id: string, then?: Fight): boolean {
+    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.can(`throw:${x}:${id}`))) return false;
+    const f = then ?? this.opened(a);
+    const b = f.hand(a.id);
+    return b !== undefined && f.s.over === null && f.canHold(b, id);
+  }
   private usesOf(who: string): readonly string[] {
     if (who[0] === "q") {
       const m = this.crew.find((x) => x.id === who.slice(1));
@@ -1603,6 +1616,8 @@ export class Fight implements C {
         return a !== undefined && f !== undefined && a.on === null && this.ready(a) && this.strikes(a) && this.canHit(f) && !this.forbidden({ verb, hand: who, on: to, at: null });
       }
       case "drop": return a !== undefined && this.canDrop(a) && !this.forbidden({ verb, hand: who, on: a.on as string, at: null });
+      // It is both, for whoever forbids either.
+      case "move": return a !== undefined && this.can(`drop:${who}`) && !this.forbidden({ verb: "grab", hand: who, on: to, at: null }) && this.canMove(a, to);
       case "use": return this.usesOf(who).includes(to) && !this.forbidden({ verb, hand: who, on: to, at: null });
       case "put": {
         const x = this.thing(who) ?? this.foe(who);
@@ -1631,9 +1646,10 @@ export class Fight implements C {
     for (const a of s.arms) {
       if (this.canDrop(a)) add(`drop:${a.id}`);
       if (!this.ready(a)) continue;
-      const many = a.on === null || this.defs(a).some((d) => d.on.canAlso !== undefined) || this.crew.some((m) => m.d.on.canAlso !== undefined);
+      const then = this.canDrop(a) ? this.opened(a) : undefined;
+      const many = a.on === null || then !== undefined || this.defs(a).some((d) => d.on.canAlso !== undefined) || this.crew.some((m) => m.d.on.canAlso !== undefined);
       if (many) {
-        const to = (id: string): void => { if (this.canHold(a, id)) add(`grab:${a.id}:${id}`); };
+        const to = (id: string): void => { if (this.canHold(a, id)) add(`grab:${a.id}:${id}`); else if (then !== undefined && this.canMove(a, id, then)) add(`move:${a.id}:${id}`); };
         for (const f of s.foes) to(f.id);
         for (const x of s.things) to(x.id);
         for (let r = 0; r < RULES.ribs; r++) if ((s.wounds[r] as Wound).n > 0) to(`w${r}`);
@@ -1694,8 +1710,8 @@ export class Fight implements C {
     const [verb = "", who = "", to = "", from = ""] = key.split(":");
     const a = this.hand(who);
     const by = verb === "throw" ? this.thrower(who) : a;
-    const did: Did | null = verb === "put" || verb === "sit" ? null : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
-    if (!late && by && did && (verb === "grab" || verb === "pass" || verb === "throw")) {
+    const did: Did | null = verb === "put" || verb === "sit" ? null : verb === "move" ? { verb: "grab", hand: who, on: to, at: null } : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
+    if (!late && by && did && (did.verb === "grab" || did.verb === "pass" || did.verb === "throw")) {
       for (const f of s.foes) if (this.foeCall(f, "putsOff", did) === true) {
         by.waits = key;
         by.acted = true;
@@ -1704,9 +1720,17 @@ export class Fight implements C {
         return;
       }
     }
+    // One act, and two things done: whoever listens hears of a hand that lets go, and then of one that takes hold.
+    if (verb === "move") {
+      const hand = a as Arm;
+      s.did = [...s.did, { verb: "drop", hand: who, on: hand.on as string, at: null }];
+      this.release(hand, heldBy(hand), "drop");
+      hand.limp = false;
+    }
     if (did) s.did = [...s.did, did];
     switch (verb) {
-      case "grab": return this.grabs(a as Arm, to);
+      case "grab":
+      case "move": return this.grabs(a as Arm, to);
       case "pass": return this.passes(a as Arm, to, this.hand(from) as Arm);
       case "throw": {
         const hand = by as Arm;

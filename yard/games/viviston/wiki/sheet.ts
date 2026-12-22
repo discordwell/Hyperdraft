@@ -126,5 +126,5 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   const fires = sizes.length === 0 ? null : { how: every.some((t) => t.once) ? "blast" as const : "shot" as const, least: Math.min(...sizes), most: Math.max(...sizes), atOnce: Math.max(...fired.map((x) => x.length)) };
   const out = [...rounds.values()].map(({ turns, slots }) => roundOf(turns, rounds.size === 1 ? null : FOE_SAYS.standing(slots)));
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : [])] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, { ...k.n, hits: shares.hard }), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : [])] };
 }

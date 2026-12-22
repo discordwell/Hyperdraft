@@ -78,20 +78,21 @@ const deckOf = (seed: number): { uid: string; id: string; way: (typeof FACES)[nu
   });
 };
 const HOWS = Object.keys(BEGIN_WORDS) as Begin[];
-function begin(seed: number, deck = deckOf(seed)): State {
+/** `whose`: somebody aboard, or a kind of place, that must be there. */
+function begin(seed: number, deck = deckOf(seed), whose = ""): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: [...some(personIds, 3), "watcher"].map((id) => ({ id, counts: {} })),
-    places: [...Array.from({ length: 5 }, () => "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
+    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
+    places: [...Array.from({ length: 5 }, () => (whose in BOOK.places ? whose : "plain")), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
 
 /** One random fight. `look` is told of each step before it is done. */
-function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed)): void {
+function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed), whose = ""): void {
   const d = roller(seed * 77);
-  let s = begin(seed, deck);
+  let s = begin(seed, deck, whose);
   const pressed: string[] = [];
   const how = (): string => `seed ${seed}: ${pressed.slice(-6).join(" ")}`;
   for (let i = 0; i < 150 && s.over === null && s.turn < 14; i++) {
@@ -116,6 +117,8 @@ function romp(seed: number, look: (s: State, key: string, how: () => string) => 
 const hooksOf = (who: string, on: object | undefined): string[] => Object.keys(on ?? {}).map((h) => `${who} ${h}`);
 /** A part's hook that both its ways replace never runs in the part itself but as it is. */
 const partHooks = (p: Part): string[] => [...hooksOf(`${p.id} -`, p.on), ...hooksOf(`${p.id} own`, p.own?.on), ...hooksOf(`${p.id} metal`, p.metal?.on)];
+/** What the people aboard and the places do. */
+const ruleHooks = Object.entries({ ...BOOK.people, ...BOOK.places }).flatMap(([id, r]) => [...hooksOf(`${id} -`, r?.on), ...hooksOf(`${id} asks`, r?.asks?.on)]);
 const printed = (t: string): string[] => [...t.matchAll(/\{(\w+)/g)].map((m) => m[1] as string).filter((x) => x !== "grip" && x !== "places");
 /** Said, and right, though no hook reads them. */
 const SAID: Readonly<Record<string, string>> = {
@@ -163,10 +166,11 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
   });
-  // What needs a rare moment gets decks of its own until it comes.
+  // What needs a rare moment gets decks, or places and company, of its own until it comes.
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
     for (let seed = 1; seed <= 400 && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
   }
+  for (const h of ruleHooks) for (let seed = 1; seed <= 400 && !ran.has(h); seed++) romp(seed, () => {}, deckOf(seed), h.split(" ")[0]);
 }, TIME);
 
 describe("any fight", () => {
@@ -203,7 +207,7 @@ describe("any fight", () => {
 
 describe("every rule", () => {
   it("of a part, a person and a place has run in these fights", () => {
-    const all = [...Object.values(BOOK.parts).flatMap(partHooks), ...Object.entries({ ...BOOK.people, ...BOOK.places }).flatMap(([id, r]) => [...hooksOf(`${id} -`, r?.on), ...hooksOf(`${id} asks`, r?.asks?.on)])];
+    const all = [...Object.values(BOOK.parts).flatMap(partHooks), ...ruleHooks];
     expect(all.filter((h) => !ran.has(h))).toEqual([]);
   });
   const typed = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twice)\b/i;

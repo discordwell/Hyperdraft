@@ -25,7 +25,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   name: (a) => R.CARDS[a.card]!.name,
   grown: () => null,
   slot: () => "",
-  tosses: () => false,
+  changes: () => false, tosses: () => false,
   who: (kind) => R.FOES?.[kind]?.name ?? kind,
   notice: () => null,
   best: () => null,

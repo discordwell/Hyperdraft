@@ -114,7 +114,7 @@ describe("the wiki", () => {
     for (const id of Object.keys(book.foes)) {
       const sheet = sheetOf(id);
       if (sheet.minds || sheet.fires?.how === "blast") continue;
-      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40 });
+      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40, hits: book.numbers.foeHits.hard });
       for (let turn = 1; turn <= 8 && s.over === null; turn++, s = end(s)) {
         const moves = sheet.rounds[0]?.moves ?? [], move = moves.find((m) => on(m.when, turn)) ?? moves.find((m) => after(m.when, turn));
         const does = (s.foes.find((f) => f.id === "f1")?.acts ?? []).filter((a) => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) === 0).map((a) => String(a.n)).sort().join();
@@ -132,7 +132,7 @@ describe("the wiki", () => {
     const fuses = Object.keys(book.foes).filter((id) => sheetOf(id).fires?.how === "blast");
     expect(fuses.length).toBeGreaterThan(0);
     for (const id of fuses) {
-      let s = board({ hand: [], foes: [id], blood: 9999 }), turn = 1;
+      let s = board({ hand: [], foes: [id], blood: 9999, hits: book.numbers.foeHits.hard }), turn = 1;
       while ((s.foes[0]?.acts[0]?.in ?? 0) > 0) { s = end(s); turn++; }
       const n = s.foes[0]?.acts[0]?.n ?? 0;
       expect(Math.max(...end(s).wounds.map((w) => w.n)), id).toBe(n);
@@ -532,6 +532,14 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 9 }, on: { a0: "w1" } }), left = 9 - (s.arms[0]?.grip ?? 0);
     expect([end(s).wounds[1]?.n, 70 - end(s).blood]).toEqual([left, left]);
   },
+  "changes": () => {
+    const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 5 }, on: { a0: "f1" } });
+    expect(press(s, "move:a0:w1").arms[0]?.on).toBe("w1");
+    const open = press(s, "drop:a0");
+    expect([open.arms[0]?.limp, allowed(open, "grab:a0:w1")]).toEqual([true, false]);
+    const acted = press(board({ hand: ["palm"], foes: [{}], wounds: { 1: 5 } }), "grab:a0:f1");
+    expect(allowed(acted, "move:a0:w1")).toBe(false);
+  },
   "too-small": () => {
     const s = end(board({ hand: ["palm"], foes: [{ acts: [shoots(9)] }], things: [{ kind: "crate", n: 4, in: "a0", rib: 1 }] }));
     expect([s.things.length, s.wounds[1]?.n]).toEqual([0, 5]);
@@ -573,8 +581,10 @@ const numberOf = (ship: string, key: string): number => KINDS[ship]?.n[key] ?? N
 const freeHands = (s: ReturnType<typeof board>): string[] => s.arms.filter((a) => a.on === null).map((a) => a.id);
 /** The smallest breaks: how much harder this one fires. */
 const harder = (ship: string): void => {
-  const t = board({ hand: ["palm:99"], foes: [ship, "turretA"], on: { a0: "f2" } }), more = (shotsOf(end(t))[0]?.n ?? 0) - (shotsOf(t)[0]?.n ?? 0);
-  expect([more, exactOf(ship)[0]?.includes(` ${more} `)]).toEqual([numberOf(ship, "more"), true]);
+  const { hard } = book.numbers.foeHits, said = Math.round(numberOf(ship, "more") * hard);
+  const t = board({ hand: ["palm:99"], foes: [ship, "turretA"], on: { a0: "f2" }, hits: hard }), more = (shotsOf(end(t))[0]?.n ?? 0) - (shotsOf(t)[0]?.n ?? 0);
+  expect(exactOf(ship)[0]).toContain(` ${said} for each`);
+  expect([said, said + 1]).toContain(more);
 };
 /** What is said beside each named ship, played. */
 const NAMED: Readonly<Record<string, () => void>> = {
@@ -693,8 +703,12 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([mended({}), mended({ a0: "w1" })]).toEqual([5, 0]);
   },
   wrecker: () => {
-    expect(book.numbers.foeHits.hard, "Hard says it as it is").toBe(1);
-    expect(book.numbers.foeHits.regular, "less than half").toBeLessThan(0.5);
+    const { hard, regular } = book.numbers.foeHits;
+    const fires = (hits: number, wreck: boolean): number => ask(end(board({ hand: [], foes: ["wrecker"], blood: 9999, lights: 40, turn: 2, hits, things: wreck ? [{ kind: "wreck", n: 4 }] : [] }))).s.foes[0]?.acts[0]?.n ?? 0;
+    const larger = (hits: number): number => fires(hits, true) - fires(hits, false);
+    expect(exactOf("wrecker")[0]).toContain(`${larger(hard)} larger is Hard's number`);
+    expect(larger(regular) / larger(hard), "less than half").toBeLessThan(0.51);
+    expect(regular / hard, "less than half").toBeLessThan(0.5);
   },
   boom: () => {
     const left = (hand: string[], foes: string[], on: Record<string, string>): number[] => end(board({ hand, foes, on })).foes.map((f) => f.hull), hull = KINDS["boom"]?.hull ?? 0;
