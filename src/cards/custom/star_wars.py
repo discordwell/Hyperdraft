@@ -8657,8 +8657,6 @@ STAR_WARS_CARDS = {
     "Jocasta Nu, Jedi Archivist": JOCASTA_NU_ARCHIVIST,
 }
 
-print(f"Loaded {len(STAR_WARS_CARDS)} Star Wars: Galactic Conflict cards")
-
 
 # =============================================================================
 # CARDS EXPORT

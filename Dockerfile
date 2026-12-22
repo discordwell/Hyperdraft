@@ -83,6 +83,10 @@ RUN git init -q \
     && git add -A \
     && git commit -q -m "image baseline"
 
+# The container writes no bytecode (PYTHONDONTWRITEBYTECODE), so the code is
+# compiled here, once, and not again at every start.
+RUN echo __pycache__/ >> .git/info/exclude && python -m compileall -q src
+
 EXPOSE 8030
 
 # Shell form so Phase 3 can prepend a patch-apply step. ``exec`` lets SIGTERM

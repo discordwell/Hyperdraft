@@ -3929,8 +3929,6 @@ DRAGON_BALL_CARDS = {
     "Kame House, Master's Refuge": KAME_HOUSE_MASTERS_REFUGE,
 }
 
-print(f"Loaded {len(DRAGON_BALL_CARDS)} Dragon Ball Z cards")
-
 
 # =============================================================================
 # CARDS EXPORT

@@ -6215,8 +6215,6 @@ MY_HERO_ACADEMIA_CARDS = {
     "Hatsume Mei, Babies of Genius": HATSUME_BABIES_OF_GENIUS,
 }
 
-print(f"Loaded {len(MY_HERO_ACADEMIA_CARDS)} My Hero Academia: Heroes Rising cards")
-
 
 # =============================================================================
 # CARDS EXPORT
