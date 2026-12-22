@@ -6,9 +6,9 @@ ap.add_argument("--seconds", type=float, default=200); ap.add_argument("--procs"
 ask = ap.parse_args(); sys.argv = [sys.argv[0], ask.tree, ask.a]
 from duel import C, FLEETS, load, effort, play
 scale = json.load(open(ask.scale)); names = sorted(scale)
-JA, JB = (importlib.import_module(f"src.ai.d_{x}.judge") for x in (ask.a, ask.b)); MA, _ = load(ask.a + ":regular"); MB, _ = load(ask.b + ":regular"); E = effort(MA, ask.level.replace(";", ",")); EB = effort(MB, ask.level.replace(";", ","))
+JA, JB = (importlib.import_module(f"src.ai.d_{x.split(chr(64))[0]}.judge") for x in (ask.a, ask.b)); MA, _ = load(ask.a + ":regular"); MB, _ = load(ask.b + ":regular"); E = effort(MA, ask.level.replace(";", ",")); EB = effort(MB, ask.level.replace(";", ","))
 os.makedirs(os.path.dirname(ask.out), exist_ok=True)
-base = dict(JA.JUDGE.weights)
+base = dict(MA.JUDGE.weights)
 def work(k):
     rng = random.Random(f"{ask.seed}:{k}"); end = time.time() + ask.seconds; n = 0; fleets = list(FLEETS)
     with open(f"{ask.out}.{ask.seed}-{k}", "w") as out:
@@ -19,7 +19,7 @@ def work(k):
             for me in (0, 1):
                 r = play(decks if me == 0 else decks[::-1], seed, ((MA, E), (MB, EB)) if me == 0 else ((MB, EB), (MA, E)))
                 if r["winner"] is None: continue
-                n += 1; out.write(json.dumps([int(r["winner"] == me), decks, [round(x - y, 2) for x, y in zip(ea, eb)]]) + "\n")
+                n += 1; out.write(json.dumps([int(r["winner"] == me), decks, [round(x, 2) for x in ea], [round(x, 2) for x in eb]]) + "\n")
     return n
 if __name__ == "__main__":
     with mp.get_context("fork").Pool(ask.procs) as pool: print(ask.out, sum(pool.map(work, range(ask.procs))), "matches")

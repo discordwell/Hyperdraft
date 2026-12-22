@@ -13,3 +13,4 @@ finance plays: 0
 kindling plays: 1
 minecraft plays: 1
 pokemon plays: 1
+600 passed, 6 skipped in 136.86s (0:02:16)

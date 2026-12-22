@@ -29,7 +29,7 @@ print("restart with other rules (log made to lead nowhere)")
 subprocess.run("pkill -f 'uvicorn.*8178'; sleep 1.5",shell=True)
 for i in kept:
     f=f"{D}/{i}.json"; r=json.load(open(f)); r["log"]=["no such move"]+r["log"]; open(f,"w").write(json.dumps(r))
-subprocess.run(["/tmp/look-keep-scratch/restart.sh","/tmp/look-keep",D])
+subprocess.run(["/tmp/look-keep-scratch/restart.sh",os.environ.get("T","/tmp/look-keep"),D])
 for i,(g,guest,code,p,look) in kept.items():
     t=time.time(); s,q=call("GET",f"/api/table/{i}"); dt=time.time()-t
     if s!=200: print(g,guest,s,q); continue

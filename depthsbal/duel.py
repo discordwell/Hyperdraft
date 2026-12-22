@@ -62,6 +62,7 @@ def work(k):
         else: out.append(play((a, b), seed, (A, A)))
     return out
 def share(w, n): return f"{100*w/max(1,n):.0f}% of {n} (+-{196*sqrt(max(w/max(1,n)*(1-w/max(1,n)),.05)/max(1,n)):.0f})"
+if ask.out: os.makedirs(os.path.dirname(ask.out), exist_ok=True)
 if __name__ == "__main__":
     with mp.get_context("fork").Pool(ask.procs) as pool: res = [r for part in pool.imap_unordered(work, range(ask.procs)) for r in part]
     if ask.out:

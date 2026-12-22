@@ -31,18 +31,19 @@ export const act = async (page, id, n) => {
     await page.mouse.move(from.x, from.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(from.x + (g.x - from.x) * i / 8, from.y + (g.y - from.y) * i / 8); await wait(14) } await wait(300); await page.mouse.up()
     if (await made()) return `${m.kind} by hand`
     const c = page.locator('.t-choice-one'); if (await c.count()) { await c.first().click().catch(() => {}); if (await made()) return `${m.kind} by hand, chosen` }
+  } else if (!m.source && m.targets.length && await thing(m.targets[0])) { for (const t of m.targets) for (let i = 0; i < 2; i++) { const g = await thing(t); if (g && (await get(id, 999999)).last === p.last) { await page.mouse.click(g.x, g.y); await wait(450) } } if (await made()) return `${m.kind} by its target`
   } else if (await button.count()) { await button.first().click({ timeout: 3000 }).catch(() => {}); if (await made()) return `${m.kind} by its button` }
   await page.keyboard.press('Escape'); await wait(150)
   const end = page.locator('.t-controls .t-end'); if (await end.count() && p.moves.some((x) => !x.why_not && /end|pass|done|keep/.test(x.kind))) { await end.first().click({ timeout: 2500 }).catch(() => {}); if (await made()) return 'end by its button' }
   const any = page.locator('.t-asked .t-choice-one, .t-choice-one, .t-board .t-button:not(.t-undo)'); if (await any.count()) { await any.first().click({ timeout: 2500 }).catch(() => {}); if (await made()) return 'a button' }
-  await post(`/${id}/move`, { move: m.id, at: p.last }); return `${m.kind} NOT made in the page (sent for it)`
+  await post(`/${id}/move`, { move: m.id, at: p.last }); await page.reload(); await page.waitForSelector('.t-play', { timeout: 60000 }); return `${m.kind} NOT made in the page (sent for it, and the page loaded anew)`
 }
 if (!process.argv[1].endsWith('prove.mjs')) { /* imported */ } else {
   let server = await serve(A); const at = {}
   for (const game of games) try {
     const b = await open({ size, delay: 20, dir: `${folder}/shots` }), id = (await post('', { game, level: 'regular', seed: 11 })).id
     await b.page.goto(base); await b.page.evaluate((g) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(g)); localStorage.setItem('hyperdraft:table:pace', '"fast"') }, games)
-    for (let n = 0; n < (game === "cats" ? 4 : 7); n++) { const p = await mine(id); if (!p || p.over) break; await post(`/${id}/move`, { move: choose(p, n).id, at: p.last }) }
+    for (let n = 0; n < ({ cats: 4, pokemon: 3 }[game] ?? 7); n++) { const p = await mine(id); if (!p || p.over) break; await post(`/${id}/move`, { move: choose(p, n).id, at: p.last }) }
     await b.page.goto(`${base}/play/${id}`); await b.page.waitForSelector('.t-play', { timeout: 60000 }); const first = await act(b.page, id, 99)
     await mine(id); await quiet(b.page); await wait(600); const now = await get(id)
     at[game] = { b, id, first, last: now.last, over: now.over, board: now.steps?.at(-1)?.board, moves: now.moves?.length, shown: await b.page.evaluate(() => document.querySelectorAll('.t-board [data-thing]').length) }

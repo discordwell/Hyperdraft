@@ -1,0 +1,134 @@
+
+-- turn 1 (round 1, light Surface) A = carrier
+   A T3 S2 hand[Patrol Bomber, Fleet Carrier, Drone Swarm, Periscope Sweep, Dawn Sortie] Mid: Flagship Aurora 2/25 dark
+   B T1 S1 hand[Wolf Cub, Echo Repeater, The Ace, Pack Leader, Quick Reload] Mid: Flagship Fenris 2/25 dark
+  A: Play Dawn Sortie
+  A: Your Flagship rises to Periscope
+  A: Launch Patrol Bomber at the Surface
+  A: End the turn
+
+-- turn 2 (round 1, light Periscope) B = wolfpack
+   A T1 S1 hand[Fleet Carrier, Drone Swarm, Periscope Sweep, Light Carrier] Surfa: Patrol Bomber 3/1; Peris: Flagship Aurora 2/25
+   B T4 S3 hand[Wolf Cub, Echo Repeater, The Ace, Pack Leader, Quick Reload, Sea Scout] Mid: Flagship Fenris 2/25 dark
+  B: Launch Echo Repeater at Mid
+  B: Launch Wolf Cub at Periscope
+  B: Your Flagship rises to Periscope
+  B: Launch Sea Scout at Periscope
+  B: End the turn
+
+-- turn 3 (round 2, light Periscope) A = carrier
+   A T4 S3 hand[Fleet Carrier, Drone Swarm, Periscope Sweep, Light Carrier, Crash Boat] Surfa: Patrol Bomber 3/1; Peris: Flagship Aurora 2/25
+   B T0 S3 hand[The Ace, Pack Leader, Quick Reload] Peris: Flagship Fenris 2/25, Wolf Cub 1/2, Sea Scout 1/1; Mid: Echo Repeater 1/4 dark
+  A: Your Flagship rises to the Surface
+  A: Your Flagship fires at their Flagship: 1 damage (25 → 24) unless it is guarded
+  B: Let it hit your Flagship: 1 damage (25 → 24)
+  A: Launch Crash Boat at Periscope
+  A: Play Periscope Sweep on contact 1
+  A: Play Drone Swarm
+  A: Your Drone 3 fires at their Flagship: 1 damage (24 → 23) unless it is guarded
+  B: Let it hit your Flagship: 1 damage (24 → 23)
+  A: Your Patrol Bomber fires at their Flagship: 3 damage (23 → 20) unless it is guarded
+  B: Your Flagship guards: it takes 3 damage (23 → 20) and fires back for 1 damage (1 → 0, sinks)
+  A: Your Drone 4 fires at their Wolf Cub: 1 damage (2 → 1) unless it is guarded
+  B: Your Sea Scout guards: it takes 1 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  A: Your Drone 5 fires at their Echo Repeater: 1 damage (4 → 3) unless it is guarded
+  B: Your Echo Repeater guards: it takes 1 damage (4 → 3) and fires back for 0 damage (1 → 1)
+  A: End the turn
+
+-- turn 4 (round 2, light Periscope) B = wolfpack
+   A T0 S2 hand[Fleet Carrier, Light Carrier, Patrol Bomber] Surfa: Flagship Aurora 2/25, Drone 1/1, Drone 1/1, Drone 1/1; Peris: Crash Boat 4/1
+   B T3 S5 hand[The Ace, Pack Leader, Quick Reload, Long Hunter] Peris: Flagship Fenris 2/20, Wolf Cub 1/2; Mid: Echo Repeater 1/3
+  B: Your Flagship fires at their Crash Boat: 2 damage (1 → 0, sinks) unless it is guarded
+  A: Your Crash Boat guards: it takes 2 damage (1 → 0, sinks) and fires back for 4 damage (20 → 16)
+  B: Launch Pack Leader at Periscope
+  B: Your Wolf Cub fires at their Drone 3: 2 damage (1 → 0, sinks)
+  B: Your Echo Repeater rises to Periscope
+  B: Your Echo Repeater fires at their Drone 4: 1 damage (1 → 0, sinks)
+  B: End the turn
+
+-- turn 5 (round 3, light Periscope) A = carrier
+   A T3 S6 hand[Fleet Carrier, Light Carrier, Patrol Bomber, Ditching Run] Surfa: Flagship Aurora 2/25, Drone 1/1
+   B T0 S5 hand[The Ace, Quick Reload, Long Hunter] Peris: Flagship Fenris 3/16, Echo Repeater 2/3, Wolf Cub 2/2, Pack Leader 2/4
+  A: Play Ditching Run on your Drone and their Pack Leader
+  A: Your Flagship dives to Periscope (1 Sonar)
+  A: Your Flagship fires at their Wolf Cub: 2 damage (2 → 0, sinks)
+  A: End the turn
+
+-- turn 6 (round 3, light Periscope) B = wolfpack
+   A T2 S6 hand[Fleet Carrier, Light Carrier, Patrol Bomber] Peris: Flagship Aurora 2/25
+   B T3 S7 hand[The Ace, Quick Reload, Long Hunter, Echo Repeater] Peris: Flagship Fenris 2/16, Echo Repeater 1/3
+  B: Launch Echo Repeater at Periscope
+  B: Your Flagship fires at their Flagship: 2 damage (25 → 23)
+  B: End the turn
+
+-- turn 7 (round 4, light Mid) A = carrier
+   A T5 S8 hand[Fleet Carrier, Light Carrier, Patrol Bomber, Crash Boat] Peris: Flagship Aurora 2/23
+   B T1 S7 hand[The Ace, Quick Reload, Long Hunter] Peris: Flagship Fenris 2/16, Echo Repeater 1/3, Echo Repeater 1/4
+  A: Launch Fleet Carrier at the Surface
+  A: Your Drone 7 fires at their Echo Repeater 1: 2 damage (3 → 1) unless it is guarded
+  B: Let it hit your Echo Repeater 1: 2 damage (3 → 1)
+  A: Your Drone 8 fires at their Echo Repeater 1: 2 damage (1 → 0, sinks) unless it is guarded
+  B: Your Echo Repeater 1 guards: it takes 2 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  A: Your Flagship fires at their Echo Repeater: 2 damage (4 → 2) unless it is guarded
+  B: Your Echo Repeater guards: it takes 2 damage (4 → 2) and fires back for 1 damage (23 → 22)
+  A: End the turn
+
+-- turn 8 (round 4, light Mid) B = wolfpack
+   A T0 S8 hand[Light Carrier, Patrol Bomber, Crash Boat] Surfa: Fleet Carrier 2/7, Drone 2/1, Drone 2/1; Peris: Flagship Aurora 2/22
+   B T4 S9 hand[The Ace, Quick Reload, Long Hunter, Wolf Cub] Peris: Flagship Fenris 2/16, Echo Repeater 1/2
+  B: Launch The Ace at Periscope
+  B: Your Flagship fires at their Flagship: 2 damage (22 → 20)
+  B: Your Flagship rises to the Surface
+  B: Your Echo Repeater fires at their Flagship: 1 damage (20 → 19)
+  B: End the turn
+
+-- turn 9 (round 5, light Mid) A = carrier
+   A T3 S10 hand[Light Carrier, Patrol Bomber, Crash Boat, Periscope Sweep] Surfa: Fleet Carrier 2/7, Drone 2/1, Drone 2/1; Peris: Flagship Aurora 2/19
+   B T0 S9 hand[Quick Reload, Long Hunter, Wolf Cub] Surfa: Flagship Fenris 2/16; Peris: Echo Repeater 1/2, The Ace 5/3
+  A: Your Drone 7 fires at their Echo Repeater: 2 damage (2 → 0, sinks) unless it is guarded
+  B: Let it hit your Echo Repeater: 2 damage (2 → 0, sinks)
+  A: Your Drone 8 fires at their Ace: 2 damage (3 → 1) unless it is guarded
+  B: Your Ace guards: it takes 2 damage (3 → 1) and fires back for 4 damage (1 → 0, sinks)
+  A: Your Flagship fires at their Ace: 2 damage (1 → 0, sinks)
+  A: Launch Patrol Bomber at the Surface
+  A: Launch Crash Boat at the Surface
+  A: Your Fleet Carrier fires at their Flagship: 2 damage (16 → 14)
+  A: End the turn
+
+-- turn 10 (round 5, light Mid) B = wolfpack
+   A T0 S10 hand[Light Carrier, Periscope Sweep] Surfa: Fleet Carrier 2/7, Drone 2/1, Patrol Bomber 3/1, Crash Boat 4/1; Peris: Flagship Aurora 2/19
+   B T3 S10 hand[Quick Reload, Long Hunter, Wolf Cub, Sea Scout] Surfa: Flagship Fenris 2/14
+  B: Launch Wolf Cub at Periscope
+  B: Your Flagship fires at their Fleet Carrier: 2 damage (7 → 5) unless it is guarded
+  A: Let it hit your Fleet Carrier: 2 damage (7 → 5)
+  B: Your Flagship dives to Periscope (1 Sonar)
+  B: End the turn
+
+-- turn 11 (round 6, light Mid) A = carrier
+   A T3 S10 hand[Light Carrier, Periscope Sweep, Air Cover] Surfa: Fleet Carrier 2/5, Drone 2/1, Patrol Bomber 3/1, Crash Boat 4/1; Peris: Flagship Aurora 2/19
+   B T2 S9 hand[Quick Reload, Long Hunter, Sea Scout] Peris: Flagship Fenris 2/14, Wolf Cub 1/2
+  A: Your Drone fires at their Wolf Cub: 2 damage (2 → 0, sinks) unless it is guarded
+  B: Your Wolf Cub guards: it takes 2 damage (2 → 0, sinks) and fires back for 0 damage (1 → 1)
+  A: Your Patrol Bomber fires at their Flagship: 3 damage (14 → 11)
+  A: Your Flagship fires at their Flagship: 2 damage (11 → 9)
+  A: Your Crash Boat dives to Periscope (1 Sonar)
+  A: Your Crash Boat fires at their Flagship: 4 damage (9 → 5)
+  A: Launch Light Carrier at the Surface
+  A: Your Fleet Carrier fires at their Flagship: 1 damage (5 → 4)
+  A: End the turn
+
+-- turn 12 (round 6, light Mid) B = wolfpack
+   A T0 S9 hand[Periscope Sweep, Air Cover] Surfa: Fleet Carrier 2/5, Drone 2/1, Patrol Bomber 3/1, Light Carrier 1/5; Peris: Flagship Aurora 2/19
+   B T5 S10 hand[Quick Reload, Long Hunter, Sea Scout, Wolf Cub] Peris: Flagship Fenris 2/4
+  B: Launch Long Hunter at Periscope
+  B: Your Flagship fires at their Flagship: 2 damage (19 → 17)
+  B: End the turn
+
+-- turn 13 (round 7, light Deep) A = carrier
+   A T3 S10 hand[Periscope Sweep, Air Cover, Star Shell] Surfa: Fleet Carrier 2/5, Drone 2/1, Patrol Bomber 3/1, Light Carrier 1/5, Drone 2/1; Peris: Flagship Aurora 2/17
+   B T0 S10 hand[Quick Reload, Sea Scout, Wolf Cub] Peris: Flagship Fenris 2/4, Long Hunter 5/5
+  A: Play Air Cover
+  A: Your Drone 7 fires at their Flagship: 2 damage (4 → 2)
+  A: Your Drone 12 fires at their Flagship: 2 damage (2 → 0, sinks)
+Outcome(winner='p1', cause='The Flagship was sunk by Drone', turns=13)
+{'p1': (2.58, 5.63), 'p2': (2.78, 5.11)}

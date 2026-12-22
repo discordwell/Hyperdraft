@@ -27,16 +27,20 @@ def game(seed,decks,specs,watch=None):
     s=C.new_game(seed,*decks); s.log=None; bots=[level(x)(C.SEATS[i],random.Random(seed*7+i)) for i,x in enumerate(specs)]
     P=[collections.Counter(),collections.Counter()]; M=[collections.Counter(),collections.Counter()]; top=[0.,0.]; seen=[collections.Counter(),collections.Counter()]
     for i in (0,1): seen[i].update(s.names[x].name for x in s.seats[i].hand)
+    snap=[]; keeps=[None,None]; at=[{},{}]
     while (who:=C.to_move(s)) is not None:
+        if who[1]=='main' and (not snap or snap[-1][0]!=s.turn): snap.append([s.turn,*[[q.life,sum(max(0,p-r.turn) for r,p in zip(q.floor,C.powers(s,j))),sum(C.body(r) for r in q.floor),len(q.floor),sum(len(r.parts) for r in q.floor)] for j,q in enumerate(s.seats)]])
         i=who[0]; t0=time.perf_counter(); m=bots[i].move(s); dt=time.perf_counter()-t0; M[i]['ms']+=1000*dt; M[i]['n']+=1; top[i]=max(top[i],dt)
         if watch: watch(s,m)
         k=m[0]
         if k in('build','weld','run','set up'): P[i][s.names[m[1]].name]+=1
+        if k in('build','weld','run','set up'): at[i].setdefault(s.names[m[1]].name,s.turn)
+        if k=='keep': keeps[i]=[s.names[x].name for x in s.seats[i].hand]
         if k=='yard': M[i]['yard']+=1; P[i]['yard:'+next(p.card.name for p in s.yard if p.id==m[1])]+=1
         if k=='end': M[i]['unspent']+=s.seats[i].compute; M[i]['turns']+=1; M[i]['held']+=len(s.seats[i].hand)
         old=[set(q.hand) for q in s.seats]; C.do(s,m)
         for j in (0,1): seen[j].update(s.names[x].name for x in s.seats[j].hand if x not in old[j])
-    return dict(seed=seed,decks=decks,specs=specs,win=s.winner,turn=s.turn,cause=s.cause,life=[q.life for q in s.seats],P=[dict(p) for p in P],seen=[dict(x) for x in seen],M=[dict(m) for m in M],top=top,lib=[len(q.lib) for q in s.seats])
+    return dict(seed=seed,decks=decks,specs=specs,win=s.winner,turn=s.turn,cause=s.cause,life=[q.life for q in s.seats],P=[dict(p) for p in P],seen=[dict(x) for x in seen],M=[dict(m) for m in M],top=top,lib=[len(q.lib) for q in s.seats],snap=snap,keeps=keeps,at=at)
 def job(a): return game(*a)
 def run(jobs,procs,out=None):
     f=open(out,'a') if out else None

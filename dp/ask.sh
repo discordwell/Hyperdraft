@@ -1,0 +1,2 @@
+id=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"game":"depths","level":"hard","seed":9005,"deck":"silent","foe_deck":"wolfpack"}' http://127.0.0.1:8222/api/table | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+sleep 2; curl -s "http://127.0.0.1:8222/api/table/$id?since=-1" | python3 -c 'import json,sys; [print(m["id"], m["why_not"]) for m in json.load(sys.stdin)["moves"]]'

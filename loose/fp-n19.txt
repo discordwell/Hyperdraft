@@ -4,3 +4,5 @@ scp desk: "moves": 22, "over": { "won": false, "cause": "locked up", "turns": 4,
 depths phone: "moves": 27, "over": { "won": false, "cause": "The Flagship was sunk by Diesel Whisper", "turns": 8, "broke": false }, "pressed": 78, "previews": 37, "preview_ms": { "median": 85, "worst": 124 }, "wrong": {}}
 finance desk: "moves": 40, "over": null, "pressed": 32, "previews": 41, "preview_ms": { "median": 90, "worst": 127 }, "wrong": {}}
 mtg phone: "moves": 40, "over": null, "pressed": 44, "previews": 29, "preview_ms": { "median": 233, "worst": 509 }, "wrong": { "could not be made on the board: cast (Cast Hired Claw)": 1 }}
+yugioh phone: "moves": 40, "over": null, "pressed": 71, "previews": 54, "preview_ms": { "median": 89, "worst": 155 }, "wrong": {}}
+draft phone: "moves": 40, "over": null, "pressed": 46, "previews": 47, "preview_ms": { "median": 101, "worst": 206 }, "wrong": {}}
