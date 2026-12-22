@@ -219,7 +219,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
-  covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
+  covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
@@ -435,8 +435,14 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
     const sign = under.has(at) ? null : tagOf(signs);
     if (sign !== null) tags.push({ key: `block-${at}`, sign, n: blowsOf(sign, signs), r: tagBox(cellAt(course, at), "bare", phone) });
   }
+  // 2026-12-22, as asked: what does nothing under a shield is dimmed before Work, with its 0 (`zeroed`).
+  const shields = new Set(on.range.flatMap((s) => (s.kind === "covers" ? [s.foe] : [])));
+  const dimmed = props.bearers.filter((b) => on.card.get(b.uid)?.some((s) => s.kind === "stops" && shields.has(s.foe)) === true);
   return (
     <>
+      {dimmed.map((b) => (
+        <span key={`dim-${b.uid}`} data-sign-dim={b.uid} aria-hidden="true" style={{ ...place(cellAt(course, b.at, b.width)), background: INK.coal, opacity: 0.5, borderRadius: 6, zIndex: 3, pointerEvents: "none" }} />
+      ))}
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}

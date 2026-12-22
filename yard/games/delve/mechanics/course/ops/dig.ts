@@ -28,6 +28,7 @@
 
 import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
+import { works } from "./counts.ts";
 import type { Family, FireCtx } from "./family.ts";
 import { is } from "./family.ts";
 import { atPoint } from "../keepsakes.ts";
@@ -76,10 +77,13 @@ export function canDig(data: CourseCardData, tier: Tier, t: CourseTuning, metal:
  * Whether the firing card digs in place of its ops (2.9): it digs, its last block is the face (or Follow the Vein to its
  * left has it dig as if there, S25, while the seam holds ore, whatever covers the face), and it reaches the seam's metal.
  */
-export function digsHere(x: FireCtx): boolean {
+export function digsHere(x: Pick<FireCtx, "s" | "b" | "end" | "tier" | "face" | "w" | "c" | "r">): boolean {
   const there = x.end === x.face() || (x.b >= 0 && x.w.faceAt[x.b] === true && x.c.seam.ore > 0);
   return there && canDig(x.s.data, x.tier, x.r.t, x.c.seam.metal, digsOf(x.s.card, x.s.data, heldBy(x.r)));
 }
+
+/** Whether an op is a dig of its own, face or no face (Hammer and Gad, Claim Cairn): with the face's dig, all a card does under a foe's shield. */
+export const digsAnywhere = (op: CourseOp): boolean => op.op === "digAll" || op.op === "digSeam";
 
 /** Whether a card is one that digs, wherever it lies and whatever the seam: what breaks a foe's stone and still fires. */
 export const isDigger = (card: string, data: CourseCardData, r: WorkRules): boolean => digsOf(card, data, heldBy(r)) > 0;
@@ -113,12 +117,13 @@ function take(x: FireCtx, got: number, along: boolean): void {
   c.seam.ore -= got;
   c.dug += got;
   let again = 0;
-  for (const thing of c.built) for (const op of x.r.data(thing.card).ops) if (op.op === "oreAgain") again += stepsAt(op.n, thing.tier);
+  const standing = c.built.filter(works);
+  for (const thing of standing) for (const op of x.r.data(thing.card).ops) if (op.op === "oreAgain") again += stepsAt(op.n, thing.tier);
   c.beyond = oreBeyondOf(c) + (along ? got : past(c.dug) - past(before)) + again * got;
   x.w.ore += got + again * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
-  for (const cart of c.built) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
-  for (const lode of [...c.built])
+  for (const cart of standing) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
+  for (const lode of standing)
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
 }
 
@@ -141,7 +146,7 @@ export function shakeLoose(x: FireCtx, n: number): void {
 
 /** The ore more every dig takes while a thing with `digMore` stands (Prospector's Lamp), each at the tier it last fired at. Copies add. */
 const digMore = (x: FireCtx): number =>
-  x.c.built.reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, standingTier(b)) : n), sum), 0);
+  x.c.built.filter(works).reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, standingTier(b)) : n), sum), 0);
 
 /**
  * The card on the face digs (2.9): `digs` x D at its tier, and what a Prospector's Lamp adds, up to the ore left. A keepsake may shake ore loose beside the

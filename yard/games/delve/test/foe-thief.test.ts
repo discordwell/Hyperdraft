@@ -1,5 +1,6 @@
 // The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. The first card
-// each Work to do 40 shakes one loose." Each turn is played as it was shown (`asShown`).
+// each Work to do 40 shakes one loose. Each one shaken loose makes the next take 40 more." Each turn is played as it was
+// shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";
@@ -79,6 +80,27 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(shaken([{ kind: "mattock", tier: 4 }, { kind: "mattock", tier: 4 }]), "the first of two").toBe(1);
     expect(shaken(Array.from({ length: 5 }, () => ({ kind: "pick", tier: 4 }) as const)), "24 five times").toBe(0);
     expect(asShown(fight([{ kind: "mattock", tier: 4 }], { before: holding(0) })).signs, "an empty sack").toEqual([]);
+  });
+
+  it("each light shaken loose this fight makes the next take 40 more from one card on Hard, and a light he takes back does not make it less; on Regular it is 30 every time", () => {
+    // A Mattock of `tier` in Work after Work, against a thief who always has a light to lose: what he asked before each, and whether one fell.
+    const works = (hard: boolean, tier: 5 | 6, times: number) => {
+      const f = fight([{ kind: "mattock", tier }], { hard, foes: [{ key: "thief", hp: 5000 }], before: (es, c) => (holding(9)(es, c), void (es.run.hp = es.run.maxHp = 900)) });
+      const did = asShown(f).hits[0]![1];
+      const out: [number | undefined, boolean][] = [];
+      for (let s = f.s, i = 0; i < times; i++) {
+        const asks = stateOfFoe(s, f.foes[0]!)?.asks;
+        const turn = asShown({ ...f, s });
+        out.push([asks, turn.signs.some((x) => x.kind === "shakes")]);
+        s = edit(turn.next, (es) => void toHandOrDiscard(es, uid(f, 0) as CardUid), game);
+      }
+      return { did, out };
+    };
+    const hard = works(true, 6, 5);
+    expect(hard.did).toBeGreaterThanOrEqual(80);
+    expect(hard.did).toBeLessThan(120);
+    expect(hard.out).toEqual([[40, true], [80, true], [120, false], [120, false], [120, false]]);
+    expect(works(false, 5, 3).out).toEqual([[30, true], [30, true], [30, true]]);
   });
 
   it("what he took last falls out first, and when he falls the whole sack is hers, lit beside the course", () => {

@@ -11,7 +11,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseState, HeldLight } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { sizeAt } from "../tiers.ts";
-import { isLight, isWall, lightStands, onCourse } from "./counts.ts";
+import { isLight, isWall, lightStands, onCourse, works } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 import { gain } from "./walls.ts";
@@ -119,7 +119,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
       const walls: Built[] = [];
       let lit = 0;
       for (const nb of besideBlocks(x.b, x.end, x.c.len)) {
-        const wall = x.c.built.find((t) => t.at >= 0 && t.at <= nb && nb < t.at + t.width && isWall(x.r.data(t.card)));
+        const wall = x.c.built.find((t) => works(t) && t.at >= 0 && t.at <= nb && nb < t.at + t.width && isWall(x.r.data(t.card)));
         if (wall !== undefined) {
           walls.push(wall);
           if (wall.lamp !== true) {

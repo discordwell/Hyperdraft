@@ -38,8 +38,11 @@ export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;
 }
 
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
+/** Whether a thing is under no foe's shield, where it would do nothing (2026-12-22, types.ts `Built.under`). */
+export const works = (b: Built): boolean => b.under !== true;
+
+/** A thing that stands on the course now: on a block (`at` >= 0), not lying flat, and under no foe's shield. Beside the course is not on it. */
+export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat && works(b);
 
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);

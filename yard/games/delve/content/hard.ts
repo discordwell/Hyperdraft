@@ -74,7 +74,8 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
 
   // ---- act two. The Eel's and the Shell-Beast's questions are what makes them hard, so they grow least. The Serpent is
   // six coils of 40 and the Horn-blower stands behind a Watch: as they are.
-  eel: { health: 1.4, hits: 1.25 },
+  // What its Shock hits for on each block is its rule's (mechanics/course/foes/eel.ts `SHOCK`).
+  eel: { health: 1.4, hits: 1.25, moves: { Shock: { hits: 1 } } },
   shell: { health: 1.4 },
   crawler: { health: 1.7, hits: 1.25 },
   watch: { health: 1.9, hits: 1.25 },

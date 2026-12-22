@@ -17,7 +17,7 @@ import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
+import { SCALE_OF, countAtLeaf, countWords, works } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, FireCtx, PortSlice, StandCtx } from "./family.ts";
 
@@ -118,7 +118,7 @@ function carryFall(x: StandCtx, op: OpOf<"carryStatus">, foe: FoeRef, held: Read
 /** After a tick: each carrier standing acts on the foes the tick felled (they fell to no hit, so the strike's riders did not). */
 function carryTicked(x: FireCtx, fell: readonly { readonly foe: FoeRef; readonly held: Readonly<Partial<Record<StatusWord, number>>> }[]): void {
   if (fell.length === 0) return;
-  for (const thing of [...x.c.built]) {
+  for (const thing of x.c.built.filter(works)) {
     const data = x.r.data(thing.card);
     for (const o of data.ops) if (o.op === "carryStatus") for (const f of fell) carryFall({ ...x, thing, data }, o, f.foe, f.held);
   }

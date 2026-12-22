@@ -81,6 +81,8 @@ export type Foe = {
   readonly readies?: (x: FoeCtx) => void;
   /** Blocks no card may be laid on now. */
   readonly shuts?: (me: FoeState, len: number) => readonly number[];
+  /** The blocks, first and last, where nothing of hers does anything but dig while it stands: no hit, Guard, wall or light, and no count of what stands there. */
+  readonly covers?: (me: FoeState) => readonly [number, number] | null;
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
   /** The Work comes to a block, before it fires, an empty one too. */

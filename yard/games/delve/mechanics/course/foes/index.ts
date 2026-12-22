@@ -216,6 +216,7 @@ function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   (c.foes ??= {})[uid] = { ask };
   const a = asked(es, c, uid)!;
   a.foe.enters?.(a.x);
+  shade(c);
 }
 
 /** Every foe standing has its state: as the fight opens, and as Wren's turn starts, for a fight saved before its foe had one. */
@@ -224,7 +225,10 @@ export function foesEnter(es: EncSim, c: CourseState): void {
 }
 
 /** Wren's turn starts: every foe standing takes its place on the course as it now is. */
-export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
+export function foesReady(es: EncSim, c: CourseState): void {
+  each(es, c, "readies", (hook, x) => hook(x));
+  shade(c);
+}
 
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
@@ -243,6 +247,7 @@ export const FOE_RULES: FoeRules = {
     if (a !== null) {
       a.foe.falls?.(a.x);
       delete c.foes![foe];
+      shade(c);
     }
     each(es, c, "sees", (hook, x) => hook(x, was));
   },
@@ -261,8 +266,11 @@ export const FOE_RULES: FoeRules = {
     return a !== null && a.x.move !== null && a.foe.acts?.(a.x) === true;
   },
   acted: (es, s, foe) => {
-    const a = asked(es, stateOf(s), foe);
-    if (a !== null && a.x.move !== null) a.foe.after?.(a.x);
+    const c = stateOf(s);
+    const a = asked(es, c, foe);
+    if (a === null || a.x.move === null) return;
+    a.foe.after?.(a.x);
+    shade(c);
   },
 };
 
@@ -294,6 +302,7 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       for (const s of stones) say(es, { foe: s.foe, kind: "breaks", on: { block: s.block } });
       if (spent) say(es, { foe: stones[0]!.foe, kind: "breaks", on: { card } });
     },
+    stilled: (foe, card) => say(es, { foe, kind: "stops", on: { card }, n: 0 }),
     lets: (foe, hit: FoeHit) => {
       const c = state();
       if (c !== null && stopped(es, c, hit)) return 0;
@@ -378,6 +387,25 @@ export const foesPush = (c: CourseState): boolean => Object.values(c.foes ?? {})
 /** The blocks a foe holds shut now: no card may be laid there. */
 export function shutBlocks(c: CourseState): ReadonlySet<number> {
   return new Set(Object.values(c.foes ?? {}).flatMap((me) => FOES[me.ask]?.shuts?.(me, c.len) ?? []));
+}
+
+/** The foe whose shield is over any of `width` blocks from `at` (foe.ts `covers`); null for none, and for what is beside the course or in the hand. */
+export function shieldOver(c: CourseState, at: number, width: number): FoeRef | null {
+  if (at < 0) return null;
+  for (const uid in c.foes) {
+    const me = c.foes[uid]!;
+    const span = FOES[me.ask]?.covers?.(me) ?? null;
+    if (span !== null && at <= span[1] && span[0] < at + width) return Number(uid);
+  }
+  return null;
+}
+
+/** Marks what stands under a shield now, and unmarks the rest (types.ts `Built.under`): whenever a shield comes, turns or goes, and as a Work starts. */
+export function shade(c: CourseState): void {
+  for (const b of c.built) {
+    if (shieldOver(c, b.at, b.width) !== null) b.under = true;
+    else delete b.under;
+  }
 }
 
 /** Who holds a block shut, for the words of a refused row; null where no foe does. */

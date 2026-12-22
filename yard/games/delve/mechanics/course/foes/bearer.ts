@@ -1,4 +1,6 @@
-// The Shield-bearer (2026-12-22): half the course is under his shield, and nothing on it strikes any foe. The halves are
+// The Shield-bearer (2026-12-22): half the course is under his shield. As asked on 2026-12-22: "nothing under his shield
+// does anything but dig (no hit, no Guard, no wall, no light); what stands there stays, and works again when he turns the
+// shield." The Work, the counts and the walls keep to it by `covers` (foes/index.ts `shieldOver`, `shade`). The halves are
 // those of the course as Wren's turn started; the middle block of an odd one is under the shield on either side.
 
 import { rightOverLeft } from "../tally.ts";
@@ -15,26 +17,17 @@ function cover({ me, c }: FoeCtx, right: boolean): void {
 }
 
 export const bearer: Foe = {
-  says: () => "Nothing strikes from the half of your course his shield covers. He turns it to the half that hurt more.",
+  says: () => "His shield covers half your course. Nothing under it does anything but dig. He turns it to the half that hurt more.",
   more: [
-    "His shield covers the right half of the course as the fight opens. A hit from a covered block is stopped, whichever foe it was for: it does no harm, strikes off no Guard, and gives the foe nothing that rides on the hit.",
-    "The card has still fired. Its digging, Guard, walls and lights work as ever, and so do Cracks it leaves without a hit. Things beside the course are not covered.",
+    "His shield covers the right half of the course as the fight opens. A card laid there does not fire, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
+    "What stands there already stays, and does nothing while the shield is over it: it neither fires nor counts, a wall there takes no hit, and a light there is not lit. It works again once he turns the shield away. Things beside the course are not covered.",
     "A card partly under the shield is under it. On a course of an odd length the middle block is under it on either side.",
     "After his move he turns the shield to the half that did more harm that Work, to any foe, by hits or by the Cracks it laid. If neither did more, or he has lost his move, it stays. It is gone when he falls.",
   ],
+  has: ({ from, to }) => (from === undefined || to === undefined ? null : `His shield is over blocks ${from + 1} to ${to + 1}.`),
   enters: (x) => cover(x, true),
   readies: (x) => cover(x, onRight(x)),
-  stops: (x, { card, block, width }) => {
-    const { me } = x;
-    if (block < 0 || block > me.to! || block + width <= me.from!) return false;
-    // Said once a card, however many hits of it he stops.
-    const said = `stopped${card}`;
-    if (me.own?.[said] === undefined) {
-      me.own = { ...me.own, [said]: 1 };
-      x.sign("stops", { card }, 0);
-    }
-    return true;
-  },
+  covers: ({ from, to }) => (from === undefined || to === undefined ? null : [from, to]),
   counted: ({ me }, { tally }) => void (me.own = { ...me.own, right: rightOverLeft(tally, Number(me.own!["len"])) }),
   after: (x) => {
     const more = Number(x.me.own?.["right"] ?? 0);

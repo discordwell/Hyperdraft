@@ -13,6 +13,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { game } from "../../content/index.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import client from "../index.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
@@ -55,7 +57,7 @@ describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
   it("has the number of its Shock on its head and under the stretch, both the fight's, and both change with the row", () => {
-    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 30], [["pick", "pick", null, "pick", "pick"], 12]] as const) {
+    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 40], [["pick", "pick", null, "pick", "pick"], 16]] as const) {
       const s = laid([EEL], row);
       expect(head(s)).toEqual([["hit", n], ["stretch", null]]);
       expect(engine.observe(s).turn!.after.signs.map((x) => x.n)).toEqual([n]);
@@ -63,7 +65,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("Its shock runs the longest unbroken stretch of your row, 6 for each block.");
+        expect(page, box).toContain("Its shock runs the longest unbroken stretch of your row, 8 for each block.");
       }
     }
   });
@@ -78,8 +80,8 @@ describe("the Lake Eel on the page", () => {
 describe("a move that her row changes", () => {
   it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
     const CLIMBER: FoePut = { key: "climber" };
-    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 24], ["reach", null]]);
-    expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 12]]);
+    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 29], ["reach", null]]);
+    expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 14]]);
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
     expect(head(laid([HORN], [null, null, null, null, { kind: "pick", tier: 3 }]))).toEqual([["hit", 12]]);
@@ -127,5 +129,31 @@ describe("the Mender on the page", () => {
       const onMiner = (page: string) => /data-head-of="[^"]*"[^>]*>.*?data-sign="raises"/s.test(page);
       expect([onMiner(before), onMiner(after)], box).toEqual([false, true]);
     }
+  });
+});
+
+describe("the Shield-bearer on the page", () => {
+  it("dims what lies under his shield and does nothing, laid or standing, with its 0, and a card that digs there not", () => {
+    const s = laid([{ key: "bearer" }], ["pick", null, null, "wall", { stands: "cairn" }, { kind: "pick", tier: 3 }]);
+    const [, wall, cairn] = Object.keys(s.inner.run.deck).map(Number);
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(s, box);
+      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])).sort(), box).toEqual([wall, cairn].sort());
+      expect([...page.matchAll(/data-sign="stops" data-sign-n="0"/g)], box).toHaveLength(2);
+      expect(page, box).toContain("Nothing here does anything but dig.");
+      expect(page, box).toContain("While the shield is over it, it does nothing.");
+      expect(page, box).toContain("His shield is over blocks 4 to 6.");
+    }
+  });
+});
+
+describe("the Lamp-thief on the page", () => {
+  it("wears the number one card must take from him, 40 and then 80, and none with an empty sack", () => {
+    const asks = (more: object): readonly string[] => {
+      const s = laid([{ key: "thief" }], ["pick"]);
+      const inner = edit(s.inner, (_es, c) => void Object.assign(Object.values(c.foes!)[0]!, more), game);
+      return (["desk", "phone"] as const).flatMap((box) => [...render({ ...s, inner }, box).matchAll(/One card for (\d+) shakes a light loose/g)].slice(0, 1).map((x) => x[1]!));
+    };
+    expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
   });
 });

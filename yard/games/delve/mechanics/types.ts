@@ -516,6 +516,8 @@ export type Built = {
   lamp?: true;
   /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Waymark is, stands on and is no light until then. Absent: it burns. */
   dark?: true;
+  /** 2026-12-22: it lies under a foe's shield (course/foes `shade`), where nothing does anything but dig: it neither fires nor counts until the shield is gone from it. Absent: it does. */
+  under?: true;
 };
 
 /** 2026-12-22: a light a foe holds: the thing itself, or null for the light of a thing that stays where it stands. */
@@ -640,6 +642,8 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
+  /** What one card must take from it in a Work, now, for it to give something up. */
+  asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
@@ -676,6 +680,8 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
+  /** The Work has come to a card or thing under a foe's shield that does not dig there, so it does nothing. */
+  readonly stilled: (foe: FoeRef, card: number) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
   readonly most: (foe: FoeRef, hit: FoeHit) => number;

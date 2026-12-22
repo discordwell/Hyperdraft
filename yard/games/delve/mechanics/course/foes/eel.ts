@@ -3,8 +3,8 @@
 import type { CourseState } from "../../types.ts";
 import type { Foe, WorkDone } from "./foe.ts";
 
-/** What the Shock hits for on each block, Regular and Hard. */
-export const SHOCK = [4, 6] as const;
+/** What the Shock hits for on each block, Regular and Hard: the number its line says, so content/hard.ts grows no more on it. */
+export const SHOCK = [4, 8] as const;
 
 /** The longest run of blocks that a card was laid on this Work or a thing of hers stands on, the one nearest Wren of two as long; null with neither. */
 export function stretchOf(c: CourseState, laid: WorkDone["laid"]): { readonly from: number; readonly to: number } | null {
@@ -33,7 +33,7 @@ export const eel: Foe = {
     x.me.n = run === null ? 0 : run.to - run.from + 1;
     if (run === null) return;
     Object.assign(x.me, run);
-    x.sign("stretch", { block: run.from, to: run.to }, x.lands(SHOCK[x.hard ? 1 : 0] * x.me.n));
+    x.sign("stretch", { block: run.from, to: run.to }, x.lands());
   },
   blow: (x, as) => (!as.flags.includes("stretch") || x.me.n === undefined ? as : { amount: as.amount * x.me.n, times: x.me.n === 0 ? 0 : as.times }),
   after: (x) => {
