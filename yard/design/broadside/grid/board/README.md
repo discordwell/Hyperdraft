@@ -50,7 +50,9 @@ is a page of moving pictures made of positions and keys. Both play the toy's rea
 on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
-that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers.
+that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
+hexes or squares (`../shadow` is on squares). A label made with `tag(place, height, html, class, true)` never leaves the picture: when its place does, it stands at the rim with `data-rim`
+(left, right, top, bottom), and `--to` is the way to it. Only a toy with `deals` keeps the wide column on the left.
 
 A ship with six sides (`six.js`): `me.sides: [{ side, cells: [three of hers], on: [{ id, fresh }], fires, brings }]`, counted to port from the bow. Each cell is the place of a card. A key
 with `to: { side }` and no card is a press on that side. `deals(state)` gives the next turn and the turns the wheel can still choose from, `[{ wheel: null | -1 | 0 | 1, state, events }]`,
