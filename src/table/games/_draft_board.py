@@ -147,7 +147,7 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         targets = tuple(t[0] for t in g.stack[-1].tg if t is not None)
         label = {"cast": f"Cast {name}", "act": f"{name}: use its ability", "trigger": f"{name}'s ability goes off"}[kind]
     elif kind == "resolve":
-        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name} happens"
+        label = f"{name} enters" if facts["spell"] and g.obj[source].zone == "bf" else f"{name}{'' if facts['spell'] else "'s ability"} happens"
         beats = ({"kind": "falls", "source": source, "targets": list(facts["at"])},) if facts["at"] else ()  # on what still stands
     elif kind == "turn":
         label = "Your turn" if g.active == me else "Their turn"

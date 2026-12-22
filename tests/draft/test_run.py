@@ -5,6 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from src.cards.cube import BENCH
 from src.server.routes import draft, table
 from src.table import store
 
@@ -77,6 +78,20 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     assert page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
     assert [row["won"] + row["lost"] for row in page["table"]] == [3] * 4 and len(page["decks"]) == 3
     assert client.post(f"{run}/play").status_code == 409
+
+
+def test_a_draft_goes_on_with_a_card_that_went_to_the_bench(client):
+    """A draft begun before the packs changed answered 500: nobody had a rating for the card any more."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    path = draft._folder() / f"{page['id']}.json"
+    path.write_text(path.read_text().replace(page["deck"]["spells"][0], BENCH[0]))
+    restart()
+    page = client.get(run)
+    assert page.status_code == 200 and BENCH[0] in page.json()["pool"]
+    assert client.post(f"{run}/play").status_code == 200
 
 
 def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
