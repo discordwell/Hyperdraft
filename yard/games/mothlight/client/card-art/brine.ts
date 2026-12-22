@@ -114,11 +114,11 @@ export const brine: Readonly<Record<string, Picture>> = {
   sparkle: (p) => {
     const { c } = p;
     // The blade is still going; the light is only where it has been, curling after it.
-    const path = (t: number) => { const a = 3.9 - 4.6 * t, r = 16 + 40 * t; return [80 + r * 1.35 * Math.cos(a), 56 - r * 0.86 * Math.sin(a) - 4 * t] as const; }, trail = (k: number) => ribbon(traced(path, (t) => k * (1.2 + 18 * t), 9));
+    const path = (t: number) => { const a = 3.9 - 4.6 * t, r = 16 + 40 * t; return [72 + r * 1.35 * Math.cos(a), 56 - r * 0.86 * Math.sin(a) - 4 * t] as const; }, trail = (k: number) => ribbon(traced(path, (t) => k * (1.2 + 18 * t), 9));
     let big = "", mid = "", small = "";
     for (let i = 0; i < 64; i++) { const t = (i / 64) ** 0.7, [x, y] = path(t), a = i * 2.4, r = (3 + 15 * t) * (((i * 29) % 17) / 17), d = oval(Math.round(x + r * Math.cos(a)), Math.round(y + r * Math.sin(a)), [1.9, 1, 1.4, 0.8, 1.2][i % 5]!); if (i % 5 === 0) big += d; else if (i % 2) mid += d; else small += d; }
-    return p.sky(100, [0, c.low], [0.5, c.deep], [1, c.ink]) + p.glow(104, 46, 84, c.own, 0.7) + p.line("M4 14H34M8 90H40M150 94H196M170 14H196", c.own, 1.4, 0.6) + p.fill(trail(1.4), c.own, 0.55) + p.fill(trail(0.75), c.glow, 0.7) + p.fill(trail(0.25), c.hot) + p.fill(small, c.glow) + p.fill(mid, c.haze) + p.fill(big + spark(45, 40, 7) + spark(90, 14, 6) + spark(128, 32, 8) + spark(70, 66, 5), c.hot) +
-      p.at(152, 57, p.solid("M-10 4L-11 32C-11 42 11 42 11 32L10 4L4-10V-100H-4V-10Z", p.lin(-10, 0, 10, 0, [0, c.own], [1, c.body]), { rim: c.hot, from: [2, 0], on: p.line("M0-4V34", c.ink, 1.8, 0.5) }), 33) + p.line("M114 80C118 96 148 100 156 86", c.hot, 2, 0.9) + p.line("M106 84C114 104 156 108 164 88", c.haze, 1.4, 0.6);
+    return p.sky(100, [0, c.low], [0.5, c.deep], [1, c.ink]) + p.glow(88, 46, 84, c.own, 0.7) + p.line("M4 14H34M8 90H40M150 94H196M170 14H196", c.own, 1.4, 0.6) + p.fill(trail(1.4), c.own, 0.55) + p.fill(trail(0.75), c.glow, 0.7) + p.fill(trail(0.25), c.hot) + p.fill(small, c.glow) + p.fill(mid, c.haze) + p.fill(big + spark(38, 40, 7) + spark(82, 14, 6) + spark(120, 32, 8) + spark(62, 66, 5), c.hot) +
+      p.at(144, 57, p.solid("M-10 4L-11 32C-11 42 11 42 11 32L10 4L4-10V-100H-4V-10Z", p.lin(-10, 0, 10, 0, [0, c.own], [1, c.body]), { rim: c.hot, from: [2, 0], on: p.line("M0-4V34", c.ink, 1.8, 0.5) }), 33) + p.line("M106 80C110 96 140 100 148 86", c.hot, 2, 0.9) + p.line("M98 84C106 104 148 108 156 88", c.haze, 1.4, 0.6);
   },
   red: (p) => {
     const { c } = p;

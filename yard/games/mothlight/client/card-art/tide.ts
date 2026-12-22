@@ -52,10 +52,10 @@ export const tide: Readonly<Record<string, Picture>> = {
   },
   soundings: (p) => {
     const { c } = p;
-    const lead = "M93 57C93 52 107 52 107 57L112 81C112 87 88 87 88 81Z";
+    const lead = "M91 52C91 46 109 46 109 52L115 80C115 88 85 88 85 80Z";
     return p.sky(100, [0, c.haze], [0.18, c.low], [0.45, c.sea], [0.78, c.top], [1, c.ink]) + p.fill("M20 0H70L40 80H-10ZM116 0H150L166 80H132ZM166 0H200L230 80H190Z", p.lin(0, 0, 0, 80, [0, c.hot, 0.4], [1, c.hot, 0])) +
-      p.fill("M-4-4H204V4C176 14 134 17 100 17S24 14-4 4Z", c.ink) + p.line("M-4 4C24 14 66 17 100 17S176 14 204 4", c.sea, 1.6) + p.line("M100 16C96 26 104 38 100 53", c.hot, 2.8) + [25, 37].map((y, i) => p.fill(oval([98.4, 101.4][i]!, y, 4, 2.8), c.hot)).join("") + p.line("M96 53a4 4 0 1 1 8 0", c.hot, 2.4) +
-      p.glow(100, 70, 40, c.low, 0.7) + p.solid(lead, p.lin(87, 0, 113, 0, [0, c.own], [1, c.ink]), { rim: c.hot, from: [2.6, 1.4], on: p.line("M86 76C94 80 106 80 114 76", c.ink, 2.4, 0.6) }) + p.specks([[126, 58, 2.4], [130, 46, 1.6], [124, 36, 1.2], [76, 74, 1.8], [72, 64, 1.2]], c.haze, 0.7);
+      p.fill("M-4-4H204V4C176 14 134 17 100 17S24 14-4 4Z", c.ink) + p.line("M-4 4C24 14 66 17 100 17S176 14 204 4", c.sea, 1.6) + p.line("M100 16C95 26 105 36 100 48", c.hot, 3.2) + [25, 36].map((y, i) => p.fill(oval([98.4, 101.4][i]!, y, 4.6, 3.2), c.hot)).join("") + p.line("M95.500 48a4.500 4.500 0 1 1 9 0", c.hot, 2.4) +
+      p.glow(100, 70, 40, c.low, 0.7) + p.solid(lead, p.lin(85, 0, 115, 0, [0, c.own], [1, c.ink]), { rim: c.hot, from: [2.6, 1.4], on: p.line("M84 75C94 80 106 80 116 75", c.ink, 2.4, 0.6) }) + p.specks([[126, 58, 2.4], [130, 46, 1.6], [124, 36, 1.2], [76, 74, 1.8], [72, 64, 1.2]], c.haze, 0.7);
   },
   under: (p) => {
     const { c } = p;

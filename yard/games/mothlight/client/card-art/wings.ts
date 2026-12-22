@@ -31,9 +31,9 @@ export const wings: Readonly<Record<string, Picture>> = {
     // The jar lies on its side with its mouth to the open air, and they are finding it out one by one.
     const jar = "M-46-20C-46-26-42-28-36-28H16C24-28 26-20 34-19H44V19H34C26 20 24 28 16 28H-36C-42 28-46 26-46 20Z";
     const fly = (x: number, y: number, s: number, turn: number) => p.fill(oval(x, y, Math.round(11 * s)), c.glow, 0.3) + p.glow(x, y, 20 * s, c.warm, 0.8) + p.at(x, y, p.fill("M4-1C-4-6-8-14-4-19C3-17 7-9 6-1ZM6-1C6-9 12-16 18-16C19-9 14-3 7 0Z", c.hot, 0.8) + p.fill(oval(9, 1, 5, 2.800), c.ink) + p.fill(oval(-1, 1.5, 6.500, 5), c.hot), turn, s);
-    return p.sky(82, [0, c.deep], [0.5, c.top], [1, c.low]) + p.glow(74, 62, 70, c.glow, 0.9) + p.fill("M-4 82C40 76 90 84 130 80S180 80 204 84V104H-4Z", c.ink) + p.line("M-4 82C40 76 90 84 130 80S180 80 204 84", c.haze, 1.4, 0.8) +
-      p.at(60, 58, p.fill(jar, p.lin(-46, 0, 44, 0, [0, c.sky, 0.75], [1, c.haze, 0.45])) + p.line(jar, c.hot, 2.4) + p.fill("M-38-21H12V-15H-38Z", c.hot, 0.75) + p.line("M44-20a7 20 0 0 1 0 40a7 20 0 0 1 0-40", c.hot, 3) + p.line("M36-19V19", c.hot, 1.6, 0.7), -17) + p.solid("M132 84a16 6 0 0 1 32 0V89a16 6 0 0 1-32 0Z", c.warm, { rim: c.hot, from: [0, 1.8] }) +
-      fly(52, 60, 1.1, -14) + fly(82, 58, 1, -34) + fly(120, 48, 1.25, -26) + fly(136, 20, 1.3, -48) + fly(156, 54, 1, -8) + fly(172, 28, 1.2, -30) + p.specks([[104, 32, 1.6], [140, 68, 1.4], [156, 10, 1.6], [190, 48, 1.6], [186, 10, 1.4]], c.hot);
+    return p.sky(82, [0, c.deep], [0.5, c.top], [1, c.low]) + p.glow(82, 60, 70, c.glow, 0.9) + p.fill("M-4 82C40 76 90 84 130 80S180 80 204 84V104H-4Z", c.ink) + p.line("M-4 82C40 76 90 84 130 80S180 80 204 84", c.haze, 1.4, 0.8) +
+      p.at(72, 57, p.fill(jar, p.lin(-46, 0, 44, 0, [0, c.sky, 0.75], [1, c.haze, 0.45])) + p.line(jar, c.hot, 2.4) + p.fill("M-38-21H12V-15H-38Z", c.hot, 0.75) + p.line("M44-20a7 20 0 0 1 0 40a7 20 0 0 1 0-40", c.hot, 3) + p.line("M36-19V19", c.hot, 1.6, 0.7), -17, 0.92) + p.solid("M132 84a16 6 0 0 1 32 0V89a16 6 0 0 1-32 0Z", c.warm, { rim: c.hot, from: [0, 1.8] }) +
+      fly(60, 61, 1.05, -14) + fly(88, 57, 0.95, -34) + fly(126, 46, 1.15, -26) + fly(140, 19, 1.2, -48) + fly(160, 56, 1, -8) + fly(174, 28, 1.15, -30) + p.specks([[108, 26, 1.6], [142, 70, 1.4], [156, 10, 1.6], [190, 48, 1.6], [186, 10, 1.4]], c.hot);
   },
   foam: (p) => {
     const { c } = p;
@@ -70,7 +70,7 @@ export const wings: Readonly<Record<string, Picture>> = {
     // From below: each goes in the air the one before it has parted.
     const goose = p.fill("M-6-3C-14-22-32-40-58-50C-54-36-46-24-36-14C-30-6-20 2-8 4Z", c.body) + p.fill("M0 3C-6 22-18 38-40 50C-20 48 2 38 12 22C16 14 16 6 10 1Z", c.ink) + p.solid("M-38 0L-52-7L-50 7ZM-40 0C-26-8-4-9 12-5C26-3 38-7 50-8C56-9 61-6 60-3C58 0 50-1 44 0C32 4 20 8 4 8C-14 8-28 5-40 0Z", c.ink, { rim: c.hot, from: [0, 1.6] }) + p.fill("M59-6L70-3L59-1.500Z", c.warm);
     const air = (x: number, y: number, long: number, wide: number, o: number) => p.fill(ribbon(`${x} ${y} 0.4 ${x - long * 0.12} ${y + 2} ${wide} ${x - long * 0.35} ${y + 3} ${wide * 0.8} ${x - long * 0.65} ${y + 2} ${wide * 0.5} ${x - long} ${y + 7} 0.4`), c.hot, o);
-    return p.sky(100, [0, c.top], [0.45, c.sky], [0.8, c.low], [1, c.haze]) + p.fill("M-4 88C20 80 40 90 64 84S120 80 140 88S180 84 204 90V104H-4Z", c.hot, 0.55) + air(120, 34, 130, 7, 0.75) + air(96, 60, 120, 6, 0.6) + air(80, 16, 100, 5, 0.6) + air(150, 78, 150, 5, 0.5) + p.at(30, 20, goose, -8, 0.3) + p.at(26, 78, goose, -8, 0.32) + p.at(64, 27, goose, -8, 0.42) + p.at(66, 68, goose, -8, 0.46) + p.at(128, 48, goose, -8, 0.95);
+    return p.sky(100, [0, c.top], [0.45, c.sky], [0.8, c.low], [1, c.haze]) + p.fill("M-4 88C20 80 40 90 64 84S120 80 140 88S180 84 204 90V104H-4Z", c.hot, 0.55) + air(120, 34, 130, 7, 0.75) + air(96, 60, 120, 6, 0.6) + air(80, 16, 100, 5, 0.6) + air(150, 78, 150, 5, 0.5) + p.at(30, 20, goose, -8, 0.3) + p.at(26, 78, goose, -8, 0.32) + p.at(60, 24, goose, -8, 0.42) + p.at(62, 71, goose, -8, 0.46) + p.at(120, 49, goose, -8, 0.9);
   },
   dance: (p) => {
     const { c } = p;
