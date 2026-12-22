@@ -152,7 +152,7 @@ class TableGame:
         return []
 
 
-GAME_IDS = ("cats", "hearthstone", "mtg", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft")
+GAME_IDS = ("cats", "hearthstone", "mtg", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft", "kindling")
 
 
 def table_game(game_id: str) -> Optional[TableGame]:

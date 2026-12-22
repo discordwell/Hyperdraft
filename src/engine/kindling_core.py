@@ -7,8 +7,8 @@ Two sides, each with a deck of forty cards, six candles, one creature in front a
 A turn: draw two cards (the first turn of the match draws one). Then, in any order and as often as the cards allow:
 
 - **lay** a small creature from the hand onto the bench;
-- **feed**, once a turn: a card from the hand, or one of your ghosts, to one of your creatures. The card is used up and
-  leaves its light. A ghost leaves one light for each size it had, and its haunt stays with whoever ate it;
+- **feed**, once a turn: a card from the hand, or a ghost of either side, to one of your creatures. The card is used up
+  and leaves its light. A ghost leaves one light for each size it had, and its haunt stays with whoever ate it;
 - **grow** a creature that holds the lights a larger form asks for, not in the turn it came and once a turn. The forms are
   never in the deck: whatever its lights allow, it can become. Damage and lights stay;
 - play **charms**, set a **place** (one lies there for both sides), use a power that says "once a turn";
@@ -17,7 +17,7 @@ A turn: draw two cards (the first turn of the match draws one). Then, in any ord
   that begins cannot attack in its first turn.
 
 A creature with no health left falls: one, two or three of its side's candles go out, for a small, grown or vast one, its
-ghost stays with its side, and its owner draws a card. The owner then says who comes to the front. With nobody in front, an
+ghost stays on the table, and its owner draws a card. The owner then says who comes to the front. With nobody in front, an
 attack puts out one candle. Whose deck is empty at the start of their turn loses a candle. No candle left: lost.
 
 Everything a card does is data (``Do``, ``Attack``, ``Power``), read here and put into words by
@@ -158,6 +158,7 @@ class Being:
 
 
 Held = tuple[str, Card]
+Ghost = tuple[str, Card, Card]  # id, the form that fell, the small one it was
 
 
 class Side:
@@ -171,7 +172,7 @@ class Side:
         self.candles = CANDLES
         self.front: Optional[Being] = None
         self.bench: list[Being] = []
-        self.ghosts: list[tuple[str, Card, Card]] = []  # id, the form that fell, the small one it was
+        self.ghosts: list[Ghost] = []
         self.fed = self.charms = 0
         self.feeds = 1
         self.stepped = False
@@ -274,6 +275,7 @@ def traits(st: State, b: Being) -> Traits:
     if found is None:
         haunts = st.book.haunts
         found = _traits[key] = Traits([*b.form.powers, *(p for g in b.gifts for p in haunts[g].powers)])
+        assert not any(p.when == "always" and p.does[0].op == "health" for p in b.form.powers)  # printed in its health
     return found
 
 
@@ -283,8 +285,10 @@ def own(st: State, b: Being, what: str) -> int:
 
 def aura(st: State, side: int, what: str) -> int:
     """What a side's creatures and the place give all of that side."""
-    n = 0
-    for b in st.sides[side].beings():
+    n, me = 0, st.sides[side]
+    if me.front is not None:
+        n = traits(st, me.front).always.get(what, 0)
+    for b in me.bench:
         n += traits(st, b).always.get(what, 0)
     if st.place is not None:
         n += _placed(st.place[1]).get(what, 0)
@@ -297,7 +301,7 @@ def _placed(card: Card) -> dict[str, int]:
 
 
 def health(st: State, b: Being) -> int:
-    return b.form.health + own(st, b, "health")
+    return b.form.health + (own(st, b, "health") if b.gifts else 0)
 
 
 def left(st: State, b: Being) -> int:
@@ -418,10 +422,17 @@ def fits(lights: tuple[str, ...], needs: tuple[str, ...]) -> bool:
     return True
 
 
+@lru_cache(maxsize=1 << 16)
 def missing(lights: tuple[str, ...], needs: tuple[str, ...]) -> int:
     """How many more lights at the least, of the right colours, until ``needs`` are met."""
     lacking = sum(max(0, needs.count(x) - lights.count(x)) for x in LIGHTS)
     return max(lacking, len(needs) - len(lights))
+
+
+def lacking(lights: tuple[str, ...], needs: tuple[str, ...]) -> tuple[str, ...]:
+    """The lights ``missing`` counts, by name; ``any`` where the colour does not matter."""
+    named = tuple(x for x in LIGHTS for _ in range(needs.count(x) - lights.count(x)))
+    return named + (ANY,) * (len(needs) - len(lights) - len(named))
 
 
 def forms(st: State, b: Being) -> tuple[Card, ...]:
@@ -482,8 +493,8 @@ def aimed(st: State, side: int, aim: str, actor: Optional[Being], before: tuple[
         return [b.id for b in (*me.beings(), *foe.beings()) if forms(st, b)]
     if aim == "ghost":
         return [g[0] for g in me.ghosts]
-    if aim == "foe ghost":
-        return [g[0] for g in foe.ghosts]
+    if aim == "any ghost":
+        return [g[0] for s in (me, foe) for g in s.ghosts]
     if aim == "hand":
         return [h[0] for h in me.hand]
     if aim == "pile":
@@ -530,7 +541,7 @@ def moves(st: State) -> list[Move]:
         if hungry:
             out += [Move("feed", id, (b.id,)) for b in mine]
     if hungry:
-        for g in me.ghosts:
+        for g in (*me.ghosts, *st.sides[1 - who].ghosts):
             out += [Move("feed", g[0], (b.id,)) for b in mine]
     for b in mine:
         for form in forms(st, b):
@@ -576,7 +587,9 @@ def playable(st: State, side: int, card: Card) -> bool:
             return False
         if d.op == "relight" and me.candles >= CANDLES:
             return False
-        if d.op in ("draw", "seek") and not me.deck:
+        if d.op in ("draw", "seek", "gulp") and not me.deck:
+            return False
+        if d.op == "fast" and (me.fed or feeds(st, side) <= 0):
             return False
         if d.op == "back" and len(me.bench) >= BENCH:
             return False
@@ -742,10 +755,8 @@ def _feed(st: State, who: int, m: Move) -> None:
     side = st.sides[who]
     _, b = st.find(m.targets[0])
     side.fed += 1
-    ghost = next((g for g in side.ghosts if g[0] == m.source), None)
+    ghost = take_ghost(st, m.source)
     if ghost is not None:
-        side.ghosts.remove(ghost)
-        side.pile.append((ghost[0], ghost[2]))
         _eat(st, who, b, ghost)
     else:
         card = _leave_hand(side, m.source)
@@ -755,7 +766,18 @@ def _feed(st: State, who: int, m: Move) -> None:
     _happen(st, who, b, "fed")
 
 
-def _eat(st: State, who: int, b: Being, ghost: tuple[str, Card, Card]) -> None:
+def take_ghost(st: State, id: str) -> Optional[Ghost]:
+    """The ghost of this id, whoever's it was, gone from the table; its card lies in its owner's pile."""
+    for side in st.sides:
+        for g in side.ghosts:
+            if g[0] == id:
+                side.ghosts.remove(g)
+                side.pile.append((g[0], g[2]))
+                return g
+    return None
+
+
+def _eat(st: State, who: int, b: Being, ghost: Ghost) -> None:
     st.tell("eat", side=who, id=ghost[0], to=b.id)
     _gain_lights(st, b, ghost[1].ghost_lights + ghost[1].ghost_lights[:1] * aura(st, who, "ghost light"))
     if ghost[1].haunt:
@@ -857,11 +879,15 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
             _draw(st, side, n)
         elif op == "feeds":
             me.feeds += n
+        elif op == "fast":  # no more feeding this turn
+            me.feeds = -9
         elif op == "relight":
             n = min(n, CANDLES - me.candles)
             if n > 0:
                 me.candles += n
                 st.tell("relight", side=side, n=n, left=me.candles)
+        elif op == "spend ghost":
+            st.tell("gone", side=side, id=take_ghost(st, targets[0])[0])
         elif op == "seek":
             seen = [me.deck.pop() for _ in range(min(n, len(me.deck)))]
             able = [h for h in seen if not d.light or h[1].kind == d.light]
@@ -889,11 +915,8 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
             else:
                 me.bench.append(again)
         elif op == "eat ghost":  # b, or the second target, eats the first
-            owner = me if any(g[0] == targets[0] for g in me.ghosts) else foe
-            ghost = next((g for g in owner.ghosts if g[0] == targets[0]), None) if targets else None
+            ghost = take_ghost(st, targets[0]) if targets else None
             if ghost is not None:
-                owner.ghosts.remove(ghost)
-                owner.pile.append((ghost[0], ghost[2]))
                 eater = b if d.who == "self" else st.find(targets[1])[1]
                 _eat(st, side, eater, ghost)
                 _happen(st, side, eater, "fed")
@@ -918,6 +941,16 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
         _gain_lights(st, x, (d.light,) * n)
     elif op == "unlight":
         _lose_lights(st, owner, x, n)
+    elif op == "reap":  # its lights go out, and each is a card for its side
+        n = len(x.lights)
+        _lose_lights(st, owner, x, n)
+        _draw(st, owner, n)
+    elif op == "gulp":  # it is fed the next n cards of the deck
+        for _ in range(min(n, len(me.deck))):
+            held = me.deck.pop()
+            me.pile.append(held)
+            st.tell("feed", side=side, id=held[0], to=x.id)
+            _gain_lights(st, x, held[1].lights)
     elif op == "steal":  # the newest light of x comes to b
         if x.lights:
             light = x.lights[-1]

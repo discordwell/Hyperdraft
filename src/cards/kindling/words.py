@@ -5,6 +5,8 @@ from typing import Any
 
 from src.engine.kindling_core import ANY, CHARM, KIN, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
 
+ALL = 99  # so much heals everything
+
 _EACH = {
     "lights": "light it holds", "kinds": "different light it holds", "hurt": "damage on it",
     "fed": "card you have fed this turn", "bench": "creature on your bench", "ghosts": "ghost of yours",
@@ -21,7 +23,7 @@ _AIM = {
     "other": "another of your creatures", "mine hurt": "one of your creatures", "bench": "a creature on your bench",
     "foe": "an enemy", "foe bench": "an enemy on the bench", "foe hurt": "any enemy that is hurt", "foe lit": "an enemy",
     "large": "a grown or vast creature of either side", "can grow": "a creature of either side", "ghost": "one of your ghosts",
-    "foe ghost": "one of the enemy's ghosts", "hand": "a card from your hand", "pile": "a card from your used pile",
+    "any ghost": "a ghost of either side", "hand": "a card from your hand", "pile": "a card from your used pile",
 }
 _WHEN = {
     "fed": "Each time it is fed: ", "grown": "When it becomes this: ", "grown up": "When it grows up: ", "fall": "When it falls: ",
@@ -78,11 +80,15 @@ def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
     op, n = d.op, d.n
     said = {
         "hurt": lambda: f"it takes {_n(n, 'damage')} itself" if d.who == "self" else f"{_n(n, 'damage')} to {who}",
-        "heal": lambda: f"it heals {_n(n)}" if d.who == "self" else f"heal {_n(n)} from {who}",
+        "heal": lambda: f"{'it' if d.who == 'self' else who} heals {_n(n) if n != ALL else 'all its damage'}",
         "drain": lambda: "it heals as much as it took",
         "draw": lambda: f"draw {'a card' if n == 1 else _n(n, 'card')}",
         "feeds": lambda: f"you may feed {'one more card' if n == 1 else f'{n} more cards'} this turn",
         "relight": lambda: "one of your candles burns again",
+        "fast": lambda: "you may feed nothing this turn",
+        "spend ghost": lambda: f"{_AIM[aim[0]]} goes out for good",
+        "reap": lambda: f"{who} gives up all its lights, and you draw a card for each",
+        "gulp": lambda: f"{who} is fed the next {n} cards of your deck, whatever they are",
         "seek": lambda: f"look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"put {who} under your deck",
         "regain": lambda: f"take {who} back into your hand",
@@ -94,7 +100,8 @@ def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
         "give": lambda: (f"{_AIM[aim[0]]} gives {'its newest light' if n == 1 else 'all its lights'} to {who}" if d.who == "second"
                          else f"it gives its newest light to {who}"),
         "dye": lambda: f"the newest light of {who} becomes another light you choose",
-        "sleep": lambda: f"{who} falls asleep: next turn it cannot attack or step back",
+        "sleep": lambda: (f"{who} sleeps: this turn it cannot attack or step back" if d.who == "front" or aim and aim[0].startswith("mine")
+                          else f"{who} falls asleep: next turn it cannot attack or step back"),
         "hold": lambda: f"{who} is held: next turn it cannot step back",
         "burn": lambda: f"{who} burns {n}: at the end of its turns it takes that much, one less each time, until it steps back",
         "guard": lambda: f"until your next turn, attacks do {n} less damage to {who}",
@@ -104,7 +111,7 @@ def _do(d: Do, aim: tuple[str, ...], named: bool) -> str:
         "grow": lambda: f"{who} grows one size now, whatever lights it holds, into the form you choose",
         "fall": lambda: f"{who} falls",
         "swallow": lambda: f"it swallows {who}, lights and all; no candle goes out",
-        "home": lambda: f"{who} goes back to its owner's hand",
+        "home": lambda: "it goes back to your hand, as the small one it was" if d.who == "self" else f"{who} goes back to its owner's hand",
     }[op]()
     return said + (f" {_IF[d.when]}" if d.when else "")
 

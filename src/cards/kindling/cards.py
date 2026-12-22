@@ -174,7 +174,7 @@ small("snitch", "Snitch", M, 4, hit("Pickpocket", 1, 1, Do("steal", 0, "foe")), 
 small("capelet", "Capelet", R, 4, hit("Boo", 1, 1), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 7, hit("Borrowed Face", 2, Per(1, "mirror")), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 7, hit("Doze", 2, 3), art=_r("notion_thief"),
-      powers=[once(Do("eat ghost"), aim=("foe ghost",))])
+      powers=[once(Do("eat ghost"), aim=("any ghost",))])
 vast("nobody", "Nobody", (R, M, M, ANY), ("maskling", "dreamthief"), 11, hit("Forget", 4, 5, Do("shrink", 0, "foe")),
      art=_r("lazav_dimir_mastermind_ex"))
 
@@ -184,7 +184,7 @@ small("rattle", "Rattle", E, 4, hit("Shake", 1, 2, Do("harder", 2, when="one fel
 small("cackle", "Cackle", E, 3, hit("Shriek", 1, 2), art=_r("rakdos_cackler"), powers=[on("fall", Do("hurt", 2, "foe"))])
 grown("ringmistress", "Ringmistress", (E, E), ("rattle", "cackle"), 7, hit("Whip", 2, 4), art=_r("rakdomore"),
       powers=[always("small claws", 2)])
-grown("jack", "Jack of Knives", (E, M), ("rattle", "cackle"), 7, hit("Punchline", 2, 7, Do("hurt", 3)), art=_r("spike_jester"))
+grown("jack", "Jack of Knives", (E, M), ("rattle", "cackle"), 7, hit("Punchline", 2, 7, Do("home")), art=_r("spike_jester"))
 vast("oldruin", "Old Ruin", (E, E, E, ANY), ("ringmistress", "jack"), 13, hit("Encore", 4, 8, Do("burn", 3, "foe")),
      art=_r("rakdos_lord_of_riots_ex"))
 vast("finale", "Grand Finale", (E, E, M, M), ("ringmistress", "jack"), 12, hit("Curtain", 4, 9), art=_r("spawn_of_mayhem"),
@@ -221,7 +221,7 @@ small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 1, 1), art=_r("selesnya
       powers=[on("laid", Do("light", 1, "target", S))])
 small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 1, 1), art=_r("saproling_sentinel"),
       powers=[always("bench safe")])
-small("petal", "Petal", L, 3, hit("Pollen", 1, 1), art=_r("emmlet"), powers=[once(Do("heal", 2, "target"), aim=("mine hurt",))])
+small("petal", "Petal", L, 3, hit("Pollen", 1, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
 small("alleyreaper", "Alley Reaper", M, 4, hit("Collect the Hurt", 1, 0, Do("hurt", 3, "target"), aim="foe hurt"),
       art=_r("slum_reaper"))
 small("candle_eater", "Candle Eater", M, 5, hit("Snuff", 2, Per(1, "foe out", 1)), art=_r("dinrova_horror"))
@@ -237,24 +237,24 @@ charm("bellows", "Bellows", E, Do("feeds", 2), art=_r("boros_cluestone"))
 charm("firecracker", "Firecracker", E, Do("hurt", 2, "target"), aim=("foe",), art=_r("ral_storm_conduit"))
 charm("temper", "Temper", E, Do("rage", 3, "front"), art=_r("tibalt_rakish_instigator"))
 charm("pack", "Call the Pack", E, Do("seek", 6, light=KIN), art=_r("domri_rade"))
-charm("deepbreath", "Deep Breath", R, Do("draw", 2), art=_r("teferi_hero_of_dominaria"))
+charm("deepbreath", "Deep Breath", R, Do("draw", 3), Do("fast"), art=_r("teferi_hero_of_dominaria"))
 charm("undertow", "Undertow", R, Do("swap", 0, "target"), aim=("foe bench",), art=_r("trygon_predator"))
 charm("slipaway", "Slip Away", R, Do("swap", 0, "target"), Do("draw", 1), aim=("bench",), art=_r("pteramander"))
 charm("prism", "Prism", R, Do("dye", 0, "target"), Do("draw", 1), aim=("mine lit",), art=_r("izzet_signet"))
 charm("pourover", "Pour Over", R, Do("give", 9, "second"), aim=("mine lit", "mine too"), art=_r("prime_speaker_zegana"))
 charm("spring", "Sudden Spring", L, Do("grow", 0, "target"), aim=("can grow",), art=_r("emmara_soul_of_the_accord"))
-charm("secondhelping", "Second Helping", L, Do("feeds", 1), Do("draw", 1), art=_r("centaur_healer"))
+charm("secondhelping", "Second Helping", L, Do("gulp", 2, "target"), aim=("mine",), art=_r("centaur_healer"))
 charm("poultice", "Poultice", L, Do("heal", 2, "mine"), art=_r("coiling_oracle"))
-charm("harvest", "Harvest", L, Do("draw", Per(1, "biggest")), art=_r("selesnya_cluestone"))
-charm("mending", "Mending", S, Do("heal", 5, "target"), aim=("mine hurt",), art=_r("loxodon_hierarch"))
-charm("relight", "Relight", S, Do("relight", 1), art=_k("kami_of_hopeful_strength"))
-charm("holdfast", "Hold Fast", S, Do("guard", 3, "front"), Do("draw", 1), art=_r("tajic_legions_edge"))
+charm("harvest", "Harvest", L, Do("reap", 0, "target"), aim=("mine lit",), art=_r("selesnya_cluestone"))
+charm("mending", "Mending", S, Do("heal", 99, "target"), Do("sleep", 0, "target"), aim=("mine hurt",), art=_r("loxodon_hierarch"))
+charm("relight", "Relight", S, Do("spend ghost", 0, "target"), Do("relight", 1), aim=("ghost",), art=_k("kami_of_hopeful_strength"))
+charm("holdfast", "Hold Fast", S, Do("guard", 5, "front"), Do("sleep", 0, "front"), art=_r("tajic_legions_edge"))
 charm("archive", "The Archive", S, Do("seek", 4), art=_r("tomlet"))
 charm("reliefguard", "Changing of the Guard", S, Do("heal", 2, "front"), Do("swap", 0, "target"), aim=("bench",),
       art=_r("captain_sisay"))
 charm("homesick", "Homesick", M, Do("shrink", 0, "target"), aim=("large",), art=_r("orzhov_cluestone"))
 charm("callback", "Call Them Back", M, Do("back", 0, "target"), aim=("ghost",), art=_k("reach_through_mists"))
-charm("wake", "The Wake", M, Do("eat ghost", 0, "second"), aim=("ghost", "mine"), art=_r("karlov_of_the_ghost_council"))
+charm("wake", "The Wake", M, Do("eat ghost", 0, "second"), aim=("any ghost", "mine"), art=_r("karlov_of_the_ghost_council"))
 charm("lullaby", "Lullaby", M, Do("sleep", 0, "foe"), art=_r("etrata_the_silencer"))
 charm("bargain", "Bad Bargain", M, Do("fall", 0, "target"), Do("draw", 3), Do("feeds", 1), aim=("mine",), art=_r("cartel_aristocrat"))
 charm("snuff", "Pinch the Wick", M, Do("unlight", 2, "target"), aim=("foe lit",), art=_r("vizkopa_guildmage"))

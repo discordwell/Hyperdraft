@@ -1,103 +1,131 @@
-"""Kindling's opponent: the shared search with a judge of positions that knows what the lights are for."""
+"""Kindling's opponent. The shared search finds the lines worth a look, by a judge of positions that knows what the lights
+are for; each is then played on many times by the quick player (``quick.py``) in deals of what is hidden, and the one that
+wins most is played."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from dataclasses import dataclass, replace
+from typing import Any, Callable, Optional
 
 from src.ai.core.budget import Budget, tiers
 from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, GamePort
-from src.ai.kindling.port import SIDE, THINKING, KindlingGame
+from src.ai.core.seeds import bot_rng
+from src.ai.kindling.judge import judge
+from src.ai.kindling.port import SIDE, THINKING, KindlingGame, move_id, redeal
+from src.ai.kindling.quick import play_on
 from src.engine import kindling_core as C
-from src.engine.kindling_core import Being, State
+from src.engine.kindling_core import State
 
-HARD = Budget(search_nodes=320, beam=12, worlds=4, replay_lines=5, wall_ceiling_s=3.0)
+HARD = Budget(search_nodes=320, beam=12, worlds=2, replay_lines=5, wall_ceiling_s=3.0)
 BUDGETS = tiers(HARD)
-
-#: what a side's candles are worth: the last ones most
-CANDLES = (0.0, 20.0, 36.0, 49.0, 60.0, 70.0, 79.0)
-SIZE = {1: 0.0, 2: 3.5, 3: 8.0}
-
-
-def reach(st: State, side: int, more: int = 1) -> int:
-    """The most the front could do in its next attack with ``more`` lights of any colour, grown if that lets it."""
-    b = st.sides[side].front
-    if b is None or b.asleep:
-        return 0
-    held, form, grew = b.lights, b.form, b.grew
-    best = 0
-    for f in (form, *C.forms(st, b)):
-        if f is not form and C.missing(held, f.needs) > more:
-            continue
-        b.form = f
-        b.lights = held + ("any",) * more
-        for a in f.attacks:
-            if a.cost <= len(b.lights):
-                n = C.force(st, side, b, a) * a.times
-                if n > best:
-                    best = n
-    b.form, b.lights = form, held
-    return best
-
-
-def worth(st: State, side: int, b: Being) -> float:
-    """A creature: what has gone into it, how near it is to its next form, less for what it has suffered."""
-    full, now = C.health(st, b), C.left(st, b)
-    n = len(b.lights)
-    v = 2.5 + 2.6 * min(n, 4) + 0.8 * max(0, n - 4) + SIZE[b.form.size] + 1.5 * len(b.gifts)
-    nearest = min((C.missing(b.lights, f.needs) for f in C.forms(st, b)), default=3)
-    v += max(0, 2 - nearest) * 1.2
-    v *= 0.4 + 0.6 * now / full
-    return v - 1.2 * min(b.burn, 3) - (1.5 if b.asleep else 0.0) + 0.4 * b.guard
-
-
-def judge(st: State, me: int) -> float:
-    v = 0.0
-    for i, sign in ((me, 1.0), (1 - me, -1.0)):
-        s = st.sides[i]
-        half = CANDLES[max(0, min(s.candles, 6))] + 1.6 * min(len(s.hand), 9) + 1.2 * min(len(s.ghosts), 4)
-        for b in s.beings():
-            half += worth(st, i, b)
-        if not s.bench:
-            half -= 5.0
-        half += 0.15 * len(s.deck)
-        v += sign * half
-    turn = C.to_move(st)
-    if turn is None:
-        return v
-    n = turn[0] if turn[1] in ("main", "take") else st.active
-    first, then = reach(st, n), reach(st, 1 - n)
-    v += (1.0 if n == me else -1.0) * (_blow(st, 1 - n, first, 0.8) - _blow(st, n, then, 0.35))
-    return v
-
-
-def _blow(st: State, side: int, n: int, sure: float) -> float:
-    """What a blow of ``n`` to this side's front would be worth to the other."""
-    s = st.sides[side]
-    b = s.front
-    if b is None:
-        return sure * (CANDLES[s.candles] - CANDLES[max(0, s.candles - 1)]) if n else 0.0
-    now = C.left(st, b)
-    if n < now:
-        return sure * 0.75 * n
-    out = min(s.candles, max(1, b.form.size - C.own(st, b, "dim")))
-    if out >= s.candles:
-        return sure * 400.0
-    return sure * (CANDLES[s.candles] - CANDLES[s.candles - out] + worth(st, side, b) - 2.0)
 
 
 def evaluate(game: KindlingGame, seat: str) -> float:
     return judge(game.st, SIDE[seat])
 
 
-class Bot:
-    """The search thinks over the plain rules; what it answers is the table's own move, words and all."""
+@dataclass(frozen=True)
+class Effort:
+    """How long a line is thought about: ``lines`` are weighed, each played on ``plays`` times for ``turns`` turns."""
 
-    def __init__(self, seat: str, budget: Budget, rng: Any, reply: int = 0):
-        self.planner = PlannerBot(seat, evaluate, budget, rng, reply=reply, guard=lambda port: THINKING,
-                                  turn=lambda game: game.st.turn)
+    budget: Budget
+    lines: int = 0
+    plays: int = 0
+    turns: int = 6
+
+
+LEVELS = {"regular": Effort(BUDGETS["regular"]), "hard": Effort(BUDGETS["hard"], lines=8, plays=24)}
+
+Line = tuple[Action, ...]
+
+
+class Bot:
+    """What it answers is the table's own move, words and all."""
+
+    def __init__(self, seat: str, effort: Effort, rng: Any):
+        self.effort, self.rng = effort, rng
+        budget = replace(effort.budget, replay_lines=max(effort.budget.replay_lines, effort.lines))
+        self.planner = PlannerBot(seat, evaluate, budget, rng, guard=lambda port: THINKING, turn=lambda game: game.st.turn)
+        self._line: list[Action] = []  # what is left of the line it chose
+        self._turn = -1
+
+    @property
+    def clock(self) -> Optional[Callable[[], float]]:
+        """At the table a function giving seconds; then a move takes no longer than the budget's ceiling."""
+        return self.planner.clock
+
+    @clock.setter
+    def clock(self, clock: Optional[Callable[[], float]]) -> None:
+        self.planner.clock = clock
 
     def decide(self, game: KindlingGame, decision: Decision, port: GamePort) -> Action:
-        chosen = self.planner.decide(game, decision, port)
-        if port is THINKING:
-            return chosen
-        return next(a for a in port.legal(game, decision) if a.id == chosen.id)
+        if not self.effort.lines:
+            chosen = self.planner.decide(game, decision, port)
+        else:
+            chosen = self._chosen(game, decision)
+        return chosen if port is THINKING else next(a for a in port.legal(game, decision) if a.id == chosen.id)
+
+    def _chosen(self, game: KindlingGame, decision: Decision) -> Action:
+        able = {a.id: a for a in THINKING.legal(game, decision)}
+        if game.st.turn == self._turn and self._line and self._line[0].id in able:
+            return self._line.pop(0)
+        until = None if self.clock is None else self.clock() + self.effort.budget.wall_ceiling_s
+        lines = self.lines(game) if decision.kind == "main" else [(a,) for a in able.values()]
+        self._turn, self._line = game.st.turn, list(self.weigh(game, lines, until)[0][0])
+        return self._line.pop(0)
+
+    def lines(self, game: KindlingGame) -> list[Line]:
+        """The best lines for the turn, each up to the first thing it turns up; the likeliest first."""
+        plan = self.planner.plan(game, THINKING)
+        self.rng.random()  # the next plan of this turn meets other deals
+        found: dict[tuple[str, ...], Line] = {}
+        for line in (plan.line, *(line for line, _ in plan.others)):
+            line = until_chance(line)
+            found.setdefault(tuple(a.id for a in line), line)
+        return list(found.values())[:max(1, self.effort.lines)]
+
+    def weigh(self, game: KindlingGame, lines: list[Line], until: Optional[float] = None) -> list[tuple[Line, float]]:
+        """The lines with how often each wins, best first. All meet the same deals; the worse half drops out twice."""
+        if len(lines) == 1:
+            return [(lines[0], 0.5)]
+        me = SIDE[self.planner.seat]
+        won = [0.0] * len(lines)
+        alive, plays, out = list(range(len(lines))), 0, []
+        for part in (0.25, 0.25, 0.5):
+            n = max(1, round(self.effort.plays * part))
+            for done in range(n):
+                if until is not None and self.clock() > until and plays + done:
+                    n = done
+                    break
+                seed = self.rng.getrandbits(32)
+                for i in alive:
+                    world, rng = game.st.copy(), bot_rng(seed)
+                    redeal(world, me, rng)
+                    if follow(world, lines[i]):
+                        won[i] += play_on(world, me, rng, self.effort.turns)
+            plays += n
+            if not n:
+                break
+            alive.sort(key=lambda i: (-won[i], i))
+            if part < 0.5 and len(alive) > 2:
+                half = (len(alive) + 1) // 2
+                out = [(lines[i], won[i] / plays) for i in alive[half:]] + out
+                alive = alive[:half]
+        return [(lines[i], won[i] / plays) for i in alive] + out
+
+
+def until_chance(line: Line) -> Line:
+    for i, action in enumerate(line):
+        if action.chance:
+            return line[:i + 1]
+    return line
+
+
+def follow(st: State, line: Line) -> bool:
+    """Make the line in this deal; False where it has no such move."""
+    for action in line:
+        move = next((m for m in C.moves(st) if move_id(m) == action.id), None)
+        if move is None:
+            return False
+        C.do(st, move)
+    return True

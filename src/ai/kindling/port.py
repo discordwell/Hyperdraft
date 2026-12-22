@@ -115,7 +115,7 @@ def words(st: State, m: Move) -> str:
     if kind == "lay":
         return f"Lay {src}" + (f", for {said[0]}" if said else "")
     if kind == "feed":
-        ghost = next((g for g in side.ghosts if g[0] == m.source), None)
+        ghost = next((g for s in st.sides for g in s.ghosts if g[0] == m.source), None)
         what = ghost[1].ghost_lights + ghost[1].ghost_lights[:1] * C.aura(st, me, "ghost light") if ghost else next(c for i, c in side.hand if i == m.source).lights
         return f"Feed {src} to {said[0]} ({_lights(what)})"
     if kind == "grow":
@@ -141,6 +141,15 @@ def words(st: State, m: Move) -> str:
     return line
 
 
+def heard(st: State, a: Action) -> str:
+    """What the other side hears of a move: not which card was taken from the deck or put under it."""
+    if a.kind == "take":
+        return "Takes a card from the top of the deck"
+    if a.kind == "power" and a.targets and any(a.targets[0] == i for i, _ in st.sides[C.to_move(st)[0]].hand):
+        return f"{_which(st, a.source, C.to_move(st)[0])}: puts a card from the hand under the deck"
+    return a.label
+
+
 def _verb(op: str) -> str:
     return {"tuck": "put under the deck", "give": "pass the newest light from", "swallow": "swallow", "swap": "bring forward",
             "eat ghost": "eat", "heal": "heal"}.get(op, op)
@@ -155,7 +164,7 @@ def move_id(m: Move) -> str:
 
 
 def _draws(does: tuple[C.Do, ...]) -> bool:
-    return any(d.op in ("draw", "seek", "fall") for d in does)
+    return any(d.op in ("draw", "seek", "fall", "reap", "gulp") for d in does)
 
 
 def turns_up(st: State, m: Move) -> bool:
@@ -167,7 +176,7 @@ def turns_up(st: State, m: Move) -> bool:
         C.do(after, m)
         if after.looking and not st.looking:
             return True
-        return any(e["kind"] == "draw" and e["side"] == me for e in after.events)
+        return any(e["kind"] == "draw" and e["side"] == me for e in after.events) or m.kind == "play" and any(e["kind"] == "feed" for e in after.events)
     return False
 
 
@@ -249,8 +258,10 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
     for d in card.does:
         if d.op == "relight" and side.candles >= C.CANDLES:
             return "All your candles burn"
-        if d.op in ("draw", "seek") and not side.deck:
+        if d.op in ("draw", "seek", "gulp") and not side.deck:
             return "Your deck is empty"
+        if d.op == "fast" and (side.fed or C.feeds(st, me) <= 0):
+            return "You have fed this turn"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
         if d.op == "swap" and side.front is not None and side.front.stuck:
@@ -258,7 +269,7 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
         if d.who == "foe" and foe.front is None:
             return "Nobody stands in front of you"
     return {"mine hurt": "None of your creatures is hurt", "bench": "Your bench is empty", "foe bench": "Their bench is empty",
-            "foe lit": "No enemy holds a light", "ghost": "You have no ghost", "large": "Every creature is small",
+            "foe lit": "No enemy holds a light", "ghost": "You have no ghost", "any ghost": "There is no ghost", "large": "Every creature is small",
             "mine lit": "None of your creatures holds a light", "foe": "They have no creature"}.get(
                 card.aim[0] if card.aim else "", "There is nothing it could be used on")
 
@@ -334,7 +345,7 @@ def _printed_name(st: State, who: int, m: Move) -> str:
     held = next((c for i, c in side.hand if i == m.source), None)
     if held is not None:
         return held.name
-    return next(g[1].name for g in side.ghosts if g[0] == m.source)
+    return next(g[1].name for s in st.sides for g in s.ghosts if g[0] == m.source)
 
 
 def redeal(st: State, me: int, rng: random.Random) -> None:
@@ -368,7 +379,7 @@ class ThinkingPort(KindlingPort):
         out, seen = [], set()
         side = st.sides[C.to_move(st)[0]]
         names = {i: c.id for i, c in side.hand}
-        names.update((g[0], "ghost " + g[1].id) for g in side.ghosts)
+        names.update((g[0], "ghost " + g[1].id) for s in st.sides for g in s.ghosts)
         alike = {b.id: (b.form.id, b.lights, b.hurt, b.gifts, b.came, b.burn, b is side.front) for b in side.beings()}
         for m in C.moves(st):
             same = (m.kind, names.get(m.source) or alike.get(m.source), tuple(alike.get(t, names.get(t, t)) for t in m.targets),
