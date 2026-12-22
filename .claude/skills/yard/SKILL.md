@@ -6,9 +6,7 @@ description: Make a YARD game, a roguelike deckbuilder, from a theme in a senten
 # Making a YARD game
 
 The owner says a sentence and, the same evening, drags two or three toys. How a game gets there is
-[`docs/yard/HOW.md`](../../../docs/yard/HOW.md). Read it whole, and `docs/yard/HIS-WORDS.md`, before you start: they are two short pages, and they
-replace the old stage line. **Never run `yard advance`, `stage`, `note`, `go`, `brief` or any other command of that line, and make no run folder.** It is
-being deleted.
+[`docs/yard/HOW.md`](../../../docs/yard/HOW.md). Read it whole, and `docs/yard/HIS-WORDS.md`, before you start: they are two short pages.
 
 Work on a branch from `origin/yard-trunk`. `main` is old.
 

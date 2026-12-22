@@ -112,8 +112,8 @@ count and no price is a rule for every game.
 
 A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `pnpm yard playable --game X`, push.
 
-What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`): `git show yard-before-out-1:yard/<path>` prints a file, and
-`git checkout yard-before-out-1 -- yard/<path>` puts it back.
+What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`; the old line of stages, gates and readers is at
+`yard-before-out-2`): `git show yard-before-out-1:yard/<path>` prints a file, and `git checkout yard-before-out-1 -- yard/<path>` puts it back.
 
 A remark of his is about the game he was talking of until he says otherwise, or his reason holds elsewhere too. Where he once asked every
 game for more to buy or gold that varies, he was tired of sameness: each game answers that in its own way. If it is for every game, the shared folder's owner builds it
