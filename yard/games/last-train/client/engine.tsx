@@ -21,6 +21,7 @@ import {
   SCHEMA,
   cardLabel,
   contentHash,
+  continueRetired,
   createLog,
   encSim,
   foldEvents,
@@ -593,11 +594,30 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
 /** Each start as it waits at its fight. */
 const starts = Object.fromEntries((Object.keys(STARTS) as StartId[]).map((id) => [id, (n: number): LtState => ({ inner: startRun(game, id, n), lays: [], seam: [], start: { id, opened: false } })]));
 
+/**
+ * A run another build saved, as this one goes on with it: the pack's state moved onto the content as it is (core
+ * `continueRetired`), or null where that content, or this page, can't show it. The game changes several times a day while
+ * its player is in the middle of a run (2026-12-22: every new build refused the run of the last).
+ */
+function goesOn(saved: LtState): LtState | null {
+  const inner = continueRetired(game, saved.inner);
+  if (inner === null) return null;
+  const s: LtState = { ...saved, inner };
+  try {
+    engine.observe(s);
+    engine.present(s);
+  } catch {
+    return null;
+  }
+  return s;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not this game's.
   // The train's turn keeps which carriages have activated and which were swapped in (2026-12-21): a fight saved before
   // that is not this one's. Nor is one saved before it kept its fires, its cows and what waits for the next turn (2026-12-22).
   schema: SCHEMA * 100 + 4,
+  migrateSave: (state) => goesOn(state as LtState),
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), lays: [], seam: [] }),
