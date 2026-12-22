@@ -5,6 +5,7 @@ import * as T from 'three'
 import { Form, K, col, clamp, smooth, lerp, rng, many } from '../../awe/opus/form.js'
 import { PALE, DARK, ROAD, stone, plain, bronze, glow, copper, loop, strip } from '../../awe/opus/arch.js'
 import { surface, mesh, points, cellOf, water, doors } from './skin.js'
+import { flames } from './fx.js'
 
 export const DECK = 360, HALF = 1130, STEM = 3160, FOOT = -640, QUAY = -330, ICE = -1700, GUN_Y = -18, BORE = 122
 /** half her width at the deck; and how far her wall has come out at a height: she is wider at the foot, as a dam is */
@@ -122,7 +123,7 @@ function rowGeo() { const f = new Form(), w = { c: '#ffffff', k: K.wall, w: 0.5 
 const cells = (l) => [1, l.map((b) => b.cell ?? -1)]
 const rows = (l) => mesh(many(rowGeo(), { iA: [4, l.flatMap((r) => [r.x, r.z, r.l, r.d])], iB: [4, l.flatMap((r) => [r.a, r.h, r.r, r.y])], iC: [4, l.flatMap((r) => [...r.c, r.s])], iD: [3, l.flatMap((r) => r.roof)], aCell: cells(l) }), surface('rows', 'attribute vec4 iA, iB, iC; attribute vec3 iD;', `float Y = p.y < 1.5 ? p.y*iB.y : iB.y + iB.z; bool side = abs(nn.x) > 0.5; uv2 = vec2((side ? p.z*iA.w : p.x*iA.z) + 700.0, Y); if(s.x > 1.5 && s.x < 2.5){ nn = normalize(vec3(0.0, iA.w*0.5, sign(nn.z)*iB.z)); c = iD; } else c = iC.rgb; s.y = iC.w; p = vec3(p.x*iA.z, Y, p.z*iA.w); float A = iB.x; ${spin} p.y += iB.w; p.xz += iA.xy;`))
 const boxGeo = () => { const f = new Form(); f.box(0, 0, 0, 1, 1, 1, { c: '#ffffff', k: 0 }); return f.bake() }
-const boxes = (l) => mesh(many(boxGeo(), { iA: [4, l.flatMap((b) => [b.x, b.y, b.z, b.a ?? 0])], iB: [4, l.flatMap((b) => [b.l, b.h, b.w, b.k])], iC: [3, l.flatMap((b) => b.c)], aCell: cells(l) }), surface('box', 'attribute vec4 iA, iB; attribute vec3 iC;', `s = vec4(iB.w, 1.0, 0.0, 0.5); c = iC; p *= iB.xyz; float A = iA.w; ${spin} p += iA.xyz;`))
+const boxes = (l) => mesh(many(boxGeo(), { iA: [4, l.flatMap((b) => [b.x, b.y, b.z, b.a ?? 0])], iB: [4, l.flatMap((b) => [b.l, b.h, b.w, b.k])], iC: [3, l.flatMap((b) => b.c)], aCell: cells(l) }), surface('box', 'attribute vec4 iA, iB; attribute vec3 iC;', `s = vec4(iB.w, 1.0, 0.0, 0.9); c = iC; p *= iB.xyz; float A = iA.w; ${spin} p += iA.xyz;`))
 const treeGeo = () => { const f = new Form(); f.turn([0, 0, 0], [[0.30, 0.05], [0.52, 0.42], [0, 1]], 5, { c: '#ffffff', k: K.leaf }); return f.bake() }
 const trees = (l) => mesh(many(treeGeo(), { iA: [4, l.flatMap((t) => [t.x, t.y, t.z, t.h])], iC: [3, l.flatMap((t) => t.c)], aCell: cells(l) }), surface('tree', 'attribute vec4 iA; attribute vec3 iC;', 'p *= iA.w; c = iC; p += iA.xyz;'))
 
@@ -131,7 +132,12 @@ function falls() {
   const P = [], V = [], I = []; for (const { i, w } of FALLS) for (const k of [1, -1]) { const [x, z] = onSide(i, out(QUAY) + 104), [dx, dz] = SIDE.D[Math.floor(i)], n = P.length / 3, m = 12; for (let j = 0; j <= m; j++) { const v = j / m, W = w * (0.5 + 1.5 * v ** 0.7), o = 46 * Math.sqrt(v) + 130 * v; for (const s of [-1, 1]) { P.push(x - dz * o + dx * s * W, lerp(QUAY - 20, ICE + 60, v), k * (z + dx * o + dz * s * W)); V.push(s, v, i, w) } if (j) I.push(n + j * 2 - 2, n + j * 2 - 1, n + j * 2, n + j * 2, n + j * 2 - 1, n + j * 2 + 1) } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aV', new T.Float32BufferAttribute(V, 4)); g.setIndex(I); const o = new T.Mesh(g, water()); o.renderOrder = -4; o.frustumCulled = false; return o
 }
+/** tugs that lie against her foot, bow in, and lean on her when she turns; and her engines */
+function pushers(tugs) {
+  const l = []; for (const end of [1, -1]) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = end * (1500 + i * 330) - (end < 0 ? 60 : 0), y = FOOT + 130, z = s * (half(x) + out(y) + 78); tugs.push({ x, y: y - 22, z, l: 40, h: 44, w: 130, a: 0, c: rgb(['#b9653f', '#e3d8c2', '#3f8a80', '#c49a52'][i]), k: 0 }, { x, y: y + 22, z: z - s * 20, l: 26, h: 22, w: 40, a: 0, c: rgb('#ffd9a0', 1.6), k: 5 }); l.push({ p: [x, y, z + s * 62], d: [0, s], l: 520, w: 62, g: (end > 0 ? 0 : 2) + (s > 0 ? 1 : 0) }) }
+  for (let i = 0; i < 5; i++) l.push({ p: [-STEM - out(-300) - 60, -300, (i - 2) * 430], d: [-1, 0], l: 1500, w: 150, g: 4 }); return flames(l)
+}
 /** her body, in metres: a group to be scaled by a twentieth. guns: how many groups of three to a side */
 export function body({ small = false, guns = 5 } = {}) {
-  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small); g.add(mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), rows(d.houses), trees(d.trees), points(d.lamps), falls()); if (d.boxes.length) g.add(boxes(d.boxes)); g.guns = at; return g
+  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small); g.add(pushers(d.boxes), mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), rows(d.houses), trees(d.trees), points(d.lamps), falls()); if (d.boxes.length) g.add(boxes(d.boxes)); g.guns = at; return g
 }

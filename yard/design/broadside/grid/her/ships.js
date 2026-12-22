@@ -2,6 +2,6 @@
 import * as pieces from '../pieces/pieces.js'
 import * as dam from './her.js'
 /** the grey block of ../pieces, for whoever wants to see only the rules */
-const block = { begin() {}, make: pieces.make, pose: pieces.pose, play: pieces.play, drop: pieces.drop, struck() {}, frame() {} }
+const block = { begin() {}, make: pieces.make, pose: pieces.pose, play: pieces.play, drop: pieces.drop, arm() {}, struck() {}, frame() {} }
 export const SHIPS = { dam, block }
 export const her = SHIPS[new URLSearchParams(globalThis.location?.search ?? '').get('ship')] ?? dam
