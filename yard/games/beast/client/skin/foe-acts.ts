@@ -117,16 +117,16 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   burns: { ms: 1100, aim: "on", at: (t, to) => ({ attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) + 0.02 * sin(t / 14) * trip(t, 200, 280, 640, 720), tip: (to !== null && to.across > 0 ? -0.18 : 0.18) * trip(t, 60, 260, 700, 900) }) },
 
   // ---- Act 3
-  // The Gate Guard strides in front of the one he aims at, stands there for the card, and goes back.
+  // The Thing from the Bottom rolls in front of the one he aims at, stands there for the card, and goes back.
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
+  // The Gatehouse Guard strides up to the cage, stands wide before it with his baton out, and goes back.
+  noBars: { ms: 900, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 40, 600, 900), up: leap(t, 0, L - 40, 0.1), wide: 1 + 0.22 * trip(t, 120, L, 560, 760), attack: 0.6 * trip(t, 120, L, 560, 800) }) },
   // The Kennel Dog barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
   // A Storm Arm reaches into the cage and drags one out.
   pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), tip: 0.34 * trip(t, 0, L, 340, 520) - 0.24 * swell(t, 380, 600, 960), attack: trip(t, 60, L, 560, 900) }) },
   // The pole sways with all it can take.
   caps: { ms: 860, aim: "none", at: (t) => ({ tip: 0.2 * sin((t / 860) * 5 * PI) * (1 - t / 860), tall: 1 - 0.05 * swell(t, 0, 90, 300) }) },
-  // The Runner fills the cage.
-  squeezed: { ms: 700, aim: "none", at: (t) => ({ wide: 1 + 0.32 * trip(t, 0, 220, 420, 700), tall: 1 + 0.1 * trip(t, 0, 220, 420, 700), attack: 0.6 * trip(t, 80, L, 420, 700) }) },
   // The Crawler folds flat and is through.
   slips: { ms: 680, aim: "none", at: (t) => ({ tall: 1 - 0.62 * trip(t, 0, 200, 440, 680), wide: 1 + 0.3 * trip(t, 0, 200, 440, 680), across: 0.1 * sin(t / 26) * trip(t, 120, 240, 420, 520) }) },
   // The Fence Walker lifts itself over the top.

@@ -90,13 +90,13 @@ describe("the Head of the Table's hand", () => {
   });
 });
 
-describe("what the Thing from the Bottom keeps out", () => {
+describe("what another thing keeps out", () => {
   it("has its hand up from its nerve on, and one the card held brings there has it up fainter", () => {
-    const f = foeFight([{ key: "runner", in: true }, { key: "kennel_dog", fright: 40 }, { key: "extra_dog", fright: 0 }], ["duck"], { bars: 40 });
+    const f = foeFight(["hands", { key: "kennel_dog", fright: 40 }, "extra_dog"], ["duck"], { bars: 40 });
     expect(drawn(page(f), "data-hand-up")).toEqual([{ v: String(f.things[1]), then: false }]);
-    expect(lineOf(f, 1).keptBy).toBe("The Thing from the Bottom");
+    expect(lineOf(f, 1).keptBy).toBe(lineOf(f, 0).name);
     const near = lineOf(f, 2).nerve - 1;
-    const g = foeFight([{ key: "runner", in: true }, { key: "extra_dog", fright: near }], ["hello"], { bars: 40 });
+    const g = foeFight(["hands", { key: "extra_dog", fright: near }], ["hello"], { bars: 40 });
     expect(drawn(page(g), "data-hand-up")).toEqual([]);
     expect(drawn(page(g, 0), "data-hand-up")).toEqual([{ v: String(g.things[1]), then: true }]);
     expect(lineOf(playIn(g, 0), 1)).toMatchObject({ inCage: false, waits: true });
@@ -133,14 +133,14 @@ describe("the Quiet Thing's hush", () => {
   });
 });
 
-describe("the Gatehouse Guard's step", () => {
-  it("bends the aim to him, and the card lands there; an aim at a guard goes straight", () => {
-    const f = foeFight(["gate_guard", "monitor", "gate_guard"], ["surprise"], { bars: 12 });
+describe("the Thing from the Bottom in the way", () => {
+  it("bends the aim to it, and the card lands there; an aim at it goes straight", () => {
+    const f = foeFight(["runner", "monitor", "clerk"], ["surprise"], { bars: 12 });
     const plays = turnOf(f.game, f.s)!.previews;
     const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
-    expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
+    expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, { from: f.things[2], to: f.things[0] }]);
     const g = playIn(f, 0, 1);
-    // Surprise! is 5 and a noise of 1: all of it on him, the noise alone on the rest.
+    // Surprise! is 5 and a noise of 1: all of it on the big one, the noise alone on the rest.
     expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([6, 1, 1]);
   });
 });
