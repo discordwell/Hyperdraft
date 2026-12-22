@@ -13,9 +13,10 @@ from src.ai.mtg.hand import open_choice, person, placed
 from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
-from src.engine.mana import ManaCost, summoning_sick
+from src.engine.mana import mana_value, summoning_sick
 from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 interceptor_is_live, is_creature)
+from src.engine.rooms import called, second_door
 from src.engine.spree import get_spree_modes
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -147,13 +148,12 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     half = definition.adventure if obj.state.cast_half else None    # the spell the card is on the stack
     text, look = half.text if half else text, definition.name if half else name.removesuffix(" Token") if token else name
     drawn = "token-" if token and not printed.mana_cost else ""  # a copy of a card looks like the card
-    cost = ManaCost.parse(printed.mana_cost or "")
     out: dict[str, Any] = {
-        "name": name, "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
-        "cost": printed.mana_cost or None, "value": cost.mana_value if printed.mana_cost else 0,
+        "name": called(obj), "types": kinds, "line": f"{line} — {_kinds(subtypes)}" if subtypes else line, "text": text,
+        "cost": printed.mana_cost or None, "value": mana_value(obj, state) if printed.mana_cost else 0,
         "colors": sorted(c.value for c in get_colors(obj, state)),
         "art": picture(f"{drawn}art", look), "face": picture(f"{drawn}face", look),
-        "token": token,
+        "token": token, "room": name if called(obj) != name else None,
     }
     if obj.zone == ZoneType.HAND and printed.mana_cost and obj.owner == seat:
         now = get_effective_mana_cost(obj, seat, state).to_string()
@@ -186,13 +186,15 @@ _BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name 
 
 
 def _also(obj: Any, text: str) -> list[dict[str, str]]:
-    """What else a card in the hand can be cast for than its cost: {how, cost, name (of an Adventure)}. A Spree card's
+    """What else a card in the hand can be cast for than its cost: {how, cost, name (of an Adventure or a door)}. A Spree card's
     modes each cost something on top."""
     out = []
     if (warp := parse_warp_cost(text)) is not None:
         out.append({"how": "warp", "cost": warp.to_string()})
     if (beside := _BESIDE.search(text.partition("// Adventure")[2])) is not None:
         out.append({"how": "adventure", "name": beside[1], "cost": beside[2]})
+    if (door := second_door(obj)) is not None:
+        out.append({"how": "door", "name": door.name, "cost": door.cost})
     if get_spree_modes(obj):
         out.append({"how": "spree", "cost": ""})
     return out
@@ -221,7 +223,7 @@ def _item(game: Any, item: Any, who: dict, show: Any) -> dict[str, Any]:
     obj = game.state.objects.get(source)
     spell = item.type == StackItemType.SPELL and getattr(item, "card_id", None)
     return {"id": source if spell else item.id, "card": show(source) if obj is not None else None,
-            "name": obj.name if obj is not None else getattr(item, "source_card_name", ""),
+            "name": called(obj) if obj is not None else getattr(item, "source_card_name", ""),
             "by": who.get(controller_of(item), "foe"), "kind": _KIND[item.type], "text": item_text(game, item),
             "targets": P._target_ids(item), "x": getattr(item, "x_value", 0) or None}
 

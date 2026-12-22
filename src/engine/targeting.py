@@ -189,15 +189,8 @@ class TargetFilter:
 
         # Mana value checks (Phase 5b cross-target: "same mana value")
         if self.mana_value_min is not None or self.mana_value_max is not None:
-            chars = getattr(obj, 'characteristics', None)
-            # Compute mana value from the printed mana_cost via ManaCost.
-            # Done lazily here to avoid a top-of-file import cycle.
-            try:
-                from .mana import ManaCost
-                cost = ManaCost.parse(getattr(chars, 'mana_cost', '') or '')
-                mv = cost.mana_value
-            except Exception:
-                mv = 0
+            from .mana import mana_value
+            mv = mana_value(obj, state)
             if self.mana_value_min is not None and mv < self.mana_value_min:
                 return False
             if self.mana_value_max is not None and mv > self.mana_value_max:
