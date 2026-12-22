@@ -1220,7 +1220,7 @@ spell("Axe of Despair", 40619825, "equip", "1 of your monsters has +1000 ATK.", 
 # ---- an answer to an answer
 
 spell("My Body as a Shield", 69279219, "quick", "When a card would destroy your monsters: pay 1500 to undo it.",
-      answers="saves", pay=lambda d, me: 1500, do=lambda d, me, cid, p: Y.negate(d, me))
+      answers="saves", pay=lambda d, me: 1500, picks=lambda d, me, cid: [()] if d.chain else [], do=lambda d, me, cid, p: Y.negate(d, me))
 
 # ================================================================================================ traps
 

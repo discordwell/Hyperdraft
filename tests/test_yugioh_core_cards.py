@@ -97,6 +97,7 @@ def _():
 
 @plays("My Body as a Shield")
 def _():
+    assert not Scene(mine=["Luster Dragon"], hand=["My Body as a Shield"], backs=["My Body as a Shield"]).moves("play")
     s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["My Body as a Shield"], their_backs=["Mirror Force"])
     s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Mirror Force")
     assert s.asked == (0, "respond")
