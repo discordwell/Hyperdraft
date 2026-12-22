@@ -2,6 +2,7 @@
   "about": "The words of Six Sides (hexes). `was` is the name in the design and the key that never changes; the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in fullside.json and longside.json, and check.mjs holds the three to it.",
   "title": "Six Sides",
   "first": "She goes two spaces ahead every turn, and the wheel answers one turn late.",
+  "last": "Only small ships are left. They shoot once more, and then they run.",
   "turn": [
     "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings a sixth of the way round, to port or to starboard.",
     "You hold four cards and give two orders a turn. An order is one card: laid on one of her six sides, put to the wheel, or played where it says. Your Tug and your Fighters are no cards of the hand, and cost no order.",
@@ -11,7 +12,8 @@
     "Three cards that fire are a full side, and a full side counts double.",
     "Every foe has a size. Bring that much in one turn and it is wrecked. Less does nothing, and next turn it is whole again.",
     "What she runs over is wrecked. The side that meets it takes its size in hits, less one, so of a Toll Boat she notices nothing.",
-    "She has 12 lights. At none, the fight is lost. You have one watch, ten turns, to wreck them all. After that they go home, and there is no reward."
+    "She has 12 lights. At none, the fight is lost. You have one watch, ten turns, to wreck them all. After that they go home, and there is no reward.",
+    "When no more than two are left, both small, and nobody is still to come, they shoot once more and run. The fight is won."
   ],
   "words": [
     { "was": "honk (what a side does)", "name": "fire", "means": "All ready cards on a side go off together, down its lane. They are gone from the side afterward." },
