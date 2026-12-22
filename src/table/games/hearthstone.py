@@ -8,7 +8,7 @@ from typing import Any
 
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.bot import LEVELS, ranked
+from src.ai.hearthstone.bot import LEVELS, quick, ranked
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
@@ -16,6 +16,7 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
+LONG = 120  # turns of both sides: no match is that long
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -120,7 +121,7 @@ class Hearthstone(TableGame):
                 asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
-        return {"turn": g.turn, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
+        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
                 "put_back": [str(i) for i in g.tossed] if g.active == me else [],
                 "you": you, "foe": foe, "cards": cards}
 
@@ -161,6 +162,10 @@ class Hearthstone(TableGame):
         s = game.core.sides[SEATS.index(foe)]
         held = [c for c in s.hand if not c.seen]
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if x.down)]), "held": len(held)}
+
+    def play_out(self, game: Hearth, seat: str, seed: int) -> float:
+        end = quick(game.core, LONG)
+        return 0.5 if not end.over or end.winner is None else float(end.winner == SEATS.index(seat))
 
     def lines(self, game: Hearth, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         until, me, out = time.monotonic() + seconds, SEATS.index(seat), []
@@ -216,7 +221,7 @@ class Hearthstone(TableGame):
 
         you, foe, ask = board["you"], board["foe"], board.get("ask")
         head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
-            board.get("phase"), f"Turn {say(board['turn'])}, {'your' if board.get('active') == 'you' else 'their'} turn.")
+            board.get("phase"), f"{'Your' if board.get('active') == 'you' else 'Their'} turn {say(board['turn'])}.")
         if board.get("phase") == "main" and board.get("active") == "you":
             head += f" Cards you may still burn: {say(you['burns_left'])}." + ("" if you.get("tended") else " Or take one stone back.")
         out = [head, *side("You", you), "  Hand: " + ("; ".join(held(i) for i in ids(you.get("hand"))) or "empty"), *side("They", foe)]

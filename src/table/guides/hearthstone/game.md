@@ -15,4 +15,4 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 - Take a stone back when its card can be played in the same turn. With a full hearth that is how you go on using it.
 - Look at the cost of each stone in the enemy's hearth: that is what can come down next turn, and it needs that much of the mana it has left without the stone.
 - Two cards a turn means you seldom run out. Spend removal freely; trade minions when the trade is even.
-- From about turn 24 (both players' turns counted) the decks are empty. If the match will get there, stop drawing extra cards.
+- From about your twelfth turn the decks are empty. If the match will get there, stop drawing extra cards.

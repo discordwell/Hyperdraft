@@ -362,6 +362,34 @@ def ranked(game: Game, me: int, level: Level, rng: random.Random,
     return [moves for _, moves in judged]
 
 
+def quick(g: Game, until: int) -> Game:
+    """``g`` played on for both sides, up to the turn ``until``, by one who makes the best-looking move, one at a time:
+    some 25 ms a match. ``g`` is a world already dealt, and is used up."""
+    while not g.over and g.turn < until:
+        me = g.seat
+        if g.phase == "mulligan":
+            for id in toss(g, me):
+                g.do(Move("toss", id))
+            g.do(Move("done"))
+            continue
+        hand = frozenset(c.id for c in g.sides[me].hand) | frozenset(s.card.id for s in g.sides[me].hearth)
+        best, top = None, value(g, me, hand) + 0.05 if g.ask is None else -2 * WIN
+        for mv in moves(g):
+            if mv.kind == "end":
+                continue
+            after = g.clone()
+            after.blind = False
+            after.do(mv)
+            worth = value(after, me, hand) + (0.5 if after.blind and after.active == me else 0.0)
+            if worth > top:
+                best, top = after, worth
+        if best is None:
+            g.do(Move("end"))
+        else:
+            g = best
+    return g
+
+
 def toss(game: Game, me: int) -> list[int]:
     """The mulligan: keep cheap cards and one thing to burn, put back what is far away."""
     s = game.sides[me]
