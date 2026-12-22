@@ -107,6 +107,10 @@
 .hs-window { border-radius: 0; }
 .hs-window[data-place]::after { content: none; }
 .hs-half { position: absolute; left: 0; right: 0; }
+/* Plain glass and plain stone stand there until theirs are made. */
+.hs-field:not([data-ready]) { opacity: 1; background: #8fa6c4; }
+.hs-half[data-who=you] .hs-field:not([data-ready]) { background: #f3dc9a; }
+.hs-trough-glass:not([data-ready]) { opacity: 1; background: #6d625a; }
 .hs-half .hs-field { --day: .3; }
 .hs-half[data-who=you] .hs-field { --day: .5; }
 .hs[data-sun=you] .hs-half[data-who=you] .hs-field, .hs[data-sun=foe] .hs-half[data-who=foe] .hs-field { --day: 1; }

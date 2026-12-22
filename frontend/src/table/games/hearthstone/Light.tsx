@@ -3,8 +3,9 @@
  *  blended anew for every flicker of the fire. */
 import { useEffect, useRef } from 'react';
 import { bake, baked, useBaked, type Job } from './bake';
-import { beds, openings, type Box, type Layout } from './layout';
+import { beds, type Box, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
+import { field, room } from './stage';
 import { known, type Hearthstone } from './types';
 
 const SMALL = 14; // units in one pixel of the light
@@ -21,7 +22,7 @@ function rays(l: Layout, board: Hearthstone, k: number): Ray[] {
   const all: Ray[] = [], put = (job: Job, box: Box, much: number) => all.push({ job, box, much });
   for (const who of ['you', 'foe'] as const) {
     const side = board[who], edge = who === 'you' ? 'warm' as const : 'cool' as const, now = board.active === who, hero = board.cards[side.hero];
-    put({ what: 'field', whose: who, w: l.half[who].w, h: l.half[who].h, k, rise: who === 'foe' ? l.window.rise : 0, quarry: l.quarry }, l.half[who], now ? 0.8 : 0.35);
+    put(field(l, who, k), l.half[who], now ? 0.8 : 0.35);
     if (hero) put(jobOf(hero.art, 'hero', edge, k, [l.hero[who].w, l.hero[who].h]), l.hero[who], now ? 1 : 0.45);
     const step = Math.min(l.pane[0] + 20, l.window.w / Math.max(1, side.minions.length)), middle = l.window.x + l.window.w / 2;
     side.minions.forEach((id, i) => {
@@ -78,13 +79,13 @@ function light(all: Ray[], l: Layout, leans: number): HTMLCanvasElement | null {
 
 export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
   const own = useRef<HTMLCanvasElement>(null), k = useScale();
-  const room = useBaked({ what: 'room', w: l.W, h: l.H, k: l.phone ? Math.min(2, l.u * 1.6) : Math.min(1.25, l.u), openings: openings(l), table: l.table, phone: l.phone })?.on;
+  const stone = useBaked(room(l))?.on;
   const all = rays(l, board, k), leans = board.active === 'you' ? 1 : -1, lit = JSON.stringify([all, leans]);
   useEffect(() => {
     const sheet = own.current;
-    if (!sheet || !room) return;
-    sheet.width = room.width;
-    sheet.height = room.height;
+    if (!sheet || !stone) return;
+    sheet.width = stone.width;
+    sheet.height = stone.height;
     const x = sheet.getContext('2d');
     if (!x) return;
     let live = true;
@@ -92,7 +93,7 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
       if (!live) return;
       x.globalCompositeOperation = 'source-over';
       x.globalAlpha = 1;
-      x.drawImage(room, 0, 0);
+      x.drawImage(stone, 0, 0);
       const falls = light(all, l, leans);
       if (!falls) return;
       x.globalCompositeOperation = 'hard-light';
@@ -111,6 +112,6 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lit, l, room]);
+  }, [lit, l, stone]);
   return <canvas ref={own} className="hs-wall" aria-hidden />;
 }
