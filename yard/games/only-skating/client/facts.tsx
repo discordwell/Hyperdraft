@@ -662,7 +662,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // the opening stash, two parts and the wrapped gift (`compose:home`), where she takes the gift, a debt she then carries
   // on the run bar, and the first part; the map with the offer still open, had she left it; the board under the stash's
   // scene (a1-home); and from there each stop of the first row that is no fight, the page it opens (a Rest with the gods'
-  // offer of two, `compose:offer`, the rest and the fix it gives; the Stash's parts; the Shop). Then the act is walked toward the nearest
+  // offer of two, `compose:offer`, the rest and the fix it gives; the Stash's three things; the Shop). Then the act is walked toward the nearest
   // hard fight, each fight fought with her health raised (`turn` is no player) and drawn with her own: the map with a
   // hard fight beside a plain one (`compose:run`), which the run takes, and the part it pays; then plain fights: Act 1's
   // boss with what she owes standing beside it; every scene the map plays; each act's first board; the run won.
@@ -750,7 +750,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       }
       const stops = stopsOn(s);
       if (stops.length === 0) {
-        // The hard fight's reward: one part of two, drawn once, before it is taken.
+        // The hard fight's reward: one part of three, drawn once, before it is taken.
         if (fromHard && !part && keyOf(s, (k) => k.startsWith("takeRelic:")) !== null) {
           part = true;
           push("reward-part", shown(s));

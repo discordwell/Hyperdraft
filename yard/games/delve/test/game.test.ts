@@ -93,7 +93,7 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
   });
 
   // Fight 2: fight 1 has a written wave since T5 r3, so clearing its first two wolves does not win it.
-  it("promise 10: a wolf the noise told never comes when fight 2's room is cleared first", () => {
+  it("promise 10: a wolf the noise told goes on to the act's boss when fight 2's room is cleared first", () => {
     const s = cloneState(fight(2, PICKS));
     const e = enc(s);
     for (const f of e.enemies) f.hp = 1;
@@ -103,7 +103,7 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
     expect(state.run.lastEncounter?.result).toBe("victory");
     const all = flat(events);
     expect(all.filter((x) => x.e === "arrived")).toEqual([]);
-    expect(all.flatMap((x) => (x.e === "mech" ? [`${x.by}.${x.ev}`] : []))).toContain("noise.neverCame");
+    expect(all.flatMap((x) => (x.e === "mech" ? [`${x.by}.${x.ev}`] : []))).toContain("noise.waits");
   });
 });
 

@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, StepDef, StopKind } from "./content.ts";
+import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, PrizeThing, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -275,6 +275,8 @@ export type PatternCursor = {
   taken: number;
   /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
   from?: number;
+  /** The moves still to make before its order begins (content `EnemySlot.opensWith`), which `taken` does not count; absent, none. */
+  first?: readonly ActionId[];
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */
@@ -662,7 +664,12 @@ export type RewardChoice =
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
   /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
-  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true };
+  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true }
+  /** The things a prize stop holds (content `StopDoes` prize `oneOf`), one of which is taken (`takeThing`). */
+  | { readonly choice: "thing"; readonly options: readonly ThingOffer[] };
+
+/** A thing a prize stop holds (content `PrizeThing`), its card dealt. */
+export type ThingOffer = Exclude<PrizeThing, { gives: "card" }> | { readonly gives: "card"; readonly card: CardOffer };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -679,6 +686,7 @@ export type RewardRoll =
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
+  | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
   /**
    * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the
    * roll of each card's tier under `Economy.offerTierByAct` (A4 r2 fixer, 2026-12-19; the second game's LN439); a roll
@@ -693,8 +701,9 @@ export type RewardRoll =
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 /** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
-/** `full`: what it would cost, where it is sold at half price. */
-export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. `with`: the card on its tray, which comes with it (content `FenceDef.trays`). */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
+export type FenceRelic = { readonly relic: RelicId; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
 
 export type FenceStock = {
   cards: FenceCard[];
@@ -703,7 +712,7 @@ export type FenceStock = {
    * is on both shelves. Absent where the game's Fence has none, and in a save written before there was one.
    */
   secondShelf?: FenceCard[];
-  relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
+  relics: FenceRelic[];
   readonly removalPrice: number;
   removalUsed: boolean;
 };

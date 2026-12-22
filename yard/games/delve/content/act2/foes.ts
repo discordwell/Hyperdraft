@@ -114,7 +114,9 @@ export const FOES_TWO = {
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.
   // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
-  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [1, 0] },
+  // 2026-12-22 (the first turn): he shores up first, then tips the hod on two turns running. Tipped first, beside the
+  // Watch's Strike and spear, it cost health in 6 first hands of 40 on Hard, whatever was laid.
+  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
@@ -221,13 +223,17 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   };
 }
 
+/** What the last foe of a fight's first wave does on the foes' first turn in place of the move it would open on: it sits the turn out, or opens on another move of its order. */
+export type FirstTurn = "waits" | { readonly opensOn: ActionId };
+
 /** The foes of one wave, front first, each on the move it opens on: the second of two Eels on Bite, so that one of them shocks each turn (2026-12-22, the foes' critic: both at once took 66 of her health on the first). */
-export function slotsTwo(keys: readonly InActTwo[]): readonly EnemySlot[] {
+export function slotsTwo(keys: readonly InActTwo[], last?: FirstTurn): readonly EnemySlot[] {
   return keys.map((key, i) => {
     const f: ActTwoFoe | null = key === "household" || key === "hornblower" ? null : FOES_TWO[key];
     const order = f?.order ?? [];
     const nth = keys.slice(0, i).filter((k) => k === key).length % Math.max(1, order.length);
-    return { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
+    const own = { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
+    return last === undefined || i < keys.length - 1 ? own : { ...own, ...(last === "waits" ? { late: true } : last) };
   });
 }
 

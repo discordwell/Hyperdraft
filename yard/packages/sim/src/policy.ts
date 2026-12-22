@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, Effect, Game, HubOffer, LegalAction, MapView, Observation, PassPay, Passives, RelicDef, RewardCard, StaticMod, StopDoes, Sym, Trigger, Tuning } from "@yard/core";
+import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, Effect, Game, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { LAST_STOP, SYMBOLS, cardsForSale, drunkChances, facesTaken, fenceOnlyCards, kindPools, modulesOf, practisable, removableAt, rewardCards, secondShelfPrice, tradeWorth } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -1465,6 +1465,8 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       // No fight, so no HP spent: what its relics give, scored as an elite's relic is.
       x["prize"] = 1;
       if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
+      // One of the things it holds: worth no less than the gold among them.
+      for (const t of def.does.oneOf?.of ?? []) if (t.gives === "gold") add(x, "price", -t.n / 100);
       return { x, hp };
     case "mech": {
       // A module's act at the stop (core StopDoes mech; last-train A1): one of its offers, each priced by its module's
@@ -1896,6 +1898,28 @@ export function caseHp(game: Game, lead: string, route: number | null, difficult
   return hp(c.enemies) + c.waves.reduce((s, w) => s + hp(w.enemies), 0);
 }
 
+/** What work on the deck does to one card of it (core `DeckWork`), or null where it can do nothing there. */
+export function workFeatures(game: Game, obs: Observation, does: DeckWork, card: Observation["run"]["deck"][number], rates: PlayRates, shares: Record<Sym, number>): Features | null {
+  if (does === "remove") return removeFeatures(game, card.card, card.upgraded, 0, rates, shares);
+  if (card.type === "junk") return null;
+  if (does === "copy") return gainFeatures(game, obs.run.deck.length, obs.run.day, card.card, card.upgraded, rates, shares);
+  if (card.upgraded) return null;
+  return scaled(cardFeatures(game, card.card, false, rates, shares), -1, { ...cardFeatures(game, card.card, true, rates, shares) });
+}
+
+/** What a thing of a prize stop is worth (core `PrizeThing`): its card, its gold as money saved, or the best cards of the deck its work would be done to. */
+function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
+  if (thing.gives === "gold") return { price: -thing.n / 100 };
+  if (thing.gives === "card") return takesFeatures(game, obs.run.deck.length, obs.run.day, [[thing.card.card, thing.card.upgraded]], rates, shares);
+  const x: Features = {};
+  const each = obs.run.deck.flatMap((c) => {
+    const f = workFeatures(game, obs, thing.does, c, rates, shares);
+    return f === null ? [] : [{ f, v: dot(p.weights, f) }];
+  });
+  for (const { f, v } of each.sort((a, b) => b.v - a.v).slice(0, thing.n)) if (v > 0) scaled(f, 1, x);
+  return x;
+}
+
 /**
  * Every legal action of a screen outside an encounter, with its features. The
  * scores are the policy's (run-policy.ts); a screen with nothing to decide
@@ -1927,6 +1951,13 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           return [{ legal, x: takesFeatures(game, obs.run.deck.length, obs.run.day, cards, rates, shares) }];
         });
       }
+      if (screen.choice.choice === "thing") {
+        const things = screen.choice.options;
+        return obs.legal.map((legal) => {
+          const thing = legal.action.t === "takeThing" ? things[legal.action.at] : undefined;
+          return { legal, x: thing === undefined ? {} : thingFeatures(game, obs, thing, p, rates, shares) };
+        });
+      }
       return obs.legal.flatMap((legal) => {
         const a = legal.action;
         if (a.t === "mech") return [{ legal, x: {} }];
@@ -1936,17 +1967,20 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       });
     }
     case "fence": {
+      // The card on the same tray comes too (content `FenceDef.trays`): what it does for the deck is part of the buy.
+      const beside = (item: { readonly with?: CardFaceView }, x: Features): Features =>
+        item.with === undefined ? x : scaled(gainFeatures(game, obs.run.deck.length + 1, obs.run.day, item.with.card, item.with.upgraded, rates, shares), 1, x);
       return obs.legal.map((legal) => {
         const a = legal.action;
         if (a.t === "buyCard") {
           // Either shelf's card (core `cardsForSale`, LN538): no card is on both.
           const item = cardsForSale(screen).find((c) => c.slot.card.card === a.card && !c.slot.sold)?.slot;
-          return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares) };
+          return { legal, x: item === undefined ? { unknown: 1 } : beside(item, buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares)) };
         }
         if (a.t === "buyRelic") {
           const item = screen.relics.find((r) => r.relic === a.relic && !r.sold);
           const def = game.content.relics[a.relic];
-          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates) };
+          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : beside(item, buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates)) };
         }
         if (a.t === "tradeCard") {
           const give = obs.run.deck.find((c) => c.uid === a.give);

@@ -11,6 +11,7 @@ import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
 import { crowdActs } from "./crowd.ts";
 import { lineDeckWorth } from "./deck.ts";
+import { lineSuits } from "./fit.ts";
 import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
@@ -63,6 +64,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
   offersRelic: lineOffersRelic,
+  relicSuits: lineSuits,
   relicWorth: lineRelicWorth,
   deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,

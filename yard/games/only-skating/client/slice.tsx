@@ -201,26 +201,24 @@ export function wonOf(step: { readonly before: Pick<SkateObsLike, "screen" | "ru
 }
 
 /**
- * Who a fight won was, where it was a boss, and the parts it gave unasked (`Beaten`). Regression (2026-12-22): a boss won
- * like any trooper, "Fight won" and the coin, and the part it gave went into the bar with no word on the screen.
+ * Who a fight won was, where it was a boss (`Beaten`). Regression (2026-12-22): a boss won like any trooper, "Fight won"
+ * and the coin.
  */
-export function beatenOf(step: { readonly before: { readonly screen: { readonly view: string; readonly case?: { readonly id: unknown } }; readonly run: { readonly relics: readonly { readonly relic: unknown }[] } }; readonly after: { readonly screen: { readonly view: string }; readonly run: { readonly relics: readonly { readonly relic: unknown }[] } } }, local: Pick<Local, "beaten">): Beaten | null {
+export function beatenOf(step: { readonly before: { readonly screen: { readonly view: string; readonly case?: { readonly id: unknown } } }; readonly after: { readonly screen: { readonly view: string } } }, local: Pick<Local, "beaten">): Beaten | null {
   if (step.after.screen.view !== "reward") return null;
-  if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten?.boss != null ? { ...local.beaten, gave: [] } : null;
+  if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten != null ? local.beaten : null;
   const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
   const enemy = fight?.tier === "boss" ? fight.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
-  const had = new Set(step.before.run.relics.map((r) => r.relic));
-  const gave = step.after.run.relics.flatMap((r) => (had.has(r.relic) ? [] : [String(r.relic)]));
-  return enemy === undefined && gave.length === 0 ? null : { boss: enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name }, gave };
+  return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
 }
 
 /**
- * Whether a page is a fight's pay: a reward page of cards or of a hard fight's or a boss's part. A Stash's parts and the
+ * Whether a page is a fight's pay: a reward page of cards or of a hard fight's or a boss's part. A Stash's things and the
  * run's first pick are no fight's pay, though they are reward pages too. T7 r6 (looker-screen 6): a run that went from
  * a fight's cards straight into a Stash headed the Stash "Fight won +15", the fight's coin said again over parts it did
  * not pay.
  */
-const paysFight = (s: SkateObsLike["screen"]): boolean => s.view === "reward" && s.opening !== true && s.choice?.choice !== "prizeRelic";
+const paysFight = (s: SkateObsLike["screen"]): boolean => s.view === "reward" && s.opening !== true && s.choice?.choice !== "prizeRelic" && s.choice?.choice !== "thing";
 
 /**
  * The story's ending a step that won the run in the Last Park plays: the secret one (`a4-free`) where the line skated
