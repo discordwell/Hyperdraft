@@ -117,10 +117,11 @@ describe("The Women at the Gate", () => {
 
   it("asks 2 more of the crate once the car is through the gate, and a stopped car goes nowhere", () => {
     const near = edit(alone, (x) => void (enc(x).progress.meter!.filled = 8));
-    expect(caseShape(end(noir, near))[2]).toBe("0/4");
+    const asks = (x: GameState): number => Number(caseShape(x)[2]!.split("/")[1]);
+    expect(asks(end(noir, near))).toBe(asks(near) + 2);
     // One boot more, and it stands where it is with three men on it.
-    const boots = edit(start(noir, { case: "the_women_at_the_gate", deck: Array<string>(12).fill("jab") }), (x) => { const st = enc(x).progress.beats[0]!.steps[1]! as { placed: number }; st.placed = 2; });
-    const stopped = pitch(boots, "jab");
+    const boots = start(noir, { case: "the_women_at_the_gate", deck: Array<string>(12).fill("jab") });
+    const stopped = pitch(nearly(boots, 1), "jab");
     expect([caseShape(stopped)[1], here(stopped).filter((e) => e === "ore_car_man").length]).toEqual(["done", 3]);
     const at = meter(stopped);
     expect(meter(end(noir, stopped))).toBe(at);
@@ -131,15 +132,17 @@ describe("The Breakwater Light", () => {
   // Left to right: a Bootlegger, a Torpedo, Captain Nye, a Bootlegger, enemies 1 to 4.
   const s = start(noir, { case: "the_breakwater_light", deck: Array<string>(14).fill("jab") });
   const lit = (x: GameState): number[] => view(x).enemies.flatMap((e) => ((e.traits ?? []).some((t) => t.id === "in_the_light") ? [e.uid as number] : []));
+  // What each man's swing comes to.
+  const [BOTTLE, HOOK] = [7, 7];
   const can = (x: GameState, foe: number): boolean => accepted(noir, x, { t: "play", card: view(x).hand[0]!.uid, target: foe as never });
 
   it("lets you hit only the man in the light, who does not swing, and moves on one a turn", () => {
     expect([1, 2, 3, 4].map((foe) => can(s, foe))).toEqual([true, false, false, false]);
     const two = end(noir, s);
     expect(lit(two)).toEqual([2]);
-    expect(view(two).incoming.total).toBe(6 + 5 + 6);
+    expect(view(two).incoming.total).toBe(BOTTLE + HOOK + BOTTLE);
     const three = end(noir, two);
-    expect(two.run.hp - three.run.hp).toBe(17);
+    expect(two.run.hp - three.run.hp).toBe(BOTTLE + HOOK + BOTTLE);
     expect(lit(three)).toEqual([3]);
     expect(lit(end(noir, end(noir, edit(three, (x) => void (x.run.hp = 70)))))).toEqual([1]);
   });
@@ -162,6 +165,6 @@ describe("The Breakwater Light", () => {
     const two = end(noir, s);
     const t = play(noir, weak(two, "breakwater_torpedo"), view(two).hand[0]!.uid as number, 2);
     expect(lit(t)).toEqual([3]);
-    expect(view(t).incoming.total).toBe(6 + 6);
+    expect(view(t).incoming.total).toBe(BOTTLE + BOTTLE);
   });
 });

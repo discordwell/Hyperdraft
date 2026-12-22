@@ -42,14 +42,14 @@ export const womenAtTheGate: Fight = {
     opening: { who: { by: "person", person: NELL }, says: "They don't answer to anything else. You have to say their names." },
     people: [{ who: NELL, at: 0.06 }, { who: MRS_DOLAN, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
-    waves: [wave([slot(TORPEDO)], 4), wave([slot(TORPEDO)], 5)],
+    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(
-        step("call_them_by_name", "Call them by name", [symbols(5, "lips", "book")], { at: 0.32, pose: "lips", payroll: { enemy: PUSHER, each: NAME, down: NAME }, onFill: [fleeAll(PUSHER)] }),
-        step(STOP, "Stop the car", [symbols(3, "boot", "key")], { at: 0.4, pose: "force" }),
+        step("call_them_by_name", "Call them by name", [symbols(6, "lips", "book")], { at: 0.32, pose: "lips", payroll: { enemy: PUSHER, each: NAME, down: NAME }, onFill: [fleeAll(PUSHER)] }),
+        step(STOP, "Stop the car", [symbols(4, "boot", "key")], { at: 0.4, pose: "force" }),
       ),
-      together(step(CRATE, "Break a crate", [symbols(2, "key", "boot", "lens")], { at: 0.36, pose: "key" })),
+      together(step(CRATE, "Break a crate", [symbols(3, "key", "boot", "lens")], { at: 0.36, pose: "key" })),
     ],
     optional: { key: stepKey("say_walts_name_again"), name: "Say Walt's name again", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
     rival: { name: "The ore car", meter: TRACK, advancedBy: [PUSHER], result: [{ op: "rewriteStep", step: { step: "key", key: CRATE }, to: { grow: THROUGH } }] },
