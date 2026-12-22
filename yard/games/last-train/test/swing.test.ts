@@ -125,4 +125,13 @@ describe("a card laid over a loaded carriage, in company", () => {
     expect(trainOf(r.state)!.cars).toEqual({ "1": hand[0], "2": hand[1] });
     expect(handOf(r.state)).toEqual([cars[0]]);
   });
+
+  // Regression (random trains, 2026-12-22): cards laid with the end of the turn left the hand one by one, so what the first
+  // set off as it took its place coupled the second from the hand, and that one then stood on two carriages.
+  it("is out of the hand, with every other laid, before the first of them takes its place", () => {
+    const calls = gameWith({ headbutt: { coupled: [{ do: "on", hears: "lost", who: "self", then: [{ do: "couple", from: "hand", n: "all" }] }] } });
+    const { s, hand, cars } = fightWith(calls, { hand: ["brace", "brace"], cars: ["headbutt"], fittings: ["swing_coupling"], energy: 3 });
+    const { after } = forecastWork(calls, s, `${hand[0]!}@1,${hand[1]!}@2`)!;
+    expect(trainOf(after)!.cars).toEqual({ "1": hand[0], "2": hand[1], "3": cars[0] });
+  });
 });

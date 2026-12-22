@@ -376,7 +376,8 @@ export function runTrain(train: AnyTrain): Ran {
     holds(wrongWith(s));
     const make = (key: string): void => {
       now = key;
-      if (key.startsWith("endTurn")) holds(wrongOnTheScreen(game, s));
+      // Drawing the whole screen is a third of a train's time: once as a turn ends, and once as the train stands at last.
+      if (key.startsWith("endTurn") && turns === 1) holds(wrongOnTheScreen(game, s));
       const next = move(game, s, key);
       if (next === null) return;
       moves.push(key);

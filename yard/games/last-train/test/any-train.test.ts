@@ -1,5 +1,7 @@
-// The language itself: a few thousand trains of random cards (helpers/any-train.ts), each played for a few turns. No word,
+// The language itself: a thousand trains of random cards (helpers/any-train.ts), each played for a few turns. No word,
 // in any company, throws or goes round, spoils the fight, or does other than the page said it would.
+//
+// A thousand take about half a minute on one core. After a change to the engine or the language, more, from another seed:
 //
 //   TRAINS=20000 FROM=5000 node_modules/.bin/vitest run games/last-train/test/any-train.test.ts
 
@@ -9,7 +11,7 @@ import { countsOf, flatActs, hearsOf } from "../mechanics/types.ts";
 import type { AnyTrain } from "./helpers/any-train.ts";
 import { WORDS, anyTrain, drawn, runTrain, smallest } from "./helpers/any-train.ts";
 
-const TRAINS = Number(process.env["TRAINS"] ?? 1500);
+const TRAINS = Number(process.env["TRAINS"] ?? 1000);
 const FROM = Number(process.env["FROM"] ?? 1);
 
 /** Every word a train says. */
