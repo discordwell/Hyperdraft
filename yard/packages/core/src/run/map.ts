@@ -142,9 +142,9 @@ export function stopsThrough(game: Game, rules: MapRules, act: ActNo, row: numbe
   return Math.max(1, Math.min(pool.length, rules.width[1]));
 }
 
-/** The kinds' counts on an act's maps (`MapRules.counts`): a kind's holds only on the maps of the acts it stands in. */
+/** The kinds' counts on an act's maps (`MapRules.counts`): a kind's holds only on the maps of the acts it stands in, or of those it names (`KindCount.acts`). */
 export function countsOf(rules: MapRules, act: ActNo): NonNullable<MapRules["counts"]> {
-  return Object.fromEntries(Object.entries(rules.counts ?? {}).filter(([k]) => rules.kinds[k] === undefined || kindInAct(rules.kinds[k]!, act)));
+  return Object.fromEntries(Object.entries(rules.counts ?? {}).filter(([k, n]) => (n.acts?.includes(act) ?? true) && (rules.kinds[k] === undefined || kindInAct(rules.kinds[k]!, act))));
 }
 
 /** The fewest forks every route of a map of this many rows meets (the start counts): one at least every three rows. */
