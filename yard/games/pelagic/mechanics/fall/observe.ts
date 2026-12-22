@@ -206,7 +206,7 @@ export type FallView = {
   /** Places on her floor. */
   readonly floor: number;
   readonly hand: readonly HandView[];
-  /** Her laid sources. `rested`: it gives nothing this turn. */
+  /** Her laid sources. `rested`: it has nothing to give now. One of two colours gives its mana as a cost takes it, and is unrested till then. */
   readonly sources: readonly { readonly card: number; readonly name: string; readonly colours: readonly Colour[]; readonly rested: boolean }[];
   /** Sources she may still lay this turn. */
   readonly lays: number;
@@ -526,9 +526,10 @@ export function fallObserve(es: EncSim, s: FallState): Json {
 const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" };
 const KEYWORD_WORD: Readonly<Record<KeywordName, string>> = { shoal: "Shoal", through: "Through", quick: "Quick", rise: "Rise", guest: "Guest", gulp: "Gulp", young: "Young" };
 
-/** "2 Glow, 1 Heat", "1 of any colour", or "none". */
+/** "2 Glow, 1 Heat", "1 Glow or Drift", "1 of any colour", or "none". */
 function manaWords(v: FallView): string {
   const parts = COLOURS.filter((c) => v.mana[c] > 0).map((c) => `${v.mana[c]} ${COLOUR_WORD[c]}`);
+  for (const x of v.sources) if (!x.rested && x.colours.length === 2) parts.push(`1 ${x.colours.map((c) => COLOUR_WORD[c]).join(" or ")}`);
   if (v.mana.any > 0) parts.push(`${v.mana.any} of any colour`);
   return parts.length === 0 ? "none" : parts.join(", ");
 }
@@ -610,7 +611,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   if (v.eats.length > 0) lines.push(`If the turn ends as set here: ${v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)).join(" ")} ${v.fallAfter === 0 ? "None" : v.fallAfter} will be left.`);
   if (v.misses > 0) lines.push(v.misses === 1 ? "The next strike at Maren misses." : `The next ${v.misses} strikes at Maren miss.`);
   if (v.stones.wait) lines.push(`First choose the colour of ${v.stones.n === 1 ? "your mana stone" : `your ${v.stones.n} mana stones`}: "stones: ${COLOURS.slice(0, v.stones.n).map((c) => COLOUR_WORD[c]).join(", ")}".`);
-  const given = [...v.sources.map((x) => `${colourWords(x.colours)}${x.rested ? " (gives none this turn)" : ""}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];
+  const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];
   lines.push(`Mana: ${manaWords(v)}. Sources: ${given.length === 0 ? "none" : given.join(", ")}. ${v.lays === 0 ? "You have laid your source this turn" : `You may lay ${v.lays === 1 ? "a source" : `${v.lays} sources`}`}.`);
   lines.push(v.ink.done ? "Ink: done this turn." : `Ink: once a turn, this one takes ${v.ink.takes === 1 ? "1 card" : `${v.ink.takes} cards`} of your hand, and each does what its colour does. ${COLOURS.map((c) => `${COLOUR_WORD[c]}: ${v.ink.does[c]}`).join(". ")}.`);
   if (v.kept.length > 0) lines.push("In your arms:", ...v.kept.map((k) => `  ${k.name}: ${k.text}${k.counts.length === 0 ? "" : ` (now ${countWords(k.counts)})`}`));
