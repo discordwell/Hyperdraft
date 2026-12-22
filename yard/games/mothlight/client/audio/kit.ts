@@ -2,8 +2,8 @@
 // loops are mixed on. Everything is drawn into a Web Audio context from a seed, so the browser and render.ts make the
 // same sound; there is no recording and no file.
 
-import { Synth, mulberry32 } from "../../../../packages/client/tools/audio/synth.ts";
-import type { Rng } from "../../../../packages/client/tools/audio/synth.ts";
+import { Synth, mulberry32 } from "../../../../packages/shell/src/audio/synth.ts";
+import type { Rng } from "../../../../packages/shell/src/audio/synth.ts";
 import type { AudioSound, SoundBus } from "../../../../packages/shell/src/game.ts";
 
 export { Synth };

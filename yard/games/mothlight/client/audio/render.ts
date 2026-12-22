@@ -9,8 +9,8 @@
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
-import { OfflineAudioContext } from "../../../../packages/client/node_modules/node-web-audio-api/index.js";
 import { levelTake, meter, RATE } from "../../../../packages/shell/src/audio/level.ts";
 import { MIX } from "../../../../packages/shell/src/audio/pick.ts";
 import { foldTail } from "../../../../packages/shell/src/audio/player.ts";
@@ -18,9 +18,11 @@ import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { picture, spectrum } from "./picture.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 
+/** Web Audio outside a browser, a dependency of the first game's tools. */
+const { OfflineAudioContext } = createRequire(new URL("../../../../packages/client/package.json", import.meta.url))("node-web-audio-api") as { readonly OfflineAudioContext: typeof globalThis.OfflineAudioContext };
+
 const [, , out = "/tmp/mothlight-sound", only = ""] = process.argv;
 const picked = (id: string): boolean => only.split(",").some((o) => id.startsWith(o));
-mkdirSync(out, { recursive: true });
 
 export function wav(channels: readonly Float32Array[], rate: number): Buffer {
   const n = channels[0]!.length;
@@ -109,6 +111,7 @@ export async function loop(id: string): Promise<AudioBuffer> {
 }
 
 async function main(): Promise<void> {
+  mkdirSync(out, { recursive: true });
   say("sound              take   ms   peak  loud phone   cut    <200   <1k   <3k   >3k");
   let seconds = 0;
   for (const [id, s] of Object.entries(SOUNDS)) {

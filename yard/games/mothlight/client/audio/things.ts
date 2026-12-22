@@ -93,7 +93,7 @@ export const THINGS = {
     }),
   ),
 
-  page: fx("ui", 460, 2, 3, (s) => {
+  page: fx("ui", 460, 0, 3, (s) => {
     paper(s, 0, 0.3, 700, 1500, 0.9);
     paper(s, 0.12, 0.2, 1500, 800, 0.6);
     s.burst({ at: 0.27, dur: 0.05, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.55 });

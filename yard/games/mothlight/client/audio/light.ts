@@ -153,7 +153,7 @@ export const LIGHT = {
   ),
 
   // A keeper beaten: the great switch, the gas, the lamp taking, and the light going round over the water.
-  beacon: fx("effects", 7600, 1, 1, (s) =>
+  beacon: fx("effects", 7600, 0, 1, (s) =>
     room(s, 3.6, 2600, -5, (d) => {
       thud(d, 0, 78, 0.35, 0.7);
       latch(d, 0, 310, 0.6);

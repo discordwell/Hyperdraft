@@ -73,7 +73,7 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
-  if (part >= 0.2) return [{ sound: "hurt.3", dip: 10 }];
+  if (part >= 0.2) return [{ sound: "hurt.3", gain: 2, dip: 10 }];
   if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }];
   return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 }];
 }
@@ -81,7 +81,7 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
 /** Your health going under a quarter, or going down further from there. */
 function low(e: Event<"hp">, at: At): Ask[] {
   if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= LOW) return [];
-  return [{ sound: "hurt.low", after: 260, gain: share(e.after - e.delta, at) >= LOW ? 0 : -6 }];
+  return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= LOW ? 0 : -6 }];
 }
 
 /** The figure the wick asks grows a note for each fight in a row it was kept through. */

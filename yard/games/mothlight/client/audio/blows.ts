@@ -114,7 +114,7 @@ export const BLOWS = {
       for (const [at, f] of [[0.05, 520], [0.13, 640], [0.24, 500]] as const) glass(d, at, d.vary(f, 0.03), 0.14, 0.11);
     }),
   ),
-  "hurt.3": fx("effects", 2200, 2, 1, (s) =>
+  "hurt.3": fx("effects", 2200, 0, 1, (s) =>
     room(s, 1.7, 700, -5, (d) => {
       thud(d, 0, 58, 0.9, 1);
       thud(d, 0.03, 88, 0.4, 0.5);
@@ -131,8 +131,8 @@ export const BLOWS = {
     paper(s, 0, 0.12, 900, 400, 0.4);
   }),
   // Little health left: the heart, under the blow that took it there.
-  "hurt.low": fx("effects", 1700, -1, 1, (s) => {
-    for (const [at, f, peak] of [[0.35, 66, 0.9], [0.58, 57, 0.7], [1.18, 66, 0.6], [1.4, 57, 0.45]] as const) {
+  "hurt.low": fx("effects", 1400, -1, 1, (s) => {
+    for (const [at, f, peak] of [[0, 66, 0.9], [0.23, 57, 0.7], [0.83, 66, 0.6], [1.05, 57, 0.45]] as const) {
       thud(s, at, f, 0.2, peak);
       s.burst({ at, dur: 0.09, type: "bandpass", freq: 460, to: 330, q: 0.7, attack: 0.003, peak: 1.6 * peak });
     }
@@ -201,7 +201,7 @@ export const BLOWS = {
       for (let i = 0; i < 9; i++) bubble(d, 0.35 + i * d.between(0.05, 0.1), d.between(300, 900) * (1 - i * 0.05), 0.16 * 0.9 ** i);
     }),
   ),
-  "keeper.falls": fx("effects", 3000, 1, 1, (s) =>
+  "keeper.falls": fx("effects", 3000, 0, 1, (s) =>
     room(s, 2.4, 1000, -5, (d) => {
       thud(d, 0, 50, 1.2, 1);
       thud(d, 0.34, 64, 0.6, 0.6);

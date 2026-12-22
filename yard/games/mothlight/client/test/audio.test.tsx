@@ -29,14 +29,13 @@ function act(from: GameState, key: string): Step | null {
 
 /** A run played by a dawdling hand from a seed, up to `most` actions, its hero kept on his feet where `held`. */
 function walk(seed: number, most: number, held: boolean): Step[] {
-  let state = engine.newRun({ seed, difficulty: "regular", variant: null });
+  let state = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
   let x = seed;
   const steps: Step[] = [];
   while (steps.length < most) {
     if (held) {
       state = structuredClone(state);
       state.run.hp = state.run.maxHp;
-      if (state.screen.screen === "encounter") state.screen.enc.player.hp = state.run.maxHp;
     }
     const legal = engine.legal(engine.observe(state));
     if (legal.length === 0) break;
