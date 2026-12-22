@@ -5,20 +5,28 @@ may write its own ``TableGame.tell``; ``position`` here is what it gets without 
 """
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Iterable, Optional
 
 _COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
-_ONE_WORD = re.compile(r'\["(\w+)"\]')
 ENDS = {"end", "end_turn"}  # the kinds of move that end a turn
 NOT_FACTS = {"name", "text", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
 
 
 def short(id_: str) -> str:
-    """A move or card id as it is told: the counted ids without their zeros, a list of one word as the word, everything else as
-    it is."""
-    word = _ONE_WORD.fullmatch(id_)
-    return word[1] if word else _COUNTED.sub(r"\1", id_)
+    """A move or card id as it is told: the counted ids without their zeros, and a list as its words with colons between them,
+    since a small model puts the brackets and quotes of ["play","c3",[]] wrong one time in five."""
+    if id_.startswith("["):
+        parts = json.loads(id_)
+        while parts and not parts[-1]:  # nothing, none and not
+            parts.pop()
+        id_ = ":".join(_word(p) for p in parts)
+    return _COUNTED.sub(r"\1", id_)
+
+
+def _word(part: Any) -> str:
+    return ",".join(map(_word, part)) or "-" if isinstance(part, list) else part if isinstance(part, str) else json.dumps(part)
 
 
 def slug(name: str) -> str:
@@ -173,17 +181,41 @@ def listed(moves: Iterable[Any], limit: int = 80) -> str:
     return "\n".join(lines)
 
 
-_SIGNS = str.maketrans("", "", "[]\"'` ")
+def _words(id_: str) -> list[str]:
+    """The words of a handle, whatever stands between them; what says "none" at its end is left out."""
+    words = re.findall(r"\w+", id_.lower())
+    while len(words) > 1 and words[-1] in ("0", "false", "null"):
+        words.pop()
+    return words
 
 
 def find(moves: Iterable[Any], said: str) -> Optional[Any]:
-    """The move a reader means by a handle, a full id or its exact words. The brackets and quotes of a handle may be left out."""
+    """The move a reader means by a handle, a full id or its exact words; or, where only one move can be meant, by a handle with
+    other signs in it or without its end, or by some of the words."""
     said = said.strip().strip("`")
     able = list(moves)
     for match in (lambda m: said in (m.id, short(m.id)), lambda m: m.label.lower() == said.lower()):
         hits = [m for m in able if match(m)]
         if hits:
             return next((m for m in hits if not m.disabled_reason), hits[0])
-    bare = said.translate(_SIGNS).lower()
-    hits = [m for m in able if bare and bare in (m.id.translate(_SIGNS).lower(), short(m.id).translate(_SIGNS).lower())]
+    hits = _near(able, said)
     return hits[0] if len(hits) == 1 else None
+
+
+def _near(moves: list[Any], said: str) -> list[Any]:
+    """The moves one can make that ``said`` may mean though it names none."""
+    words, able = _words(said), [m for m in moves if not m.disabled_reason]
+    if not words:
+        return []
+    for match in (lambda m: words in (_words(m.id), _words(short(m.id))),
+                  lambda m: len(words) > 1 and words in (_words(m.id)[:len(words)], _words(short(m.id))[:len(words)]),
+                  lambda m: len(said) > 3 and f" {' '.join(words)} " in f" {' '.join(_words(m.label))} "):
+        if hits := [m for m in able if match(m)]:
+            return hits
+    return []
+
+
+def no_move(moves: Iterable[Any], said: str) -> str:
+    """What to tell a reader whose ``said`` is no move: which ones it may have meant."""
+    near = "; ".join(f"{short(m.id)} ({m.label})" for m in _near(list(moves), said.strip().strip("`"))[:6])
+    return "is not a move now" + (f": it could be {near}" if near else "")
