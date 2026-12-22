@@ -210,9 +210,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(4)], [light(7), light(5)], [heavy(12), light(5)]],
     frenzy: [[light(8), heavy(11)]] },
   // Three at once on turn 3 and three on turn 5, each gone if the smallest guard hits it: a floor of her own by then, and one kept for the second time.
-  "a2-cookies": { name: "Cookiecutters", health: 52,
-    turns: [[grow(1)], [light(5)], [light(5)], [heavy(10), light(4)], [light(6), light(4)]],
-    frenzy: [[light(7), heavy(10)]] },
+  "a2-cookies": { name: "Cookiecutters", health: 50,
+    turns: [[grow(1)], [light(5)], [light(4)], [heavy(9), light(3)], [light(5), light(3)]],
+    frenzy: [[light(6), heavy(9)]] },
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
     own: { word: "tires", says: "It tires: each turn its strikes are weaker." },
