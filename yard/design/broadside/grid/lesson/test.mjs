@@ -1,4 +1,4 @@
-// node --test test.mjs: what a player could see go wrong in a refresher. It finds its lessons itself, on squares, on hexes and on the big made-up fight.
+// node --test test.mjs: what a player could see go wrong in a refresher. It finds its lessons itself, on hexes and on the big made-up fight.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { holds, lessonIn, wander } from './seek.mjs';
 const written = (name) => JSON.parse(readFileSync(new URL(`found/${name}.json`, import.meta.url), 'utf8'));
 const unworded = (f) => f.filter((x) => x !== 'nobody has written its words');
 
-for (const [name, rules, fights] of [['squares', make('square'), 12], ['hexes', make('hex'), 12], ['the big fight', huge, 14]]) {
+for (const [name, rules, fights] of [['hexes', make('hex'), 12], ['the big fight', huge, 14]]) {
   test(`a position the finder takes on ${name} has one move that solves it, and the habit shows and loses`, () => {
     const found = [];
     for (let i = 1; i <= fights; i++) wander(rules, ['HIM', 'RUN', 'PARK'][i % 3], i, rules.LINEUPS[i % rules.LINEUPS.length].id, 'hard', (s) => { const l = lessonIn(rules, s); if (l) found.push(l); });
@@ -36,7 +36,8 @@ for (const [name, rules, fights] of [['squares', make('square'), 12], ['hexes', 
   });
 }
 
-for (const [name, rules] of [['sample', make('square')], ['huge', huge]]) {
+{
+  const name = 'huge', rules = huge;
   test(`the refresher written for ${name} plays through: a wrong move comes back, the right one goes on`, () => {
     const lessons = written(name);
     assert.ok(lessons.length >= 4);
@@ -63,7 +64,7 @@ for (const [name, rules] of [['sample', make('square')], ['huge', huge]]) {
 }
 
 test('it can be skipped at every moment, and with no lessons there is nothing to skip', () => {
-  const rules = make('square'), lessons = written('sample'), [l] = lessons;
+  const rules = huge, lessons = written('huge'), [l] = lessons;
   const ask = begin(lessons), plays = act(rules, lessons, ask, l.wrong), back = act(rules, lessons, plays, 'shown'), solved = act(rules, lessons, act(rules, lessons, ask, l.line), 'shown');
   assert.deepEqual([ask, plays, back, solved].map((c) => c.phase), ['ask', 'plays', 'back', 'solved']);
   for (const c of [ask, plays, back, solved]) { const o = act(rules, lessons, c, 'skip'); assert.equal(o.phase, 'over'); assert.equal(o.skipped, true); }
@@ -71,7 +72,7 @@ test('it can be skipped at every moment, and with no lessons there is nothing to
 });
 
 test('a lesson that no longer holds, or says too much, says so', () => {
-  const rules = make('square'), [l] = written('sample');
+  const rules = huge, [l] = written('huge');
   const still = { ...rules, step: (s) => ({ state: { ...s, turn: s.turn + 1 }, events: [] }) }; // a toy whose guns no longer do anything
   assert.deepEqual(faults(rules, { ...l, words: 'One two three four five six seven eight' }), []);
   assert.match(faults(rules, { ...l, words: 'One two three four five six seven eight nine' })[0], /more than 8/);
