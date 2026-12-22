@@ -163,10 +163,11 @@ const KNOCK_MARGIN = 3;
 /**
  * A fall's times from its start (a killing blow's pause past): when its going's look begins (`at`), how long that runs
  * (`goes`, after `beat.drainAt`), and when the figure is gone. A figure with a defeat pose that is no boss falls into it,
- * holds it and drains; a boss holds its pose before it crumples; the rest crumple at once.
+ * holds it and drains; a boss holds its pose before it crumples; the rest crumple at once. Each stands `after` longer
+ * first (game.ts `looks` `goesAfter`).
  */
-function fallTimes(falls: boolean, boss: boolean): { readonly at: number; readonly goes: number; readonly gone: number } {
-  const at = falls && !boss ? FALL_MS + FALLEN_HOLD - beat.inkAt : boss ? BOSS_FALL : 0;
+function fallTimes(falls: boolean, boss: boolean, after = 0): { readonly at: number; readonly goes: number; readonly gone: number } {
+  const at = after + (falls && !boss ? FALL_MS + FALLEN_HOLD - beat.inkAt : boss ? BOSS_FALL : 0);
   const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
   return { at, goes, gone: at + beat.drainAt + goes };
 }
@@ -238,7 +239,8 @@ export type Shake = { readonly t0: number; readonly ms: number; readonly amp: nu
 export type Walk = { readonly t0: number; readonly t1: number; readonly period: number; readonly amp: number; readonly squash?: number };
 
 export type Rig = {
-  readonly who: FigureId;
+  /** Whose it is. It changes only where a figure goes on under another name (`carryOn`). */
+  who: FigureId;
   kind: FigureKind;
   /** The art table's figure key: what it is drawn as. */
   art: string;
@@ -408,6 +410,8 @@ export type DirectorEnv = {
    * it is. `Act.to` is reckoned by it, so a figure that goes where it says stands on whom it strikes. Absent: 1, 0 and 1.
    */
   drawn?(who: FigureId): { readonly unit: number; readonly foot: number; readonly tall: number };
+  /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
+  renamed?(was: FigureId, who: FigureId): void;
 };
 
 function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
@@ -584,9 +588,9 @@ export class Director {
     if (this.placedOnce && (scene.rect.w !== this.width || scene.rect.h !== this.height)) this.relayout(scene);
     this.width = scene.rect.w;
     this.height = scene.rect.h;
-    const live = new Set<FigureId>();
+    const live = new Set<FigureId>(scene.figures.map((f) => f.id));
     for (const f of scene.figures) {
-      live.add(f.id);
+      if (f.was !== undefined && !live.has(f.was)) this.carryOn(f.was, f.id, t);
       if (f.rides !== undefined) this.ride(f, t, playing);
       else if (f.kind === "fighter") this.put(f, t, playing);
       else this.putExtra(f, t, playing);
@@ -601,6 +605,28 @@ export class Director {
     else if (!playing && this.light !== scene.acting) this.lightUp(scene.acting, t);
     this.snapped = false;
     this.placedOnce = true;
+  }
+
+  /**
+   * One who stood there under another id comes into the fight under its own (StageFigure.was): its rig goes on, so it
+   * steps into the light where it stands, with the weight and the dust of a step, and no second one walks in beside it.
+   * Regression (the rest check in a browser, 2026-12-22): a thing drawn dark in its place until the room was cleared
+   * slid off and faded beside itself as the one that had come in stood up.
+   */
+  private carryOn(was: FigureId, who: FigureId, t: number): void {
+    const r = this.rigs.get(was);
+    if (r === undefined || r.leaveAt !== null || this.rigs.has(who)) return;
+    this.rigs.delete(was);
+    r.who = who;
+    this.rigs.set(who, r);
+    this.arrivals.delete(who);
+    const at = this.standing.get(was);
+    this.standing.delete(was);
+    if (at !== undefined) this.standing.set(who, at);
+    this.env.renamed?.(was, who);
+    if (this.reduced || this.snapped || this.swapAt(t) !== null) return;
+    r.squash.set(t, 0.04).to(t, 220, 0, ease.out);
+    this.dust(r, t, r.weight === "small" ? 0.5 : 0.8);
   }
 
   /**
@@ -2070,7 +2096,7 @@ export class Director {
     r.homing = Number.NEGATIVE_INFINITY;
     // Held in colour on the floor (or, a boss, in its pose), then gone, its going running on past the beat (it holds no
     // press, but a cut waits for it: `goingMs`).
-    const fall = fallTimes(falls, boss);
+    const fall = fallTimes(falls, boss, r.looks.goesAfter);
     const at = t0 + fall.at;
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
@@ -2140,7 +2166,7 @@ export class Director {
     if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") return (kill === null ? 0 : kill + KILL_GAP) + this.behindMs(r);
     // A figure that stays down holds the cut only until it lies still.
     if (r.looks.defeat === "stays") return (kill === null ? 0 : kill + KILL_GAP) + staysMs(this.has(r, "defeat"), r.weight === "boss");
-    return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;
+    return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss", r.looks.goesAfter).gone;
   }
 
   /**

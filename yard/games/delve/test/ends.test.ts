@@ -174,22 +174,23 @@ describe("LN55: every fight ends", () => {
     expect(b.mends.size).toBe(2);
     for (const [card, mends] of b.mends) expect([card, mends.size]).toEqual([card, 1]);
     expect(b.temper).toEqual([0, 0, 0, 0, 0]);
-    // With two drystone walls beside the Folds, the Fold counts a step: every wall's mend holds Work after Work all the same.
+    // With two drystone walls beside the Folds every wall's mend holds Work after Work all the same.
     const w = boardWorks(game, 5, true);
     expect(w.mends.size).toBe(4);
     for (const [card, mends] of w.mends) expect([card, mends.size]).toEqual([card, 1]);
   });
 
   // The read's own board grew its Folds by the Works: a Fold's step rose by one at each fire, so its walls mended more
-  // at every Work, as fast as each arrival grew. The course module rebuilt on a work.ts with that rule planted.
-  it("break: a Fold whose step grows with the Works that pass (the read's board), caught by the mend example", async () => {
+  // at every Work, as fast as each arrival grew. Since 2026-12-22 a wall mends by itself alone, so the plant has a Fold's
+  // number raise its own mend. The course module rebuilt on a work.ts with that rule planted.
+  it("break: a wall that mends by its Fold's Works (the read's board), caught by the mend example", async () => {
     const dir = testDir("delve-d7-");
     try {
       const WORK_TS = new URL("../mechanics/course/work.ts", import.meta.url);
       let src = readFileSync(WORK_TS, "utf8");
       for (const [find, replace] of [
         ["self.n += s.data.spike.grows;", "self.n += s.data.spike.grows + (foldOf(s.data) === undefined ? 0 : 1);"],
-        ["const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));", "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, standingTier(f));"],
+        ["const mend = sizeAt(t, wall.mend, tier);", "const mend = sizeAt(t, wall.mend, tier) + w.n * magnitudeAt(t, tier);"],
       ] as const) {
         expect(src.split(find).length - 1, find).toBe(1);
         src = src.replace(find, () => replace);

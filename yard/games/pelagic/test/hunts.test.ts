@@ -1,0 +1,116 @@
+// The hunts as data: every fight can open, comes on as its plate says, and is easier on Regular.
+
+import { describe, expect, it } from "vitest";
+import type { ActionDef, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions } from "../../../packages/core/src/index.ts";
+import { FIGHT_DEFS, FIGHT_SPECS, fightId } from "../content/fights.ts";
+import { FOE_DEFS, foeId } from "../content/foes.ts";
+import { game } from "../content/index.ts";
+import { FIGHTS, KIN, STARTER, hunterOf } from "../content/keys.ts";
+import { idOf } from "../mechanics/fall/data.ts";
+import type { FallCase, FallFoe } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
+import { act, endTurn, fightOf, read } from "./helpers/fight.ts";
+
+const foes = new Map(FOE_DEFS.map((e) => [e.id as string, e]));
+const fallFoe = (e: EnemyDef) => (e.mech as unknown as { readonly [FALL]: FallFoe })[FALL];
+const hunterIn = (key: string) => foes.get(foeId(hunterOf(key)))!;
+const caseOf = (key: string) => FIGHT_DEFS.find((c) => c.id === fightId(key))!;
+const arrivalsOf = (key: string) => (caseOf(key).mech as unknown as { readonly [FALL]: FallCase })[FALL].arrivals ?? {};
+const strikes = (ops: readonly Op[]) => ops.flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
+const eats = (a: ActionDef) => a.effect.some((op) => op.op === "mech" && op.ev === "eat");
+
+describe("the hunts", () => {
+  it("each fight has its own hunter alone as it opens, and every kin that comes to it is a kin of its act", () => {
+    expect(FIGHT_DEFS.map((c) => c.id)).toEqual(FIGHTS.map((f) => idOf(f.key)));
+    for (const f of FIGHTS) {
+      const c = caseOf(f.key);
+      expect(c.enemies.map((s) => s.enemy)).toEqual([foeId(hunterOf(f.key))]);
+      expect([fallFoe(hunterIn(f.key)).role, fallFoe(hunterIn(f.key)).family]).toEqual(["hunter", f.family]);
+      for (const key of Object.values(arrivalsOf(f.key)).flat()) {
+        const kin = foes.get(foeId(key))!;
+        expect([key, fallFoe(kin).role, kin.acts]).toEqual([key, "kin", [f.act]]);
+      }
+    }
+    // No kind of kin is written and never met.
+    expect(KIN.filter((k) => !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).includes(k)))).toEqual([]);
+  });
+
+  it("on turn 1 no hunter strikes or eats, and a kin can wait", () => {
+    for (const f of FIGHTS) {
+      const { pattern } = hunterIn(f.key);
+      const first = pattern.actions.find((a) => a.id === pattern.opener[0])!;
+      expect([f.key, first.effect.map((op) => (op.op === "mech" ? op.ev : op.op))]).toEqual([f.key, ["grow"]]);
+    }
+    for (const e of FOE_DEFS.filter((x) => fallFoe(x).role === "kin")) expect([e.id, e.pattern.actions.some((a) => a.id === "wait")]).toEqual([e.id, true]);
+  });
+
+  it("the frenzy begins on the turn the plate says, one action a turn until then, and is never softer than the turn before it", () => {
+    for (const f of FIGHTS) {
+      const e = hunterIn(f.key);
+      const { stages } = fallFoe(e);
+      expect([f.key, stages!.frenzies]).toEqual([f.key, e.pattern.opener.length + 1]);
+      expect(stages!.grow).toBeGreaterThan(0);
+      const then = e.pattern.then;
+      if (then.kind !== "cycle") throw new Error(`${f.key} does not go round`);
+      const biggest = (ids: readonly string[]) => Math.max(...ids.map((id) => strikes(e.pattern.actions.find((a) => a.id === id)!.hardEffect ?? []).reduce((a, b) => a + b, 0)));
+      expect([f.key, biggest(then.order) >= biggest(e.pattern.opener)]).toEqual([f.key, true]);
+    }
+  });
+
+  it("once a hunter frenzies every strike of its goes Through, so no body that comes back each turn takes one away for good", () => {
+    for (const f of FIGHTS) {
+      const { pattern } = hunterIn(f.key);
+      if (pattern.then.kind !== "cycle") throw new Error(`${f.key} does not go round`);
+      for (const id of pattern.then.order)
+        for (const op of pattern.actions.find((a) => a.id === id)!.hardEffect ?? [])
+          if (op.op === "attack") expect([f.key, op.amount, op.flags]).toEqual([f.key, op.amount, expect.arrayContaining(["through"])]);
+    }
+  });
+
+  it("a hunter's turn that eats has the same strikes without the Eat, for a fall with nothing in it", () => {
+    for (const f of FIGHTS) {
+      const { actions } = hunterIn(f.key).pattern;
+      for (const a of actions.filter(eats)) {
+        const dry = actions.find((b) => !eats(b) && JSON.stringify(b.hardEffect) === JSON.stringify(a.hardEffect!.filter((op) => op.op === "attack")));
+        expect([f.key, a.id, dry !== undefined]).toEqual([f.key, a.id, true]);
+      }
+    }
+  });
+
+  it("Regular is easier: less health and every strike smaller, and nothing else changed", () => {
+    for (const f of FIGHTS) {
+      const e = hunterIn(f.key);
+      expect(e.hp).toBeLessThan(e.hardBaseHp!);
+      for (const a of e.pattern.actions) {
+        const [soft, hard] = [strikes(a.effect), strikes(a.hardEffect ?? [])];
+        expect([f.key, a.id, soft]).toEqual([f.key, a.id, hard.map((n) => n - 1)]);
+        expect(a.effect.filter((op) => op.op !== "attack")).toEqual((a.hardEffect ?? a.effect).filter((op) => op.op !== "attack"));
+      }
+    }
+  });
+
+  it.each(FIGHTS.map((f) => f.key))("%s, met by one who only waits: nothing hurts her on turn 1, its kin come on their turns, and its frenzy is the worst of it", (key) => {
+    const hunter = hunterIn(key);
+    const comes = arrivalsOf(key);
+    const frenzy = fallFoe(hunter).stages!.frenzies;
+    let s = fightOf(game, fightId(key), STARTER.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
+    // In the acts after the first her stones' colours are chosen before all else.
+    if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
+    const lost: number[] = [];
+    let due = 0;
+    for (let turn = 1; turn <= frenzy + 3; turn++) {
+      due += (comes[turn] ?? []).length;
+      const enc = read(game, s).enc;
+      expect([turn, enc.turn, enc.enemies.filter((e) => e.enemy !== hunter.id && e.hp > 0).length]).toEqual([turn, turn, due]);
+      const next = endTurn(game, s).state;
+      lost.push(s.run.hp - next.run.hp);
+      s = next;
+    }
+    expect(lost[0]).toBe(0);
+    const before = lost.slice(0, frenzy - 1);
+    expect(Math.max(...before)).toBeGreaterThan(0);
+    // Each frenzied turn is stronger than the last that did the same.
+    expect(Math.max(...lost.slice(frenzy - 1))).toBeGreaterThan(Math.max(...before));
+  });
+});

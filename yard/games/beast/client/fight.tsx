@@ -39,7 +39,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -62,7 +62,8 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
-import { DeckItem } from "./bag.tsx";
+import { DeckItem, deckCount } from "./bag.tsx";
+import { DeskBar } from "./desk-bar.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand, WasCut } from "./shape.tsx";
@@ -71,9 +72,10 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { CutStamp, FiledTab, OVER_IT, StaysNote, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
+import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -238,23 +240,23 @@ function trophyRoom(shelf: HTMLElement): number | null {
 /**
  * The trophies the run holds, in the run bar (on every page): each a small picture that says its name and what it does
  * when pointed at, as many as the bar has room for, and the rest in one chip that names each behind its hover. Fitted
- * before the page is painted, and again when the bar's width changes.
+ * before the page is painted, and again when the bar's width changes. The bar keeps the chip its room (desk-bar.tsx).
  */
 export function Held(props: { readonly o: Observation }) {
   const relics = props.o.run.relics;
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(relics.length);
+  const fit = () => {
+    const room = ref.current === null ? null : trophyRoom(ref.current);
+    if (room !== null) setShown(trophiesShown(relics.length, room));
+  };
+  // After every draw: a wider count beside them ("17/25" to "28 +3") leaves them less.
+  useLayoutEffect(fit);
   useLayoutEffect(() => {
-    const shelf = ref.current;
-    if (shelf === null) return;
-    const fit = () => {
-      const room = trophyRoom(shelf);
-      if (room !== null) setShown(trophiesShown(relics.length, room));
-    };
-    fit();
-    if (typeof ResizeObserver === "undefined" || shelf.parentElement === null) return;
+    const row = ref.current?.parentElement ?? null;
+    if (typeof ResizeObserver === "undefined" || row === null) return;
     const watch = new ResizeObserver(fit);
-    watch.observe(shelf.parentElement);
+    watch.observe(row);
     return () => watch.disconnect();
   }, [relics.length]);
   if (relics.length === 0) return null;
@@ -1119,11 +1121,15 @@ export const handTipAnchor = (doc: Pick<Document, "querySelector"> | null = type
  * observation's, after the burst emptied the cage. Regression (T7 r10 p1, looker-screen 6, 2026-12-15): after a burst
  * the cage's plate kept "6 / 8, 2 bars short" over an empty cage for up to 1.5 s, until the replay settled.
  */
-export function cageNow(m: Pick<Model, "obs" | "shown" | "told">): CageTurn["cage"] | null {
+export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): CageTurn["cage"] | null {
   const page = cageOf(pageObs(m));
-  if (m.told?.burst === true) return cageOf(m.obs) ?? page;
+  const newest = cageOf(m.obs);
+  if (m.told?.burst === true) return newest ?? page;
   const taken = m.told?.shut;
-  return page === null || taken === undefined ? page : shutOn(page, taken);
+  const cage = page === null || taken === undefined ? page : shutOn(page, taken);
+  // Who has come in this step has its line from the moment it stands there.
+  const came = cameIn(m).flatMap((e) => lineOf(newest, e.uid as unknown as number) ?? []);
+  return cage === null || came.length === 0 ? cage : { ...cage, things: [...cage.things, ...came] };
 }
 
 /**
@@ -1184,7 +1190,11 @@ function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKe
  * What a thing's figure says on hover: where it stands, and what takes it into the cage (2.4). Regression (round 1's
  * looker-screen, 2026-12-12): a thing past its nerve said "Loose. Frighten it to its nerve".
  */
-export function figureLine(stand: ThingStand, x: CageThing | null): string {
+export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.name ?? ""): string {
+  return asWho(name, standLine(stand, x));
+}
+
+function standLine(stand: ThingStand, x: CageThing | null): string {
   if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
   // What it asks of him comes first (mechanics/cage/foes; 2026-12-22).
@@ -1256,7 +1266,7 @@ function RoomSpot(props: { readonly width: number; readonly words: TipWords }) {
 /** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
 export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
   const arrived = useArrived(props.figure);
-  const tip = { title: `Next: ${props.name}`, line: figureLine("coming", null) };
+  const tip = { title: `Next: ${props.name}`, line: figureLine("coming", null, props.name) };
   const words = useTip(tip, { focusable: false });
   return (
     <>
@@ -1988,16 +1998,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A played card's place stays empty, so the tab of a filed hand goes by the first card still in it.
   const firstHeld = slots.find((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
-  const peeked = peekAt < 0 ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
+  const peeked = peekAt < 0 || drag !== null ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   const liftAt = liftOf(aim, slots, inSlot);
   // A choice from the hand the engine waits on (Give It Away's put-back, Cardboard Box's card): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
-  const enemyOf = (uid: number): string => (enc.enemies.find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? caged.find((c) => c.uid === uid)?.enemy ?? "";
+  const enemyOf = (uid: number): string => ([...enc.enemies, ...things].find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? caged.find((c) => c.uid === uid)?.enemy ?? "";
   const band = { left: l.window.x, top: l.bandTop, width: l.window.w, height: l.window.y + l.window.h - l.bandTop };
   const inCage = l.things.filter((t) => t.stand === "cage").length;
   const coming = comingOf(m);
-  const total = (cage?.caged ?? caged.length) + enc.enemies.length + coming.length;
+  const total = (cage?.caged ?? caged.length) + enc.enemies.length + cameIn(m).length + coming.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
   // The card that would stay in his hand, after the card held where one is.
   const keeper = keeperOf(o);
@@ -2025,9 +2035,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
     <div data-region="fight" style={PAGE}>
-      <RunBar
+      <DeskBar
+        o={o}
+        dress={dress}
+        act={chapterAct(m)}
+        w={l.bar.w}
         style={{ ...at(l.bar) }}
-        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o, chapterAct(m)) })}
+        counts={[o.run.gold, behindCount(gameAt(o), o)]}
+        deck={deckCount(o, true)}
         left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />}
         right={
           <>
@@ -2037,7 +2052,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
           </>
         }
-        variant={o.run.tuning?.name ?? null}
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
@@ -2059,7 +2073,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const s = l.stands.get(t.figure)!;
         const e = things.find((x) => (x.uid as unknown as number) === t.uid);
         const c = caged.find((x) => x.uid === t.uid);
-        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null)} />;
+        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null, c.name)} />;
         if (t.stand === "shut") return null;
         const next = coming.find((x) => x.uid === t.uid);
         if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} box={figureBox(s, next.enemy, played)} over={s.intent} />;
@@ -2237,7 +2251,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   if (el !== null) cardEls.current.set(h.uid, el);
                   else cardEls.current.delete(h.uid);
                 }}
-                style={down === undefined ? spot : { ...spot, touchAction: "none" }}
+                // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22).
+                style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...(drag?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it
                 // up too. A press on the card itself is the card's own. Regression (the fresh player, 2026-12-22): a drag

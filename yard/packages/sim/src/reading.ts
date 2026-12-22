@@ -120,6 +120,8 @@ export type Broken = {
   /** A seed that shows it. */
   readonly seed: number | null;
   readonly why: string;
+  /** Of "endless": whether the player stood still where it could have done more (KitRow.idle); absent where no row says. */
+  readonly idle?: boolean;
 };
 
 /**
@@ -300,13 +302,13 @@ export function brokenOf(played: readonly Played[], failed: readonly Failed[]): 
   const one = (how: Broken["how"], who: Who, seed: number, why: string, row?: KitRow): Broken => {
     const last = row?.fights.at(-1);
     const stuck = last !== undefined && !last.won ? last : undefined;
-    return { how, runs: 1, who, fight: stuck?.name ?? null, act: row?.act ?? null, seed, why: plainWhy(why) };
+    return { how, runs: 1, who, fight: stuck?.name ?? null, act: row?.act ?? null, seed, why: plainWhy(why), ...(row?.idle === undefined ? {} : { idle: row.idle }) };
   };
   const all = [
     ...played.filter((p) => !ended(p.row)).map((p) => one("endless", p.arm.who, p.row.seed, "", p.row)),
     ...failed.filter((f) => !gaveUp(f)).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
   ];
-  return [...groupBy(all, (b) => `${b.how} ${b.fight ?? ""} ${b.why}`).values()].map((bs) => ({ ...bs[0]!, runs: bs.length })).sort((a, b) => b.runs - a.runs);
+  return [...groupBy(all, (b) => `${b.how} ${b.fight ?? ""} ${b.why} ${b.idle ?? ""}`).values()].map((bs) => ({ ...bs[0]!, runs: bs.length })).sort((a, b) => b.runs - a.runs);
 }
 
 /** An error's first line, with no folder of this machine in it and no number that differs from run to run. */

@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { finger, opened } from "./finger.ts";
+import { finger, opened, pressable } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
@@ -49,6 +49,7 @@ const centreOf = (page: Page, selector: string) =>
 async function firstFight(page: Page, way: Way): Promise<boolean> {
   for (const s of ['[data-control="new-run"]', '[data-setting="difficulty-regular"]', '[data-control="start"]']) {
     await page.waitForSelector(s);
+    await pressable(page);
     await press(page, way, (await centreOf(page, s))!);
   }
   for (let i = 0; i < 30; i++) {
