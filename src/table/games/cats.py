@@ -6,6 +6,7 @@ import time
 from typing import Any, Iterator, Optional
 
 from src.ai.cat_house import bot as bots
+from src.ai.cat_house.judge import Judge
 from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard
 from src.ai.cats import registry
 from src.ai.core.port import Action
@@ -16,6 +17,7 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
 WHO = ("you", "foe")
+GUEST_LOOKS = 60_000  # at most, for one look at a turn: some three seconds
 
 
 class Cats(TableGame):
@@ -42,6 +44,14 @@ class Cats(TableGame):
         held = [c for c in h.hand[1 - me] if not h.seen[me] >> c & 1]
         cats = held + h.library[1 - me] + ([h.trick.lead] if covered(h, me) else [])
         return {"cards": sorted(h.cats[c].name for c in cats), "held": len(held)}
+
+    def searched(self, game: E.House, seat: str, until: float, seed: int) -> list[tuple[Action, int, float, float]]:
+        """Hard's own search, looking longer than Hard does. Playing its best moves on would throw away what it learned."""
+        h, me = game.copy(), SEATS.index(seat)
+        if len(E.legal(h)) < 2:
+            return []
+        found = bots.search(h, me, GUEST_LOOKS, random.Random(seed), until, Judge(h))
+        return [(action(h, move), n, won, squares) for move, (n, _, _, _, won, squares) in found.items() if n]
 
     def lines(self, game: E.House, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         h, me = game.copy(), SEATS.index(seat)

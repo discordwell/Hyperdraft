@@ -260,6 +260,8 @@ def endings(g: D.Game, me: int, attackers: tuple, blocks: tuple) -> list[tuple[D
                 strikes.extend({"step": 1 if facts["first"] else 2, "from": a, "to": b, "amount": n} for a, b, n in facts["strikes"])
 
         h.witness = struck
+        if h.ask is None:
+            D.advance(h)                    # it was told of in the middle of a move
         for _ in range(60):
             a = h.ask
             if a is None or h.turn != turn or h.step in ("main2", "end of combat", "to end", "end") or a.kind == "mulligan":

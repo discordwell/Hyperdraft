@@ -6,7 +6,8 @@ side answering as well as Regular itself would, over a few deals of what it cann
 **Hard** plays the match out. Each look deals the hidden cats again, walks down what it has learned so far (choosing
 by the upper confidence bound), and finishes the match at random; the first move it came back to most is its move.
 Each side has its own tree, keyed by what that side sees happen, so neither the bot nor the opponent it imagines
-plays by a cat still under the blanket (information set tree search, many observers).
+plays by a cat still under the blanket (information set tree search, many observers). A visiting AI is told what the
+same search finds in many more looks, with a learned ``judge`` in place of the random ending.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import time
 from math import exp, log, sqrt
 from typing import Any, Optional
 
+from src.ai.cat_house.judge import Judge
 from src.ai.cat_house.port import SEATS, action, covered
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import cat_house as E
@@ -46,8 +48,9 @@ def _worth(h: E.House) -> float:
     return 0.85 * (1.0 if d > 0 else 0.0 if d < 0 else 0.5) + 0.15 / (1.0 + exp(-d / 6.0))
 
 
-def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Optional[float] = None) -> dict[int, list]:
-    """What ``looks`` looks say of each move: ``{move: [times taken, worth, times offered, ...]}``."""
+def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Optional[float] = None, judge: Optional[Judge] = None) -> dict[int, list]:
+    """What ``looks`` looks say of each move: ``{move: [times taken, worth, times offered, moves below, won, its squares]}``. A ``judge`` says how a
+    match stands at the start of the next round, in place of an ending at random: worth more the more looks there are."""
     roots: list[list] = [[0, 0.0, 0, {}], [0, 0.0, 0, {}]]  # a node: taken, worth to its side, offered, moves below
     to_move, legal, play, rand = E.to_move, E.legal, E.play, rng.random
     deals = worlds(h, me, rng)
@@ -68,7 +71,7 @@ def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Option
                 fresh = [m for m in moves if m not in below]
                 if fresh:
                     move = fresh[int(rand() * len(fresh))]
-                    child = below[move] = [0, 0.0, 1, {}]
+                    child = below[move] = [0, 0.0, 1, {}, 0.0, 0.0] if node is roots[me] else [0, 0.0, 1, {}]
                     for m in moves:
                         if m in below and m != move:
                             below[m][2] += 1
@@ -99,10 +102,20 @@ def search(h: E.House, me: int, looks: int, rng: random.Random, deadline: Option
                 at[other] = _step(at[other], seen_as, walked[other])
             if uncovers is not None and at[side] is not None:
                 at[side] = _step(at[side], uncovers, walked[side])
-        while w.phase is not E.OVER:
+        day = w.round
+        while w.phase is not E.OVER and (judge is None or w.phase is not E.LEAD or w.round == day):
             moves = legal(w)
             play(w, moves[int(rand() * len(moves))])
-        v = _worth(w)
+        if w.phase is E.OVER:
+            v = _worth(w)
+            d = E.score(w, me) - E.score(w, 1 - me)
+            won = 1.0 if d > 0 else 0.0 if d < 0 else 0.5
+        else:
+            v = judge.chance(w, 0)
+            won = 1.0 - v if me else v
+        first = walked[me][0]
+        first[4] += won
+        first[5] += won * won
         for side, worth in ((0, v), (1, 1.0 - v)):
             for c in walked[side]:
                 c[0] += 1
