@@ -404,8 +404,10 @@ def weigh(part, P, j, tall, foot):
             # A long coat's skirt goes some way with the legs that walk in it, each side with its own.
             k = 0.6 * ramp(j["hip"][1], j["hip"][1] + 0.2 * tall, P[:, 1])
             b = ramp(j["legA"][0][0], j["legB"][0][0], P[:, 0]) if j["legA"][0][0] < j["legB"][0][0] else ramp(j["legB"][0][0], j["legA"][0][0], P[:, 0])
-            o *= 1 - k[:, None]
-            o[:, BONE["legA"]], o[:, BONE["legB"]] = k * (1 - b), k * b
+            # Three joints carry a corner at most: with the floor as a fourth, one of them drops out from corner to corner and the hem tears.
+            o[:, BONE["hips"]], o[:, BONE["root"]] = (1 - t) * (1 - k), 0
+            o[:, BONE["chest"]] = t
+            o[:, BONE["legA"]], o[:, BONE["legB"]] = (1 - t) * k * (1 - b), (1 - t) * k * b
         return o
 
     w = np.zeros((len(P), len(BONES)))
@@ -650,7 +652,7 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
-        paint = np.where((hidden & same)[..., None], rgb, paint)
+        paint = np.where((same & ~m)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -744,9 +746,12 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
+        same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
         front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c], same[c], unlike[c])
+        # What runs in later runs in beneath this, or a thigh comes through the coat where a fist over both has lifted.
+        low[c] = np.where(full & ~m, np.minimum(low[c], front), low[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
