@@ -467,6 +467,12 @@ export type CageState = {
    * (`barsByCalm`, `drawByCalm`), paid as the card is done (rules.ts `payCalm`). Absent between cards.
    */
   calming?: { taken: number; pays: { ev: "barsByCalm" | "drawByCalm"; n: number }[] };
+  /**
+   * What digging has done to the open cage this turn: the `cards` drawn after the turn's deal, and the cage's own `panic`
+   * they gave it (tuning.ts `digPrice`), which stands on no thing and pushes with what is in it. Gone with the cage it
+   * was given to (a door, a burst) and with the turn. Absent: none.
+   */
+  dug?: { cards: number; panic: number };
   /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
   /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */
@@ -768,6 +774,8 @@ export type CageTuning = {
   readonly burstBps: number;
   /** Panic (2.1): Fright past the nerve pushes; "off" is 16.5's arm. */
   readonly panic: "on" | "off";
+  /** What a card drawn after the turn's deal costs, by arm (tuning.ts `digPrice`). */
+  readonly dig: number;
   /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */

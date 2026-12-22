@@ -27,7 +27,7 @@ import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, En
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { CAGE_POOL, burstFright } from "./tuning.ts";
+import { CAGE_POOL, burstFright, digPrice } from "./tuning.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -103,9 +103,12 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The push of everything in the cage, summed (2.4: the plate's "bars 6 / push 7"). */
+/** The cage's own panic, as it pushes: what digging gave it, with something in the cage to push (none with panic "off"). */
+export const ownPush = (s: CageState, ctx: RuleCtx): number => (ctx.t.panic === "on" && s.inCage.length > 0 ? (s.dug?.panic ?? 0) : 0);
+
+/** The push of everything in the cage and of its own panic, summed (2.4: the plate's "bars 6 / push 7"). */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
+  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0) + ownPush(s, ctx);
 }
 
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
@@ -278,7 +281,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
-    port.draw(1);
+    dig(s, port, ctx, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
 }
@@ -320,8 +323,9 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   s.marks.push(mark);
   const before = s.bars;
   if (!how.hundred) {
-    const push = views.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
-    s.bars = barsLeftBy(s, ctx, how, push, before);
+    // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
+    s.bars = barsLeftBy(s, ctx, how, cagePush(s, port, ctx), before);
+    delete s.dug;
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
@@ -388,6 +392,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
     if (acts("burst")) at.burst({ ...pointCtx(s, port, ctx), th });
   }
   s.inCage = [];
+  delete s.dug;
   port.emit("burst", out.length);
   return mark;
 }
@@ -442,10 +447,21 @@ function addHype(s: CageState, port: CagePort, n: number): void {
   port.emit("hypeUp", n);
 }
 
-/** Draw n cards a card makes him draw, counted for Previously On. */
-function draw(s: CageState, port: CagePort, n: number): void {
+/** Draw n cards after the turn's deal, a card's draw or a trophy's: each gives the cage its price in panic. */
+function dig(s: CageState, port: CagePort, ctx: RuleCtx, n: number): number {
+  const got = n > 0 ? port.draw(n) : 0;
+  for (let k = 0; k < got && ctx.t.dig > 0; k++) {
+    s.dug ??= { cards: 0, panic: 0 };
+    s.dug.cards += 1;
+    s.dug.panic += digPrice(s.dug.cards, ctx.t);
+  }
+  return got;
+}
+
+/** Draw n cards a card makes him draw, counted for Previously On. `deal`: they are the turn's deal, and cost nothing. */
+function draw(s: CageState, port: CagePort, ctx: RuleCtx, n: number, deal = false): void {
   if (n <= 0) return;
-  const got = port.draw(n);
+  const got = deal ? port.draw(n) : dig(s, port, ctx, n);
   s.drawn += got;
   if (got === 0) idle(port, "noCard");
 }
@@ -483,9 +499,16 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
     if (left > 0) s.panic[key(uid)] = left;
     else delete s.panic[key(uid)];
   }
+  // The cage's own panic is calmed like any other, with nothing in the cage too.
+  const own = s.dug?.panic ?? 0;
+  if (own > 0) {
+    s.dug!.panic = shareFloor(own, keep);
+    taken += own - s.dug!.panic;
+  }
   if (taken > 0) calming(s).taken += taken;
-  if (s.inCage.length > 0) port.emit("calmed", taken);
-  if (s.inCage.length > 0 && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
+  const met = s.inCage.length > 0 || own > 0;
+  if (met) port.emit("calmed", taken);
+  if (met && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
 }
 
@@ -496,7 +519,7 @@ function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
   delete s.calming;
   for (const p of c.pays) {
     if (p.ev === "barsByCalm") addBars(s, port, ctx, shareFloor(c.taken, p.n));
-    else if (p.n > 0) draw(s, port, Math.floor(c.taken / p.n));
+    else if (p.n > 0) draw(s, port, ctx, Math.floor(c.taken / p.n));
   }
 }
 
@@ -520,7 +543,9 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     addHype: (n) => addHype(s, port, n),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
-    draw: (n) => draw(s, port, n),
+    draw: (n) => draw(s, port, ctx, n),
+    dig: (n) => dig(s, port, ctx, n),
+    deal: (n) => draw(s, port, ctx, n, true),
     calm: () => calm(s, port, ctx),
     runIn: () => runIn(s, port, ctx),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
@@ -627,7 +652,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       addHype(s, port, n);
       return;
     case "draw":
-      draw(s, port, n);
+      draw(s, port, ctx, n);
       return;
     case "calm":
       calm(s, port, ctx, n);
@@ -721,12 +746,12 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
       // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
       if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
-      if (n > 0) draw(s, port, Math.floor(hypeRead(s, ctx) / n));
+      if (n > 0) draw(s, port, ctx, Math.floor(hypeRead(s, ctx) / n));
       return;
     case "drawByBars":
       // A card for every n bars, with no top: the card's words name none (`sim.py` stopped at three).
       if (n > 0 && s.bars < n) idle(port, "fewBars");
-      if (n > 0) draw(s, port, Math.floor(s.bars / n));
+      if (n > 0) draw(s, port, ctx, Math.floor(s.bars / n));
       return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
@@ -736,14 +761,14 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "drawByHeads":
       if (s.inCage.length === 0) idle(port, "emptyCage");
-      draw(s, port, n * headsIn(s, port, ctx));
+      draw(s, port, ctx, n * headsIn(s, port, ctx));
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");
       addBars(s, port, ctx, n * new Set(caged(s, port).map((th) => th.cls)).size);
       return;
     case "drawByDrawn":
-      draw(s, port, n + s.drawn);
+      draw(s, port, ctx, n + s.drawn);
       return;
     case "runNow": {
       // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
@@ -818,7 +843,10 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     }
   }
   const who = [...s.inCage];
-  if (who.length === 0) return { mark: null, shut: [], out: [], paid: 0 };
+  if (who.length === 0) {
+    delete s.dug;
+    return { mark: null, shut: [], out: [], paid: 0 };
+  }
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, hundred: false }, ctx), shut: who, out: [], paid: 0 };
   if (payload === "hold" && canHold(s, port, ctx)) {
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was
@@ -849,6 +877,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
+  delete s.dug;
   s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];
