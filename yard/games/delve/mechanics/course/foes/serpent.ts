@@ -7,7 +7,7 @@ import { harmOf } from "../tally.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** What one of its six coils holds, Regular and Hard: a sixth of its health in content/act2/foes.ts. */
-export const COIL = [30, 40] as const;
+export const COIL = [30, 60] as const;
 
 /** What it holds of each card this Work, by uid: the health the card may take it down to, what the card has taken, and whether its coming to that end has been said. */
 type Struck = { readonly end: number; readonly took: number; readonly said: boolean };
