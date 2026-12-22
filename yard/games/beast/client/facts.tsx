@@ -48,7 +48,7 @@ import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { heldNow } from "./table.tsx";
-import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -147,8 +147,9 @@ export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`), round 1's: the title is his
   // video's cover, the manifest's title and hook, its three choices and the cover's line (40); the new-run page the
   // shell's with the tunings beside the difficulties (30); the ending in the parity sheet's words under the dress's six
-  // words that stand on every dressed page (30). The rest are the client template's.
-  budgets: { title: 40, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
+  // words that stand on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx,
+  // 2026-12-22: 14 more, and 8 on the title). The rest are the client template's.
+  budgets: { title: 48, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {
@@ -198,14 +199,13 @@ export const facts: FactsTable<Shape> = {
     }
     const cage = cageOf(o);
     if (cage !== null) {
-      Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
+      Object.assign(t, { [VALUE.bars]: barsDrawn(cage), [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
       cage.pays.rungs.forEach((x, i) => Object.assign(t, { [VALUE.pays(i + 1)]: x.least, ...(x.most === x.least ? {} : { [VALUE.paysMost(i + 1)]: x.most }) }));
       cage.pays.shut.forEach((n, i) => (t[VALUE.cellPays(i)] = n));
-      if (cage.own > 0) t[VALUE.own] = cage.own;
-      if (cage.nextDraw !== null) t[VALUE.nextDraw] = cage.nextDraw;
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
+      if (cage.nextHand !== undefined) t[VALUE.nextHand] = cage.nextHand;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
         Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
@@ -311,8 +311,8 @@ export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14,
  * costs the frames a seed and never a screen.
  */
 export const LATER_SEEDS: readonly number[] = [2, RUN_SEED, 1, 3, 4, 5, 6, 8];
-/** The cold open's moments are played from this seed's: the Hall Moths, and two Surprise!, two Put Up Bars and Duck in the first hand. */
-export const OPENING_SEED = 1;
+/** The cold open's moments are played from this seed's: The Moth Catcher's moth, and two Surprise!, two Put Up Bars and Duck in the first hand. */
+export const OPENING_SEED = 4;
 
 /** A step the script asked for and the engine refused, or a moment the play never reached. */
 class Missed extends Error {}
@@ -1092,7 +1092,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
-  // The cold open's cage, from seed 1's first hand: Surprise! twice, Put Up Bars twice and Duck among three moths.
+  // The cold open's cage, from `OPENING_SEED`'s first hand: Surprise! twice, Put Up Bars twice and Duck, with one moth out.
   const opening = () => pastScenes(newRunOf(OPENING_SEED));
   // A moth run into the cage in the middle of the turn, its push over the bars: both ends offered (2.6).
   moment("a moth in the cage", () => {
@@ -1196,7 +1196,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     const shown = (cageIn(s)?.things ?? []).filter((x) => !x.marks.some((m) => m.id === "hiding")).map((x) => x.uid);
     const [a, b, c] = [shown[0], shown[1] ?? shown[0], shown[2] ?? shown[1] ?? shown[0]];
     if (a === undefined) throw new Missed("every thing of the coat rack hides");
-    s = play(play(play(s, mask!, a), prize!, b!), selfie!, c!);
+    // The prize first: a thing Spooked hears its noise twice, and the first of the moths in would bring the other.
+    s = play(play(play(s, prize!, b!), mask!, a), selfie!, c!);
     const marks = new Set((cageIn(s)?.things ?? []).flatMap((x) => x.marks.map((m) => m.id)));
     if (!["spooked", "prize", "hiding"].every((m) => marks.has(m as "spooked"))) throw new Missed(`the marks shown are ${[...marks].join(", ")}`);
     push("marks", s);
@@ -1234,15 +1235,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("block-hundred", pastScenes(s));
   });
 
-  // A guard's Cut the Bars (2.7, 13.1 `cut`): his second move, shown over bars put up in an empty cage.
-  moment("Cut the Bars", () => {
-    let s = enter(fight("guards"), { variant, seed: OPENING_SEED });
-    for (let i = 0; i < 3 && inFight(s) && !cuts(s); i++) {
-      s = playBy(s, (x) => (cageIn(x)?.things.some((t) => t.inCage) ?? false));
-      s = press(s, bestEnd(s).payload === "hold" ? HOLD : PRESS);
-    }
-    if (!cuts(s)) throw new Missed("no guard showed Cut the Bars");
-    push("guard-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
+  // A move that cuts the bars (2.7, 13.1 `cut`): SCP-106's first, shown over bars put up in an empty cage. (The night
+  // guard's second until 2026-12-22, when his cut came to answer a run-in.)
+  moment("a cut of the bars", () => {
+    const s = enterLater(fight("a2_rot"), variant);
+    if (!cuts(s)) throw new Missed("SCP-106 showed no cut");
+    push("bars-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
   });
 
   // The Grey Man's room, his first turn (his line is the dress's caption), and his second, his count on.
@@ -1348,7 +1346,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   return { frames: out, missed, history };
 }
 
-/** Whether a guard of the room shows Cut the Bars now. */
+/** Whether a thing of the room shows a cut of the bars now. */
 function cuts(s: S): boolean {
   return (fightOf(packObs(s))?.enemies ?? []).some((x) => x.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut") === true);
 }

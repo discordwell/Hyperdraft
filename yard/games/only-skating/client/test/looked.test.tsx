@@ -3,7 +3,7 @@
 //
 // - the gods' moments said over the stage: the owner's line when a feat lets a debt go (rules 1, first-timer 2), a
 //   Bailiff come in, by his god (first-timer 7), clear of every intent and plate;
-// - the sticker: "Ride on" always, "Fight over" while the last landing replays (first-timer 14), and the
+// - the sticker: "Ride on" always, nothing of the end while the last landing replays (first-timer 14), and the
 //   ride's whole price in the line's words (first-timer 1; LN502);
 // - a foe's intent: a plain hit headed "Hit" (first-timer 4), a Bailiff's god's mark on his plate (LN624), a foe just in
 //   marked as waiting (10), the Sisters' bell for the penance alone (12);
@@ -48,6 +48,7 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
+import { sumWords } from "../line.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
@@ -55,7 +56,7 @@ import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
-import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
+import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
 
 const engine = client.engine;
@@ -189,10 +190,34 @@ describe("a moment of the gods", () => {
   });
 });
 
+// ---- the line's words ---------------------------------------------------------------------------------------------------------
+
+describe("the line's words", () => {
+  // Regression (2026-12-22): hovering the line said "Your line: 13" while its bar read 9 ×2.33 +4 and the button LAND 25.
+  it("write its sum as its bar does, and end at what every landing button says", () => {
+    const v = (s: GameState) => mechOf(client.engine.observe(s) as SkateObs)!.line;
+    const mixed = v(lay(troopers(), ["ollie_flip", "ollie_180", "boneless", "brace", "brace"], ["ollie_flip", "ollie_180", "boneless"]));
+    const deals = mixed.lands[0]!.landing.deals;
+    expect(deals).toBeGreaterThan(mixed.points.tricks + mixed.points.plain);
+    expect(sumWords(mixed)).toBe(`${mixed.points.tricks} ×${Number(mixed.times.n.toFixed(2))} +${mixed.points.plain} = ${deals}`);
+    const plain = v(lay(troopers(), ["ollie", "ollie", "brace", "brace", "brace"], ["ollie", "ollie"]));
+    expect(sumWords(plain)).toBe(String(plain.lands[0]!.landing.deals));
+  });
+
+  // Regression (2026-12-22): Quick Feet waited on a third trick past two plain cards, and nothing said they are no tricks.
+  it("count the turn's tricks on a Style that waits for the third, and a plain card is none", () => {
+    const titles = (s: GameState): readonly string[] => presentedHand(storeOf(s).getSnapshot().model)!.inPlay.map((f) => f.title);
+    const one = lay(troopers(), ["quick_feet", "ollie_flip", "ollie", "brace", "brace"], ["quick_feet", "ollie_flip"]);
+    expect(titles(one)).toEqual(["Quick Feet 1/3"]);
+    expect(titles(lay(troopers(), ["quick_feet", "ollie_flip", "ollie", "brace", "brace"], ["quick_feet", "ollie_flip", "ollie"]))).toEqual(["Quick Feet 1/3"]);
+  });
+});
+
 // ---- the sticker ------------------------------------------------------------------------------------------------------------
 
 describe("the sticker", () => {
-  it('says "Fight over", not "Can\'t ride now", while the landing that won the fight replays', () => {
+  // Regression (2026-12-22): "Fight over" hung by the sticker from the first frames of the landing that won, before its blow.
+  it("says nothing of how the fight ends, nor that she can't ride, while the landing that won it replays", () => {
     const before = edit(game, lay(troopers(), ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie"]), (es) => {
       for (const e of es.enc.enemies) e.hp = 1;
     });
@@ -204,10 +229,9 @@ describe("the sticker", () => {
     const newest = after.getSnapshot().model;
     expect(newest.obs!.screen.view).not.toBe("encounter");
     const m = view(after, Fight, { ...newest, shown: shown.obs, view: shown.view });
-    const t = sticker(m);
-    expect(t.tag).toContain("disabled");
-    expect(words(m)).toContain("Fight over");
+    expect(words(m)).not.toContain("Fight over");
     expect(words(m)).not.toContain("Can't ride now");
+    expect(m).not.toContain('data-action-key="land"');
   });
 
   // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a
@@ -310,16 +334,17 @@ describe("the hand", () => {
   });
 
   // Screen 2: a card picked up marked no target.
-  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
+  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying a click plays it there", () => {
     const aiming = AIMING!;
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
+    // An Ollie in the line first: a card that lands the line on its foe wants one.
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], ["ollie"]);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const uid = handUid(game, s, aiming);
     const markup = view(store, Fight, { ...m, aim: uid });
     const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
     expect(rung.length).toBe(3);
-    expect(unescape(markup)).toContain("Press to play ");
+    expect(unescape(markup)).toContain("Click to play ");
     expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
   });
 });

@@ -1,28 +1,30 @@
 // The line, the defining module (docs/yard/only-skating/mechanic/synthesis.md 9.1), as the engine reaches it: each
 // member at the place the order of play calls it (X4-contract "The order of play"), wired to the unit file that builds
 // it. The T4 architect wrote this member map (round 4, 2026-12-20); the integrator changes it. No `forecast` (the buttons
-// are priced by `observe` from `forecastTurn`) and no `grow` (a turn's cards are played before its end), no `run` (the
-// line keeps no run state), no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
+// are priced by `observe` from `forecastTurn`) and no `grow` (a turn's cards are played before its end), `run` only for the bar Long Ride Home
+// keeps and the points the Notched Deck gives, no `secondWay` (a fight is won by clearing the room), no `cleared`, no `atZero` (Velvet's
 // floor is the landing's own rule).
 
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
-import type { LineState } from "../types.ts";
+import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
-import { fire } from "./effects.ts";
+import { lineDeckWorth } from "./deck.ts";
+import { fire, lineHandChoice } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
-import { lineCheck } from "./data.ts";
+import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
+import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsUp, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine } from "./state.ts";
+import { initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
-export const line: Mechanic<LineState> = {
+export const line: Mechanic<LineState, LineRun | null> = {
   id: LINE,
   role: "defining",
   secondWay: false,
@@ -36,16 +38,32 @@ export const line: Mechanic<LineState> = {
   },
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
-  init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
+  init: (es, run) => initLine(es, run),
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept) },
+  hooks: {
+    turnStart: lineTurnStart,
+    afterDraw: lineAfterDraw,
+    blockComing: lineBlockComing,
+    blockGained: (es, s, n) => {
+      fire(es, s, "blockGained", { gained: n });
+      weigh(es, s);
+    },
+    shuffled: (es, s) => fire(es, s, "shuffle", { now: true }),
+    turnEnd: lineTurnEnd,
+  },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,
   playedTo: linePlayedTo,
   keepsUp: lineKeepsUp,
+  shortOf: lineShortOf,
+  keepsHand: lineKeepsHand,
+  handChoice: lineHandChoice,
   amountNow: lineAmountNow,
+  offersCard: lineOffersCard,
+  offersRelic: lineOffersRelic,
   relicWorth: lineRelicWorth,
-  cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,

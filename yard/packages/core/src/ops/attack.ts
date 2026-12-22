@@ -15,7 +15,7 @@ import { statusesOf } from "../engine/statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 import { actorOf, evalAmount, pushInOrder, selectEnemies } from "../engine/interpreter.ts";
 import { hitsPhrase, quantity, words } from "../text/grammar.ts";
-import { mechFoeAttack, mechHitWords } from "../mechanic.ts";
+import { foeDeals, mechFoeAttack, mechHitWords } from "../mechanic.ts";
 
 export const attack: OpModule<"attack"> = {
   execute(said, ctx, es) {
@@ -25,7 +25,7 @@ export const attack: OpModule<"attack"> = {
     // The number of hits is read once, as the attack starts (rule 68).
     const hits = evalAmount(es, op.times, ctx);
     if (hits === 1) {
-      dealHit(es, ctx.source, attacker, { unit: "player" }, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "attack"), op.flags);
+      dealHit(es, ctx.source, attacker, { unit: "player" }, foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), isAttack(ctx.source, "attack"), op.flags);
       return;
     }
     const one = { ...op, times: 1 };
@@ -63,5 +63,5 @@ export function shownAttack(tc: TextCtx, amount: number): number {
   const { es, ctx } = combat;
   const attacker = actorOf(ctx);
   const attackerStatuses = attacker !== null && selectEnemies(es, { sel: "self" }, ctx).length > 0 ? statusesOf(es, attacker) : null;
-  return computeHit(amount, attackerStatuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return computeHit(foeDeals(es, ctx.source, amount), attackerStatuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), hitFactors(es.game.content.tuning), statusTableOf(es.game));
 }

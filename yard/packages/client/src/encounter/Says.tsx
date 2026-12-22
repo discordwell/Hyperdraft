@@ -15,7 +15,8 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
   const says = saysOf(m);
   if (says === null || m.enc.turn > 1) return null;
   const l = m.layout;
-  const across = l.phone === true ? l.backdrop : l.hand;
+  // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
+  const across = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
   return (
     <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.playerPlate.y - 6 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
       <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
@@ -28,11 +29,20 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
 /** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
-  const tip = useTip({ title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
+  // How many of something are left this turn (a room rule's `left`), as pips.
+  const left = ((props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number } } | undefined)?.left;
+  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
   return (
     <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
       {says.short}
+      {left !== undefined && (
+        <span className="enc-says-left" data-left={left.n} aria-label={`${left.n} of ${left.of}`}>
+          {Array.from({ length: left.of }, (_, i) => (
+            <i key={i} data-spent={i >= left.n ? "true" : undefined} />
+          ))}
+        </span>
+      )}
     </span>
   );
 }
@@ -41,7 +51,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
   const paying = m.enc.paying;
-  const tip = useTip({ title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return null;
   const size = Math.max(16, 20 * m.layout.u);
   return (

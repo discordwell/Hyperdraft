@@ -23,7 +23,7 @@ import type { EffectCtx } from "../state.ts";
 import type { UnitRef } from "../events.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { statusesOf } from "../engine/statuses.ts";
-import { computeHit, dealHit, hitFactors, isAttack } from "../engine/damage.ts";
+import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
 import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
@@ -150,5 +150,6 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const only = targets[0];
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
-  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  const hit = computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  return only !== undefined && targets.length === 1 ? hitOn(es, attacker, only, hit) : hit;
 }

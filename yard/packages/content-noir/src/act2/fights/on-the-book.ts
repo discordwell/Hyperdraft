@@ -5,7 +5,6 @@ import type { CardDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { action, attack, book, cycle, face, gainEnergy, says, step, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../fight.ts";
 
 const ON_THE_BOOK = caseId("on_the_book");
@@ -36,12 +35,12 @@ const people: readonly EnemyDef[] = [
       action("keeps_the_book", "Keeps the Book", [{ op: "if", cond: { cond: "compare", of: { count: "meterFilled", page: true }, atLeast: PAGE }, then: [attack(PAGE * EACH), { op: "meter", n: PAGE, page: true }], else: [] }], "club"),
     ]),
   },
-  { id: CLERK, name: "Clerk", acts: [2], role: "clerk", hp: 34, triggers: [], pattern: cycle([], [action("axe_handle", "Axe Handle", [attack(14)], "club")]) },
+  { id: CLERK, name: "Clerk", acts: [2], role: "clerk", hp: 34, triggers: [], pattern: cycle([], [action("axe_handle", "Axe Handle", [attack(12)], "club")]) },
 ];
 
 export const onTheBook: Fight = {
   kase: {
-    id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false, grows: GROWS,
+    id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
     mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")] } }),
     place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: POPE }, says: "I'll put it on the book." },

@@ -50,8 +50,8 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -266,18 +266,19 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
 /** Who is in the cage, for the push's hover. */
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
-  const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
   // What leans on the bars from outside is in the number too (`CageThing.leans`; 2026-12-22).
   const outside = cage.things.filter((x) => x.leans === true);
   const lean = outside.length === 0 ? "" : ` ${outside.reduce((n, x) => n + x.push, 0)} of the push is from outside: ${namesOf(outside.map((x) => x.name))}.`;
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
 function barsLine(cage: CagePlateProps["cage"]): string {
   const words = cageTrophyText(game, "padlock");
   const lock = cage.padlock ? ` ${TROPHIES.padlock.name}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : "";
-  return `${says("bars")}${lock}`;
+  const { counted } = cage;
+  const old = counted === undefined ? "" : ` For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  return `${says("bars")}${old}${lock}`;
 }
 
 /**
@@ -292,7 +293,6 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
-  const ownThen = ghostOf(c.own, pv?.own);
   return (
     <div
       data-region="cage"
@@ -303,13 +303,11 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={c.bars} field={VALUE.bars} ghost={ghostOf(c.bars, thenOf(c, pv)?.bars ?? pv?.bars)} tip={{ title: `Bars: ${c.bars}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, thenOf(c, pv)?.push ?? pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
-      {/* With a card held it shows only what the card would make it, so the chips stay in one row on a phone. */}
-      {(c.own > 0 || ownThen !== null) && <Count glyph="panic" chip n={ownThen === null ? c.own : null} field={VALUE.own} size={14} ghost={ownThen} tip={{ title: `The cage's own panic: ${c.own > 0 ? c.own : (ownThen ?? 0)}`, line: says("own") }} />}
       {askedOfBars(c, pv).map((a) => (
         <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
       ))}
@@ -337,8 +335,9 @@ function frightStands(x: CageThing): string {
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic;
-  // A halved push (There, There) is no sum of its own and its panic, so it says the half alone.
-  const why = x.marks.some((m) => m.id === "halved") ? " It pushes half as hard this turn." : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
+  // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
+  const half = x.marks.find((m) => m.id === "halved");
+  const why = half !== undefined ? ` ${half.tip}` : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
@@ -350,17 +349,40 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
+/** What a thing's line already says by its own numbers: its push and its next hit, as the card held leaves them. */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies"];
+
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
- * card held, as it is played, and as he ends the turn after it; with none, as he ends the turn now.
+ * card held, as it is played, and as he ends the turn after it; with none, as he ends the turn now. `but`: the kinds
+ * said elsewhere on the page.
  */
-export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): readonly SignMark[] {
+export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string, but: readonly FoeSign["kind"][] = []): readonly SignMark[] {
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
-  return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  return signs.flatMap((s, i) => ("thing" in s.on && s.on.thing === uid && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
-/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn, what a thing that counts his cards has counted), and the half of a push There, There halved. */
+/** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
+const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder"];
+
+const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
+
+/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
+export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
+
+/**
+ * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
+ * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
+ * Left Shoes in the air said only "Click to play it".
+ */
+export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
+  const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
+  const signs = (pv?.does ?? []).filter((s) => here(s) || ON_CARD.includes(s.kind));
+  return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
+}
+
+/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn), and the half of a push There, There halved. */
 export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : (m.n ?? null));
 
 /** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */
@@ -406,7 +428,7 @@ export function picksBy(card: string | null, tier = 0): CardPick | null {
   for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
     if (op.op !== "mech" || op.id !== CAGE) continue;
     if (op.ev === "lockOne" || op.ev === "brawl" || op.ev === "brawlOn") return op.ev;
-    if (op.ev === "soothe" || op.ev === "sootheHalf") return "soothe";
+    if (op.ev === "soothe" || op.ev === "sootheRoom") return "soothe";
     if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
   }
   return null;
@@ -494,6 +516,8 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
+  // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
+  if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It goes into your cage right behind another, with no panic, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
     return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
@@ -536,6 +560,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
           {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
         </>
       )}
+      {mark === "runs" && <Glyph name="runs" size={18} />}
       {mark === "panic" && (
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           <Glyph name="panic" size={18} />+<span data-value-of={VALUE.panicAdded(fig)}>{outcome.added}</span>

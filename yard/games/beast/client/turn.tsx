@@ -50,7 +50,7 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 
 /**
  * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
- * copy, so a guard's Cut the Bars has taken its own. A move he cannot see is not told: the bars are then those of now
+ * copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: the bars are then those of now
  * less the cuts he is shown.
  */
 function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {
@@ -100,6 +100,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
   // takes of a hit before Block (cage index.ts `beforeBlock`).
   const bars = p.taken ?? 0;
+  // What hits him before they move is his to lose too: the Third Chair's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
+  const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   return {
     payload,
     key,
@@ -111,10 +113,10 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     out: does === "burst" ? inside : [],
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total: p.total, bars, afterBlock: p.afterBlock, unknown },
+    hits: { total, bars, afterBlock, unknown },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
-    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
+    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
   };
 }
@@ -229,9 +231,10 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     };
     out[l.key as string] = {
       bars: cage.bars,
+      ...(cage.counted === undefined ? {} : { counted: cage.counted }),
       push: cage.push,
       pays: cage.pays,
-      own: cage.own,
+      ...(cage.offer === undefined ? {} : { offer: cage.offer }),
       door: cage.door,
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,

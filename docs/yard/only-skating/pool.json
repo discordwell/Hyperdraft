@@ -1880,8 +1880,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "+4 to the line, plus 8 for each ride you already paid for on this line.",
-  "upgrade": "Pocket. +4 to the line, plus 8 for each ride you already paid for on this line.",
+  "text": "+4 to the line, plus 8 for each ride on this line.",
+  "upgrade": "Pocket. +4 to the line, plus 8 for each ride on this line.",
   "upgrade_cost": 1,
   "job": "pays for each ride behind it",
   "enables": [],
@@ -2351,7 +2351,7 @@
   "family": null,
   "cost": 0,
   "text": "Discard your hand to draw that many more cards next turn.",
-  "upgrade": "Discard your hand to draw that many more cards next turn and gain 1 more energy.",
+  "upgrade": "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
   "upgrade_cost": 0,
   "job": "Gives up this turn for the next.",
   "enables": [
@@ -2587,7 +2587,7 @@
   "family": "flip",
   "cost": 1,
   "text": "+6 to the line. A flip. When this fells a foe, gain 10 coin.",
-  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 10 coin, and this is back in your hand next turn.",
+  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 10 coin and this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Lands for the last blow, not the biggest.",
   "enables": [
@@ -2845,7 +2845,7 @@
    "groove"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "starts": [
    "burner"
   ]
@@ -2873,7 +2873,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "new_rule": "shed",
   "starts": [
    "burner"
@@ -2904,7 +2904,7 @@
    "full hand"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "new_rule": "shed"
  },
  {
@@ -2987,7 +2987,7 @@
    "grinds"
   ],
   "new": true,
-  "landing": 4
+  "landing": 5
  },
  {
   "key": "kick_out",
@@ -2997,7 +2997,7 @@
   "family": "hands",
   "cost": 1,
   "text": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it.",
-  "upgrade": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it, and this is back in your hand next turn.",
+  "upgrade": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it. Land: this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Riding on is an attack too.",
   "enables": [
@@ -3026,8 +3026,8 @@
   "family": null,
   "cost": 1,
   "text": "Style. When a foe hits you, the last trick in your line happens again.",
-  "upgrade": "Style. When a foe hits you, the last two tricks in your line happen again.",
-  "upgrade_cost": 1,
+  "upgrade": "Style. When a foe hits you, the last trick in your line happens again.",
+  "upgrade_cost": 0,
   "job": "They play your best trick for you.",
   "enables": [
    "style",
@@ -3096,7 +3096,7 @@
    "slam"
   ],
   "new": true,
-  "landing": 4
+  "landing": 5
  },
  {
   "key": "no_comply",
@@ -3133,7 +3133,7 @@
   "family": "grind",
   "cost": 1,
   "text": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health.",
-  "upgrade": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health and half as much again.",
+  "upgrade": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses 1.5 times that much health.",
   "upgrade_cost": 1,
   "job": "Drops the wall on everyone and keeps the line.",
   "enables": [
@@ -3150,7 +3150,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 5,
+  "landing": 4,
   "new_rule": "price: Block"
  },
  {
@@ -3200,7 +3200,7 @@
    "burner"
   ],
   "new": true,
-  "landing": 5
+  "landing": 4
  },
  {
   "key": "sweep_the_spot",
@@ -3288,8 +3288,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 0,
-  "text": "+3 to the line. A hand trick. Lose 8 health and add 2 to the multiplier.",
-  "upgrade": "+3 to the line. A hand trick. Lose 8 health and add 1 to the multiplier for each hand trick on the bar.",
+  "text": "+3 to the line. A hand trick. Lose 6 health. Add 1 to the multiplier for each hand trick on the bar.",
+  "upgrade": "+3 to the line. Two hand tricks. Lose 6 health. Add 1 to the multiplier for each hand trick on the bar.",
   "upgrade_cost": 0,
   "job": "A bet on this line.",
   "enables": [
@@ -3306,7 +3306,7 @@
    "blood"
   ],
   "new": true,
-  "landing": 5,
+  "landing": 4,
   "new_rule": "mult"
  },
  {
@@ -3316,8 +3316,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 0,
-  "text": "Snap. The Catch's Bailiff walks in for this fight. Gain 2 energy and draw 2 cards.",
-  "upgrade": "The Catch's Bailiff walks in for this fight. Gain 2 energy and draw 2 cards.",
+  "text": "Snap. Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
+  "upgrade": "Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight.",
   "upgrade_cost": 0,
   "job": "More now, and a hit that doubles every turn he stands.",
   "enables": [
@@ -3476,8 +3476,8 @@
   "rarity": "common",
   "family": null,
   "cost": 1,
-  "text": "Gain Block equal to half of what is coming at you. Draw 1 card.",
-  "upgrade": "Gain Block equal to half of what is coming at you. Draw 1 card.",
+  "text": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
+  "upgrade": "Gain Block equal to half of what is coming at you this turn. Draw 1 card.",
   "upgrade_cost": 0,
   "job": "A small card on a small turn, a wall on a bad one.",
   "enables": [
@@ -3501,8 +3501,8 @@
   "rarity": "uncommon",
   "family": "grind",
   "cost": 1,
-  "text": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the Block you hold.",
-  "upgrade": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the Block you hold. Your Block does not fall at the start of your next turn.",
+  "text": "+2 to the line. A grind. Gain 3 Block. Double your Block.",
+  "upgrade": "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block does not fall at the start of your next turn.",
   "upgrade_cost": 1,
   "job": "Doubles the wall.",
   "enables": [
@@ -3516,7 +3516,7 @@
    "grinds"
   ],
   "new": true,
-  "landing": 6
+  "landing": 4
  },
  {
   "key": "steeze",
@@ -3661,8 +3661,8 @@
   "rarity": "common",
   "family": null,
   "cost": 0,
-  "text": "+5 to the line for each symbol on the bar, and empty the bar.",
-  "upgrade": "+7 to the line for each symbol on the bar, and empty the bar.",
+  "text": "+5 to the line for each symbol on the bar and empty the bar.",
+  "upgrade": "+7 to the line for each symbol on the bar and empty the bar.",
   "upgrade_cost": 0,
   "job": "Points never decay. It wants another turn.",
   "enables": [
@@ -3686,7 +3686,7 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+2 to the line. A spin. Draw 1 card for every two spins on the bar.",
+  "text": "+2 to the line. A spin. Draw 1 card for every 2 spins on the bar.",
   "upgrade": "+2 to the line. A spin. Draw 1 card for each spin on the bar.",
   "upgrade_cost": 1,
   "job": "The more she turns, the more she draws.",
@@ -3711,8 +3711,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+4 to the line. A spin. Put one more spin on the bar for each landing this fight.",
-  "upgrade": "+4 to the line. A spin. Put one more spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
+  "text": "+4 to the line. A spin. Put a spin on the bar for each landing this fight.",
+  "upgrade": "+4 to the line. A spin. Put a spin on the bar for each landing this fight. Land: this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Small landings add up to a 720.",
   "enables": [
@@ -3735,8 +3735,8 @@
   "rarity": "rare",
   "family": "spin",
   "cost": 1,
-  "text": "+3 to the line. A spin. This stays in the line when you land. Land: double its points.",
-  "upgrade": "+3 to the line. A spin. This stays in the line when you land. Land: triple its points.",
+  "text": "+3 to the line. A spin. This stays in the line when you land. Land: double this trick's points.",
+  "upgrade": "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
   "upgrade_cost": 1,
   "job": "Every landing leaves it bigger.",
   "enables": [
@@ -3763,8 +3763,8 @@
   "rarity": "common",
   "family": "grind",
   "cost": 1,
-  "text": "+3 to the line. A grind. Gain 5 Block, and 5 more for each ride you already paid for on this line.",
-  "upgrade": "+3 to the line. A grind. Gain 5 Block, and 5 more for each ride you already paid for on this line. Put a grind on the bar for each of those rides.",
+  "text": "+3 to the line. A grind. Gain 5 Block. Gain 6 Block for each ride on this line.",
+  "upgrade": "+3 to the line. A grind. Gain 5 Block. Gain 6 Block and put a grind on the bar for each ride on this line.",
   "upgrade_cost": 1,
   "job": "Block that keeps up with closing in.",
   "enables": [
@@ -3780,7 +3780,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "ledge_hog",
@@ -3814,7 +3814,7 @@
   "rarity": "common",
   "family": "hands",
   "cost": 1,
-  "text": "+5 to the line. A hand trick. Gain 1 Grip for each kind on the bar.",
+  "text": "+5 to the line. A hand trick. Gain 1 Grip for each hand trick on the bar.",
   "upgrade": "+5 to the line. A hand trick. Gain 1 Grip for each symbol on the bar.",
   "upgrade_cost": 1,
   "job": "Mixing pays in Grip.",
@@ -3830,7 +3830,7 @@
    "groove"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "eat_it",
@@ -3840,7 +3840,7 @@
   "family": "hands",
   "cost": 1,
   "text": "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn.",
-  "upgrade": "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn and gain 1 Grip.",
+  "upgrade": "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 1 more card next turn.",
   "upgrade_cost": 1,
   "job": "A bad turn deals a big hand.",
   "enables": [
@@ -3923,8 +3923,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "+5 to the line. Ride: gain 1 energy next turn.",
-  "upgrade": "+5 to the line. Ride: gain 1 energy and draw 1 card next turn.",
+  "text": "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
+  "upgrade": "+5 to the line. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
   "upgrade_cost": 1,
   "job": "The ride buys the next turn.",
   "enables": [
@@ -3938,7 +3938,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "did_you_see_that",
@@ -4047,11 +4047,11 @@
   "name": "Caveman",
   "kind": "trick",
   "rarity": "uncommon",
-  "family": "hands",
+  "family": "grind",
   "cost": 1,
-  "text": "+5 to the line. A hand trick. Spend all your Block to add 1 to the multiplier for every 6.",
-  "upgrade": "+5 to the line. A hand trick. Spend all your Block to add 1 to the multiplier for every 4.",
-  "upgrade_cost": 1,
+  "text": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade_cost": 0,
   "job": "The wall becomes the multiplier.",
   "enables": [
    "hand trick",
@@ -4063,11 +4063,10 @@
    "big trick"
   ],
   "builds": [
-   "hands",
    "grinds"
   ],
   "new": true,
-  "landing": 8,
+  "landing": 4,
   "new_rule": "mult, price: Block"
  },
  {
@@ -4077,8 +4076,8 @@
   "rarity": "common",
   "family": "flip",
   "cost": 1,
-  "text": "+12 to the line. Two flips. A Pebble goes on top of your draw pile for this fight.",
-  "upgrade": "+12 to the line. Two flips. A Pebble goes in your discard pile for this fight.",
+  "text": "+12 to the line. Two flips. Put a Pebble on top of your draw pile for this fight.",
+  "upgrade": "+12 to the line. Two flips. Put a Pebble in your discard pile for this fight.",
   "upgrade_cost": 1,
   "job": "Power now for a stone in the next hand.",
   "enables": [
@@ -4102,7 +4101,7 @@
   "family": null,
   "cost": 0,
   "text": "Draw 1 card for each kind on the bar.",
-  "upgrade": "Scry 2 for each kind on the bar, then draw 1 card for each.",
+  "upgrade": "Scry 2 for each kind on the bar. Draw 1 card for each kind on the bar.",
   "upgrade_cost": 0,
   "job": "A mixed bar into cards.",
   "enables": [
@@ -4126,8 +4125,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 3,
-  "text": "+10 to the line. A spin, a grind, a hand trick and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
-  "upgrade": "+10 to the line. Two spins, two grinds, two hand tricks and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "text": "+10 to the line. A hand trick, a spin, a grind and a flip. Gain 4 Block. Costs 1 less for each blessing awake.",
+  "upgrade": "+10 to the line. Two hand tricks, two spins, two grinds and two flips. Gain 4 Block. Costs 1 less for each blessing awake.",
   "upgrade_cost": 3,
   "job": "The gods pay for it.",
   "enables": [
@@ -4639,7 +4638,7 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "What is in the line when a fight ends starts the next one.",
+  "text": "The bar you win a fight with starts the next one.",
   "job": "A fight won without landing pays the next.",
   "enables": [
    "kept trick"
@@ -4922,7 +4921,7 @@
   "name": "Sawdust",
   "kind": "keepsake",
   "rarity": "common",
-  "text": "When you lose a symbol from the bar, add 5 to the line.",
+  "text": "When you lose a symbol from the bar, +5 to the line.",
   "job": "Decay pays.",
   "enables": [
    "big trick"

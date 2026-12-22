@@ -21,6 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -30,7 +31,6 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
-import { PileCount } from "../fight.tsx";
 import { toldAfter } from "../slice.tsx";
 import { betOf, cardNumbers } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -48,9 +48,9 @@ type Deck = readonly (readonly [KindKey, number])[];
 
 const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
 
-/** A fight of the moths' room (three Hall Moths) with this deck, on a run seed, his trophies held. */
+/** A fight of the moths' room (three Hall Moths that ask nothing of their own) with this deck, on a run seed, his trophies held. */
 function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
-  return encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed);
+  return plain(encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
 }
 
 /** The first run seed whose first hand holds at least these cards. */
@@ -175,7 +175,7 @@ function numbersIn(markup: string): { readonly n: number; readonly field: string
 
 /** What the turn holds for each field the parts may draw, as the facts' `truth` gives it. */
 function truthOf(t: CageTurn): Readonly<Record<string, number>> {
-  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.own]: t.cage.own, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
+  const out: Record<string, number> = { [VALUE.bars]: t.cage.bars, [VALUE.push]: t.cage.push, [VALUE.short]: t.cage.door.short, [VALUE.chalk]: t.chalk };
   if (t.cage.hype !== null) out[VALUE.hype] = t.cage.hype;
   if (t.cage.noise !== null) out[VALUE.noise] = t.cage.noise;
   for (const x of t.cage.things) {
@@ -188,12 +188,6 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
   return out;
-}
-
-/** A room with a thing that counts his cards (mechanics/cage/rules.ts `tallied`), `plays` cards that draw one each played. */
-function counted(room: string, plays: number): GameState {
-  const start = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
-  return Array.from({ length: plays }).reduce<GameState>((s) => play(s, "head_count"), start);
 }
 
 /** The parts drawn from each fight the tests read. */
@@ -212,7 +206,6 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   return [
     { name: "the first turn", state: first },
-    { name: "a thing that counts his cards", state: counted("a3_pole", 3) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -242,21 +235,6 @@ describe("the cage's parts on a fight", () => {
         expect(x.n, `${s.name}: ${x.field}`).toBe(truth[x.field!]);
       }
     }
-  });
-
-  it("draw what a thing has counted under it, the cage's own panic beside its push, and under the draw pile what the next card gives it", () => {
-    const state = all.find((s) => s.name === "a thing that counts his cards")!.state;
-    const { markup, t } = parts(state);
-    expect(t.cage.own).toBeGreaterThan(0);
-    expect(numbersIn(markup).find((x) => x.field === VALUE.own)?.n).toBe(t.cage.own);
-    const { nextDraw } = parts(counted("a3_pole", 2)).t.cage;
-    const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: nextDraw })));
-    expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, 2]]);
-    const chip = numbersIn(markup).find((x) => x.path.some((a) => a["data-mark"] === "tally"));
-    expect(chip?.n).toBe(t.cage.things.flatMap((x) => x.marks).find((m) => m.id === "tally")!.n);
-    // Where nothing counts, none of it is there.
-    const first = parts(all[0]!.state);
-    expect([first.t.cage.own, first.t.cage.nextDraw, numbersIn(first.markup).some((x) => x.field === VALUE.own)]).toEqual([0, null, false]);
   });
 
   it("mark a short cage short, in the hazard ink, and nothing short while the bars hold", () => {
@@ -692,12 +670,12 @@ describe("what the cage's parts must show (each held here, as nothing else held 
   });
 
   // Regression (the first player, shot 0085, 2026-12-22): six bars put up with nothing in the cage stood again on his next
-  // turn, and nothing had told him. A guard's Cut the Bars takes its own first, and the number counts it.
-  it("say the bars that stay for the next turn while nothing is in the cage, less those a guard cuts", () => {
+  // turn, and nothing had told him. A move that cuts the bars takes its own first, and the number counts it.
+  it("say the bars that stay for the next turn while nothing is in the cage, less those a move cuts", () => {
     const told: number[] = [];
     let cuts = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      let s = encounterState(game, { caseId: pieceCaseId({ key: "guards" }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
+    for (const [room, seed] of [["guards", 1], ["guards", 2], ["guards", 3], ["a2_rot", 1], ["a2_rot", 2], ["a2_rot", 3]] as const) {
+      let s = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
       for (let n = 0; n < 5 && s.screen.screen === "encounter"; n++) {
         const o = observe(game, s);
         if (o.legal.some((x) => x.action.t === "play")) s = play(s, "put_up_bars");
@@ -791,7 +769,7 @@ describe("a hold not offered", () => {
   it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
-    const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);
+    const s0 = plain(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1));
     const moth = enemies(s0)[0]!.uid;
     const s = play(play(s0, "surprise", moth), "surprise", moth);
     const t = turn(s);

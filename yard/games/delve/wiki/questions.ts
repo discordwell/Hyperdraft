@@ -9,7 +9,7 @@
 // - `also` are other ways to say the question, dictated and misspelled ones among them. Nothing shows them. One that asks
 //   for a yes or a no wants the same one as `q`, since the answer opens with it.
 //
-// The questions the owner asked or met as he played (docs/yard/BRIEF.md 5.50, 2026-12-18) are `give-cracks` ("how do I
+// The questions the owner asked (docs/yard/BRIEF.md 5.50, 2026-12-18) are `give-cracks` ("how do I
 // give a foe cracks?", LN452), `how-many-lights` ("how many lights do you have going at any given turn", LN444) and
 // `fires-twice-on-the-face` (LN447).
 
@@ -378,6 +378,40 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What do I get for skipping a card?",
       a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
       also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
+    },
+  ],
+  "u:run.trader": [
+    {
+      id: "shop-gives",
+      q: "What does the Trader give me?",
+      a: "A card of hers for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold she sells keepsakes and cards no fight gives, and takes a card out of your deck.",
+      also: [
+        "What does the shop give?",
+        "What does a shop sell?",
+        "What can I buy at the shop?",
+        "What do I get at the Trader?",
+        "How do I pay for a card at the shop?",
+        "How do I trade a card?",
+        "How does trading work?",
+        "What does Tansy want for a card?",
+        "How do I trade with Tansy?",
+      ],
+    },
+    {
+      id: "lose-a-card",
+      q: "How do I get rid of a card?",
+      a: "Drag it onto a card of the Trader's of the same rarity, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
+      also: [
+        "How do I remove a card from my deck?",
+        "How do I take a card out of my deck?",
+        "Where can I remove cards?",
+        "How do I make my deck smaller?",
+        "How do I thin my deck?",
+        "How do I sell a card?", "How do I remove a card?", "How do I get a smaller deck?",
+        "How do I swap a card I don't want?",
+        "How do I get rid of a starting card?",
+        "How do I lose a bad card?",
+      ],
     },
   ],
   "u:course.first-hand": [

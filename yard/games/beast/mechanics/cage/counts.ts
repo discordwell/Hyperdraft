@@ -28,7 +28,7 @@ import type { Kind } from "./cards.ts";
 import { ruleCtx } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
-import { cagePush, corneredStacks, frightOf, ownPanic, setOwnPanic, spookedOn } from "./rules.ts";
+import { cagePush, corneredStacks, frightOf, spookedOn } from "./rules.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
@@ -37,7 +37,7 @@ export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
-export const CAGE_COUNT_IDS = ["fright", "panic", "own", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
+export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
@@ -104,7 +104,6 @@ function setPush(es: EncSim, s: CageState, n: number): void {
     else s.panic[key(uid)] = has - off;
     change += off;
   }
-  if (change < 0) setOwnPanic(s, whole(ownPanic(s) + change));
 }
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
@@ -164,17 +163,6 @@ export function cageCounts(): readonly CountDef[] {
       empties: "turn-end",
     },
     {
-      id: "own",
-      name: "the cage's own panic",
-      on: "fight",
-      read: (_es, s) => ownPanic(stateOf(s)),
-      set: (_es, s, n) => setOwnPanic(stateOf(s), whole(n)),
-      says: "A thing that counts my cards puts it there while it is loose. It pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. It stays until I calm the cage or the door shuts.",
-      // Raised by a card such a thing counts; lowered by a calm (a card) and by the turn's door. Taken away, a short cage holds.
-      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
-      mechanic: "the cage",
-    },
-    {
       id: "push",
       name: "push",
       on: "fight",
@@ -194,7 +182,7 @@ export function cageCounts(): readonly CountDef[] {
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
       says: "Bar cards put them up. If they cover the push, the door shuts on everything in my cage for free; short, I pay health for each bar missing or the cage bursts. A cell takes them all.",
-      // Lowered by Rattle the Bars, Behind the Bars and a door in the middle of a turn (cards), and by the turn's end (a
+      // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "out", when: "turn-end" }, { move: "guards", when: "turn-end" }] },

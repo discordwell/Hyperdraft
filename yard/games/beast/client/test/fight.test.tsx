@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -20,6 +20,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
@@ -828,6 +829,43 @@ describe("a card in the Cardboard Box", () => {
   });
 });
 
+describe("the cards Wait For It leaves", () => {
+  const waiting = (): BeastState => play(fightOf("moths", [...STARTER, "wait_for_it"], ["wait_for_it", "surprise", "put_up_bars", "duck"]), "wait_for_it");
+
+  it("have an open box set down for them, which says how many he starts his next turn with", () => {
+    const s = waiting();
+    const t = client.facts.truth(engine.observe(s) as BeastObs);
+    expect([t[VALUE.box], t[VALUE.nextHand]]).toEqual([0, 8]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(markup).toMatch(new RegExp(`NEXT HAND <span data-value-of="${VALUE.nextHand}">8<`));
+      expect(markup).toContain("The cards left in your hand go in it as your turn ends.");
+      expect(onPage(markup, `[data-value-of="${VALUE.box}"]`)).toBe(false);
+    }
+    expect(encOf(press(s, "endTurn:press")).piles.hand).toHaveLength(8);
+  });
+
+  // Both ends of their stay lie in the turn's end, so no observation names them: they were drawn as cards used up.
+  it("stand in the box while the things take their turn, and are never counted as used up", () => {
+    const s = waiting();
+    const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
+    const r = engine.step(s, "endTurn:press" as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
+    const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
+    let view = engine.present(s);
+    const most: { box: readonly number[]; exhausted: number | null }[] = [];
+    for (const e of flat(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      const h = presentedHand({ obs, shown, view })!;
+      most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
+    }
+    expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
+    expect(most.every((x) => x.exhausted === 0)).toBe(true);
+    expect(most[most.length - 1]!.box).toEqual([]);
+  });
+});
+
 describe("a card a thing took", () => {
   it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
     const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
@@ -919,7 +957,7 @@ describe("the gesture table", () => {
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
   it("makes a removal through Nan's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
-    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${CONTROL.takeOutOpen}"]`, '[data-control="pick-out:7"]'] });
+    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
   });
 });
 

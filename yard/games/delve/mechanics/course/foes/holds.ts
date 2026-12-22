@@ -1,6 +1,7 @@
-// What the King takes and a Hall Miner carries (the foes' rule 3, 2026-12-22): a card, and a block of the course. While
-// one of them has them they are out of the fight. When he lets go, or the one who carries them falls, the card is in her
-// hand and the block at the right end of the course as her next turn starts. A held card waits in the exhausted pile, as a thing that stands does.
+// What the King takes and a Hall Miner carries (the foes' rule 3, 2026-12-22): a card, and a block of the course; and the
+// cards a Toll-taker takes from her hand. While one of them has them they are out of the fight. When the King lets go, or
+// the one who has them falls, the card is in her hand and the block at the right end of the course as her next turn
+// starts. A held card waits in the exhausted pile, as a thing that stands does.
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
@@ -15,6 +16,13 @@ const LEAST = 3;
 /** Whether the King or a Hall Miner holds nothing: `holds` is the card, `n` the blocks. */
 export const armsEmpty = (me: FoeState | undefined): boolean => (me?.holds ?? []).length === 0 && (me?.n ?? 0) === 0;
 
+/** Takes a card of hers out of the fight, from wherever it is, one called back to next turn's hand too. */
+export function holdCard({ es, sign }: FoeCtx, uid: number): void {
+  letGo(es, uid);
+  toExhausted(es, uid as CardUid);
+  sign("takes", { card: uid });
+}
+
 /**
  * Takes a card or a standing thing, and the block `at` (from 0) it lay on: the course closes up over it. A used-up card
  * has left the fight, so its block goes alone. Returns what there is to carry; null for nothing.
@@ -26,12 +34,11 @@ export function takeCard(x: FoeCtx, uid: number, at: number): Pick<FoeState, "ho
   const block = c.len > LEAST;
   if (used && !block) return null;
   if (!used) {
-    if (stood !== undefined) c.built.splice(c.built.indexOf(stood), 1);
+    if (stood === undefined) holdCard(x, uid);
     else {
-      letGo(es, uid);
-      toExhausted(es, uid as CardUid);
+      c.built.splice(c.built.indexOf(stood), 1);
+      x.sign("takes", { card: uid });
     }
-    x.sign("takes", { card: uid });
   }
   if (block) {
     x.sign("takes", { block: at });

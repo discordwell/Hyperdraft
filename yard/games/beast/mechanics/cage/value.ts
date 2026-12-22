@@ -39,7 +39,7 @@ import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, ruleCtx } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
-import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
+import { frightOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
@@ -60,8 +60,6 @@ const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
 /** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
-/** The share of the cage's own panic the next door is thought to pay, the rest a calm's. */
-const KEPT = 0.75;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
 
@@ -186,15 +184,13 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   let v = prize * s.cells.reduce((n, c) => n + cellPay(c, ctx.r.mixed_bag), 0) + roomsBrought(es);
   if (es.enc.outcome !== null) return v;
 
-  const things = cagePort(es, null).things();
+  const port = cagePort(es, null);
+  const things = port.things();
   const loose = things.filter((th) => !inCage(s, th.uid));
   const byUid = new Map<number, EnemyState>(es.enc.enemies.map((e) => [e.uid, e]));
 
   // Bars standing for what is loose, and those a card has still to come (Steel Bars).
-  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
-
-  // The cage's own panic, standing for the next door: a bar for each point, less what a calm takes off it first.
-  v -= BAR * KEPT * ownPanic(s);
+  v += BAR * barsHeld(s.bars + barsComing(s), loose.map((th) => ({ push: pushOf(s, port, ctx, th), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
@@ -206,7 +202,7 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   }
 
   // Hype, by the readers the deck holds, never more than the room can still take.
-  const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, th, ctx), 0);
+  const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, port, ctx, th), 0);
   if (s.hype > 0) v += Math.min(room, s.hype * hypeRate(es, ctx, loose.length)) * drawShare(es);
 
   // A power down, while anything is loose. A2 r1: priced by the turns the room had left, it fell as Fright landed, so the
@@ -459,8 +455,8 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     // Half its share of the bars was standing for nothing; the other half was holding.
     case "rattle":
       return fright(share(k.bars)) * f.loose - BAR * share(k.bars) * 0.5;
-    case "behind":
-      return block(share(k.bars)) - BAR * share(k.bars) * 0.5;
+    case "blockByBars":
+      return n > 0 ? block(k.bars / n) : 0;
     case "cooldown":
       return block(n * k.hype);
     // Each point of panic it takes off is a bar he does not need; Duck's takes the share it does not leave.

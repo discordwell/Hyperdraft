@@ -29,7 +29,7 @@ import { ENDING_TAG } from "../facts.tsx";
 import { Fight, figureRect, playsOf, stageDropLook } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
-import { LandMark, chipsIn, lineTimes, moreChipW } from "../line.tsx";
+import { LandMark, chipsIn, moreChipW } from "../line.tsx";
 import { CUT_WORDS, debtMeans } from "../offer.tsx";
 import { nameInSight, nameNeeds } from "../phone/fight.tsx";
 import { KEY_APART_H } from "../phone/pages.tsx";
@@ -399,11 +399,10 @@ describe("the line's points (first-timer 13)", () => {
   it("say beside them what spin multiplies the tricks by as the bar stands", () => {
     const s = frameOf("line-bar").save as GameState;
     const v = mechOf(pageObs(storeOf(s).getSnapshot().model))!.line;
-    const t = lineTimes(v);
+    const t = v.times.n;
     const html = fightOn(s, desk());
     if (t === 1) expect(html).not.toContain("data-line-times");
     else expect(html).toContain(`data-line-times="${Number(t.toFixed(2))}"`);
-    expect(lineTimes({ lands: [] })).toBe(1);
   });
 });
 
@@ -440,7 +439,7 @@ describe("a fix's words (first-timer 12)", () => {
   it("are each fix's tooltip on the Fix page", () => {
     const f = frameOf("fix");
     const html = pageOf(f.save as GameState, desk(), f.tags);
-    const fixes = tagsWith(html, "data-action-key").filter((t) => /data-tip="Fix /.test(t));
+    const fixes = tagsWith(html, "data-control").filter((t) => /data-tip="Fix /.test(t));
     expect(fixes.length).toBeGreaterThan(0);
     for (const t of fixes) expect(t).toMatch(/data-tip-line="(It costs|Now: |It becomes)/);
   });

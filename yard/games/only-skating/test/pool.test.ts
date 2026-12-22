@@ -25,9 +25,11 @@ function shapeOf(op: Op): string {
   return op.op;
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
-/** A card's clauses at a tier without their numbers, and with only the numbers that scale. */
-const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null])]));
-const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
+/** A card's clauses at a tier without their numbers (a second card made is one more thing to play, no bigger number), and with only the numbers that scale. */
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null, d.to ?? null])]));
+const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || d.act === "fill" || d.act === "suits" || d.act === "later" || c.on === "while" ? [d.n, d.every ?? null] : null))));
+/** How many cards of her hand she may pick to Snap. */
+const picksOf = (f: CardFace): number => f.effect.reduce((n, op) => n + (op.op === "exhaustFromHand" ? op.n : 0), 0);
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 
 /** What a card's fix changes, from its two faces and its line data. */
@@ -37,6 +39,7 @@ function fixOf(def: PlayableCardDef): ReadonlySet<Fix> {
   if (def.base.cost !== def.upgraded.cost) out.add("cost");
   if (d !== null && !sameSymbols(d.symbols[0], d.symbols[1])) out.add("symbols");
   if (faceShape(def.base) !== faceShape(def.upgraded)) out.add("clause");
+  else if (picksOf(def.base) !== picksOf(def.upgraded)) out.add("scale");
   else if (JSON.stringify(def.base.effect) !== JSON.stringify(def.upgraded.effect)) out.add("number");
   const fx = cardFxOf(def)?.fx;
   if (fx !== undefined) {

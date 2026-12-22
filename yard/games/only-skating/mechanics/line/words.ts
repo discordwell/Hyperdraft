@@ -17,12 +17,13 @@
 // One word means one thing (LN450): "the line" is the points, "the bar" the symbols; "adds" and "+N" are points, "puts"
 // is symbols, "Gain" is Block. The parts and the rules keep the same words.
 
-import type { ActionCardDef, Amount, CardDef, CardFace, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
+import { lineOf, notchesOf } from "../state.ts";
 import type { Arm, CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
-import { cardFxOf, cardLineOf, isPlain } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, clauseWords, countSaid, perSaid, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
@@ -78,8 +79,8 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0): string {
   const arm = lineTuning(game).bargain;
   const face = tier > 0 ? card.upgraded : card.base;
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
@@ -91,7 +92,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   for (const op of face.effect as readonly Op[]) {
     if (op.op === "mech" && op.id === LINE && typeof op.n === "number") {
       if (op.ev === "trick") {
-        out.push(...trickSentences(arm, d, tier, op.n, plus));
+        out.push(...trickSentences(arm, d, tier, op.n + more, plus));
         continue;
       }
       if (op.ev === "fx") {
@@ -102,6 +103,10 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
         acts.push(`${capitalize(actClause(op.ev, op.n))}.`);
         continue;
       }
+    }
+    if (op.op === "exhaustFromHand") {
+      out.push(`${wordsOf(game).exhaust ?? "Exhaust"} ${op.n === 1 ? "a card" : `up to ${numberWord(op.n)} cards`} from your hand.`);
+      continue;
     }
     out.push(effectText(tc, [op], face));
   }
@@ -117,15 +122,19 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
 export const STYLE = "Style";
 
 /** A card's words at a tier, for every card carrying `mech.line` (core `cardText`), a Style's its clauses alone; null for any other card, which the chassis words. */
-export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function lineCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   if (card.type === "junk") return null;
   const does = cardFxOf(card);
   if (card.type === "habit") return does === null ? null : [`${STYLE}.`, ...does.fx[at(tier)].map((c) => clauseWords(c, true, lineTuning(game).bargain))].join(" ");
   const line = cardLineOf(game, card);
   // Razor Tail's plain cards say that they Snap, as a card that Snaps by itself does.
   const snaps = line !== null && isPlain(line, tier) && held?.includes("razor_tail") === true;
-  const d = line ?? (does === null ? null : { ...does, symbols: [{}, {}] as const });
-  return d === null ? null : dataWords(game, card, d, tier, held, snaps);
+  // The ground she skates it on is known only in a fight.
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight) }, now?.card);
+  const d = her !== null ? her.d : does === null ? null : { ...does, symbols: [{}, {}] as const };
+  // The Best Trick Medal changes what the words mean, so it changes the words.
+  const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more);
+  return words !== null && held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line") : words;
 }
 
 /** The trick operation's clause (the card op's `text`), as core words a face op by op: "+9 to the line". */
@@ -238,7 +247,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.marks", text: "Grabbed: you cannot ride while the grabber stands, and you land on him. Roped: you cannot play grinds next turn. Whistled: you cannot ride next turn. Sand takes from your next landing. Marked: your next landing is a fifth smaller. Heckled: next turn a trick of the same kind as the one before it scores nothing. Framed: your best trick scores only when you land on the foe who framed it." },
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. The Forewarned hide theirs while your line rides. Land to see them." },
     { id: "line.velvet", text: `Velvet's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then the Receiver's arm reaches out of her, harder every turn, until you land on her again and it comes out at full health.` },
-    { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. Its hits get harder every turn." },
+    { id: "line.receiver", text: "Whatever Block you have left after the Receiver hits, it takes and wears. It takes the Block you keep as it comes out, too. It hits harder every turn, and harder by half the Block it wears." },
     { id: "line.first-turn", text: "No rule stops a first-turn win, a boss's included." },
     { id: "line.no-countdown", text: "Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number." },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

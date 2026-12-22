@@ -34,7 +34,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out.",
+      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
   ],
@@ -79,26 +79,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Does a loud card frighten what is already in the cage?",
       a: "Yes. Loud lands on everything not shut in, so noise made after a break adds panic in the cage. Make the noise first.",
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
-    },
-  ],
-  "t:counts-your-cards": [
-    {
-      id: "draw-price",
-      q: "Does it cost anything to draw more cards?",
-      a: "No, drawing is free. But while a thing that counts your draws is loose, each extra card past the first gives the cage panic: 1, then 2, then 3. The draw pile shows what the next one gives.",
-      also: ["Is drawing cards free?", "Should I play every draw card?", "What does the number on the draw pile mean?", "Why did the cage get panic when I drew a card?"],
-    },
-    {
-      id: "stop-counting",
-      q: "How do I stop a thing counting my cards?",
-      a: "Get it into the cage. It counts only while it is loose, and the card that runs it in is not counted. Or stop in time: each turn it counts from none.",
-      also: ["What do I do about a thing that counts my cards?", "How do I beat the Thing up the Flagpole?"],
-    },
-    {
-      id: "own-panic-off",
-      q: "How do I get rid of the cage's own panic?",
-      a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
-      also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the cage's panic last until next turn?"],
     },
   ],
   "t:bag": [
@@ -362,7 +342,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, bosses and other big things have ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
+      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],

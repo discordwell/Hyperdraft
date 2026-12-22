@@ -16,7 +16,7 @@ describe("the Kennel Dog", () => {
     const f = foeFight(["kennel_dog", "monitor"], ["encore", "put_up_bars"], { hard });
     const g = playIn(f, 0);
     expect([landed(g), fright(g)]).toEqual([3, [3 + n, 3 + n]]);
-    expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n }]);
+    expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n, to: f.things }]);
     expect(g.said).toEqual([`The barking makes the noise of Encore land ${n} harder.`]);
     const { screen } = observe(f.game, f.s);
     expect(screen.view === "encounter" ? screen.hand[0]!.text : "").toMatch(/Loud 3\.$/);
@@ -30,7 +30,7 @@ describe("the Kennel Dog", () => {
     // Surprise!: 5, and Loud 1.
     const g = playIn(f, 0, 3);
     expect([fright(g).slice(1), lineOf(g, 0).panic]).toEqual([[7, 7, 12], 7]);
-    expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n: 6 }]);
+    expect(g.signs).toEqual([{ foe: f.things[0], kind: "barks", on: { card: f.hand[0] }, n: 6, to: f.things }]);
   });
 
   // Regression (the foes' critic, 2026-12-22): added to the card's Loud, three dogs made every Loud 1 card a Loud 7, and a
@@ -61,6 +61,13 @@ describe("the Kennel Dog", () => {
     expect(fright(playIn(f, 0))).toEqual([3 * 2 + 2, 3 * 2 * 2 + 2]);
   });
 
+  it("the sign names who hears it, and leaves out Left Shoes in the air", () => {
+    const f = foeFight(["kennel_dog", "shoes", "shoes"], ["encore"], { hard: true });
+    const g = playIn(f, 0);
+    // The second heap hops on his odd cards.
+    expect([g.signs.find((x) => x.kind === "barks")!.to, fright(g)]).toEqual([[f.things[0], f.things[1]], [5, 5, 0]]);
+  });
+
   it("what does not hear the noise does not hear the barking, whoever stands in front", () => {
     expect(fright(playIn(foeFight(["kennel_dog", "quiet", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
     expect(fright(playIn(foeFight(["quiet", "kennel_dog", "monitor"], ["encore"], { hard: true }), 0))).toEqual([0, 0, 0]);
@@ -78,9 +85,9 @@ describe("the Kennel Dog", () => {
     expect(fright(turn.after)[2]).toBe(10);
   });
 
-  it("nerve 20, push 8, a nip of 5 on its first turn, then 5 twice and 11", () => {
+  it("nerve 20, push 6, a nip of 5 on its first turn, then 5 twice and 11", () => {
     const f = foeFight(["kennel_dog"]);
-    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 8]);
+    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 6]);
     const first = asShown(f), second = asShown(first.after);
     expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 10, 11]);
   });

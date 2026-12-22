@@ -2,13 +2,14 @@
 // core starts it, goes from stop to stop, closes each fight as won and answers each choice through the functions a
 // player's step calls. Only the road is laid here, one stop a row in place of a map, so that it is the way asked for.
 
-import type { Action, ActNo, CaseId, Game, GameState, MapState, MapStop, RelicDef, Sim, StopKind } from "@yard/core";
+import type { Action, ActNo, CaseDef, CaseId, Game, GameState, MapState, MapStop, PayWay, RelicDef, Sim, StopKind } from "@yard/core";
 import {
   LAST_STOP,
   SCHEMA,
   actRulesOf,
   boardAction,
   boardActions,
+  cardsBeside,
   cardsForSale,
   choosingAt,
   createLog,
@@ -27,8 +28,10 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
+import { layAct, layings } from "./core-acts.ts";
+import type { Tally } from "./core-acts.ts";
 import { followAny } from "./core-board.ts";
-import { BOSS, kindsBehind, stopGroups } from "./core-stops.ts";
+import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
 
@@ -53,11 +56,37 @@ function evenPages(game: Game): Game {
   return { ...game, content: { ...game.content, relics: Object.fromEntries(relics.map(([id, r]) => [id, plain(r)])) as typeof game.content.relics } };
 }
 
+/**
+ * The game with each fight that pays by how it ended (core's `PayWay`) ended the way that pays its page of cards, where one
+ * does. A fight dealt here is won with the room as it opened, so Two Undertakers paid as with both of them standing, and no
+ * run was dealt its cards (Harrow, 2026-12-22): he ends it for what he wants of it, as he takes what he may.
+ */
+function endedForCards(game: Game): Game {
+  const cases = Object.entries(game.content.cases);
+  const best = (c: CaseDef): PayWay | undefined => (c.pays === undefined || c.pays.length < 2 ? undefined : c.pays.find((w) => w.card));
+  if (!cases.some(([, c]) => best(c) !== undefined)) return game;
+  const ended = (c: CaseDef): CaseDef => {
+    const way = best(c);
+    return way === undefined ? c : { ...c, pays: [{ ...way, when: [] }] };
+  };
+  return { ...game, content: { ...game.content, cases: Object.fromEntries(cases.map(([id, c]) => [id, ended(c)])) as typeof game.content.cases } };
+}
+
+/**
+ * The game with every fight's page of cards the size its plan counts, which the page says (core.ts `earned`), where the
+ * game's module counts them by how the fight was fought (core's `Mechanic.offer`). A fight dealt here is won with the room
+ * as it opened, so each paid the least (Everybody Back In, 2026-12-22: two cards for an empty cage, where the plan counts three).
+ */
+function pagesAsCounted(game: Game): Game {
+  const { offer, ...defining } = game.rules.mechanics.defining;
+  return offer === undefined ? game : { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+}
+
 /** More steps than any run takes: a run that takes more is caught in a circle. */
 const STEPS = 2000;
 
 export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "deal"> = {}): Deal {
-  const game = evenPages(own.deal?.game ?? source.game);
+  const game = pagesAsCounted(endedForCards(evenPages(own.deal?.game ?? source.game)));
   const mapped = onMap(game);
   const roads = roadsOf(game);
   const log = createLog(false);
@@ -128,7 +157,7 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
           break;
         }
         case "fence":
-          lay({ sale: [...cardsForSale(screen.stock).map((c) => `c:${c.slot.offer.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
+          lay({ sale: [...[...cardsForSale(screen.stock).map((c) => c.slot.offer), ...cardsBeside(screen.stock)].map((c) => `c:${c.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
           fenceAction(sim, { t: "leaveFence" });
           break;
         case "study":
@@ -157,18 +186,29 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
 
 /** Lays an act's road along the stops of a way: the kinds the game would put there, each fight one of its kind's pool, none twice until all have stood. */
 function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below: number) => number) => MapState {
-  const behind = new Map<string, ReturnType<typeof kindsBehind>>();
+  const known = new Map<string, ReturnType<typeof kindsBehind>>();
   const kindsAt = (act: ActNo, stop: StopId): ReturnType<typeof kindsBehind> => {
     const key = `${act} ${stop}`;
-    const known = behind.get(key);
-    if (known !== undefined) return known;
+    const had = known.get(key);
+    if (had !== undefined) return had;
     const rules = actRulesOf(game, act)!;
-    const group = stopGroups(rules).find((g) => g.id === stop);
+    const group = eachKind(stopGroups(rules)).find((g) => g.id === stop);
     if (group === undefined) throw new Error(`${stop} is no stop of ${game.content.name}'s map`);
     const kinds = kindsBehind(game, act, rules, group);
     if (kinds.length === 0) throw new Error(`no ${stop} stands in act ${act}`);
-    behind.set(key, kinds);
+    known.set(key, kinds);
     return kinds;
+  };
+  const maps = new Map<ActNo, readonly Tally[]>();
+  /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
+  const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
+    const rows = maps.get(act) ?? layAct(game, layings(game), act).behind ?? [];
+    maps.set(act, rows);
+    const here = Object.entries(rows[row] ?? {});
+    let at = pick(here.reduce((n, [, stood]) => n + stood, 0));
+    const [kind] = here.find(([, stood]) => (at -= stood) < 0) ?? [];
+    if (kind === undefined) throw new Error(`no hidden stop stands at row ${row + 1} of act ${act}`);
+    return kind;
   };
   return (act, way, pick) => {
     const rules = actRulesOf(game, act)!;
@@ -178,7 +218,7 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
       const to = row + 1 < way.length ? [stopId(row + 1, 0)] : [];
       const at = { id: stopId(row, 0), row, col: 0, to };
       if (stop === BOSS) return { ...at, kind: LAST_STOP, case: null };
-      const kinds = kindsAt(act, stop);
+      const kinds = kindsAt(act, stop === HIDDEN ? turnsOut(act, row, pick) : stop);
       const drawn = kinds.filter((k) => k.def.weight > 0);
       const kind = kinds.find((k) => k.kind === (through[row] as StopKind | undefined)) ?? drawn[pick(drawn.length)] ?? kinds[0]!;
       if (kind.cases.length === 0 || kind.def.dealt === "entered") return { ...at, kind: kind.kind, case: null };

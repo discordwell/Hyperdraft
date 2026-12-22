@@ -1,7 +1,6 @@
-// The train's numbers and switches at the draft numbers of docs/yard/last-train/mechanic/synthesis.md (sections 3, 8.3,
-// 10 and 12.3; LN285, LN286). A3, A4 and A6 set the game's numbers; these are the probe's. The pack states every key
-// under `content.tuning.mech.train`, so an override or a fork's arm reaches each by path; the module reads them through
-// `trainTuning`, never from this constant. Owned by the T4 architect.
+// The train's numbers and switches. The pack states every key under `content.tuning.mech.train`, so an override or a
+// fork's arm reaches each by path; the module reads them through `trainTuning`, never from this constant. The section
+// numbers are docs/yard/last-train/mechanic/synthesis.md's.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { TrainGameTuning, TrainTuning } from "../types.ts";
@@ -18,6 +17,10 @@ export const TRAIN_TUNING: TrainTuning = {
   // 3.4, 14 decision 4, fork F2; 8.3's Bigger Whistle.
   highball: 2,
   biggerWhistle: 1,
+  // Wide open is a highball and a fire: 1 more. At 2 more it needs a turn saved for, and is pulled a third as often.
+  wideOpen: 1,
+  // What a carriage that burns up does to every foe.
+  burnUp: 3,
   // 3.3, LN285 fork chain: closed on `loop` by T5 r1 (bible/forks.json `settled`): the Works deck's best turn 76 against
   // 40 and its late growth 1.57 against 1.52, no fight capped on either arm, a tie going to swing.
   chain: "loop",

@@ -30,8 +30,6 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { thingDataOf } from "../../mechanics/cage/data.ts";
-import { TALLY_NAME } from "../../mechanics/cage/tally-words.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import { likes, watching } from "../dress.tsx";
@@ -87,8 +85,6 @@ describe("the beast's terms where its pages draw them", () => {
       ...Object.values(game.content.relics).map((d) => relicText(tc, d)),
       ...(game.statuses ?? []).map((d) => d.note ?? ""),
       ...Object.values(game.content.enemies).flatMap((d) => (d.traits ?? []).flatMap((x) => [x.name, x.says])),
-      // A thing that counts his cards says so on its mark (2026-12-22; a trait until the Flagpole's question took its place).
-      ...Object.values(game.content.enemies).flatMap((d) => ((t) => (t === undefined ? [] : [TALLY_NAME[t.of]]))(thingDataOf(game, d.id)?.tally)),
       ...terms.terms.flatMap((t) => t.page),
     ];
     const found = new Set(said.flatMap((x) => findTerms(compiled, x).map((h) => h.term.id)));
@@ -290,8 +286,9 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed")))) expect(signOver(markup, "e1").glyph, on).toBe("unread");
-    for (const [on, markup] of drawnOn(roomWith("padded", FIVE("under_bed"), [["under_bed", 1]]))) expect(signOver(markup, "e1").glyph, on).toBe("hit");
+    // The Office Chair, third among the crates, hides as they come in.
+    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed")))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
+    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]]))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
