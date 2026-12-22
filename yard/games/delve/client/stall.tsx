@@ -313,12 +313,17 @@ function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null;
       ) : (
         <TakeOutPress s={s} tip={tip} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(as, over) }}>
           <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)") }}>
-            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)", ...ink.picture }}>
-              <Glyph name="out" size={Math.round(glyph * 0.6)} />
-            </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
-              Take a card out
-            </span>
+            {/* Used, the tile holds the mark alone: its own picture and words under the mark read as neither. */}
+            {s.removal !== "used" && (
+              <>
+                <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)", ...ink.picture }}>
+                  <Glyph name="out" size={Math.round(glyph * 0.6)} />
+                </span>
+                <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
+                  Take a card out
+                </span>
+              </>
+            )}
           </span>
           {s.removal === "used" && <SoldMark glyph="out" />}
         </TakeOutPress>
