@@ -103,9 +103,9 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
 
 /**
  * How each kind is drawn. `ground`: on the block itself, under what lies there, a pick or a Hound by its own picture
- * alone (foe-things.tsx). `tag`: a glyph and its number on the thing. `range`: along the blocks from `block` to `to`. `rank`: which mark a thing with two wears, the highest. `good`:
- * it is to her gain, so its tag is in her own green, never the foes' rose. `blow`: each one lands by itself, so a thing
- * two land on shows both.
+ * alone (foe-things.tsx). `tag`: a glyph and its number on the thing. `range`: along the blocks from `block` to `to`.
+ * `rank`: which mark a thing with two wears, the highest. `good`: it is to her gain, so its tag is in her own green,
+ * never the foes' rose. `blow`: each one lands by itself, so a thing two land on shows both.
  */
 type SignLook = { readonly as: "ground" | "tag" | "range"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
