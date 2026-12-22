@@ -87,7 +87,9 @@ describe("the rehearsal of a planned turn", () => {
       const s = scoreOf(b);
       const comes = b.verdict === "wins" ? [] : b.lanes.filter((l) => l.comes && !l.hidden);
       expect(new Set(s.strikes.map((x) => x.ref))).toEqual(new Set(comes.map((l) => l.ref)));
-      const order = b.outcome!.after.hunt.map((h) => h.ref).filter((ref) => s.strikes.some((x) => x.ref === ref));
+      // Where the stones wait there is no telling yet.
+      if (b.outcome === null) continue;
+      const order = b.outcome.after.hunt.map((h) => h.ref).filter((ref) => s.strikes.some((x) => x.ref === ref));
       expect([...s.strikes].sort((x, y) => x.at - y.at).map((x) => x.ref)).toEqual([...order, ...s.strikes.map((x) => x.ref).filter((f) => !order.includes(f))]);
       for (const l of comes) {
         const met = metIn(s, 0, s.total, () => 1).filter((q) => q.kind === "strike" && q.ref === l.ref);

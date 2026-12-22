@@ -12,7 +12,7 @@ import type { Scene } from "./scene.ts";
 import { sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER } from "./skin-paint.ts";
-import { fishSize, ghostsAt } from "./stand.ts";
+import { fishSize, ghostsAt, guardSpot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -49,13 +49,15 @@ export type Waits = Pt & { readonly art: string; readonly name: string; readonly
 export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; readonly kin: Coming["kin"] })[]; readonly kin: readonly Waits[] };
 
 /** Where the kin still to come wait: one under another down the water's right edge, each turn's under its number, the soonest first. */
-export function edgeOf(comes: readonly Coming[], m: Measure): Edge {
+export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
+  const { comes } = b;
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const x = m.W - 38;
   const n = comes.reduce((a, c) => a + c.kin.length, 0);
-  const top = m.y(336);
+  // Clear of what is said under his life.
+  const top = m.y(336) + (b.hunter?.view?.second != null ? 34 : 0);
   const foot = m.H - 12;
   // As many as there are stand in what height there is.
   const each = Math.min(50, (foot - top - comes.length * (size + 6)) / Math.max(1, n));
@@ -73,9 +75,33 @@ export function edgeOf(comes: readonly Coming[], m: Measure): Edge {
   return { turns, kin };
 }
 
+/** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
+function alsoGuards(g: G, s: Scene): void {
+  for (const f of s.board.fish) {
+    const way = f.order.kind === "g" || f.order.guards === undefined ? undefined : s.lanes.get(f.order.guards)?.way;
+    const a = s.actor(f.fig);
+    if (way === undefined || a === undefined || s.hand?.id === f.id) continue;
+    const to = guardSpot(way, 0, 1, s.m);
+    g.save();
+    g.lineCap = "round";
+    g.setLineDash([2, 13]);
+    g.lineDashOffset = -s.clock * 16;
+    for (const [w, ink] of [[9, C.ink], [5, C.foam]] as const) {
+      g.strokeStyle = ink;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.quadraticCurveTo((a.x + to.x) / 2, Math.min(a.y, to.y) - 40, to.x, to.y);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
 /** Every pale shape there is now. */
 export function paintPale(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock } = s;
+  alsoGuards(g, s);
   const at = ghostsAt(b as Board, s.spots, m);
   for (const x of b.ghosts) {
     const p = at.get(x.id);
@@ -84,5 +110,5 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     if (!x.goes) nest(g, p, clock);
     pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: fishSize(x).h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : 0.66);
   }
-  for (const k of edgeOf(b.comes, m).kin) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  for (const k of edgeOf(b, m).kin) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
 }

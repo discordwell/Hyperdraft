@@ -47,6 +47,8 @@ const sentence = (why: string | null | undefined): string => {
 };
 
 type May = (fish: number, order: OrderChoice) => boolean;
+/** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
+type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
 class Live {
   scene: Scene | null = null;
@@ -58,6 +60,7 @@ class Live {
   private stage: (() => void) | null = null;
   private word: Word | null = null;
   private words = 0;
+  private put: Put = (_, place) => place;
 
   // ---- the page's side
 
@@ -86,7 +89,10 @@ class Live {
       const key = actKey(this.scene!.fish(h.id)?.view ?? null);
       if (key === null) return (this.fish = null);
       if (this.fish?.t !== "key" || this.fish.key !== key) this.fish = { t: "key", key };
-    } else if (this.fish?.t !== "fish" || this.fish.follower !== h.id || !sameOrder(this.fish.order, h.order)) this.fish = { t: "fish", follower: h.id, order: h.order };
+    } else {
+      const order = this.put(h.id, h.order);
+      if (this.fish?.t !== "fish" || this.fish.follower !== h.id || !sameOrder(this.fish.order, order)) this.fish = { t: "fish", follower: h.id, order };
+    }
     return this.fish ?? this.card;
   };
   mathOn = (): boolean => this.math;
@@ -115,7 +121,8 @@ class Live {
   }
 
   /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
-  show(board: Board, m: Measure, may: May, atOnce = false): void {
+  show(board: Board, m: Measure, may: May, put: Put, atOnce = false): void {
+    this.put = put;
     let s = this.scene;
     if (s === null || s.board.key !== board.key) {
       this.spots.clear();
@@ -245,12 +252,13 @@ class Live {
     const a = s.actor(`f${h.id}`);
     if (!back) {
       if (h.refused !== null) this.say(h.refused === "act" ? sentence(s.fish(h.id)?.act?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
-      if (!h.act && h.order.kind !== "r") this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
+      // One that strikes and is given a guard beside it strikes from where it was.
+      if (!h.act && h.order.kind !== "r" && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
       if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });
     }
     this.told();
     this.draw();
-    return back ? null : { fish: h.id, order: h.order, act: h.act };
+    return back ? null : { fish: h.id, order: h.act ? h.order : this.put(h.id, h.order), act: h.act };
   }
 
   /**
