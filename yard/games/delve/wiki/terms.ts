@@ -119,6 +119,7 @@ function countTerms(c: Count): TermId[] {
       return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
     case "hand":
+    case "lost":
     case "own":
       return [];
   }
@@ -503,7 +504,7 @@ export const terms: GameTerms = {
       // Lower case, and "Block 2" as the narration names one: the genre's Block is Guard (W1 r1 p1, looker-rules F3).
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
-      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands the blocks you leave empty: next turn the card laid on one gains tiers."],
+      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
       rules: ["course.width", "course.stands", "course.full", "course.sand"],
     }),
     row({
@@ -524,7 +525,7 @@ export const terms: GameTerms = {
       page: [
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
-        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands works at the tier it last fired at until it fires again.",
+        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again.",
         "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
@@ -638,7 +639,7 @@ export const terms: GameTerms = {
         "A wall stands with the health its card says when it first fires, and gains its number again at each later fire.",
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
-        "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher.",
+        "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher, and the wall just left of the Rebuild is thrown at the front foe at each Work.",
       ],
       rules: ["course.guard-first", "course.wall-flat"],
     }),
@@ -726,7 +727,7 @@ export const terms: GameTerms = {
         "A hit on Wren meets her Guard first, then her walls, then her.",
         "Her Guard is gone as her next turn starts.",
         "To keep half of it to her next turn, have a Standing Stone standing.",
-        "After Get Behind the Wall her walls meet each hit before it, until her next turn.",
+        "After Get Behind the Wall her walls meet each hit before it, until her next turn. The Guard she has left then hits the front foe.",
         "On the meadow a hit from a foe in the dark passes Guard.",
         "Foes gain Guard by their moves, and a hit takes it before their health.",
       ],

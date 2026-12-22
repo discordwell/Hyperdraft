@@ -167,7 +167,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, again: [], builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -714,9 +714,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     b.width = 0;
   }
   c.built.sort((x, y) => x.at - y.at);
-  // Sand the Blocks: each block nothing stood on or was laid on as this Work fired, a thawed one among them.
+  // Sand the Blocks: its own block, and each nothing stood on or was laid on as this Work fired, a thawed one among them.
   if (w.sand > 0) {
-    const left = emptyBlocks(slots, len);
+    const left = [...w.sandOn, ...emptyBlocks(slots, len)].sort((x, y) => x - y);
     if (left.length > 0) {
       c.sand = Object.fromEntries(left.map((b) => [String(b), w.sand]));
       port.emit("sanded", left.length);

@@ -52,7 +52,26 @@ from src.cards.hearthstone.warlock import SOULFIRE, DOOMGUARD, SUCCUBUS
 from src.cards.hearthstone.hunter import TRACKING
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -102,7 +121,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -119,12 +140,13 @@ def play_from_hand(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -239,7 +261,7 @@ class TestSapBounce:
         )
 
     def test_sap_with_full_hand_goes_to_hand_anyway(self):
-        """Sap with opponent at 10 cards goes to hand anyway (engine doesn't enforce limit on RETURN_TO_HAND)."""
+        """Sap with the opponent at 10 cards: the minion goes to its owner's graveyard (HS-6's hand limit)."""
         game, p1, p2 = new_hs_game()
 
         # Fill P2's hand to 10
@@ -255,11 +277,11 @@ class TestSapBounce:
         p2_hand_after = get_hand_size(game, p2)
         battlefield_after = len(get_battlefield_minions(game))
 
-        # Current implementation: RETURN_TO_HAND doesn't enforce hand size limit
-        # Hand can exceed 10 temporarily
-        assert p2_hand_after == p2_hand_before + 1, (
-            f"P2 hand should increase by 1 (no limit on RETURN_TO_HAND), went from {p2_hand_before} to {p2_hand_after}"
+        # A card returned to a full hand is burned, as an overdrawn card is.
+        assert p2_hand_after == p2_hand_before == 10, (
+            f"P2 hand should stay at 10, went from {p2_hand_before} to {p2_hand_after}"
         )
+        assert enemy_yeti.zone == ZoneType.GRAVEYARD
         assert battlefield_after == battlefield_before - 1, (
             f"Minion should be removed from battlefield, went from {battlefield_before} to {battlefield_after}"
         )
@@ -303,7 +325,7 @@ class TestVanishBounce:
         )
 
     def test_vanish_with_full_hand_exceeds_limit(self):
-        """Vanish with full hand exceeds limit (RETURN_TO_HAND doesn't enforce hand size)."""
+        """Vanish with 9 cards in hand: one minion returns, the hand is full, the others are burned (HS-6)."""
         game, p1, p2 = new_hs_game()
 
         # P2 has 9 cards in hand
@@ -321,11 +343,11 @@ class TestVanishBounce:
 
         p2_hand_after = get_hand_size(game, p2)
 
-        # Current implementation: all 3 minions return (9+3=12)
-        # Hand size limit is only enforced on DRAW and ADD_TO_HAND, not RETURN_TO_HAND
-        assert p2_hand_after == p2_hand_before + 3, (
-            f"P2 hand should increase by 3 (all minions returned), went from {p2_hand_before} to {p2_hand_after}"
+        # The first minion returned fills the hand; the other two go to the graveyard.
+        assert p2_hand_after == 10, (
+            f"P2 hand should be 10 (one minion returned), went from {p2_hand_before} to {p2_hand_after}"
         )
+        assert sorted(m.zone.name for m in (m1, m2, m3)) == ["GRAVEYARD", "GRAVEYARD", "HAND"]
 
     def test_vanish_on_empty_board_no_error(self):
         """Vanish on empty board doesn't cause errors."""
@@ -775,7 +797,7 @@ class TestHandSizeLimits:
         )
 
     def test_bounce_to_10_card_hand_exceeds_limit(self):
-        """Bounce to 10-card hand exceeds limit (RETURN_TO_HAND doesn't enforce)."""
+        """Bounce to a 10-card hand: the minion goes to the graveyard, the hand stays at 10 (HS-6)."""
         game, p1, p2 = new_hs_game()
 
         # P2 has 10 cards
@@ -792,10 +814,11 @@ class TestHandSizeLimits:
         p2_hand_after = get_hand_size(game, p2)
         battlefield_after = len(get_battlefield_minions(game))
 
-        # RETURN_TO_HAND doesn't enforce hand size limit
-        assert p2_hand_after == p2_hand_before + 1, (
-            f"Hand should exceed 10 (11), got {p2_hand_after}"
+        # A card returned to a full hand is burned, as an overdrawn card is.
+        assert p2_hand_after == p2_hand_before == 10, (
+            f"Hand should stay at 10, got {p2_hand_after}"
         )
+        assert enemy_yeti.zone == ZoneType.GRAVEYARD
         assert battlefield_after == battlefield_before - 1, (
             f"Minion should be bounced"
         )

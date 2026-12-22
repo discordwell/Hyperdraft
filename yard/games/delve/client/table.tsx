@@ -1589,7 +1589,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
   // Wall and Raise the Fold were one stack of blocks).
   if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
-  // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
+  // On the course every card wears its glyph where no picture can be drawn, so no two cards of the starter share one there (T7 r2 fixer,
   // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
   // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
   // The Mattock wears its own head, never the lump of ore (G2 r2, looker-first-timer F5: read as a card about ore, and its
@@ -1602,6 +1602,12 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("twice")) return "twice";
   if (has("widen")) return "width";
   if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) return "ore";
+  // The cards of the hand wear the mark they put on what they change (2026-12-22): laid, a card shows a phone its sign
+  // alone, and Crust of Bread and Clear the Rubble wore the spike, Set Aside and Bright as Day a plain card.
+  if (has("keep")) return "kept";
+  if (has("fireHand")) return "fires";
+  if (has("exhaustJunk")) return "exhausted";
+  if (has("mend") && has("hitPer")) return "health";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
@@ -1666,11 +1672,13 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }
 
-/** For a card that mends what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
+/** For a card that mends and hits for what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
 function lostSoFar(o: Observation, data: CourseCardData | null): string {
   if (data?.ops.some((op) => op.op === "mend") !== true) return "";
-  const lost = (encounterOf(o)?.mech?.["course"] as CourseView | undefined)?.lost;
-  return lost === undefined ? "" : lost === 0 ? " Their last turn took nothing." : ` Their last turn took ${lost}.`;
+  const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
+  if (c === undefined) return "";
+  const took = [...(c.lost > 0 ? [`${c.lost} from you`] : []), ...(c.wallsLost > 0 ? [`${c.wallsLost} from your walls`] : [])];
+  return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
 /** A card the page draws: its face and the sentence its tooltip says. */
@@ -1851,22 +1859,38 @@ export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid
   return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
 }
 
-/** Where a held card is: the drop target under the pointer, and where on the card it is held. */
-export type Held = { readonly uid: number; readonly over: string | null; readonly grab: { readonly x: number }; readonly w: number };
+/** Where a held card is: the pointer, the drop target under it and where that stands, and where on the card it is held. */
+export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly x: number; readonly grab: { readonly x: number }; readonly w: number };
+
+/** Over the very middle of a block, a card two blocks wide lies as much on the blocks before it as on those after: it goes on from there. */
+const LIES_ON = 0.1;
+
+/**
+ * The first blocks a card `width` blocks wide may take under a pointer on block `block`, the nearest to where the card lies
+ * first: each set of blocks holds the pointer's own. A card held by its middle over the line between two blocks lies on
+ * those two. Regression (a player's notes, 2026-12-22): a hand card went by the pointer's block as its first, so a Mattock
+ * let go over blocks 2 and 3 was laid on 3 and 4.
+ */
+export function liesOn(h: Held, block: number, width: number): readonly number[] {
+  const along = h.on == null || h.on.w <= 0 ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
+  const lies = block + along - (h.grab.x / Math.max(1, h.w)) * width + LIES_ON;
+  return Array.from({ length: width }, (_, k) => block - k).sort((a, b) => Math.abs(a - lies) - Math.abs(b - lies));
+}
 
 /**
  * What letting a held card go here does: the key of its lay, move or lift; why the block refuses it; or null where it
  * does nothing (a hand card off the course, a laid card where it already lies). The page's what-if and the drop both read
- * it, so the drop is what was shown. A laid card held off the course goes back to the hand. A wide laid card goes by
- * the half it is held by: held by its second block, it is that block the pointer places.
+ * it, so the drop is what was shown. A laid card held off the course goes back to the hand. A wide card takes the blocks it
+ * lies over (`liesOn`), or the next nearest where those refuse it.
  */
 export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: Held): { readonly key: ActionKey } | { readonly why: string; readonly at: number } | null {
   const block = h.over?.startsWith("block:") === true ? Number(h.over.slice("block:".length)) : null;
   const laid = turn.moves[h.uid] !== undefined;
   if (block === null) return laid ? { key: KEY.lift(h.uid) } : null;
   const width = turn.widths[h.uid] ?? 1;
-  const half = laid ? Math.min(width - 1, Math.max(0, Math.floor((h.grab.x * width) / Math.max(1, h.w)))) : 0;
-  const r = putFor(turn, h.uid, block - half);
+  const spots = liesOn(h, block, width).map((at) => (laid ? putFor(turn, h.uid, at) : (turn.spots[h.uid]?.[at] ?? null)));
+  // Where it lies already, a laid card goes nowhere, whatever other blocks would take it.
+  const r = laid && spots[0] === null ? null : (spots.find((s) => s !== null && "key" in s) ?? putFor(turn, h.uid, block));
   return r === null || "key" in r ? r : { why: r.why, at: block };
 }
 

@@ -23,11 +23,13 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from src.engine.queries import is_creature
+from typing import Callable
 
 from src.cards.interceptor_helpers import (
     create_target_choice,
     create_modal_choice,
+    make_as_enters,
     make_etb_trigger,
     make_death_trigger,
     make_saga_setup,
@@ -37,6 +39,8 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve, ModeSpec,
     # Phase 5b: divide-damage resolver (Twin Bolt et al.)
     make_divide_damage_resolve,
+    # Card helpers shared by the real sets
+    counter_unless_paid, discard_a_card, mana_value, resolving, target_id_groups,
 )
 
 # Phase 5b cast-time target requirements
@@ -922,41 +926,6 @@ def perennation_resolve(targets: list, state: GameState) -> list[Event]:
 # -----------------------------------------------------------------------------
 
 # COORDINATED MANEUVER - Choose one: damage or destroy enchantment
-def _coordinated_maneuver_mode_0_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Coordinated Maneuver mode 0 - deal damage to creature/planeswalker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    # Count creatures controlled by caster
-    creature_count = len([o for o in state.objects.values()
-                          if o.zone == ZoneType.BATTLEFIELD and
-                          o.controller == choice.player and
-                          CardType.CREATURE in o.characteristics.types])
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': creature_count, 'source': choice.source_id, 'is_combat': False},
-        source=choice.source_id
-    )]
-
-
-def _coordinated_maneuver_mode_1_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Coordinated Maneuver mode 1 - destroy enchantment."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def _coordinated_maneuver_mode_damage(state, caster_id, spell_id, targets=None):
     """Mode 1: deal damage equal to your creature count."""
     if not targets:
@@ -982,12 +951,6 @@ def _coordinated_maneuver_mode_destroy(state, caster_id, spell_id, targets=None)
         payload={'object_id': targets[0].id},
         source=spell_id, controller=caster_id,
     )]
-
-
-def coordinated_maneuver_resolve(targets: list, state: GameState) -> list[Event]:
-    """Wrapper to ensure the function name is still bound (engine introspection
-    may look it up by name). The real resolver is make_modal_resolve below."""
-    return []
 
 
 # SARKHAN'S RESOLVE - Choose one: +3/+3 or destroy creature with flying
@@ -1284,15 +1247,12 @@ def wail_of_war_resolve(targets: list, state: GameState) -> list[Event]:
 # DISPELLING EXHALE - Counter unless pays {2} (or {4} with Dragon beheld)
 def _dispelling_exhale_execute(choice, selected, state: GameState) -> list[Event]:
     """Execute Dispelling Exhale - counter spell unless controller pays."""
-    target_id = selected[0] if selected else None
-    if not target_id:
+    target = state.objects.get(selected[0]) if selected else None
+    if target is None or target.zone != ZoneType.STACK:
         return []
-    cost = 4 if choice.callback_data.get('dragon_beheld') else 2
-    return [Event(
-        type=EventType.COUNTER_SPELL_UNLESS_PAY,
-        payload={'spell_id': target_id, 'cost': cost},
-        source=choice.source_id
-    )]
+    cost = 4 if getattr(choice, 'callback_data', {}).get('dragon_beheld') else 2
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=choice.source_id,
+                               mana_cost=f"{{{cost}}}")
 
 
 def dispelling_exhale_resolve(targets: list, state: GameState) -> list[Event]:
@@ -1311,23 +1271,14 @@ def dispelling_exhale_resolve(targets: list, state: GameState) -> list[Event]:
     return events
 
 
-def spectral_denial_resolve(targets: list, state: GameState) -> list[Event]:
-    """Resolve Spectral Denial: Counter target spell unless controller pays {X}.
-
-    Phase 5b: target picking happens at cast time via ``target_requirements``.
-    """
-    caster_id, spell_id = _find_spell_on_stack(state, "Spectral Denial")
-    events: list[Event] = []
-    if not (targets and targets[0]):
-        return events
-    class _SyntheticChoice:
-        source_id = spell_id
-        player = caster_id
-    synth = _SyntheticChoice()
-    for t in targets[0]:
-        tid, is_player = normalize_target(t, state)
-        events.extend(_spectral_denial_execute(synth, [tid], state))
-    return events
+def spectral_denial_resolve(targets: list, state: GameState, x_value: int = 0) -> list[Event]:
+    """Spectral Denial: counter target spell unless its controller pays {X}."""
+    _, spell_id = _find_spell_on_stack(state, "Spectral Denial")
+    target = state.objects.get(normalize_target(targets[0][0], state)[0]) if targets and targets[0] else None
+    if target is None or target.zone != ZoneType.STACK:
+        return []
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell_id,
+                               mana_cost=f"{{{x_value}}}")
 
 
 # =============================================================================
@@ -1733,6 +1684,92 @@ def watcher_of_the_wayside_setup(obj: GameObject, state: GameState) -> list[Inte
 # CARD DEFINITIONS
 # =============================================================================
 
+
+def ugin_eye_of_the_storms_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Cast triggers that exile a coloured permanent; +2, 0 and −11 as
+    registered loyalty abilities."""
+    from src.engine.mana import ManaCost, ManaType
+    from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.cast_permission import make_castable_from_zone
+    from src.cards.interceptor_helpers import open_library_search
+
+    def exile_a_coloured_permanent(st: GameState) -> list[Event]:
+        coloured = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.characteristics.colors]
+        if not coloured:
+            return []
+        theirs = sorted((o for o in coloured if o.controller != obj.controller), key=mana_value, reverse=True)
+
+        def exile(choice, selected, s2: GameState) -> list[Event]:
+            target = s2.objects.get(selected[0]) if selected else None
+            if target is None or target.zone != ZoneType.BATTLEFIELD:
+                return []
+            return [Event(type=EventType.ZONE_CHANGE,
+                          payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                                   'to_zone_type': ZoneType.EXILE}, source=obj.id)]
+
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Ugin: exile up to one permanent that's one or more colors",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in coloured],
+            source_id=obj.id, min_choices=0, max_choices=1, handler=exile,
+            heuristic_pick=[theirs[0].id] if theirs else [],
+        )
+
+    def this_cast(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def colourless_cast(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.CAST and obj.zone == ZoneType.BATTLEFIELD
+                and (event.payload.get('caster') or event.controller) == obj.controller
+                and not event.payload.get('colors'))
+
+    def when(filter_fn, duration: str) -> Interceptor:
+        return Interceptor(
+            id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=filter_fn,
+            handler=lambda event, st: InterceptorResult(action=InterceptorAction.REACT,
+                                                        new_events=exile_a_coloured_permanent(st)),
+            duration=duration, is_triggered_ability=True, effect_fn=lambda event, st: exile_a_coloured_permanent(st),
+            description="Exile up to one coloured permanent")
+
+    def plus_two(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': o.controller, 'amount': 3}, source=o.id),
+                Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id)]
+
+    def zero(o: GameObject, st: GameState, targets) -> list[Event]:
+        st._game.mana_system.produce_mana(o.controller, ManaType.COLORLESS, 3, source_id=o.id)
+        return []
+
+    def minus_eleven(o: GameObject, st: GameState, targets) -> list[Event]:
+        def free_casts(choice, moved, s2: GameState) -> list[Event]:
+            for oid in moved:
+                card = s2.objects.get(oid)
+                if card is None:
+                    continue
+                s2._game.emit(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': card.zone,
+                                             'to_zone_type': ZoneType.EXILE}, source=o.id))
+                for ic in make_castable_from_zone(o, target_card_id=oid, zone=ZoneType.EXILE,
+                                                  duration='end_of_turn', cost_modifier=ManaCost()):
+                    ic.timestamp = s2.next_timestamp()
+                    s2.interceptors[ic.id] = ic
+            return []
+
+        return open_library_search(
+            st, o.controller, o.id,
+            filter_fn=lambda c, s3: not c.characteristics.colors and CardType.LAND not in c.characteristics.types,
+            destination="hand", shuffle_after=True, optional=True, max_count=99, on_chosen=free_casts,
+            prompt="Ugin: search for any number of colorless nonland cards to exile",
+        )
+
+    make_loyalty_ability(obj, cost=2, ability_id="+2", effect_fn=plus_two,
+                         description="+2: You gain 3 life and draw a card.")
+    make_loyalty_ability(obj, cost=0, ability_id="0", effect_fn=zero, description="0: Add {C}{C}{C}.")
+    make_loyalty_ability(obj, cost=-11, ability_id="-11", effect_fn=minus_eleven,
+                         description="−11: Exile any number of colorless nonland cards from your library; cast them free this turn.")
+    return make_planeswalker_setup(obj, 7) + [when(this_cast, 'forever'), when(colourless_cast, 'while_on_battlefield')]
+
+
 UGIN_EYE_OF_THE_STORMS = make_planeswalker(
     name="Ugin, Eye of the Storms",
     mana_cost="{7}",
@@ -1742,6 +1779,7 @@ UGIN_EYE_OF_THE_STORMS = make_planeswalker(
     supertypes={"Legendary"},
     text="When you cast this spell, exile up to one target permanent that's one or more colors.\nWhenever you cast a colorless spell, exile up to one target permanent that's one or more colors.\n+2: You gain 3 life and draw a card.\n0: Add {C}{C}{C}.\n−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.",
     rarity="mythic",
+    setup_interceptors=ugin_eye_of_the_storms_setup,
 )
 
 ANAFENZA_UNYIELDING_LINEAGE = make_creature(
@@ -2234,6 +2272,56 @@ KISHLA_TRAWLERS = make_creature(
     rarity="uncommon",
 )
 
+
+def marang_river_regent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: return up to two other nonland permanents to their owners' hands."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        options = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id
+                   and CardType.LAND not in o.characteristics.types]
+        if not options:
+            return []
+
+        def bounce(choice, selected, s2: GameState) -> list[Event]:
+            events = []
+            for oid in (selected or [])[:2]:
+                events += _return_to_owners_hand(oid, s2, obj.id)
+            return events
+
+        theirs = sorted((o for o in options if o.controller != obj.controller), key=mana_value, reverse=True)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Marang River Regent: return up to two other nonland permanents to their owners' hands",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in options],
+            source_id=obj.id, min_choices=0, max_choices=2, handler=bounce,
+            heuristic_pick=[o.id for o in theirs[:2]],
+        )
+
+    return [make_etb_trigger(obj, enters)]
+
+
+def marang_river_regent_in_hand(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Coil and Catch {3}{U}, an instant from the hand: draw three, discard
+    one, then the card is shuffled into its owner's library. The engine casts
+    an Adventure half as an activated ability of the card in hand."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.library_search import _shuffle_library
+
+    def coil_and_catch(o: GameObject, st: GameState, targets) -> list[Event]:
+        st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 3}, source=o.id))
+        if o.zone == ZoneType.HAND:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': o.id, 'from_zone_type': ZoneType.HAND,
+                                         'to_zone_type': ZoneType.LIBRARY}, source=o.id))
+            _shuffle_library(st, o.owner)
+        return discard_a_card(o.controller, st, o.id, "Coil and Catch: discard a card")
+
+    register_activated_ability(obj, cost="{3}{U}", effect_fn=coil_and_catch,
+                               description="Coil and Catch {3}{U}: Draw three cards, then discard a card.")
+    return []
+
+
 MARANG_RIVER_REGENT = make_creature(
     name="Marang River Regent",
     power=6, toughness=7,
@@ -2242,7 +2330,9 @@ MARANG_RIVER_REGENT = make_creature(
     subtypes={"Dragon"},
     text="Flying\nWhen this creature enters, return up to two other target nonland permanents to their owners' hands.\n// Adventure — Coil and Catch {3}{U} (Instant)\nDraw three cards, then discard a card. (Then shuffle this card into its owner's library.)",
     rarity="rare",
+    setup_interceptors=marang_river_regent_setup,
 )
+MARANG_RIVER_REGENT.setup_in_hand = marang_river_regent_in_hand
 
 NAGA_FLESHCRAFTER = make_creature(
     name="Naga Fleshcrafter",
@@ -2386,12 +2476,51 @@ WINGSPAN_STRIDE = make_enchantment(
     subtypes={"Aura"},
 )
 
+def winternight_stories_resolve(targets: list, state: GameState) -> list[Event]:
+    """Draw three, then discard two cards, or one creature card instead."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = resolving(state, "Winternight Stories")
+    if spell is None:
+        return []
+    me = spell.controller
+    state._game.emit(Event(type=EventType.DRAW, payload={'player': me, 'amount': 3}, source=spell.id))
+    hand = state.zones.get(f"hand_{me}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+    creatures = [c for c in cards if CardType.CREATURE in c.characteristics.types]
+
+    def is_creature(oid) -> bool:
+        return oid in state.objects and CardType.CREATURE in state.objects[oid].characteristics.types
+
+    def allowed(choice, selected) -> tuple[bool, str]:
+        if len(selected) == 1 and not is_creature(selected[0]) and len(cards) > 1:
+            return False, "Discard two cards, or one creature card"
+        return True, ""
+
+    def discard(choice, selected, st: GameState) -> list[Event]:
+        return [Event(type=EventType.DISCARD, payload={'player': me, 'object_id': oid}, source=spell.id)
+                for oid in selected if oid in st.objects and st.objects[oid].zone == ZoneType.HAND]
+
+    pick = [min(creatures, key=mana_value).id] if creatures else \
+        [c.id for c in sorted(cards, key=lambda c: (CardType.LAND not in c.characteristics.types, mana_value(c)))][:2]
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=me,
+        prompt="Winternight Stories: discard two cards, or one creature card",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=spell.id, min_choices=1, max_choices=min(2, len(cards)), handler=discard,
+        heuristic_pick=pick, validator=allowed,
+    )
+
+
 WINTERNIGHT_STORIES = make_sorcery(
     name="Winternight Stories",
     mana_cost="{2}{U}",
     colors={Color.BLUE},
     text="Draw three cards. Then discard two cards unless you discard a creature card.\nHarmonize {4}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)",
     rarity="rare",
+    resolve=winternight_stories_resolve,
 )
 
 ABZAN_DEVOTEE = make_creature(
@@ -2569,6 +2698,26 @@ NIGHTBLADE_BRIGADE = make_creature(
     rarity="common",
 )
 
+def qarsi_revenant_in_graveyard(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Renew — {2}{B}, exile it from your graveyard: a flying, a deathtouch and
+    a lifelink counter on target creature, as a sorcery."""
+    from src.engine.activated import register_activated_ability
+
+    def renew(o: GameObject, st: GameState, targets) -> list[Event]:
+        ids = [getattr(t, 'id', t) for t in targets if t is not None]
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': oid, 'counter_type': kind, 'amount': 1}, source=o.id)
+                for oid in ids if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD
+                for kind in ('flying', 'deathtouch', 'lifelink')]
+
+    register_activated_ability(
+        obj, cost="{2}{B}, Exile this card", effect_fn=renew, sorcery_speed=True,
+        description="Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature.",
+        target_requirements=[target_creature()],
+    )
+    return []
+
+
 QARSI_REVENANT = make_creature(
     name="Qarsi Revenant",
     power=3, toughness=3,
@@ -2578,6 +2727,7 @@ QARSI_REVENANT = make_creature(
     text="Flying, deathtouch, lifelink\nRenew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery.",
     rarity="rare",
 )
+QARSI_REVENANT.setup_in_graveyard = qarsi_revenant_in_graveyard
 
 ROTCURSE_RAKSHASA = make_creature(
     name="Rot-Curse Rakshasa",
@@ -2981,6 +3131,54 @@ SUNSET_STRIKEMASTER = make_creature(
     rarity="uncommon",
 )
 
+def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: discard up to two, then draw that many. Attacks, with seven or
+    more cards in your graveyard: exile one at random; you may play it this
+    turn (a spell; the engine offers no land play from exile)."""
+    from src.cards.interceptor_helpers import make_attack_trigger
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        hand = st.zones.get(f"hand_{obj.controller}")
+        cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
+        if not cards:
+            return []
+
+        def rummage(choice, selected, s2: GameState) -> list[Event]:
+            gone = [oid for oid in (selected or [])[:2] if oid in s2.objects and s2.objects[oid].zone == ZoneType.HAND]
+            for oid in gone:
+                s2._game.emit(Event(type=EventType.DISCARD, payload={'player': obj.controller, 'object_id': oid},
+                                    source=obj.id))
+            if not gone:
+                return []
+            return [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': len(gone)}, source=obj.id)]
+
+        lands_in_play = sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                            and o.controller == obj.controller and CardType.LAND in o.characteristics.types)
+        spare = [c.id for c in cards if CardType.LAND in c.characteristics.types] if lands_in_play >= 4 else []
+        return create_choice_and_resolve(
+            st, choice_type="discard", player_id=obj.controller,
+            prompt="Tersa Lightshatter: discard up to two cards, then draw that many",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+            source_id=obj.id, min_choices=0, max_choices=min(2, len(cards)), handler=rummage,
+            heuristic_pick=spare[:2],
+        )
+
+    def attacks(event: Event, st: GameState) -> list[Event]:
+        grave = st.zones.get(f"graveyard_{obj.controller}")
+        if not grave or len(grave.objects) < 7:
+            return []
+        card = st.objects[_get_rng(st).choice(list(grave.objects))]
+        card.state._playable_from_exile_by = obj.controller
+        card.state._playable_from_exile_through_turn = st.turn_number
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks)]
+
+
 TERSA_LIGHTSHATTER = make_creature(
     name="Tersa Lightshatter",
     power=3, toughness=3,
@@ -2990,6 +3188,7 @@ TERSA_LIGHTSHATTER = make_creature(
     supertypes={"Legendary"},
     text="Haste\nWhen Tersa Lightshatter enters, discard up to two cards, then draw that many cards.\nWhenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.",
     rarity="rare",
+    setup_interceptors=tersa_lightshatter_setup,
 )
 
 TWIN_BOLT = make_instant(
@@ -3091,6 +3290,25 @@ CHAMPION_OF_DUSAN = make_creature(
     rarity="common",
 )
 
+def craterhoof_behemoth_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: your creatures gain trample and get +X/+X until end of turn,
+    X the number of creatures you control."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and is_creature(o, st)]
+        x = len(mine)
+        events = []
+        for o in mine:
+            events.append(Event(type=EventType.PT_MODIFICATION,
+                                payload={'object_id': o.id, 'power_mod': x, 'toughness_mod': x,
+                                         'duration': 'end_of_turn'}, source=obj.id))
+            events.append(Event(type=EventType.GRANT_KEYWORD,
+                                payload={'object_id': o.id, 'keyword': 'trample', 'duration': 'end_of_turn'},
+                                source=obj.id))
+        return events
+    return [make_etb_trigger(obj, enters)]
+
+
 CRATERHOOF_BEHEMOTH = make_creature(
     name="Craterhoof Behemoth",
     power=5, toughness=5,
@@ -3099,6 +3317,7 @@ CRATERHOOF_BEHEMOTH = make_creature(
     subtypes={"Beast"},
     text="Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
     rarity="mythic",
+    setup_interceptors=craterhoof_behemoth_setup,
 )
 
 DRAGON_SNIPER = make_creature(
@@ -3200,12 +3419,30 @@ LASYD_PROWLER = make_creature(
     rarity="rare",
 )
 
+
+def natures_rhythm_resolve(targets: list, state: GameState, x_value: int = 0) -> list[Event]:
+    """Search for a creature card with mana value X or less onto the battlefield."""
+    from src.cards.interceptor_helpers import open_library_search
+
+    spell = resolving(state, "Nature's Rhythm")
+    if spell is None:
+        return []
+    x = int(x_value or 0)
+    return open_library_search(
+        state, spell.controller, spell.id,
+        filter_fn=lambda o, st: CardType.CREATURE in o.characteristics.types and mana_value(o) <= x,
+        destination="battlefield", shuffle_after=True, optional=True, max_count=1,
+        prompt=f"Nature's Rhythm: search for a creature card with mana value {x} or less",
+    )
+
+
 NATURES_RHYTHM = make_sorcery(
     name="Nature's Rhythm",
     mana_cost="{X}{G}{G}",
     colors={Color.GREEN},
     text="Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle.\nHarmonize {X}{G}{G}{G}{G} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by an amount of generic mana equal to its power. Then exile this spell.)",
     rarity="rare",
+    resolve=natures_rhythm_resolve,
 )
 
 PIERCING_EXHALE = make_instant(
@@ -3674,12 +3911,65 @@ JESKAI_BRUSHMASTER = make_creature(
     rarity="uncommon",
 )
 
+
+def _return_to_owners_hand(oid: str, state: GameState, source_id: str) -> list[Event]:
+    """A permanent, or a spell (its stack item goes with it), to its owner's hand."""
+    obj = state.objects.get(oid)
+    if obj is None or obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+        return []
+    if obj.zone == ZoneType.STACK:
+        stack = state._game.stack
+        stack.items[:] = [item for item in stack.items if getattr(item, 'card_id', None) != oid]
+    return [Event(type=EventType.ZONE_CHANGE,
+                  payload={'object_id': oid, 'from_zone_type': obj.zone, 'to_zone_type': ZoneType.HAND,
+                           'to_zone': f'hand_{obj.owner}'},
+                  source=source_id)]
+
+
+_PERMANENT_TYPES = {CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER,
+                    CardType.LAND, CardType.INSTANT, CardType.SORCERY}
+
+
+def jeskai_revelation_resolve(targets: list, state: GameState) -> list[Event]:
+    spell = resolving(state, "Jeskai Revelation")
+    if spell is None:
+        return []
+    me = spell.controller
+    groups = target_id_groups(targets) + [[], []]
+    events = []
+    for oid in groups[0]:
+        events += _return_to_owners_hand(oid, state, spell.id)
+    for tid in groups[1]:
+        if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+            events.append(Event(type=EventType.DAMAGE,
+                                payload={'target': tid, 'amount': 4, 'is_combat': False,
+                                         'is_player': tid in state.players, 'source': spell.id},
+                                source=spell.id, controller=me))
+    for _ in range(2):
+        events.append(Event(type=EventType.CREATE_TOKEN,
+                            payload={'controller': me, 'token_type': 'Creature', 'name': 'Monk',
+                                     'power': 1, 'toughness': 1, 'colors': {Color.WHITE},
+                                     'subtypes': {'Monk'}, 'keywords': ['prowess']},
+                            source=spell.id))
+    events.append(Event(type=EventType.DRAW, payload={'player': me, 'amount': 2}, source=spell.id))
+    events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': me, 'amount': 4}, source=spell.id))
+    return events
+
+
 JESKAI_REVELATION = make_instant(
     name="Jeskai Revelation",
     mana_cost="{4}{U}{R}{W}",
     colors={Color.BLUE, Color.RED, Color.WHITE},
     text="Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life.",
     rarity="mythic",
+    resolve=jeskai_revelation_resolve,
+    target_requirements=[
+        TargetRequirement(
+            filter=TargetFilter(types=_PERMANENT_TYPES, zones=[ZoneType.BATTLEFIELD, ZoneType.STACK],
+                                exclude_self=True),
+            label="target spell or permanent"),
+        target_any(),
+    ],
 )
 
 JESKAI_SHRINEKEEPER = make_creature(
@@ -4457,10 +4747,49 @@ MAELSTROM_OF_THE_SPIRIT_DRAGON = make_land(
     rarity="rare",
 )
 
+def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a Mountain or a Forest; {U}, {T}: the
+    next spell you cast this turn can't be countered."""
+    from src.engine.activated import register_activated_ability
+
+    key = f"mistrise_village_next_spell:{obj.controller}"
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and o.id != obj.id]
+        if any({'Mountain', 'Forest'} & set(o.characteristics.subtypes) for o in mine):
+            return []
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+
+    def arm(o: GameObject, st: GameState, targets) -> list[Event]:
+        st.turn_data[key] = True
+        return []
+
+    def next_cast(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.CAST and st.turn_data.get(key)
+                and (event.payload.get('caster') or event.controller) == obj.controller)
+
+    def uncounterable(event: Event, st: GameState) -> InterceptorResult:
+        st.turn_data[key] = False
+        spell_id = event.payload.get('spell_id')
+        for item in st._game.stack.items:
+            if spell_id in (getattr(item, 'card_id', None), item.source_id):     # an ability that waits has no card
+                item.can_be_countered = False
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    register_activated_ability(obj, cost="{U}, {T}", effect_fn=arm,
+                               description="{U}, {T}: The next spell you cast this turn can't be countered.")
+    return [make_as_enters(obj, enters),
+            # Heard from any zone: the land may be gone when the spell is cast.
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                        filter=next_cast, handler=uncounterable, duration='forever')]
+
+
 MISTRISE_VILLAGE = make_land(
     name="Mistrise Village",
     text="This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered.",
     rarity="rare",
+    setup_interceptors=mistrise_village_setup,
 )
 
 MYSTIC_MONASTERY = make_land(
@@ -4846,5 +5175,3 @@ TARKIR_DRAGONSTORM_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(TARKIR_DRAGONSTORM_CARDS)} Tarkir: Dragonstorm cards")

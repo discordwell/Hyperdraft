@@ -206,30 +206,6 @@ describe("the fight page's controls", () => {
     }
   });
 
-  // T7 r1 fixer, 2026-12-09 (the integrator's finding 1, L57): five or six card pictures in a row on the course made the
-  // composed fights busier than the screens the owner accepted, at every width in the Salt and the Noon Hall. A laid
-  // card shows its glyph in its window; the hand keeps the pictures.
-  it("draws a laid card with its glyph in its window, and the same card in the hand with its picture", () => {
-    const s = firstFight();
-    const o = engine.observe(s);
-    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
-    const pictured = hand.find((h) => look.cardArt(h.card) !== null && o.legal.some((l) => l.action.t === "lay" && l.action.card === (h.uid as unknown as number)));
-    expect(pictured).toBeDefined();
-    const uid = pictured!.uid as unknown as number;
-    const card = (page: string, zone: string): string => {
-      const at = page.search(new RegExp(`<div class="card"[^>]*data-card-uid="${uid}"[^>]*data-card-zone="${zone}"`));
-      expect(at, zone).toBeGreaterThanOrEqual(0);
-      return page.slice(at, page.indexOf('<div class="card"', at + 1) === -1 ? undefined : page.indexOf('<div class="card"', at + 1));
-    };
-    expect(card(render(s), "hand")).toContain("data-art=");
-    const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === uid)!;
-    const r = engine.step(s, lay.key);
-    if (!r.ok) throw new Error(r.reason);
-    const onBlock = card(render(r.state), `block:${(lay.action as { readonly at: number }).at}`);
-    expect(onBlock).not.toContain("data-art=");
-    expect(onBlock).toContain("data-glyph=");
-  });
-
   it("tags each foe the Work as laid would change with what it leaves (M44)", () => {
     const { s } = laid();
     const after = engine.observe(s).turn!.after;
@@ -308,7 +284,7 @@ describe("the course's marks before Work", () => {
     // The fire mark keeps its block, its tier and its ×N on one line too (a mark of its own may not wrap inside the row).
     for (const m of tagsWith(page, {}).filter((t) => t.includes("data-fire-mark="))) expect(m).toContain("flex-wrap:nowrap");
     const scale = Number(/data-marks-scale="([\d.]+)"/.exec(row)![1]);
-    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face), { dig: digForecast(engine.observe(laid)), wakes: true, ore: t.course.seam.ore });
+    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), wakes: true, ore: t.course.seam.ore });
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
@@ -647,7 +623,7 @@ describe("a laid card's face", () => {
     expect(lift).toHaveLength(1);
     expect(lift[0]).toContain("text-align:left");
     const reward = render(frame("reward"));
-    const offered = [...reward.matchAll(/<button[^>]*>(?=<div class="card")/g)].map((m) => m[0]);
+    const offered = [...reward.matchAll(/<button[^>]*>(?=(?:<span[^>]*>)?<div class="card")/g)].map((m) => m[0]);
     expect(offered.length).toBeGreaterThan(0);
     for (const t of offered) expect(t).toContain("text-align:left");
   });
