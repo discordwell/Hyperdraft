@@ -121,7 +121,7 @@ function blindLine(b: Blinds): string {
   const still = b.acts.filter((a) => sureOf(a.p) === "close").map((a) => `Act ${a.act}`);
   if (helps.length + costs.length > 0) {
     const parts = [...(helps.length > 0 ? [`helps in ${list(helps)}`] : []), ...(costs.length > 0 ? [`costs in ${list(costs)}`] : []), ...(still.length > 0 ? [`does nothing that shows in ${list(still)}`] : [])];
-    return `A card nobody chose ${list(parts)}, ${how}.${paid}`;
+    return `A card nobody chose ${list(parts)}, ${how}.${costs.length === 0 ? " So passing saves the deck nothing here." : ""}${paid}`;
   }
   const most = Math.max(...b.acts.flatMap((a) => [Math.abs(a.low), Math.abs(a.high)]));
   if (most > NOTHING) return `Whether a card nobody chose costs the deck anything is too close to call, ${how}.${paid}`;
