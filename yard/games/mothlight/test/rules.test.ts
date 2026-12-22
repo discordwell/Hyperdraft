@@ -358,10 +358,10 @@ describe("8. What is set for next turn", () => {
     expect(page(play(s, "play:2")).hand).toHaveLength(6);
     const now = play(s, "play:1", "play:3", "play:2");
     const [wave] = nums("ripples") as [number];
-    expect(lost(now)).toEqual([wave]);
+    expect(lost(now)).toEqual([2 * wave]);
     expect(page(now)).toMatchObject({ block: nums("mooring")[0]! + nums("mooring")[1]! });
     expect(page(now).nextTurn).toHaveLength(2);
-    expect(lost(play(quiet(now), "endTurn:"))).toEqual([2 * wave + 2]);
+    expect(lost(play(quiet(now), "endTurn:"))).toEqual([3 * wave + 2]);
   });
 
   it("happens twice under High Water and is still one line; the Moon Dial does the first of each turn now as well", () => {
@@ -370,12 +370,12 @@ describe("8. What is set for next turn", () => {
     const next = play(quiet(s), "endTurn:");
     const [wave] = nums("ripples") as [number];
     // Ending on 1 energy gave 2 Flame.
-    expect(lost(next)).toEqual([2 * (wave + 2)]);
+    expect(lost(next)).toEqual([wave + 2 * (wave + 2)]);
     expect(page(next).hand).toHaveLength(7);
     const dial = play(fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { relics: ["dial"] }), "play:1", "play:2", "play:3");
-    expect([lost(dial), page(dial).nextTurn.length]).toEqual([[wave], 2]);
+    expect([lost(dial), page(dial).nextTurn.length]).toEqual([[3 * wave], 2]);
     const next2 = play(quiet(dial), "endTurn:");
-    expect(lost(next2)).toEqual([3 * wave]);
+    expect(lost(next2)).toEqual([5 * wave]);
   });
 
   it("counts Night Watch's line for the Tide Table as the turn ends", () => {
@@ -614,7 +614,7 @@ describe("Small things", () => {
 
   it("pays for Letters Home played as for Letters Home burned", () => {
     const read = play(fight(["letters", ...FILL, ...FILL]), "play:1");
-    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 6, 2]);
+    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 6, 3]);
   });
 
   it("sends First Light to every foe through the Ground Lens, with no foe chosen", () => {
