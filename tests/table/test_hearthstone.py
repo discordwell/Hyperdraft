@@ -476,3 +476,47 @@ def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     make(game, "end")
     make(game, "end")
     assert s.life == LIFE - 1 and s.mana == told["mana_next_turn"]
+
+
+def test_what_lies_in_the_hearth_sets_the_price_of_what_leans_on_it():
+    """A candle makes the Paladin's power cheaper and an Ember The Moon Queen, only for as long as it burns there."""
+    game, me, foe = table("Paladin", "Mage")
+    g, dear = game.core, game.core.power_cost(me)
+    [banner, muster] = lay(game, me, "banner_bearer", "muster")
+    assert g.power_cost(me) == dear - 1, "a stone without a Glow is no candle"
+    g.melt(me, banner)
+    assert g.power_cost(me) == dear
+
+    game, me, foe = table("Mage", "Paladin")
+    g = game.core
+    [queen] = hold(game, me, "moon_queen")
+    price = lambda: g.cost(me, next(c for c in g.sides[me].hand if c.id == queen))
+    dear = price()
+    [star, reader] = lay(game, me, "falling_star", "cloud_reader")
+    assert price() == dear - 1
+
+
+def test_an_empty_castle_is_filled_after_the_enemys_turn():
+    for left, come in ((0, 2), (1, 0)):
+        game, me, foe = table("Paladin", "Mage")
+        g = game.core
+        lay(game, me, "candle_priestess")
+        if left:
+            stand(game, me, "loyal_hound")
+        g.do(Move("end"))
+        assert len(g.sides[me].board) == left, "not after its own turn"
+        g.do(Move("end"))
+        assert len(g.sides[me].board) == left + come
+
+
+def test_the_forge_that_melted_a_stone_feeds_itself():
+    for melted in (False, True):
+        game, me, foe = table("Warrior", "Mage")
+        g, s = game.core, game.core.sides[me]
+        [old] = lay(game, me, "old_river")
+        s.mana = 5
+        if melted:
+            g.melt(me, old)
+        stones, cards = len(s.hearth), len(s.deck)
+        g.do(next(m for m in g.legal() if m.kind == "power"))
+        assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
