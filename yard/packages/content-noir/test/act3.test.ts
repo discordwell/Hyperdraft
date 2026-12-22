@@ -127,6 +127,8 @@ describe("Ashworth's Mirrors (story v2 C9): Graves at the door", () => {
     expect(graves.pattern.actions.find((a) => a.id === "carving_knife")!.effect).toEqual([{ op: "attack", amount: 18, times: 1 }]);
     expect(graves.pattern.actions.find((a) => a.id === "ring_for_help")!.effect).toEqual([{ op: "summon", enemy: "guest_from_below", count: 1, upTo: 1 }]);
     expect(graves.pattern.swaps.map((s) => [s.when, name(s.to)])).toEqual([
+      // Once the mirror is broken nobody comes out of it for him.
+      [{ swap: "stepFilled", step: "break_it" }, "Hesitate"],
       [{ swap: "flag", flag: "letter_found" }, "Hesitate"],
       [{ swap: "flag", flag: "letter_burned" }, "Stand Firm"],
     ]);

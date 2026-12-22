@@ -87,5 +87,10 @@ export const fiveChairs: Fight = {
     },
   ],
   spot: { district: "crown_hill", spot: [0.74, 0.22] },
-  story: { speaker: "augie", knows: ["hill", "press"], cracked: [], passed: [], hands: {} },
+  story: {
+    speaker: "bust/dot", knows: ["hill", "press"],
+    cracked: ["You were in a barber's an hour, mister, and you still need a shave."],
+    passed: ["The Harrow Club wants its towels back, mister."],
+    hands: {},
+  },
 };

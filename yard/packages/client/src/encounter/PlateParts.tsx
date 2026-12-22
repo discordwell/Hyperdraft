@@ -78,15 +78,18 @@ export function BlockShield(props: { readonly n: number; readonly u: number; rea
 
 /** Rule 76's kept Exposed, as the tooltip says it (gameplay-client-asks.md, EnemyView.exposedFresh). */
 export const EXPOSED_FRESH_LINE = "Lasts through your next turn.";
+/** One just in sits the coming enemy turn out, and the loss as it starts with it (rule 54). */
+export const NOT_YET_BLEEDING = "It just came in, so it starts losing HP next turn.";
 
 /**
  * One status chip with its tooltip; a ghost is a play preview's count after the card (SPEC §6.4), dashed. `fresh`:
  * Exposed put on since the enemies' statuses last dropped, which loses no stack this enemy turn (rule 76; the owner,
  * BRIEF 5.8: "the giving one, Expose, that ends after the turn ends, is fairly weak"): a next-turn mark on the chip.
  */
-function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean; readonly fresh?: boolean }) {
+function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean; readonly fresh?: boolean; readonly justIn?: boolean }) {
   const fresh = props.fresh === true && !props.ghost;
-  const base = words(STATUS_SYMBOL[props.status], { n: props.n });
+  const said = words(STATUS_SYMBOL[props.status], { n: props.n });
+  const base = props.justIn === true && props.status === "bleeding" ? { ...said, line: `${said.line} ${NOT_YET_BLEEDING}` } : said;
   const tip = useTip(fresh ? { ...base, line: `${base.line} ${EXPOSED_FRESH_LINE}` } : base, { reduced: props.reduced });
   const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status, ...(fresh ? { "data-fresh": "true" } : {}) };
   return (
@@ -118,7 +121,7 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
  * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
  * chip it changes. `extra` follows (Augie's Drunk chip and marks).
  */
-export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly traits?: readonly TraitView[] }) {
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly justIn?: boolean; readonly traits?: readonly TraitView[] }) {
   const ghost = props.ghost ?? {};
   return (
     <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: STATUS_CHIP_H * props.u, alignItems: "center" }}>
@@ -129,7 +132,7 @@ export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?:
         const now = props.statuses[s];
         const then = ghost[s];
         return [
-          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} />] : []),
+          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} justIn={props.justIn === true} />] : []),
           ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
         ];
       })}

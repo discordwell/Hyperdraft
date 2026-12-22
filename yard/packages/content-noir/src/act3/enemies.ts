@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, summon } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
@@ -112,6 +112,8 @@ const crescendo = action("crescendo", "Crescendo", [attack(8, 3)], "club");
 export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnemies)]);
 export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
 /** Story v2 C9: Graves's knife, twice in his cycle. */
+const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
+const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [{ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }, apply("grit", 1, self)]);
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 export const act3Elites: readonly EnemyDef[] = [
@@ -120,8 +122,9 @@ export const act3Elites: readonly EnemyDef[] = [
   // hand), letter_burned lets him open on Grit (the papers burned, nothing left to hide); the two never both hold.
   {
     id: GRAVES, name: "Graves", acts: [3], role: "elite", hp: 100, getsUp: GETS_UP,
-    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)])], [
-      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: action("hesitate", "Hesitate", []) },
+    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, ringForHelp], [
+      onceFilled("break_it", ringForHelp),
+      { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: HESITATES },
       { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Stand Firm", [apply("grit", 2, self)]) },
     ]),
     triggers: [],
@@ -135,7 +138,7 @@ export const act3Elites: readonly EnemyDef[] = [
   // Grows: every other action. His book puts a dead card on top of your next draw.
   {
     id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 144, getsUp: GETS_UP,
-    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), action("enter_it_in_the_book", "Enter It in the Book", [{ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }, apply("grit", 1, self)])]),
+    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), enterIt], [onceFilled("the_signature", enterIt)]),
     triggers: [],
   },
 ];

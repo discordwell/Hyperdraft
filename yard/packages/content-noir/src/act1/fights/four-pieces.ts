@@ -52,7 +52,7 @@ export const fourPieces: Fight = {
   close: {
     speaker: "bust/night_man", knows: ["lantern", "house"],
     cracked: ["You read it right there in the alley? What did she say?"],
-    passed: ["Pops wants to know who's going to do the stove now."],
+    passed: ["Nobody left to feed the stove, so you had the light to read it by. What did she say?"],
     hands: {},
   },
   comes: { channel: "phone", circles: ["lantern", "house"] },

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { parseSpendPayload } from "@yard/core";
+import { nobodyCalls, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -270,7 +270,10 @@ describe("Her Mark on the client", () => {
       if (seen.has(act)) continue;
       seen.add(act);
       const { store, clock } = testStore();
-      store.load(saveSession(noir, structuredClone(f.save)));
+      // Somebody in the office stands before the desk till he is answered: here nobody is.
+      const save = structuredClone(f.save);
+      nobodyCalls(noir, save.run);
+      store.load(saveSession(noir, save));
       clock.advance(400);
       store.timeline.finish();
       const markup = render(store);

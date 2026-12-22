@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, endsWith, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
 import type { LeftOut } from "./left-out.ts";
@@ -184,6 +184,17 @@ function onFillOnPage(html: string, step: StepKey): string | null {
   return span === undefined ? null : span.replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+/** The step whose filling ends the case with its man, and beside one who gets up again the only other step, which keeps him down. */
+function stepsOfHisFall(content: Content, c: CaseDef): ReadonlySet<StepKey> {
+  const beats = c.beats.map((b) => ({ steps: b.steps.map((def) => ({ key: def.key, def })) }));
+  const ends = endsWith(content, c.id, beats, beats.length - 1);
+  const steps = beats[beats.length - 1]?.steps ?? [];
+  const goal = steps.find((s) => s.key === ends)?.def.goals[0];
+  if (ends === null || goal?.goal !== "defeat") return new Set();
+  const getsUp = typeof goal.enemy === "string" && content.enemies[goal.enemy]?.getsUp !== undefined;
+  return new Set(getsUp && steps.length === 2 ? steps.map((s) => s.key) : [ends]);
+}
+
 /**
  * Rule 138 (R33): every step that does something the moment it fills says so
  * on its case page, in the sentence the screen prints for it, and no other
@@ -198,10 +209,11 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
     const html = files.get(`cases/${c.slug}.html`) ?? "";
     const screen = openingView(model.game, c.def);
     const shown = screen.beats.flatMap((b) => b.steps);
+    const onHisFall = stepsOfHisFall(model.game.content, c.def);
     caseSteps(c.def).forEach((step, i) => {
       const who = `${c.def.name}, step “${step.name}”`;
       const swappers = swappersOn(model.game.content, c.def, step.key);
-      const acts = step.onFill.length > 0 || swappers.length > 0;
+      const acts = step.onFill.length > 0 || swappers.length > 0 || onHisFall.has(step.key);
       const printed = onFillOnPage(html, step.key);
       // A flag in the sentence is said as the screen says it, a link on the page (flag-words.ts).
       const said = shown[i]?.onFill === undefined || shown[i]?.onFill === null ? null : flagsSaid(model.game, shown[i]!.onFill!);
@@ -342,7 +354,7 @@ function effectKey(def: CardDef, upgraded: boolean): string {
   if (def.type === "junk") return JSON.stringify({ junk: def.leaves, lastBossAsks: def.lastBossAsks, says: def.says });
   const face = upgraded ? def.upgraded : def.base;
   const passives = "passives" in face ? face.passives : null;
-  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], returns: face.returns, passives });
 }
 
 export type Face = { readonly who: string; readonly text: string; readonly effect: string };

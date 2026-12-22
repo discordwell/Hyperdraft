@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { flat } from "./verify-4a/enemy-sim.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
@@ -183,6 +184,10 @@ describe("Cuffed to the Witness", () => {
     const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);
     const free = play(noir, s, duck!);
     expect(see(free).spendLimit).toBe(2);
+    // The lead's player, 2026-12-22, on Hard: "the caption at the spend slots goes on saying 'Each card you play spends the
+    // next'", and it cost 31 health.
+    const short = (x: GameState) => (see(x).mech as unknown as { case: { says: { short: string } } }).case.says.short;
+    expect([short(s), short(free)]).toEqual(["Each card you play spends the next", "The cuffs are off: spend as you like"]);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });
@@ -649,6 +654,18 @@ describe("Taken for a Ride", () => {
     expect([next.run.hp, health(next)]).toEqual([70 - 18, health(down).map((h) => h - 18)]);
   });
 
+  it("grabbed with the symbol before the last word to the driver, it puts nothing on what he has left", () => {
+    const s = edit(ready(at("taken_for_a_ride", Array<string>(12).fill("mark"))), (x) => {
+      const p = enc(x).progress;
+      p.beats[0]!.steps[0]!.placed = 4;
+      p.optional!.placed = p.optional!.def.goal.count - 1;
+      for (const e of enc(x).enemies) e.hp = 5;
+    });
+    const r = act(noir, s, { t: "endTurn", payload: spendPayload([cardUid(uidOf(s, "mark"))], false) });
+    const talk = flat(r.events).flatMap((e) => ((e.e === "placed" || e.e === "stepFilled") && e.step === "talk_the_driver_round" ? [e.e] : []));
+    expect([r.state.run.lastEncounter?.result, talk]).toEqual(["victory", ["stepFilled"]]);
+  });
+
   it("and what the car does to you is in what the page says you lose", () => {
     const s = ready(at("taken_for_a_ride", DUCKS));
     const behind = play(noir, s, uidOf(s, "duck"));
@@ -783,5 +800,112 @@ describe("Mrs. Toth's Furniture", () => {
     for (let i = 0; i < 3; i++) s = end(noir, s, []);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["marshal_odom"]);
     expect(see(s).paying!.now.says).toBe("An empty flat");
+  });
+});
+
+describe("the old cases, each with a line of its own (fights.md 6)", () => {
+  const LONG = Array<string>(24).fill("duck");
+  /** A lens and a key each. */
+  const GUMSHOES = Array<string>(24).fill("gumshoe");
+  const foes = (s: GameState) => enc(s).enemies.map((e) => e.cast ?? e.enemy);
+  /** The step `key` filled, by one of the cards in hand that shows what it asks for. */
+  const fill = (s: GameState, key: string): GameState =>
+    end(noir, edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === key) st.placed = st.def.goals.flatMap((g) => (g.goal === "symbols" ? [g.count - 1] : []))[0]!; }), [enc(s).piles.hand[0]!.uid]);
+
+  it("Down in the Wine Cellar: each rat standing as the turn ends eats 1 of the candle, and once it is gone every rat bites twice", () => {
+    const left = (s: GameState) => (see(s).mech as unknown as { case: { now: { left: { n: number } } } }).case.now.left.n;
+    const s = at("wine_cellar", LONG, 200);
+    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "goon"]);
+    const two = end(noir, s, []);
+    expect([left(s), left(two)]).toEqual([6, 3]);
+    const bites = (x: GameState) => see(x).enemies.filter((e) => e.enemy === "sewer_rat").map((e) => e.intent?.text);
+    expect(bites(two).every((t) => !/x2/.test(t ?? ""))).toBe(true);
+    const dark = end(noir, two, []);
+    expect(left(dark)).toBe(0);
+    expect(bites(dark).filter((t) => /Bite/.test(t ?? "")).every((t) => /x2/.test(t!))).toBe(true);
+  });
+
+  it("The Ashworth Study: the butler never swings, and a key keeps his hand off the bell; what Augie finds brings the driver", () => {
+    const two = end(noir, at("ashworth_study", GUMSHOES), []);
+    expect(foes(end(noir, two, []))).toEqual(["butler", "the footman", "goon"]);
+    expect(foes(fill(two, "search_the_study"))).toContain("the Ashworths' driver");
+  });
+
+  it("The Packard on Pier Nine: a turn that puts nothing on the crates takes 1 off them", () => {
+    const inside = fill(at("the_gray_homburg", GUMSHOES, 200), "the_new_padlock");
+    const some = edit(inside, (c) => { progressSteps(enc(c).progress).find((x) => x.key === "the_crates")!.placed = 2; });
+    const on = (x: GameState) => progressSteps(enc(x).progress).find((y) => y.key === "the_crates")!.placed;
+    // Put on it this turn it stays; left alone the next, it is 1 less.
+    const kept = end(noir, some, []);
+    expect([on(kept), on(end(noir, kept, []))]).toEqual([2, 1]);
+  });
+
+  it("No Name on the Tag: each Ragpicker put down fills 1 on the open step", () => {
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...GUMSHOES]), (c) => { enc(c).enemies[0]!.hp = 1; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(progressSteps(enc(down).progress).find((x) => x.key === "the_coat_lining")!.placed).toBe(1);
+    // The screen says so of the last of them too: his sack closes the case by its steps.
+    const last = edit(fill(at("a_clean_pair_of_hands", GUMSHOES), "the_coat_lining"), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); progressSteps(enc(c).progress).find((x) => x.key === "who_he_was")!.placed = 4; });
+    expect(see(last).ifCleared?.then).toBe("cracked");
+  });
+
+  it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
+    const s = at("night_court", ["jab", "jab", "jab", ...GUMSHOES]);
+    const up = (x: GameState) => legalActions(noir, x).some(({ action: a }) => a.t === "play" && a.target === enc(x).enemies[0]!.uid);
+    expect(up(s)).toBe(false);
+    expect(see(s).enemies[0]!.traits?.map((t) => t.name)).toEqual(["The sergeant is watching"]);
+    const told = edit(s, (c) => { for (const st of progressSteps(enc(c).progress)) if (st.key === "junes_story") { st.placed = 9; st.filled = true; } });
+    expect([up(told), see(told).enemies[0]!.traits ?? []]).toEqual([true, []]);
+  });
+
+  it("The Shell Game: his take is the pay, 6 less every turn", () => {
+    const s = at("shell_game_act1", LONG);
+    expect(foes(s)).toEqual(["the shell man", "the muscle", "the beat cop"]);
+    expect([see(s).paying?.now.gold, see(end(noir, s, [])).paying?.now.gold]).toEqual([36, 30]);
+  });
+
+  it("A Truck Off Pier Nine: the water costs 3 more every turn", () => {
+    const two = end(noir, at("a_truck_off_pier_nine_act1", LONG), []);
+    const three = end(noir, two, []);
+    expect([see(two).incoming.total, see(three).incoming.total, see(end(noir, three, [])).incoming.total]).toEqual([6, 9, 12]);
+  });
+
+  it("The Paddy Wagon: 8 gold stops a bull's swing", () => {
+    const three = end(noir, end(noir, at("the_paddy_wagon_act1", LONG), []), []);
+    const bull = see(three).enemies.find((e) => e.enemy === "bull_on_the_take")!;
+    expect(bull.intent).toMatchObject({ answer: { gold: 8 } });
+  });
+
+  it("Dips on the Trolley: what you don't block costs 2 gold a point, and health when that is gone", () => {
+    const two = end(noir, at("dips_on_the_trolley_act1", LONG), []);
+    const due = see(two).incoming.total;
+    expect(due).toBeGreaterThan(0);
+    const purse = (gold: number) => { const s = edit(two, (c) => { c.run.gold = gold; }); const after = end(noir, s, []); return [s.run.hp - after.run.hp, s.run.gold - after.run.gold]; };
+    expect(purse(100)).toEqual([0, 2 * due]);
+    expect(purse(5)).toEqual([due - 3, 5]);
+  });
+
+  it("Twelve Dollars and a Watch: each hit of the Peacoat's that draws blood gives him 1 Grit", () => {
+    let s = at("twelve_dollars_and_a_watch", LONG, 300);
+    const he = () => enc(s).enemies.find((e) => e.enemy === "peacoat");
+    for (let t = 0; t < 6 && (he()?.statuses.grit ?? 0) === 0; t++) s = end(noir, s, []);
+    expect(he()!.statuses.grit).toBe(2);
+  });
+
+  it("The School on Cable Street: the Professor takes half while one of his boys is standing", () => {
+    let s = at("the_school_on_cable_street", Array<string>(24).fill("jab"), 300);
+    for (let t = 0; t < 4 && !foes(s).includes("professor"); t++) s = end(noir, s, []);
+    const he = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "professor")!;
+    const hit = (x: GameState) => { const bare = edit(x, (c) => { he(c).block = 0; }); return he(bare).hp - he(play(noir, bare, enc(bare).piles.hand[0]!.uid, he(bare).uid)).hp; };
+    const alone = edit(s, (c) => { const e = enc(c) as { enemies: { enemy: string }[] }; e.enemies = e.enemies.filter((x) => x.enemy === "professor"); });
+    expect(hit(s)).toBe(Math.ceil(hit(alone) / 2));
+  });
+
+  it("Big Sal: he counts his money only on a turn he is not hit", () => {
+    let s = at("big_sals_back_office", Array<string>(24).fill("jab"), 300);
+    const he = (x: GameState) => see(x).enemies.find((e) => e.enemy === "big_sal");
+    for (let t = 0; t < 8 && !/Count the Money/.test(he(s)?.intent?.text ?? ""); t++) s = end(noir, s, []);
+    expect(he(s)!.intent!.text).toMatch(/10 Block and 4 Grit/);
+    expect(he(play(noir, s, enc(s).piles.hand[0]!.uid, he(s)!.uid))!.intent!.text).toMatch(/Shakedown/);
   });
 });

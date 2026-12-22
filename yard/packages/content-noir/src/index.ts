@@ -3,6 +3,7 @@
 import type { Content, Example, Game } from "@yard/core";
 import { indexById } from "@yard/core";
 import { rules } from "@yard/mechanics";
+import { door } from "./door.ts";
 import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
@@ -32,9 +33,14 @@ export const content: Content = {
   jobs: jobsOf(Object.assign({}, ...packs.map((p) => p.jobs))),
   // Two mornings an act, in an act that has anybody to send.
   callers: { days: [3, 8], list: packs.flatMap((p) => p.callers ?? []) },
+  door,
   acts,
   starterDeck,
   hardJunk: HANGOVER,
+  // The owner, 2026-12-22, of another game of his: "It would be nice to be able to avoid taking them if we desire." Every
+  // boss relic has its price, so a boss's three, and an elite's two, can be left.
+  leaveRelics: "any",
+  fallEndsCase: true,
 };
 
 /**

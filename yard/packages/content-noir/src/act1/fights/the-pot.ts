@@ -29,7 +29,7 @@ export const thePot: Fight = {
     mech: says(`The pot grows ${GROWS_BY} gold a turn while they both roll. Each of them hits for ${HIT}, and 1 more for every 10 in it.`, `The pot grows ${GROWS_BY} a turn`, {
       rule: { id: "the_pot", roll: [NICKELS, BUTCHER], opens: OPENS, grows: GROWS_BY, most: MOST },
     }),
-    place: { plate: "bg/act/2", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_pot", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: NICKELS }, says: "Door's that way, pal. The money's this way." },
     people: [],
     enemies: [slot(NICKELS), slot(BUTCHER)],

@@ -29,7 +29,7 @@ export const otherDetective: Fight = {
   kase: {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
     mech: says(`Four boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, "Four boxes, and it is hers"),
-    place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_other_detective", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VERA }, says: "I'd have had it by lunch. Ten dollars, and I'll have lunch." },
     people: [],
     enemies: [slot(VERA), slot(TORPEDO)],
@@ -39,7 +39,7 @@ export const otherDetective: Fight = {
       together(
         step("the_bellhops_story", "The bellhop's story", [symbols(3, "lens", "lips")], { at: 0.32, pose: "lips" }),
         step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.22, pose: "book" }),
-        step("the_connecting_door", "The connecting door", [symbols(3, "boot", "key")], { at: 0.12, pose: "key" }),
+        step("the_connecting_door", "The connecting door", [symbols(3, "boot", "key")], { at: 0.42, pose: "key", subject: { thing: "the connecting door", at: 0.53 } }),
       ),
     ],
     optional: null,
@@ -59,8 +59,8 @@ export const otherDetective: Fight = {
   story: {
     speaker: "bust/super", knows: ["flats", "precinct"],
     cracked: ["You beat her to it! She still tips better than you."],
-    // Hers in the end: the way that pays nothing is told as a passed one (telling.ts).
-    passed: ["The lady got it. She tips better than you, too."],
+    passed: ["You put the lady on the carpet? She tipped me for calling the doctor."],
+    unpaid: ["The lady got it. She tips better than you, too."],
     hands: {},
   },
 };
