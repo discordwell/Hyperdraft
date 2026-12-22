@@ -1,7 +1,6 @@
-// Each act's level (T5 r7 fixer, 2026-12-20; finding 1 of run/results/T5/r7/p1/triage.md; LN640, LN601, LN602). The
-// acts' foes are written at the T3 simulation's numbers (act1.ts, act2.ts, act3.ts); here each act's are raised, their
-// health and every hit, by who stands there, as `actPackOf` makes the act. The Bailiffs
-// (gods.ts) and the Last Park's foes (park.ts) keep their own numbers.
+// Each act's level. The acts' foes are written at one small scale (act1.ts, act2.ts, act3.ts); here each one's health and
+// every hit are raised by its act and by who it is, as `actPackOf` makes the act. The Bailiffs (gods.ts) and the Last
+// Park's foes (park.ts) keep their own numbers.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
 // step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
