@@ -373,14 +373,15 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     for (const f of hallFights()) {
       const s = opening(g, f.id);
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), g);
-      // After one Work with nothing laid and no light: every foe has moved, unread.
+      // After one Work with nothing laid and no light: every foe that acts on turn one has moved, unread.
       const moved = work(s, "", g).state;
       for (const [when, x] of [["unlit", s], ["lit", lit], ["unlit, moved", moved]] as const) {
         if (x.screen.screen !== "encounter") continue;
         const lines = renderObservation(observe(g, x)).split("\n").filter((l) => l.startsWith("    Moves: "));
         const foes = read(x, g).enc.enemies;
         // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
-        const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
+        // So is that of one who sits turn one out (its Horn-blower, 2026-12-22).
+        const there = new Set(read(s, g).enc.enemies.filter((_, i) => g.content.cases[f.id]!.enemies[i]?.late !== true).map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
         const seen = view(x, g).enemies;
         foes.forEach((e, i) => {
