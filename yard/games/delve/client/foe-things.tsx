@@ -73,7 +73,7 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
   return stones;
 }
 
-/** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten, what is thrown down, and the blocks carried off. */
+/** What the foes have done so far to her things and her blocks: how far the Mason has pushed each thing, what is taken or eaten or stuck in one of them, what is thrown down, and the blocks carried off. */
 export type DoneTo = { readonly pushed: ReadonlyMap<number, number>; readonly gone: ReadonlySet<number>; readonly thrown: ReadonlySet<number>; readonly blocks: ReadonlySet<number>; /** What a rock rolls into: it jolts as the rock gets there. */ readonly rolledAt: ReadonlySet<number> };
 
 export function doneTo(signs: readonly FoeSign[]): DoneTo {
@@ -82,7 +82,7 @@ export function doneTo(signs: readonly FoeSign[]): DoneTo {
     if (kind === "pushes" && "card" in on) pushed.set(on.card, (pushed.get(on.card) ?? 0) + 1);
     if (kind === "throws" && "card" in on) thrown.add(on.card);
     if (kind === "rolls" && "card" in on) rolledAt.add(on.card);
-    if (kind !== "takes" && kind !== "eats") continue;
+    if (kind !== "takes" && kind !== "eats" && kind !== "sticks") continue;
     if ("card" in on) gone.add(on.card);
     if ("light" in on) gone.add(on.light);
     if ("block" in on) blocks.add(on.block);
@@ -127,11 +127,13 @@ const boxOn = (r: Rect): Rect => ({ x: r.x+r.w*.4, y: r.y+r.h*.56, w: r.w*.4, h:
 /** The tags of the cards in the box, as his figure has them. */
 const TAGS = [INK.azure, INK.scarf, INK.crown, INK.moss];
 
+/** The foes that hold her cards until they fall. */
+export const HOLDS_CARDS: ReadonlySet<string> = new Set(["toll", "stone"]);
 /**
- * The place of each Toll-taker's box, which her cards fly into and out of (beats.tsx). It stays where he fell: what was
- * in it lies loose there, until each card is in her hand again.
+ * The place of what a foe holds her cards in, a Toll-taker's box and a Risen Stone, which they fly into and out of
+ * (beats.tsx). It stays where the foe fell: what was in it lies loose there, until each card is in her hand again.
  */
-export function TollBoxes(props: { readonly at: readonly { readonly uid: number; readonly r: Rect }[]; readonly done: readonly FoeSign[]; readonly hand: ReadonlySet<number> }) {
+export function HeldCards(props: { readonly at: readonly { readonly uid: number; readonly r: Rect }[]; readonly done: readonly FoeSign[]; readonly hand: ReadonlySet<number> }) {
   const stood = useRef(new Map<number, Rect>());
   for (const { uid, r } of props.at) stood.current.set(uid, boxOn(r));
   return [...stood.current].map(([uid, r]) => {

@@ -503,7 +503,7 @@ const HANDLED: Readonly<Record<"held" | "away" | "still", CSSProperties>> = {
  * A card laid on its blocks: one press lifts it back to the hand. It keeps the picture it had there. Regression (a fresh
  * player, 2026-12-22): a card laid swapped its picture for a sign, and looked like another card.
  */
-function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in the Work being replayed. */ readonly goes: CSSProperties | null; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
@@ -520,7 +520,7 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const onDown = props.onDown;
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
-  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]) };
+  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} style={step} />;
   const box = laidBox(r, props.l.card);
   return (
@@ -1216,7 +1216,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         <BuiltNow key={`built-${x.uid}`} laid={x} done={done} o={o} l={l} pl={course.place} />
       ))}
       {cards.map(({ laid: x, handled }) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
+        <LaidCard key={`laid-${x.uid}`} laid={x} goes={goesBy(done, x.uid, l.course.block + l.course.gap)} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
       <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the

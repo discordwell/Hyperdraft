@@ -187,6 +187,22 @@ describe("what a foe holds or does on the stage", () => {
     expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
   });
 
+  it("keeps the card that sticks in a stone there, and gives back what it held once her third splits it", () => {
+    const put = (n: number, held: boolean) => foeFight([{ key: "stone" }, { key: "household" }], ["pick", "brace"], { hard: true, lit: true, len: 6, before: (es, c) => {
+      const uid = held ? es.enc.piles.hand.splice(1, 1)[0]!.uid : null;
+      if (uid !== null) es.enc.piles.exhausted.push(uid);
+      c.foes = { ...c.foes, [es.enc.enemies[0]!.uid]: { ask: "stone", n, ...(uid === null ? {} : { holds: [uid] }) } } as never;
+    } });
+    const flown = (f: ReturnType<typeof put>) => flights({ inner: f.s, row: [{ uid: f.uids[0]! as unknown as number, at: 0 }] }).beats.flatMap((b) => (b.beat === "card" && f.uids.includes(b.uid as never) ? [[f.uids.indexOf(b.uid as never), b.from, b.to]] : []));
+    const f = put(0, false), g = put(2, true);
+    expect(flown(f).filter(([i]) => i === 0)).toEqual([]);
+    expect(flown(g)).toEqual([[0, `box:${g.foes[0]!}`, "discard"], [1, `box:${g.foes[0]!}`, "hand"]]);
+    // It leaves its block as it sticks.
+    expect(goesBy(doneTo([{ foe: 7, kind: "sticks", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
+    expect(does({ ask: "stone", n: 1 }, { done: [sign("sticks")] })).toBe("stuck-2");
+    expect(does({ ask: "stone", n: 2 }, { done: [sign("sticks"), sign("splits")] })).toBe("split");
+  });
+
   it("turns the shield as its bearer does, and has it for no other foe", () => {
     const bearer = { uid: 7, ask: "bearer", from: 3, to: 5 } as unknown as CourseView["foes"][number];
     expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
@@ -278,7 +294,7 @@ describe("what a foe holds or does on the stage", () => {
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
-    for (const key of ["shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
+    for (const key of ["stone+stuck-2", "stone+split", "shell+shut", "hornblower+horn", "climber+grab", "crawler+hangs", "foreman+calls-4", "thief+sack-3", "hallminer+laden", "hallminer+laden-card", "hallminer+laden-block", "stowe+laden", "stowe+laden-card", "stowe+laden-block", "hungry+reach"]) {
       const art = `enemy/delve_${key}`;
       expect(figureAspect(art), key).toBe(figureAspect(plain(art)));
       expect(tallOf(art), key).toBe(tallOf(plain(art)));

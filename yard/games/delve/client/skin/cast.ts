@@ -444,7 +444,33 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   });
 }
 
+/** A stone her third card has split: its two halves part, and as it falls they lie away from each other. */
+function riven(m: Model, p: Creature, s: Stance) {
+  const b = m.add.bind(m), open = s.down ? 52 : 13;
+  for (const side of [-1,1]) {
+    const x = side < 0 ? -1 : 7, inner = side < 0 ? 4.4 : 6.6;
+    about(m, side < 0 ? 0 : 12,0, side*open, () => {
+      b(I.slateDeep, x+.5,0,0, 5,6,7, "bed");
+      b(p.hide, x,6,0, 6,15,10, "bed");
+      b(p.hide, side < 0 ? -4 : 12,14,1, 4,7,7, "rock", -1);
+      b(I.slate, side < 0 ? -5 : 11,11,-1, 6,6,7, "rock");
+      b(p.hide, x,18,-1, 6,8,10);
+      b(I.slate, side < 0 ? -1 : 7,24,-3, 6,3,11, "bed");
+      b(I.stone, x+.5,27,-2, 5,3,10);
+      // Where it broke it is pale and rough.
+      for (let i = 0; i < 7; i++) b(i%2 ? I.stone : I.slateLight, inner+(i%3 === 0 ? side*.8 : 0),6+i*3,1, 1.4,3,8, "rock");
+      about(m, x+3,14, side*18, () => {
+        b(I.paper, x-1,10,-5, 9,11,2, "weave");
+        b(I.azure, x,15,-5.6, 7,4,1, "glass");
+        b(I.text, x,19.4,-5.6, 5,1.2,1);
+      });
+    });
+  }
+  for (let i = 0; i < 4; i++) b(i%2 ? I.slate : I.stone, 1+i*3,0,-3+i%2*4, 2+i%2,2,2, "rock");
+}
+
 function crag(m: Model, id: string, p: Creature, s: Stance) {
+  if (s.doing === "split") return riven(m, p, s);
   const b = m.add.bind(m);
   const tor = id === "tor", small = id === "pebble", ring = id === "ringstone";
   const w = tor ? 20 : small ? 11 : 12;

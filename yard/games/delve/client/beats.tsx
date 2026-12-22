@@ -302,10 +302,20 @@ const givenLast = (view: At["view"], uid: number): number | null =>
 /** The foe that takes a card as it leaves her hand. */
 const takerNext = (cue: EventCue, uid: number): number | null => signNext(cue, "takes", uid);
 
+/** The stone the card `uid` stuck in this turn, and whether that split it. */
+function stuckIn(view: At["view"], uid: number): { readonly foe: number; readonly split: boolean } | null {
+  const said = (view.signs ?? []).flatMap((s) => (s.turn === turnIn(view) ? [s.sign] : []));
+  const by = said.find((s) => s.kind === "sticks" && "card" in s.on && s.on.card === uid);
+  return by === undefined ? null : { foe: by.foe, split: said.some((s) => s.kind === "splits" && s.foe === by.foe) };
+}
+
 /** A card moving between the chassis's zones. A laid card leaves the hand from its block; one that stands does not fly. */
 function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   const laid = e.from === "hand" ? at.view.row.find((l) => l.uid === e.card) : undefined;
   if (laid !== undefined) {
+    // One that stuck in a stone has left its block already: it stays in the stone, or comes out of the one it split (2026-12-22).
+    const stuck = stuckIn(at.view, laid.uid);
+    if (stuck !== null) return stuck.split && e.to === "discard" ? [{ beat: "card", uid: e.card, from: ZONE.box(stuck.foe), to: ZONE.discard }] : [];
     // A card that stands leaves the hand for the course as the Work builds it; one used up leaves the fight.
     const to = e.to === "resolving" ? (restOfFire(cue).some((x) => isMech(x, COURSE, "built")) ? undefined : ZONE.exhausted) : ZONE_OF[e.to];
     return to === undefined ? [] : [{ beat: "card", uid: e.card, from: ZONE.block(laid.at), to }];
