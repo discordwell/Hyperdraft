@@ -49,14 +49,14 @@ function desk(w: number, h: number): Layout {
     phone: false, W, H, u, table: 692 + spare * 0.7,
     hero: { you: { ...box(24, 14, 290, 432), rise: 124 }, foe: { ...box(1414, 14, 290, 432), rise: 124 } },
     arms: { you: box(24, 456, 290, 112), foe: box(1414, 456, 290, 112) },
-    piles: { you: low(1412, 708, 126, 64), foe: box(1414, 584, 290, 74) },
+    piles: { you: low(1402, 708, 120, 64), foe: box(1414, 584, 290, 74) },
     trough: { you: { ...box(430, 608, 868, 78), bed: [68, 76], across: 9 }, foe: { ...box(430, 10, 868, 64), bed: [55, 61], across: 9 } },
     mana: { you: box(342, 607, 80, 80), foe: box(1306, 9, 66, 66) },
     window: { ...box(352, 100, 1024, 488), rise: 22 },
     half: { foe: box(352, 100, 1024, 240), you: box(352, 348, 1024, 240) },
     pane: [160, 208], quarry: 52,
     kiln: low(16, 580, 304, 314),
-    hand: low(330, 698, 1068, 192), card: [146, 190],
+    hand: low(330, 702, 1062, 184), card: [140, 182],
     controls: low(1400, 696, 320, 194),
   };
 }

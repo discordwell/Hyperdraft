@@ -217,13 +217,14 @@ def symbols(cost: Optional[str]) -> tuple[frozenset[str], ...]:
 
 
 def wants(game: Any, seat: str) -> dict[str, float]:
-    """Each colour's share of the coloured symbols in ``seat``'s own deck."""
-    asked: Counter = Counter()
-    for obj in game.state.objects.values():
-        if obj.owner == seat and obj.card_def is not None and not obj.state.is_token:
-            for symbol in symbols(obj.characteristics.mana_cost):
-                for colour in symbol:
-                    asked[colour] += 1 / len(symbol)
+    """Each colour's share of the coloured symbols in ``seat``'s own deck. A hybrid symbol asks for its colour the rest
+    of the deck asks for most: {R/G} wants no Mountain in a green deck."""
+    printed = [symbol for obj in game.state.objects.values()
+               if obj.owner == seat and obj.card_def is not None and not obj.state.is_token
+               for symbol in symbols(obj.characteristics.mana_cost)]
+    asked = Counter(colour for symbol in printed if len(symbol) == 1 for colour in symbol)
+    hybrid = Counter(max(sorted(symbol), key=asked.__getitem__) for symbol in printed if len(symbol) > 1)
+    asked.update(hybrid)
     whole = sum(asked.values()) or 1.0
     return {colour: n / whole for colour, n in asked.items()}
 
@@ -358,7 +359,7 @@ def open_mana(game: Any, eye: Eye) -> float:
             ready.append((each, cost.mana_value + extra, cost, obj))
     if not ready:
         return 0.0
-    mana = len(game.mana_system.get_untapped_mana_sources(seat))
+    mana = sum(source.most for source in game.mana_system.get_untapped_mana_sources(seat))
     total, share = 0.0, 1.0
     for each, size, cost, obj in sorted(ready, key=lambda r: (-r[0], r[1])):
         if size <= mana and game.mana_system.can_cast(seat, cost, for_card=obj):

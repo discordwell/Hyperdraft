@@ -20,8 +20,8 @@ function Over({ what, seed, much, size: [w, h] }: { what: 'frost' | 'cracks'; se
 /** Taunt: it stands behind wrought iron. */
 const Iron = () => (
   <svg className="hs-iron" viewBox="0 0 176 226" preserveAspectRatio="none" aria-hidden>
-    <path d="M1 12V1H20V7Q88 -8 156 7V1H175V225H1Z" />
-    {[[9, 6], [167, 6], [5, 74], [171, 74], [5, 156], [171, 156]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3.4" />)}
+    <path d="M0 226V0H22V9Q88 -7 154 9V0H176V226ZM10 220H166V30Q88 -2 10 30Z" />
+    {[[8, 7], [168, 7], [5, 76], [171, 76], [5, 152], [171, 152]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3.4" />)}
   </svg>
 );
 
@@ -33,7 +33,7 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   const fate = ghost ? null : preview?.fate(id)?.kind, then = ghost ? undefined : (preview?.board.cards[id] as typeof card | undefined);
   const lost = (c: typeof card) => (c.max_health ?? 0) - (c.health ?? 0), deep = (c: typeof card) => (lost(c) * 2 >= (c.max_health ?? 1) ? 2 : lost(c) > 0 ? 1 : 0);
   const cracked = deep(card), will = fate === 'dies' ? 3 : then && typeof then.health === 'number' && lost(then) > lost(card) ? Math.max(1, deep(then)) : 0;
-  const lit = ghost || (who === 'foe' ? board.active === 'foe' ? card.can_attack || !card.new : true : board.active === 'you' && !!card.can_attack);
+  const lit = ghost || (board.active === who && (who === 'you' ? !!card.can_attack : card.can_attack || !card.new));
   const life = lasting(card), jewels = words.filter((w) => JEWELS[w] && !((w === 'Rush' || w === 'Charge') && !card.new));
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
@@ -54,8 +54,8 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
           {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'skull' : 'bell'} /></i>}
         </span>
       )}
-      <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
     </Thing>
   );
 }
@@ -100,7 +100,7 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
   const hidden = Math.max(0, side.hand_size - side.hand.length), name = who === 'you' ? 'Your' : 'Their', edge = edgeOf(who);
   const deck = (
     <span className="hs-deck">
-      <Pile of={`${who}.deck`} label={side.deck ? `${name} deck` : `${name} deck is empty: the next draw hurts ${side.next_empty_draw}`}><Back edge={edge} /></Pile>
+      <Pile of={`${who}.deck`} label={side.deck ? `${name} deck. Once it is empty, every draw hurts` : `${name} deck is empty: the next draw hurts ${side.next_empty_draw}`}><Back edge={edge} /></Pile>
       {side.deck === 0 && <Gem kind="health" n={-side.next_empty_draw} className="hs-burnt" label="The next draw hurts" />}
     </span>
   );

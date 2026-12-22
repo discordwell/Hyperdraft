@@ -121,9 +121,10 @@ class Hearthstone(TableGame):
                 asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
-        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
-                "put_back": [str(i) for i in g.tossed] if g.active == me else [],
-                "you": you, "foe": foe, "cards": cards}
+        # A card's place is the first one it is named in, so what only points at cards comes after the sides.
+        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
+                "you": you, "foe": foe, "ask": asked,
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards}
 
     # ── what happened inside a move ──────────────────────────────────────────
     def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:

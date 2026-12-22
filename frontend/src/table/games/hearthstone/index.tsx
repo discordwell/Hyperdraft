@@ -1,66 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { Board, Step } from '../../types';
-import { defineGame, type BoardProps, type FaceProps } from '../../module';
-import { CardBack, CardFace, Controls, Hand, MoveButton, Painting, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import type { Step } from '../../types';
+import { defineGame } from '../../module';
+import { Table } from './Board';
+import { Face } from './Face';
+import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
+import type { Hearthstone } from './types';
 import './hearthstone.css';
-
-interface Card {
-  name: string;
-  kind: 'minion' | 'spell' | 'weapon' | 'power' | 'hero';
-  class: string;
-  tribe: string;
-  text: string;
-  in_play: string;
-  ember: string | null;
-  glow: string | null;
-  trap: string | null;
-  cost: number;
-  attack?: number;
-  health?: number;
-  keywords?: string[];
-  can_attack?: boolean;
-  frozen?: boolean;
-  art: string;
-  [key: string]: unknown;
-}
-
-interface Side {
-  class: string;
-  hero: string;
-  power: string;
-  power_used: boolean;
-  life: number;
-  armor: number;
-  mana: number;
-  mana_next_turn: number;
-  stones: number;
-  stones_max: number;
-  hearth: string[];
-  face_down: string[];
-  burns_left: number;
-  dim_now: number;
-  dim_next: number;
-  weapon: string | null;
-  hand: string[];
-  hand_size: number;
-  deck: number;
-  next_empty_draw: number;
-  minions: string[];
-  graveyard: string[];
-  [key: string]: unknown;
-}
-
-interface HearthstoneBoard extends Board {
-  active: 'you' | 'foe';
-  phase: 'mulligan' | 'main' | 'over';
-  ask: { by: 'you' | 'foe'; from: string; what?: string } | null;
-  put_back: string[];
-  you: Side;
-  foe: Side;
-  cards: Record<string, Card>;
-}
-
-type Who = 'you' | 'foe';
 
 const TERMS = {
   Hearth: 'The cards you burned. It holds nine, and gives 1 mana a turn for each, and 1 for its own fire.',
@@ -83,165 +27,38 @@ const TERMS = {
   Armor: 'Is lost before life.',
 };
 
-const SIGNS: Record<string, string> = { Taunt: '⛨', Shield: '◎', Stealth: '◌', Windfury: '≋', Charge: '»', Rush: '›', Lifesteal: '♥', Poison: '☣' };
-const MARKS = ['ember', 'glow', 'trap'] as const;
-const FRAMES: Record<string, string> = { spell: '#3d5a86', weapon: '#6b6f78', minion: '#6b5440', hero: '#38566b', power: '#38566b' };
-
-function Marks({ card }: { card: Card }) {
-  return <span className="hs-marks">{MARKS.filter((m) => card[m] !== null).map((m) => <i key={m} data-mark={m} title={m}>{m}</i>)}</span>;
-}
-
-/** Whether this card can be known: a preview that turns something up may only say that it is there. */
-const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
-
-function Face({ card, size }: FaceProps<Card>) {
-  if (!known(card)) return <CardBack className="hs-card" />;
-  const body = size === 'unit' ? false : card.attack !== undefined;
-  return (
-    <div className="hs-card">
-      <CardFace
-        name={card.name} art={card.art} width={size === 'large' ? 290 : 140} cost={size === 'unit' || card.trap !== null ? undefined : card.cost}
-        left={body ? card.attack : undefined} right={body ? card.health : undefined}
-        style={{ '--t-frame': FRAMES[card.kind] } as CSSProperties}
-      />
-      {size !== 'unit' && <Marks card={card} />}
-    </div>
-  );
-}
-
-function Minion({ id, ghost }: { id: string; ghost: boolean }) {
-  const card = usePlay<HearthstoneBoard>().card(id);
-  return (
-    <Thing id={id} ghost={ghost} className="hs-minion" data-taunt={card?.keywords?.includes('Taunt') ? '' : undefined}>
-      <Face id={id} card={card} size="unit" />
-      <span className="hs-signs">{card?.keywords?.map((k) => <i key={k} title={k}>{SIGNS[k] ?? ''}</i>)}{card?.frozen && <i title="Frozen">❄</i>}</span>
-      <Stat of={`${id}.attack`} className="hs-attack" label="Attack" />
-      <Stat of={`${id}.health`} className="hs-health" label="Health" />
-    </Thing>
-  );
-}
-
-/** The cards somebody burned, nine places for them. The last ones are dark while they are dimmed. */
-function Hearth({ who, side }: { who: Who; side: Side }) {
-  const { zone, card: find, preview, board: { phase } } = usePlay<HearthstoneBoard>();
-  const card = (id: string) => (known(find(id)) ? find(id) : undefined);
-  const stones = zone(`${who}.hearth`);
-  const then = (preview?.board as HearthstoneBoard | undefined)?.[who].face_down;
-  const down = [...side.face_down, ...(Array.isArray(then) ? then : [])];
-  const inside = (
-    <>
-      <div className="hs-fire" aria-label={`${side.mana} mana left`}>
-        <Stat of={`${who}.mana`} floats={false} /><small>of {side.stones + 1 - side.dim_now}</small>
-        {who === 'you' && phase === 'main' && side.burns_left > 0 && <em>Burn a card</em>}
-        {side.dim_next > 0 && <em>{side.dim_next} dim next turn</em>}
-      </div>
-      <div className="hs-stones">
-        {stones.map((s, i) => (
-          <Thing key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" data-down={down.includes(s.id) ? '' : undefined}
-            data-dim={i >= stones.length - side.dim_now ? '' : undefined} label={card(s.id)?.name ?? 'A trap, face down'}>
-            {down.includes(s.id) && who === 'foe' ? <CardBack>?</CardBack> : <Painting art={card(s.id)?.art} width={70} />}
-            {card(s.id) && <Marks card={card(s.id)!} />}
-            {card(s.id) && card(s.id)!.trap === null && <Stat of={`${s.id}.cost`} className="hs-price" floats={false} good="down" label="Costs, taken back" />}
-          </Thing>
-        ))}
-        {Array.from({ length: Math.max(0, side.stones_max - stones.length) }, (_, i) => <i key={i} className="hs-gap" />)}
-      </div>
-    </>
-  );
-  return who === 'you' ? <Place name="hearth" className="hs-hearth" data-who={who} label="Your hearth">{inside}</Place>
-    : <div className="hs-hearth" data-who={who}>{inside}</div>;
-}
-
-function Hero({ who, side }: { who: Who; side: Side }) {
-  const { card } = usePlay<HearthstoneBoard>();
-  const hero = card(side.hero);
-  const power = card(side.power);
-  const weapon = side.weapon ? card(side.weapon) : undefined;
-  return (
-    <div className="hs-side" data-who={who}>
-      <Thing id={side.hero} className="hs-hero">
-        <Painting art={hero?.art} width={150} focus="50% 20%" />
-        <span className="hs-name">{hero?.name}</span>
-        <Stat of={`${side.hero}.attack`} className="hs-attack" quiet floats={false} label="Attack" />
-        <Stat of={`${who}.life`} className="hs-health" label="Life" />
-        <Stat of={`${who}.armor`} className="hs-armor" quiet label="Armor" />
-      </Thing>
-      <Thing id={side.power} className="hs-power" data-used={side.power_used ? '' : undefined}>
-        <Painting art={power?.art} width={90} /><b>{String(power?.power_cost ?? '')}</b><span>{power?.name}</span>
-      </Thing>
-      {side.weapon && weapon && (
-        <Thing id={side.weapon} className="hs-power">
-          <Painting art={weapon.art} width={90} /><span>{weapon.name} {weapon.attack}/{weapon.health}</span>
-        </Thing>
-      )}
-    </div>
-  );
-}
-
-function Table({ board, table }: BoardProps<HearthstoneBoard>) {
-  const { zone, card } = usePlay<HearthstoneBoard>();
-  const unknown = board.foe.hand_size - board.foe.hand.length;
-  const none = table.moves.find((m) => m.kind === 'pick' && m.targets.length === 0);
-  const said: ReactNode = board.phase === 'mulligan' ? 'Tap what you want to put back' : board.ask?.by === 'you' ? board.ask.what : null;
-  return (
-    <div className="hs">
-      <div className="hs-far">
-        <div className="hs-backs" aria-label={`${board.foe.hand_size} cards in hand`}>
-          {Array.from({ length: unknown }, (_, i) => <CardBack key={i} className="hs-card" />)}
-          {board.foe.hand.map((id) => <Thing key={id} id={id}><Face id={id} card={card(id)} size="tiny" /></Thing>)}
-        </div>
-        <Hero who="foe" side={board.foe} />
-        <div className="hs-piles"><Pile of="foe.deck" label="Its deck" /><Pile of="foe.graveyard" label="Its graveyard" /></div>
-      </div>
-      <div className="hs-row" data-who="foe">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} />)}</div>
-      <Place name="table" className="hs-row" data-who="you" label="Your side">
-        {zone('you.minions').map((m) => <Minion key={m.id} {...m} />)}
-        {said && <div className="hs-said">{said}{none && <MoveButton move={none} />}</div>}
-      </Place>
-      <Hearth who="foe" side={board.foe} />
-      <Hearth who="you" side={board.you} />
-      <div className="hs-near">
-        <Hero who="you" side={board.you} />
-        <Place name="hand" className="hs-hand" label="Your hand">
-          <Hand>{(c) => <div data-back={board.put_back.includes(c.id) ? '' : undefined}><Face id={c.id} card={card(c.id)} size="hand" /></div>}</Hand>
-        </Place>
-        <div className="hs-right">
-          <Controls />
-          <div className="hs-piles"><Pile of="you.deck" label="Your deck" /><Pile of="you.graveyard" label="Your graveyard" /></div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function tell(step: Step<HearthstoneBoard>, before: HearthstoneBoard) {
+function tell(step: Step<Hearthstone>, before: Hearthstone) {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
-    case 'play': return `plays ${card(step.source)}${on}`;
+    case 'play': return step.source && [...before.you.hearth, ...before.foe.hearth].includes(step.source) ? `takes ${card(step.source)} back and plays it${on}` : `plays ${card(step.source)}${on}`;
     case 'burn': return `burns ${card(step.source)}${on}`;
     case 'take': return `takes ${card(step.source)} back`;
     case 'attack': return `attacks ${at} with ${card(step.source)}`;
     case 'power': return `uses ${card(step.source)}${on}`;
     case 'pick': return `chooses ${at ?? 'no more'}`;
-    case 'toss': return 'looks through the hand';
+    case 'toss': return at === 'a card' || !at ? 'looks through the hand' : step.board.put_back.includes(step.targets[0]) ? `puts ${at} aside` : `keeps ${at}`;
     case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^put/, 'puts');
     case 'end': return 'ends the turn';
     default: return step.label;
   }
 }
 
-export default defineGame<HearthstoneBoard>({
+export default defineGame<Hearthstone>({
   id: 'hearthstone',
   name: 'Hearthstone',
   line: 'Burn your cards to pay for the others.',
   theme: {
-    '--t-ground': '#cfd9dc', '--t-ink': '#1d2b33', '--t-panel': '#f4f3ee', '--t-panel-ink': '#22282b', '--t-accent': '#2d5f8a',
-    '--t-accent-ink': '#fff', '--t-can': '#17835a', '--t-aim': '#c4303c', '--t-display': "'Fraunces', Georgia, serif",
+    '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
+    '--t-accent-ink': '#fff6e2', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
+    '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
   Board: Table,
   Face,
+  Picture: DoorWindow,
+  DeckFace: DeckWindow,
   terms: TERMS,
   about: (card) => ({
     text: card.text,
@@ -249,10 +66,11 @@ export default defineGame<HearthstoneBoard>({
     terms: card.keywords ?? [],
   }),
   intro: [
-    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into your hearth. It gives 1 mana every turn, and gets cheaper there. Take it back when you want it.', picture: <div className="hs-intro"><i /><i /><i /></div> },
-    { title: 'Bring the hero to 0', text: 'Play minions, and drag them onto what they should attack. Both deal their Attack to each other.', picture: <div className="hs-intro"><b className="hs-attack">4</b><b className="hs-health">3</b></div> },
+    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and you can take the card back later, for less.', picture: <BurnScreen /> },
+    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw hurts your hero.', picture: <FightScreen /> },
   ],
   tell,
+  banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   cause: (over) => {
     if (over.cause === 'the hero fell') return over.won ? 'Their hero fell' : 'Your hero fell';

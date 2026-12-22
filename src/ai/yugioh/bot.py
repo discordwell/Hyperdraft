@@ -20,6 +20,7 @@ from src.engine.yugioh_core import Duel, Move
 
 
 CARD = 0.1  # what one card more is worth of a match
+DUD = "Mountain"  # what an unwary bot takes a face-down card for: it answers nothing
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class Mind:
     ahead: int = 2
     worlds: int = 0  # 0: a new one for every try
     first: float = 12.0  # how many tries the first look at a move counts for
+    unwary: bool = False  # takes their face-down cards for nothing, and turns its own up at the first chance that does any good
 
 
 def think(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> Move:
@@ -41,6 +43,9 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
     listed = worth_trying(d, seat, Y.moves(d))
     if len(listed) == 1:
         return listed
+    if mind.unwary and d.ask.kind == "respond":
+        good = [0.0 if m == Y.PASS else v for m, v in zip(listed, sense.look(d, listed))]
+        return [listed[i] for i in sorted(range(len(listed)), key=lambda i: -good[i])]
     alive = list(range(len(listed)))
     total, count = [0.0] * len(listed), [0] * len(listed)
     rounds = max(1, (len(listed) - 1).bit_length())
@@ -62,6 +67,10 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
             world.plain = True
             deal = random.Random(seed)
             Y.redeal(world, seat, deal, sense.guess)
+            if mind.unwary:
+                for b in world.back[1 - seat]:
+                    if b is not None and not b.up and b.id not in world.known:
+                        world.name[b.id], b.card = DUD, Y.CARDS[DUD]
             for i in alive:
                 total[i] += play_on(world, seat, listed[i], luck, mind.ahead)
                 count[i] += 1
@@ -113,7 +122,8 @@ def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int) -> float:
 
 
 HARD = Mind(tries=1200, ahead=2)
-REGULAR = Mind(tries=60, ahead=2, worlds=2)
+REGULAR = Mind(tries=16, ahead=2, worlds=2, unwary=True)
+SHORT = Mind(tries=60, ahead=2, worlds=2)  # for the later moves of a line that ``best_lines`` tells
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 
 
@@ -156,6 +166,6 @@ def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of
             port.apply(n, action)
             d = port.decision(n)
             going_on = d is not None and d.seat == SEATS[seat] and not action.chance and not out_of_time()
-            move = think(n.duel, seat, rng, REGULAR) if going_on else None
+            move = think(n.duel, seat, rng, SHORT) if going_on else None
         lines.append(tuple(line))
     return lines
