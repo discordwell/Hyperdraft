@@ -14,6 +14,7 @@ plays, the page looks over the guest's shoulder.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import random
@@ -36,6 +37,9 @@ log = logging.getLogger(__name__)
 
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
+PLACE = ("moves", "ids", "mover", "ended", "position", "digest")  # of what is written down, what says where a match stands
+
+PASSING = (OSError, MemoryError)  # trouble of the machine and of the moment, which says nothing about a match
 
 
 class Stale(RuntimeError):
@@ -62,6 +66,7 @@ class Step:
 class Standing:
     """The match between two moves. Nothing in it ever changes."""
 
+    n: int  # each is one more than the one before it, also when a move was taken back
     game: Any
     ids: int  # how many ids it has counted
     made: int  # how many moves led here
@@ -92,6 +97,7 @@ class Match:
         self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.broke = False  # it ended because the game itself could not go on
+        self._published = 0
         self.turned_up = False  # whether the last move showed its mover something hidden
         self._moved = False  # whether anybody but a bot has made a move
         self._past: list[_Past] = []
@@ -511,7 +517,8 @@ class Match:
         mover = self._mover()
         refusal = self._undo_refusal if not self._past or self._ended is not None else \
             "The other side is to move" if mover in self.bots else None
-        self.now = Standing(self._game, self.ids.n, len(self.moves), mover, tuple(self._listed) if mover else (),
+        self._published += 1
+        self.now = Standing(self._published, self._game, self.ids.n, len(self.moves), mover, tuple(self._listed) if mover else (),
                             {who: list(steps) for who, steps in self._seen.items()}, self._ended, refusal)
 
     def _settle(self, skipped: list[faults.Fault]) -> bool:
@@ -613,6 +620,8 @@ class Match:
             match = cls(match_id, setup, game)
             match._stand_up(kept, seen)
             return match
+        except PASSING:
+            raise
         except Exception as why:
             raise Stale(f"{type(why).__name__}: {why}") from why
 
@@ -629,24 +638,32 @@ class Match:
         self._no_undo("The match is over" if self._ended else UPDATED)
         if self._mover() != kept["mover"]:
             raise keep.Unfit("it is somebody else's move")
-        boards = {who: self.rules.board(game, who) for who in seen}
-        for who, board in boards.items():
-            if _lying(board) != _lying(seen[who][-1].board):
+        boards = {who: self.rules.board(game, who) for who in self.seats}  # also of a side nobody looks from: all has to be there
+        for who in seen:
+            if _lying(boards[who]) != _lying(seen[who][-1].board):
                 raise keep.Unfit("the cards do not lie where they lay")
         if self._ended is None:
             self._settle([])
-        for who, board in boards.items():
-            now, steps = board if self._game is game else self.rules.board(self._game, who), seen[who]
+        for who in seen:
+            now, steps = boards[who] if self._game is game else self.rules.board(self._game, who), seen[who]
             if json.loads(json.dumps(now)) == steps[-1].board:
                 steps[-1].board = now  # the same, with the types the rules give it
-            else:
+            elif kept["ended"] is None:  # a match that is over stays as it was seen
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
+
+    def replayed_unseen(self) -> None:
+        """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
+        with self._hand_on:
+            if self._ended is None:
+                self._add(None, "still", UPDATED)
+                self._publish()
 
     def same(self, kept: dict[str, Any]) -> bool:
         """Whether this is the match that was written down as ``kept``, to the last card nobody has seen."""
         mine = json.loads(json.dumps(self.written()[1]))
-        return all(mine[k] == kept[k] for k in ("moves", "ids", "mover", "ended", "steps", "position", "digest"))
+        return mark(mine) == kept["mark"] if "mark" in kept else (
+            mine["steps"] == kept["steps"] and all(mine[k] == kept[k] for k in PLACE))
 
     def _again(self, move_id: str) -> None:
         if self.mover is None:
@@ -656,6 +673,11 @@ class Match:
             raise Stale(f"{move_id} is not a move after {len(self.moves)} moves")
         if self._take(move) is not None:
             raise Stale(f"{move_id} is refused after {len(self.moves)} moves")
+
+
+def mark(written: dict[str, Any]) -> str:
+    """Where a match stands, in a few letters, for a file that no longer holds its position."""
+    return hashlib.sha256(json.dumps([written[k] for k in PLACE], sort_keys=True).encode()).hexdigest()
 
 
 def _lying(board: dict[str, Any]) -> dict[str, list[str]]:

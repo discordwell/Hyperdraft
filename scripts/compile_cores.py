@@ -20,10 +20,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CORES = {
     "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py"],
     "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/bot.py"],
-    "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick"))],
+    "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "quick", "drafter"))],
     "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "mind"))],
     "kindling": ["src/engine/kindling_core.py", *(f"src/ai/kindling/{part}.py" for part in ("judge", "quick", "bot"))],
     "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/bot.py"],
+    "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/think.py"],
+    "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/bot.py"],
     "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.
@@ -50,10 +52,11 @@ def compiled(modules: list[str], out: Path) -> None:
 
 
 MATCH = """
-import importlib, sys
+import importlib, json, sys
 from collections import defaultdict
 from src.ai.core import bench
 from src.table.game import Setup, table_game
+from src.table.match import Match
 r = importlib.import_module(f"src.ai.{sys.argv[1]}.registry")
 a, b = r.pairings()[0]
 # A visiting AI's look at its turn: the match is copied, dealt again and played on.
@@ -62,6 +65,12 @@ dealt = rules.deal(Setup(sys.argv[1], (a, b), None, "regular", 1))
 seat = rules.port.decision(dealt.game).seat
 for line in rules.lines(dealt.game, seat, a, 1.0, 1):
     rules.try_line(dealt.game, seat, line, 1)
+# A deploy in the middle of a match: every position is written down and stood up again (src/table/keep.py).
+match, n = Match("0" * 16, Setup(sys.argv[1], (a, b), None, "regular", 1)), 0
+while match.foe_step() and n < 60:
+    kept, n = json.loads(json.dumps(match.written()[1])), n + 1
+    if rules.position(rules.stand_up(kept, dealt.game))["position"] != kept["position"]:
+        sys.exit("a position comes back as another")
 print(sys.argv[1], "plays:", r.play(r.build_match(1, a, b, r.BOTS["regular"](1, a), r.BOTS["regular"](2, b)), r.CAPS, bench.Meter("ab", defaultdict(list))).winner)
 """
 

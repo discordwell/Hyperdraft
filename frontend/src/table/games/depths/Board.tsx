@@ -2,14 +2,14 @@
  * The sea cut open. Height is the depth; a boat is a boat, and what nobody has found is a shadow. The water is painted by
  * `Stage`; what stands here is what a hand can take hold of, and the numbers that ride on the boats.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Controls, Hand, Painting, Pile, Place, Skull, Stat, Thing, usePlay, type Play } from '../../kit';
 import { still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, isBoat, sideOf, type Aim, type Card, type DepthsBoard, type Shot, type Side } from './board';
-import { Face } from './Face';
+import { Face, fetchPaintings } from './Face';
 import glassUrl from './paint/glass.webp?url';
 import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
@@ -61,21 +61,8 @@ function heldOf(play: P, m: Metrics): Held | null {
 /** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. */
 function forecast(play: P, held: Held | null, shot: Shot | null): Map<string, number> {
   const { board, aim, preview } = play;
-  const then = new Map<string, number>();
-  const left = (id: string, n: number) => {
-    const now = board.cards[id]?.left;
-    if (typeof now === 'number') then.set(id, Math.max(0, now - n));
-  };
-  if (shot) {
-    const guard = held && aim === 'place:shot' ? shot.guards[held.id] : undefined;
-    if (guard) {
-      left(held!.id, guard.takes);
-      if (guard.back) left(shot.from, guard.back);
-    } else left(shot.to, shot.damage);
-    return then;
-  }
-  const mark = held?.target ? held.card.aims?.[held.target] : undefined;
-  if (mark) left(held!.target!, mark.damage);
+  const comes = shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined;
+  const then = new Map(Object.entries(comes?.hull_left ?? {}));
   if (preview) {
     for (const id of [...board.you.boats, ...board.foe.boats]) {
       const change = preview.change(`${id}.left`);
@@ -96,19 +83,23 @@ interface Risk {
 }
 
 /** What is not sure yet: of a shot of mine, what each of their boats that may guard would take and give back, and the worst
- * that comes to me; of one of theirs, the same of my own boats. */
+ * that then comes to my boat and to those behind the guard; of one of theirs, the same of my own boats. */
 function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, shot: Shot | null, aim: string | null): Map<string, Risk> {
   const may = new Map<string, Risk>();
   const guards = Object.entries(shot?.guards ?? mark?.guards ?? {});
   const steps = shot && held && aim === 'place:shot' && shot.guards[held.id]; // the one in the hand steps in: the others then do not
   if (steps) return may.set(held.id, { left: held.card.left ?? 0, back: steps.back, open: false });
   for (const [id, answer] of guards) {
-    if (answer) may.set(id, { left: Math.max(0, (board.cards[id]?.left ?? 0) - answer.takes), back: answer.back, open: false });
+    if (answer) may.set(id, { left: answer.hull_left[id] ?? board.cards[id]?.left ?? 0, back: answer.back, open: false });
   }
-  if (mark && held && guards.length) {
-    const open = guards.some(([, answer]) => !answer);
-    const worst = Math.max(0, ...guards.map(([, answer]) => answer?.back ?? 0));
-    if (worst || open) may.set(held.id, { left: worst ? Math.max(0, (held.card.left ?? 0) - worst) : null, open });
+  if (mark && held) {
+    for (const [, answer] of guards) {
+      for (const [id, left] of Object.entries(answer?.hull_left ?? {})) {
+        const was = may.get(id);
+        if (!(id in (mark.guards ?? {})) && id !== held.target) may.set(id, { left: Math.min(left, was?.left ?? left), open: false });
+      }
+    }
+    if (guards.some(([, answer]) => !answer)) may.set(held.id, { left: may.get(held.id)?.left ?? null, open: true });
   }
   return may;
 }
@@ -237,8 +228,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (beat && beat !== told.current.beat) {
       const flag = (who: 'you' | 'foe') => board[who].flagship;
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
-      else if (beat.kind === 'run') s.run(beat.from!, beat.to!);
-      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back);
+      else if (beat.kind === 'run') s.run(beat.from!, beat.to!, table.beatMs);
+      else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back, table.beatMs);
       else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
       else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
@@ -259,6 +250,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       s.stop();
     };
   }, []);
+
+  const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
+  useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
 
   const then = forecast(play, held, shot);
   const may = risks(board, held, mark, shot, aim);
@@ -289,6 +283,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
         const steps = mine && berth && !held.pulled && play.open(`place:depth_${d}`);
         return (
           <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={DEPTH_NAMES[d]} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>
+            <span className="dp-open" style={{ width: m.W }} />
             <span className="dp-depth-name" style={{ top: (d ? m.band[d] : m.water + 26) - top, left: m.lead + (m.phone ? 18 : 34) }}>{DEPTH_NAMES[d]}</span>
             {steps && <span className="dp-step" data-down={d > berth.depth ? '' : undefined} style={{ left: berth.x, top: (d ? m.band[d] : m.water + 26) - top }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg></span>}
           </Place>
@@ -296,6 +291,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       })}
       <Sun board={board} m={m} />
 
+      {mine && boats.map((b) => play.open(`thing:${b.id}`) && <span key={b.id} className="dp-near" style={reach(b, m)} />)}
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} then={then.get(b.id)} may={may.get(b.id)} quiet={!!focus && !focus.has(b.id)}
@@ -342,6 +338,16 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   );
 }
 
+/** Around a boat that can be fired at, open water means that boat and not the depth: as far as the frame takes a near miss
+ * for a hit (`NEAR` in play.tsx). */
+function reach(b: Berth, m: Metrics): CSSProperties {
+  const near = m.phone ? 33 : 13;
+  const h = tall(b, m);
+  return { left: b.x - b.grip / 2 - near, top: b.y - h / 2 - near, width: b.grip + 2 * near, height: h + 2 * near };
+}
+/** How high the part of a boat is that can be taken hold of. */
+const tall = (b: Berth, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
+
 /** What there is to do, in a few words by the button, where it is not plain. */
 const Hint = ({ children }: { children: ReactNode }) => (children ? <p className="dp-hint" role="status">{children}</p> : null);
 
@@ -374,7 +380,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   const { id, card, who } = b;
   const mine = who === 'you';
   const w = b.grip;
-  const h = clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
+  const h = tall(b, m);
   useLayoutEffect(() => {
     const s = stage.current;
     const own = el(`thing:${id}`);
@@ -391,12 +397,13 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   const changes = then !== undefined && then !== card.left;
   const lit = b.depth <= (table.board?.light ?? 0);
   const seen = mine ? preview?.change(`${id}.seen`)?.to : undefined; // what the move in the hand would make of it
-  const perhaps = !changes && may && (may.open || may.left !== card.left) ? may : undefined;
+  const sure = then ?? card.left ?? 0; // only what is worse than that is worth a word
+  const perhaps = may && sure > 0 && (may.open || (may.left !== null && may.left < sure)) ? may : undefined;
   return (
     <Thing
       id={id} className="dp-boat" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
-      style={{ width: w, height: h, zIndex: (mine ? 14 : 12) + (changes ? 4 : 0) }}
+      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
       <span className="dp-tags">
