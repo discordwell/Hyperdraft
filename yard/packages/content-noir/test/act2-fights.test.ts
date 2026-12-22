@@ -257,15 +257,18 @@ describe("The Old Man's Last Box", () => {
   const box = (x: GameState): string => caseShape(x)[0]!;
   const size = Number(box(s).split("/")[1]);
 
-  it("drops the pins when the box is not open as the turn ends", () => {
-    expect(box(pitch(s, "snoop", "snoop"))).toBe(`0/${size}`);
+  it("drops the pins when the box is not open as the turn ends, all but one more each time", () => {
+    const once = pitch(s, "snoop", "snoop");
+    expect(box(once)).toBe(`1/${size}`);
+    expect(box(pitch(once, "snoop", "snoop"))).toBe(`2/${size}`);
+    expect(box(end(noir, once))).toBe(`1/${size}`);
+    expect(box(end(noir, s))).toBe(`0/${size}`);
   });
 
-  it("asks one less each time Jimmy listens, three times at the most", () => {
-    const listen = (x: GameState): GameState => { const hand = view(x).hand.slice(0, 2).map((h) => h.uid as number); return end(noir, edit(x, (y) => void (y.run.hp = 70)), hand, enc(x).progress.optional?.filled === false); };
+  // The test players stood here for 750 turns with a deck that could never pitch enough at once (2026-12-22).
+  it("opens for any deck in the end", () => {
     let t = s;
-    const asks: number[] = [];
-    for (let i = 0; i < 4; i++) { t = listen(t); asks.push(Number(box(t).split("/")[1])); }
-    expect(asks).toEqual([size - 1, size - 2, size - 3, size - 3]);
+    for (let i = 0; i < size && t.screen.screen === "encounter"; i++) t = pitch(edit(t, (y) => void (y.run.hp = 70)), "snoop");
+    expect(t.screen.screen).not.toBe("encounter");
   });
 });

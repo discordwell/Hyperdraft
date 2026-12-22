@@ -27,7 +27,7 @@ export const knockThreeTimes: Fight = {
     opening: { who: { by: "enemy", enemy: DOORMAN }, says: "Everybody who belongs here knows it, pal." },
     people: [],
     enemies: [slot(DOORMAN)],
-    waves: [wave([slot(DOORMAN)], 6)],
+    waves: [wave([slot(DOORMAN)], 8)],
     scene: { name: "The Owl's Alley", pattern: null },
     beats: inOrder(knock("the_first_knock", "One", 0.2), knock("the_second_knock", "Two", 0.24), knock("the_third_knock", "Three", 0.28)),
     optional: null, rival: null, onClose: [{ op: "heal", amount: 6 }], followUps: [],
