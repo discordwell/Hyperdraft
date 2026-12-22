@@ -1,7 +1,7 @@
 /** A card game's candidates: a match on SERVER from a fixed deal, played by a player that fills its board, photographed
  * at the start of each of its turns (`turn5`) and when it has done what it could (`turn5-played`). The strip along the
  * top is cut off: the picture is the board. */
-const ENDS = /end|pass|done/;
+const ENDS = /end|pass|done|keep/;
 const BLOWS = /attack|strike|raid/;
 /** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
 const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !/hand|grave|discard|deck|library|yard|pile|spent/.test(where))

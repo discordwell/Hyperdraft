@@ -33,6 +33,7 @@ export default defineGame<FinanceBoard>({
   about: (card) => ({
     line: card.kind && !card.face_down ? KINDS[card.kind] : undefined,
     text: [
+      card.text,
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
       card.spent ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
