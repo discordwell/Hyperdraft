@@ -52,11 +52,14 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "healAfterCase":
       return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
     // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
-    // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through.
+    // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through; a fight pays no gold; the
+    // map's next row is open whole.
     case "wholeOffer":
     case "fixCopies":
     case "passRemoves":
     case "noRest":
+    case "noFightGold":
+    case "anyStop":
       return adjusted(game, run, field, 0);
   }
 }
@@ -152,6 +155,10 @@ export function economyFaults(content: Content): readonly string[] {
     if (price !== undefined && (price.markup === undefined) === (price.byRarity === undefined)) out.push(`${at} names ${price.markup === undefined ? "neither" : "both"} of markup and byRarity: it names one`);
     else if (price?.markup !== undefined) out.push(...wholeFaults(`${at}.markup`, price.markup));
     else if (price?.byRarity !== undefined) for (const r of ["common", "uncommon", "rare"] as const) out.push(...wholeFaults(`${at}.byRarity.${r}`, price.byRarity[r]));
+  }
+  if (eco.fence.trade !== undefined) {
+    out.push(...wholeFaults("economy.fence.trade.starter", eco.fence.trade.starter));
+    for (const k of ["halfPrice", "fixed"] as const) if ((eco.fence[k] ?? 0) > 0) out.push(`economy.fence.${k} is ${eco.fence[k]} and the first shelf is traded for: it has no price and no tier of its own`);
   }
   const fenceOnly = new Set<string>();
   for (const def of Object.values(content.cards)) {

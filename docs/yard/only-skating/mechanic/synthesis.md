@@ -260,8 +260,8 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 
 ### 2.10 Act 4: the pump room and the Last Park (LN613, LN614, LN620 to LN622)
 
-- **The pump room:** one Rest (rest or fix) and the gods' last offer of two. On Regular the seam heals her fully, so
-  the live choices are a fix and the offer (LN634).
+- **The pump room:** one Rest (rest or fix) and the gods' last offer of two. She comes down with half of
+  what she is missing given back (two fifths on Hard), so rest or fix is a choice, and the offer stands beside it (LN634).
 - **The Last Park** wears every spot's bonus and the Ultimate bonus.
 - **Velvet** has so little health that she falls in a turn. She rides every turn and never lands (LN580). Her own moves
   are offers and a small hit.

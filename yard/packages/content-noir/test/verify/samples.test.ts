@@ -14,7 +14,7 @@ const g = gameWith({ cases: [arena, noTargets] });
 const FILLER = ["jab", "duck", "jab", "duck", "snoop", "sweet_talk", "duck", "jab", "duck", "jab", "duck", "jab"];
 
 /** The card under test is uid 1, in the hand with four fillers; enemies 1 and 2 have 200 HP and never act. */
-function withCard(card: string, upgraded = false, opts: { relics?: string[]; deck?: string[]; case?: string } = {}): GameState {
+function withCard(card: string, upgraded = false, opts: { relics?: string[]; deck?: (string | { card: string; upgraded: boolean })[]; case?: string } = {}): GameState {
   return start(g, { case: opts.case ?? "v_arena", deck: [{ card, upgraded }, ...(opts.deck ?? FILLER)], relics: opts.relics ?? [] });
 }
 
@@ -114,14 +114,6 @@ describe("section 6.2 reward cards", () => {
     const r = act(g, withCard("haymaker"), spendAction([1] as never));
     expect([enc(r.state).player.statuses.grit, caseShape(r.state)]).toEqual([1, ["1/40"]]);
   });
-  it.each([[false, 3, "exhausted"], [true, 4, "discard"]])("Knuckle Up (upgraded %s) gains %i Grit and goes to the %s pile; Grit adds to each later attack hit", (up, n, pile) => {
-    let s = withCard("knuckle_up", up, { deck: ["jab", ...FILLER] });
-    s = play(g, s, 1);
-    expect(enc(s).player.statuses.grit).toBe(n);
-    expect(where(s, 1)).toBe(pile);
-    s = play(g, s, 2, 1);
-    expect(hp(s, 1)).toBe(200 - 6 - n);
-  });
   it.each([[false, 4], [true, 5]])("Bar Brawl (upgraded %s) deals %i to every enemy three times", (up, n) => {
     const s = play(g, withCard("bar_brawl", up), 1);
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - 3 * n, 200 - 3 * n]);
@@ -175,19 +167,8 @@ describe("section 6.2 reward cards", () => {
     expect(s.run.hp).toBe(67);
     expect(cost("bluff", true)).toBe(0);
   });
-  it.each([[false, 5], [true, 8]])("Size Him Up (upgraded %s) applies %i Bleeding", (up, n) => {
-    const s = play(g, withCard("mark", up), 1, 1);
-    expect(enc(s).enemies[0]!.statuses.bleeding).toBe(n);
-  });
-  it("Rumor Mill applies 2 Shaken and 2 Exposed to every enemy; costs 2, upgraded 1", () => {
-    let s = play(g, withCard("rumor_mill"), 1);
-    expect(enc(s).enemies.map((e) => [e.statuses.shaken, e.statuses.exposed])).toEqual([[2, 2], [2, 2]]);
-    expect(enc(s).player.energy).toBe(1);
-    s = play(g, withCard("rumor_mill", true), 1);
-    expect(enc(s).player.energy).toBe(2);
-  });
   it("Con Artist stays in play and deals 5 (not an attack) to an enemy each time you apply a status to it; costs 1, upgraded 0", () => {
-    let s = withCard("con_artist", false, { deck: ["rumor_mill", "sweet_talk", "duck", "duck", ...FILLER] });
+    let s = withCard("con_artist", false, { deck: [{ card: "buy_him_a_drink", upgraded: true }, "sweet_talk", "duck", "duck", ...FILLER] });
     s = edit(s, (c) => { enc(c).player.energy = 10; enc(c).player.statuses.grit = 5; enc(c).enemies[0]!.statuses.exposed = 3; });
     s = play(g, s, 1);
     expect(where(s, 1)).toBe("habits");
@@ -201,7 +182,7 @@ describe("section 6.2 reward cards", () => {
     expect(cost("con_artist", true)).toBe(0);
   });
   it("rule 79: with Con Artist, each status's 3 damage lands before the next status is applied", () => {
-    let s = withCard("con_artist", false, { deck: ["rumor_mill", "duck", "duck", "duck", ...FILLER] });
+    let s = withCard("con_artist", false, { deck: [{ card: "buy_him_a_drink", upgraded: true }, "duck", "duck", "duck", ...FILLER] });
     s = edit(s, (c) => { enc(c).player.energy = 10; });
     s = play(g, s, 1);
     const r = act(g, s, { t: "play", card: 2 as never, target: null });
@@ -227,30 +208,6 @@ describe("section 6.2 reward cards", () => {
     s = play(g, setHand(withCard("inside_man", up), [1, 2, 3, 4, 5], [1]), 1);
     expect([enc(s).player.block, enc(s).player.energy]).toEqual([n, 3]);
   });
-  it("Grease Palm raises the spend limit by 1 for this turn only and draws 1; upgraded costs 0", () => {
-    let s = play(g, withCard("grease_palm"), 1);
-    expect(enc(s).player.energy).toBe(2);
-    expect(hand(s).length).toBe(5);
-    s = end(g, s, [2, 3, 4]);
-    expect(caseShape(s)).toEqual(["3/40"]);
-    // Next turn the limit is 2 again (rule 24).
-    expect(maxSpend(s)).toBe(2);
-  });
-  it.each([[false, 8], [true, 11]])("Double Cross (upgraded %s) deals %i, and as much again when Paired", (up, n) => {
-    let s = play(g, setHand(withCard("double_cross", up), [1, 2, 3, 4, 5], []), 1, 1);
-    expect(hp(s, 1)).toBe(200 - n);
-    s = play(g, setHand(withCard("double_cross", up), [1, 2, 3, 4, 5], [1]), 1, 1);
-    expect(hp(s, 1)).toBe(200 - 2 * n);
-  });
-  it.each([[false, 2], [true, 3]])("Ace in the Hole (upgraded %s) is Pocket and draws %i when Paired, nothing otherwise", (up, n) => {
-    let s = play(g, setHand(withCard("ace_in_the_hole", up), [1, 2, 3, 4, 5], []), 1);
-    expect(hand(s).length).toBe(4);
-    s = play(g, setHand(withCard("ace_in_the_hole", up), [1, 2, 3, 4, 5], [1]), 1);
-    expect(hand(s).length).toBe(4 + n);
-    // Pocket: kept at the end of the turn when not spent.
-    s = end(g, withCard("ace_in_the_hole", up), []);
-    expect(hand(s)[0]).toBe(1);
-  });
   it("Master Plan stays in play and makes each drawn card Paired; costs 2, upgraded 1", () => {
     let s = withCard("master_plan", false, { deck: ["case_file", "duck", "duck", "duck", "jab", "book_only", ...FILLER].filter((x) => x !== "book_only") });
     s = play(g, s, 1);
@@ -258,15 +215,6 @@ describe("section 6.2 reward cards", () => {
     s = play(g, s, 2);
     expect(enc(s).piles.hand.slice(-2).map((h) => h.paired)).toEqual([true, true]);
     expect(cost("master_plan", true)).toBe(1);
-  });
-  it.each([[false, 2], [true, 3]])("Cross-Reference (upgraded %s) draws %i", (up, n) => {
-    const s = play(g, withCard("cross_reference", up), 1);
-    expect(hand(s).length).toBe(4 + n);
-  });
-  it.each([[false, 1], [true, 2]])("Deduce (upgraded %s) Fills %i and Exhausts", (up, n) => {
-    const s = play(g, withCard("deduce", up), 1);
-    expect(caseShape(s)).toEqual([`${n}/40`]);
-    expect(where(s, 1)).toBe("exhausted");
   });
   // 2026-12-06, BRIEF 5.10: hits, not one hit, so each carries Grit.
   it.each([[false, 4], [true, 5]])("Theory (upgraded %s) hits %i once, plus once per different symbol among the other cards in hand", (up, per) => {

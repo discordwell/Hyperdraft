@@ -51,7 +51,7 @@ function ChipNumber(props: { readonly chip: IntentChip }) {
 export function IntentChipView(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
-  const tip = useTip({ title, line: c.tip });
+  const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
     <ChipFace glyph={c.glyph} u={props.u} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
       <ChipNumber chip={c} />

@@ -8,6 +8,7 @@ import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { MothObs } from "./engine.tsx";
 import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
 
@@ -98,7 +99,7 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
       </div>
       <div className="stand-words">
         {said !== null && <b className={lit ? "lit" : undefined}>{said.title}</b>}
-        {said !== null && <span>{said.line}</span>}
+        {said !== null && <span><Words text={said.line} /></span>}
       </div>
     </div>
   );
