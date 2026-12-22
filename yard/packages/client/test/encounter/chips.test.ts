@@ -161,13 +161,15 @@ describe("an intent's chips", () => {
     expect(rats).toHaveLength(4);
     bites.forEach((n, k) => {
       expect(n).toBeGreaterThan(0);
-      expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: String(n), riders: [], byThen: null, faces: [] }]);
+      // The candle is out: each bites twice.
+      expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: 2, n: String(n / 2), riders: [], byThen: null, faces: [] }]);
     });
-    const all = bites.reduce((a, b) => a + b, 0);
-    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
+    // The Goon among them hits too.
+    const all = e.enemies.reduce((a, x) => a + x.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), 0);
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Foe ${uid}`)!;
     expect(heart.loss).toBe(all);
     expect(heart.tip.title).toBe(`−${all} if you end now`);
-    const said = rats.map((r, k) => `Sewer Rat ${r.uid}: ${bites[k]}`);
+    const said = e.enemies.map((x) => `Foe ${x.uid}: ${x.intent!.parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])).join(" and ")}`);
     expect(heart.tip.line).toBe(`${said.slice(0, -1).join(", ")} and ${said.at(-1)}.`);
   });
 });
@@ -245,7 +247,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
     const { comingRewrites } = await import("../../src/encounter/band.ts");
     const { store, clock } = testStore();
-    store.load(firstTurnSession(store.game, "dips_on_the_trolley_act1"));
+    store.load(firstTurnSession(store.game, "rye_on_the_trolley_act2"));
     const told = (): EncounterView | null => {
       const e = store.getSnapshot().obs!.screen as EncounterView;
       return e.scene.tell?.onIn.some((p) => p.part === "rewrite") === true ? e : null;
@@ -259,18 +261,18 @@ describe("a Rewrite a wave brings as it comes in", () => {
     store.timeline.finish();
     clock.advance(400);
     const e = told()!;
-    expect(e, "the motorman's friend's tell, the car barn with it").not.toBeNull();
+    expect(e, "the dry agents' tell, the car barn with it").not.toBeNull();
     const steps = e.beats.flatMap((b) => b.steps);
-    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
+    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(5);
     const tell = e.scene.tell!;
     // Her Mark's Rewrite words (Her Mark 4d, item 3; VOICE.md rule 7): the step by its name and what it turns into.
-    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
+    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (6 of key or book)');
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
-    expect(chips[1]!.tip.line).toContain("It will need 5 symbols instead of 4.");
+    expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
     expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);

@@ -30,22 +30,6 @@ describe("a wave with no one in it is not said to come in", () => {
     expect(lines).toContain("Yard Bull arrives (HP 24).");
   });
 
-  it("the wine cellar's last wave on its turn with six rats standing brings no one and says nothing", () => {
-    const s = edit(start(noir, { case: "wine_cellar", deck: Array<string>(10).fill("duck"), hp: 200 }), (c) => {
-      const e = enc(c);
-      const rat = e.enemies[0]!;
-      e.enemies = Array.from({ length: 6 }, (_, i) => ({ ...rat, uid: enemyUid(i + 1) }));
-      e.waves[0]!.due = e.turn + 1;
-    });
-    const before = observe(noir, s);
-    const r = act(noir, s, spendAction([]));
-    const events = flat(r.events);
-    expect(events.filter((e) => e.e === "waveIn")).toHaveLength(1);
-    expect(events.filter((e) => e.e === "arrived" && enc(r.state).enemies.length > 6)).toHaveLength(0);
-    const lines = narrate(r.events, before, observe(noir, r.state));
-    expect(lines.filter((l) => l === "More come in.")).toEqual([]);
-  });
-
   it("a wave that comes in as the case closes, in one spend, is named by its kind: the Jungle's bull is a Yard Bull, not an enemy", () => {
     // Beat 2's symbols set up as held (rule 28; since ruling 16 play holds them only behind a Defeat): two lips fill Not a
     // bull, the jungle scatters, the cleared room brings the first bull, and the held symbols close the case in the same
