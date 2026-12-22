@@ -40,12 +40,16 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional, Union
 
+from . import faults
 from .types import (
     Event, EventType, GameState, GameObject,
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
     ZoneType, new_id,
 )
 from .mana import ManaCost
+from .queries import live_queries
+from .steady import kept
+from .warp import warp_exile_cast_allowed
 
 
 # Payload keys for the synthetic QUERY_CAST_LEGALITY event.
@@ -155,10 +159,7 @@ def make_castable_from_zone(
             lib_zone = state.zones.get(f"library_{owner_id}")
             if lib_zone is None or not lib_zone.objects:
                 return False
-            # Convention: the "top" of the library is the LAST element of the
-            # zone's objects list (mirrors how src/engine/library_search.py
-            # treats library top).
-            if lib_zone.objects[-1] != card_id:
+            if lib_zone.objects[0] != card_id:  # the next one drawn
                 return False
 
         return True
@@ -248,9 +249,17 @@ def query_cast_permission(
     HAND is always allowed; this is a fast path so callers don't have to
     special-case it themselves. Cards exiled with ``EXILE_TOP_PLAY`` /
     ``IMPULSE_DRAW`` (which write ``_playable_from_exile_*`` flags on the
-    exiled object) get a second fast-path before the QUERY scan.
+    exiled object) get a second fast-path before the QUERY scan, and a card
+    a warp exile took on an earlier turn (``warp.warp_exile_cast_allowed``)
+    a third: its owner casts it for its mana cost.
     """
     if current_zone == ZoneType.HAND:
+        return {ALLOWED_KEY: True}
+    return kept(state, ("cast", card_id, current_zone._value_, player_id), _cast_permission, card_id, current_zone, player_id, state)
+
+
+def _cast_permission(card_id: str, current_zone: ZoneType, player_id: str, state: GameState) -> dict:
+    if current_zone == ZoneType.EXILE and warp_exile_cast_allowed(state.objects.get(card_id), state, player_id):
         return {ALLOWED_KEY: True}
 
     # Impulse-draw fast path. Affects Master Kohga, Ghirahim Demon Lord
@@ -259,6 +268,11 @@ def query_cast_permission(
     impulse = _impulse_play_grant(card_id, current_zone, player_id, state)
     if impulse is not None:
         return impulse
+
+    # A card's permission for itself holds in every zone, so the card being cast is the subject.
+    interceptors = live_queries(state, card_id)
+    if not interceptors:
+        return {ALLOWED_KEY: False}
 
     event = Event(
         type=EventType.QUERY_CAST_LEGALITY,
@@ -271,15 +285,6 @@ def query_cast_permission(
         controller=player_id,
     )
 
-    # Sort by timestamp for deterministic ordering (matches cost_query.py).
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY
-        ],
-        key=lambda i: i.timestamp,
-    )
-
     allowed = False
     cost_override: Optional[ManaCost] = None
 
@@ -287,11 +292,9 @@ def query_cast_permission(
         try:
             if not interceptor.filter(event, state):
                 continue
-        except Exception:
-            continue
-        try:
             result = interceptor.handler(event, state)
         except Exception:
+            faults.tripped(state, interceptor.source, "ability")
             continue
         if not result or not result.transformed_event:
             continue

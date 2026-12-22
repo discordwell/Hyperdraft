@@ -44,7 +44,7 @@ export function writeGame(yard: string, g: NewGame): void {
   const dir = join(yard, "games", g.id);
   const starter = join(yard, "harness/starter");
   mkdirSync(dir, { recursive: true });
-  for (const part of ["content", "wiki", "tsconfig.json"]) cpSync(join(starter, part), join(dir, part), { recursive: true });
+  for (const part of ["content", "wiki", "tsconfig.json", "own.md"]) cpSync(join(starter, part), join(dir, part), { recursive: true });
   const page = join(yard, "harness/scaffold/client");
   // The template's tests are the template's: they play fixture packs.
   cpSync(page, join(dir, "client"), { recursive: true, filter: (f) => !["test", "vitest.config.ts", "node_modules"].includes(relative(page, f).split("/")[0]!) });
@@ -67,10 +67,11 @@ const OPENING = '"The road over the pass closes tonight. You have the last bag o
 /** What to change first, and the command that shows it. */
 const next = (id: string): string => `It plays from its opening to an ending with the starter's cards, foes and map. Make it yours, in this order:
   1. \`pnpm yard play --game ${id} --live\`: from now on each file you save is in the browser at once
-  2. games/${id}/content/index.ts: the opening's words, then the cards, the foes and the map
-  3. games/${id}/content/events.ts: what happens on the road, and what each choice costs
-  4. games/${id}/client/skin.tsx and art.tsx: its colours and its pictures
-  5. \`pnpm yard playable --game ${id}\`: plays it for you and says what is broken. games/README.md has the rest`;
+  2. games/${id}/own.md: its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's
+  3. games/${id}/content/index.ts: the opening's words, then the cards, the foes and the map
+  4. games/${id}/content/events.ts: what happens on the road, and what each choice costs
+  5. games/${id}/client/skin.tsx and art.tsx: its colours and its pictures
+  6. \`pnpm yard playable --game ${id}\`: plays it for you and says what is broken. games/README.md has the rest`;
 
 export async function main(argv: readonly string[]): Promise<number> {
   const { values: o, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, title: { type: "string" } } });

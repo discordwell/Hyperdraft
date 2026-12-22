@@ -7,6 +7,7 @@ import { bleed, decayStatuses } from "./statuses.ts";
 import { actionDef, patternOf, showIntents } from "./intents.ts";
 import { runEffect } from "./interpreter.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
+import { standUp } from "./down.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
@@ -78,6 +79,9 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
 
   // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
   wavesOnTheirTurn(es);
+  if (enc.outcome !== null) return;
+  // Whoever lay beaten and has had his turns stands, and swings next enemy turn (engine/down.ts).
+  standUp(es);
   if (enc.outcome !== null) return;
 
   // Rule 53, in order.

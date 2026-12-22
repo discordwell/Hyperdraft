@@ -298,6 +298,8 @@ export function mapWalk(game: Game, obs: Observation): Walk | null {
       }
       case "prize":
         return { t: "prize", pays: shown?.pays === undefined ? { relics: (does.relics ?? 0) > 0 ? 1 : 0, cards: does.card !== undefined || does.cards !== undefined ? 1 : 0, gold: does.gold ?? 0 } : payOf(shown.pays) };
+      // A module's act at the stop (core `StopDoes` mech; Last Train's Pick-up and Offer) is, as an event is, the game's own there.
+      case "mech":
       case "event":
         return { t: "event", kind };
       default:
@@ -367,7 +369,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
   const eco = game.content.economy;
   const today = obs.run.day;
   const bossDay = s.ahead.lastDay;
-  const late = game.content.acts.find((a) => a.act === obs.run.act)?.lateCase;
+  const late = s.ahead.days.find((d) => d.kind === "late")?.case;
   const lateDay = late === undefined ? null : bossDay - 1;
   const afterLead = eco.offDutyWhen === "afterLead";
 

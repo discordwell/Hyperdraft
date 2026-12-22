@@ -21,7 +21,7 @@ import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
-import { aimable, cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle } from "./encounter.ts";
+import { cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { drive } from "./interpreter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
@@ -153,10 +153,10 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order: encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order: encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
-  for (const { uid } of es.enc.piles.hand) {
+  for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
     if (!canPlayCard(es, uid)) continue;
     const ways = mechPlayWays(es, uid);
     if (ways !== null) {
@@ -165,7 +165,7 @@ export function playActionsOf(es: EncSim): Action[] {
     }
     const face = faceOf(es.game, es.run, uid);
     if (face !== null && needsTarget(face)) {
-      for (const e of aimable(es, uid)) out.push({ t: "play", card: uid, target: e.uid });
+      for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {
       out.push({ t: "play", card: uid, target: null });
     }
@@ -220,8 +220,8 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
-/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens). */
-const SETTING_BLOCK = { board: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
+/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
+const SETTING_BLOCK = { board: "day", stop: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
 
 /**
  * Whether `action` is a module's setting listed on this screen now (mechanic.ts Settings; ask T3-settings): legal though
@@ -341,7 +341,10 @@ function keyText(a: Action): string {
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;
+    case "letGo":
+      return `letGo:${a.favor}`;
     case "removeCard":
+    case "copyCard":
     case "upgrade":
       return `${a.t}:${a.card}`;
     case "mech":

@@ -262,7 +262,7 @@ export class Session {
           who: { kind: "human" },
           commit: box.commit,
           startedAt: box.iso(),
-          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
+          setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
           ...(init.client === undefined ? {} : { client: init.client }),
         },
         state,
@@ -606,7 +606,7 @@ function recorderFromJournal(game: Game, env: Envelope, box: RunLogBox): RunReco
     const r = env.state.run;
     const built = runLogFromActions(
       game,
-      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
+      { runId: box.newRunId(), playerId: box.playerId(), who: { kind: "human" }, commit: box.commit, startedAt: null, setup: { seed: r.seed, difficulty: r.difficulty, coldOpen: r.coldOpen, ...(r.deal === undefined ? {} : { deal: r.deal }), ...(r.tuning === undefined ? {} : { tuning: r.tuning }) } },
       "save",
       env.journal.map((e) => ({ key: e.key })),
     );

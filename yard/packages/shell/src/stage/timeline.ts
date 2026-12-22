@@ -84,7 +84,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // comes as it ends (ask T7-fall-cut); where nothing goes (a foe caged, or at off), the page holds past the blow.
   if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
-  if (beats.length === 0 && cue.t === "event") at = s.anchor;
+  // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
+  if (cue.t === "event" && beats.every((b) => b.beat === "sound")) at = s.anchor;
   else {
     at = s.t;
     s.anchor = at;

@@ -68,6 +68,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
+from . import faults
 from .types import (
     Color,
     Event,
@@ -190,6 +191,7 @@ def find_conspire_grants_for_spell(
         try:
             ok = bool(grant.spell_filter(spell_obj, state))
         except Exception:
+            faults.tripped(state, grant.source_id, "ability")
             ok = False
         if ok:
             out.append(grant)

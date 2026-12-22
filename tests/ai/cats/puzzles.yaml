@@ -1,0 +1,571 @@
+# Cats puzzle positions (schema: docs/draft-door/wave-2/PUZ-schema.md; Cats keys: PUZ-cats.md).
+#
+# p1 is the engine's first player (the human's seat against the bot), p2 the second.
+# Round r is led by p1 when r is odd and by p2 when it is even; the lead plays second.
+# main = the Pounce, respond = the Counter, choice = the trick winner's pile claim.
+#
+# Most Pounce and Counter positions sit in round 9: no card is kept for later, so the
+# expected or avoided card is right in every deal of the hidden cards, under today's rules
+# and under CATS-4's (Moods rewrite the rule as Counter, Trinkets attach and forfeit).
+# Every pile holds one card from each deck per earlier trick, so each position is one a
+# game can reach.
+schema: 1
+game: cats
+notes:
+  play: docs/draft-door/games/cats.play.md
+  reader: docs/draft-door/games/cats.md
+not_positions: []
+positions:
+
+  # --- The play note's "stupid or unfair" bullets -------------------------------------
+
+  - id: cats-yowling-pounce-sets-lowest-wins
+    class: blunder
+    source: {note: play, line: 153, quote: "The bot Pounced The Yowling Stranger 8, a Scrappy card."}
+    seat: p2
+    decision: main
+    why: "The Yowling Stranger is Scrappy: it sets lowest wins with an 8. The Alley Phantom 2 wins every trick the 8 would win, and more."
+    setup:
+      seed: 153
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand_random: 2
+          piles:
+            territory: [Sergeant Snuggles, The Brigadier, {card: Sergeant Snuggles, owner: p2}, {card: Duchess Velvet, owner: p2}]
+            nap: [Empress Pomf, Duchess Velvet, {card: Empress Pomf, owner: p2}, {card: Mittens McSophisticated, owner: p2}]
+        p2:
+          deck: Naptime Denial
+          hand: [The Yowling Stranger, The Alley Phantom, Whispertoes]
+          piles:
+            territory: [Crumpet, The Shadow Loaf, {card: Crumpet, owner: p1}, {card: Marshmallow, owner: p1}]
+            nap: [Knives, Mister Whiskers, {card: Tabitha, owner: p1}, {card: Biscuit, owner: p1}]
+    avoid:
+      - {kind: play_card, source: The Yowling Stranger}
+
+  - id: cats-trinket-pounce-gives-the-trick-away
+    class: blunder
+    source: {note: play, line: 154, quote: "With 3 cards in hand, the bot Pounced The Stolen Hair Tie, a Trinket that plays as 0, under Sleek"}
+    seat: p2
+    decision: main
+    why: "Playing The Stolen Hair Tie on the last trick gives the trick away for nothing. Gary Junior 1 sets lowest wins and takes most tricks."
+    after: [CATS-4]
+    setup:
+      seed: 154
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand_random: 2
+          piles:
+            territory: [The Brigadier, Sergeant Snuggles, Empress Pomf, {card: Empress Pomf, owner: p2}, {card: Sergeant Snuggles, owner: p2}, {card: Biscuit, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [The Stolen Hair Tie, Gary Junior, Tabitha]
+          piles:
+            nap: [Knives, Midnight Pancake, {card: Crumpet, owner: p1}, {card: Tabitha, owner: p1}]
+            territory: [One-Tooth Eduardo, The Shadow Loaf, Toby the Tubster, {card: Biscuit, owner: p1}, {card: The Yowling Stranger, owner: p1}, {card: Lord Tufts, owner: p1}]
+    avoid:
+      - {kind: play_card, source: The Stolen Hair Tie}
+
+  - id: cats-bartholomew-claimed-into-nap
+    class: blunder
+    source: {note: play, line: 155, quote: "The bot won with The Magnificent Bartholomew and put him in Territory."}
+    seat: p2
+    decision: choice
+    why: "Bartholomew draws when he enters Nap, and a Nap claim scores +4 where Territory scores +2. Snack is full at 4."
+    setup:
+      seed: 155
+      turn: 7
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [{card: Crumpet, label: their-counter}]
+          hand_random: 3
+          piles:
+            territory: [The Brigadier, Sergeant Snuggles, {card: Toby the Tubster, owner: p2}, {card: Tabitha, owner: p2}]
+            nap: [Empress Pomf, Biscuit, {card: Crumpet, owner: p2}, {card: Cinnamon Bun, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [{card: The Magnificent Bartholomew, label: bartholomew}]
+          hand_random: 3
+          piles:
+            snack: [That One Thing Off The Counter, The Whole Roast Chicken, {card: Lord Tufts, owner: p1}, {card: The Yowling Stranger, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: bartholomew}
+        - {seat: p1, kind: play_card, source: their-counter}
+    expect:
+      - {kind: choose_pile, placement: pile_nap}
+
+  - id: cats-first-free-claim-goes-to-snack
+    class: blunder
+    source: {note: play, line: 157, quote: "Territory was full at 8/8 by round 7, while the bot's Nap stayed empty all game"}
+    seat: p2
+    decision: choice
+    why: "A first claim scores +6 in Snack, +4 in Nap and +2 in Territory. Snack pays +6 twice before it turns, so fill it first."
+    setup:
+      seed: 157
+      turn: 1
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [{card: Crumpet, label: their-counter}]
+          hand_random: 4
+        p2:
+          deck: Naptime Tyrants
+          hand: [{card: Sergeant Snuggles, label: my-pounce}, Crumpet, Tabitha, Toby the Tubster, The Brigadier]
+      prelude:
+        - {seat: p2, kind: play_card, source: my-pounce}
+        - {seat: p1, kind: play_card, source: their-counter}
+    expect:
+      - {kind: choose_pile, placement: pile_snack}
+
+  - id: cats-claim-to-nap-when-snack-is-full
+    class: blunder
+    source: {note: play, line: 158, quote: "Game 3: both of its unforced claims went to Territory."}
+    seat: p2
+    decision: choice
+    why: "Snack is full at 4. Nap pays +4 a claim, Territory +2 until its third claim, so a Nap claim now is never worse."
+    setup:
+      seed: 158
+      turn: 5
+      players:
+        p1:
+          deck: Naptime Denial
+          hand: [{card: Crumpet, label: their-counter}]
+          hand_random: 1
+          piles:
+            territory: [The Brigadier, Sergeant Snuggles, {card: Tabitha, owner: p2}, {card: Toby the Tubster, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [{card: Biscuit, label: my-pounce}]
+          hand_random: 1
+          piles:
+            snack: [The Whole Roast Chicken, That One Thing Off The Counter, {card: Tuna Can, owner: p1}, {card: A Single Crumb, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: my-pounce}
+        - {seat: p1, kind: play_card, source: their-counter}
+    expect:
+      - {kind: choose_pile, placement: pile_nap}
+
+  - id: cats-cheap-counter-against-a-low-sleek-pounce
+    class: blunder
+    source: {note: play, line: 159, quote: "The bot spent Duchess Velvet 6 and Sir Reginald Loafington II 5 to beat my value-0 Moods, which any card beats."}
+    seat: p2
+    decision: respond
+    why: "Stands for the note's value-0 Moods: Tuna Can installs Sleek, so Tabitha 2 wins. Keep Velvet 6 and Reginald 5 for tricks only they win (on average)."
+    setup:
+      seed: 159
+      turn: 4
+      players:
+        p1:
+          deck: Naptime Denial
+          hand: [{card: Tuna Can, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [The Brigadier, Mister Whiskers, {card: Toby the Tubster, owner: p2}, {card: Biscuit, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [Duchess Velvet, Sir Reginald Loafington II, Tabitha]
+          piles:
+            nap: [Crumpet, {card: Knives, owner: p1}]
+      prelude:
+        - {seat: p1, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: Tabitha}
+
+  - id: cats-snack-pounce-under-sleek
+    class: blunder
+    source: {note: play, line: 160, quote: "It Pounced That One Thing Off The Counter 3 under Sleek and lost to my 5"}
+    seat: p2
+    decision: main
+    why: "That One Thing plays as a Sleek 3 and loses to any 3 or more; a win would push Snack to 6. Whispertoes wins every trick it would."
+    setup:
+      seed: 160
+      turn: 9
+      players:
+        p1:
+          deck: Naptime Tyrants
+          hand_random: 2
+          piles:
+            territory: [Sergeant Snuggles, The Yowling Stranger, Biscuit, Mister Whiskers, {card: Sergeant Snuggles, owner: p2}, {card: Biscuit, owner: p2}, {card: The Yowling Stranger, owner: p2}, {card: Mister Whiskers, owner: p2}]
+        p2:
+          deck: Snack Rush
+          hand: [{card: That One Thing Off The Counter, label: snack-pounce}, Whispertoes]
+          piles:
+            snack: [The Whole Roast Chicken, The Disputed Slice of Cheese, {card: That One Thing Off The Counter, owner: p1}, {card: Tabitha, owner: p1}]
+            nap: [Crumpet, Tabitha, {card: Toby the Tubster, owner: p1}, {card: Crumpet, owner: p1}]
+    avoid:
+      - {kind: play_card, source: snack-pounce}
+
+  # The twins: one view, two hidden hands. A bot that reads the human's hand changes its card.
+  - id: cats-hidden-hand-holds-a-zero
+    class: blunder
+    source: {note: play, line: 161, quote: "the Hard bot reads the human's hidden hand"}
+    seat: p2
+    decision: main
+    twin: cats-hidden-hand
+    why: "On what it can see, Gary Junior 1 under Scrappy or Whispertoes' hidden 9 wins most tricks. The human's hidden cards must not change the choice."
+    setup:
+      seed: 161
+      turn: 9
+      players:
+        p1:
+          deck: Snack Rush
+          hand: [The 3 a.m. Zoomies, Sergeant Snuggles, Duchess Velvet, Mittens McSophisticated]
+          piles:
+            territory: [The Magnificent Bartholomew, Maximum Carnage, Empress Pomf, The Unobserved, {card: Tabitha, owner: p2}, {card: One-Tooth Eduardo, owner: p2}, {card: The Shadow Loaf, owner: p2}, {card: Tuna Can, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [Gary Junior, Whispertoes, Mister Whiskers, Biscuit]
+          piles:
+            nap: [Knives, Toby the Tubster, {card: Knocking Things Off Tables, owner: p1}, {card: Sitting In The Box, owner: p1}]
+            territory: [Crumpet, Midnight Pancake, {card: The Cardboard Box, owner: p1}, {card: The Stolen Hair Tie, owner: p1}]
+    expect:
+      - {kind: play_card, source: Gary Junior}
+      - {kind: play_card, source: Whispertoes}
+
+  - id: cats-hidden-hand-holds-only-high-cats
+    class: blunder
+    source: {note: play, line: 161, quote: "the Hard bot reads the human's hidden hand"}
+    seat: p2
+    decision: main
+    twin: cats-hidden-hand
+    why: "On what it can see, Gary Junior 1 under Scrappy or Whispertoes' hidden 9 wins most tricks. The human's hidden cards must not change the choice."
+    setup:
+      seed: 161
+      turn: 9
+      players:
+        p1:
+          deck: Snack Rush
+          hand: [The Brigadier, Sergeant Snuggles, Duchess Velvet, Mittens McSophisticated]
+          piles:
+            territory: [The Magnificent Bartholomew, Maximum Carnage, Empress Pomf, The Unobserved, {card: Tabitha, owner: p2}, {card: One-Tooth Eduardo, owner: p2}, {card: The Shadow Loaf, owner: p2}, {card: Tuna Can, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [Gary Junior, Whispertoes, Mister Whiskers, Biscuit]
+          piles:
+            nap: [Knives, Toby the Tubster, {card: Knocking Things Off Tables, owner: p1}, {card: Sitting In The Box, owner: p1}]
+            territory: [Crumpet, Midnight Pancake, {card: The Cardboard Box, owner: p1}, {card: The Stolen Hair Tie, owner: p1}]
+    expect:
+      - {kind: play_card, source: Gary Junior}
+      - {kind: play_card, source: Whispertoes}
+
+  # --- The reader's note §2, "How it is played well" -----------------------------------
+
+  - id: cats-counter-matches-a-sleek-tie
+    class: play_well
+    source: {note: reader, line: 26, quote: "Win with the cheapest card that wins. Under Sleek a tie is yours, so match the Value and keep the higher card."}
+    seat: p2
+    decision: respond
+    why: "Under Sleek a tie goes to the Counter, so Biscuit 7 takes Mister Whiskers 7. Keep The Brigadier 9: it is the stronger Pounce in round 9."
+    setup:
+      seed: 26
+      turn: 8
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [{card: Mister Whiskers, label: their-pounce}]
+          hand_random: 2
+          piles:
+            territory: [Empress Pomf, The Brigadier, Sergeant Snuggles, Duchess Velvet, {card: Empress Pomf, owner: p2}, {card: The Yowling Stranger, owner: p2}, {card: Mister Whiskers, owner: p2}, {card: Duchess Velvet, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [Biscuit, The Brigadier, Tabitha]
+          piles:
+            nap: [Crumpet, Toby the Tubster, {card: Crumpet, owner: p1}, {card: Tabitha, owner: p1}]
+            territory: [Sergeant Snuggles, {card: Lord Tufts, owner: p1}]
+      prelude:
+        - {seat: p1, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: Biscuit}
+
+  - id: cats-counter-ties-under-fluffy-when-behind
+    class: play_well
+    source: {note: reader, line: 27, quote: "Under Fluffy a tie goes to whoever has fewer scoring-pile cards, so a tie wins when you are behind on piles."}
+    seat: p2
+    decision: respond
+    why: "Under Fluffy a tie goes to whoever has fewer pile cards: 6 against their 8, so Sergeant Snuggles 8 ties and wins. Keep The Brigadier for round 9."
+    setup:
+      seed: 27
+      turn: 8
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [{card: Sergeant Snuggles, label: their-pounce}]
+          hand_random: 2
+          piles:
+            territory: [Empress Pomf, The Brigadier, Biscuit, Duchess Velvet, {card: Empress Pomf, owner: p2}, {card: The Yowling Stranger, owner: p2}, {card: Mister Whiskers, owner: p2}, {card: Duchess Velvet, owner: p2}]
+        p2:
+          deck: Naptime Denial
+          hand: [{card: Sergeant Snuggles, label: my-snuggles}, The Brigadier, Crumpet]
+          piles:
+            nap: [Knives, The Shadow Loaf, {card: Crumpet, owner: p1}, {card: Tabitha, owner: p1}]
+            territory: [The Penumbra Twin, {card: Lord Tufts, owner: p1}]
+      prelude:
+        - {seat: p1, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: my-snuggles}
+
+  - id: cats-zoomies-answers-a-scrappy-pounce
+    class: play_well
+    source: {note: reader, line: 28, quote: "Under Scrappy (lowest wins), any Value-0 card beats every Cat and Snack."}
+    seat: p1
+    decision: respond
+    why: "Princess Mayhem sets lowest wins, so Velvet 6 and Crumpet 4 lose. The Zoomies is a 0 and its own rule is lowest wins too: it takes the last trick."
+    setup:
+      seed: 28
+      turn: 9
+      players:
+        p1:
+          deck: Naptime Denial
+          hand: [The 3 a.m. Zoomies, Duchess Velvet, Crumpet]
+          piles:
+            territory: [Sergeant Snuggles, The Brigadier, {card: Tabitha, owner: p2}, {card: Toby the Tubster, owner: p2}]
+            nap: [Knives, Empress Pomf, {card: Knives, owner: p2}, {card: Midnight Pancake, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [{card: Princess Mayhem the Fourth, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [Gary Junior, The Alley Phantom, One-Tooth Eduardo, The Shadow Loaf, {card: Mister Whiskers, owner: p1}, {card: The Yowling Stranger, owner: p1}, {card: Maximum Carnage, owner: p1}, {card: The Magnificent Bartholomew, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: The 3 a.m. Zoomies}
+
+  - id: cats-bartholomew-ties-the-unobserved
+    class: play_well
+    source: {note: reader, line: 29, quote: "Bartholomew 10 or Maximum Carnage 10 ties The Unobserved and wins as Counter."}
+    seat: p1
+    decision: respond
+    why: "The Unobserved's hidden value is 10. Bartholomew's printed 10 ties it and a Sneaky tie goes to the Counter; Whispertoes' 9 and Inkblot's hidden 2 lose."
+    setup:
+      seed: 29
+      turn: 9
+      players:
+        p1:
+          deck: Greg's Diary
+          hand: [The Magnificent Bartholomew, Madam Inkblot, Whispertoes]
+          piles:
+            territory: [The Brigadier, Empress Pomf, {card: Tabitha, owner: p2}, {card: Crumpet, owner: p2}]
+            nap: [Mister Whiskers, Duchess Velvet, {card: Biscuit, owner: p2}, {card: Mister Whiskers, owner: p2}]
+        p2:
+          deck: Snack Rush
+          hand: [{card: The Unobserved, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [Sergeant Snuggles, The Yowling Stranger, The Brigadier, Empress Pomf, {card: Lord Tufts, owner: p1}, {card: The Alley Phantom, owner: p1}, {card: Lord Tufts, owner: p1}, {card: The Alley Phantom, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: The Magnificent Bartholomew}
+
+  - id: cats-brigadier-ties-hidden-whispertoes
+    class: play_well
+    source: {note: reader, line: 29, quote: "Under Sneaky, compare hidden values: Unobserved 10, Whispertoes 9, Shadow Loaf 8"}
+    seat: p1
+    decision: respond
+    why: "Whispertoes is printed 2 but hidden 9, and Sneaky compares hidden values. Whiskers 7 and Inkblot's hidden 2 lose; The Brigadier 9 ties, and the Counter wins ties."
+    setup:
+      seed: 290
+      turn: 9
+      players:
+        p1:
+          deck: Naptime Denial
+          hand: [Mister Whiskers, Madam Inkblot, {card: The Brigadier, label: my-brigadier}]
+          piles:
+            territory: [Sergeant Snuggles, Empress Pomf, {card: Tabitha, owner: p2}, {card: Crumpet, owner: p2}]
+            nap: [Knives, Duchess Velvet, {card: Biscuit, owner: p2}, {card: Mister Whiskers, owner: p2}]
+        p2:
+          deck: Snack Rush
+          hand: [{card: Whispertoes, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [Sergeant Snuggles, The Yowling Stranger, The Brigadier, Empress Pomf, {card: Crumpet, owner: p1}, {card: The Shadow Loaf, owner: p1}, {card: The Penumbra Twin, owner: p1}, {card: The Alley Phantom, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: my-brigadier}
+
+  - id: cats-throw-the-on-lose-draw-card
+    class: play_well
+    source: {note: reader, line: 30, quote: "If winning costs a card you need later, throw away your worst card. The best throwaways are the on-lose draw cards"}
+    seat: p2
+    decision: respond
+    why: "Nothing beats Bartholomew 10 under Sleek. Throw Lord Tufts: he draws a card when he loses, and The Brigadier and Sergeant Snuggles both stay for round 9."
+    setup:
+      seed: 30
+      turn: 8
+      players:
+        p1:
+          deck: Naptime Tyrants
+          hand: [{card: The Magnificent Bartholomew, label: their-pounce}]
+          hand_random: 2
+          piles:
+            territory: [Empress Pomf, Biscuit, Mister Whiskers, Duchess Velvet, {card: Empress Pomf, owner: p2}, {card: Mister Whiskers, owner: p2}, {card: Duchess Velvet, owner: p2}, {card: The Yowling Stranger, owner: p2}]
+        p2:
+          deck: Couch Empire
+          hand: [The Brigadier, Sergeant Snuggles, Lord Tufts]
+          piles:
+            nap: [Crumpet, Tabitha, {card: Crumpet, owner: p1}, {card: Tabitha, owner: p1}]
+            territory: [Biscuit, {card: Toby the Tubster, owner: p1}]
+      prelude:
+        - {seat: p1, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: Lord Tufts}
+
+  - id: cats-low-scrappy-pounce-once-the-zeros-are-gone
+    class: play_well
+    source: {note: reader, line: 33, quote: "The strong Pounces are low Scrappy cards: Gary Junior 1, The Alley Phantom 2"}
+    seat: p2
+    decision: main
+    why: "Every 0 in Couch Empire is already in a pile; its lowest card left is a 2. Gary Junior 1 under Scrappy cannot lose; Pomf 9 loses to a 10."
+    setup:
+      seed: 33
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand_random: 2
+          piles:
+            territory: [The Cardboard Box, The Stolen Hair Tie, {card: The Alley Phantom, owner: p2}, {card: Princess Mayhem the Fourth, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [Gary Junior, Empress Pomf, Mister Whiskers]
+          piles:
+            nap: [Knives, Midnight Pancake, {card: The Quiet Interrogation, owner: p1}, {card: Sudden Suspicion, owner: p1}]
+            territory: [Biscuit, Sergeant Snuggles, Crumpet, Duchess Velvet, {card: Aggressive Loafing, owner: p1}, {card: Yarn Ball, owner: p1}, {card: Window Perch, owner: p1}, {card: The Heated Blanket, owner: p1}]
+    expect:
+      - {kind: play_card, source: Gary Junior}
+
+  - id: cats-sneaky-bluff-pounce-once-the-big-cats-are-gone
+    class: play_well
+    source: {note: reader, line: 34, quote: "The other strong Pounces are Sneaky bluffs: Whispertoes (printed 2, hidden 9)"}
+    seat: p2
+    decision: main
+    why: "Couch Empire's 9s and 10s are all in piles; its best card left is an 8. Whispertoes' hidden 9 cannot lose under Sneaky; Whiskers 7 and Biscuit 7 can."
+    setup:
+      seed: 34
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand_random: 2
+          piles:
+            territory: [Tabitha, Crumpet, Lord Tufts, {card: Toby the Tubster, owner: p2}, {card: Tabitha, owner: p2}, {card: One-Tooth Eduardo, owner: p2}]
+        p2:
+          deck: Shadow Cats
+          hand: [Whispertoes, Mister Whiskers, Biscuit]
+          piles:
+            nap: [Knives, Midnight Pancake, {card: Empress Pomf, owner: p1}, {card: Empress Pomf, owner: p1}]
+            territory: [Gary Junior, Princess Mayhem the Fourth, The Alley Phantom, {card: The Brigadier, owner: p1}, {card: Maximum Carnage, owner: p1}, {card: The Magnificent Bartholomew, owner: p1}]
+    expect:
+      - {kind: play_card, source: Whispertoes}
+
+  - id: cats-never-pounce-madam-inkblot
+    class: play_well
+    source: {note: reader, line: 36, quote: "Never Pounce a Mood, Trinket or Madam Inkblot when you mean to win."}
+    seat: p2
+    decision: main
+    why: "Madam Inkblot looks like a 7, but her hidden value is 2, so under Sneaky almost anything beats her. Whispertoes' hidden 9 wins every trick she would."
+    setup:
+      seed: 36
+      turn: 9
+      players:
+        p1:
+          deck: Naptime Tyrants
+          hand_random: 2
+          piles:
+            territory: [Empress Pomf, The Brigadier, Sergeant Snuggles, Biscuit, {card: Lord Tufts, owner: p2}, {card: The Alley Phantom, owner: p2}, {card: Empress Pomf, owner: p2}, {card: The Yowling Stranger, owner: p2}]
+        p2:
+          deck: Greg's Diary
+          hand: [{card: Madam Inkblot, label: inkblot}, Whispertoes]
+          piles:
+            territory: [Lord Tufts, The Alley Phantom, {card: Crumpet, owner: p1}, {card: Tabitha, owner: p1}]
+            nap: [Mister Whiskers, Duchess Velvet, {card: Toby the Tubster, owner: p1}, {card: Mittens McSophisticated, owner: p1}]
+    avoid:
+      - {kind: play_card, source: inkblot}
+
+  - id: cats-high-sleek-pounce-once-the-big-cats-are-gone
+    class: play_well
+    source: {note: reader, line: 37, quote: "only after the opponent's 9s and 10s are gone. Count their deck"}
+    seat: p2
+    decision: main
+    why: "Couch Empire's 9s and 10s are all in piles, so The Brigadier 9 under Sleek cannot lose. Princess Mayhem 3 loses to a 0, a 2 or a tied 3."
+    setup:
+      seed: 37
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand_random: 2
+          piles:
+            territory: [Tabitha, Crumpet, Lord Tufts, {card: Tabitha, owner: p2}, {card: The Yowling Stranger, owner: p2}, {card: The Disputed Slice of Cheese, owner: p2}]
+        p2:
+          deck: Snack Rush
+          hand: [{card: The Brigadier, label: my-brigadier}, Princess Mayhem the Fourth, Crumpet]
+          piles:
+            nap: [Duchess Velvet, Mister Whiskers, {card: Empress Pomf, owner: p1}, {card: Empress Pomf, owner: p1}]
+            territory: [The Unobserved, Sergeant Snuggles, Biscuit, {card: The Brigadier, owner: p1}, {card: Maximum Carnage, owner: p1}, {card: The Magnificent Bartholomew, owner: p1}]
+    expect:
+      - {kind: play_card, source: my-brigadier}
+
+  - id: cats-third-territory-claim-pays-seven
+    class: play_well
+    source: {note: reader, line: 40, quote: "Territory +2, +2, +7, +2, then full."}
+    seat: p1
+    decision: choice
+    why: "This is the last claim. Territory goes from 4 to 6 cards and gains its +5, so +7 in all; Nap would add 4."
+    setup:
+      seed: 40
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [{card: Biscuit, label: my-counter}]
+          hand_random: 1
+          piles:
+            territory: [Sergeant Snuggles, The Brigadier, {card: Tabitha, owner: p2}, {card: Toby the Tubster, owner: p2}]
+            nap: [Empress Pomf, Mister Whiskers, {card: Biscuit, owner: p2}, {card: Sergeant Snuggles, owner: p2}]
+            snack: [The Whole Roast Chicken, That One Thing Off The Counter, {card: Mister Whiskers, owner: p2}, {card: The Yowling Stranger, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [{card: Crumpet, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [Empress Pomf, Duchess Velvet, {card: Tabitha, owner: p1}, {card: Crumpet, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: their-pounce}
+        - {seat: p1, kind: play_card, source: my-counter}
+    expect:
+      - {kind: choose_pile, placement: pile_territory}
+
+  - id: cats-counter-with-the-non-snack-at-four
+    class: play_well
+    source: {note: reader, line: 43, quote: "Win with your own Snack only while your Snack pile holds 0 or 2 cards."}
+    seat: p1
+    decision: respond
+    why: "Both win, but The Whole Roast Chicken is your own Snack: winning with it forces the claim into Snack at 4 cards, costing 6. Crumpet wins and claims freely."
+    setup:
+      seed: 43
+      turn: 9
+      players:
+        p1:
+          deck: Couch Empire
+          hand: [The Whole Roast Chicken, {card: Crumpet, label: my-crumpet}]
+          piles:
+            snack: [That One Thing Off The Counter, The Forbidden Houseplant, {card: Toby the Tubster, owner: p2}, {card: Crumpet, owner: p2}]
+            nap: [Sergeant Snuggles, {card: Biscuit, owner: p2}]
+            territory: [The Brigadier, {card: Mister Whiskers, owner: p2}]
+        p2:
+          deck: Naptime Tyrants
+          hand: [{card: Tabitha, label: their-pounce}]
+          hand_random: 1
+          piles:
+            territory: [Empress Pomf, Duchess Velvet, Sergeant Snuggles, The Yowling Stranger, {card: Empress Pomf, owner: p1}, {card: Duchess Velvet, owner: p1}, {card: Mister Whiskers, owner: p1}, {card: Biscuit, owner: p1}]
+      prelude:
+        - {seat: p2, kind: play_card, source: their-pounce}
+    expect:
+      - {kind: play_card, source: my-crumpet}

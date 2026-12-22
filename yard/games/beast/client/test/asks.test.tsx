@@ -70,7 +70,7 @@ describe("the window's asks on a phone", () => {
       // A first load upright: the ask alone.
       const first = appAt(storeOn(id === null ? null : frame(id)), 390, 844);
       expect(tags(first, "data-ask=")).toEqual([expect.stringContaining('data-ask="turn"')]);
-      expect(first).toContain(`>${ASK_WORDS.turn}</div>`);
+      expect(first).toContain(`>${ASK_WORDS.turn}<`);
       expect(first).not.toContain('data-region="app"');
       // Turned upright after it was drawn on its side: the page stays, inert, under the one ask.
       appAt(store, 844, 390);

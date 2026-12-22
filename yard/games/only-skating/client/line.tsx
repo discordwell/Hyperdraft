@@ -47,6 +47,7 @@ import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF, type TimesPart } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid } from "./sum.tsx";
+import { FRAMED_EDGE } from "./skin.tsx";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
@@ -297,14 +298,15 @@ function Times(props: { readonly line: LineView }) {
   );
 }
 
-/** A card of the line in somebody's picture frame: the frame, in gilt. */
-const FRAMED_EDGE = "3px ridge #c9a24b";
+/** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
 
-/** Over a card in hand that would score nothing now, being the same kind of trick as the last (`LineView.stale`). */
-export function StaleStamp(props: { readonly left: number; readonly top: number }) {
+/** Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. */
+export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name="heckled" size={18} />0
+      <Glyph name={props.stamp.glyph} size={18} />
+      {props.stamp.says}
     </span>
   );
 }
