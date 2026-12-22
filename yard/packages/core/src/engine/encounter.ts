@@ -1,8 +1,8 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { FallenFoe, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -250,7 +250,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
   if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
-  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
+  if (enc.pending !== null) return enc.pending.choice.choice !== "scryPlace" ? "finish the choice on the screen first" : enc.pending.choice.take === undefined ? "finish the scry first" : "take one of the cards you look at first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   const cite = (rule: number) => ruleCited(wordsOf(es.game), `rule ${rule}`);
@@ -368,6 +368,17 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
   runCardPlayed(es, uid, next);
   return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+}
+
+/**
+ * A module's act in the player's turn (mechanic.ts Acts), as `step` and a player's search both make it: the module does
+ * it, the fight settles, and what it pushed runs to its end or to the choice it asks for.
+ */
+export function actInTurn(es: EncSim, id: MechanicId, payload: string): void {
+  es.enc.turnState.acts = (es.enc.turnState.acts ?? 0) + 1;
+  mechAct(es, id, payload);
+  settle(es);
+  drive(es);
 }
 
 /** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */
@@ -504,19 +515,21 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
 }
 
 /**
- * A fallen enemy stands on the board again (delve's Mender, 2026-12-22), the same one: its uid and its name, at full
- * health with no Block and no status, in front of the first foe standing that was behind it when it fell. It takes no
- * part in the enemy turn it gets up in, shows its intent with the others at that turn's end, and its moves run on from
- * where they were. It still counts among the defeated, once for each fall.
+ * A fallen enemy stands on the board again (delve's Mender, 2026-12-22), the same one: its uid and its name, with `hp`
+ * health (all of its own where none is said), no Block and no status, in front of the first foe standing that was behind
+ * it when it fell. It takes no part in the enemy turn it gets up in and shows its intent with the others at that turn's
+ * end, or with `acts` it makes the move it was about to; its moves run on from where they were. It still counts among the
+ * defeated, once for each fall.
  */
-export function raiseFallen(es: EncSim, fallen: FallenFoe): void {
+export function raiseFallen(es: EncSim, fallen: FallenFoe, how: { readonly hp?: number; readonly acts?: true } = {}): void {
   const { was, behind } = fallen;
   if (enemyByUid(es, was.uid) !== null) throw new Error(`enemy ${was.uid} is on the board`);
   const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
   const at = place === -1 ? es.enc.enemies.length : place;
-  const up: EnemyState = { ...was, hp: was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: null, justIn: false, exposedFresh: false };
+  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: false, exposedFresh: false };
   es.enc.enemies.splice(at, 0, up);
   es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, hp: up.hp, cast: up.cast, from: null, at });
+  if (up.intent !== null) es.log.emit({ e: "intent", actor: up.uid, action: up.intent.action, hesitate: up.intent.hesitate });
   runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: up.uid }));
   if (enemyByUid(es, up.uid) !== null) runFoeCame(es, up.uid);
 }

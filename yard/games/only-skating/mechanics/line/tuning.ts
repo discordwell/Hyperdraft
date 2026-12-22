@@ -22,10 +22,14 @@ export const LINE_TUNING: LineTuning = {
   // 2026-12-20, LN665 and LN666 (LN669): the owner's additions, built as given in both arms. Each trick on the bar adds
   // 0.25 to the multiplier, and a bar of two kinds 0.5 more, of three 1, of all four 2, on top of spin's own figure.
   adds: { perTrick: 0.25, kinds: [0, 0, 0.5, 1, 2] },
+  // The last fight's crowd: a line's first trick of the kind she called adds this, the second twice it, the third three times, with no limit.
+  crowd: { step: 0.25 },
   // 2026-12-19, LN619: the closing-in hit 2, then 4, 8, 16, built as given; counted from her last landing (LN180).
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
+  // Out of a grab and on with the ride: a price each kind of deck can pay in its own coin, Grip or a fall.
+  tearLoose: { grip: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
   // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28
@@ -56,7 +60,8 @@ export const LINE_TUNING: LineTuning = {
     codexWheels: 2,
     flatCost: 1,
     strongbox: 1,
-    strongboxPer: 3,
+    strongboxPer: 2,
+    strongboxOver: 150,
     bailPer: 3,
     cargoFewer: 1,
     bloodPer: 3,
@@ -69,8 +74,8 @@ export const LINE_TUNING: LineTuning = {
     thinDraw: 2,
     thinHealth: 25,
     pitTimes: 4,
-    heavyPoints: 5,
-    heavyFewer: 1,
+    heavyPoints: 15,
+    heavyCost: 2,
     kicker: 3,
     looseEnergy: 1,
     twoTone: 1.5,

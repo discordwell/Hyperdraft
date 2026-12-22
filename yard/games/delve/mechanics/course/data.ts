@@ -433,7 +433,8 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("harderOre", 3);
   list("digOnOre", 3);
   if (Array.isArray(t.digOnOre) && t.digOnOre.some((n) => !Number.isInteger(n) || n < 0)) at("digOnOre", "digOnOre is whole ore, 0 or more, for each place");
-  if (!Number.isInteger(t.digOnLevels) || t.digOnLevels < 1) at("digOnLevels", "digOnLevels is a whole number of 1 or more: the levels he who waits with the boss gains for a dig on");
+  list("digOnHealth", 3);
+  if (Array.isArray(t.digOnHealth) && t.digOnHealth.some((all) => !Array.isArray(all) || all.length !== t.digOnMost || all.some((n) => !Number.isInteger(n) || n < 0))) at("digOnHealth", "digOnHealth is, for each place, the whole health each of a fight's digs on gives him who waits, one for each of `digOnMost`");
   if (!Number.isInteger(t.digOnMost) || t.digOnMost < 0) at("digOnMost", "digOnMost is a whole number, 0 or more: how many times she may dig on after a fight");
   if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
   // A3 r1 cap 1 (bold B8): `cap` 0 is no top.
@@ -448,7 +449,6 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
   if (!(Number.isInteger(t.wallOffers) && t.wallOffers >= 1)) at("wallOffers", "wallOffers is a whole number, 1 or more: 1 draws a wall as any other card of its rarity");
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
-  if (!["whole", "base", "none"].includes(t.foldFresh)) at("foldFresh", `foldFresh is "whole", "base" or "none"`);
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
   if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");

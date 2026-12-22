@@ -34,7 +34,8 @@ import { InPlay } from "../../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
-import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, spokenLines, stageDropLook } from "../fight.tsx";
+import { CrowdAsk, CrowdSign } from "../crowd.tsx";
+import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { LandingCount } from "../sum.tsx";
@@ -47,7 +48,6 @@ import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
-import { SmallCard } from "./card.tsx";
 import { PhoneLine } from "./line.tsx";
 import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
 
@@ -281,6 +281,8 @@ export function PhoneFight(props: Props) {
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const mech = mechOf(o);
+  const crowd = mech?.line.crowd ?? null;
+  const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
@@ -370,9 +372,11 @@ export function PhoneFight(props: Props) {
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
-      {(m.said != null || (m.greeted !== true && spokenLines(enc.stage.line).length > 0)) && (
-        <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : openingLines(enc, o.run.act)} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
+      {(m.said != null || (m.greeted !== true && opening.length > 0)) && (
+        <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : opening} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
+      {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
+      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone />}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
           <span style={{ display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
@@ -395,7 +399,7 @@ export function PhoneFight(props: Props) {
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <SmallCard first="icons" covered={r.inSight < r.w} face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );

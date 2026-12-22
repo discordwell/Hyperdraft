@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, Json, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, observe, relicId, rollFenceStock, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
-import type { PartKey } from "../content/keys.ts";
+import type { CardKey, PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
@@ -77,7 +77,8 @@ describe("the parts at work", () => {
       const p = play(game, s, one(s, "ollie")).state;
       return 500 - read(game, endTurn(game, p, `land:${firstFoe(p)}`).state).enc.enemies[0]!.hp;
     };
-    expect(land(["strongbox"], 64)).toBe(land([], 64) + Math.floor(64 / P.strongboxPer));
+    expect(land(["strongbox"], P.strongboxOver)).toBe(land([], P.strongboxOver));
+    expect(land(["strongbox"], P.strongboxOver + 64)).toBe(land([], P.strongboxOver + 64) + Math.floor(64 / P.strongboxPer));
   });
 
   it("Wood Chipper: the first card of a fight is gone from the deck once it is won, and no other", () => {
@@ -357,14 +358,15 @@ describe("the parts at work", () => {
     for (let visit = 0; visit < 12; visit++) for (const c of rollFenceStock(game, { ...run, fenceVisits: visit }).cards) expect([most, null]).toContain(kindOf(game.content.cards[c.offer.card]!));
   });
 
-  it("Heavy Wheels: a trick adds more than it says without them, says so on its face, and she draws one card fewer", () => {
-    const [light, heavy] = [at([], ["kickflip"]), at(["heavy_wheels"], ["kickflip"])];
-    const points = (s: GameState): number => lineIn(game, play(game, s, one(s, "kickflip")).state).trickPoints;
-    expect(points(heavy)).toBe(points(light) + P.heavyPoints);
-    const text = (s: GameState): string => (combatOf(s).hand.find((c) => c.uid === one(s, "kickflip"))!).text;
-    expect(text(heavy)).toContain(`+${points(heavy)} to the line`);
-    const hand = (s: GameState): number => read(game, endTurn(game, s, "ride").state).enc.piles.hand.length;
-    expect(hand(heavy)).toBe(hand(light) - 1);
+  it("Heavy Wheels: a trick that costs 2 or more adds more than it says without them and says so on its face, and no other does", () => {
+    const points = (parts: readonly PartKey[], k: CardKey): readonly [number, string] => {
+      const s = edit(game, at(parts, [k], {}, RAIL, [...DECK, k]), (es) => void (es.enc.player.energy = 9));
+      return [lineIn(game, play(game, s, one(s, k)).state).trickPoints, combatOf(s).hand.find((c) => c.uid === one(s, k))!.text];
+    };
+    const [light, heavy] = [points([], "indy"), points(["heavy_wheels"], "indy")];
+    expect(heavy[0]).toBe(light[0] + P.heavyPoints);
+    expect(heavy[1]).toContain(`+${heavy[0]} to the line`);
+    expect(points(["heavy_wheels"], "kickflip")).toEqual(points([], "kickflip"));
   });
 
   it("Kicker: what goes on past a foe she fells is three times what it was, and the button says so before", () => {
@@ -427,22 +429,18 @@ describe("the parts at work", () => {
     expect(energy(endTurn(game, loose, "ride").state)).toBe(energy(endTurn(game, firm, "ride").state) + 1);
   });
 
-  it("Twin Tail: the third trick of a turn happens twice, and the second go is the turn's fourth", () => {
-    const after = (parts: readonly PartKey[], n: number): Pick<LineState, "trickPoints" | "bar"> & { readonly shown: number } => {
-      let s = edit(game, at(parts, Array(4).fill("kickflip"), {}, RAIL, Array(8).fill("kickflip")), (es) => void (es.enc.player.energy = 9));
-      let shown = 0;
-      for (let i = 0; i < n; i++) {
-        const r = play(game, s, one(s, "kickflip"));
-        shown += seen(r.events).filter(([k]) => k === "twin_tail").length;
-        s = r.state;
-      }
-      return { trickPoints: lineIn(game, s).trickPoints, bar: lineIn(game, s).bar, shown };
+  it("Twin Tail: a trick that cost her nothing happens twice, by her parts' costs too, and one she paid for once", () => {
+    const after = (parts: readonly PartKey[], k: CardKey): Pick<LineState, "trickPoints" | "bar"> & { readonly shown: number } => {
+      const s = edit(game, at(parts, [k], {}, RAIL, [...DECK, k]), (es) => void (es.enc.player.energy = 9));
+      const r = play(game, s, one(s, k));
+      const { trickPoints, bar } = lineIn(game, r.state);
+      return { trickPoints, bar, shown: seen(r.events).filter(([x]) => x === "twin_tail").length };
     };
-    expect(after(["twin_tail"], 2)).toEqual({ ...after([], 2), shown: 0 });
-    const [plain, tail] = [after([], 3), after(["twin_tail"], 3)];
-    expect(tail.shown).toBe(1);
-    expect(tail.trickPoints).toBe((plain.trickPoints * 4) / 3);
-    expect(after(["twin_tail"], 4).shown).toBe(1);
+    const [once, twice] = [after([], "one_foot"), after(["twin_tail"], "one_foot")];
+    expect(twice).toEqual({ trickPoints: 2 * once.trickPoints, bar: { ...once.bar, hands: 2 * once.bar.hands }, shown: 1 });
+    expect(after(["twin_tail"], "kickflip")).toEqual({ ...after([], "kickflip"), shown: 0 });
+    // Flat Bar puts a price on it.
+    expect(after(["twin_tail", "flat_bar"], "one_foot").shown).toBe(0);
   });
 
   it("Pro Model: her Styles are out before the first turn, and her hand is as full as ever", () => {

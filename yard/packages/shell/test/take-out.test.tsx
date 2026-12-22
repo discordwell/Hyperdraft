@@ -42,8 +42,19 @@ describe("the deck a card is taken out of", () => {
       const m = drawn(box);
       expect(tagsWith(m, { "data-control": TAKE_OUT.pick(1), [TAP_WHOLE]: "" }), "a tap anywhere on a card picks it").toHaveLength(1);
       expect(m, "no key of a removal is on the page before a card is picked").not.toContain("data-action-key");
-      expect(tagsWith(m, { "data-control": TAKE_OUT.take })).toHaveLength(0);
       expect(tagsWith(m, { "data-control": WAY_BACK })).toHaveLength(1);
+    });
+
+  // Regression (every game's removal, photographed at 1728x934, 2026-12-22): until a card was picked the column beside the
+  // deck held Back alone, so a third of the page was bare and the price stood nowhere on it.
+  for (const [form, box] of [["desk", at(1440, 900)], ["phone", at(750, 340)]] as const)
+    it(`keeps the picked card's place and the button with its price from the start, shut till one is picked (${form})`, () => {
+      const m = drawn(box);
+      expect(tagsWith(m, { "data-take-out-place": "" })).toHaveLength(1);
+      const [take] = tagsWith(m, { "data-control": TAKE_OUT.take });
+      expect(take).toContain("disabled");
+      expect(take).toContain("Pick a card first.");
+      expect(m.slice(m.indexOf(take!)).split("</button>")[0], "its price").toMatch(/>50$/);
     });
 
   it("a card that stays in is no control, and says why", () => {

@@ -3,10 +3,11 @@
 // now (`managementNow`) are all here, so none says a number another does not use. Brother Many's own is the fight's: the
 // two Handfuls that crawl out of him are a wave of his case.
 
-import type { EncSim, EnemyId, EnemyState, EnemyUid, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { dealHit, defOf, emitMech, enemyByUid, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
+import { dealHit, defOf, emitMech, enemyByUid, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
-import { KINDS, LINE } from "../types.ts";
+import { KINDS, LINE, kindsOn } from "../types.ts";
+import { barLanded } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -39,13 +40,33 @@ export function habitTrait(h: FoeHabit): TraitDef {
   }
 }
 
-/** What a foe that no one landing beats says of itself (`FoeLine.half`). */
-export const halfTrait: TraitDef = { id: "half", name: "Gets Back Up", says: "A landing that would take it past half its health stops at half." };
+/** The kinds of trick in a landing that keep down for good a foe that gets back up. */
+const KEEPS_DOWN = 3;
 
-/** The health a landing takes this foe down to and no further: half of its whole while it stands above that, or 0. */
-export function stopsAt(game: Game, e: EnemyState): number {
-  const half = Math.ceil(e.maxHp / 2);
-  return foeLineOf(game, e.enemy)?.half === true && e.hp > half ? half : 0;
+/** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
+export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
+
+/** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
+export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
+
+/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. */
+export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number => (foeLineOf(game, enemy)?.getsUp === true ? Math.ceil(maxHp / 2) : 0);
+
+/** The same of a foe on the board, in this fight: 0 once it has got up. */
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.downForGood.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+
+/** Whether what the line fells as it stands stays down. */
+export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+
+/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to. */
+export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
+  if (hp === 0) return;
+  s.downForGood.push(uid);
+  raiseFallen(es, fallen, { hp, acts: true });
+  // What it lost before it fell counts against its aim.
+  s.aimers = s.aimers.map((a) => (a.uid === (uid as number) ? { ...a, hp: a.hp + hp } : a));
+  emitMech(es, LINE, FOE_EV.gotUp, hp, () => `${foeName(es, uid)} gets back up with ${hp} health.`, { foe: uid });
 }
 
 const habitOf = (game: Game, enemy: EnemyId): FoeHabit | null => foeLineOf(game, enemy)?.habit ?? null;
@@ -161,6 +182,6 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
     fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),
-    half: es.enc.enemies.flatMap((e) => (e.hp > 0 && stopsAt(es.game, e) > 0 ? [{ uid: e.uid as number, at: stopsAt(es.game, e) }] : [])),
+    getsUp: es.enc.enemies.flatMap((e) => (e.hp > 0 && getsUpWith(es, s, e) > 0 ? [{ uid: e.uid as number, with: getsUpWith(es, s, e) }] : [])),
   };
 }

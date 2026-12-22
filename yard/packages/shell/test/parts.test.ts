@@ -277,7 +277,14 @@ describe("a card title's last steps", () => {
   it("never break a word anywhere, and mark a long word's syllables with soft hyphens", async () => {
     const { nameBox, nameSteps, syllables, SOFT_HYPHEN } = await import("../src/ui/card/name.ts");
     for (const narrow of [true, false]) for (const step of nameSteps(narrow, true)) expect(nameBox(step).overflowWrap, `${step.px}`).toBe("normal");
-    expect(nameSteps(true, true).at(-1)).toMatchObject({ px: 9, syllables: true });
+    // A word stands whole a size under the one it would first be broken at.
+    for (const narrow of [true, false])
+      for (const words of [true, false]) {
+        const steps = nameSteps(narrow, words);
+        const breaks = steps.findIndex((s) => s.syllables === true);
+        expect(steps[breaks - 1]!.px, `${narrow} ${words}`).toBeLessThan(steps[breaks]!.px);
+        expect(steps.at(-1)).toMatchObject({ px: 9, syllables: true });
+      }
     expect(syllables("EVERYBODY").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY"]);
     expect(syllables("BARRIER").split(SOFT_HYPHEN)).toEqual(["BAR", "RIER"]);
     expect(syllables("EVERYBODY!").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY!"]);

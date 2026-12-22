@@ -42,6 +42,12 @@ four kinds, and spin's own: 0.25 a spin, a 720's jump at four, 0.5 a spin after 
 Plain cards' points still join after the multiplier. A card that adds to the multiplier (Spin Cycle, Both Hands, Clean
 Catch) is its own part of the sum on the screen.
 
+**The crowd, at the Last Park.** As the last fight opens a crowd asks what she came to do, and she calls one of the four
+kinds. Every trick of it in a landing then adds more than the one before: a step for the first, two steps for the second,
+three for the third, with no limit (`LINE_TUNING.crowd`). The run's last test pays the run's plan: a deck built on one
+kind is paid whole, and a heap of everything gets a little. The Receiver's reach takes the other kinds' tricks first, so
+the called ones are the last to go. She sees her opening hand and how many of each kind her deck holds before she calls.
+
 ## The first forty-two
 
 Cost, print, points and Block are the card as dealt; ↑ is the fix.
@@ -61,7 +67,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Red Mist | uncommon | Style 1 | When a landing fells a foe, draw 3 cards and gain 3 energy next turn. | costs 0 | turns crowds into turns |
 | Vertigo | uncommon | Style 0 | At the start of your turn, put two spins on the bar. | three | spins from nothing, landed or not |
 | Spin Cycle | uncommon | Style 1 | Each spin past the second adds 2 more to the multiplier. | costs 0 | why to go past a 360 |
-| Eye of the Storm | rare | 1, two spins | While this is in the line, everything on the bar counts as a spin. | costs 0 | any deck's tricks become a 720 |
+| Eye of the Storm | rare | 1, two spins | In the line: everything on the bar counts as a spin. | costs 0 | any deck's tricks become a 720 |
 | Kinetic | rare | Style 1 | Landing does not clear your spins. | costs 0 | the one that takes off |
 
 ### Grind
@@ -69,7 +75,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 |---|---|---|---|---|---|
 | Handrail | common | 1, grind, 3, Block 4 | Ride: gain 8 Block. | 5 for each grind on the bar | Block that comes back every ride |
 | Sparks | common | Style 1 | When a foe hits you, it takes 6 for each grind on the bar. | 9 | their hits are your damage |
-| Not a Scratch | common | 1, grind, 3, Block 5 | If nothing got through to you last turn, draw 1 card and gain 1 energy. | costs 0 | pays a turn blocked whole |
+| Not a Scratch | common | 1, grind, Block 7 | If nothing got through to you last turn, draw 1 card and gain 1 energy. | costs 0 | pays a turn blocked whole |
 | Body Armour | common | 1, grind and Hands, 3 | Gain 3 Block for each Grip you hold. | costs 0 | Grip into Block |
 | Slow Grind | uncommon | 1, grind, 4, Block 3 | Ride: triple this trick's points. | costs 0 | outgrows the closing-in hit |
 | Dead Weight | uncommon | 1, grind, Block 4 | Add the Block you hold to the line. | costs 0 | the wall, thrown |
@@ -82,7 +88,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Card | | Cost, print | Says | ↑ | Its one job |
 |---|---|---|---|---|---|
 | White Knuckles | common | 0, Hands, 2 | Spend 2 Grip to draw 2 cards. | 1 Grip | Grip into cards |
-| Take the Hit | common | 1, Hands, 3 | While this is in the line, +2 for each health you lose. | +3 | pain into points |
+| Take the Hit | common | 1, Hands, 3 | In the line: +2 for each health you lose. | +3 | pain into points |
 | Death Grip | common | 1, Hands, 4 | Ride: gain 2 Grip. | costs 0 | Grip that grows |
 | Long Game | common | 1, Hands, 4 | Scry 1 for each Grip you hold. Draw 1 card. | costs 0 | Grip into the card you need |
 | Yank | uncommon | 1, Hands, 5 | Land: spend 1 Grip to halve what every foe deals until your next turn. | costs 0 | Grip into safety |

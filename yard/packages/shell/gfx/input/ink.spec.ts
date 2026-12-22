@@ -43,7 +43,13 @@ test("the card title's box holds its letters' ink at every step, where its old l
   expect(now.filter((c) => c)).toEqual([]);
   // The box it had: a line box of 1 and two lines' height, no room.
   const old = cut(await read(page, titles((step) => ({ ...nameBox(step), lineHeight: 1, paddingTop: 0, paddingBottom: 0, maxHeight: 2 * step.px }))));
-  if (await page.evaluate(() => document.fonts.check("12px Rockwell"))) expect(old.filter((c) => c).length).toBeGreaterThan(0);
+  // Whether the machine has the face, by its width: `document.fonts.check` answers yes for any name that is no web font.
+  const slab = await page.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d")!;
+    const wide = (font: string) => ((c.font = `40px ${font}`), c.measureText("Read the Grain").width);
+    return wide("Rockwell, monospace") !== wide("monospace");
+  });
+  if (slab) expect(old.filter((c) => c).length).toBeGreaterThan(0);
 });
 
 // The stub's Study and Fence (HG): "Scaffold Brace" on a 96 px card broke into three lines at the last step, whose box

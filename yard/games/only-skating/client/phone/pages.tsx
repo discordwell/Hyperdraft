@@ -40,7 +40,7 @@ import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
 import { StashThings } from "../stash.tsx";
-import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
+import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
 
@@ -166,7 +166,7 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: props.face.name, line });
-  const face = <SmallCard first="words" face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />;
+  const face = <SmallCard face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
@@ -475,10 +475,7 @@ function PhoneReward(props: Props) {
 /** What a tap on a thing of the cart, or on a card to fix, does. */
 const LOOK_TAP = "Tap to take a closer look.";
 
-/** A part for sale's tile on a phone: a tap high, three of them a card high. */
-const PART = { w: 206, h: PHONE.tap, art: 32, name: 13 } as const;
-
-/** The cart's shelves on a phone: the eight cards a fight could offer or she has fixed, then the ones sold only here, the parts, the tile that takes a card out and the way on. */
+/** The cart's shelves on a phone: the parts, the eight cards a fight could offer or she has fixed, then the ones sold only here, the tile that takes a card out and the way on. */
 function PhoneShop(props: Props) {
   const m = props.model;
   const shop = shopOf(m);
@@ -487,16 +484,10 @@ function PhoneShop(props: Props) {
     <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
       {shop !== null && (
         <>
+          <PartsForSale parts={shop.parts} phone onLook={look} />
           <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
-            {shop.parts.length > 0 && (
-              <div data-region="parts-for-sale" className="col" style={{ gap: PHONE.gap }}>
-                {shop.parts.map((p) => (
-                  <PartForSale key={p.relic} part={p} w={PART.w} h={PART.h} art={PART.art} name={PART.name} onLook={look} />
-                ))}
-              </div>
-            )}
             <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
             <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
           </div>
@@ -574,7 +565,7 @@ function PhoneEnding(props: Props) {
 function DeckCard(props: { readonly face: CardFaceView & { readonly uid: number } }) {
   return (
     <span style={{ display: "inline-flex", flex: "none" }}>
-      <SmallCard first="words" face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
+      <SmallCard face={faceOf(props.face)} w={SMALL.w} h={SMALL.h} zone={ZONE.deck} kindWord={false} pick />
     </span>
   );
 }

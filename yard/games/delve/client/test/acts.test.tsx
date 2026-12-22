@@ -13,7 +13,7 @@ import { paceOf } from "../plays.ts";
 import { planOf, type ActBeat, type Plan } from "../plan.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { DelveState } from "../shape.tsx";
-import { HERO, KEY } from "../shape.tsx";
+import { HERO, HERO_OUT, KEY } from "../shape.tsx";
 import { ACTS, SETS, moveOf } from "../skin/acts.ts";
 import { Actor, type Ground } from "../skin/actor.ts";
 import { modelOf } from "../skin/cast.ts";
@@ -89,6 +89,8 @@ function work(cards: readonly string[], from: DelveState = firstFight(2734)): re
   return laid.cues.map((c) => ({ t: c.at, dur: c.dur, beats: c.beats }));
 }
 
+const isWren = (who: string) => who === HERO || who === HERO_OUT;
+
 /** Her acts over a Work, as stage.ts gives them their beats; `at` is called at every 4 ms. */
 function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Actor {
   const first = seen.flatMap((c) => c.beats.flatMap((b) => (planOf(b)?.on ?? [])))[0];
@@ -98,9 +100,9 @@ function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Act
     for (; i < seen.length && seen[i]!.t <= t; i++) {
       const c = seen[i]!, act = c.beats.find((b): b is ActBeat => planOf(b) !== null);
       if (act !== undefined) actor.begin(act.pose, act.plan, c.t, c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.hits > 0) ? c.t + c.dur : null);
-      else if (c.beats.some((b) => b.beat === "hit" && b.who !== HERO)) actor.landed(c.t, c.dur);
+      else if (c.beats.some((b) => b.beat === "hit" && !isWren(b.who))) actor.landed(c.t, c.dur);
       // As the stage does (skin/stage.ts `cue`): a foe she struck may strike back.
-      if (c.beats.some((b) => b.beat === "hit" && b.who === HERO)) actor.struck(c.t, true);
+      if (c.beats.some((b) => b.beat === "hit" && isWren(b.who))) actor.struck(c.t, true);
     }
     at(t, actor);
   }
@@ -112,7 +114,7 @@ describe("Wren in her row", () => {
   it("lands each blow on the frame its number shows, beside the foe it lands on, and is home at the end", () => {
     const seen = work(["Brace", "Pick", "Pick"]);
     expect(actsOf(seen).map((a) => a.act.pose)).toEqual(["delve_brace", "delve_pick", "delve_pick"]);
-    const blows = seen.filter((c) => c.beats.some((b) => b.beat === "hit" && b.who !== HERO));
+    const blows = seen.filter((c) => c.beats.some((b) => b.beat === "hit" && !isWren(b.who)));
     expect(blows.length).toBe(2);
     let landed = 0;
     const actor = play(seen, (t, a) => {

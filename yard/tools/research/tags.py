@@ -135,7 +135,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--repo", type=Path)
     p.add_argument("files", nargs="*", type=Path)
-    args = p.parse_args(argv)
+    args = p.parse_intermixed_args(argv)
     if not args.files and args.dir is None:
         print("tags.py: give --dir, a FILE, or both", file=sys.stderr)
         return 2

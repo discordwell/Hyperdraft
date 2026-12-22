@@ -42,7 +42,7 @@ export const PLANS: Readonly<Record<string, { readonly cards: readonly CardKey[]
   grips: { cards: ["hang_on", "stalefish", "roast_beef", "break_a_leg", "hold_tight", "late_grab", "ambidextrous", "look_no_hands", "death_grip"], parts: ["grip_tape_halo", "slate_tape"] },
   ride: { cards: ["let_it_ride", "long_way_round", "slow_grind", "handrail", "barricade", "hurricane", "chicken", "hangtime", "bomb_the_hill"], parts: ["long_ride_home", "training_wheels"] },
   slam: { cards: ["slam_section", "loose_board", "hospital_flip", "hospital_flip", "drop_in", "disaster", "crash_test", "take_the_hit", "handplant"], parts: ["swellbow", "knee_pads"] },
-  purse: { cards: ["energy_drink", "put_money_on_it", "hush_money", "lunch_money", "photo_incentive", "cover_shot", "whiplash_claim", "kickflip", "double_flip"], parts: ["bail_money", "sponsors_sticker"] },
+  purse: { cards: ["energy_drink", "put_money_on_it", "hush_money", "lunch_money", "photo_incentive", "cover_shot", "whiplash_claim", "money_talks", "double_flip"], parts: ["bail_money", "sponsors_sticker"] },
   hand: { cards: ["show_off", "juggling_act", "hold_my_drink", "blindside", "call_it_a_night", "curl_up", "too_cool", "easy_come", "eat_it"], parts: ["cargo_shorts", "thin_soles"] },
   twelve: { cards: ["victory_lap", "muscle_memory", "scout", "stalefish", "white_knuckles", "switch_up", "sweep_the_spot", "manual", "overrotate"], parts: ["razor_tail", "worn_in_deck"] },
   quickfire: { cards: ["hair_trigger", "getting_warmer", "stomp", "cannonball", "big_spin", "on_a_roll", "broken_record", "kinetic", "kick_out"], parts: ["cleaver", "double_set"] },

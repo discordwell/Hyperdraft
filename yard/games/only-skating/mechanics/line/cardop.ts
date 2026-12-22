@@ -10,22 +10,23 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
+import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { blessingsCounted, blessingWorks } from "../state.ts";
+import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
-import { CARD_ACTS, DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { costsNothing, eats, playedOnce } from "./company.ts";
-import { cardLineOf, isPlain, pointsAt } from "./data.ts";
+import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
+import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lockPlayed } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
-import { trickOpWords } from "./words.ts";
+import { numberWord, trickOpWords } from "./words.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -69,7 +70,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   let points = Math.max(0, n);
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
-  const heavy = trick && holds(es, "heavy_wheels") ? t.parts.heavyPoints : 0;
+  const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   // What the Notched Deck has cut into it is its own by now.
   points += nose + cracked + heavy + (trick ? (s.notches[uid] ?? 0) : 0);
   let read = 0;
@@ -98,6 +99,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
+  if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
@@ -126,6 +128,15 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
   return true;
 }
 
+/** What the Twin Tail adds to a play, after all its card does: the trick again. */
+const TWIN = "twin";
+/** A trick that cost her nothing, under the Twin Tail, does what it does twice (core `playing`). */
+export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, effect: Effect): Effect {
+  if (cost > 0 || !holds(es, "twin_tail")) return effect;
+  const at = dataOf(es, card);
+  return at === null || barSize(printOf(es, s, at.d, at.tier)) === 0 ? effect : [...effect, { op: "mech", id: LINE, ev: TWIN, n: 1 }];
+}
+
 /**
  * The line's card operations. `apply`: `trick` adds the card's points (trick or plain) and puts its print on the bar
  * (`bar.ts` `printOf`, `putOnBar`), with a reader's count read now, never its own print; the codex arm locks a played
@@ -143,6 +154,10 @@ export const lineCardOp: {
     if (ev === "trick") return join(es, s, at.card, n);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
+    if (ev === TWIN) {
+      if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 })) partDid(es, "twin_tail", 1);
+      return;
+    }
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
     const act = ev as ActKey;
     ACTS[act].apply(atNow(es, s, at.card), n, { act, n });
@@ -218,7 +233,9 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
-  if (es.enc.enemies.length >= STAGE_HOLDS && face.effect.some((op) => op.op === "mech" && op.id === DEBT && op.ev === "call")) return "There is no room for one more.";
+  if (crowdAsks(es, s)) return ANSWER_FIRST;
+  const called = bailiffsCalled(face);
+  if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
@@ -240,7 +257,7 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   const owed = s.next.draw;
   s.next.draw = 0;
   const p = lineTuning(es.game).parts;
-  const fewer = (holds(es, "cargo_shorts") ? p.cargoFewer : 0) + (holds(es, "heavy_wheels") ? p.heavyFewer : 0);
+  const fewer = holds(es, "cargo_shorts") ? p.cargoFewer : 0;
   const thin = holds(es, "thin_soles") ? p.thinDraw : 0;
   partDid(es, "thin_soles", thin);
   return Math.max(0, chassis + night + wings + thin + owed - fewer);
