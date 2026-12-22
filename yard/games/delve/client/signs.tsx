@@ -246,7 +246,8 @@ const Svg = (props: { readonly html: string; readonly r: Rect; readonly name: st
 /** Lamplight on a block: a beam down on it, and its edge aglow so it shows round a card laid there. `next` is where it stands after the foes' turn, faint. */
 function Lamplight(props: { readonly cell: Rect; readonly next: boolean; readonly phone: boolean }) {
   const { cell, next } = props;
-  const up = props.phone ? 8 : 22;
+  // On a phone the ore's chip and the marks stand right over the block, so the beam starts at its edge.
+  const up = props.phone ? 0 : 22;
   const glow = props.phone ? 7 : 16;
   return (
     <span data-sign-ground={next ? "lamp-next" : "lamp"} aria-hidden="true" style={{ ...place(cell), pointerEvents: "none", borderRadius: 6, ...(next ? { outline: `2px dashed ${INK.flame}`, outlineOffset: -1, opacity: 0.6 } : { boxShadow: `0 0 0 ${props.phone ? 2 : 4}px ${INK.flame}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}` }) }}>
