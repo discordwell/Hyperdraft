@@ -1,22 +1,34 @@
 // Every foe's body, by its id. Each is put together by a function of its own (foes/), out of one kit of shapes.
 
 import { bodyOf } from "./bodies.ts";
+import { acolyte } from "./foes/acolyte.ts";
+import { beadle } from "./foes/beadle.ts";
+import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
 import { bollard } from "./foes/bollard.ts";
+import { chorister } from "./foes/chorister.ts";
 import { clam } from "./foes/clam.ts";
+import { effigy } from "./foes/effigy.ts";
 import { first } from "./foes/first.ts";
+import { gargoyle } from "./foes/gargoyle.ts";
 import type { Build, Model } from "./foes/kit.ts";
 import { assemble } from "./foes/kit.ts";
 import { port, starboard } from "./foes/lamps.ts";
+import { leech } from "./foes/leech.ts";
+import { precentor } from "./foes/precentor.ts";
 import { seal } from "./foes/seal.ts";
 import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
+import { pane, rose } from "./foes/window.ts";
 
 type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly inside?: boolean };
 
 const BODIES: Readonly<Record<string, Made>> = {
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true },
+  wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
+  effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
+  cantor: { build: precentor, inside: true }, bell: { build: greatBell, inside: true },
 };
 
 export function makeFoe(key: string): Model {

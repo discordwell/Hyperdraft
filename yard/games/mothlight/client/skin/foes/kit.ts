@@ -13,7 +13,8 @@ export type Knot = readonly [x: number, y: number, z: number, radius: number];
 export type P3 = readonly [x: number, y: number, z: number];
 export type P2 = readonly [x: number, y: number];
 
-const { sin, cos, min, max, PI } = Math;
+const { sin, cos, min, PI } = Math;
+export const { max } = Math;
 export const TAU = PI * 2;
 export const sides = [-1, 1] as const;
 export const clamp = (x: number, low = 0, high = 1): number => min(high, max(low, x));
@@ -46,6 +47,8 @@ export const deep: Finish = ["#192d64", 0.32, 0.37, 0.05];
 export const violet: Finish = ["#6a3ba6", 0.28, 0.29, 0.08];
 export const dusk: Finish = ["#211639", 0.32, 0.37, 0.05];
 
+/** Dark glass, till the lamp behind it is turned up: then gold. */
+export const amber = (lamp: number): Finish => ["#50401e", 0.35, 0.09, 13, lamp];
 /** The same finish, lit by a lamp of the body's own, `glow` strong when it is turned right up. */
 export const lit = (f: Finish, lamp: number, glow = f[3]): Finish => [f[0], f[1], f[2], glow, lamp];
 export const fade = (from: Finish, to: Finish, start: number, end: number, along: Fade["along"] = "y"): Fade => ({ from, to, start, end, along });
@@ -82,7 +85,9 @@ function enamel(ragged: boolean, inside: boolean) {
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = coating.x;")
       .replace("#include <opaque_fragment>", `
         float rim = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
-        outgoingLight += vColor.rgb * (0.08 + coating.z);
+        // A strong lamp behind glass is brightest at its heart.
+        float heart = pow(saturate(dot(normal, geometryViewDir)), 2.);
+        outgoingLight += vColor.rgb * (0.08 + coating.z * mix(1., .5 + .9 * heart, smoothstep(1.4, 3., coating.z)));
         outgoingLight += rim * vec3(0.18, 0.49, 0.85) * (0.56 + 0.44 * normal.y);
         // What polish there is mirrors the night: the sky over it, the moon high on the left, the dark water under.
         vec3 away = reflect(-geometryViewDir, normal);
@@ -306,7 +311,7 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
   const body = new Part(), parts = [body], loose = new Set<Part>();
   const motions: Motion[] = [];
   const kit = {
-    act, body, ...wardrobe(act),
+    act, body, three: THREE, ...wardrobe(act),
     lamps: skin.lamps,
     /** How far it is worn through, for a body made `ragged`: 0 whole, 1 gone. */
     thin: skin.thin,
@@ -314,6 +319,8 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     tall: 1, wide: 1.34, float: 0,
     /** One of its own units as a share of its height, once it is put together. */
     unit: 0.01,
+    /** How much of a blow's flash it takes: little, for one a blow does little to. */
+    tough: 1,
     /** Made to fill its place both ways: the wide ones are drawn in, not made smaller. */
     fills: false,
     /** What it is told where the fight says nothing: how it looks as its place is measured, and in a picture of it alone. */
@@ -411,7 +418,7 @@ export function assemble(key: string, act: number, build: Build, options: { read
     const now: Now = { time, wind, strike: max(attack, strike), hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.strike * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.strike * 1.2) * (1 - tell("fallen"));
-    skin.flash.value = hit * 0.86;
+    skin.flash.value = hit * 0.86 * kit.tough;
     skin.clock.value = time;
     kit.stance(now);
     for (const motion of motions) motion(now);
