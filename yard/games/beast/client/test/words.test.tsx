@@ -18,6 +18,7 @@ import { game } from "../../content/index.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { hardLine } from "../hard.ts";
+import { CLASS_NAME } from "../cage.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { CREDITS, SHARED } from "../credits.ts";
@@ -142,7 +143,9 @@ describe("the client's words", () => {
   it("keeps the game's own words plain: whole sentences, none of the voice page's period words", () => {
     const voice = readVoice(readFileSync(join(DOCS, "words/VOICE.md"), "utf8"), "VOICE.md");
     expect(voice.words.length).toBeGreaterThan(0);
-    for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text)]).toEqual([w.where, []]);
+    // The sign under a thing shows its class by name, so the one tip that says what a class is names all three.
+    const classes: readonly string[] = Object.values(CLASS_NAME);
+    for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
     for (const [k, line] of Object.entries({ ...words.keywords, ...words.kinds })) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
   });
 

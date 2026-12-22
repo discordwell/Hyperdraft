@@ -83,6 +83,8 @@ export type CardProps = {
    * first, and the window gives its height after.
    */
   readonly textLeast?: number | undefined;
+  /** Told once the face is fitted and its words stand whole in it at no size (`fitText`): whoever draws it to be read draws it larger. */
+  readonly onCut?: (() => void) | undefined;
 };
 
 /**
@@ -544,6 +546,8 @@ export function Card(props: CardProps) {
     if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0 };
     else if (t.text !== now.text || t.art !== now.art) next = { ...next, text: t.text, art: t.art };
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
+    // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
+    if (!t.fits && next.name === now.name && next.names === now.names) props.onCut?.();
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;

@@ -6,9 +6,11 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import type { TurnEnd } from "./turn-end.ts";
+import { turnEndOf } from "./turn-end.ts";
 
-/** What the page reads: core's observation, and the lantern the run carries (core shows a module's state in a fight alone). */
-export type MothObs = Observation & { readonly lantern: Lantern };
+/** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), and what ending the turn now costs. */
+export type MothObs = Observation & { readonly lantern: Lantern; readonly turnEnd: TurnEnd | null };
 
 export type CellKind = "fight" | "find" | "rest" | "on";
 
@@ -95,7 +97,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run) }),
+  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run), turnEnd: turnEndOf(state) }),
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
