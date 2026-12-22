@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, legalAction, observe } from "../../../packages/core/src/index.ts";
 import type { Policy } from "../../../packages/sim/src/index.ts";
+import type { BotSpec } from "../../../packages/sim/src/index.ts";
 import { emptyStats, encounterState, greedyPolicy, makeBot, playEncounter, playMeasuredRun, playRun, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FoeKey } from "../content/keys.ts";
@@ -21,6 +22,8 @@ import type { TrainCtx, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 const SEEDS = seedsOf("dev", 40);
+/** The searching player, bounded as the measuring tools bound theirs (players/matchups.ts): a hand that can be laid over loaded carriages, with energy to do it, has more ways to end a turn than a search should walk. */
+const T2: BotSpec = { bot: "t2", t2: { maxSteps: 1000 } };
 /** Section 9's deck: the starter and the owner's three (LN216). */
 const DECK: readonly CardKey[] = EXAMPLE.deck;
 
@@ -34,7 +37,7 @@ const read = (s: GameState): EncSim => encSim({ game, state: s, log: createLog(f
 
 /** The searching player's turn as a policy; a card's choice by the first way offered. */
 function searcher(): Policy {
-  const bot = makeBot(game, { bot: "t2" });
+  const bot = makeBot(game, T2);
   bot.reset();
   return (_r, legal, state, g) => {
     if (state.screen.screen !== "encounter" || state.screen.enc.pending !== null) return legal[0]!;
@@ -215,8 +218,9 @@ describe("whole runs of the probe pack on the chart", () => {
     it(`t2, ${difficulty}: every run ends, past its first fights in some, and every step holds Tier 0's invariants, deep`, () => {
       const stats = emptyStats();
       const fights: number[] = [];
-      for (const s of SEEDS.slice(0, 4)) {
-        const row = playMeasuredRun(game, s, makeBot(game, { bot: "t2" }), stats, { difficulty, cap: 40_000, tier0: "deep" });
+      // Two: a run she wins is some twenty fights, each turn searched.
+      for (const s of SEEDS.slice(0, 2)) {
+        const row = playMeasuredRun(game, s, makeBot(game, T2), stats, { difficulty, cap: 40_000, tier0: "deep" });
         expect([s, row.result]).not.toEqual([s, "capped"]);
         fights.push(row.encounters);
       }
