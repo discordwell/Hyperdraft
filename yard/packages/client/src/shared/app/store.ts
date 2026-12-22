@@ -131,7 +131,11 @@ export type Snapshot = {
   readonly actCard: ActCard | null;
   readonly beatPanel: BeatPanel | null;
   readonly resting: boolean;
-  readonly closing: boolean;
+  /**
+   * The case today has of its own, by name, on the morning of a day that has one (the boss's, an act's late case): he is
+   * at home, and the office's door goes to it (`Store.toDayCase`). Null at any other time.
+   */
+  readonly dayCase: string | null;
   readonly staging: Staging;
   /** END TURN's guard after its first press, for this staging and this observation only. */
   readonly endArmed: EndGuard | null;
@@ -320,7 +324,8 @@ export class Store {
   private beatPanel: BeatPanel | null = null;
   private resting = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
-  private closing = false;
+  /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
+  private morning: { readonly obs: Observation; readonly name: string } | null = null;
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
@@ -423,7 +428,7 @@ export class Store {
   }
 
   private build(): Snapshot {
-    const obs = this.session?.obs() ?? null;
+    const obs = this.morning?.obs ?? this.session?.obs() ?? null;
     const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
     const presented = this.session === null ? null : this.timeline.view();
     const shown = this.shownObs ?? obs;
@@ -445,7 +450,7 @@ export class Store {
       actCard: this.actCard,
       beatPanel: this.beatPanel,
       resting: this.resting,
-      closing: this.closing,
+      dayCase: this.morning?.name ?? null,
       staging: this.staging,
       endArmed: this.endArmedNow(),
       selected: this.selected,
@@ -600,7 +605,7 @@ export class Store {
     // over every save loaded after it (Her Mark 4a, the integrator: 28 frames under ACT TWO · BLACK WATER).
     this.actCard = null;
     this.beatPanel = null;
-    this.closing = false;
+    this.morning = null;
     if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
       // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
@@ -964,7 +969,8 @@ export class Store {
   }
 
   toTitle(): void {
-    if (this.timeline.busy()) this.timeline.finish();
+    this.morning = null;
+    this.timeline.end();
     this.appScreen = "title";
     this.prologue = null;
     this.seam = null;
@@ -1017,6 +1023,11 @@ export class Store {
     if (this.isInert()) return "inert";
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
+    // One sent on the morning of a day with a case of its own is that case's.
+    if (this.morning !== null) {
+      this.morning = null;
+      this.timeline.end();
+    }
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.timeline.busy()) this.timeline.finish();
     const rest = this.restBeat(key);
@@ -1098,10 +1109,15 @@ export class Store {
     const c = d.cue;
     if (c.t === "beat") {
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
-      // The close stays over the screen past its beat's end until the next fight is drawn (encounterStarted): the
-      // reward, the day and the leads' events between are never shown under it. Regression (the Her Mark 4b look,
-      // finding 3): the case's reward screen came back for about half a second between the close and the fight.
-      if (c.beat === "close" && c.edge === "start") this.closing = true;
+    } else if (c.t === "block" && c.block === "day" && c.edge === "end" && obs !== null && obs.screen.view === "encounter" && this.session !== null) {
+      // A day with a case of its own starts it in the step that turned the day. He has his morning first: the close, the
+      // walk home and the office, whose door goes on to the case. Regression (a player's log, 2026-12-22): "without a
+      // press of mine, the next thing on the page was the last boss: no office, no morning, no look at my deck."
+      this.morning = { obs: this.session.morning(), name: this.caseNameNow()?.name ?? "" };
+      this.comeHome(this.morning.obs);
+      this.timeline.stop();
+      this.emit();
+      return;
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.actCard = null;
       // BUILD-WORDS W3: a followed lead goes straight to its fight (its card named the case); a case no lead card named
@@ -1127,14 +1143,8 @@ export class Store {
         this.presentedScreen = "encounter";
         this.still = null;
         this.shownObs = obs;
-        this.closing = false;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
-        this.presentedScreen = "board";
-        this.shownObs = obs;
-        // §1.1: the day's close scene first when what was done tells one (a day off's is its picture with no words, W4),
-        // then the walk home to the office after a case.
-        this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
-        this.page = 0;
+        this.comeHome(obs);
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -1145,6 +1155,26 @@ export class Store {
     // Keep the last presented encounter for the still picture after encounterEnded.
     if (d.view.encounter !== null) this.still = d.view.encounter;
     if (!d.snap) this.emit();
+  }
+
+  /**
+   * A new day, `obs` the run on its board: what was done is told first where it tells a scene (§1.1; a day off's is its
+   * picture with no words, W4), then the walk home to the office after a case.
+   */
+  private comeHome(obs: Observation): void {
+    this.presentedScreen = "board";
+    this.shownObs = obs;
+    this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
+    this.page = 0;
+  }
+
+  /** From the office's door to the case today has of its own (`Snapshot.dayCase`). */
+  toDayCase(): void {
+    if (this.morning === null) return;
+    this.morning = null;
+    this.drawer = null;
+    this.timeline.goOn();
+    this.emit();
   }
 
   private onSettle(): void {
@@ -1161,7 +1191,6 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.resting = false;
-    this.closing = false;
     this.presentedScreen = screenOf(obs.screen);
     if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
