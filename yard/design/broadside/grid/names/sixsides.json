@@ -40,17 +40,17 @@
   ],
   "cards": {
     "charge": { "was": "Honk", "name": "Charge", "text": "Counts 1.", "goes": "On a side", "piece": null },
-    "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On a side", "piece": null },
+    "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes three hits. Does not fire, and stays when its side does.", "goes": "On a side", "piece": null },
     "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "When it is knocked out, what is left on its side fires at once.", "goes": "On a side", "piece": null },
     "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1, and 1 more for each foe that hit her last turn.", "goes": "On a side", "piece": null },
     "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 3 against a foe that another side hits too. Alone, nothing.", "goes": "On a side", "piece": null },
-    "winch": { "was": "Tow Rope", "name": "Winch", "text": "Now: pull a foe to where its lane and the next one cross.", "goes": "Where the foe will stand", "piece": null },
+    "winch": { "was": "Tow Rope", "name": "Winch", "text": "Now: pull a foe to where its lane and the next one cross.", "goes": "On a lit space", "piece": null },
     "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1 for each foe in its lane, and 1 if there is none.", "goes": "On a side", "piece": null },
     "torpedo": { "was": "Return to Sender", "name": "Torpedo", "text": "Now: runs 4 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a side", "piece": "torpedo" },
-    "safeSwing": { "was": "Swing Wide", "name": "Safe Swing", "text": "What she runs over on the turn she swings gives a light and costs none.", "goes": "To the wheel", "piece": null },
-    "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Now: sits on the biggest foe. Each side counts 2 more against it.", "goes": "On the biggest foe", "piece": "bomber" },
+    "safeSwing": { "was": "Swing Wide", "name": "Safe Swing", "text": "What she runs over on that swing costs no lights.", "goes": "To the wheel", "piece": null },
+    "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Now: sits on the biggest foe. Each side counts 2 more there.", "goes": "On the biggest foe", "piece": "bomber" },
     "beacon": { "was": "Ice Cream Van", "name": "Beacon", "small": true, "text": "Stays 3 turns where you put it. Foes of size 1 and 2 go to it.", "goes": "On an empty space", "piece": "carrier" },
-    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or send them at a Toll Boat.", "goes": "On a torpedo or a Toll Boat", "piece": "fighters" },
+    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or send them at a Toll Boat.", "goes": "On a Toll Boat", "piece": "fighters" },
     "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes all hits of the next foe on its side. Then it is gone.", "goes": "On a side", "piece": "tugs" }
   },
   "parts": {

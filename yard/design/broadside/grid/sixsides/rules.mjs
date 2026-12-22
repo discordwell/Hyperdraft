@@ -47,14 +47,14 @@ export const LINEUPS = [
 ]
 // holds: hits it takes before it is out. mute: it does not fire, and stays when its side does. now: it works when it is played and lies on no side; boat: and is gone for the fight. wheel: it goes to the wheel only.
 export const CARDS = {
-  charge: {}, shutter: { holds: 2, mute: true }, alarmBell: {}, volunteers: {}, duet: {}, scattershot: {},
+  charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: {}, duet: {}, scattershot: {},
   winch: { now: true }, torpedo: { now: true }, safeSwing: { wheel: true }, spotter: { now: true, boat: true }, beacon: { now: true, boat: true },
 }
 const of = (n, id) => Array(n).fill(id), DUET = 3, SPOTS = 2, FLIES = 5, LURES = 3
 export const DECKS = {
   plain: of(12, 'charge'),
   back: [...of(5, 'charge'), ...of(3, 'shutter'), ...of(2, 'alarmBell'), ...of(2, 'volunteers')],
-  two: [...of(5, 'charge'), ...of(5, 'duet'), 'winch', 'spotter'],
+  two: [...of(4, 'charge'), ...of(5, 'duet'), ...of(2, 'winch'), 'spotter'],
   crowd: [...of(4, 'charge'), ...of(2, 'scattershot'), ...of(4, 'safeSwing'), ...of(2, 'beacon')],
 }
 export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', safeSwing: 'Safe Swing', spotter: 'Spotter', beacon: 'Beacon', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
@@ -158,7 +158,7 @@ function goes(s, q, r, h, out, eased = false) {
   const run = s.foes.filter((f) => !body(s, f.q, f.r) && covers(q, r, h, f.q, f.r)).map((f) => [f, side(f)]), met = s.torps.filter((x) => !x.mine && covers(q, r, h, x.q, x.r)).map((x) => [x, side(x)])
   const by = mod(h - s.h); s.q = q; s.r = r; s.h = h
   out.push(by ? { t: 'turn', id: 'me', at: [q, r], face: mod(6 - h), by: by === 1 ? -1 : 1, pivot: 0 } : { t: 'go', id: 'me', at: [q, r] })
-  for (const [f, i] of run) { if (eased) { out.push({ t: 'use', id: 'safeSwing' }); if (!KINDS[f.kind].still) s.hull = Math.min(s.whole, s.hull + 1) } else hurt(s, i, KINDS[f.kind].crash ?? KINDS[f.kind].size, f.id, [f.q, f.r], out, f.kind); out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
+  for (const [f, i] of run) { if (eased) out.push({ t: 'use', id: 'safeSwing' }); else hurt(s, i, KINDS[f.kind].crash ?? KINDS[f.kind].size, f.id, [f.q, f.r], out, f.kind); out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
   for (const [x, i] of met) { hurt(s, i, TORPEDO, x.id, [x.q, x.r], out, 'torpedo'); s.torps.splice(s.torps.indexOf(x), 1); out.push({ t: 'gone', id: x.id, at: [x.q, x.r], why: 'spent' }) }
 }
 function torpedoes(s, T, out) {

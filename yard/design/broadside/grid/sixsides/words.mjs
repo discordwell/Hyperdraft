@@ -1,7 +1,7 @@
 // The words of Six Sides on the table. The texts are ../names/sixsides.json; what is added here is what only the page says.
 import N from '../names/sixsides.json' with { type: 'json' }
 const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', safeSwing: '#6a58a6', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
-const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', scattershot: 'Scatter' }
+const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', safeSwing: 'Swing', scattershot: 'Scatter' }
 export const WORDS = {
   title: N.title, hull: 'lights', hullOne: 'light', first: N.first, calm: 'Nobody fires on turn one.', turn: N.turn, about: { plain: 'Twelve Charges. To learn the wheel.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
   clock: (n) => (n === 1 ? 'Watch: 1 turn to go' : `Watch: ${n} turns to go`),
