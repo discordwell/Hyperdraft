@@ -172,3 +172,15 @@ MODS['d2'] = ('Druid', lambda: swap('Druid', grandfather_tree=-1, ember_mountain
 MODS['r1'] = ('Rogue', lambda: swap('Rogue', stone_breaker=-1, ash_gleaner=1))
 MODS['r2'] = ('Rogue', lambda: swap('Rogue', smoke_bomb=-1, ash_gleaner=1))
 MODS['d3'] = ('Druid', lambda: swap('Druid', ashborn_falconer=-1, stone_breaker=1))
+MODS['sh1'] = ('Shaman', lambda: swap('Shaman', five_stars=-1, wandering_healer=1))
+MODS['sh2'] = ('Shaman', lambda: swap('Shaman', stone_elder=-1, hearth_keeper=1))
+MODS['sh3'] = ('Shaman', lambda: swap('Shaman', fox_spirits=-1, four_winds=1))
+MODS['h7'] = ('Hunter', lambda: swap('Hunter', ashborn_falconer=-1, hearth_keeper=1))
+def knives(n, minion=False):  # Twin Knives: n damage, or never to a hero
+    def play(g, me, m, t):
+        if t: g.hit(t, n, m.id, me)
+    put('twin_knives', play=play, **({'target': 'any:minion'} if minion else {}))
+MODS['tk2'] = ('Rogue', lambda: knives(2)); MODS['tkm'] = ('Rogue', lambda: knives(3, True))
+MODS['h9'] = ('Hunter', lambda: swap('Hunter', ashborn_falconer=-1, stone_breaker=1))
+MODS['h10'] = ('Hunter', lambda: swap('Hunter', spirit_steed=-1, stone_breaker=1))
+MODS['cf5'] = ('Hunter', lambda: put('red_hunter', hp=5)); MODS['as2'] = ('Hunter', lambda: put('aimed_shot', cost=2)); MODS['cf4'] = ('Hunter', lambda: put('red_hunter', cost=4))

@@ -1,0 +1,78 @@
+== clankers-haiku-701-1a5
+  >> sit ""
+  <-  workshops ['40', '40'] robots [0, 0] lines 56/170 36/170
+        - They: Puts a card back under the deck
+        - They: Puts a card back under the deck
+        - They: Puts a card back under the deck
+        - They: Keep the rest and draw 3
+  >> play ["back under c56", "back under c61", "keep"]
+  <- Your turn 1 workshops ['39', '40'] robots [0, 1] lines 50/75 50/75 48/39 46/16
+        - They: Build Embankment for 1
+        - They: End the turn
+  >> play ["build c44", "build c42"]
+  <- Your turn 2 workshops ['37', '40'] robots [2, 2] lines 50/244 50/244 30/77
+        - They: Build Containment Sergeant for 3
+        - They: End the turn
+  >> play ["build c47", "run c69"]
+  <- Your turn 2 workshops ['37', '40'] robots [3, 2] lines 64/382 47/382
+  >> try_moves ["run c70", "send c44", "send c42"]
+  <-  workshops [] robots  lines 
+  >> play ["run c70", "end"]
+  <- Your turn 2 workshops ['37', '40'] robots [3, 2] lines 67/729 67/729 66/488 66/81
+  >> play ["run c73 c7", "run c79", "run c75 c3", "send c44", "send c42", "fight"]
+  <- Your turn 3 workshops ['37', '37'] robots [3, 1] lines 46/482 44/482 43/245 41/71
+        - They: Build Mortar Lieutenant for 4
+        - They: Mortar Lieutenant: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Subroutine Core
+        - They: End the turn
+  >> play ["weld c62 c44", "run c74 c8", "send c44", "send c47", "fight"]
+  <- Your turn 4 workshops ['37', '26'] robots [2, 2] lines 25/158 25/158 23/84 23/22
+        - They: Build Mortar Lieutenant for 4
+        - They: Weld Riot Baton on Mortar Lieutenant 2 for 1
+        - They: Mortar Lieutenant 2: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Subroutine Core
+        - They: Mortar Lieutenant 1: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Bulwark Frame
+        - They: End the turn
+  >> play ["weld c64 c44", "yard c62 c44", "run c76 c10", "send c44", "send c42", "fight"]
+  <- Your turn 5 workshops ['34', '14'] robots [2, 3] lines 16/54 14/54 12/33 13/13
+        - They: Build Containment Sergeant for 3
+        - They: Mortar Lieutenant 1: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Bulwark Frame
+        - They: Weld Cipher Rotor from the yard on Containment Sergeant for 1
+        - They: Weld Heuristic Lance from the yard on Containment Sergeant for 1
+        - They: End the turn
+  >> play ["build c45", "run c77 c10", "weld c20 c44", "send c44", "send c42", "fight"]
+  <- Your turn 5 workshops ['31', '13'] robots [2, 3] lines 11/72 11/72 11/42 11/15
+        - They: Block your Bulwark Frame 1 with Containment Sergeant
+        - They: Fight it out with these blocks
+  >> play ["yard c64 c45", "end"]
+  <- Your turn 6 workshops ['13', '13'] robots [1, 3] lines 7/110 6/110 6/48 5/17
+        - They: Weld Heuristic Lance from the yard on Mortar Lieutenant 2 for 1
+        - They: Run Containment Recall on your Bulwark Frame for 3
+        - They: Weld Cipher Rotor from the yard on Mortar Lieutenant 2 for 1
+        - They: Weld Riot Baton from the yard on Mortar Lieutenant 1 for 1
+        - They: Attack with Mortar Lieutenant 2 and Mortar Lieutenant 1
+        - They: End the turn
+  >> play ["build c54", "run c78 c10", "end"]
+  <- Your turn 7 workshops ['10', '13'] robots [2, 5] lines 2/14 1/14 1/12 1/6
+        - They: Build Sentinel Crane for 5
+        - They: Build Bastion Frame for 3
+        - They: Mortar Lieutenant 2: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Recursive Sentinel
+        - They: Mortar Lieutenant 1: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Recursive Sentinel
+        - They: End the turn
+  >> play ["build c45", "build c43", "build c41", "weld c67 c54", "end"]
+  <- Your turn 7 workshops ['10', '13'] robots [5, 5] lines 3/77 2/77 1/49 1/17
+  >> play ["weld c66 c8", "end"]
+  <- Their turn 8 workshops ['10', '13'] robots [4, 8] lines 6/388 6/388
+        - They: Build Bastion Frame for 3
+        - They: Build Vault Chassis for 4
+        - They: Mortar Lieutenant 2: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Recursive Sentinel
+        - They: Build Embankment for 1
+        - They: Attack with Containment Sergeant
+  >> play ["block c45 c6"]
+  <- Their turn 8 workshops ['10', '13'] robots [4, 8] lines 
+  >> play ["hold"]
+  <- Your turn 8 workshops ['5', '13'] robots [3, 8] lines 0/310
+        - They: Mortar Lieutenant 1: Exhaust it: it hits a robot of yours with all its power, and nothing hits back: your Bulwark Frame 1
+        - They: End the turn
+  >> play ["build c49", "build c50", "weld c67 c42", "end"]
+  <- Their turn 9 workshops ['0', '13'] robots [5, 8] lines 
+        - They: End the turn
+  .. The match is over and I lost. BULWARK-9 won on my turn 8 (their turn 9 was just the closing step), after their attacks drove my workshop from 5 to 0. Their workshop finished at 13 of 40.  How it went: - **Opening:** I mulliganed the 9-cost Endurance Frame and the Heuristic Lance, as the suggested line advised. Early on I built a Subroutine Core and Bulwark Frame and used Scrap Salvo and Subroutine Cascade, which cost nothing after the Heuristic Loops, to get their workshop from 40 to 26. - **Tur

@@ -8,16 +8,25 @@ from src.ai.depths import think as T, bot as B
 from src.cards.depths.fleets import FLEETS
 D=list(FLEETS); CHECK=int(os.environ.get('CHECK',160)); AC=int(os.environ.get('AHEAD_CHECK',3))
 def cfg(t):
-    kv=dict(roots=1,beam=10,ends=14,worlds=3,steps=12,ahead=3,ms=2200,cut=1); kv.update({k:int(v) for k,v in (p.split('=') for p in t.split(',') if p)}); return kv
+    kv=dict(roots=1,beam=10,ends=14,worlds=3,steps=12,ahead=3,ms=2200,cut=1,volley=0,rolls=0); kv.update({k:int(v) for k,v in (p.split('=') for p in t.split(',') if p)}); return kv
 def gen(sea,me,c,rng):
     if sea.shot is not None: return [[m] for m in C.moves(sea)]
-    th=T.Thinker(me,T.Effort(c['beam'],c['ends'],c['worlds'],c['steps']),rng); no=lambda: False
+    th=T.Thinker(me,T.Effort(c['beam'],c['ends'],c['worlds'],c['steps'],volley=c['volley']),rng); no=lambda: False
     pool={}
     for r in range(c['roots']):
         root=th.world(sea)
         for v,line,after in sorted(th._beam(root,no),key=lambda e:-e[0])[:c['ends']]:
             if after.winner==me: return [line]
             pool.setdefault(tuple(line),v)
+    for r in range(c['rolls']):
+        root=th.world(sea) if r%4==0 else root; s=root.copy(); line=[]; first=rng.randint(1,5)
+        while s.winner is None and len(line)<14:
+            ms=[m for m in T.different(s,C.moves(s)) if m.kind!='end']
+            m=rng.choice([m for m in ms if m.kind=='fire'] or ms) if ms and len(line)<first and rng.random()<.8 else T.quick_move(s)
+            if m.kind=='end': break
+            C.do(s,m); s=T.answered(s); line.append(m)
+        if s.winner==me: return [line]
+        pool.setdefault(tuple(line),0)
     if len(pool)<2: return [list(l)+[T.END] for l in pool]
     worlds=[th.world(sea) for _ in range(c['worlds'])]; judged=[]
     for line in pool: judged.append((sum(th._played_on(th._replayed(w,list(line))) for w in worlds)/len(worlds)-T.FUSS*len(line),line))
@@ -42,7 +51,7 @@ def cut(sea,me,line,rng):
         w.events=None
     return out
 def tried(sea,me,line,seed,ahead):
-    w=sea.copy(); T.redeal(w,me,random.Random(seed)); return T.carry_on(follow(w,me,line),me,ahead)
+    w=sea.copy(); T.redeal(w,me,random.Random(seed)); t=w.turn+1+ahead; w=follow(w,me,line); return T.carry_on(w,me,t-w.turn)
 def weigh(sea,me,lines,c,seed):
     alive=list(range(len(lines))); tot=[0.0]*len(lines); cnt=[0]*len(lines); rounds=max(1,(len(lines)-1).bit_length()); k=0
     t0=time.process_time(); n=0

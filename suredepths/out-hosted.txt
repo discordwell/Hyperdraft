@@ -18,3 +18,4 @@ minecraft plays: 1
 depths plays: 0
 clankers plays: 0
 pokemon plays: 0
+740 passed, 6 skipped in 242.66s (0:04:02)

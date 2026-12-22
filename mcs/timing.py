@@ -3,7 +3,7 @@ import sys; sys.argv, A = ["x"], sys.argv
 from lab import *
 from dataclasses import replace
 import src.ai.minecraft.oldbot as OLD
-V = {"old": None, "6000/600": (6000, 600), "6000/300": (6000, 300), "3000/300": (3000, 300), "6000/200": (6000, 200)}
+V = {"old": None, "new": (6000, 300)}
 def one(a):
     x, i = a; w, _ = list(replay(x))[i]; out = {}; names = list(V); random.Random(i).shuffle(names)
     for n in names:

@@ -21,14 +21,19 @@ def one(f):
                 if ok: u['answer'] = n - i; u['aline'] = line; u['atook'] = e == len(S) and r['over'][0] != seat; break
         if not won and 'win' not in u:
             a = None if lost else X.dead(X.turned(X.sight(up(S[e][0]), seat, seat), 1 - seat))
-            p = X.passed(up(d), seat); b = X.dead(p) if p is not None and p.over is None else (False, None)
-            u['dead'] = bool(a and a[0]); u['threat'] = b[0]; u['how'] = (a and a[1]) or b[1]
-            if u['dead'] or b[0]:
-                for n in mine:
-                    ok, line, short = X.stop(up(S[n][0]), seat)
+            u['dead'] = bool(a and a[0]); u['how'] = a and a[1]; last = up(S[e][0]) if not lost else None
+            for n in mine:
+                now = up(S[n][0]); p = X.passed(now, seat); u['tests'] = u.get('tests', 0) + 1
+                if p is None: continue
+                threat = X.dead(p) if p.over is None else (p.over[0] != seat, ['at once'])
+                if threat[0]:  # in sight at this decision: can it be stopped from here?
+                    u.setdefault('threat', n - i); u['how'] = u['how'] or threat[1]
+                    ok, line, short = X.stop(now, seat, 300)
                     if ok: u['stop'] = n - i; u['sline'] = line; break
                     if short: u['sshort'] = 1
-                    if n > i + 6: break
+                elif u['dead'] and 'own' not in u:  # not in sight yet: does it stand there all the same, for whoever knows what was turned up later?
+                    if last is not None: now.seen |= {c.card for c in now.cells if c.card in last.seen}
+                    if not X.dead(X.passed(now, seat))[0]: u['own'] = u['stop'] = n - i; u['sline'] = ['(no threat before its own moves)']; break
         out.append(u); i = e
     return dict(k=r['k'], decks=r['decks'], over=r['over'], turns=out, secs=round(time.time() - t0, 1))
 def tell(R):

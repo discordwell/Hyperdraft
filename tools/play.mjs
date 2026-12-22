@@ -32,7 +32,11 @@ const spotOf = (t) => page.evaluate((id) => {
   return { ...p, l: r.left, w: r.width, h: r.height, t: r.top }
 }, t)
 const place = async (name) => {
-  const p = await at(`.t-board [data-place="${q(name)}"]`); if (p) return p
+  const p = await at(`.t-board [data-place="${q(name)}"]`); if (p) return page.evaluate(([name, p]) => { // its middle, unless something else lies there (another place inside it, a figure): then the first bare spot of it
+    const e = [...document.querySelectorAll('.t-board [data-place]')].find((x) => x.dataset.place === name), bare = (x, y) => { const h = document.elementFromPoint(x, y); return h && h.closest('[data-place]') === e && !h.closest('[data-thing], button') }
+    if (!e || bare(p.x, p.y)) return p
+    for (const v of [0.5, 0.8, 0.65, 0.35, 0.2, 0.92]) for (const u of [0.5, 0.75, 0.6, 0.9, 0.25, 0.4, 0.1]) if (bare(p.l + p.w * u, p.t + p.h * v)) return { ...p, x: p.l + p.w * u, y: p.t + p.h * v }
+    return p }, [name, p])
   const m = /^(.*?)(\d+)$/.exec(name); if (!m) return null
   return page.evaluate(([prefix, n]) => { const row = document.querySelector(`.t-board [data-row="${prefix}"]`); if (!row) return null; const r = row.getBoundingClientRect()
     const cards = [...row.querySelectorAll('[data-thing]:not([data-ghost])')].map((c) => c.getBoundingClientRect()); const y = r.top + r.height / 2
@@ -71,7 +75,8 @@ for (; n < Number(count); n++) {
     const own = page.locator(`.t-choice-one[data-move="${q(m.id)}"]`), b = await own.count() ? own : page.locator('.t-choice-one').filter({ hasText: m.label }), any = page.locator('.t-choice-one'); const c = await b.count() ? b.first() : any.first(); if (await c.count()) { await c.click(); await wait(200); if ((await now()).last === s.last) await c.click().catch(() => {}) } }
   else if (m.source && from) {
     const goals = to.length ? to : [await free()]; last = goals[0]
-    if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { await tap(from); await wait(420); if (fresh) await shot(name + '-held'); if ((await now()).last === s.last) await tap((await thing(m.source)) ?? from) } // it is only marked; the same again takes it
+    if (m.kind === 'back under') { await tap(from); await wait(420); if (fresh) await shot(name + '-held'); const b = page.locator('.t-controls button').filter({ hasText: 'Put back' }).first(), r = await b.boundingBox().catch(() => null); if (r) await tap({ x: r.x + r.width / 2, y: r.y + r.height / 2 }) } // marked, then all marked ones by the button
+    else if (touch && !to.length && /^(pick|choose|promote|drop)$/.test(m.kind)) { await tap(from); await wait(420); if (fresh) await shot(name + '-held'); if ((await now()).last === s.last) await tap((await thing(m.source)) ?? from) } // it is only marked; the same again takes it
     else if (touch) { // tap it, then each spot twice: the first shows, the second does
       await tap(from); await wait(260); if (fresh) await shot(name + '-held')
       if (to.length || !(await page.locator('.t-choice').count())) for (const [i, g0] of goals.entries()) { const g = last = to.length ? (await spots(m))[i] ?? g0 : await free(); await tap(g); await wait(to.length ? 420 : 0); if (fresh && to.length) await shot(name + '-aim'); if (to.length && (await now()).last === s.last && !(await page.locator('.t-choice-one').count())) await tap(g); await wait(150) }
