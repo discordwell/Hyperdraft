@@ -1,6 +1,8 @@
 import { p, type Act } from '../palette.ts'
 import { inked, lit, path } from '../unknowns/kit.ts'
 import { blue } from './rest_blue.ts'
+import { bottom } from './rest_bottom.ts'
+import { sparks } from './rest_sparks.ts'
 import { frame } from './frame.ts'
 
 /** How a den stands: with her at full health her bed is shut, and with her asleep in it the lamp is out. */
@@ -10,14 +12,14 @@ export type Place = { behind(): string, lamp(d: Den): string, sleep(d: Den): str
 /** What is drawn of it: all of it; one of its two places alone, with a light round it, to lie over the whole; or the den gone dark with her asleep. */
 export type Part = 'whole' | 'sleep' | 'practise' | 'asleep'
 
-const dens: Partial<Record<Act,Place>> = { blue }
+const dens: Readonly<Record<Act,Place>> = { blue, sparks, bottom }
 
 /** `art` with a line of light round it, as the pointer finds it. */
 const lined = (art: string) => `<filter id="lined" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="9"/><feGaussianBlur stdDeviation="3"/><feComponentTransfer result="edge"><feFuncA type="linear" slope="3"/></feComponentTransfer><feFlood flood-color="${p.leaf}"/><feComposite in2="edge" operator="in" result="near"/>` +
   `<feMorphology in="SourceAlpha" operator="dilate" radius="14"/><feGaussianBlur stdDeviation="30" result="wide"/><feFlood flood-color="${p.core}" flood-opacity=".6"/><feComposite in2="wide" operator="in"/><feMerge><feMergeNode/><feMergeNode in="near"/><feMergeNode in="SourceGraphic"/></feMerge></filter><g filter="url(#lined)">${art}</g>`
 
 export function restArt(act: Act, part: Part, full = false) {
-  const den = dens[act] ?? blue, d = { full, asleep: part === 'asleep' }
+  const den = dens[act], d = { full, asleep: part === 'asleep' }
   return inked(act,() => {
     if (part === 'sleep' || part === 'practise') return lit(lined(den[part](d)) + den.before())
     const whole = den.behind() + den.lamp(d) + den.sleep(d) + den.practise(d) + den.before()
