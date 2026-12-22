@@ -4,7 +4,7 @@
 // and what a run that takes any of it as likely has passed. core-deal.ts deals along a way with `followAny`.
 
 import type { Action, ActNo, CaseId, CaseTier, DayOff, Game, GameState, RunState, Sim, StopKindDef } from "@yard/core";
-import { MIDPOINT_DAY, SCHEMA, actDef, boardAction, boardActions, capitalize, createLog, eliteDays, encSim, fenceAction, finishEncounter, initialRun, lastFreeDay, leadLifespan, nobodyCalls, openFirstChoice, orList, rewardAction, seed, startDay, studyAction, wordsOf } from "@yard/core";
+import { MIDPOINT_DAY, SCHEMA, actDef, boardAction, boardActions, capitalize, createLog, eliteDays, encSim, fenceAction, finishEncounter, initialRun, lastFreeDay, leadLifespan, openFirstChoice, orList, rewardAction, seed, startDay, studyAction, wordsOf } from "@yard/core";
 import type { Laid } from "./core-acts.ts";
 import type { Tally } from "./core-acts.ts";
 import { countedAct, hardShares, tally } from "./core-acts.ts";
@@ -98,8 +98,6 @@ function played(game: Game, n: number, choose: Choose): ReadonlyMap<ActNo, Playe
   const next = rolls(n * 31 + 7);
   const pick = (below: number): number => Math.floor(next() * below);
   const run = initialRun(game, { seed: seed(n + 1), difficulty: "regular" });
-  // What a caller at the office asks comes before the board and is no stop on it.
-  nobodyCalls(game, run);
   const state: GameState = { schema: SCHEMA, contentHash: "plan", run, screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(false) };
   const out = new Map<ActNo, Played>(game.content.acts.map(({ act }) => [act, { days: [], came: new Map() }]));
