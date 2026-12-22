@@ -151,10 +151,11 @@ const within = (e: El, row: El): boolean => {
 
 describe("a foe's intent read as chips", () => {
   it("is a strike's number and times, and each mark", () => {
-    const hit = { part: "hit", how: "reach", hits: 2, perHit: 3, byThen: [], flags: ["through"] } as unknown as PartView;
+    const hit = { part: "hit", how: "reach", hits: 2, perHit: 3, byThen: [], flags: ["through", "heavy", "beckon"] } as unknown as PartView;
     expect(heldChips(hit)).toEqual([
       { glyph: "strike", n: 3, times: 2 },
       { glyph: "through", n: null, times: 1 },
+      { glyph: "beckon", n: null, times: 1 },
     ]);
   });
 

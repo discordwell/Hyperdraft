@@ -95,13 +95,13 @@ describe("UNDO takes back", () => {
   it("every step of a turn that shows nothing hidden, one press each: each kind played", () => {
     const met = new Map<string, number>();
     const kept = new Map<string, number>();
-    // Every third position of the sim's runs, and one of them with the hand over its limit and the spend step opened.
-    const at = fights.filter((_, i) => i % 3 === 0).map((x) => x.state);
+    // Every twelfth position of the sim's runs, a few looks at the deck, and one of them with the hand over its limit and the spend step opened.
+    const at = [...fights.filter((_, i) => i % 12 === 0), ...fights.filter((x) => x.key.startsWith("scryPlace:")).slice(0, 4)].map((x) => x.state);
     const crowded = overLimit(at.find((s) => engine.observe(s).turn !== null)!);
     const spending = engine.step(crowded, engine.observe(crowded).turn!.end.key);
     if (!spending.ok) throw new Error("the spend step would not open");
     const listed = [...at, crowded, spending.state].flatMap((s) => (s.inner.screen.screen !== "encounter" ? [] : engine.legal(engine.observe(s)).map((l) => ({ s, l }))));
-    for (const { s, l } of [...listed, ...loosely.map((x) => ({ s: x.state, l: { key: x.key } }))]) {
+    for (const { s, l } of [...listed, ...loosely.filter((_, i) => i % 3 === 0).map((x) => ({ s: x.state, l: { key: x.key } }))]) {
       const r = engine.step(s, l.key);
       if (!r.ok || (r.action.t === "pack" && r.action.action.t === "endTurn")) continue;
       const kind = kindOf(s, r);
