@@ -204,10 +204,10 @@ describe("the spend step", () => {
 });
 
 describe("her sources between fights", () => {
-  it("are said in words, and a setting there is to take has its key; neither in a fight", () => {
+  it("are said in words, and a setting there is to take has its key, none in a fight", () => {
     const s = start(5);
     const gang = engine.observe(s).gang!;
-    expect(gang.sources).toMatch(/\d|source/i);
+    expect(engine.observe(s).deck!.sources).toMatch(/\d|source/i);
     for (const x of gang.settings) expect(keysOf(s)).toContain(x.key);
     for (const q of turns.slice(0, 20)) expect(engine.observe(q).gang).toBeNull();
   });

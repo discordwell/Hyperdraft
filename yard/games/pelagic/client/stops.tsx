@@ -32,7 +32,9 @@ import { TERM, terms } from "../content/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
+import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { Pass } from "./pass.tsx";
 import type { GlyphName, Model, PgFace, PgObs, Shape } from "./shape.tsx";
 import { ART, DEPTH_OF_ACT, THING, VALUE, pageObs } from "./shape.tsx";
 
@@ -361,7 +363,7 @@ export function Reward(props: Props) {
   const l = stopLayout(props.box, o, on !== null || others.length > 0);
   const foot = on === null && others.length === 0 ? null : (
     <Foot box={props.box} others={others}>
-      {on !== null && (card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
+      {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
     </Foot>
   );
   return (
@@ -505,6 +507,7 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
         <span aria-hidden="true" className="display">
           →
         </span>
+        <StaysHome uid={props.was.uid} />
         <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>
@@ -646,7 +649,7 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
 }
 
 /** An Unknown's practice: each card beside what it becomes, as the Rest's practice shows it. */
-function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
+export function StepPairs(props: { readonly cards: readonly StepCard[]; readonly size: Size; readonly gap: number }) {
   return (
     <div className="row" data-zone="unknown" style={{ gap: props.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
       {props.cards.map((c) => {
@@ -672,6 +675,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
         <span aria-hidden="true" className="display">
           →
         </span>
+        <StaysHome uid={props.was.uid} />
         <Card face={props.up} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
       </ActionButton>
     </span>

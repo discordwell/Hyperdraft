@@ -9,16 +9,18 @@
 //   removed and nothing paid (LN539, LN2064b). A step closes it.
 // - `kept`: why the newest step of this turn that undo cannot take back was kept, said by UNDO while nothing is left to
 //   take back (undo.tsx; 2026-12-21, the owner's undo). A step undo takes back leaves it as it was; a new turn clears it.
+// - `went`: who went home and who came back by themselves, told under the bar until she travels on (deck.tsx).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // The orders themselves and the spend step are the engine's state, not this (engine.tsx): each change of them is a key the
 // run records. Nothing here outlives a reload.
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
+import { wentAfter } from "./deck.tsx";
 import { keptBy } from "./engine.tsx";
 import type { Kept, Local, Model, Shape } from "./shape.tsx";
 
-const NONE: Local = { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null };
+const NONE: Local = { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null, went: null };
 
 /** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
 export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
@@ -54,7 +56,7 @@ export const slice: Slice<Shape> = {
     }
   },
   // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-  onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])) }),
+  onStep: (c, local) => ({ ...NONE, kept: keptAfter(local.kept ?? null, keptBy(c.action, c.shown as unknown as readonly LogEntry[])), went: wentAfter(local.went, c) }),
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((x) => held.includes(x.card)) };

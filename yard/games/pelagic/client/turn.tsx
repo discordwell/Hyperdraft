@@ -9,7 +9,7 @@
 //   and `step` read both, so the page is offered exactly what a step takes;
 // - `outcomeOf`: what ending the turn with a draft does, read off the engine's own run of it on a copy (`ahead` of
 //   mechanics/fall/ahead.ts), never worked out here (LN2061d, `page.says-true`);
-// - `gangOf`: the settings between fights and her sources in words (ask T4-settings-client).
+// - `gangOf`: the settings between fights (ask T4-settings-client).
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
 import type { EncSim, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
@@ -18,7 +18,6 @@ import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, shownStrikes, strikesAhead } from "../mechanics/fall/block.ts";
-import { sourcesLine } from "../mechanics/fall/button.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
@@ -438,9 +437,9 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, hunt: [...hunt.values()] };
 }
 
-/** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`, and her sources in words. Null in a fight. */
-export function gangOf(o: Observation, g: Game = game): GangView | null {
+/** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */
+export function gangOf(o: Observation): GangView | null {
   const s = o.screen;
   if (s.view !== "board" && s.view !== "reward" && s.view !== "fence") return null;
-  return { settings: s.settings ?? [], sources: sourcesLine(g, o.run.deck) };
+  return { settings: s.settings ?? [] };
 }

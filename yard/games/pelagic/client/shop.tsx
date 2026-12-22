@@ -21,6 +21,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/terms.ts";
+import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, othersOf, stopLayout } from "./stops.tsx";
@@ -95,6 +96,7 @@ export function Shop(props: Props) {
   if (o === null || o.screen.view !== "fence") return null;
   const f = o.screen;
   const removes = m.legal.flatMap((l) => (l.action.t === "pack" && l.action.action.t === "removeCard" ? [{ key: l.key, uid: l.action.action.card as number }] : []));
+  if (m.local.removal && practices(o).length > 0) return <Practise {...props} />;
   const open = m.local.removal && removes.length > 0;
   const page: Page = { ...props, f, removes, ends: removes.length > 0 && removalEnds(f, o.run.gold) };
   return open ? <CleanOut {...page} /> : <Stock {...page} />;
@@ -113,7 +115,7 @@ function Stock(props: Page) {
   const keeps = f.relics.map((r) => (r.sold ? null : keyWhere(m.legal, (a) => a.t === "buyRelic" && a.relic === r.relic)));
   const leave = keyWhere(m.legal, (a) => a.t === "leaveFence");
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
-  const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key)].flatMap((k) => (k === null ? [] : [k])));
+  const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
   const phone = props.box.form === "phone";
@@ -135,7 +137,7 @@ function Stock(props: Page) {
           ))}
         </div>
       )}
-      <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.ends} send={props.send} box={props.box} />
+      {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.ends} send={props.send} box={props.box} />}
     </StopPage>
   );
 }

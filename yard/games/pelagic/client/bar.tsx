@@ -15,6 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, PROGRESS_H, RunBar as ShellBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { game } from "../content/index.ts";
 import type { Dress } from "./dress.tsx";
+import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
@@ -75,7 +76,7 @@ export const SAY = {
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
-  gang: { label: "The Gang", tip: { title: "Gang page", line: "Every card you have, and your sources." } },
+  gang: { label: "The Gang", tip: { title: "Gang page", line: "Who goes down with you, and who stays home." } },
   map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
   keepsakes: { label: "Every keepsake", tip: { title: "Keepsakes", line: "Every keepsake you hold, and what each does." } },
   kit: { word: "Kit", title: "The kit" },
@@ -190,9 +191,12 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   const fit = keepsakesFit(props.box, o);
   const all = o.run.relics.length <= fit;
   const kit = kitLine(o);
+  const h = barHeight(props.box, o, dress);
   return (
+    <>
+    <WentNote m={props.m} box={props.box} top={h} />
     <ShellBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(props.box, o, dress) }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: h }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
       {...(props.middle === undefined ? {} : { middle: props.middle })}
       left={
@@ -207,11 +211,14 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       right={
         <>
           <DepthItem act={o.run.act} named={props.box.form !== "phone"} />
-          <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
+          <span data-zone="deck" style={{ display: "inline-flex", alignSelf: "stretch" }}>
+            <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
+          </span>
           {o.run.map !== undefined && <BarItem glyph={MARK.map} valueOf={undefined} label={SAY.map.label} control="map" onClick={() => props.send({ kind: "drawer", open: MAP_DRAWER })} tip={SAY.map.tip} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
     />
+    </>
   );
 }

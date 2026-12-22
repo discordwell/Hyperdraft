@@ -8,6 +8,7 @@ import type { CardInstance, Game, RunState, SettingOffer, Sim } from "../../../.
 import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
+import { sourcesLine } from "./button.ts";
 import { cardOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -80,22 +81,29 @@ export function tellHome(sim: Sim, before: FallRun, after: FallRun): void {
  * `follows` the deck by itself (a plain source); or it comes `always` (Hard's silt).
  */
 export type Stands = "counts" | "free" | "follows" | "always";
-/** Her cards for the deck's page: who stays home and how often each was cast, and the act's least beside how many go down. `practice`: what the shop asks for the next one. */
+export type DeckCard = { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number };
+/**
+ * Her cards for the deck's page: who stays home and how often each was cast, the act's least beside how many go down that
+ * it counts, and the deck's sources in words. `practice`: what the shop asks for the next one, and `dearer` for the one after it.
+ */
 export type DeckView = {
   readonly least: number;
   readonly down: number;
-  readonly cards: readonly { readonly uid: number; readonly stands: Stands; readonly home: boolean; readonly cast: number }[];
+  readonly cards: readonly DeckCard[];
+  readonly sources: string;
   readonly practice: number;
+  readonly dearer: number;
 };
 
 export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
-  const cards = owned(run).map((c) => ({
+  const all = owned(run);
+  const cards = all.map((c): DeckCard => ({
     uid: c.uid as number,
-    stands: counts(game, c) ? ("counts" as const) : canStay(game, c) ? ("free" as const) : cardOf(game, c.card) === null ? ("always" as const) : ("follows" as const),
+    stands: counts(game, c) ? "counts" : canStay(game, c) ? "free" : cardOf(game, c.card) === null ? "always" : "follows",
     home: r.home.includes(c.uid),
     cast: castOf(r, c),
   }));
-  return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, practice: practicePrice(game, r) };
+  return { least: leastIn(game, run.act), down: cards.filter((c) => c.stands === "counts" && !c.home).length, cards, sources: sourcesLine(game, all.filter((c) => !r.home.includes(c.uid))), practice: practicePrice(game, r), dearer: practicePrice(game, r) + fallTuning(game).practice.more };
 }
 
 /** What the next practice at the shop costs. */

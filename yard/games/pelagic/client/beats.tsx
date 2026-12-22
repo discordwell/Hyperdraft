@@ -10,6 +10,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, Swing, Weight }
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
+import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { isHunter, weightOf } from "./table.tsx";
@@ -259,6 +260,11 @@ function eventBeats(e: GameEvent, cue: Extract<Cue<GameEvent>, { readonly t: "ev
       const a = to === null ? null : zoneOf(e.from, e.card, at);
       const b = to === null ? null : zoneOf(to, e.card, at);
       return a === null || b === null || a === b ? [] : [{ beat: "card", uid: e.card as number, from: a, to: b }];
+    }
+    // A card taken swims from the page it was offered on into her deck, on the bar.
+    case "cardGained": {
+      const from = offeredAs(at.before ?? at.obs, e.def);
+      return from === null ? [] : [{ beat: "card", ...from, to: "deck" }];
     }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
