@@ -45,7 +45,7 @@ export const ROAD = {
   ships: { tug: 'barge', fighters: 'fighters', third: 'bombers' },
   parts: { battery: 'small', passage: 'small', deck: 'small', magazine: 'great' }, seats: { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 },
   ways: ['anchor', 'fires'],
-  lineups: [lighter('quay', 'Two Toll Boats and a Chaser'), lighter('ice', 'Two Freighters'), lighter('night', 'Torpedo Boats'), lighter('three', 'Three Freighters'), lighter('behind', 'Behind each other')],
+  lineups: [lighter('quay', 'Two Line Boats and a Chaser'), lighter('ice', 'Two Freighters'), lighter('night', 'Torpedo Boats'), lighter('three', 'Three Freighters'), lighter('behind', 'Behind each other')],
   fights: { first: ['quay.few'], trades: [['ice.few'], ['night.few'], ['quay']] },
   hard: [{ id: 'ice', part: 'passage' }, { id: 'three.few', part: 'deck' }, { id: 'behind.few', part: 'magazine' }],
   last: ['night'],

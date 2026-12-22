@@ -81,7 +81,7 @@ export function legal(s) {
   if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', hot: 'E', to: { wheel: 1 } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (s.orders && canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
-  if (canHide(s)) keys.push({ key: 'dark', kind: 'helm', text: 'Lights out', hot: 'L' })
+  if (canHide(s)) keys.push({ key: 'dark', kind: 'helm', text: 'Darken Ship', hot: 'L' })
   const g = grid(s)
   for (const c of s.hand.filter((q) => s.orders >= costs(asNow(s, q.id), q.id))) {
     const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${id === c.id ? '' : ' as a Tug'}, ${where}` })

@@ -63,7 +63,7 @@ test('a card lost is remarked on once a fight, and the last light is spoken of b
   const crew = makeCrew({ words, book }), lost = { e: 'report', id: 'knocked' }
   assert.match(crew.hear([lost], 0).line.says, /walked away/); crew.skip()
   assert.equal(crew.hear([lost], 9000).line, null); crew.skip()
-  assert.match(crew.hear([{ e: 'report', id: 'dark', place: 'Rope Walk' }, { e: 'report', id: 'last' }], 18000).line.says, /One light left/)
+  assert.match(crew.hear([{ e: 'report', id: 'dark', place: 'Rope Walk' }, { e: 'report', id: 'last' }], 18000).line.says, /One district left/)
 })
 test('the name on her bow is read a letter a fight, in order, and whole at the end', () => {
   const crew = makeCrew({ words, book }), read = []; let t = 0
