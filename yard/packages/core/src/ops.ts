@@ -34,8 +34,11 @@ export type Count =
    * operation, Hip Flask's free one included.
    */
   | { readonly count: "playedThisTurn"; readonly only?: "drink" }
-  /** V3: stacks of one status on one unit, read when the operation runs (rule 68). */
-  | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
+  /**
+   * V3: stacks of one status on one unit, read when the operation runs (rule 68). `self`: on the enemy whose intent it is.
+   * `every`: counted by so many at a time, what is left over not at all ("1 for each 8 Strength it has").
+   */
+  | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
   /** Everybody beaten for good, or gone, in this fight. */

@@ -17,7 +17,7 @@ export const THE_THIRD = stepKey("recount_the_third");
 export const THE_CUT = stepKey("recount_the_cut");
 
 /** What one step asks. The one whose Hale steps down after a step was filled asks MORE than this. */
-const RECOUNT = 7;
+const RECOUNT = 8;
 const MORE = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });

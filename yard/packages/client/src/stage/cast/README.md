@@ -105,6 +105,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   behind the tops of his legs, so a stride opens nothing at the hips.
 - **Outlines by hand are quickest where cloth lies on cloth.** Look at the painting at three times its size with a grid over
   it, and give the whole arm as one `polys`; what lies outside him is cut away for you. Keep the clicks for an open hand.
+- **A coat that hangs open over its own lining goes after the legs** (Augie): the lining then runs on behind them. With `body`
+  before them his stride opens a hole at the crotch.
 - **A bag is cut without its handle.** Give the handle to the hand that holds it: the tool fills a bag out behind the fingers,
   and with the handle on it fills the air as well (June).
 - **Raised fists need `clasp` too**, in `idle`: an arm folded on itself does not unfold well on the way home (Stanley).
@@ -152,25 +154,12 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 The tool does the rest: the backs, the cloth hidden under a limb, planted feet, the shadow. If one fault turns up on several
 people, mend `tools/relief/bodies.py` and rebake everyone it touches; do not work round it in each file.
 
-## Who is done, and the order for the rest
+## Who is done
 
-Done: whoever has a file here.
-
-Each list starts with whoever a player meets first or most often. Take a list from the top and land every few people. The
-last line of each is those who only stand by.
-
-1. **The first fights.** `pickpocket`, `mugger`, `jungle_buzzard`, `mack`, `yard_bull`, `runner`.
-   Then `dot`, `landlady`, `desk_sergeant`, `june`, `drifter`, `brakeman`, `sorkin`, `lottie`, `bridget`, `dot_vault`, `dot_loft`.
-2. **The rest of Act 1, and the street of Act 2.** `ragpicker`, `nightbird`, `debtor`, `sewer_rat`, `professor`, `butler`,
-   `peacoat`, `torpedo`, `precinct_dick`, `flatfoot`, `bouncer`, `bootlegger`.
-   Then `driver`, `rosa`, `inspector`, `coffee_wagon`, `old_miner`.
-3. **Act 2.** `sandhog`, `picket_captain`, `bookkeeper`, `deep_shift`, `pale_crawler`, `pale_crawler_act2`, `hale`, `gus`,
-   `diver`, `coyle`, `benny`, `benny_lusk`, `dunne`.
-   Then `nell`, `strand`, `company_guard`, `trapped_sandhog`, `dunne`, `chairman_seated`, `dot_clerk`, `strikers`, `men_in_the_forms`.
-4. **Act 3.** `usher`, `guest_from_below`, `lamplighter`, `masked_guest`, `hollow_man`, `penhallow`, `mayor_hale`, `ashworth`,
-   `ashworths_reflection`, `hales_shadow`, `graves`.
-   Then `forty_first`, `ashworth_lectern`, `hale_crepe`, `dot_ledgers`, `foreman`, `black_candle`, `laundry_driver`, `marked_man`.
+Done: whoever has a file here. `node packages/client/scripts/person-fight.ts`, from `yard/`, lists everyone who fights or stands
+by in a case and has none, and which of them are painted. Make whoever a player meets first or most often first, and land every
+few people.
 
 A person painted both ways (`dunne`, `hale`) keeps both in one file: the fighting poses by name, and `stands`. Ashworth stands
 by as `ashworth_lectern`; nothing draws the painting `person.ashworth`.
-The `person.` paintings not named here belong to nobody a fight stands today; leave them to last.
+The `person.` paintings with no file here belong to nobody a fight stands today; leave them to last.

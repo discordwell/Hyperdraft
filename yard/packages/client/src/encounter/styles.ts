@@ -44,6 +44,7 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
+.enc-pays .pay-owes { font-size: 0.88em; white-space: nowrap; }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */

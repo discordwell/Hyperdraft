@@ -164,7 +164,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
-          <Symbols symbols={raw.symbols} size={lines.size} gap={1} />
+          <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} />
         </span>
       )}
       <span className="display" data-tab-name={name} style={{ lineHeight: 1.05, minWidth: 0, overflow: "hidden", ...(beside ? { fontSize: PHONE.text, paddingLeft: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } : { fontSize: r.w >= 84 ? 14 : 13, textIndent: disc + 3, whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
@@ -172,7 +172,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       </span>
       {!beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
-          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} size={lines.size} />}
+          {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} />}
         </span>
       )}
       {pending?.choice !== "scryPlace" && (
