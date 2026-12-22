@@ -155,14 +155,8 @@ class EventPipeline:
         (e.g. when building libraries), so they are gated here by
         ``interceptor_is_live`` rather than by every card file's filter_fn.
         """
-        return sorted(
-            [
-                i
-                for i in self.state.interceptors.values()
-                if i.priority == priority and interceptor_is_live(i, self.state)
-            ],
-            key=lambda i: i.timestamp,
-        )
+        state = self.state
+        return [i for i in state.interceptors.of(priority) if interceptor_is_live(i, state)]
 
     def _run_transform_phase(self, event: Event) -> Event:
         """Run all TRANSFORM interceptors. Returns the (possibly modified) event."""

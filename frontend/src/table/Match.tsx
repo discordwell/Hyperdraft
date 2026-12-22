@@ -4,13 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, doorOf, playOf } from '../routes';
 import { table as server } from './api';
 import { End } from './End';
-import { Connect, Said, across } from './Guest';
+import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { Log, standing, teller } from './Log';
+import { Log, nameOf, standing, teller } from './Log';
 import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
-import { PlayProvider, usePlay } from './play';
+import { usePlay } from './here';
+import { PlayProvider } from './play';
 import { useTable, type Table } from './useTable';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
@@ -34,7 +35,7 @@ function Match({ id }: { id: string }) {
   const { page, step, gone } = table;
   const turn = step?.board.turn ?? 0;
   useEffect(() => {
-    if (page) remember(page, turn);
+    if (page && !page.watch) remember(page, turn);
   }, [page, turn]);
   const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
   useEffect(() => {
@@ -174,12 +175,11 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       </header>
     );
   }
-  const other = across(page!);
-  const mover = page!.watch && page!.moving === 'you' ? page!.guest?.name ?? 'Your AI' : other;
-  const away = !!page!.guest?.name && !page!.guest.here && page!.moving === page!.guest.side;
-  const whose = table.over ? null
-    : away && table.thinking ? `${page!.guest!.name} has gone quiet. Tell it to go on in its own app.`
-      : table.thinking ? `${mover} is thinking` : table.watching ? other : 'Your turn';
+  const guest = page!.guest;
+  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
+  const quiet = !!guest?.name && !guest.here && page!.moving === guest.side;
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? 'Your turn'
+    : quiet && table.thinking ? `${guest!.name} has gone quiet. Tell it to go on in its own app.` : table.thinking ? `${mover} is thinking` : mover;
   return (
     <header className="t-strip" data-said={said ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>

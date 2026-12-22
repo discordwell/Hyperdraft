@@ -260,14 +260,14 @@ def casts(match: Match) -> list[dict[str, int]]:
         if event.type in (EventType.CAST, EventType.SPELL_CAST):
             oid = event.payload.get("spell_id") or event.payload.get("card_id") or event.payload.get("object_id") \
                 or event.source
-            key = f"cast:{event.id}"
+            key = f"cast:{id(event)}"
         elif (event.type == EventType.ZONE_CHANGE and event.payload.get("from_zone_type") == ZoneType.HAND
               and event.payload.get("to_zone_type") == ZoneType.BATTLEFIELD):
             oid = event.payload.get("object_id")
             obj = state.objects.get(oid)
             if obj is None or CardType.LAND not in obj.characteristics.types:
                 continue
-            key = f"land:{event.id}"
+            key = f"land:{id(event)}"
         else:
             continue
         obj = state.objects.get(oid or "")
