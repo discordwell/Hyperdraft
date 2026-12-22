@@ -112,6 +112,13 @@ class Fight {
   holds(lines: readonly string[]): void {
     const all = [...this.names.values()];
     expect(new Set(all).size, `${this.where}: two foes share a name (${all.join(", ")})`).toBe(all.length);
+    // A foe's number is its place among those of its name (a first-time player, 2026-12-22, met a Crawler 2 and no first).
+    const came = new Map<string, number>();
+    for (const [, name] of [...this.names].sort(([a], [b]) => a - b)) {
+      const [, kind = name, n] = /^(.*) (\d+)$/.exec(name) ?? [];
+      came.set(kind, (came.get(kind) ?? 0) + 1);
+      if (n !== undefined) expect(Number(n), `${this.where}: the numbers of ${kind} (${all.join(", ")})`).toBe(came.get(kind));
+    }
     for (const l of lines) for (const m of l.matchAll(MENTION)) expect(all, `${this.where}: "${l}" names "${m[0]}"`).toContain(m[0]);
   }
 }
