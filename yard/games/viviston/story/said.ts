@@ -44,7 +44,7 @@ export const SHE_SAYS = {
   graveyard: ["Don't take anything with a name on it. All right, take it, but say sorry."],
   /** The first to go home in a run is Wilf, whichever part it is. */
   wilfGoesHome: ["That's Wilf off. He's got his knees back. He can't stop looking at them."],
-  goesHome: ["Take a coat. You feel the cold more, on your own.", "Leave the lamp on in there for a bit."],
+  goesHome: ["Take a blanket. You feel the cold more, on your own.", "Leave the lamp on in there for a bit."],
 
   // In a fight (client/fight/speak.ts).
   firstWound: ["Ow. Who was that?", "That's gone right in. Somebody get a hand on it."],

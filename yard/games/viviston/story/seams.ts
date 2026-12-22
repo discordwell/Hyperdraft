@@ -89,14 +89,14 @@ export const PROVOST: Scene = {
 
 export const ENDINGS = {
   wonLit: {
-    picture: "Berth fourteen with every lamp on, and a small woman standing on it with a list.",
+    picture: "Berth fourteen with every lamp on, and a small woman on it with a slate, looking up.",
     says: ["Berth fourteen. Mrs. Adeyemi's shorter than she sounds."],
   },
   wonDark: {
-    picture: "Berth fourteen in the dark, and one torch coming along the dock.",
+    picture: "Berth fourteen in the dark, and one small light coming along the dock.",
     says: [
       "There wasn't a light on. We came in anyway, by feel.",
-      "After a while somebody came along the dock with a torch and asked if we were the delivery. We knew the voice.",
+      "After a while somebody came along the dock with a light and asked if we were the delivery. We knew the voice.",
     ],
   },
   lostInTheLanes: {

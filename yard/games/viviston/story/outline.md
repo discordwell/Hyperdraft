@@ -26,4 +26,4 @@
 
 **The war is said twice.** At the first seam, one of the Drawn: "Our children go to Viviston. Mostly they don't come home." At the last, the Provost: "They could see the lights."
 
-**Won, lit.** Mrs. Adeyemi counts the containers twice and signs. The Provost is asleep in our third hold, and we have let it go cold in there for him. **Won, dark.** We come in anyway, by feel. After a while somebody comes along the dock with a torch and asks if we are the delivery. **Lost.** She comes apart, and everybody is a person again, in the escape pods, with knees, and only the one voice each. In the Shadow they are still falling the right way, and go on in.
+**Won, lit.** Mrs. Adeyemi counts the containers twice and signs. The Provost is asleep in our third hold, and we have let it go cold in there for him. **Won, dark.** We come in anyway, by feel. After a while somebody comes along the dock with a light and asks if we are the delivery. **Lost.** She comes apart, and everybody is a person again, in the escape pods, with knees, and only the one voice each. In the Shadow they are still falling the right way, and go on in.
