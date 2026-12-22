@@ -78,6 +78,36 @@ describe("the clock of a move", () => {
   });
 });
 
+describe("a foe's move", () => {
+  it("is named by a pose before its attack, and is aimed to its own left", () => {
+    const m = mount(FOES, { env: { plays: (_who, name) => (name === "pounce" ? "goes" : false) } });
+    m.play([{ e: "play", who: "e2", pose: "pounce", hold: 300 }, { e: "strike", who: "e2", at: ["hero"], hits: 1, swing: "blow" }, { e: "hurt", who: "hero", amount: 4 }]);
+    m.settle();
+    const lands = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t;
+    expect(m.driver.director.actAt(m.driver.director.rigs.get("e2")!, lands)).toMatchObject({ name: "pounce", at: 0.5, to: { across: expect.closeTo((400 - 1020) / 340, 9), up: expect.closeTo((560 - 590) / 340, 9), tall: 1 } });
+  });
+
+  it("is none where nothing names one", () => {
+    const m = mount(FOES, { env: { plays: () => "goes" } });
+    m.play([{ e: "strike", who: "e1", at: ["hero"], hits: 1, swing: "blow" }, { e: "hurt", who: "hero", amount: 4 }]);
+    for (let i = 0; i < 200; i++) {
+      m.run(8, 8);
+      expect(m.driver.director.actAt(m.driver.director.rigs.get("e1")!, m.now())).toBeNull();
+    }
+  });
+});
+
+describe("two moves in one attack", () => {
+  it("each strike their own blows: a pose between two blows takes the rest of them", () => {
+    const m = mount(FOES, { env: { plays: () => "goes" } });
+    m.play(play(["e1", "e2"], { between: [{ e: "play", who: "hero", pose: "kick", hold: 200 }] }));
+    m.settle();
+    const [first, second] = landings(m);
+    expect(actNow(m, first! - 1)).toMatchObject({ name: "hop", blows: { landed: 0 } });
+    expect(actNow(m, second!)).toMatchObject({ name: "kick", at: 0.5, blows: { landed: 1, of: 1 }, to: { across: expect.closeTo((1020 - 400) / 340, 9) } });
+  });
+});
+
 describe("whom a move is aimed at", () => {
   it("stands where the figure's next blow lands, in the figure's own heights, and never jumps from one to the next", () => {
     const m = mount(FOES, { env: { plays: goes } });

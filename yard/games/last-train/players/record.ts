@@ -13,8 +13,9 @@
 //   - a payback fight: the example card coupled or played the first turn it is in hand, and the value (foes' health
 //     taken less Daisy's health lost) by turn from then (synthesis 13.2's first number).
 //
-// The run's Pick-ups are the pack's own (the train's tuning `pickUps`, runstate.ts; T5 r1 finding 2: this runner granted
-// four the game did not give). For fork plays-itself's second arm the runner gives a Berth after each boss beaten.
+// The run's Pick-ups are the pack's own: the chart's Pick-up stops and Buck at Act 1's first switch (content/map.ts; T5 r1
+// finding 2: this runner granted four the game did not give). For fork plays-itself's second arm the runner gives a
+// Berth after each boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -399,7 +400,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
 /**
  * How a run differs from the pack's own: a Berth after each boss beaten (fork plays-itself's second arm); the fittings
  * bolted on from the start (fork flying-switch); the run stopped after Act `acts` (fork hook: Act 1 with health
- * carried). Its Pick-ups are the pack's (the train's tuning `pickUps`).
+ * carried). Its Pick-ups are the chart's, on the route its player takes.
  */
 export type RunPlan = {
   readonly berthABoss: boolean;

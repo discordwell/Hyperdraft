@@ -127,6 +127,74 @@ describe("promise 14: each of the owner's eight does what his words say when cou
   for (const [key, act] of Object.entries(OWNER_ACTS)) it(`promise 14: ${key} does "${OWNER_WORDS[key as CardKey]}"`, act);
 });
 
+// Regression (ask T7-early-rod-ends; the early slice's verifier laid Coupling Rod on flatcar 1 beside Brace and saw no
+// swap): at an end of the train a Coupling Rod swapped nothing and activated one car, so the owner's "Swap two carriages.
+// Activate both." failed there. At an end it swaps the two cars nearest it and activates both, wherever two other cars
+// stand; with one other car it swaps nothing and activates that one.
+describe("promise 14: Coupling Rod at an end of the train swaps the two cars nearest it and activates both", () => {
+  it("promise 14: on the front car, beside Brace and Headbutt, it swaps them and activates both, and each still has its turn", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coupling_rod");
+    car(ctx, f, 2, 2, "brace");
+    car(ctx, f, 3, 3, "headbutt");
+    runTrain(ctx, "run");
+    expect(ctx.s.cars).toEqual({ 1: 1, 2: 3, 3: 2 });
+    // Headbutt fires from the rod and again in its turn on flatcar 2; Brace likewise on flatcar 3.
+    expect([hp(f), hitsBy(f, 3), ctx.s.run.repeats]).toEqual([71, [2, 2], 2]);
+  });
+
+  it("promise 14: on the rear car it swaps the two cars ahead of it, after their turns, and activates both", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "headbutt");
+    car(ctx, f, 4, 3, "coupling_rod");
+    runTrain(ctx, "run");
+    expect(ctx.s.cars).toEqual({ 1: 2, 2: 1, 4: 3 });
+    expect([hp(f), ctx.s.run.repeats]).toEqual([71, 2]);
+  });
+
+  // Regression (found with the rule above): a rod fired the two flatcars it swapped by number, after the first one's
+  // fire; when that fire was a second rod's, which swapped again, the first rod's next fire landed on whatever stood on
+  // the flatcar then, here the first rod itself. "Activate both" fires the two cars it swapped, where they stand.
+  it("two rods side by side: the second, fired onto the front car, swaps the two nearest it, and the first still activates the two cars it swapped", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coal_shovel");
+    car(ctx, f, 2, 2, "coupling_rod");
+    car(ctx, f, 3, 3, "coupling_rod");
+    car(ctx, f, 4, 4, "headbutt");
+    runTrain(ctx, "run");
+    const fires = f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [e.about?.card ?? 0] : []));
+    // The shovel in its turn; the second rod (fired by the first) moves it to flatcar 2 and fires it; the first rod fires
+    // it again, being the other car it swapped, and never fires itself; then Headbutt in its turn.
+    expect(fires).toEqual([1, 1, 3, 1, 2, 4]);
+    expect([ctx.s.cars, ctx.s.heat]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6]);
+  });
+
+  it("with one other car it swaps nothing and activates that one", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coupling_rod");
+    car(ctx, f, 2, 2, "headbutt");
+    runTrain(ctx, "run");
+    expect(ctx.s.cars).toEqual({ 1: 1, 2: 2 });
+    expect([hp(f), ctx.s.run.repeats]).toEqual([71, 1]);
+    expect(f.log.some((e) => e.e === "mech" && e.ev === "swap")).toBe(false);
+  });
+
+  // Regression (A1 r1 examples-train finding 2): a swap was never told, so the narration said nothing of two cars changing
+  // places and the page's fold kept each car on its old flatcar. Each swap is a `swap` event, about the nearer flatcar,
+  // n the other, before the fires it sets off.
+  it("tells each swap, the nearer flatcar and the other, before the cars it activates fire", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "coupling_rod");
+    car(ctx, f, 3, 3, "headbutt");
+    runTrain(ctx, "run");
+    const told = f.log.flatMap((e) => (e.e === "mech" && (e.ev === "swap" || e.ev === "fire") ? [`${e.ev}:${e.n}@${e.about?.flatcar}`] : []));
+    expect(told.slice(0, 2)).toEqual(["fire:0@1", "swap:3@1"]);
+    expect(ctx.s.cars).toEqual({ 1: 3, 2: 2, 3: 1 });
+  });
+});
+
 // ---- the act kinds --------------------------------------------------------------------------------------------------
 
 describe("the acts of a Played face", () => {

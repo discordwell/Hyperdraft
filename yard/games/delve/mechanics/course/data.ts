@@ -6,8 +6,9 @@
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
@@ -256,6 +257,15 @@ export function dataFn(game: Game): (card: string) => CourseCardData {
   };
 }
 
+/** `dataFn` as the keepsakes the run holds change it (keepsakes.ts `keptData`): what stands counts by this outside a Work too. */
+export function heldData(es: EncSim): (card: string) => CourseCardData {
+  const data = dataFn(es.game);
+  return (card) => keptData(es.run.relics, data(card), card);
+}
+
+/** A card's own metal in this fight: its tier in the deck, and the tiers higher it came back (Rebuild; `CourseState.raised`). */
+export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.tier ?? 0) + (courseOf(es).raised?.[String(uid)] ?? 0);
+
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
   return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game) };
@@ -288,7 +298,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
     if (data === null) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: inst.tier, kind: data.kind, digs: data.digs ?? 0 });
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0 });
   }
   return out;
 }
@@ -347,7 +357,7 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
     const inst = es.run.deck[l.uid as CardUid];
     const data = inst === undefined ? null : cardData(es.game, inst.card);
     if (inst === undefined || data === null) throw new Error(`course: card ${l.uid} cannot be laid`);
-    return { uid: l.uid, at: l.at, card: inst.card, width: widthOf(es, inst.uid, data, t), tier: inst.tier, data };
+    return { uid: l.uid, at: l.at, card: inst.card, width: widthOf(es, inst.uid, data, t), tier: metalOf(es, inst.uid), data };
   });
 }
 
