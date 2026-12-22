@@ -605,8 +605,8 @@ export type CourseState = {
   due?: CourseDue;
   /** The one wall the foe's hit under way comes down on (course/foes `strikeWall`, 2026-12-22). Absent: it goes through them as any hit does. */
   onto?: number;
-  /** The one wall the foe's hit under way does not meet, by its uid: he has dug under it (course/foes/household.ts, 2026-12-22). Absent: it meets them all. */
-  mined?: number;
+  /** The walls the foe's hit under way does not meet, by their uids: he has dug under one, or it bites past those behind it (course/foes/household.ts, hound.ts, 2026-12-22). Absent: it meets them all. */
+  unmet?: readonly number[];
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
@@ -632,6 +632,10 @@ export type FoeSign = {
     | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
+    /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
+    | "ring"
+    /** A Hound runs a block nearer. */
+    | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */

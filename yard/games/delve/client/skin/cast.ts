@@ -579,11 +579,11 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     length(0);
     return;
   }
-  const base = Math.max(1, (s.down ? 1 : shell ? (s.doing === "shut" ? 0 : 2) : climber ? 9 : 4)-s.low);
+  const base = Math.max(1, (s.down ? 1 : shell ? (/^shut/.test(s.doing) ? 0 : 2) : climber ? 9 : 4)-s.low);
   // Its own thread, up out of the picture.
   if (s.doing === "hangs") b(I.ash, 9,base+7,4, .3,90,.3, "weave", 2);
   about(m, shell ? 18 : 14,base, s.tilt, () => {
-  const shut = s.doing === "shut";
+  const shut = /^shut/.test(s.doing);
   if (shell) {
     if (!shut) b(I.jade,-3,0,0, 27,5,9, "hide");
     else {
@@ -597,6 +597,9 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     // Raised square whorl on the flank.
     for (const [x,y,w,h] of [[0,0,13,2],[0,0,2,13],[0,11,13,2],[11,4,2,8],[5,4,7,2],[5,4,2,5],[5,7,4,2]] as const)
       b(p.accent, 5+x,base+4+y,-1, w,h,2);
+    // The rings it has grown, each a band round it that stands out over its back, from its lid to its tail.
+    const rings = Number(/-(\d)$/.exec(s.doing)?.[1] ?? 0);
+    for (let i = 0; i < rings; i++) b(I.crown, 3.4+i*2.9,base+1.4,-1.6, 1.5,21.4,15, "steel");
   } else {
     for (let j = 0; j < 3; j++) {
       const x = j*6;

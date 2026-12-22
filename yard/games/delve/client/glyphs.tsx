@@ -136,6 +136,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
   // An arrow against a bar: a hit goes no further than the coil's end.
   coil: { svg: line("M1.8 12H11.4", 3.6) + solid("M9.6 5.4L17.4 12L9.6 18.6Z") + line("M20.4 1.8V22.2", 3.6), title: "No further" },
+  // A ring grown on a shell, and one with a piece struck out of it.
+  ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
+  "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
   crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
