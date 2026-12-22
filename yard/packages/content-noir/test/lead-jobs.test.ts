@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, JobId } from "@yard/core";
-import { SCHEMA, caseId, contentHash, createLog, initialRun, leadId, legalActions, newRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, caseId, contentHash, createLog, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
 import { CASH_UP_FRONT, ERRAND, EVIDENCE, LESSON, NEIGHBOR, OLD_FILE, QUIET_JOB, RUSH_JOB, noir } from "../src/index.ts";
 import { packs } from "../src/acts.ts";
 import { act, edit, enc, end, setHand } from "./verify/helpers.ts";
@@ -53,8 +53,9 @@ describe("the kinds of lead", () => {
       if (noir.content.jobs!.kinds[k]!.more === undefined && noir.content.jobs!.kinds[k]!.waits === undefined) continue;
       const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === id);
       if (lead === undefined) continue;
-      const here = board(k, { waited: 4, day: 8, lead: lead.id });
+      const here = board(k, { waited: 4, day: 9, lead: lead.id });
       here.run.act = p.act.act;
+      nobodyCalls(noir, here.run);
       let s = follow(here);
       met++;
       for (let t = 0; t < 5 && s.screen.screen === "encounter"; t++) {
@@ -130,7 +131,7 @@ describe("the kinds of lead", () => {
 
   it("Evidence turns up the exhibit its lead names", () => {
     const s = board(EVIDENCE, { inKind: 1 });
-    expect(shown(s).reward).toBe("5 to 10 gold and Old Tuesday's chalk map");
+    expect(shown(s).reward).toBe("5 to 10 gold and a map of the chalked doors");
     expect(closed(follow(s)).run.flags).toContain("tuesdays_map");
   });
 

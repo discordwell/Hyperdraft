@@ -136,7 +136,7 @@ export const dayTwo: RunExample = {
   title: "The first board",
   teaches: [114, 121],
   setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_ring_the_bell")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */

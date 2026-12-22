@@ -28,7 +28,7 @@ import { isUndoable } from "./undo.ts";
 import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
-import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { noirCity, noirStory, toldFromState, toldOf } from "@yard/content-noir";
 import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
@@ -199,8 +199,10 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  /** The painted place of the fight just finished, which its reward is chosen in (a caller's gift, in the office); null before the run's first ends. */
   room(): string | null {
+    const s = this.state.screen;
+    if ((s.screen === "reward" && s.stays === true) || (s.screen === "study" && s.then?.stays === true)) return noirCity.office.picture;
     const last = this.state.run.lastEncounter;
     return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }

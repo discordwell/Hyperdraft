@@ -14,8 +14,8 @@ const CASE = caseId("five_at_table");
 const INSULT = 15;
 
 const named = (a: ActionDef): ActionDef => stoppedBy({ symbol: "wild", does: { name: "Say this one is dead", says: `Right, and there is one fewer at the table. Wrong, and somebody who is alive walks out with ${INSULT} of your gold.` } }, a);
-const raps = named(action("raps_the_table", "Raps the Table", [attack(7)], "fist"));
-const kicks = named(action("kicks_you_under_it", "Kicks You Under It", [attack(4)], "reach"));
+const raps = named(action("raps_the_table", "Raps the Table", [attack(9)], "fist"));
+const kicks = named(action("kicks_you_under_it", "Kicks You Under It", [attack(5)], "reach"));
 const stares = named(action("stares", "Stares", []));
 const weeps = named(action("weeps", "Weeps", [{ op: "gainBlock", amount: 6, target: { sel: "allEnemies" } }]));
 

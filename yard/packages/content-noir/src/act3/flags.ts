@@ -13,6 +13,8 @@ export const PAY_BOOK = flagId("pay_book_1889");
 export const STRAND_DOWN = flagId("strand_down");
 /** The client you stood by and let them take: one more man at Ashworth's side. */
 export const LUND_WENT = flagId("lund_went");
+/** You told the man with the lamp which window is Big Sal's. */
+export const SAL_TAKEN = flagId("sal_taken");
 /** The old man you were walking home went down, and they have him. */
 export const TUESDAY_TAKEN = flagId("tuesday_taken");
 
@@ -23,6 +25,7 @@ export const act3Flags: readonly FlagDef[] = [
   { id: JOE_PUT_DOWN, meaning: "You put down the man in the rain without saying his name." },
   { id: PAY_BOOK, name: "The pay book of 1889", meaning: "You paid the drowned of 1889, and kept the book they signed." },
   { id: STRAND_DOWN, meaning: "You put Lieutenant Strand down on your own stairs. A Flatfoot joins every ordinary case." },
+  { id: SAL_TAKEN, meaning: "You told the lamp where Big Sal was. He stands beside Ashworth at the last case." },
   { id: LUND_WENT, meaning: "You let them take Caspar Lund. He stands beside Ashworth at the last case." },
   { id: TUESDAY_TAKEN, meaning: "They took Old Tuesday off you, on the way to the mission." },
 ];

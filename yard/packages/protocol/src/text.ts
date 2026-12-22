@@ -545,11 +545,23 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   return lines;
 }
 
+/** Somebody in the office, and his answers: each by its action's own name, those that cannot be paid for with no way to type them. */
+function callerLines(v: BoardView): string[] {
+  if (v.caller === undefined) return [];
+  return [
+    `${v.caller.name}, in your office: "${v.caller.says}" Answer before you pick a lead:`,
+    ...v.caller.ways.map((way) => {
+      const offer = v.hub?.find((h) => h.key === way.key);
+      return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
+    }),
+  ];
+}
+
 function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
   // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
@@ -594,7 +606,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
+  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight") : []), ...settingLines(v.settings));
   return lines;
 }
 

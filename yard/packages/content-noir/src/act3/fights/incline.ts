@@ -7,8 +7,8 @@ import type { EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId } from "@yard/core";
 import { caseId, enemyId, flagId, stepKey } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
 import { action, allEnemies, always, apply, attack, cycle, defeat, gainBlock, later, says, setFlag, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
-import { LUND_MASKED, USHER } from "../enemies.ts";
-import { LUND_WENT } from "../flags.ts";
+import { LUND_MASKED, SAL_MASKED, USHER } from "../enemies.ts";
+import { LUND_WENT, SAL_TAKEN } from "../flags.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("the_midnight_incline");
@@ -73,7 +73,7 @@ export const incline: Fight = {
     place: { plate: "bg/case/the_midnight_incline", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Keep your voice down, Mr. Sloane. They've had a long day." },
     people: SLEEPERS.map((w) => ({ who: w.who, at: along[w.id], until: sayName(w.id) })),
-    enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED)],
+    enemies: [slot(CONDUCTOR), slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
     scene: {
       name: "The Cable", at: { x: 0.9, lift: 0.3 },

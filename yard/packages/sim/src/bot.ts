@@ -204,8 +204,9 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 
 export class InvariantError extends Error {}
 
+/** Every card of the deck lies in one pile. Whoever owes you one is a card on the rack for the fight, and none of the deck (core engine/favors.ts). */
 function census(state: GameState): string | null {
-  const deck = Object.values(state.run.deck).map((c) => c.uid);
+  const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid);
   if (state.screen.screen !== "encounter") return null;
   const { piles, pending } = state.screen.enc;
   const placed: CardUid[] = [

@@ -48,9 +48,9 @@ describe("the manual", () => {
     expect(md).not.toMatch(/^151\. /m);
   });
 
-  it("lists every card and relic, and every Act 1 enemy", () => {
+  it("lists every card, every relic but those an answer at the office leaves for a case or two, and every Act 1 enemy", () => {
     for (const c of model.cards) expect(md, c.def.name).toContain(`| ${c.def.name} |`);
-    for (const r of model.relics) expect(md, r.def.name).toContain(`| ${r.def.name} |`);
+    for (const r of model.relics) expect(md.includes(`| ${r.def.name} |`), r.def.name).toBe(r.def.place?.at !== "caller");
     for (const e of model.enemies.filter((x) => x.def.acts.includes(1))) expect(md, e.def.name).toContain(`| ${e.def.name} |`);
   });
 
