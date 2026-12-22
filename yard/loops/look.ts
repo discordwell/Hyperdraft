@@ -110,7 +110,8 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
     p.on("console", (m) => ["warning", "error"].includes(m.type()) && !m.text().startsWith("Failed to load resource") && !(slow && NO_CARD.test(m.text())) && logged.add(`${m.type()}: ${m.text().split("\n")[0]!.slice(0, 300)}`));
     p.on("response", (r) => r.status() >= 400 && logged.add(`missing file: ${decodeURIComponent(new URL(r.url()).pathname)} (${r.status()})`));
   };
-  let page = await openPage(browser, url, { held: false, flat, made });
+  const close = async (): Promise<void> => (server?.close(), await browser.close());
+  let page = await openPage(browser, url, { held: false, flat, made }).catch(async (x: unknown) => (await close(), Promise.reject(x)));
   const shots = join(CACHE, m.id, "look");
   rmSync(shots, { recursive: true, force: true });
   mkdirSync(shots, { recursive: true });
@@ -247,7 +248,7 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
     await rest();
     return `${did}\n${await picture()}`;
   };
-  return { order, close: async () => (server?.close(), await browser.close()) };
+  return { order, close };
 }
 
 /** The process that holds the browser, one order at a time. */
