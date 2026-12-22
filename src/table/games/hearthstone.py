@@ -184,8 +184,10 @@ class Hearthstone(TableGame):
                 continue
             (_, was), (_, now) = calm.minion(mover), g.minion(mover)
             does: Any = None
-            if was is not None and now is None:
-                does = "back" if any(c.id == mover for s in g.sides for c in s.hand) else "dies"
+            if any(c.id == mover for s in g.sides for c in s.hand):  # also one that would have died of its blow
+                does = "back"
+            elif now is None and not g.is_hero(mover):
+                does = "dies"
             elif was is not None and now is not None and now.hp < was.hp:
                 does = was.hp - now.hp
             d = CARDS[key]
@@ -336,7 +338,7 @@ class Hearthstone(TableGame):
         head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
             board.get("phase"), f"{'Your' if board.get('active') == 'you' else 'Their'} turn {say(board['turn'])}.")
         if board.get("phase") == "main" and board.get("active") == "you":
-            head += f" Cards you may still burn: {say(you['burns_left'])}." + ("" if you.get("tended") else " Or take one stone back.")
+            head += f" Cards you may still burn: {say(you['burns_left'])}." + (" Or take one stone back." if you.get("stones") and not you.get("tended") else "")
         out = [head, *side("You", you), "  Hand: " + ("; ".join(held(i) for i in ids(you.get("hand"))) or "empty"), *side("They", foe)]
         for who, s, by in (("you", you, "They"), ("their hero", foe, "You")):
             if isinstance(s.get("threat"), int) and s["threat"] > 0:
