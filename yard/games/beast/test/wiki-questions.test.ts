@@ -37,10 +37,10 @@ const POLE = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ k
 /** Two typewriters, which count the cards he plays: nerve 12, push 5. */
 const DESK = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_desk" }), { T: 1, U: 2 }, deck);
 /** Three cards that draw one each, and two more. */
-const DRAWS = (one: KindKey, two: KindKey): readonly DeckEntry[] => [card("Gift", "gift_card"), card("Box", "cardboard_box"), card("Count", "head_count"), card("Extra1", one), card("Extra2", two), ...DUCKS(6)];
-const DRAW_THREE: readonly Step[] = [play("Gift"), play("Box"), play("Count")];
+const DRAWS = (one: KindKey, two: KindKey): readonly DeckEntry[] => [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Extra1", one), card("Extra2", two), ...DUCKS(6)];
+const DRAW_THREE: readonly Step[] = [play("Gift"), play("Count1"), play("Count2")];
 /** Five cards the typewriters let go, then three they count, the last of which runs one of them in. */
-const TYPED: readonly DeckEntry[] = [card("Gift", "gift_card"), card("Box", "cardboard_box"), card("Count", "head_count"), card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), ...DUCKS(6)];
+const TYPED: readonly DeckEntry[] = [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), ...DUCKS(6)];
 const TYPE_EIGHT: readonly Step[] = [...DRAW_THREE, play("Duck1"), play("Duck2"), play("Duck3"), play("Over1", "T"), play("Over2", "T")];
 const seen = (at: string, is: Json): MechCheck => ({ check: "observed", id: CAGE, at, is });
 const events = (...are: string[]): MechCheck => ({ check: "events", id: CAGE, are });
@@ -190,17 +190,17 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "Beside a moth, three cards that draw one each give the cage nothing. With the Flagpole loose the same three give it 0, 1 and 2.",
     plays: [
       { setup: TENANT(DRAWS("duck", "duck")), script: [...DRAW_THREE, now(seen("own", 0), seen("nextDraw", null))] },
-      { setup: POLE(DRAWS("duck", "duck")), script: [play("Gift"), now(seen("own", 0), seen("nextDraw", 1)), play("Box"), now(seen("own", 1), seen("nextDraw", 2)), play("Count"), now(seen("own", 3), seen("nextDraw", 3))] },
+      { setup: POLE(DRAWS("duck", "duck")), script: [play("Gift"), now(seen("own", 0), seen("nextDraw", 1)), play("Count1"), now(seen("own", 1), seen("nextDraw", 2)), play("Count2"), now(seen("own", 3), seen("nextDraw", 3))] },
     ],
   },
   "stop-counting": {
     says: "fact",
-    shows: "Two loose typewriters give the cage 1 panic each at the sixth card. Both run in by the third, eight cards give it none; run in by the sixth, that card is not counted.",
+    shows: "Two loose typewriters give the cage 1 panic each at the sixth card. Both run in by the fourth, eight cards give it none.",
     plays: [
       { setup: DESK([card("Gift", "gift_card"), ...DUCKS(6)]), script: [play("Gift"), ...[1, 2, 3, 4].map((n) => play(`Duck${n}`)), now(seen("own", 0)), play("Duck5"), now(seen("own", 2))] },
       {
-        setup: DESK([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Found", "found_you"), card("Count", "head_count"), ...DUCKS(6)]),
-        script: [play("Over1", "T"), play("Over2", "T"), play("Found", "U"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true })), play("Count"), ...[1, 2, 3, 4].map((n) => play(`Duck${n}`)), now(seen("own", 0))],
+        setup: DESK([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Found1", "found_you"), card("Found2", "found_you"), card("Gift", "gift_card"), card("Count", "head_count"), ...DUCKS(6)]),
+        script: [play("Over1", "T"), play("Over2", "T"), play("Found1", "U"), play("Found2", "U"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true })), play("Gift"), play("Count"), ...[1, 2].map((n) => play(`Duck${n}`)), now(seen("own", 0))],
       },
     ],
   },

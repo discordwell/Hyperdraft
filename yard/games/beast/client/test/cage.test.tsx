@@ -187,6 +187,12 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
   return out;
 }
 
+/** A room with a thing that counts his cards (mechanics/cage/rules.ts `tallied`), `plays` cards that draw one each played. */
+function counted(room: string, plays: number): GameState {
+  const start = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  return Array.from({ length: plays }).reduce<GameState>((s) => play(s, "head_count"), start);
+}
+
 /** The parts drawn from each fight the tests read. */
 function scenes(): readonly { readonly name: string; readonly state: GameState; readonly card?: string }[] {
   const first = fight([["surprise", 4], ["put_up_bars", 3], ["duck", 2], ["hello", 1]]);
@@ -201,12 +207,9 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked0 = fightWithHand([["selfie", 5], ["creepy_mask", 5]], { selfie: 1, creepy_mask: 1 });
   const [m1, m2] = enemies(marked0);
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
-  // The Flagpole counts the extra cards he draws (mechanics/cage/rules.ts `tallied`).
-  const pole = encounterState(game, { caseId: pieceCaseId({ key: "a3_pole" }), difficulty: "regular", soured: false, deck: deckOf([["head_count", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
-  const counted = play(play(pole, "head_count"), "head_count");
   return [
     { name: "the first turn", state: first },
-    { name: "a thing that counts his cards", state: counted },
+    { name: "a thing that counts his cards", state: counted("a2_typing", 7) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -243,8 +246,9 @@ describe("the cage's parts on a fight", () => {
     const { markup, t } = parts(state);
     expect(t.cage.own).toBeGreaterThan(0);
     expect(numbersIn(markup).find((x) => x.field === VALUE.own)?.n).toBe(t.cage.own);
-    const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: t.cage.nextDraw })));
-    expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, t.cage.nextDraw]]);
+    const { nextDraw } = parts(counted("a3_pole", 2)).t.cage;
+    const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: nextDraw })));
+    expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, 2]]);
     const chip = numbersIn(markup).find((x) => x.path.some((a) => a["data-mark"] === "tally"));
     expect(chip?.n).toBe(t.cage.things.flatMap((x) => x.marks).find((m) => m.id === "tally")!.n);
     // Where nothing counts, none of it is there.

@@ -613,10 +613,10 @@ const tallyCounts: ModuleExample = {
     expect(shown("own", 0), shown("nextDraw", 1)),
     // Head Count draws a card, and none more for an empty cage.
     play("Count1"),
-    expect(said("rattled:1/Count1"), shown("own", 1), shown("nextDraw", 2)),
+    expect(said("rattled:1/Count1", "idle:0/Count1"), shown("own", 1), shown("nextDraw", 2)),
     play("Count2"),
     play("Count3"),
-    expect(said("rattled:3/Count3"), shown("own", 6), shown("nextDraw", 4), shown("push", 0)),
+    expect(said("rattled:3/Count3", "idle:0/Count3"), shown("own", 6), shown("nextDraw", 4), shown("push", 0)),
     play("Duck1"),
     expect(said("calmed:3/Duck1"), shown("own", 3)),
     end(),
