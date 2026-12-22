@@ -10,7 +10,7 @@ guns at all, when there was never anybody to fire them at?
 
 1. A road runs between the worlds, and its suns are lamps. Somebody has to light them.
 2. She was built to do it. It took eleven worlds two hundred years, and all the metal they had.
-3. Her pipes are ten miles long. When all of them sound at once, a dead lamp lights.
+3. Down each side of her runs a row of pipes ten miles long. When a whole side sounds at once, a dead lamp lights.
 4. A road of lamps is like an arch. It stands by itself when the last one is lit, and until then somebody has to hold it up.
 5. Three lamps from the end she stopped at a harbor to take on water. It was warm there. Nobody gave the order to go on.
 6. The harbor's lamp, the last one lit, burns down every seventy-five years. Each time, they carried out one of her twelve fires and lit it again.
@@ -55,9 +55,9 @@ Nobody in this game is wicked, and nobody is a monster. Each road ends with some
 | The first lamp | That is what the guns are for | She fires at a dead sun, and morning walks down the length of her |
 | A win | We were late, and we came | Seven old ships with their lights on, and lamps all the way home |
 
-Four lines are said in every run:
+Four lines are never left out:
 
-- The first order. Una Hale: "That's an order. We haven't had one in nine hundred years. Thank you."
+- The first order of the first run. After a defeat it has been a lifetime, and she says that instead. Una Hale: "That's an order. We haven't had one in nine hundred years. Thank you."
 - The first broadside is over. Teo Marsh: "I've played the hour on one pipe for thirty years. I didn't know they were friends."
 - The first boat out. Kit Larkin: "You don't look like a ship from here. You look like a coast."
 - The first lamp. Sabine Orr: "To everyone. Good morning."
@@ -80,13 +80,13 @@ and chain aboard for thirty-six generations and never been asked to move one.
 *Wants* every name she reads out to be answered. *Talks* in places and numbers and what is being done about it, and uses no adjectives.
 "Lower Orchard is dark. We're calling them now."
 
-**Kit Larkin, the first boat out.** Nineteen. The first person in nine hundred years to see her from outside.
+**Kit Larkin, the first boat out.** Nineteen. The first of her own people to see her from outside. The harbor has only ever seen a wall.
 *Wants* to see both ends of her at once. It can't be done; there has never been enough light. *Talks* fast, and is exact about size, because it is the only way to tell anybody.
 "I've been flying for ten minutes and it's still you."
 
 The four names go with the posts. There has always been an Una Hale in the Works, so there is one after a defeat, too.
 
-Below them are the places, which answer in their own names: the wheelhouse, the fires, the port pipes, the starboard ports.
+Below them are the places, which answer in their own names: the wheelhouse, the fires, the port pipes, the starboard doors.
 
 **The last picture pays all four.** Everything the Keepers oiled worked. Teo has heard them all, and doesn't ask to do it
 again. Sabine reads twenty-four names and has twenty-four answers. There is a sun in front of her and lamps behind, and
@@ -98,13 +98,18 @@ Kit can see both ends. Then Una: "They'll want lighting again one day. We'd bett
 - One dry line in four at most, and always from somebody at work. Nothing about her is a joke.
 - Size is said by comparison, never by a word for big: a day's walk, a hill, how long a boat has been flying.
 - No thee and thou, no Latin, no prophecy, nobody chosen. No church: she is a concert hall and a lighthouse, not a temple. Nothing rots, bleeds or worships.
-- She is "she" and "the Ship". Nobody aboard says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and Kit spells it out from the boat, one letter a fight. Eleven letters, and the word is whole before the last lamp.
-- Ours alone: no word, name or shape of Battlefleet Gothic, Warhammer or Games Workshop. The orders were checked against the usual ones of that game and share none of their wording.
+- The plates say guns: load, open, fire. Only Teo says pipes, and breath, and by name. The player hears which of the two is right.
+- There is air on her. She is heavy enough to keep a little, thin and cold, as a hill keeps mist. People go out on the roofs in coats, and swallows nest in the doors.
+- A turn is an hour or two of her day.
+- She is "she" and "the Ship". Nobody says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and the harbor was built over it. Once she is out, Kit spells it from the boat, one letter a fight. Eleven letters, and the word is whole before the last lamp.
+- Ours alone: no word, name or shape of Battlefleet Gothic, Warhammer or Games Workshop. Their special orders have names that everybody in the trade knows, and our plates stay clear of them.
 
 ## 5. Her name
 
 ***Lamplighter.*** The plainest job there is, painted on the largest thing ever made. It says what she is for, and
 everybody has forgotten that it says anything. A player reads it on the title and knows it only at the first lamp.
+There is a game called *The Lamplighters League* (2023), about something else. It is no trouble for a ship's name. If the
+game itself is to carry it, that is worth a second look.
 
 Thrown away: **Evensong**, the right sound and the wrong building. **Kindly Light**, somebody else's hymn. **Daybreak**,
 which tells the end on the title page. **The Undertaking**, too pleased with itself. **Long Patience**, which says how

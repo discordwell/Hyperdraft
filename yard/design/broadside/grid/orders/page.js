@@ -46,8 +46,8 @@ const plates = el('div', 'plates')
 for (const id of ROW) {
   const o = words.orders[id]
   if (!SIDED.includes(id)) { plates.append(button('plate', o.plate, () => give(id))); continue }
-  const [a, z] = o.plate.split('{side}'), pair = el('div', 'pair'), name = (a + z).replace(/ to $| the {2}|, $/g, (m) => (m.includes('the') ? ' ' : '')).trim()
-  pair.append(el('span', '', id === 'fire' ? 'All the stops' : name), ...['port', 'starboard'].map((s) => button(`plate ${s}`, s === 'port' ? 'Port' : 'Starboard', () => give(id, s), o.plate.replace('{side}', s)))); plates.append(pair)
+  const pair = el('div', 'pair'), name = o.plate.replace(/ to \{side\}|\{side\} /, '')
+  pair.append(el('span', '', name), ...['port', 'starboard'].map((s) => button(`plate ${s}`, s === 'port' ? 'Port' : 'Starboard', () => give(id, s), o.plate.replace('{side}', s)))); plates.append(pair)
 }
 const district = () => words.places[(turn * 7 + next * 5) % words.places.length]
 let aboard = 0
@@ -102,13 +102,12 @@ function drawBoard(now) {
   requestAnimationFrame(drawBoard)
   const S = board.clientWidth; if (!S) return
   const dpr = Math.min(2, devicePixelRatio || 1); if (board.height !== Math.round(S * dpr)) board.width = board.height = Math.round(S * dpr)
-  const c = board.getContext('2d'), q = S / 13, F = open.board.frames, MOVE = 1100, REST = 1500, span = F.length * (MOVE + REST) + 700, at = (now - started) % span
+  const c = board.getContext('2d'), q = S / 13, F = open.board.frames, MOVE = 1100, REST = 1500, span = F.length * (MOVE + REST) + 700, at = Math.max(0, now - started) % span
   const i = Math.min(F.length - 1, Math.floor(at / (MOVE + REST))), into = Math.min(1, (at - i * (MOVE + REST)) / MOVE), k = i ? into * into * (3 - 2 * into) : 1, a = F[Math.max(0, i - 1)], z = F[i], mix = (u, v) => u + (v - u) * k
   if (says.textContent !== z.says) says.textContent = z.says
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S); c.strokeStyle = '#28525d'; c.lineWidth = 1; c.beginPath()
   for (let n = 0; n <= 13; n++) { c.moveTo(n * q, 0); c.lineTo(n * q, S); c.moveTo(0, n * q); c.lineTo(S, n * q) } c.stroke()
   const mid = (p) => [(p[0] + 0.5) * q, (p[1] + 0.5) * q]
-  if (z.anchor && k < 1) { const [mx, my] = mid(z.anchor); c.strokeStyle = COLORS.brass; c.setLineDash([5, 4]); c.beginPath(); c.arc(mx, my, Math.hypot(3, 3) * q, Math.PI * 0.75, Math.PI * (0.75 + 0.5 * k)); c.stroke(); c.setLineDash([]) }
   if (z.signal) { c.fillStyle = 'rgba(255,212,138,.22)'; c.fillRect(5 * q, q, 3 * q, 7 * q) }
   for (const th of open.board.things) {
     const p0 = th.at[Math.max(0, i - 1)], p1 = th.at[i]; if (!p1) continue
@@ -122,6 +121,7 @@ function drawBoard(now) {
   }
   let [x, y] = mid([mix(a.at[0], z.at[0]), mix(a.at[1], z.at[1])])
   if (z.about && i) { const [mx, my] = mid(z.about), [sx, sy] = mid(a.at), ang = (k * Math.PI) / 2; x = mx + (sx - mx) * Math.cos(ang) - (sy - my) * Math.sin(ang); y = my + (sx - mx) * Math.sin(ang) + (sy - my) * Math.cos(ang) }
+  if (z.anchor && k < 1) { const [mx, my] = mid(z.anchor); c.strokeStyle = COLORS.brass; c.lineWidth = 2; c.beginPath(); c.moveTo(mx, my); c.lineTo(x, y); c.stroke() }
   c.save(); c.translate(x, y); c.rotate((mix(a.turn, z.turn) * Math.PI) / 180)
   const L = (z.long ?? 7) * q, B = 3 * q, tip = z.roll ? 0.35 + 0.65 * Math.abs(1 - 2 * Math.min(1, z.roll * k)) : a.roll ? 0.35 + 0.65 * k : 1; c.scale(tip, 1)
   if (z.thrust) for (let n = 0; n < 9; n++) { c.fillStyle = `rgba(223,238,233,${0.7 * (1 - into)})`; c.fillRect((z.thrust === 'right' ? 1 : -1) * (B * 0.5 + q * 0.4) - q * 0.4, -L * 0.4 + (n * L) / 10, q * 0.8 * (0.5 + into), 3) }
@@ -146,4 +146,4 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); skip() } else if (e.key === 'n' || e.key === 'N') { stopFight(); nextTurn() } else if (e.key === 'm' || e.key === 'M') quiet.click()
 })
 mount(); list(); turnTo(book.pages[0]); tab('orders'); requestAnimationFrame(drawBoard)
-globalThis.page = { crew: () => crew, give, nextTurn, under: () => state.orders, turnTo: (id) => turnTo(book.pages.find((p) => p.id === id)), tab, playFight }
+globalThis.page = { crew: () => crew, give, nextTurn, under: () => state.orders, turnTo: (id, ms = 0) => { turnTo(book.pages.find((p) => p.id === id)); started -= ms }, tab, playFight }

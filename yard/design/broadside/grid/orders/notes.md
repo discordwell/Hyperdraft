@@ -14,4 +14,6 @@
 - The plan is a schematic. Her look is being chosen elsewhere: `makeCommand(host, { picture })` takes another picture with the functions size, point, top, show, draw, under, finish and reset.
 - The page keeps what has been said between visits. "New run" clears it.
 - Every page of the Order Book costs something of another kind. Ten pages, ten kinds, and one line each on what stops it from being the best thing to do every turn.
-- Names kept clear of: the usual special orders of the well-known wargame about ships like her. Bracing is called "Hold fast", loading is "Fill the pipes", and a broadside is "All the stops".
+- Names kept clear of: the usual special orders of the well-known wargame about ships like her. Bracing is called "Hold fast".
+- The plates say guns and doors, because a player must know at a glance what an order does. Only the Organist says pipes. A fresh reader could not tell that pipes were guns, and "the port ports" is no name for anything.
+- Whoever is beaten is picked up, so nobody says "there is nothing there" after a full side: there are lifeboats.
