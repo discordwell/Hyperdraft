@@ -1,7 +1,7 @@
 // What the tests of who calls (act2-callers, act3-callers) are played with: a morning with somebody in the chair, an answer
 // given, and a fight with what the answer left you.
 
-import type { ActNo, CardDef, FlagId, Game, GameState, LeadId } from "@yard/core";
+import type { ActNo, CardDef, CardUid, FlagId, Game, GameState, LeadId } from "@yard/core";
 import { SCHEMA, buildExampleState, cardId, caseId, contentHash, initialRun, legalActions, observe, relicId, seed, step } from "@yard/core";
 import { noir as pack } from "../src/index.ts";
 
@@ -18,7 +18,7 @@ export const morningsOf = (actNo: ActNo, lead: LeadId) => (who: string, more: Pa
   return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
 };
 /** The first card of the deck made CLEAR; its uid. */
-export function firstClear(s: GameState): number {
+export function firstClear(s: GameState): CardUid {
   const c = Object.values(s.run.deck)[0]!;
   s.run.deck[c.uid] = { ...c, card: CLEAR };
   return c.uid;
