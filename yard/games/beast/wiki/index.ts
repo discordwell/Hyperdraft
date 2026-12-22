@@ -240,5 +240,7 @@ export const wikiData: PackWikiData = {
     strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
     lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
+    flagActs: { beast_a3_spider_kept: 3 },
   },
 };
