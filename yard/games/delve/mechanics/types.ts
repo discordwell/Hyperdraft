@@ -630,8 +630,8 @@ export type FoeSign = {
     | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
-    /** As it falls: it drops on her, or its last shock runs along the blocks. */
-    | "drops" | "runs";
+    /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
+    | "drops" | "runs" | "topples";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

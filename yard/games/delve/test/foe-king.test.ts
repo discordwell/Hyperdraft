@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
 import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { KING as NUMBERS } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { CRACKS } from "../content/statuses.ts";
@@ -32,7 +33,7 @@ const laden = (_es: EncSim, c: CourseState): void => void Object.values(c.foes!)
 
 describe("the King takes the card that hurt most, and its block", () => {
   // His opening Call the Rows, the first by that name, has no blow (2026-12-22).
-  it.each([[false, 640, [0, 38, 10, 26], 80, 14], [true, 1868, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
+  it.each([[false, 800, [0, 38, 10, 26], 80, 14], [true, 2210, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
     const f = fight([], { hard });
     expect(read(f.s, game).enc.enemies.map((e) => e.hp)).toEqual([minerHp, minerHp, hp]);
     expect(["Call the Rows", "The Great Blow", "Stand in the Dark", "Blow"].map((move) => asShown(fight([], { hard, foes: [{ ...KING, move }] })).lost)).toEqual(blows);
@@ -87,6 +88,34 @@ describe("the King takes the card that hurt most, and its block", () => {
     const wide = fight([null, "mattock"]);
     const turn = asShown(wide);
     expect([held(turn.next, wide, 2), courseIn(turn.next, game).len]).toEqual([[[uid(wide, 1)], 1], 5]);
+  });
+
+  // 2026-12-22, as asked: "What falls in front of him falls on him."
+  it("a Hall Miner felled goes over onto him for all the health he came with, his Guard first; what the Miner carried is hers, and the blow is no card's harm", () => {
+    const f = fight(["pick", null, "pick"], { before: (es, c) => {
+      tough(es);
+      Object.assign(es.enc.enemies[0]!, { hp: 1, maxHp: 198 });
+      es.enc.enemies[2]!.block = 30;
+      c.foes![es.enc.enemies[0]!.uid]!.n = 1;
+    } });
+    const king = f.foes[2]!, his = (s: GameState) => read(s, game).enc.enemies.find((e) => e.enemy === "delve_stowe")!.hp;
+    const turn = asShown(f);
+    expect(turn.signs.slice(0, 2)).toEqual([
+      { foe: f.foes[0], kind: "topples", on: { foe: king }, n: 198 },
+      { foe: f.foes[0], kind: "gives", on: { foe: f.foes[0] } },
+    ]);
+    expect(turn.hits).toContainEqual([king, 198]);
+    // He mends as he acts, and the second Pick strikes the Miner behind the first.
+    expect(his(f.s) - his(turn.next)).toBe(198 - 30 - NUMBERS.mends);
+    expect(turn.signs.filter((s) => s.kind === "takes")).toHaveLength(2);
+  });
+
+  it("one that goes over onto him at his last ends the fight", () => {
+    const f = fight(["pick"], { before: (es) => {
+      es.enc.enemies[0]!.hp = 1;
+      es.enc.enemies[2]!.hp = 100;
+    } });
+    expect(press(f).next.run.lastEncounter?.result).toBe("victory");
   });
 
   it("on his next turn the Hall Miner nearest Wren with empty arms carries it off, and he takes again", () => {
