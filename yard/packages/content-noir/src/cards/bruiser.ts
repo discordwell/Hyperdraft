@@ -44,7 +44,7 @@ const backAlley = (times: number): Trigger => ({ on: "enemyAttacked", when: null
 // The doubled pool's Bruiser triggers. Hothead is the deck's second power: Bad Temper pays for Grit held, this for
 // each time Grit arrives (form F4 prints "Whenever you gain Grit"; form F5 lets its own 2 Grit deal its 6).
 const shortFuse: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [damage(6, { target: allEnemies })] };
-const shorterFuse: Trigger = { ...shortFuse, effect: [damage(perGrit(2), { target: allEnemies })] };
+const shorterFuse: Trigger = { ...shortFuse, effect: [damage(perGrit(3), { target: allEnemies })] };
 // Form F2: only a spent card that shows a boot (a wild counts, rule 2) pays, so a deck that gives up its own punches gains.
 const workingStiff: Trigger = { on: "cardSpent", when: { cond: "subjectHas", has: "boot" }, effect: [gainGrit(2)] };
 const floorGrit: Trigger = { on: "floor", when: null, effect: [gainGrit(2)] };
