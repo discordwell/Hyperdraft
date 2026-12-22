@@ -21,8 +21,8 @@ import type { Table } from "./table.ts";
 
 /** A card as it is drawn, in the page's pixels; every size below, and a toy's `Pose.s`, is against this. */
 export const CARD = { w: 120, h: 170 } as const;
-/** Its size in the hand, where a phone shows the top of it (client/fight.tsx), and held. */
-export const restSize = (phone: boolean): number => (phone ? 104 / CARD.w : 1);
+/** Its size in the hand, and held. A phone shows the top of each (client/fight.tsx), no wider than leaves the next one's name in sight. */
+export const restSize = (phone: boolean, n = 1, room = Infinity): number => (phone ? clamp(room / n - 4, 78, 104) / CARD.w : 1);
 export const heldSize = (phone: boolean): number => (phone ? 0.6 : 1);
 
 type Body = { x: number; y: number; s: number; rot: number; a: number; vx: number; vy: number; gone: number | null; born: number };
@@ -82,7 +82,7 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
       clock.current += dt;
       const { table: q, layout, hand: cards, box: bx, deck } = latest.current;
       const small = bx.form === "phone";
-      const rest = restSize(small);
+      const rest = restSize(small, cards.length, layout.hand.w);
       const z = { w: CARD.w * rest, h: CARD.h * rest };
       const slots = small ? row(cards.length, layout.hand.w, z.w) : slotsOf(bx, layout, cards.length).map((r) => r.x + r.w / 2);
       const k = q.measure?.k ?? 1;
@@ -101,8 +101,9 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         let w = 17;
         let front = i + 1;
         if (held && pose === null) {
-          const { at } = q.held!;
-          to = { x: layout.stage.x + at.x * k, y: layout.stage.y + at.y * k, s: heldSize(small), rot: clamp(b.vx / 5200, -0.16, 0.16), a: 1 };
+          const { at, touch } = q.held!;
+          // Over a finger it never leaves the page by its top, however high the finger is.
+          to = { x: layout.stage.x + at.x * k, y: Math.max(touch ? layout.stage.y + (CARD.h * heldSize(small)) / 2 + 4 : -Infinity, layout.stage.y + at.y * k), s: heldSize(small), rot: clamp(b.vx / 5200, -0.16, 0.16), a: 1 };
           w = 46;
           front = 300;
         } else if (b.gone !== null && pose === null) {
@@ -142,9 +143,18 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         el.style.filter = held && pose === null ? "drop-shadow(0 12px 12px rgba(20,34,34,.42))" : "none";
       }
     };
-    frames.add(move);
-    move(0);
-    return () => void frames.delete(move);
+    const step = (dt: number): void => {
+      move(dt);
+      const { table: q, layout, hand: cards, box: bx } = latest.current;
+      const uid = q.held !== null ? null : bx.form === "phone" ? q.raised : hover.current;
+      const card = cards.find((c) => c.uid === uid);
+      const b = card === undefined ? undefined : bodies.current.get(card.uid);
+      const k = q.measure?.k ?? 1;
+      q.looked = card === undefined || b === undefined ? null : { card, at: { x: (b.x - layout.stage.x) / k, y: (b.y - layout.stage.y) / k } };
+    };
+    frames.add(step);
+    step(0);
+    return () => void frames.delete(step);
   }, []);
 
   const down = (card: Held) => (e: ReactPointer<HTMLDivElement>): void => {

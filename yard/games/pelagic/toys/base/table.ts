@@ -107,6 +107,8 @@ export class Table<X = unknown> {
   measure: Measure | null = null;
   /** The card a tap has raised to be read, on a phone. */
   raised: number | null = null;
+  /** The card that is looked at and not held, and where it stands: under a mouse, or raised by a tap. */
+  looked: { readonly card: Held; readonly at: Pt } | null = null;
   /** The follower in the hand that is over the cards' band, where the toy takes it (`Toy.home`). */
   homing: number | null = null;
   private fast = 1;
@@ -147,7 +149,8 @@ export class Table<X = unknown> {
       const [id, kind, guards] = fish.split("|");
       const o: OrderChoice = kind === "g" ? { kind, guards: guards === "h" ? "h" : Number(guards) } : { kind: kind as OrderChoice["kind"] };
       const f = fish === "" ? this.fight : this.ordered(Number(id), o);
-      v = viewOf((of = this.ending(f)), { end });
+      // Once it is over, whoever fell stays where it fell: the scene lets nobody rise while a turn plays.
+      v = viewOf((of = this.ending(f)), { end, playing: this.fight.over !== null });
     }
     v = this.toy.view?.(this, v, of) ?? v;
     this.view = { key, v };

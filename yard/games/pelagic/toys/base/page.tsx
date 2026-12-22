@@ -68,7 +68,9 @@ function Page(props: { readonly table: Table }) {
   const found = boxOf(port, ["desk", "phone"], port.insets);
   const box = found.ok ? found.box : first.ok ? { ...first.box, scale: Math.min(port.w / 1440, port.h / 900), offset: { x: 0, y: 0 } } : null!;
   const phone = box.form === "phone";
-  const l = layoutOf(box);
+  const laid = layoutOf(box);
+  // No toy has the game's ink button: its place is the hand's.
+  const l = phone ? { ...laid, hand: { ...laid.hand, w: laid.undo.x - 8 - laid.hand.x } } : laid;
   const measure = measureOf(l.stage, phone);
   t.measure = measure;
   const view = t.shown();
@@ -99,8 +101,10 @@ function Page(props: { readonly table: Table }) {
             <svg width={phone ? 14 : 18} height={phone ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} /></svg>
             UNDO
           </span>
-          {undo !== null && <span data-undo-word="" style={{ fontSize: 11, maxWidth: l.undo.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{undo.word}</span>}
+          {undo !== null && <span data-undo-word="" style={{ fontSize: phone ? 10.5 : 11, maxWidth: l.undo.w - 4, overflow: "hidden", textAlign: "center", ...(phone ? { whiteSpace: "normal" } : { textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{undo.word}</span>}
         </button>
+        {/* The shell frames any button under a mouse, and this one is round: it brightens instead. */}
+        <style>{`[data-control="end-turn"]:hover:not(:focus-visible), [data-control="again"]:hover:not(:focus-visible) { outline: none !important; filter: brightness(1.09); }`}</style>
         <button type="button" data-control={over ? "again" : "end-turn"} aria-label={over ? "Start again" : "End turn"} disabled={!over && !t.resting} onClick={() => (over ? t.again() : t.endTurn())} style={{ ...at(l.endTurn), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", cursor: "pointer", color: "var(--paper)" }}>
           {over ? <RoundAgain /> : <EndTurn phone={phone} verdict={t.playing === null ? view.board.verdict : null} dim={!t.resting} />}
         </button>
@@ -181,11 +185,11 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
   const now = COLOURS.reduce((n, c) => n + f.mana[c], 0);
   // With no source laid the cup has the corner to itself, and is as a desk's.
   const low = phone && f.sources.length > 0;
-  const cupH = phone ? (low ? 36 : 50) : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
-  const cupW = Math.min(rect.w, Math.round(cupH * 1.4));
+  const cupH = phone ? (low ? 31 : 50) : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
+  const cupW = low ? rect.w : Math.min(rect.w, Math.round(cupH * 1.4));
   const mark = (c: string, n: number): ReactNode => <Glyph key={c} name={c} size={n} />;
   return (
-    <div data-mana={now} style={{ ...at(rect), display: "flex", flexDirection: "column", gap: 3, justifyContent: "flex-end", alignItems: "center", pointerEvents: "none" }}>
+    <div data-mana={now} style={{ ...at(rect), display: "flex", flexDirection: "column", gap: low ? 2 : 3, justifyContent: "flex-end", alignItems: "center", pointerEvents: "none" }}>
       <div style={{ display: "flex", gap: 3, justifyContent: "center" }}>
         {f.sources.map((s, i) => (
           <span key={i} style={{ ...CHIP, width: size, height: size, borderRadius: size / 2, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{s.colours.map((c) => mark(c, Math.round(size * 0.7)))}</span>
@@ -193,9 +197,9 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
       </div>
       <div style={{ position: "relative", width: cupW, height: cupH, flex: "none" }}>
         <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={cupW} height={cupH} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP }} />
-        <span className="display" style={{ position: "absolute", right: "17%", top: "12%", fontSize: Math.round(Math.min(cupH * 0.42, 30)), lineHeight: 1, color: "var(--game-glow)" }}>{now}</span>
-        <span className="display" style={{ position: "absolute", left: low ? "14%" : "10%", right: low ? "46%" : "10%", top: low ? "34%" : phone ? "58%" : "54%", display: "flex", justifyContent: "center", gap: phone ? 2 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13, lineHeight: 1 }}>
-          {COLOURS.filter((c) => f.mana[c] > 0).map((c) => <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>{mark(c, phone ? 11 : 15)}{!phone && f.mana[c]}</span>)}
+        <span className="display" style={{ position: "absolute", ...(low ? { left: "11%", top: "26%" } : { right: "17%", top: "12%" }), fontSize: Math.round(low ? 19 : Math.min(cupH * 0.42, 30)), lineHeight: 1, color: "var(--game-glow)" }}>{now}</span>
+        <span className="display" style={{ position: "absolute", left: low ? "30%" : "10%", right: low ? "9%" : "10%", top: low ? "35%" : phone ? "58%" : "54%", display: "flex", justifyContent: "center", gap: phone ? 2 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13, lineHeight: 1 }}>
+          {COLOURS.filter((c) => f.mana[c] > 0).map((c) => <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>{mark(c, phone ? 11 : 15)}{(low || !phone) && f.mana[c]}</span>)}
         </span>
       </div>
     </div>

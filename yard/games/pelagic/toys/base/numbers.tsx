@@ -183,6 +183,8 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
   const small = letter(u, 19, 12.5);
   const tap = u.phone ? 44 : 34;
   const { now, after } = b.food;
+  // A fish held over the food covers it: its number stands clear of them, and before them.
+  const fed = live.scene?.hand?.order.kind === "e";
   return (
     <div ref={water} data-region="water" data-verdict={b.verdict ?? undefined} style={{ ...at(rect), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}>
       {b.fish.map((f) => {
@@ -194,7 +196,7 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
         );
       })}
       {[...rest.ways.values()].map((w) => <LaneNumber key={String(w.lane.ref)} way={w} k={k} size={size * 1.16} board={b} />)}
-      <div style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, k), zIndex: 3 }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x + (fed ? 118 : 0), y: u.food.y + 19 }, k), zIndex: fed ? 9 : 3 }}>
         <Tag size={size} tone="plain">
           <span data-food={now}>{now}</span>
           {after !== now && <><span aria-hidden="true" style={{ fontWeight: 600, opacity: 0.8 }}>→</span><span>{after}</span></>}
