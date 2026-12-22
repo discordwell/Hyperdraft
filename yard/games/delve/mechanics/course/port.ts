@@ -6,7 +6,7 @@ import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFacto
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
-import { foesInWork } from "./foes/index.ts";
+import { foesInWork, getsIn } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -196,12 +196,12 @@ export function coursePort(es: EncSim): WorkPort {
   };
 }
 
-/** A hit outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22). */
-export function hitOutside(es: EncSim, foe: number, hit: FoeHit): void {
+/** A hit made outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
+export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
+  const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
-  const [amount, most] = [port.foesAsk!.lets(foe, hit), port.foesAsk!.most(foe, hit)];
-  if (amount <= 0 || most <= 0) return;
-  const dealt = port.hit(hit.card, foe, amount, most);
+  const most = amount <= 0 ? 0 : port.foesAsk!.most(foe, hit);
+  const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
   if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
 }
 
@@ -210,6 +210,6 @@ export function strikeFromBehind(es: EncSim, c: CourseState): void {
   for (const h of behindHits(c)) {
     const front = frontOf(es);
     if (front === null || es.enc.outcome !== null) return;
-    hitOutside(es, front, { card: h.card, block: -1, width: 1, laid: false, edge: false, amount: h.amount });
+    hitOutside(es, c, front, { card: h.card, block: -1, width: 1, laid: false, edge: false, amount: h.amount });
   }
 }

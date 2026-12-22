@@ -237,13 +237,7 @@
             "enemies.delve_crawler.pattern.actions.0.hardEffect.0.amount": 13,
             "enemies.delve_crawler.pattern.actions.1.effect.0.amount": 4,
             "enemies.delve_crawler.pattern.actions.1.hardEffect.0.amount": 6,
-            "enemies.delve_crawler.hardBaseHp": 35,
-            "enemies.delve_watch.hp": 52,
-            "enemies.delve_watch.pattern.actions.0.effect.0.amount": 12,
-            "enemies.delve_watch.pattern.actions.0.hardEffect.0.amount": 19,
-            "enemies.delve_watch.pattern.actions.1.effect.0.amount": 7,
-            "enemies.delve_watch.pattern.actions.1.hardEffect.0.amount": 11,
-            "enemies.delve_watch.hardBaseHp": 60
+            "enemies.delve_crawler.hardBaseHp": 35
           }
         }
       ],

@@ -44,7 +44,7 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
   if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
   const who = foldWho(x.c, x.r.data);
-  if (who !== null) x.strike(w.uid, x.foes(who), () => amount, { block: w.at });
+  if (who !== null) x.strike(w.uid, x.foes(who, w), () => amount, { block: w.at });
 }
 
 /** HP a mend of `amount` on each of `walls` yields at the leaf: health against the coming hit, and the Fold's strike. */

@@ -77,7 +77,8 @@ export const FOES_TWO = {
   // Kept as the probe pack built them (content/foes.ts, T3 round 3; story 12).
   shell: { name: "Coiled Shell-Beast", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
   crawler: { name: "Crawler", hp: 30, night: true, role: "regular", moves: [move("Bite", "bite", hit(8)), move("Skitter", "bite", hit(4, 3))], weights: [3, 2] },
-  watch: { name: "Stair Watch", hp: 52, night: false, role: "regular", moves: [move("Strike", "club", hit(12)), move("Thrust", "reach", reach(7, 2)), move("Hold the Stair", null, guard(12))] },
+  // 2026-12-22 (the foes' round): his spear is in the Work now (course/foes/watch.ts), so his Thrust is a second Strike in its place.
+  watch: { name: "Stair Watch", hp: [65, 75], night: false, role: "regular", moves: [move("Strike", "club", hit([13, 20])), move("Strike", "club", hit([13, 20])), move("Hold the Stair", null, guard(12), rise([0, 2]))] },
   // 2026-12-22 (the foes' round): its health is six coils, and one card takes it no further than the end of one
   // (course/foes/serpent.ts). Its moves keep their places, so a saved fight's intent is still one of them.
   serpent: { name: "Lake Serpent", hp: [180, 240], night: true, role: "elite", moves: [move("Coil", null, guard(12), rise([3, 4])), move("Strike", "bite", hit([24, 38])), move("Thrash", "water", batter([10, 15], 2)), move("Lunge", "reach", reach([14, 22]))], order: [1, 2, 0, 3] },

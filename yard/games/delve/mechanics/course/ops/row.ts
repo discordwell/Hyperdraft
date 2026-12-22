@@ -370,7 +370,9 @@ export const ROW_OPS: Family<RowOp> = {
     { who: is.word("farthest") },
     (o, x) => {
       const [far] = x.foes(o.who);
-      if (far !== undefined && x.port.foes().length > 1) x.port.pull(far);
+      // 2026-12-22: only a foe that stands in the line is moved in it (course/foes `line`).
+      const line = x.port.foesAsk?.line("farthest", -1, -1) ?? x.port.foes();
+      if (far !== undefined && line.length > 1 && line.includes(far)) x.port.pull(far);
     },
     () => "the farthest foe moves to the front",
   ),

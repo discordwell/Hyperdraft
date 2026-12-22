@@ -279,7 +279,7 @@ function afterHit(es: EncSim, s: Json): void {
   // felled so does no more: core's attack stops at the hit under way.
   const by = due.walls[0]?.by;
   if (by === undefined) return;
-  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) hitOutside(es, by, back);
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) hitOutside(es, c, by, back);
 }
 
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
