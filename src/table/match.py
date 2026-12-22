@@ -83,6 +83,7 @@ class Match:
         self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.ended: Optional[Outcome] = None
+        self.broke = False  # it ended because the game itself could not go on
         self.turned_up = False  # whether the last move showed its mover something hidden
         self._moved = False  # whether anybody but a bot has made a move
         self._past: list[_Past] = []
@@ -135,6 +136,7 @@ class Match:
         """This move broke here: nobody is offered it again, and with nothing else to do the match is broken off."""
         self._barred.add((tuple(self.moves), move_id))
         if not [a for a in self._legal() if not a.disabled_reason]:
+            self.broke = True
             self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
 
     def legal(self, seat: Optional[str] = None) -> list[Action]:
@@ -199,13 +201,19 @@ class Match:
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
-        world = self._deal_again(seat, 0)
+        here, world = [], None
         for move_id in move_ids:
-            if self._make(world, seat, move_id)[0]:
-                return []
+            here, world = self.next_moves(move_id, seat, world)
+        return here
+
+    def next_moves(self, move_id: str, seat: str, world: Any = None) -> tuple[list[Action], Any]:
+        """What ``seat`` could do after one more move of a line, and the deal to hand back in for the move after it."""
+        world = world or self._deal_again(seat, 0)
+        if self._make(world, seat, move_id)[0]:
+            return [], world
         with counted(world[1].copy()):
             d = self.rules.hand.decision(world[0])
-            return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else []
+            return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else [], world
 
     def _deal_again(self, seat: str, world: int) -> tuple[Any, Counter]:
         """A copy with everything ``seat`` cannot see dealt anew, and the ids it will go on counting with."""
@@ -429,8 +437,11 @@ class Match:
     @classmethod
     def replay(cls, match_id: str, setup: Setup, log: list[str], game: Optional[TableGame] = None) -> "Match":
         """The same match with the same steps, from its setup and its ``log`` (or ``moves``). No bot thinks. Raises
-        ``Stale`` if a move no longer exists."""
-        match = cls(match_id, setup, game)
+        ``Stale`` if a move no longer exists, or a card or deck it was dealt from."""
+        try:
+            match = cls(match_id, setup, game)
+        except KeyError as gone:
+            raise Stale(f"{gone} is not there any more") from gone
         for entry in log:
             what, _, rest = entry.partition(":")
             if what == "undo":

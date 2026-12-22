@@ -41,6 +41,7 @@ SETS = {
     "card": ("assets/card_art",),
     "scp": ("frontend/public/scp-art", "frontend/dist/scp-art"),
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
+    "finance": ("frontend/src/table/games/finance/art",),
 }
 POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
@@ -115,9 +116,10 @@ def _find(which: str, name: str, fetch: bool = True) -> Path | None:
     if which in FETCHED:
         return _fetch(which, name, fetch)
     for folder in SETS.get(which, ()):
-        found = file_inside(ROOT / folder, name)
-        if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer
-            return found
+        for checkout in dict.fromkeys((ROOT, HERE)):  # what lies beside a board's own code is in every checkout
+            found = file_inside(checkout / folder, name)
+            if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer
+                return found
     return None
 
 

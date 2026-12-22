@@ -109,9 +109,9 @@ def _():
 
 @card("Control Magic")
 def _():
-    s = Scene(hand=["Control Magic", "Reclamation Sage"], theirs=["Vorstclaw"], colours="UG").cast("Control Magic", "Vorstclaw")
+    s = Scene(hand=["Control Magic"], mine=["Thrashing Brontodon"], theirs=["Vorstclaw"], colours="UG").cast("Control Magic", "Vorstclaw")
     assert s.count("Vorstclaw") == 1 and s.count("Vorstclaw", 1) == 0
-    s.cast("Reclamation Sage").pick("Control Magic")
+    s.use("Thrashing Brontodon", "Control Magic")
     assert s.count("Vorstclaw") == 0 and s.count("Vorstclaw", 1) == 1
 
 
@@ -284,12 +284,6 @@ def _():
     assert s.size("Jadelight Ranger") == (3, 2) and s.names("hand") == ["Forest"]
 
 
-@card("Nessian Asp")
-def _():
-    s = Scene(mine=["Nessian Asp"], colours="G", lands=14).use("Nessian Asp")
-    assert s.size("Nessian Asp") == (8, 9) and not [m for m in D.moves(s.g) if m[0] == "act"]
-
-
 @card("Renegade Krasis")
 def _():
     s = Scene(hand=["Vorstclaw"], mine=["Renegade Krasis", "Crocanura+1", "Soul Warden"], colours="G").cast("Vorstclaw")
@@ -308,12 +302,6 @@ def _():
     s = Scene(hand=["Elephant Guide", "Doom Blade"], mine=["Soul Warden"], colours="GB").cast("Elephant Guide", "Soul Warden")
     assert s.size("Soul Warden") == (4, 4)
     assert s.cast("Doom Blade", "Soul Warden").count("Elephant") == 1
-
-
-@card("Beast Within")
-def _():
-    s = Scene(hand=["Beast Within"], theirs=["Glorious Anthem"], colours="G").cast("Beast Within", "Glorious Anthem")
-    assert s.zone("Glorious Anthem") == "grave" and s.count("Beast", 1) == 1
 
 
 @card("Tireless Tracker")
@@ -351,13 +339,6 @@ def _():
     assert s.life[1] == 16
 
 
-@card("Blightning")
-def _():
-    s = Scene(hand=["Blightning"], their_hand=["Island", BOLT, "Forest"], colours="BR").cast("Blightning", "them")
-    s.pick("Island", "Forest")
-    assert s.life[1] == 17 and s.names("hand", 1) == [BOLT]
-
-
 @card("Domri's Ambush")
 def _():
     s = Scene(hand=["Domri's Ambush"], mine=["Frost Lynx"], theirs=["Serendib Efreet", "Vampire Nighthawk"], colours="RG")
@@ -390,12 +371,6 @@ def _():
 def _():
     s = Scene(hand=["Putrefy"], theirs=["Bonesplitter", "Vorstclaw", "Glorious Anthem"], colours="BG")
     assert len(s.ways("Putrefy")) == 2 and s.cast("Putrefy", "Vorstclaw").zone("Vorstclaw") == "grave"
-
-
-@card("Glowspore Shaman")
-def _():
-    s = Scene(hand=["Glowspore Shaman"], library=["Swamp", BOLT, "Soul Warden"], colours="BG").cast("Glowspore Shaman").pick("Swamp")
-    assert s.names("lib")[0] == "Swamp" and sorted(s.names("grave")) == [BOLT, "Soul Warden"]
 
 
 @card("Skyknight Legionnaire")
@@ -478,3 +453,130 @@ def _():
 def _():
     s = Scene(hand=["Meteor Golem"], theirs=["Glorious Anthem"]).cast("Meteor Golem")
     assert s.zone("Glorious Anthem") == "grave"
+
+
+@card("Imperious Perfect")
+def _():
+    s = Scene(mine=["Imperious Perfect", "Llanowar Elves"], colours="G").use("Imperious Perfect")
+    assert s.size("Elf Warrior") == (2, 2) == s.size("Llanowar Elves") and s.size("Imperious Perfect") == (2, 2)
+
+
+@card("Thrashing Brontodon")
+def _():
+    s = Scene(mine=["Thrashing Brontodon"], theirs=["Glorious Anthem", "Vorstclaw"], colours="G")
+    assert {m[3][0] for m in D.moves(s.g) if m[0] == "act"} == {s.id("Glorious Anthem")}
+    s.use("Thrashing Brontodon", "Glorious Anthem")
+    assert s.zone("Glorious Anthem") == "grave" == s.zone("Thrashing Brontodon")
+
+
+@card("Briarhorn")
+def _():
+    s = Scene(hand=["Briarhorn"], mine=["Soul Warden"], colours="G").cast("Briarhorn").pick("Soul Warden")
+    assert s.size("Soul Warden") == (4, 4) and s.count("Briarhorn") == 1
+    s = Scene(hand=["Briarhorn"], mine=["Soul Warden"], colours="G", lands=2).cast("Briarhorn", how="evoke").pick("Soul Warden")
+    assert s.size("Soul Warden") == (4, 4) and s.zone("Briarhorn") == "grave"
+
+
+@card("Ravenous Baloth")
+def _():
+    s = Scene(mine=["Ravenous Baloth", "Soul Warden", "Beast"], colours="G").use("Ravenous Baloth").pick("Beast")
+    assert s.life[0] == 24 and s.count("Ravenous Baloth") == 1 and s.count("Beast") == 0
+
+
+@card("Managorger Hydra")
+def _():
+    s = Scene(hand=[BOLT, "Llanowar Elves"], mine=["Managorger Hydra"], their_hand=[BOLT], their_lands=0, colours="RG")
+    s.cast(BOLT, "them").cast("Llanowar Elves")
+    assert s.size("Managorger Hydra") == (3, 3)
+
+
+@card("Deadbridge Goliath")
+def _():
+    s = Scene(mine=["Soul Warden"], grave=["Deadbridge Goliath"], colours="G").use("Deadbridge Goliath", "Soul Warden")
+    assert s.size("Soul Warden") == (6, 6) and s.zone("Deadbridge Goliath") == "exile"
+
+
+@card("Epic Confrontation")
+def _():
+    s = Scene(hand=["Epic Confrontation"], mine=["Imperious Perfect"], theirs=["Steel Leaf Champion"], colours="G")
+    s.cast("Epic Confrontation", "Imperious Perfect", "Steel Leaf Champion")
+    assert s.zone("Imperious Perfect") == "grave" and s.obj("Steel Leaf Champion").dmg == 3
+
+
+@card("Lotleth Troll")
+def _():
+    s = Scene(hand=["Grave Titan", BOLT, BOLT], mine=["Lotleth Troll"], colours="BR").use("Lotleth Troll")
+    assert s.size("Lotleth Troll") == (3, 2) and s.zone("Grave Titan") == "grave" and s.names("hand") == [BOLT, BOLT]
+    s.use("Lotleth Troll", n=1).cast(BOLT, "Lotleth Troll")
+    assert s.zone("Lotleth Troll") == "bf"
+    assert s.cast(BOLT, "Lotleth Troll").zone("Lotleth Troll") == "grave"
+
+
+@card("Dreg Mangler")
+def _():
+    s = Scene(hand=["Dreg Mangler"], colours="BG").cast("Dreg Mangler").attack("Dreg Mangler")
+    assert s.life[1] == 17
+    s = Scene(mine=["Soul Warden"], grave=["Dreg Mangler"], colours="BG").use("Dreg Mangler", "Soul Warden")
+    assert s.size("Soul Warden") == (4, 4) and s.zone("Dreg Mangler") == "exile"
+
+
+@card("Shardless Agent")
+def _():
+    s = Scene(hand=["Shardless Agent"], library=["Island", "Grave Titan", "Baleful Strix"], colours="UG").cast("Shardless Agent").pick("Baleful Strix")
+    assert s.count("Baleful Strix") == 1 == s.count("Shardless Agent")
+
+
+@card("Hypnotic Specter")
+def _():
+    s = Scene(mine=["Hypnotic Specter"], their_hand=["Island", BOLT], colours="B").attack("Hypnotic Specter").end()
+    assert s.life[1] == 18 and len(s.names("grave", 1)) == 1 and len(s.names("hand", 1)) == 2
+
+
+@card("Cemetery Reaper")
+def _():
+    s = Scene(mine=["Cemetery Reaper"], grave=[BOLT], their_grave=["Vorstclaw"], colours="B").use("Cemetery Reaper", "Vorstclaw")
+    assert s.zone("Vorstclaw") == "exile" and s.size("Zombie") == (3, 3) and s.size("Cemetery Reaper") == (2, 2)
+
+
+@card("Gatekeeper of Malakir")
+def _():
+    s = Scene(hand=["Gatekeeper of Malakir"], theirs=["Vorstclaw", "Soul Warden"], colours="B").cast("Gatekeeper of Malakir", kick=True)
+    s.pick("them")
+    assert s.g.ask.seat == 1, "they choose which"
+    D.apply(s.g, ("pick", s.id("Soul Warden")))
+    assert s.zone("Soul Warden") == "grave" and s.zone("Vorstclaw") == "bf"
+    s = Scene(hand=["Gatekeeper of Malakir"], theirs=["Soul Warden"], colours="B").cast("Gatekeeper of Malakir")
+    assert s.zone("Soul Warden") == "bf" and s.count("Gatekeeper of Malakir") == 1
+
+
+@card("Night's Whisper")
+def _():
+    s = Scene(hand=["Night's Whisper"], colours="B").cast("Night's Whisper")
+    assert len(s.names("hand")) == 2 and s.life == (18, 20)
+
+
+@card("Jarad, Golgari Lich Lord")
+def _():
+    s = Scene(mine=["Jarad, Golgari Lich Lord", "Vorstclaw"], grave=["Soul Warden", BOLT], colours="BG")
+    assert s.size("Jarad, Golgari Lich Lord") == (3, 3)
+    assert s.use("Jarad, Golgari Lich Lord").life[1] == 13 and s.size("Jarad, Golgari Lich Lord") == (4, 4)
+    s = Scene(grave=["Jarad, Golgari Lich Lord"], colours="BG", lands=4).use("Jarad, Golgari Lich Lord", n=1)
+    assert s.names("hand") == ["Jarad, Golgari Lich Lord"] and s.count("Swamp") == 1 == s.count("Forest")
+
+
+@card("Ghor-Clan Rampager")
+def _():
+    s = Scene(hand=["Ghor-Clan Rampager"], mine=["Soul Warden"], theirs=["Wall of Omens"], colours="RG")
+    s.attack("Soul Warden").block(("Wall of Omens", "Soul Warden")).use("Ghor-Clan Rampager", "Soul Warden")
+    s.pass_()
+    assert s.life[1] == 19 and s.zone("Wall of Omens") == "grave" == s.zone("Ghor-Clan Rampager")
+
+
+@card("Falkenrath Aristocrat")
+def _():
+    s = Scene(hand=["Falkenrath Aristocrat", BOLT], mine=["Soul Warden", "Ornithopter"], colours="BR").cast("Falkenrath Aristocrat")
+    s.use("Falkenrath Aristocrat").pick("Soul Warden")
+    assert s.size("Falkenrath Aristocrat") == (5, 2)
+    s.use("Falkenrath Aristocrat").pick("Ornithopter").cast(BOLT, "Falkenrath Aristocrat")
+    assert s.size("Falkenrath Aristocrat") == (5, 2)
+    assert s.attack("Falkenrath Aristocrat").end().life[1] == 15

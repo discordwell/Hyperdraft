@@ -125,6 +125,37 @@ def test_weakness_doubles_the_active_and_never_the_bench():
     assert (g.mon(front.id).damage, again.mon(back.id).damage) == (200, 100)
 
 
+def test_what_a_turn_allows_once():
+    """One Energy from the hand, one Supporter, one Stadium, one retreat; Items as many as there are; one Tool each."""
+    g = position([("Raikou", "LL"), "Pidgey"], ["Raikou"], hand=(
+        "Fire Energy", "Fire Energy", "Iono", "Beach Court", "Artazon", "Rescue Board", "Bravery Charm", "Switch", "Switch"), deck=("Iono",) * 10)
+    may = lambda what: any(len(m) > 1 and m[1] in g.cards and name(g, m[1]) == what for m in C.moves(g))
+    raikou = g.seats[0].active.id
+    C.make(g, ("energy", hand_card(g, "Fire Energy"), raikou))
+    assert not may("Fire Energy")
+    C.make(g, ("play", hand_card(g, "Rescue Board"), raikou))
+    assert not any(m[:1] == ("play",) and name(g, m[1]) == "Bravery Charm" and m[2] == raikou for m in C.moves(g))
+    C.make(g, ("play", hand_card(g, "Beach Court")))
+    assert not may("Artazon")
+    C.make(g, next(m for m in C.moves(g) if m[0] == "retreat"))
+    assert C.why_retreat(g, 0) and g.seats[0].active.id != raikou
+    for _ in range(2):  # a Switch is no retreat, and an Item is played as often as you hold one
+        assert may("Switch")
+        C.make(g, next(m for m in C.moves(g) if m[0] == "play" and name(g, m[1]) == "Switch"))
+        while g.asked:
+            pick(g)
+    C.make(g, ("play", hand_card(g, "Iono")))
+    assert hand_card(g, "Iono") and not may("Iono")
+
+
+def test_an_attack_needs_its_energy_and_keeps_it():
+    g = position([("Raikou", "L")], ["Iron Hands ex"])
+    assert C.why_attack(g, 0, 0)
+    g = position([("Raikou", "LL")], ["Iron Hands ex"])
+    attack(g, "Electro Fall")
+    assert g.letters(g.seats[0].active) == ["L", "L"]
+
+
 def test_a_tera_pokemon_takes_no_attack_damage_on_the_bench_but_counters_reach_it():
     g = position([("Fezandipiti ex", "DDD")], ["Raikou", "Dragapult ex"])
     tera = g.seats[1].bench[0].id

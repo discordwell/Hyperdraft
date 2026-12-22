@@ -16,6 +16,8 @@ from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Move
 
 SEATS = ("p0", "p1")
+# Where on the table a Trader is taken for each thing that can be done with it: up the street to attack, to the pump for air.
+PLACE = {"send": "street", "back": "home", "borrow": "pump", "repay": "cash"}
 _KIND = {"deal": "mulligan", "main": "main", "block": "block"}
 
 
@@ -129,7 +131,7 @@ class FinancePort:
             elif len(move) > 1:
                 source = move[1]
             out.append(Action(move_id(move), label(game, seat, move, called), move[0], source=source, targets=targets,
-                              x=move[2] if move[0] in ("borrow", "repay") else None, disabled_reason=why,
+                              placement=PLACE.get(move[0]), x=move[2] if move[0] in ("borrow", "repay") else None, disabled_reason=why,
                               chance=why is None and C.turns_up(game, move),
                               attackers=tuple(game.sent) if move[0] == "fight" else ()))
         return out

@@ -1,16 +1,9 @@
 /* A packet of cards, drawn at whatever width it is given. */
-.dr-wrap { position: relative; container-type: inline-size; width: 300px; aspect-ratio: 300 / 440; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 16px 18px rgb(40 26 12 / .45)); touch-action: none; transition: transform .2s; }
+.dr-wrap { position: relative; width: 300px; aspect-ratio: 120 / 178; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 16px 16px rgb(40 26 80 / .5)); touch-action: none; transition: transform .2s; }
 .dr-wrap:hover { transform: rotate(-1.2deg) scale(1.015); }
-.dr-wrap-top, .dr-wrap-body { position: absolute; left: 0; right: 0; background: linear-gradient(100deg, #c9d4da, #eef3f5 18%, #a9b9c2 38%, #f7fafb 52%, #9fb0ba 74%, #dbe3e7); }
-.dr-wrap-top { top: 0; height: 9.2%; clip-path: polygon(0 5px, 2.5% 0, 5% 5px, 7.5% 0, 10% 5px, 12.5% 0, 15% 5px, 17.5% 0, 20% 5px, 22.5% 0, 25% 5px, 27.5% 0, 30% 5px, 32.5% 0, 35% 5px, 37.5% 0, 40% 5px, 42.5% 0, 45% 5px, 47.5% 0, 50% 5px, 52.5% 0, 55% 5px, 57.5% 0, 60% 5px, 62.5% 0, 65% 5px, 67.5% 0, 70% 5px, 72.5% 0, 75% 5px, 77.5% 0, 80% 5px, 82.5% 0, 85% 5px, 87.5% 0, 90% 5px, 92.5% 0, 95% 5px, 97.5% 0, 100% 5px, 100% 100%, 0 100%); }
-.dr-wrap-top::before { content: ''; position: absolute; inset: 8px 0 10px; background: repeating-linear-gradient(90deg, rgb(60 80 92 / .28) 0 1px, transparent 1px 5px); }
-.dr-wrap-body { top: 9%; bottom: 0; display: grid; justify-items: center; align-content: start; padding: 0; overflow: hidden; border-radius: 0 0 6px 6px; color: #fff; }
-.dr-wrap-body > .t-painting { position: absolute; inset: 0 0 19%; width: 100%; height: 81%; object-fit: cover; }
-.dr-wrap-body::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / .42) 31%, transparent 40% 66%, rgb(255 255 255 / .22) 74%, transparent 82%); }
-.dr-wrap-body b { position: relative; margin-top: 13%; font: 900 25cqw/1 var(--t-display); letter-spacing: -.02em; text-shadow: 0 3px 0 rgb(20 26 34 / .55), 0 0 26px rgb(20 26 34 / .6); }
-.dr-wrap-body i { position: absolute; bottom: 9cqw; font: 800 8.4cqw/1 var(--t-display); text-shadow: 0 2px 8px rgb(0 0 0 / .8); }
+.dr-wrap-top, .dr-wrap-body { position: absolute; inset: 0; } .dr-wrap-top { clip-path: inset(0 0 89.5%); } .dr-wrap-body { clip-path: inset(10% 0 0); }
+.dr-booster { display: block; width: 100%; height: 100%; }
 .dr-wrap[data-torn] .dr-wrap-top { animation: dr-tear .42s cubic-bezier(.3, 0, .6, 1) forwards; }
 .dr-wrap[data-torn] .dr-wrap-body { animation: dr-fall .42s .12s ease-in forwards; }
 @keyframes dr-tear { 30% { transform: rotate(-4deg) translate(8px, -4px); } to { transform: rotate(38deg) translate(220px, -190px); opacity: 0; } }
 @keyframes dr-fall { to { transform: translateY(80px) scale(.94); opacity: 0; } }
-
